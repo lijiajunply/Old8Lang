@@ -111,6 +111,17 @@ public class RuntimeError : Old8Exception
             requestId)
     {
     }
+
+    protected RuntimeError(SourcePosition position, string errorCode, string message, string suggestion, Exception? innerException)
+        : base(
+            errorCode,
+            message,
+            position,
+            null,
+            suggestion: suggestion,
+            innerException: innerException)
+    {
+    }
 }
 
 /// <summary>
@@ -262,6 +273,16 @@ public class InvalidOperationError : RuntimeError
             ErrorCode,
             message,
             suggestion)
+    {
+    }
+
+    public InvalidOperationError(SourcePosition position, string message, Exception? innerException)
+        : base(
+            position,
+            ErrorCode,
+            message,
+            "请检查操作是否合法",
+            innerException)
     {
     }
 }

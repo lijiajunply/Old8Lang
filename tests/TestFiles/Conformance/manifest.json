@@ -131,6 +131,83 @@
           "differenceDocAnchor": "Docs/MODE_SUPPORT.md#已知限制"
         }
       }
+    },
+    {
+      "id": "WEBAPI-REG-001",
+      "file": "webapi/registration_semantics.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "SideEffect",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "duplicate=ok\nbad-type=ok\nbad-signature=ok\nisolated=ok\ndone\n",
+        "completionMarker": "done"
+      }
+    },
+    {
+      "id": "WEBAPI-DUP-001",
+      "file": "webapi/duplicate_registration_error.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "INVALID_OPERATION_ERROR",
+        "exceptionType": "InvalidOperationError",
+        "line": 9
+      }
+    },
+    {
+      "id": "WEBAPI-BADTYPE-001",
+      "file": "webapi/invalid_handler_type_error.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "ARGUMENT_ERROR",
+        "exceptionType": "ArgumentError",
+        "line": 5
+      }
+    },
+    {
+      "id": "WEBAPI-BADSIG-001",
+      "file": "webapi/invalid_handler_signature_error.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "ARGUMENT_ERROR",
+        "exceptionType": "ArgumentError",
+        "line": 8
+      }
     }
   ],
   "resources": [

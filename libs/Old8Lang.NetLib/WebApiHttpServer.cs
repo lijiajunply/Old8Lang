@@ -59,6 +59,8 @@ public sealed class WebApiHttpServer : IDisposable
 
     private readonly Dictionary<string, Dictionary<string, Func<WebApiRequestSnapshot, WebApiResponseSnapshot>>> _routes
         = new(StringComparer.Ordinal);
+    private static readonly TimeSpan ShutdownDrainIdle = TimeSpan.FromMilliseconds(100);
+    private static readonly TimeSpan ShutdownDrainTimeout = TimeSpan.FromSeconds(1);
     private readonly int _maxQueueSize;
     private readonly int _maxRequestBodyBytes;
     private readonly object _stateLock = new();
@@ -69,7 +71,7 @@ public sealed class WebApiHttpServer : IDisposable
     private BlockingCollection<PendingRequest>? _queue;
     private CancellationTokenSource? _stopCts;
     private bool _started;
-    private bool _stopping;
+    private volatile bool _stopping;
     private bool _disposed;
 
     public int MaxQueueSize => _maxQueueSize;
@@ -291,7 +293,6 @@ public sealed class WebApiHttpServer : IDisposable
     /// </summary>
     public void Stop()
     {
-        HttpListener? listener;
         BlockingCollection<PendingRequest>? queue;
         CancellationTokenSource? stopCts;
 
@@ -303,14 +304,12 @@ public sealed class WebApiHttpServer : IDisposable
             }
 
             _stopping = true;
-            listener = _listener;
             queue = _queue;
             stopCts = _stopCts;
         }
 
         try { stopCts?.Cancel(); } catch { }
         try { queue?.CompleteAdding(); } catch { }
-        try { listener?.Stop(); } catch { }
     }
 
     public void Dispose()
@@ -337,12 +336,63 @@ public sealed class WebApiHttpServer : IDisposable
         BlockingCollection<PendingRequest> queue,
         CancellationToken ct)
     {
-        while (!ct.IsCancellationRequested && listener.IsListening)
+        var stopSignal = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var stopRegistration = ct.Register(
+            static state => ((TaskCompletionSource<bool>)state!).TrySetResult(true),
+            stopSignal);
+
+        Task<HttpListenerContext>? pendingGet = null;
+        DateTime? drainDeadline = null;
+
+        while (listener.IsListening)
         {
             HttpListenerContext context;
             try
             {
-                context = await listener.GetContextAsync().ConfigureAwait(false);
+                if (pendingGet is null)
+                {
+                    pendingGet = listener.GetContextAsync();
+                    _ = pendingGet.ContinueWith(
+                        static t => _ = t.Exception,
+                        CancellationToken.None,
+                        TaskContinuationOptions.OnlyOnFaulted,
+                        TaskScheduler.Default);
+                }
+
+                if (!ct.IsCancellationRequested)
+                {
+                    var completed = await Task.WhenAny(pendingGet, stopSignal.Task).ConfigureAwait(false);
+                    if (completed != pendingGet)
+                    {
+                        continue;
+                    }
+                }
+                else
+                {
+                    // 停止后不丢弃已进入 HttpListener 队列的上下文：
+                    // 继续取出并交给统一路径返回 503，空闲窗口结束或超时后才退出接受循环。
+                    drainDeadline ??= DateTime.UtcNow + ShutdownDrainTimeout;
+                    var remaining = drainDeadline.Value - DateTime.UtcNow;
+                    if (remaining <= TimeSpan.Zero)
+                    {
+                        break;
+                    }
+
+                    var wait = remaining < ShutdownDrainIdle ? remaining : ShutdownDrainIdle;
+                    var idle = Task.Delay(wait);
+                    var completed = await Task.WhenAny(pendingGet, idle).ConfigureAwait(false);
+                    if (completed != pendingGet)
+                    {
+                        break;
+                    }
+                }
+
+                context = await pendingGet.ConfigureAwait(false);
+                pendingGet = null;
+            }
+            catch (OperationCanceledException)
+            {
+                break;
             }
             catch (HttpListenerException)
             {
@@ -389,6 +439,13 @@ public sealed class WebApiHttpServer : IDisposable
             {
                 var allow = string.Join(", ", methodMap.Keys.OrderBy(k => k, StringComparer.Ordinal));
                 await WriteResponseAsync(context.Response, WebApiResponseSnapshot.JsonError(405, "Method Not Allowed", allow))
+                    .ConfigureAwait(false);
+                return;
+            }
+
+            if (ct.IsCancellationRequested || _stopping)
+            {
+                await WriteResponseAsync(context.Response, WebApiResponseSnapshot.JsonError(503, "Service Unavailable"))
                     .ConfigureAwait(false);
                 return;
             }
@@ -462,6 +519,18 @@ public sealed class WebApiHttpServer : IDisposable
             // 4. 等待拥有者线程执行完毕后写回响应（不在停止信号时强行截断，由拥有者线程保证全部请求要么正常完成要么返回 503）
             var response = await pending.Completion.Task.ConfigureAwait(false);
             await WriteResponseAsync(context.Response, response).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            try
+            {
+                await WriteResponseAsync(context.Response, WebApiResponseSnapshot.JsonError(503, "Service Unavailable"))
+                    .ConfigureAwait(false);
+            }
+            catch
+            {
+                // 客户端可能已断开连接或响应已提交
+            }
         }
         catch
         {

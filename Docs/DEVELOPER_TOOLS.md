@@ -380,28 +380,68 @@ dotnet run --project apps/Old8Lang.Ide
 - **断点**：行号边栏点击或 F9 切换，空心=待验证、实心=已绑定、警告=适配器拒绝；插行会跟踪行号。IL 模式禁用源码断点并给出说明。
 - **项目运行**：文件树与 `o8package.json` 源码行旁可运行顶层 `scripts`，工具栏可重跑上次脚本；工作目录固定为项目根并调用 `old8lang run <script>`。环境内脚本只读查看与编辑，当前 CLI 不合并执行。
 - **配置与环境表单**：`o8package.json` 与 `.env` / `.old8env` 可在「源码 / 表单」间切换；表单修改写入同一缓冲区（单次撤销），无效 JSON、重复键或外部修改时暂停写入/保存，保存使用保留 BOM、权限与换行的原子替换。环境值默认遮盖，切页、失焦或保存后恢复遮盖。
-- **精简壳层与统一设置中心**：顶部工具栏收拢为左（工作区/项目名）/ 中（三段式胶囊 Run Widget + 轻量活动指示）/ 右（统一搜索、设置齿轮与面板开关），消除 Jump Bar 与状态栏的重复信息；按 `Cmd+,` / `Ctrl+,` 打开统一设置中心（6 分类 + 实时搜索 + 即时生效），全局偏好（外观、Islands 岛屿布局、编辑器字体/字号/Tab 宽度/换行/空白符/保存格式化、双 Shift 窗口、默认运行/调试参数、LSP 跟踪）与项目会话（`.old8ide/session.json`）彻底分层持久化（支持 `OLD8LANG_IDE_SETTINGS_PATH` 覆盖路径）。
+- **精简壳层与统一设置中心**：顶部工具栏收拢为左（工作区/项目名）/ 中（三段式胶囊 Run Widget + 轻量活动指示）/ 右（统一搜索、设置齿轮与面板开关），消除 Jump Bar 与状态栏的重复信息；按 `Cmd+,` / `Ctrl+,` 打开统一设置中心（6 分类 + 实时搜索 + 即时生效），全局偏好（外观、Islands 岛屿布局、编辑器字体/字号/Tab 宽度/换行/空白符/保存格式化、双 Shift 窗口、快捷键预设、默认运行/调试参数、LSP 跟踪）与项目会话（`.old8ide/session.json`）彻底分层持久化（支持 `OLD8LANG_IDE_SETTINGS_PATH` 覆盖路径）。
 
 ### 快捷键
+
+「设置 → 导航与快捷键 → 快捷键预设」可在 **Old8Lang（默认）** 与 **Visual Studio 2022** 之间切换：切换前会列出将改变用途、新增或移除的键，应用后立即生效并持久化到用户级 `settings.json` 的 `navigation.shortcutPreset`（缺失、未知字符串或越界值安全回退 `Old8Lang`）。两套预设共用 `Old8Lang.Ide.Core/Ui` 的统一绑定表、分发器与命令注册表，设置页、命令面板、原生菜单与工具栏提示都由同一绑定表派生。
+
+**Old8Lang 预设（默认）**
 
 | 按键 | 功能 |
 |---|---|
 | `Cmd+,` / `Ctrl+,` | 打开 / 关闭统一设置中心 |
-| `双 Shift` / `Cmd+Shift+P` | 统一搜索（文件 / 符号 / 命令）/ 命令面板 |
-| `Cmd+1` ~ `Cmd+4` / `Ctrl+1` ~ `Ctrl+4` | 切换或收起左侧导航栏（文件 / 大纲 / 搜索 / 调试）并归焦编辑器 |
+| `双 Shift` / `Cmd+Shift+P` / `Ctrl+Shift+P` | 统一搜索（文件 / 符号 / 命令）/ 命令面板 |
+| `Cmd+1`~`Cmd+4` / `Ctrl+1`~`Ctrl+4` | 切换或收起左侧导航栏（文件 / 大纲 / 搜索 / 调试）并归焦编辑器 |
 | `Option+Enter` / `Alt+Enter` | 显示当前位置上下文动作 |
+| `Cmd+S` / `Ctrl+S`、`Cmd+Shift+S` / `Ctrl+Shift+S` | 保存当前文件 / 另存为 |
+| `Cmd+W` / `Ctrl+W` | 关闭当前标签页 |
+| `Cmd+O` / `Ctrl+O`、`Cmd+Shift+O` / `Ctrl+Shift+O` | 打开文件 / 打开项目文件夹 |
+| `Cmd+Shift+N` / `Ctrl+Shift+N` | 新建项目向导 |
+| `Cmd+R` / `Ctrl+R`、`Cmd+.` / `Ctrl+.`、`Cmd+B` / `Ctrl+B` | 运行 / 停止运行 / 纯构建 |
+| `F5` / `Shift+F5` | 启动或继续调试 / 停止调试（无调试会话时给出原因） |
 | `F9` | 切换当前行断点 |
-| `F5` | 启动调试 / 继续 |
-| `F10` / `F11` / `Shift+F11` | 单步跳过 / 步入 / 步出 |
+| `F10` / `F11` / `Shift+F11` | 暂停时单步跳过 / 步入 / 步出 |
 | `F12` / `Shift+F12` | 转到定义 / 查找引用 |
+| `Ctrl+/`（macOS 亦支持 `Cmd+/`） | 切换当前行注释 |
 | `Ctrl+Space` | 手动触发补全（含片段） |
+| `Cmd+Shift+Y` / `Ctrl+Shift+Y`、`Cmd+Alt+0` / `Ctrl+Alt+0`、`Cmd+0` / `Ctrl+0` | 切换底部调试区 / 右侧检查器 / 左侧导航栏 |
+
+**Visual Studio 2022 预设（A / B / C 阶段全部能力）**
+
+| 阶段 | 按键 | 功能 |
+|---|---|---|
+| A | `Ctrl+Shift+N` / `Ctrl+O` | 新建项目 / 打开文件 |
+| A | `Ctrl+S` / `Ctrl+F4` | 保存当前文件 / 关闭活动文档 |
+| A | `Ctrl+T` / `Ctrl+Shift+F` | 统一搜索文件与符号 / 打开项目搜索 |
+| A | `F12` / `Shift+F12` | 转到定义 / 查找引用 |
+| A | `Ctrl+Shift+B` / `Ctrl+F5` | 构建当前目标 / 运行当前目标（不启动调试） |
+| A | `F5` / `Shift+F5` | 启动或继续调试 / 停止调试 |
+| A | `F9` / `F10` / `F11` / `Shift+F11` | 切换当前行断点 / 单步跳过 / 步入 / 步出 |
+| A | `Ctrl+Alt+O` | 显示输出或构建面板 |
+| B | `Ctrl+K, Ctrl+C` / `Ctrl+K, Ctrl+U` | 注释 / 取消注释选中行（无选区时作用于当前行；跳过空行；保持选区方向；整次操作一次撤销） |
+| B | `Ctrl+K, Ctrl+D` | 格式化当前文档（沿用格式化服务可用条件） |
+| B | `Ctrl+\, Ctrl+E` | 显示问题面板 |
+| C | `Ctrl+Shift+S` | 全部保存（按标签顺序保存已修改文档；复用外部修改冲突检测，遇到冲突/配置无效/保存失败立即停止并列出失败与未处理项，绝不强制覆盖） |
+| C | `Ctrl+F` / `Ctrl+H` / `Ctrl+G` | 当前文档查找 / 替换 / 转到行 |
+| C | `F8` / `Shift+F8` | 下一条 / 上一条可定位诊断（首末回绕并给出边界提示） |
+
+补充约定：
+
+- 表中 `Ctrl` 是物理 Control；macOS 上原生 `Cmd` 键位（`Cmd+S`、`Cmd+Shift+S`、`Cmd+W`、`Cmd+,`、`Cmd+R`、`Cmd+B` 等）保持原用途，`Ctrl+Shift+S` 与 `Cmd+Shift+S` 可并存（后者仍为另存为），VS 的 Ctrl 组合不批量替换为 Cmd。
+- 冲突决策：`Ctrl+,` 仍打开设置，`Ctrl+T` 用于统一搜索；双 Shift、`Ctrl+Shift+P`、`Ctrl+1`~`Ctrl+4`、`Alt+Enter`、`Ctrl+Space`、`Ctrl+/`、`Ctrl+.`（停止普通运行）继续保留。`Ctrl+Shift+S` 在 VS 预设下固定为全部保存，不回退成保存当前文档；另存为仍可从命令面板或菜单调用。
+- 连续按键：命中 `Ctrl+K` 或 `Ctrl+\` 时在状态栏显示提示（如「已按 Ctrl+K，C 注释 / U 取消注释 / D 格式化（需按住 Ctrl）」），默认 2 秒超时；Esc 取消；失焦、切换文档、打开浮层/补全、输入法开始或切换预设时清空；错误第二键给出提示后按普通单键重新分发一次，普通字符交回控件且不回放前缀。
+- 焦点策略：弹窗与补全优先；搜索框、终端输入、表单不执行源码操作；编辑器作用域操作仅在编辑器获得焦点时生效；`Ctrl+Space` 仅在编辑器焦点触发，输入法占用时不强抢。macOS 由原生菜单接管全局单步组合并从窗口分发排除（菜单入口同样可点击，系统截获功能键时可用 Fn 或菜单），编辑器作用域与连续按键仍由窗口分发；Windows/Linux 全部由窗口统一分发。macOS 菜单只修改已挂载根菜单的条目，不替换根 `NativeMenu`。
+- macOS 原生菜单的全局单步组合由 AppKit 在应用级拦截：设置/搜索/新建项目浮层或补全打开时，这些组合仍可能触发菜单命令；由窗口分发的编辑器作用域与连续按键则严格遵循焦点策略。
+- 设置页「导航与快捷键」支持按动作名或按键反查，显示作用域、平台别名与当前禁用原因；未绑定命令仍会列出并可在命令面板执行；命令面板同样支持按按键查找。
+- 全量命令与提示由 `Old8Lang.Ide.Core/Ui/ShortcutBindingTable.cs`（绑定表）、`ShortcutDispatcher.cs`（分发与连续按键）、`IdeCommandRegistry.cs`（命令与可用性）维护；核心规则由 `tests/Old8Lang.Tests.Integration/IdeShortcutBindingTests.cs`、`IdeShortcutEditingSupportTests.cs`、`IdeShortcutViewModelTests.cs` 覆盖。
 
 ### 限制
 
 - 解释模式只保证 `main` 内可探测语句命中；类方法与原生函数不承诺命中。IL 仅支持运行与错误定位，不支持源码断点。
 - 通用 `.env` 文件仅提供编辑，不会自动注入运行进程；加载范围以[环境配置指南](ENVIRONMENT_GUIDE.md#环境变量加载优先级)为准。
 - 多行值、引号无法无损解析的环境行不会被表单改写，需切到源码编辑。
-- 桌面 UI 交互未纳入无图形环境下的自动化测试；核心规则由 `tests/Old8Lang.Tests.Integration/IdeEnhancementTests.cs` 覆盖。
+- 桌面 UI 交互未纳入无图形环境下的自动化测试；核心规则由 `tests/Old8Lang.Tests.Integration/IdeEnhancementTests.cs` 与 `IdeShortcut*Tests.cs` 覆盖。macOS 原生菜单按键接管、功能键占用、输入法选词与跨平台实机交互仍需按 `changes/2026-12-14-IDE快捷键方案/test.md` 在 Windows、macOS、Linux 上复核。
 
 ---
 

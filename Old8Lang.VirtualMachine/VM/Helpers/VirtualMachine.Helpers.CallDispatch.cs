@@ -63,8 +63,10 @@ public partial class VirtualMachine
         var evalStack = stack ?? Stack;
         var locals = RentLocalsBuffer(function.LocalCount);
         var fastFrame = RentCallFrame(function, locals, function.LocalCount, usesPooledLocals: function.LocalCount > 0);
+        var resolvedPool = ResolveConstantPool(function, closureConstantPool);
         fastFrame.ClosureEnvironment = closureEnvironment;
-        fastFrame.ConstantPool = closureConstantPool;
+        fastFrame.ConstantPool = resolvedPool;
+        fastFrame.DefiningFile = ResolveFunctionBytecodeFile(function, resolvedPool);
 
         var hasFastTypeChecks = function.ParameterTypes.Count > 0 && fastTypeKinds.Length >= argCount;
         if (function.LocalCount >= argCount)
@@ -178,6 +180,9 @@ public partial class VirtualMachine
         int argCount = ctorCache.ArgCount;
         var locals = RentLocalsBuffer(initFunc.LocalCount);
         var initFrame = RentCallFrame(initFunc, locals, initFunc.LocalCount, usesPooledLocals: initFunc.LocalCount > 0);
+        var initPool = ResolveConstantPool(initFunc, null);
+        initFrame.ConstantPool = initPool;
+        initFrame.DefiningFile = ResolveFunctionBytecodeFile(initFunc, initPool);
         if (initFunc.LocalCount > 0)
         {
             locals[0] = VmValue.FromReference(obj);
@@ -567,8 +572,10 @@ public partial class VirtualMachine
                     var funcMeta = fastClosure.Function;
                     var locals = RentLocalsBuffer(funcMeta.LocalCount);
                     var fastFrame = RentCallFrame(funcMeta, locals, funcMeta.LocalCount, usesPooledLocals: funcMeta.LocalCount > 0);
+                    var fastPool = ResolveConstantPool(funcMeta, fastClosure.ConstantPool);
                     fastFrame.ClosureEnvironment = fastClosure.CapturedVariables;
-                    fastFrame.ConstantPool = fastClosure.ConstantPool;
+                    fastFrame.ConstantPool = fastPool;
+                    fastFrame.DefiningFile = ResolveFunctionBytecodeFile(funcMeta, fastPool);
 
                     for (int i = argCount - 1; i >= 0; i--)
                     {
@@ -591,6 +598,9 @@ public partial class VirtualMachine
                 {
                     var locals = RentLocalsBuffer(fastFunc.LocalCount);
                     var fastFrame = RentCallFrame(fastFunc, locals, fastFunc.LocalCount, usesPooledLocals: fastFunc.LocalCount > 0);
+                    var fastPool = ResolveConstantPool(fastFunc, null);
+                    fastFrame.ConstantPool = fastPool;
+                    fastFrame.DefiningFile = ResolveFunctionBytecodeFile(fastFunc, fastPool);
 
                     for (int i = argCount - 1; i >= 0; i--)
                     {
@@ -654,7 +664,7 @@ public partial class VirtualMachine
         }
         else
         {
-            CallFunction(function, args);
+            CallFunction(function, args, ResolveConstantPool(function, closureConstantPool));
         }
     }
 

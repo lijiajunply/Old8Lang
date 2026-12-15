@@ -109,7 +109,7 @@ public partial class NativeAnyLangValue
             }
             catch (Exception ex)
             {
-                throw new InvalidOperationError(errorPosition, $"调用方法 '{memberName}' 失败: {ex.Message}");
+                throw new InvalidOperationError(errorPosition, $"调用方法 '{memberName}' 失败: {ex.Message}", ex);
             }
         }
 

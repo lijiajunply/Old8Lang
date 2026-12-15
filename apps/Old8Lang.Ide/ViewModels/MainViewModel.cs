@@ -64,6 +64,8 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     private readonly DebugSessionController _debugSession = new();
     private long _activeDebugSessionId;
     private string? _lastScriptName;
+    private string? _activeShortcutHint;
+    private int _diagnosticNavIndex = -1;
 
     public MainViewModel() : this(null)
     {
@@ -96,7 +98,9 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             updated => ApplyGlobalSettings(updated, persist: true, syncSessionRunFields: true),
             ResetLayout,
             RestartLspAsync,
-            RestartWorkerAsync);
+            RestartWorkerAsync,
+            BuildCommandContext,
+            ShortcutFormatting.DetectCurrentPlatform());
         Settings.LoadFrom(CurrentSettings);
         NewProject = new NewProjectViewModel();
         NewProject.ProjectCreated += OnNewProjectCreated;
@@ -115,6 +119,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     public NewProjectViewModel NewProject { get; }
     public IdeSettings CurrentSettings { get; private set; } = IdeSettings.CreateDefault();
     public event Action<IdeSettings>? SettingsApplied;
+    public event Action<ShortcutPreset>? ShortcutPresetChanged;
 
     public ObservableCollection<FileTreeNode> FileTree { get; } = [];
     public ObservableCollection<DocumentTabViewModel> OpenTabs { get; } = [];
@@ -241,6 +246,9 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     [ObservableProperty]
     private int _doubleShiftWindowMs = NavigationSettings.DefaultDoubleShiftWindowMs;
+
+    [ObservableProperty]
+    private ShortcutPreset _shortcutPreset = ShortcutPreset.Old8Lang;
 
     [ObservableProperty]
     private bool _useIslandsLayout = true;
@@ -592,6 +600,83 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         OpenSettingsRequested?.Invoke(category);
     }
 
+    /// <summary>设置快捷键 Ctrl+,/Cmd+, 的切换语义：已打开时关闭，否则打开。</summary>
+    public void ToggleSettings()
+    {
+        if (Settings.IsOpen)
+        {
+            Settings.Close();
+        }
+        else
+        {
+            OpenSettings();
+        }
+    }
+
+    partial void OnShortcutPresetChanged(ShortcutPreset value)
+    {
+        RefreshShortcutHintProperties();
+        if (!_isApplyingGlobalSettings)
+        {
+            SyncPropertyToGlobalSettings();
+        }
+
+        ShortcutPresetChanged?.Invoke(value);
+    }
+
+    // ==================== 快捷键提示（由统一绑定表派生） ====================
+
+    public string? GetShortcutHint(string commandId) =>
+        CommandRegistry.GetShortcutHint(commandId, BuildCommandContext());
+
+    private string BuildTooltip(string label, string commandId)
+    {
+        var hint = GetShortcutHint(commandId);
+        return string.IsNullOrWhiteSpace(hint) ? label : $"{label} ({hint})";
+    }
+
+    public string UnifiedSearchTooltip
+    {
+        get
+        {
+            var hint = GetShortcutHint(IdeCommandRegistry.SearchEverywhere);
+            return string.IsNullOrWhiteSpace(hint) || string.Equals(hint, "双 Shift", StringComparison.Ordinal)
+                ? "统一搜索（文件 / 符号 / 命令，双 Shift）"
+                : $"统一搜索（文件 / 符号 / 命令，{hint} 或双 Shift）";
+        }
+    }
+
+    public string LeftSidebarTooltip => BuildTooltip("显示/隐藏左侧导航栏", IdeCommandRegistry.ViewToggleLeftSidebar);
+    public string NewProjectTooltip => BuildTooltip("新建项目...", IdeCommandRegistry.FileNewProject);
+    public string RunTooltip => BuildTooltip("运行当前目标", IdeCommandRegistry.RunStart);
+    public string StopRunTooltip => BuildTooltip("停止运行", IdeCommandRegistry.RunStop);
+    public string BottomAreaTooltip => BuildTooltip("显示/隐藏底部调试区", IdeCommandRegistry.ViewToggleBottomArea);
+    public string RightInspectorTooltip => BuildTooltip("显示/隐藏右侧检查器", IdeCommandRegistry.ViewToggleRightInspector);
+    public string SettingsTooltip => BuildTooltip("打开设置", IdeCommandRegistry.AppOpenSettings);
+    public string BuildMenuHeader => BuildTooltip("纯构建：编译生成 VM/IL 快照", IdeCommandRegistry.BuildStart);
+    public string DebugMenuHeader
+    {
+        get
+        {
+            var hint = GetShortcutHint(IdeCommandRegistry.DebugStart);
+            return string.IsNullOrWhiteSpace(hint) ? "启动调试 (DAP)" : $"启动调试 (DAP, {hint})";
+        }
+    }
+
+    public void RefreshShortcutHintProperties()
+    {
+        OnPropertyChanged(nameof(UnifiedSearchTooltip));
+        OnPropertyChanged(nameof(LeftSidebarTooltip));
+        OnPropertyChanged(nameof(NewProjectTooltip));
+        OnPropertyChanged(nameof(RunTooltip));
+        OnPropertyChanged(nameof(StopRunTooltip));
+        OnPropertyChanged(nameof(BottomAreaTooltip));
+        OnPropertyChanged(nameof(RightInspectorTooltip));
+        OnPropertyChanged(nameof(SettingsTooltip));
+        OnPropertyChanged(nameof(BuildMenuHeader));
+        OnPropertyChanged(nameof(DebugMenuHeader));
+    }
+
     public void ApplyGlobalSettings(IdeSettings settings, bool persist = true, bool syncSessionRunFields = false)
     {
         var normalized = settings.Normalize();
@@ -608,6 +693,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
             DoubleShiftSearchEnabled = normalized.Navigation.DoubleShiftSearchEnabled;
             DoubleShiftWindowMs = normalized.Navigation.DoubleShiftWindowMs;
+            ShortcutPreset = normalized.Navigation.ShortcutPreset;
 
             LspTraceEnabled = normalized.Services.LspTraceEnabled;
 
@@ -631,6 +717,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             _settingsStore.TrySave(normalized);
         }
 
+        UnifiedSearch.RefreshShortcutContext();
         SettingsApplied?.Invoke(normalized);
     }
 
@@ -645,6 +732,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         CurrentSettings.Appearance.Motion = MotionPreference;
         CurrentSettings.Navigation.DoubleShiftSearchEnabled = DoubleShiftSearchEnabled;
         CurrentSettings.Navigation.DoubleShiftWindowMs = DoubleShiftWindowMs;
+        CurrentSettings.Navigation.ShortcutPreset = ShortcutPreset;
         CurrentSettings.Services.LspTraceEnabled = LspTraceEnabled;
         CurrentSettings = CurrentSettings.Normalize();
         if (!Settings.IsOpen)
@@ -732,6 +820,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         ActiveDocumentIsReadOnly = ActiveTab is { IsReadOnly: true },
         ActiveDocumentIsFormAvailable = ActiveTab is { IsFormAvailable: true },
         ActiveDocumentIsProjectConfig = ActiveTab is { IsProjectConfig: true },
+        ActiveDocumentIsFormMode = ActiveTab is { IsFormMode: true },
         HasWorkspace = _workspaceService.Current.Kind != WorkspaceKind.None,
         IsProjectWorkspace = _workspaceService.Current.Kind == WorkspaceKind.Project,
         IsLspRunning = _lspClient.IsRunning,
@@ -742,24 +831,82 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         CanDebugContinue = Debug.IsDebugging && Debug.IsPaused,
         IsIlMode = SelectedMode == ExecutionMode.Il,
         HasLastScript = HasLastScript,
+        HasUnsavedDocuments = OpenTabs.Any(t => t.IsDirty && !t.IsReadOnly),
+        HasLocatableProblems = Problems.Any(p => !string.IsNullOrWhiteSpace(p.FilePath) && p.Line > 0),
+        ShortcutPreset = ShortcutPreset,
+        Platform = ShortcutFormatting.DetectCurrentPlatform(),
         IsMacOs = OperatingSystem.IsMacOS()
     };
 
     public async Task<bool> ExecuteCommandAsync(string commandId)
     {
-        var (executed, reason) = await CommandRegistry.ExecuteAsync(commandId, BuildCommandContext());
+        var context = BuildCommandContext();
+        var (executed, reason) = await CommandRegistry.ExecuteAsync(commandId, context);
         if (executed)
         {
             RecordRecentCommand(commandId);
             return true;
         }
 
-        if (!string.IsNullOrWhiteSpace(reason))
+        var decoratedReason = DecorateDisabledReason(commandId, reason, context);
+        if (!string.IsNullOrWhiteSpace(decoratedReason))
         {
-            StatusBarMessage = reason;
+            StatusBarMessage = decoratedReason;
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// 为部分禁用原因补充当前预设下的替代入口：VS 预设 IL 模式下 F5 禁用时提示可用 Ctrl+F5 直接运行；
+    /// Old8Lang 预设不追加该提示（其运行键为 Cmd+R / Ctrl+R）。
+    /// </summary>
+    private string? DecorateDisabledReason(string commandId, string? reason, IdeCommandContext context)
+    {
+        if (string.IsNullOrWhiteSpace(reason)) return reason;
+        if (commandId == IdeCommandRegistry.DebugStart &&
+            context.IsIlMode &&
+            context.ShortcutPreset == ShortcutPreset.VisualStudio)
+        {
+            var runHint = CommandRegistry.GetShortcutHint(IdeCommandRegistry.RunStart, context);
+            if (!string.IsNullOrWhiteSpace(runHint) &&
+                runHint.Contains("Ctrl+F5", StringComparison.Ordinal))
+            {
+                return $"{reason}（可用 {runHint} 直接运行）";
+            }
+        }
+
+        return reason;
+    }
+
+    /// <summary>
+    /// 菜单与快捷键入口：先按当前上下文解析合成命令（F5 → 启动/继续），再走统一注册表执行与可用性检查。
+    /// </summary>
+    public Task<bool> ExecuteShortcutCommandAsync(string commandId)
+    {
+        var resolved = ShortcutBindingTable.ResolveCommandId(commandId, BuildCommandContext());
+        return ExecuteCommandAsync(resolved);
+    }
+
+    /// <summary>
+    /// 更新状态栏中的连续按键提示；传入 null 时仅当当前消息仍是本提示才恢复为「就绪」。
+    /// </summary>
+    public void SetShortcutHint(string? hint)
+    {
+        if (hint is null)
+        {
+            if (_activeShortcutHint is not null &&
+                string.Equals(StatusBarMessage, _activeShortcutHint, StringComparison.Ordinal))
+            {
+                StatusBarMessage = "就绪";
+            }
+
+            _activeShortcutHint = null;
+            return;
+        }
+
+        _activeShortcutHint = hint;
+        StatusBarMessage = hint;
     }
 
     public IReadOnlyList<string> RecentFiles => _recentFiles;
@@ -804,11 +951,18 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         CommandRegistry.BindHandler(IdeCommandRegistry.FileOpenFolder, () => OpenFolderDialogRequested?.Invoke());
         CommandRegistry.BindHandler(IdeCommandRegistry.FileSave, SaveActiveDocumentAsync);
         CommandRegistry.BindHandler(IdeCommandRegistry.FileSaveAs, () => SaveAsDialogRequested?.Invoke());
+        CommandRegistry.BindHandler(IdeCommandRegistry.FileSaveAll, SaveAllAsync);
         CommandRegistry.BindHandler(IdeCommandRegistry.FileReload, ReloadActiveDocumentAsync);
         CommandRegistry.BindHandler(IdeCommandRegistry.FileCloseTab, () => CloseTabAsync(ActiveTab));
 
         CommandRegistry.BindHandler(IdeCommandRegistry.EditFormat, FormatActiveDocumentAsync);
         CommandRegistry.BindHandler(IdeCommandRegistry.EditToggleComment, () => ToggleCommentRequested?.Invoke());
+        CommandRegistry.BindHandler(IdeCommandRegistry.EditCommentLines, () => CommentLinesRequested?.Invoke());
+        CommandRegistry.BindHandler(IdeCommandRegistry.EditUncommentLines, () => UncommentLinesRequested?.Invoke());
+        CommandRegistry.BindHandler(IdeCommandRegistry.EditComplete, () => CompleteRequested?.Invoke());
+        CommandRegistry.BindHandler(IdeCommandRegistry.EditFind, () => FindRequested?.Invoke());
+        CommandRegistry.BindHandler(IdeCommandRegistry.EditReplace, () => ReplaceRequested?.Invoke());
+        CommandRegistry.BindHandler(IdeCommandRegistry.EditGoToLine, () => GoToLineRequested?.Invoke());
         CommandRegistry.BindHandler(IdeCommandRegistry.EditGoToDefinition, () =>
             ActiveTab is not null ? GoToDefinitionAsync(Math.Max(0, ActiveTab.CaretLine - 1), Math.Max(0, ActiveTab.CaretColumn - 1)) : Task.CompletedTask);
         CommandRegistry.BindHandler(IdeCommandRegistry.EditFindReferences, () =>
@@ -818,14 +972,21 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         CommandRegistry.BindHandler(IdeCommandRegistry.ViewToggleLeftSidebar, ToggleLeftSidebar);
         CommandRegistry.BindHandler(IdeCommandRegistry.ViewToggleBottomArea, ToggleBottomDebugArea);
         CommandRegistry.BindHandler(IdeCommandRegistry.ViewToggleRightInspector, ToggleRightInspector);
+        CommandRegistry.BindHandler(IdeCommandRegistry.ViewShowOutput, ShowOutputOrBuildPanel);
         CommandRegistry.BindHandler(IdeCommandRegistry.ViewShowProblems, ShowProblemsPanel);
+        CommandRegistry.BindHandler(IdeCommandRegistry.ViewNextProblem, () => NavigateProblemAsync(next: true));
+        CommandRegistry.BindHandler(IdeCommandRegistry.ViewPreviousProblem, () => NavigateProblemAsync(next: false));
+        CommandRegistry.BindHandler(IdeCommandRegistry.ViewToggleNavFiles, () => ToggleLeftNavTab(0));
+        CommandRegistry.BindHandler(IdeCommandRegistry.ViewToggleNavOutline, () => ToggleLeftNavTab(1));
+        CommandRegistry.BindHandler(IdeCommandRegistry.ViewToggleNavSearch, () => ToggleLeftNavTab(2));
+        CommandRegistry.BindHandler(IdeCommandRegistry.ViewToggleNavDebug, () => ToggleLeftNavTab(3));
         CommandRegistry.BindHandler(IdeCommandRegistry.ViewToggleDensity, ToggleDensity);
         CommandRegistry.BindHandler(IdeCommandRegistry.ViewToggleTheme, ToggleTheme);
         CommandRegistry.BindHandler(IdeCommandRegistry.ViewToggleHighContrast, ToggleHighContrast);
         CommandRegistry.BindHandler(IdeCommandRegistry.ViewToggleReducedMotion, ToggleReducedMotion);
         CommandRegistry.BindHandler(IdeCommandRegistry.ViewToggleDoubleShift, ToggleDoubleShiftSearch);
         CommandRegistry.BindHandler(IdeCommandRegistry.ViewResetLayout, ResetLayout);
-        CommandRegistry.BindHandler(IdeCommandRegistry.AppOpenSettings, () => OpenSettings());
+        CommandRegistry.BindHandler(IdeCommandRegistry.AppOpenSettings, ToggleSettings);
 
         CommandRegistry.BindHandler(IdeCommandRegistry.RunStart, RunAsync);
         CommandRegistry.BindHandler(IdeCommandRegistry.RunStop, StopRun);
@@ -991,6 +1152,12 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     public event Action? OpenFolderDialogRequested;
     public event Action? SaveAsDialogRequested;
     public event Action? ToggleCommentRequested;
+    public event Action? CommentLinesRequested;
+    public event Action? UncommentLinesRequested;
+    public event Action? CompleteRequested;
+    public event Action? FindRequested;
+    public event Action? ReplaceRequested;
+    public event Action? GoToLineRequested;
 
     partial void OnSelectedModeChanged(ExecutionMode value)
     {
@@ -1358,6 +1525,90 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             tab.LocalStatusMessage = $"保存失败：{ex.Message}（缓冲区与草稿已保留）";
             StatusBarMessage = $"保存失败：{ex.Message}";
         }
+    }
+
+    /// <summary>
+    /// 全部保存（C 阶段，Ctrl+Shift+S）：按标签顺序保存已修改文档；复用外部修改冲突检测，
+    /// 遇到冲突/配置无效/保存失败立即停止，绝不强制覆盖，并在状态栏列出已保存、失败与未处理项。
+    /// </summary>
+    [RelayCommand]
+    public async Task SaveAllAsync()
+    {
+        var dirtyTabs = OpenTabs.Where(t => t.IsDirty && !t.IsReadOnly).ToList();
+        if (dirtyTabs.Count == 0)
+        {
+            StatusBarMessage = "没有未保存的文档";
+            return;
+        }
+
+        var savedTitles = new List<string>();
+        string? failureTitle = null;
+        string? failureKind = null;
+        string? failureDetail = null;
+        var unprocessed = new List<string>();
+
+        for (var i = 0; i < dirtyTabs.Count; i++)
+        {
+            var tab = dirtyTabs[i];
+            if (tab.IsProjectConfig && !ProjectConfigValidator.TryValidate(tab.Document.Text, out var configError))
+            {
+                tab.LocalStatusMessage = $"项目配置无法保存：{configError}";
+                failureTitle = tab.Title;
+                failureKind = "配置无效";
+                failureDetail = configError;
+                unprocessed.AddRange(dirtyTabs.Skip(i + 1).Select(t => t.Title));
+                break;
+            }
+
+            if (tab.CheckExternalModification())
+            {
+                tab.LocalStatusMessage = "磁盘文件已被外部修改，已暂停批量保存；请重载或覆盖保存后重试。";
+                failureTitle = tab.Title;
+                failureKind = "外部修改冲突";
+                failureDetail = "未强制覆盖，草稿保留在缓冲区";
+                unprocessed.AddRange(dirtyTabs.Skip(i + 1).Select(t => t.Title));
+                break;
+            }
+
+            try
+            {
+                await SaveTabAsync(tab);
+                tab.LocalStatusMessage = "已保存到磁盘。";
+                savedTitles.Add(tab.Title);
+            }
+            catch (Exception ex)
+            {
+                tab.LocalStatusMessage = $"保存失败：{ex.Message}（草稿保留在缓冲区）";
+                failureTitle = tab.Title;
+                failureKind = "保存失败";
+                failureDetail = ex.Message;
+                unprocessed.AddRange(dirtyTabs.Skip(i + 1).Select(t => t.Title));
+                break;
+            }
+        }
+
+        StatusBarMessage = FormatSaveAllStatus(savedTitles, failureTitle, failureKind, failureDetail, unprocessed);
+    }
+
+    private static string FormatSaveAllStatus(
+        IReadOnlyList<string> savedTitles,
+        string? failureTitle,
+        string? failureKind,
+        string? failureDetail,
+        IReadOnlyList<string> unprocessed)
+    {
+        var savedPart = savedTitles.Count > 0
+            ? $"已保存 {savedTitles.Count} 个文档（{string.Join("、", savedTitles)}）"
+            : "";
+        if (failureTitle is null)
+        {
+            return savedPart.Length == 0 ? "没有未保存的文档" : $"全部保存完成：{savedPart}";
+        }
+
+        var prefix = savedPart.Length == 0 ? "" : $"{savedPart}；";
+        var detail = string.IsNullOrWhiteSpace(failureDetail) ? "" : $"：{failureDetail}";
+        var pending = unprocessed.Count == 0 ? "无其他未处理文档" : $"未处理：{string.Join("、", unprocessed)}";
+        return $"全部保存已停止：{prefix}{failureTitle} {failureKind}{detail}；{pending}";
     }
 
     /// <summary>放弃本地缓冲区，改用磁盘内容；Ctrl+Z 仍可恢复刚才的本地草稿。</summary>
@@ -2413,6 +2664,30 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         {
             NavigateToLocationRequested?.Invoke(ActiveTab.FilePath, line, Math.Max(1, column));
         }
+    }
+
+    /// <summary>
+    /// 按问题面板顺序定位下一条/上一条可定位诊断（F8 / Shift+F8），首末处回绕并给出边界提示。
+    /// </summary>
+    public async Task NavigateProblemAsync(bool next)
+    {
+        var locatable = Problems
+            .Where(p => !string.IsNullOrWhiteSpace(p.FilePath) && p.Line > 0)
+            .Select(p => new DiagnosticLocation(p.FilePath, p.Line, p.Column, p.FileName, p.Message, p.Severity))
+            .ToArray();
+        var currentIndex = locatable.Length == 0
+            ? -1
+            : Math.Clamp(_diagnosticNavIndex, -1, locatable.Length - 1);
+        var result = next
+            ? DiagnosticNavigation.Next(locatable, currentIndex)
+            : DiagnosticNavigation.Previous(locatable, currentIndex);
+        _diagnosticNavIndex = result.Index;
+        if (result.Target is { } target)
+        {
+            await JumpToSourceAsync(target.FilePath, target.Line, Math.Max(1, target.Column));
+        }
+
+        StatusBarMessage = result.Message;
     }
 
     public async Task JumpToProfiledFunctionAsync(FunctionBarItem item)

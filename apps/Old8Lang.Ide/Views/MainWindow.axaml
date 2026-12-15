@@ -29,54 +29,6 @@
         <vm:MainViewModel />
     </Design.DataContext>
 
-    <!-- macOS 原生系统菜单栏 -->
-    <NativeMenu.Menu>
-        <NativeMenu>
-            <NativeMenuItem Header="文件">
-                <NativeMenu>
-                    <NativeMenuItem Header="新建项目..." Command="{Binding OpenNewProjectCommand}" Gesture="Cmd+Shift+N" />
-                    <NativeMenuItemSeparator />
-                    <NativeMenuItem Header="打开文件..." Click="OnNativeOpenFileClicked" Gesture="Cmd+O" />
-                    <NativeMenuItem Header="打开项目文件夹..." Click="OnNativeOpenFolderClicked" Gesture="Cmd+Shift+O" />
-                    <NativeMenuItemSeparator />
-                    <NativeMenuItem Header="保存" Command="{Binding SaveActiveDocumentCommand}" Gesture="Cmd+S" />
-                    <NativeMenuItem Header="另存为..." Click="OnNativeSaveAsClicked" Gesture="Cmd+Shift+S" />
-                </NativeMenu>
-            </NativeMenuItem>
-            <NativeMenuItem Header="编辑">
-                <NativeMenu>
-                    <NativeMenuItem Header="格式化当前文档" Command="{Binding FormatActiveDocumentCommand}" />
-                    <NativeMenuItem Header="显示上下文动作" Command="{Binding OpenContextActionsCommand}" Gesture="Alt+Enter" />
-                </NativeMenu>
-            </NativeMenuItem>
-            <NativeMenuItem Header="视图">
-                <NativeMenu>
-                    <NativeMenuItem Header="统一搜索..." Command="{Binding OpenUnifiedSearchCommand}" />
-                    <NativeMenuItem Header="命令面板..." Command="{Binding OpenCommandPaletteCommand}" Gesture="Cmd+Shift+P" />
-                    <NativeMenuItem Header="搜索项目（左侧搜索面板）" Command="{Binding ShowProjectSearchCommand}" />
-                    <NativeMenuItemSeparator />
-                    <NativeMenuItem Header="切换左侧导航栏" Command="{Binding ToggleLeftSidebarCommand}" Gesture="Cmd+0" />
-                    <NativeMenuItem Header="切换底部调试区" Command="{Binding ToggleBottomDebugAreaCommand}" Gesture="Cmd+Shift+Y" />
-                    <NativeMenuItem Header="切换右侧检查器" Command="{Binding ToggleRightInspectorCommand}" Gesture="Cmd+Alt+0" />
-                    <NativeMenuItemSeparator />
-                    <NativeMenuItem Header="设置..." Command="{Binding OpenSettingsCommand}" Gesture="Cmd+," />
-                    <NativeMenuItem Header="恢复默认布局" Command="{Binding ResetLayoutCommand}" />
-                </NativeMenu>
-            </NativeMenuItem>
-            <NativeMenuItem Header="运行">
-                <NativeMenu>
-                    <NativeMenuItem Header="运行" Command="{Binding RunCommand}" Gesture="Cmd+R" />
-                    <NativeMenuItem Header="停止" Command="{Binding StopRunCommand}" Gesture="Cmd+." />
-                    <NativeMenuItem Header="纯构建" Command="{Binding BuildCommand}" Gesture="Cmd+B" />
-                    <NativeMenuItem Header="仅语法检查 (-s)" Command="{Binding SyntaxCheckCommand}" />
-                    <NativeMenuItemSeparator />
-                    <NativeMenuItem Header="启动调试 (DAP)" Command="{Binding StartDebugCommand}" />
-                    <NativeMenuItem Header="性能与内存分析" Command="{Binding ProfileCommand}" />
-                </NativeMenu>
-            </NativeMenuItem>
-        </NativeMenu>
-    </NativeMenu.Menu>
-
     <Grid>
         <DockPanel LastChildFill="True">
         <shell:TitleToolbarView x:Name="TitleToolbar" DockPanel.Dock="Top" />

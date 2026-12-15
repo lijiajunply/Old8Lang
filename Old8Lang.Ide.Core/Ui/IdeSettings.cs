@@ -133,10 +133,17 @@ public sealed class NavigationSettings
     public bool DoubleShiftSearchEnabled { get; set; } = true;
     public int DoubleShiftWindowMs { get; set; } = DefaultDoubleShiftWindowMs;
 
+    /// <summary>
+    /// 快捷键预设。缺失、未知字符串或越界整数在反序列化与 <see cref="Normalize"/> 中安全回退到 Old8Lang。
+    /// </summary>
+    [JsonConverter(typeof(ShortcutPresetJsonConverter))]
+    public ShortcutPreset ShortcutPreset { get; set; } = ShortcutPreset.Old8Lang;
+
     public NavigationSettings Normalize() => new()
     {
         DoubleShiftSearchEnabled = DoubleShiftSearchEnabled,
-        DoubleShiftWindowMs = Math.Clamp(DoubleShiftWindowMs, MinDoubleShiftWindowMs, MaxDoubleShiftWindowMs)
+        DoubleShiftWindowMs = Math.Clamp(DoubleShiftWindowMs, MinDoubleShiftWindowMs, MaxDoubleShiftWindowMs),
+        ShortcutPreset = Enum.IsDefined(ShortcutPreset) ? ShortcutPreset : ShortcutPreset.Old8Lang
     };
 }
 

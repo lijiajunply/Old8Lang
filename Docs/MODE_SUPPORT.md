@@ -241,7 +241,7 @@
 | 调试器 | ✅ | ❌ | ✅ | 解释器侧提供 `debug-start <文件>` 交互调试；虚拟机侧自 2026-11-27 起提供 `Old8Lang.App --dap`（`VmDapServer`）标准 DAP 调试与 VS Code 集成 |
 | 性能分析器 | ✅ | ✅ | ✅ | 解释器侧 `ProfilerManager`（`profile start/stop`）；IL 用 `-il --perf`（`IlFunctionProfiler`，含函数耗时与分配）；VM 用 `-vm --profile` / `--perf`（`VMProfiler`） |
 | 反汇编器 | ❌ | ✅ | ✅ | IL 用 `-il --disasm`（`IlDisassembler`）；VM 用 `-vm --disasm`（字节码 `Disassembler`）；解释器不产出指令序列 |
-| WebAPI 服务端 (`Net.WebApiServer`) | ✅ | ❌ | ❌ | 首版仅支持解释模式（2026-12-14 实测）：支持精确路径 `GET`/`POST`、`request.Json()`、JSON/文本/204 响应、400/404/405/413/415/500/503 错误语义、单进程拥有者线程串行回调与优雅停机；IL/VM 暂不支持语言回调绑定 |
+| WebAPI 服务端 (`Net.WebApiServer`) | ✅ | ✅ | ✅ | 三模式均支持同步语言回调（解释器、IL/`-c`、虚拟机，2026-12-14 实测）：支持精确路径 `GET`/`POST`、`request.Json()`、JSON/文本/204 响应、400/404/405/413/415/500/503 错误语义、单进程拥有者线程串行回调与优雅停机 |
 
 ---
 

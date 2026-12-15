@@ -261,13 +261,25 @@ internal static class ClosureDisplayClassFactory
         ILGenerator ilGenerator,
         Type returnType)
     {
+        // 统一出口标签：保护区域（try/catch/finally）内的 return 必须用 leave 离开。
+        funcLocal.ReturnLabel = ilGenerator.DefineLabel();
         func.BlockStatement.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, funcLocal));
 
         var lastStatement = func.BlockStatement.Count > 0 ? func.BlockStatement[^1] : null;
-        if (lastStatement is not ReturnStatement)
+        if (lastStatement is not ReturnStatement && funcLocal.ReturnValueLocal is not null)
         {
-            FuncLangValueIlCompilerExtensions.EmitDefaultReturn(ilGenerator, returnType);
+            FuncLangValueIlCompilerExtensions.EmitDefaultReturnValue(
+                ilGenerator, funcLocal.ReturnValueLocal.LocalType);
+            ilGenerator.Emit(OpCodes.Stloc, funcLocal.ReturnValueLocal);
         }
+
+        ilGenerator.MarkLabel(funcLocal.ReturnLabel!.Value);
+        if (funcLocal.ReturnValueLocal is not null)
+        {
+            ilGenerator.Emit(OpCodes.Ldloc, funcLocal.ReturnValueLocal);
+        }
+
+        ilGenerator.Emit(OpCodes.Ret);
     }
 
     private static string Sanitize(string name)

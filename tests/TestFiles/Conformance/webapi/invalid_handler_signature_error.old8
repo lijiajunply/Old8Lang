@@ -1,0 +1,9 @@
+// 共享文件契约 WEBAPI-BADSIG-001：需要两个必填参数的回调签名必须在注册点被拒绝。
+import "Net"
+
+app <- Net.WebApiServer()
+func TwoArgs(a, b) {
+    return b
+}
+app.Get("/bad", TwoArgs)
+error

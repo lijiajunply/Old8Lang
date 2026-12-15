@@ -9,7 +9,33 @@ namespace Old8Lang.Ide.ViewModels;
 public sealed record ShortcutReferenceItem(
     string Category,
     string Title,
-    string Shortcut);
+    string Shortcut,
+    string ScopeDisplay = "全局",
+    string? PlatformAliases = null,
+    string? DisabledReason = null,
+    string CommandId = "",
+    bool IsBound = true,
+    int Stage = 0)
+{
+    public string DisabledReasonDisplay =>
+        string.IsNullOrWhiteSpace(DisabledReason) ? "" : $"当前不可用：{DisabledReason}";
+
+    public bool HasDisabledReason => !string.IsNullOrWhiteSpace(DisabledReason);
+
+    public bool HasPlatformAliases => !string.IsNullOrWhiteSpace(PlatformAliases);
+
+    public string ScopeLine => $"作用域：{ScopeDisplay}";
+
+    public string PlatformAliasesLine => HasPlatformAliases ? $"平台别名：{PlatformAliases}" : "";
+
+    public string StageLabel => Stage switch
+    {
+        1 => "A",
+        2 => "B",
+        3 => "C",
+        _ => ""
+    };
+}
 
 public sealed record SettingsChoice<T>(T Value, string Label)
 {
@@ -27,9 +53,12 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private readonly Action _onResetLayout;
     private readonly Func<Task> _onRestartLsp;
     private readonly Func<Task> _onRestartWorker;
+    private readonly Func<IdeCommandContext> _contextProvider;
+    private readonly IdePlatform _platform;
     private readonly List<ShortcutReferenceItem> _allShortcuts = [];
     private HashSet<string> _matchedEntryIds = new(StringComparer.Ordinal);
     private bool _suppressApply;
+    private ShortcutPreset _appliedShortcutPreset = ShortcutPreset.Old8Lang;
 
     public SettingsViewModel(
         IdeCommandRegistry commandRegistry,
@@ -37,7 +66,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
         Action<IdeSettings> onSettingsChanged,
         Action onResetLayout,
         Func<Task> onRestartLsp,
-        Func<Task> onRestartWorker)
+        Func<Task> onRestartWorker,
+        Func<IdeCommandContext>? contextProvider = null,
+        IdePlatform? platform = null)
     {
         _commandRegistry = commandRegistry;
         SettingsFilePath = settingsFilePath;
@@ -45,25 +76,15 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _onResetLayout = onResetLayout;
         _onRestartLsp = onRestartLsp;
         _onRestartWorker = onRestartWorker;
-
-        var isMac = OperatingSystem.IsMacOS();
-        foreach (var cmd in _commandRegistry.Commands)
+        _platform = platform ?? ShortcutFormatting.DetectCurrentPlatform();
+        _contextProvider = contextProvider ?? (() => new IdeCommandContext
         {
-            var hint = cmd.GetShortcutHint(isMac);
-            if (!string.IsNullOrWhiteSpace(hint))
-            {
-                _allShortcuts.Add(new ShortcutReferenceItem(cmd.Category, cmd.Title, hint));
-            }
-        }
+            ShortcutPreset = _appliedShortcutPreset,
+            Platform = _platform,
+            IsMacOs = _platform == IdePlatform.MacOs
+        });
 
-        // 补充 Rider 风格左侧导航快捷切换提示
-        var mod = isMac ? "Cmd" : "Ctrl";
-        _allShortcuts.Add(new ShortcutReferenceItem("导航", "切换/收起项目文件栏", $"{mod}+1"));
-        _allShortcuts.Add(new ShortcutReferenceItem("导航", "切换/收起文档大纲栏", $"{mod}+2"));
-        _allShortcuts.Add(new ShortcutReferenceItem("导航", "切换/收起项目搜索栏", $"{mod}+3"));
-        _allShortcuts.Add(new ShortcutReferenceItem("导航", "切换/收起调试导航栏", $"{mod}+4"));
-
-        RefreshSearchFilter();
+        RefreshShortcutReference();
     }
 
     public event Action? Opened;
@@ -72,6 +93,13 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public string SettingsFilePath { get; }
 
     public ObservableCollection<ShortcutReferenceItem> FilteredShortcuts { get; } = [];
+    public ObservableCollection<ShortcutPresetChange> ShortcutPresetChanges { get; } = [];
+
+    public IReadOnlyList<SettingsChoice<ShortcutPreset>> ShortcutPresetChoices { get; } =
+    [
+        new(ShortcutPreset.Old8Lang, "Old8Lang（默认）"),
+        new(ShortcutPreset.VisualStudio, "Visual Studio 2022")
+    ];
 
     public IReadOnlyList<SettingsChoice<UiThemePreference>> ThemeChoices { get; } =
     [
@@ -164,6 +192,16 @@ public sealed partial class SettingsViewModel : ViewModelBase
     [ObservableProperty]
     private int _doubleShiftWindowMs = NavigationSettings.DefaultDoubleShiftWindowMs;
 
+    [ObservableProperty]
+    private SettingsChoice<ShortcutPreset> _selectedShortcutPresetChoice =
+        new(ShortcutPreset.Old8Lang, "Old8Lang（默认）");
+
+    [ObservableProperty]
+    private bool _hasPendingShortcutPresetChange;
+
+    [ObservableProperty]
+    private string _shortcutPresetDiffSummary = "";
+
     // 运行与构建
     [ObservableProperty]
     private ExecutionMode _defaultExecutionMode = ExecutionMode.Interpreter;
@@ -239,7 +277,20 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public bool ShowNavDoubleShift => IsEntryVisible("navigation.doubleShiftEnabled");
     public bool ShowNavDoubleShiftWindow => IsEntryVisible("navigation.doubleShiftWindowMs");
     public bool ShowNavDoubleShiftCard => ShowNavDoubleShift || ShowNavDoubleShiftWindow;
+    public bool ShowNavShortcutPreset => IsEntryVisible("navigation.shortcutPreset") || HasPendingShortcutPresetChange;
+    public bool ShowShortcutPresetDiff => HasPendingShortcutPresetChange;
+    public bool HasShortcutPresetChanges => ShortcutPresetChanges.Count > 0;
     public bool ShowNavShortcuts => IsEntryVisible("navigation.shortcuts") || FilteredShortcuts.Count > 0;
+    public string AppliedShortcutPresetDisplay => ShortcutBindingTable.GetPresetDisplayName(_appliedShortcutPreset);
+    public string ShortcutPresetHintText =>
+        $"当前生效：{AppliedShortcutPresetDisplay}。切换前会列出将改变用途的键；应用后立即生效并保存到用户设置。当前平台：{PlatformDisplayName}";
+    public string PlatformDisplayName => _platform switch
+    {
+        IdePlatform.MacOs => "macOS",
+        IdePlatform.Windows => "Windows",
+        IdePlatform.Linux => "Linux",
+        _ => _platform.ToString()
+    };
 
     public bool ShowRunDefaultMode => IsEntryVisible("run.defaultMode");
     public bool ShowRunPreprocessor => IsEntryVisible("run.preprocessorSymbols");
@@ -283,6 +334,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
             DoubleShiftSearchEnabled = normalized.Navigation.DoubleShiftSearchEnabled;
             DoubleShiftWindowMs = normalized.Navigation.DoubleShiftWindowMs;
+            _appliedShortcutPreset = normalized.Navigation.ShortcutPreset;
+            SelectedShortcutPresetChoice = ShortcutPresetChoices.First(c => c.Value == _appliedShortcutPreset);
+            ClearPendingShortcutPresetDiff();
 
             DefaultExecutionMode = normalized.Run.DefaultExecutionMode;
             DefaultPreprocessorSymbolsText = string.Join(";", normalized.Run.DefaultPreprocessorSymbols);
@@ -327,7 +381,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
         Navigation = new NavigationSettings
         {
             DoubleShiftSearchEnabled = DoubleShiftSearchEnabled,
-            DoubleShiftWindowMs = DoubleShiftWindowMs
+            DoubleShiftWindowMs = DoubleShiftWindowMs,
+            ShortcutPreset = _appliedShortcutPreset
         },
         Run = new RunSettings
         {
@@ -359,6 +414,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
             SelectedCategoryId = categoryId;
         }
 
+        // 打开设置时刷新按键速查（含真实可用性与禁用原因、按动作名/按键查找）
+        RefreshShortcutReference();
         IsOpen = true;
         Opened?.Invoke();
     }
@@ -421,6 +478,55 @@ public sealed partial class SettingsViewModel : ViewModelBase
         StatusMessage = "已恢复全部默认设置";
     }
 
+    /// <summary>
+    /// 应用待切换的快捷键预设（切换前已在设置页列出将改变用途/新增/移除的键）。
+    /// 立即生效、写回用户设置，并刷新快捷键速查表。
+    /// </summary>
+    [RelayCommand]
+    public void ApplyShortcutPreset()
+    {
+        var target = SelectedShortcutPresetChoice?.Value ?? ShortcutPreset.Old8Lang;
+        if (target == _appliedShortcutPreset)
+        {
+            ClearPendingShortcutPresetDiff();
+            return;
+        }
+
+        _suppressApply = true;
+        try
+        {
+            _appliedShortcutPreset = target;
+        }
+        finally
+        {
+            _suppressApply = false;
+        }
+
+        ClearPendingShortcutPresetDiff();
+        RefreshShortcutReference();
+        ApplyCurrentSettings();
+        OnPropertyChanged(nameof(AppliedShortcutPresetDisplay));
+        OnPropertyChanged(nameof(ShortcutPresetHintText));
+        StatusMessage = $"已应用 {ShortcutBindingTable.GetPresetDisplayName(target)} 快捷键预设并保存";
+    }
+
+    [RelayCommand]
+    public void CancelShortcutPreset()
+    {
+        _suppressApply = true;
+        try
+        {
+            SelectedShortcutPresetChoice = ShortcutPresetChoices.First(c => c.Value == _appliedShortcutPreset);
+        }
+        finally
+        {
+            _suppressApply = false;
+        }
+
+        ClearPendingShortcutPresetDiff();
+        StatusMessage = "已取消切换快捷键预设";
+    }
+
     [RelayCommand]
     public void ResetLayout()
     {
@@ -456,6 +562,25 @@ public sealed partial class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(CurrentCategorySubtitle));
     }
 
+    partial void OnHasPendingShortcutPresetChangeChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowNavShortcutPreset));
+        OnPropertyChanged(nameof(ShowShortcutPresetDiff));
+    }
+
+    partial void OnSelectedShortcutPresetChoiceChanged(SettingsChoice<ShortcutPreset> value)
+    {
+        if (_suppressApply) return;
+        var target = value?.Value ?? ShortcutPreset.Old8Lang;
+        if (target == _appliedShortcutPreset)
+        {
+            ClearPendingShortcutPresetDiff();
+            return;
+        }
+
+        BuildShortcutPresetDiff(target);
+    }
+
     // 即时生效回调
     partial void OnSelectedThemeChoiceChanged(SettingsChoice<UiThemePreference> value) => ApplyCurrentSettings();
     partial void OnSelectedDensityChoiceChanged(SettingsChoice<UiDensity> value) => ApplyCurrentSettings();
@@ -489,19 +614,148 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _onSettingsChanged(ToSettings());
     }
 
+    /// <summary>
+    /// 重建快捷键速查表：包含当前预设与平台下的主键/别名/作用域/平台别名/禁用原因，
+    /// 未绑定命令也保留（可在命令面板执行），并支持按动作名或按键反查。
+    /// </summary>
+    public void RefreshShortcutReference()
+    {
+        _allShortcuts.Clear();
+        var table = ShortcutBindingTable.Default;
+        var ctx = _contextProvider() with
+        {
+            ShortcutPreset = _appliedShortcutPreset,
+            Platform = _platform,
+            IsMacOs = _platform == IdePlatform.MacOs
+        };
+        var syntheticBound = table.GetBindingsForCommand(
+            ShortcutBindingTable.DebugStartOrContinueCommandId, _appliedShortcutPreset, _platform).Count > 0;
+
+        foreach (var command in _commandRegistry.Commands)
+        {
+            if (syntheticBound &&
+                command.Id is IdeCommandRegistry.DebugStart or IdeCommandRegistry.DebugContinue)
+            {
+                if (command.Id == IdeCommandRegistry.DebugStart)
+                {
+                    var resolved = ctx.CanDebugContinue ? IdeCommandRegistry.DebugContinue : IdeCommandRegistry.DebugStart;
+                    var availability = _commandRegistry.Evaluate(resolved, ctx);
+                    var hint = table.GetHint(
+                        ShortcutBindingTable.DebugStartOrContinueCommandId, _appliedShortcutPreset, _platform);
+                    var displays = table.GetBindingDisplays(
+                        ShortcutBindingTable.DebugStartOrContinueCommandId, _appliedShortcutPreset, _platform);
+                    var primary = displays.FirstOrDefault(d => d.IsPrimary) ?? displays.FirstOrDefault();
+                    _allShortcuts.Add(new ShortcutReferenceItem(
+                        "调试",
+                        "启动或继续调试（按调试状态选择启动或继续）",
+                        string.IsNullOrWhiteSpace(hint) ? "未绑定（可在命令面板执行）" : hint,
+                        primary?.ScopeDisplay ?? "全局",
+                        table.GetPlatformAliasText(
+                            ShortcutBindingTable.DebugStartOrContinueCommandId, _appliedShortcutPreset, _platform),
+                        availability.CanExecute ? null : availability.DisabledReason,
+                        ShortcutBindingTable.DebugStartOrContinueCommandId,
+                        !string.IsNullOrWhiteSpace(hint),
+                        primary?.Stage ?? 1));
+                }
+
+                continue;
+            }
+
+            var displaysForCommand = table.GetBindingDisplays(command.Id, _appliedShortcutPreset, _platform);
+            var hintForCommand = table.GetHint(command.Id, _appliedShortcutPreset, _platform);
+            var primaryDisplay = displaysForCommand.FirstOrDefault(d => d.IsPrimary) ?? displaysForCommand.FirstOrDefault();
+            var bound = !string.IsNullOrWhiteSpace(hintForCommand);
+            var availabilityForCommand = _commandRegistry.Evaluate(command.Id, ctx);
+            _allShortcuts.Add(new ShortcutReferenceItem(
+                command.Category,
+                command.Title,
+                bound ? hintForCommand! : "未绑定（可在命令面板执行）",
+                primaryDisplay?.ScopeDisplay ??
+                (table.GetIntendedScope(command.Id) == ShortcutScope.Editor ? "编辑器" : "全局"),
+                table.GetPlatformAliasText(command.Id, _appliedShortcutPreset, _platform),
+                availabilityForCommand.CanExecute ? null : availabilityForCommand.DisabledReason,
+                command.Id,
+                bound,
+                primaryDisplay?.Stage ?? 0));
+        }
+
+        RefreshSearchFilter();
+    }
+
+    private void BuildShortcutPresetDiff(ShortcutPreset target)
+    {
+        var changes = ShortcutBindingTable.Default.DiffPresets(
+            _appliedShortcutPreset,
+            target,
+            _platform,
+            id => _commandRegistry.Find(id)?.Title ?? id);
+        ShortcutPresetChanges.Clear();
+        foreach (var change in changes)
+        {
+            ShortcutPresetChanges.Add(change);
+        }
+
+        OnPropertyChanged(nameof(HasShortcutPresetChanges));
+        var targetName = ShortcutBindingTable.GetPresetDisplayName(target);
+        if (changes.Count == 0)
+        {
+            ShortcutPresetDiffSummary = $"切换到 {targetName} 不会改变任何现有按键的用途。";
+        }
+        else
+        {
+            var changed = changes.Count(c => c.Kind == ShortcutPresetChangeKind.Changed);
+            var added = changes.Count(c => c.Kind == ShortcutPresetChangeKind.Added);
+            var removed = changes.Count(c => c.Kind == ShortcutPresetChangeKind.Removed);
+            var parts = new List<string>(3);
+            if (changed > 0) parts.Add($"改变用途 {changed} 个");
+            if (added > 0) parts.Add($"新增 {added} 个");
+            if (removed > 0) parts.Add($"移除 {removed} 个");
+            ShortcutPresetDiffSummary = $"切换到 {targetName} 将{string.Join("、", parts)}；请确认后应用。";
+        }
+
+        HasPendingShortcutPresetChange = true;
+        StatusMessage = "请查看按键差异后点击「应用切换」；取消可保持当前预设";
+    }
+
+    private void ClearPendingShortcutPresetDiff()
+    {
+        if (ShortcutPresetChanges.Count > 0)
+        {
+            ShortcutPresetChanges.Clear();
+            OnPropertyChanged(nameof(HasShortcutPresetChanges));
+        }
+
+        HasPendingShortcutPresetChange = false;
+        ShortcutPresetDiffSummary = "";
+        OnPropertyChanged(nameof(ShowNavShortcutPreset));
+        OnPropertyChanged(nameof(ShowShortcutPresetDiff));
+    }
+
+    private static bool MatchesShortcutItem(ShortcutReferenceItem item, string token)
+    {
+        static bool Contains(string? text, string value) =>
+            !string.IsNullOrEmpty(text) && text.Contains(value, StringComparison.OrdinalIgnoreCase);
+
+        return Contains(item.Title, token) ||
+               Contains(item.Shortcut, token) ||
+               Contains(item.Category, token) ||
+               Contains(item.ScopeDisplay, token) ||
+               Contains(item.PlatformAliases, token) ||
+               Contains(item.DisabledReason, token) ||
+               Contains(item.CommandId, token);
+    }
+
     private void RefreshSearchFilter()
     {
         var query = SearchQuery?.Trim() ?? "";
         var grouped = SettingsSearchIndex.SearchGrouped(query);
         _matchedEntryIds = grouped.SelectMany(g => g.Entries).Select(e => e.Id).ToHashSet(StringComparer.Ordinal);
 
+        var tokens = query.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         FilteredShortcuts.Clear();
         foreach (var item in _allShortcuts)
         {
-            if (string.IsNullOrEmpty(query) ||
-                item.Title.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                item.Shortcut.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                item.Category.Contains(query, StringComparison.OrdinalIgnoreCase))
+            if (tokens.Length == 0 || tokens.All(token => MatchesShortcutItem(item, token)))
             {
                 FilteredShortcuts.Add(item);
             }
@@ -555,6 +809,11 @@ public sealed partial class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowNavDoubleShift));
         OnPropertyChanged(nameof(ShowNavDoubleShiftWindow));
         OnPropertyChanged(nameof(ShowNavDoubleShiftCard));
+        OnPropertyChanged(nameof(ShowNavShortcutPreset));
+        OnPropertyChanged(nameof(ShowShortcutPresetDiff));
+        OnPropertyChanged(nameof(HasShortcutPresetChanges));
+        OnPropertyChanged(nameof(AppliedShortcutPresetDisplay));
+        OnPropertyChanged(nameof(ShortcutPresetHintText));
         OnPropertyChanged(nameof(ShowNavShortcuts));
 
         OnPropertyChanged(nameof(ShowRunDefaultMode));

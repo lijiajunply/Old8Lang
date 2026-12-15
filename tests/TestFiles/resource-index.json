@@ -2,10 +2,10 @@
  "schemaVersion": 2,
  "description": "tests/TestFiles 全部静态资源与旧路径迁移映射；未登记为入口的文件只作资源。",
  "summary": {
-  "files": 1243,
-  "entries": 1068,
+  "files": 1253,
+  "entries": 1075,
   "migrated": 1057,
-  "new": 186,
+  "new": 196,
   "removedTargets": []
  },
  "entries": [
@@ -10032,8 +10032,8 @@
   {
    "targetPath": "tests/TestFiles/Conformance/manifest.json",
    "oldPath": "TestFiles/Conformance/manifest.json",
-   "sha256": "f480838ef9537860d2e45f27fffbc9550944c0a463036d40a8bb49d1e9fabbc4",
-   "bytes": 3808,
+   "sha256": "a72b2ebe44bdaa6e9f2985408dc8598be95db6cd5a4130196c730332349daf0a",
+   "bytes": 5677,
    "extension": ".json",
    "lastLine": "}",
    "expectsError": false,
@@ -10056,8 +10056,8 @@
   {
    "targetPath": "tests/TestFiles/Conformance/run_conformance_tests.py",
    "oldPath": "TestFiles/Conformance/run_conformance_tests.py",
-   "sha256": "e78ff8ba38fadfc5ad1fc13f4b5d34135d02fd10f42b9a1f49791b62631d9f00",
-   "bytes": 16577,
+   "sha256": "fe5a3bb7ca841415ad4cf9521a7d559a573d091f546c2936cba87cf6b67d0f7c",
+   "bytes": 17347,
    "extension": ".py",
    "lastLine": "sys.exit(main())",
    "expectsError": false,
@@ -10088,6 +10088,114 @@
    "candidateOwner": "Conformance",
    "role": "resource",
    "reviewState": "Migrated"
+  },
+  {
+   "targetPath": "tests/TestFiles/Conformance/webapi/duplicate_registration_error.old8",
+   "oldPath": null,
+   "sha256": "e6f903f9bf3d38aaea02cb01f8e2282f5af49f755d12a7c9d859a564533ea051",
+   "bytes": 252,
+   "extension": ".old8",
+   "lastLine": "error",
+   "expectsError": true,
+   "candidateOwner": "Conformance",
+   "role": "entry",
+   "reviewState": "New"
+  },
+  {
+   "targetPath": "tests/TestFiles/Conformance/webapi/invalid_handler_signature_error.old8",
+   "oldPath": null,
+   "sha256": "a852497715ce657f28c1a31fff1cfd2450ee42efd9ac2f9cdfbb8f038ff27d91",
+   "bytes": 219,
+   "extension": ".old8",
+   "lastLine": "error",
+   "expectsError": true,
+   "candidateOwner": "Conformance",
+   "role": "entry",
+   "reviewState": "New"
+  },
+  {
+   "targetPath": "tests/TestFiles/Conformance/webapi/invalid_handler_type_error.old8",
+   "oldPath": null,
+   "sha256": "bc266995bd3ea38d0c9e6817779435a325e10cd2846b2dce5268a3e26aa8eb80",
+   "bytes": 168,
+   "extension": ".old8",
+   "lastLine": "error",
+   "expectsError": true,
+   "candidateOwner": "Conformance",
+   "role": "entry",
+   "reviewState": "New"
+  },
+  {
+   "targetPath": "tests/TestFiles/Conformance/webapi/registration_semantics.old8",
+   "oldPath": null,
+   "sha256": "7a56d0338da5ab320559097133443c322b450829b75c3e7c8fc4db832f247666",
+   "bytes": 1217,
+   "extension": ".old8",
+   "lastLine": "PrintLine(\"done\")",
+   "expectsError": false,
+   "candidateOwner": "Conformance",
+   "role": "entry",
+   "reviewState": "New"
+  },
+  {
+   "targetPath": "tests/TestFiles/Integration/LegacyWebApiProject/.old8env",
+   "oldPath": null,
+   "sha256": "68b6757e2d52a36d4548d408b2b9cb3eb20bd3ae12b9e32536e403af3ff182eb",
+   "bytes": 56,
+   "extension": "",
+   "lastLine": "",
+   "expectsError": false,
+   "candidateOwner": "Integration",
+   "role": "resource",
+   "reviewState": "New"
+  },
+  {
+   "targetPath": "tests/TestFiles/Integration/LegacyWebApiProject/o8package.json",
+   "oldPath": null,
+   "sha256": "ddb3c53a4b3c6ae1c1f3bc334872e2de684a1d84f257fd2d1d73c92623c7d4bc",
+   "bytes": 701,
+   "extension": ".json",
+   "lastLine": "}",
+   "expectsError": false,
+   "candidateOwner": "Integration",
+   "role": "resource",
+   "reviewState": "New"
+  },
+  {
+   "targetPath": "tests/TestFiles/Integration/LegacyWebApiProject/src/main.old8",
+   "oldPath": null,
+   "sha256": "cb1ba53a9b3eedb88f195e9d9a9207bfd8ab574d47dc4ff1462def2913695ce9",
+   "bytes": 669,
+   "extension": ".old8",
+   "lastLine": "app.Run(\"127.0.0.1\", port)",
+   "expectsError": false,
+   "candidateOwner": "Integration",
+   "role": "entry",
+   "reviewState": "New"
+  },
+  {
+   "targetPath": "tests/TestFiles/Integration/LegacyWebApiProject/src/services/hello.old8",
+   "oldPath": null,
+   "sha256": "14678e13e5fe2b24058d59297a925ffc659c9bc0bd6029563cc6ddc1445fb192",
+   "bytes": 280,
+   "extension": ".old8",
+   "lastLine": "}",
+   "expectsError": false,
+   "candidateOwner": "Integration",
+   "role": "entry",
+   "reviewState": "New"
+  },
+  {
+   "targetPath": "tests/TestFiles/Integration/LegacyWebApiProject/tests/test_main.old8",
+   "oldPath": null,
+   "sha256": "ef98513ddfa9e7aa7edbc291e71b261e66754cb14bf736fcd1d88eac80de15d5",
+   "bytes": 752,
+   "extension": ".old8",
+   "lastLine": "Assert.Equal(0, stats[\"failed\"])",
+   "expectsError": false,
+   "candidateOwner": "Integration",
+   "role": "entry",
+   "reviewState": "New"
   },
   {
    "targetPath": "tests/TestFiles/Integration/Projects/CompatibilityTest/o8package.json",
@@ -10196,6 +10304,18 @@
    "candidateOwner": "Integration",
    "role": "entry",
    "reviewState": "Migrated"
+  },
+  {
+   "targetPath": "tests/TestFiles/Integration/Projects/PackageIntegrationTest/.old8ide/session.json",
+   "oldPath": null,
+   "sha256": "cd536758662321d1283b0ec7bf4eea6b855a46af4894723cee40b1fa0aefa97f",
+   "bytes": 2346,
+   "extension": ".json",
+   "lastLine": "}",
+   "expectsError": false,
+   "candidateOwner": "Integration",
+   "role": "resource",
+   "reviewState": "New"
   },
   {
    "targetPath": "tests/TestFiles/Integration/Projects/PackageIntegrationTest/README.md",

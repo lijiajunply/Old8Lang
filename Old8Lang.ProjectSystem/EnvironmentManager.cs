@@ -17,6 +17,11 @@ public class EnvironmentManager
     private readonly ProjectConfig _projectConfig;
 
     /// <summary>
+    /// 解析 .old8env 文件时使用的项目根目录
+    /// </summary>
+    private readonly string? _projectRoot;
+
+    /// <summary>
     /// 环境变量缓存
     /// </summary>
     private readonly Dictionary<string, string> _environmentVariables = new();
@@ -29,9 +34,10 @@ public class EnvironmentManager
     /// <summary>
     /// 构造函数
     /// </summary>
-    public EnvironmentManager(ProjectConfig projectConfig, string? environment = null)
+    public EnvironmentManager(ProjectConfig projectConfig, string? environment = null, string? projectRoot = null)
     {
         _projectConfig = projectConfig;
+        _projectRoot = projectRoot;
 
         // 从环境变量或参数确定当前环境
         CurrentEnvironment = environment
@@ -77,7 +83,7 @@ public class EnvironmentManager
     /// </summary>
     private void LoadEnvFile(string fileName)
     {
-        var projectRoot = ProjectConfig.FindProjectRoot(Directory.GetCurrentDirectory());
+        var projectRoot = _projectRoot ?? ProjectConfig.FindProjectRoot(Directory.GetCurrentDirectory());
         if (projectRoot == null) return;
 
         var envFilePath = Path.Combine(projectRoot, fileName);

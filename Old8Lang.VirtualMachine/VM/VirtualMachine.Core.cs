@@ -365,7 +365,9 @@ public partial class VirtualMachine : IVirtualMachine
     /// </summary>
     public void Execute()
     {
-        // 设置当前虚拟机上下文
+        // 模块初始化会创建临时 VirtualMachine 并在外层 VM 调用栈内执行，
+        // 因此只需保存并恢复前一个上下文，不能在这里把外层 VM 清成 null。
+        var previousVM = VMContext.CurrentVM;
         VMContext.CurrentVM = this;
 
         try
@@ -381,8 +383,7 @@ public partial class VirtualMachine : IVirtualMachine
         }
         finally
         {
-            // 清理虚拟机上下文
-            VMContext.CurrentVM = null;
+            VMContext.CurrentVM = previousVM;
         }
     }
 
@@ -594,7 +595,8 @@ public partial class VirtualMachine : IVirtualMachine
         // 让 RyuJIT 在热循环内保持寄存器分配并消除逐指令的堆字段写入与 List 索引器开销。
         var stack = cachedStack ?? Stack;
         var locals = frame.Locals;
-        var constantPool = frame.ConstantPool ?? _bytecodeFile.ConstantPool;
+        var definingFile = frame.DefiningFile ?? ResolveFunctionBytecodeFile(function, frame.ConstantPool);
+        var constantPool = frame.ConstantPool ?? definingFile.ConstantPool;
         var closureEnv = frame.ClosureEnvironment is { IsEmpty: false } env ? env : null;
         while (frame.IP < instructionCount)
         {
@@ -1411,7 +1413,7 @@ public partial class VirtualMachine : IVirtualMachine
                                     frame.ClosureEnvironment);
                             }
 
-                            stack.PushRef(new ClosureValue(template.Function, cachedClosureEnv));
+                            stack.PushRef(new ClosureValue(template.Function, cachedClosureEnv, constantPool));
                             continue;
                         }
 
@@ -1486,8 +1488,10 @@ public partial class VirtualMachine : IVirtualMachine
                                     var funcMeta = fastClosure.Function;
                                     var fastLocals = RentLocalsBuffer(funcMeta.LocalCount);
                                     var fastFrame = RentCallFrame(funcMeta, fastLocals, funcMeta.LocalCount, usesPooledLocals: funcMeta.LocalCount > 0);
+                                    var fastPool = ResolveConstantPool(funcMeta, fastClosure.ConstantPool);
                                     fastFrame.ClosureEnvironment = fastClosure.CapturedVariables;
-                                    fastFrame.ConstantPool = fastClosure.ConstantPool;
+                                    fastFrame.ConstantPool = fastPool;
+                                    fastFrame.DefiningFile = ResolveFunctionBytecodeFile(funcMeta, fastPool);
 
                                     for (int i = dynArgCount - 1; i >= 0; i--)
                                     {
@@ -1510,6 +1514,9 @@ public partial class VirtualMachine : IVirtualMachine
                                 {
                                     var fastLocals = RentLocalsBuffer(fastFunc.LocalCount);
                                     var fastFrame = RentCallFrame(fastFunc, fastLocals, fastFunc.LocalCount, usesPooledLocals: fastFunc.LocalCount > 0);
+                                    var fastPool = ResolveConstantPool(fastFunc, null);
+                                    fastFrame.ConstantPool = fastPool;
+                                    fastFrame.DefiningFile = ResolveFunctionBytecodeFile(fastFunc, fastPool);
 
                                     for (int i = dynArgCount - 1; i >= 0; i--)
                                     {
@@ -1898,8 +1905,10 @@ public partial class VirtualMachine : IVirtualMachine
         var locals = RentLocalsBuffer(function.LocalCount);
 
         var frame = RentCallFrame(function, locals, function.LocalCount, usesPooledLocals: function.LocalCount > 0);
+        var resolvedPool = ResolveConstantPool(function, constantPool);
         frame.Arguments = processedArguments;
-        frame.ConstantPool = constantPool;
+        frame.ConstantPool = resolvedPool;
+        frame.DefiningFile = ResolveFunctionBytecodeFile(function, resolvedPool);
 
         // 将参数复制到局部变量槽(前N个局部变量是参数)
         for (int i = 0; i < processedArguments.Length && i < function.LocalCount; i++)
@@ -1951,9 +1960,11 @@ public partial class VirtualMachine : IVirtualMachine
         var locals = RentLocalsBuffer(function.LocalCount);
 
         var frame = RentCallFrame(function, locals, function.LocalCount, usesPooledLocals: function.LocalCount > 0);
+        var resolvedPool = ResolveConstantPool(function, constantPool);
         frame.Arguments = processedArguments;
         frame.ClosureEnvironment = capturedVariables;
-        frame.ConstantPool = constantPool;
+        frame.ConstantPool = resolvedPool;
+        frame.DefiningFile = ResolveFunctionBytecodeFile(function, resolvedPool);
 
         // 将参数复制到局部变量槽(前N个局部变量是参数)
         for (int i = 0; i < processedArguments.Length && i < function.LocalCount; i++)
@@ -2064,17 +2075,23 @@ public partial class VirtualMachine : IVirtualMachine
         // 设置当前虚拟机上下文（对于新线程或嵌套调用）
         VMContext.CurrentVM = this;
 
+        // 记录调用前的栈与帧基线：调用只消费本次调用产生的值，
+        // 不能弹出调用者仍留在操作数栈上的值，异常时也不能把残留留给下一次调用。
+        var stackBaseline = Stack.Count;
+        var frameBaseline = CallStack.Count;
+
         try
         {
             if (funcObj is ClosureValue closure)
             {
-                // 闭包：调用闭包的函数，传递捕获的变量
-                CallClosureFunction(closure.Function, arguments, closure.CapturedVariables);
+                // 闭包：调用闭包的函数，传递捕获的变量与定义模块常量池
+                CallClosureFunction(closure.Function, arguments, closure.CapturedVariables,
+                    ResolveConstantPool(closure.Function, closure.ConstantPool));
             }
             else if (funcObj is FunctionMetadata function)
             {
                 // 函数元数据：直接调用
-                CallFunction(function, arguments);
+                CallFunction(function, arguments, ResolveConstantPool(function, null));
             }
             else if (funcObj is int funcIndex)
             {
@@ -2082,7 +2099,7 @@ public partial class VirtualMachine : IVirtualMachine
                 if (funcIndex >= 0 && funcIndex < _bytecodeFile.Functions.Count)
                 {
                     var func = _bytecodeFile.Functions[funcIndex];
-                    CallFunction(func, arguments);
+                    CallFunction(func, arguments, _bytecodeFile.ConstantPool);
                 }
                 else
                 {
@@ -2094,18 +2111,116 @@ public partial class VirtualMachine : IVirtualMachine
                 throw new Exception($"无效的函数对象类型: {DescribeValueType(funcObj)}");
             }
 
-            // 返回栈顶的值（如果有）
-            if (Stack.Count > 0)
+            if (Stack.Count < stackBaseline)
             {
-                return Stack.PopObject();
+                throw new InvalidOperationException(
+                    "虚拟机调用函数后操作数栈低于调用前基线，无法安全恢复调用者状态。");
             }
-            return null;
+
+            if (Stack.Count == stackBaseline)
+            {
+                return null;
+            }
+
+            // 返回本次调用产生的栈顶值，并丢弃本次调用可能残留的临时值
+            var result = Stack.PopObject();
+            while (Stack.Count > stackBaseline)
+            {
+                Stack.PopDiscard();
+            }
+            return result;
+        }
+        catch (Exception ex)
+        {
+            // ExecuteFrame 的 finally 已归还本次调用的帧；防御性清理未归位的残留
+            while (CallStack.Count > frameBaseline)
+            {
+                var frame = CallStack.Pop();
+                ReturnLocalsBuffer(frame);
+                ReturnCallFrame(frame);
+            }
+
+            while (Stack.Count > stackBaseline)
+            {
+                Stack.PopDiscard();
+            }
+
+            if (Stack.Count < stackBaseline)
+            {
+                throw new InvalidOperationException(
+                    "虚拟机调用函数异常后操作数栈低于调用前基线，无法安全恢复调用者状态。", ex);
+            }
+
+            throw;
         }
         finally
         {
             // 恢复之前的虚拟机上下文（而不是清理）
             VMContext.CurrentVM = previousVM;
         }
+    }
+
+    /// <summary>
+    /// 解析函数元数据所属字节码文件的常量池：优先使用闭包自身携带的常量池，
+    /// 其次按主字节码文件、已加载模块的顺序匹配定义模块。
+    /// </summary>
+    private ConstantPool? ResolveConstantPool(FunctionMetadata function, ConstantPool? preferred)
+    {
+        if (preferred is not null)
+        {
+            return preferred;
+        }
+
+        if (_bytecodeFile.Functions.Contains(function))
+        {
+            return _bytecodeFile.ConstantPool;
+        }
+
+        foreach (var moduleName in _moduleRegistry.GetLoadedModuleNames())
+        {
+            var module = _moduleRegistry.GetModule(moduleName);
+            if (module is not null && module.BytecodeFile.Functions.Contains(function))
+            {
+                return module.BytecodeFile.ConstantPool;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// 解析函数元数据所属的字节码文件：先按函数在函数表中的归属匹配，
+    /// 再按常量池引用匹配定义模块；均未命中时回落到主字节码文件。
+    /// </summary>
+    private BytecodeFile ResolveFunctionBytecodeFile(FunctionMetadata function, ConstantPool? constantPool)
+    {
+        if (_bytecodeFile.Functions.Contains(function))
+        {
+            return _bytecodeFile;
+        }
+
+        foreach (var moduleName in _moduleRegistry.GetLoadedModuleNames())
+        {
+            var module = _moduleRegistry.GetModule(moduleName);
+            if (module is not null && module.BytecodeFile.Functions.Contains(function))
+            {
+                return module.BytecodeFile;
+            }
+        }
+
+        if (constantPool is not null)
+        {
+            foreach (var moduleName in _moduleRegistry.GetLoadedModuleNames())
+            {
+                var module = _moduleRegistry.GetModule(moduleName);
+                if (module is not null && ReferenceEquals(module.BytecodeFile.ConstantPool, constantPool))
+                {
+                    return module.BytecodeFile;
+                }
+            }
+        }
+
+        return _bytecodeFile;
     }
 
     public void EnableConcurrentGlobals()

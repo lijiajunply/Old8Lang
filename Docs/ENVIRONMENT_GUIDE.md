@@ -257,6 +257,16 @@ old8lang init -y
 OLD8_WEB_PORT=9090 old8lang run start
 ```
 
+对生成的 `webapi` 项目直接使用 `-f`、`-il`（或 `-c`）、`-vm` 执行 `src/main.old8` 时，端口按以下顺序解析（后者覆盖前者）：
+
+1. `src/main.old8` 内置的生成端口（仅在前述来源都未提供非空值时回退）
+2. 项目根目录 `.old8env`
+3. 项目根目录 `.old8env.{environment}`（由 `--env` 或 `OLD8_ENV` 选择环境，默认 `development`）
+4. `o8package.json` 中 `old8lang.environments.{environment}.env.OLD8_WEB_PORT`
+5. 系统环境变量 `OLD8_WEB_PORT`（非空时优先级最高）
+
+三种执行模式都会加载项目环境。`OLD8_WEB_PORT` 为空串或未设置时回退入口内置端口；非数字、超出 `1..65535` 或端口已被占用时，服务会在开始监听前失败退出，不残留监听进程。
+
 ## 依赖
 
 依赖写在顶层 `References` 数组里，`install` / `restore` 只读这个数组，并按 `IsDevDependency`

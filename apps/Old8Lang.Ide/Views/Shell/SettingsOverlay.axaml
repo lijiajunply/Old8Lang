@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Old8Lang.Ide.ViewModels"
+             xmlns:ui="using:Old8Lang.Ide.Core.Ui"
              x:Class="Old8Lang.Ide.Views.Shell.SettingsOverlay"
              x:DataType="vm:SettingsViewModel"
              IsVisible="{Binding IsOpen}">
@@ -41,7 +42,7 @@
                                  MaxWidth="380"
                                  HorizontalAlignment="Stretch"
                                  Text="{Binding SearchQuery}"
-                                 PlaceholderText="搜索设置项（如：字号、换行、Islands、LSP、动画）..."
+                                 PlaceholderText="搜索设置项、动作名或按键（如：字号、快捷键、F5、Ctrl+K、Islands）..."
                                  FontSize="12.5"
                                  AutomationProperties.Name="搜索设置"
                                  KeyDown="OnSearchBoxKeyDown" />
@@ -318,6 +319,49 @@
 
                                 <!-- 3. 导航与快捷键 -->
                                 <StackPanel Spacing="10" IsVisible="{Binding IsNavigationSelected}">
+                                    <Border Classes="ide-card" IsVisible="{Binding ShowNavShortcutPreset}">
+                                        <StackPanel Spacing="10">
+                                            <Grid ColumnDefinitions="*,220">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="快捷键预设" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="{Binding ShortcutPresetHintText}" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap" />
+                                                </StackPanel>
+                                                <ComboBox Grid.Column="1"
+                                                          ItemsSource="{Binding ShortcutPresetChoices}"
+                                                          SelectedItem="{Binding SelectedShortcutPresetChoice}"
+                                                          HorizontalAlignment="Stretch"
+                                                          AutomationProperties.Name="快捷键预设" />
+                                            </Grid>
+
+                                            <Border IsVisible="{Binding ShowShortcutPresetDiff}"
+                                                    Background="{DynamicResource Surface.Panel}"
+                                                    BorderBrush="{DynamicResource Border.Default}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="6"
+                                                    Padding="10">
+                                                <StackPanel Spacing="8">
+                                                    <TextBlock Text="{Binding ShortcutPresetDiffSummary}" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                    <ScrollViewer MaxHeight="170" IsVisible="{Binding HasShortcutPresetChanges}">
+                                                        <ItemsControl ItemsSource="{Binding ShortcutPresetChanges}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate DataType="ui:ShortcutPresetChange">
+                                                                    <Grid ColumnDefinitions="64,*" Margin="0,2">
+                                                                        <TextBlock Grid.Column="0" Text="{Binding KindLabel}" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Top" />
+                                                                        <TextBlock Grid.Column="1" Text="{Binding Summary}" FontSize="12" TextWrapping="Wrap" />
+                                                                    </Grid>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </ScrollViewer>
+                                                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                                                        <Button Classes="xcode-subtle-btn" Content="取消" Command="{Binding CancelShortcutPresetCommand}" />
+                                                        <Button Classes="xcode-subtle-btn" Content="应用切换" Command="{Binding ApplyShortcutPresetCommand}" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Border>
+                                        </StackPanel>
+                                    </Border>
+
                                     <Border Classes="ide-card" IsVisible="{Binding ShowNavDoubleShiftCard}">
                                         <StackPanel Spacing="10">
                                             <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowNavDoubleShift}">
@@ -343,14 +387,22 @@
 
                                     <Border Classes="ide-card" IsVisible="{Binding ShowNavShortcuts}">
                                         <StackPanel Spacing="8">
-                                            <TextBlock Text="快捷键速查表（只读）" FontWeight="SemiBold" FontSize="13" />
+                                            <TextBlock Text="快捷键速查表（只读，可按动作名或按键查找；未绑定命令仍可在命令面板执行）" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" />
                                             <ItemsControl ItemsSource="{Binding FilteredShortcuts}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate DataType="vm:ShortcutReferenceItem">
-                                                        <Grid ColumnDefinitions="70,*,Auto" Margin="0,3">
-                                                            <TextBlock Grid.Column="0" Text="{Binding Category}" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" />
-                                                            <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="12.5" VerticalAlignment="Center" />
-                                                            <Border Grid.Column="2" Background="{DynamicResource Control.SegmentedBg}" CornerRadius="4" Padding="6,2">
+                                                        <Grid ColumnDefinitions="68,*,Auto" Margin="0,3">
+                                                            <TextBlock Grid.Column="0" Text="{Binding Category}" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Top" Margin="0,1,0,0" />
+                                                            <StackPanel Grid.Column="1" Spacing="1" Margin="0,0,8,0">
+                                                                <TextBlock Text="{Binding Title}" FontSize="12.5" />
+                                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                                    <TextBlock Text="{Binding ScopeLine}" FontSize="11" Foreground="{DynamicResource Text.Muted}" />
+                                                                    <TextBlock Text="{Binding StageLabel, StringFormat='阶段 {0}'}" IsVisible="{Binding StageLabel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" FontSize="11" Foreground="{DynamicResource Text.Muted}" />
+                                                                </StackPanel>
+                                                                <TextBlock Text="{Binding PlatformAliasesLine}" IsVisible="{Binding HasPlatformAliases}" FontSize="11" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap" />
+                                                                <TextBlock Text="{Binding DisabledReasonDisplay}" IsVisible="{Binding HasDisabledReason}" FontSize="11" Foreground="{DynamicResource Status.Warning}" TextWrapping="Wrap" />
+                                                            </StackPanel>
+                                                            <Border Grid.Column="2" Background="{DynamicResource Control.SegmentedBg}" CornerRadius="4" Padding="6,2" VerticalAlignment="Top">
                                                                 <TextBlock Text="{Binding Shortcut}" FontFamily="{DynamicResource Typography.CodeFontFamily}" FontSize="11.5" Foreground="{DynamicResource Text.Secondary}" />
                                                             </Border>
                                                         </Grid>

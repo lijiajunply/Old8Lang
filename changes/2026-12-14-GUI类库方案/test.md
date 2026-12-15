@@ -55,3 +55,13 @@ PR 档 Release 各项目结果：
 
 - 真实窗口自动化只在 macOS 实机执行并通过；Windows、Linux 的桌面会话、缩放、键盘、输入法、关窗与异常退出未在本机验证。
 - 因此 `Docs/MODE_SUPPORT.md`、`Docs/CLI_GUIDE.md`、`Docs/API_REFERENCE.md` 只声明 macOS 已验收，Windows/Linux 待各自实机验收；`task.md` 保留对应待办，未将未验证平台写成支持状态。
+
+## 合并到 master 后复验（2026-12-15）
+
+- 解决与 master 的 9 处冲突：保留 master 的 WebAPI 三模式与 IDE 快捷键变更，合并双方的错误桥接、CHANGELOG、Todo 与清单；`API-MOD-305..309` 已由 master 的 `Net.WebApiServer` 占用，GUI 的 7 个 API 条目顺延为 `API-MOD-310..316`，并同步 Conformance 用例与 `scenario-catalog.json`。
+- 重新生成 `tests/Catalog/scenario-catalog.json`（861 条）与 `tests/TestFiles/resource-index.json`（1253 个文件）；`refresh_resource_index.py --check` 仅剩既有 4 个缺失旧包 DLL 条目，已在 `changes/Todo.md` 记录。
+- 复验命令与结果：
+  - `dotnet build Old8Lang.slnx --no-restore`（Debug）：0 警告 / 0 错误。
+  - Architecture：74/74 通过；Conformance Debug：1055/1055 通过。
+  - `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`：全部通过（runId `20261215T002914Z-5599182a`）：Parser 1093/1093、Conformance 1055/1055、Runtime 285/285、Backends 2491 总数（2489 通过 / 2 跳过）、Libraries 170/170、LanguageServer 563/563、Integration 360/360。
+  - macOS 真实窗口 `GuiRealWindowTests`（environment.runsettings）：4/4 通过；`GuiPerformanceTests`（performance.runsettings）：5/5 通过。

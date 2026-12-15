@@ -11,14 +11,15 @@ public class RunCommand : ICommand
     public string Description => "智能运行文件或项目";
     public string Help => @"使用方法:
   Old8Lang.App run [script-name]              - 运行项目中的脚本
-  Old8Lang.App run [-s|-f|-il] <file>         - 使用指定模式运行文件
-  Old8Lang.App run <file>                     - 使用解释模式运行文件
+  Old8Lang.App run [-s|-f|-il|-vm] <file>    - 使用指定模式运行文件
+  Old8Lang.App run <file>                     - 使用项目配置或解释模式运行文件
 
 参数说明:
   script-name    - 项目配置中定义的脚本名称
   -s             - 语法检查模式
   -f             - 解释执行模式（默认）
   -il            - IL 模式（-c 为其等价别名）
+  -vm            - 虚拟机模式
   <file>         - 要运行的文件路径
 
 项目模式:
@@ -183,15 +184,11 @@ public class RunCommand : ICommand
         else if (args.Length == 1)
         {
             // 只有一个参数，假设是文件路径
-            mode = "-f"; // 默认解释模式
             filePath = args[0];
             trailingArgsStart = 1;
 
             // 如果在项目中，使用项目配置的运行时模式
-            if (IsIlRuntime(projectConfig))
-            {
-                mode = "-il";
-            }
+            mode = ResolveDefaultMode(projectConfig);
         }
         else if (args.Length >= 2)
         {
@@ -204,15 +201,11 @@ public class RunCommand : ICommand
             if (mode != "-s" && mode != "-f" && mode != "-il" && mode != "-c" && mode != "-vm")
             {
                 // 第一个参数不是模式参数，假设是文件路径，使用项目配置或默认模式
-                mode = "-f";
                 filePath = args[0];
                 trailingArgsStart = 1;
 
                 // 如果在项目中，使用项目配置的运行时模式
-                if (IsIlRuntime(projectConfig))
-                {
-                    mode = "-il";
-                }
+                mode = ResolveDefaultMode(projectConfig);
             }
         }
         else
@@ -266,15 +259,20 @@ public class RunCommand : ICommand
     }
 
     /// <summary>
-    /// 判断项目配置是否要求以 IL 模式运行
+    /// 按项目配置解析默认运行模式；未知或缺失时回退解释模式。
     /// </summary>
     /// <remarks>
-    /// runtime 的取值为 "il"；旧值 "compiler" 继续识别，以兼容既有项目配置。
+    /// runtime 取值为 "il"/"vm"；旧值 "compiler"/"bytecode" 继续识别，以兼容既有项目配置。
     /// </remarks>
-    private static bool IsIlRuntime(ProjectConfig? config)
+    private static string ResolveDefaultMode(ProjectConfig? config)
     {
-        var runtime = config?.Old8Lang?.Runtime?.ToLowerInvariant();
-        return runtime is "il" or "compiler";
+        var runtime = config?.Old8Lang?.Runtime?.Trim().ToLowerInvariant();
+        return runtime switch
+        {
+            "il" or "compiler" => "-il",
+            "vm" or "bytecode" => "-vm",
+            _ => "-f"
+        };
     }
 
     /// <summary>

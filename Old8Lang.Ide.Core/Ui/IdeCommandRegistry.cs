@@ -19,6 +19,7 @@ public sealed record IdeCommandContext
     public bool ActiveDocumentIsReadOnly { get; init; }
     public bool ActiveDocumentIsFormAvailable { get; init; }
     public bool ActiveDocumentIsProjectConfig { get; init; }
+    public bool ActiveDocumentIsFormMode { get; init; }
     public bool HasWorkspace { get; init; }
     public bool IsProjectWorkspace { get; init; }
     public bool IsLspRunning { get; init; }
@@ -29,7 +30,13 @@ public sealed record IdeCommandContext
     public bool CanDebugContinue { get; init; }
     public bool IsIlMode { get; init; }
     public bool HasLastScript { get; init; }
+    public bool HasUnsavedDocuments { get; init; }
+    public bool HasLocatableProblems { get; init; }
+    public ShortcutPreset ShortcutPreset { get; init; } = ShortcutPreset.Old8Lang;
+    public IdePlatform? Platform { get; init; }
     public bool IsMacOs { get; init; } = OperatingSystem.IsMacOS();
+
+    public IdePlatform ResolvePlatform() => Platform ?? (IsMacOs ? IdePlatform.MacOs : IdePlatform.Windows);
 }
 
 /// <summary>
@@ -67,11 +74,18 @@ public sealed class IdeCommandRegistry
     public const string FileOpenFolder = "file.openFolder";
     public const string FileSave = "file.save";
     public const string FileSaveAs = "file.saveAs";
+    public const string FileSaveAll = "file.saveAll";
     public const string FileReload = "file.reload";
     public const string FileCloseTab = "file.closeTab";
 
     public const string EditFormat = "edit.format";
     public const string EditToggleComment = "edit.toggleComment";
+    public const string EditCommentLines = "edit.commentLines";
+    public const string EditUncommentLines = "edit.uncommentLines";
+    public const string EditComplete = "edit.complete";
+    public const string EditFind = "edit.find";
+    public const string EditReplace = "edit.replace";
+    public const string EditGoToLine = "edit.goToLine";
     public const string EditGoToDefinition = "edit.goToDefinition";
     public const string EditFindReferences = "edit.findReferences";
     public const string EditToggleFormMode = "edit.toggleFormMode";
@@ -84,7 +98,14 @@ public sealed class IdeCommandRegistry
     public const string ViewToggleLeftSidebar = "view.toggleLeftSidebar";
     public const string ViewToggleBottomArea = "view.toggleBottomArea";
     public const string ViewToggleRightInspector = "view.toggleRightInspector";
+    public const string ViewShowOutput = "view.showOutput";
     public const string ViewShowProblems = "view.showProblems";
+    public const string ViewNextProblem = "view.nextProblem";
+    public const string ViewPreviousProblem = "view.previousProblem";
+    public const string ViewToggleNavFiles = "view.toggleNavFiles";
+    public const string ViewToggleNavOutline = "view.toggleNavOutline";
+    public const string ViewToggleNavSearch = "view.toggleNavSearch";
+    public const string ViewToggleNavDebug = "view.toggleNavDebug";
     public const string ViewToggleDensity = "view.toggleDensity";
     public const string ViewToggleTheme = "view.toggleTheme";
     public const string ViewToggleHighContrast = "view.toggleHighContrast";
@@ -126,7 +147,7 @@ public sealed class IdeCommandRegistry
         registry.Register(new IdeCommandDescriptor(
             SearchEverywhere, "统一搜索（文件 / 符号 / 命令）", "导航",
             "双 Shift", "双 Shift",
-            ["search", "everywhere", "find", "goto", "搜索", "查找", "定位"],
+            ["search", "everywhere", "find", "goto", "double shift", "双 Shift", "双shift", "搜索", "查找", "定位"],
             _ => CommandAvailability.Enabled));
 
         registry.Register(new IdeCommandDescriptor(
@@ -185,6 +206,14 @@ public sealed class IdeCommandRegistry
                 : CommandAvailability.Disabled("未打开文档")));
 
         registry.Register(new IdeCommandDescriptor(
+            FileSaveAll, "全部保存", "文件",
+            "Ctrl+Shift+S", "Ctrl+Shift+S",
+            ["save all", "save", "全部保存", "保存全部"],
+            ctx => ctx.HasUnsavedDocuments
+                ? CommandAvailability.Enabled
+                : CommandAvailability.Disabled("没有未保存的文档")));
+
+        registry.Register(new IdeCommandDescriptor(
             FileReload, "重载磁盘版本", "文件",
             null, null,
             ["reload", "revert", "disk", "重载"],
@@ -239,6 +268,70 @@ public sealed class IdeCommandRegistry
             IsContextAction: true));
 
         registry.Register(new IdeCommandDescriptor(
+            EditCommentLines, "注释选中行", "编辑",
+            "Ctrl+K, Ctrl+C", "Ctrl+K, Ctrl+C",
+            ["comment", "line", "selection", "注释", "选中行", "批量注释"],
+            ctx => EvaluateEditorEditability(ctx),
+            IsContextAction: true));
+
+        registry.Register(new IdeCommandDescriptor(
+            EditUncommentLines, "取消注释选中行", "编辑",
+            "Ctrl+K, Ctrl+U", "Ctrl+K, Ctrl+U",
+            ["uncomment", "comment", "line", "selection", "取消注释", "选中行"],
+            ctx => EvaluateEditorEditability(ctx),
+            IsContextAction: true));
+
+        registry.Register(new IdeCommandDescriptor(
+            EditComplete, "触发代码补全", "编辑",
+            "Ctrl+Space", "Ctrl+Space",
+            ["complete", "completion", "intellisense", "补全", "代码补全"],
+            ctx =>
+            {
+                if (!ctx.HasActiveDocument) return CommandAvailability.Disabled("未打开文档");
+                if (ctx.ActiveDocumentIsReadOnly) return CommandAvailability.Disabled("当前文档不可编辑");
+                if (ctx.ActiveDocumentIsFormMode) return CommandAvailability.Disabled("当前文档处于表单视图");
+                return CommandAvailability.Enabled;
+            },
+            IsContextAction: true));
+
+        registry.Register(new IdeCommandDescriptor(
+            EditFind, "查找", "编辑",
+            "Ctrl+F", "Ctrl+F",
+            ["find", "search", "查找", "当前文档查找"],
+            ctx =>
+            {
+                if (!ctx.HasActiveDocument) return CommandAvailability.Disabled("未打开文档");
+                if (ctx.ActiveDocumentIsFormMode) return CommandAvailability.Disabled("当前文档处于表单视图");
+                return CommandAvailability.Enabled;
+            },
+            IsContextAction: true));
+
+        registry.Register(new IdeCommandDescriptor(
+            EditReplace, "替换", "编辑",
+            "Ctrl+H", "Ctrl+H",
+            ["replace", "find", "替换", "当前文档替换"],
+            ctx =>
+            {
+                if (!ctx.HasActiveDocument) return CommandAvailability.Disabled("未打开文档");
+                if (ctx.ActiveDocumentIsReadOnly) return CommandAvailability.Disabled("只读文档不可替换");
+                if (ctx.ActiveDocumentIsFormMode) return CommandAvailability.Disabled("当前文档处于表单视图");
+                return CommandAvailability.Enabled;
+            },
+            IsContextAction: true));
+
+        registry.Register(new IdeCommandDescriptor(
+            EditGoToLine, "转到行...", "编辑",
+            "Ctrl+G", "Ctrl+G",
+            ["goto", "line", "转到行", "跳转行"],
+            ctx =>
+            {
+                if (!ctx.HasActiveDocument) return CommandAvailability.Disabled("未打开文档");
+                if (ctx.ActiveDocumentIsFormMode) return CommandAvailability.Disabled("当前文档处于表单视图");
+                return CommandAvailability.Enabled;
+            },
+            IsContextAction: true));
+
+        registry.Register(new IdeCommandDescriptor(
             EditToggleFormMode, "切换源码 / 表单视图", "编辑",
             null, null,
             ["form", "source", "env", "config", "表单", "源码"],
@@ -267,9 +360,55 @@ public sealed class IdeCommandRegistry
             _ => CommandAvailability.Enabled));
 
         registry.Register(new IdeCommandDescriptor(
+            ViewShowOutput, "显示输出面板", "视图",
+            "Ctrl+Alt+O", "Ctrl+Alt+O",
+            ["output", "build", "console", "panel", "输出", "构建", "面板"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
             ViewShowProblems, "显示问题面板", "视图",
             null, null,
             ["problems", "errors", "warnings", "diagnostics", "问题", "诊断"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            ViewNextProblem, "转到下一条问题", "视图",
+            "F8", "F8",
+            ["problems", "diagnostics", "next", "问题", "诊断", "下一条"],
+            ctx => ctx.HasLocatableProblems
+                ? CommandAvailability.Enabled
+                : CommandAvailability.Disabled("没有可定位的问题")));
+
+        registry.Register(new IdeCommandDescriptor(
+            ViewPreviousProblem, "转到上一条问题", "视图",
+            "Shift+F8", "Shift+F8",
+            ["problems", "diagnostics", "previous", "问题", "诊断", "上一条"],
+            ctx => ctx.HasLocatableProblems
+                ? CommandAvailability.Enabled
+                : CommandAvailability.Disabled("没有可定位的问题")));
+
+        registry.Register(new IdeCommandDescriptor(
+            ViewToggleNavFiles, "切换文件导航栏", "视图",
+            "Cmd+1", "Ctrl+1",
+            ["nav", "files", "sidebar", "导航", "文件", "资源管理器"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            ViewToggleNavOutline, "切换大纲导航栏", "视图",
+            "Cmd+2", "Ctrl+2",
+            ["nav", "outline", "symbols", "sidebar", "导航", "大纲"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            ViewToggleNavSearch, "切换搜索导航栏", "视图",
+            "Cmd+3", "Ctrl+3",
+            ["nav", "search", "sidebar", "导航", "搜索"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            ViewToggleNavDebug, "切换调试导航栏", "视图",
+            "Cmd+4", "Ctrl+4",
+            ["nav", "debug", "breakpoints", "sidebar", "导航", "调试"],
             _ => CommandAvailability.Enabled));
 
         registry.Register(new IdeCommandDescriptor(
@@ -481,6 +620,28 @@ public sealed class IdeCommandRegistry
         return CommandAvailability.Enabled;
     }
 
+    private static CommandAvailability EvaluateEditorEditability(IdeCommandContext ctx)
+    {
+        if (!ctx.HasActiveDocument) return CommandAvailability.Disabled("未打开文档");
+        if (ctx.ActiveDocumentIsReadOnly) return CommandAvailability.Disabled("当前文档不可编辑");
+        if (ctx.ActiveDocumentIsFormMode) return CommandAvailability.Disabled("当前文档处于表单视图");
+        return CommandAvailability.Enabled;
+    }
+
+    /// <summary>快捷键绑定表（提示、命令面板、菜单与设置页的唯一来源）。</summary>
+    public ShortcutBindingTable Shortcuts { get; set; } = ShortcutBindingTable.Default;
+
+    /// <summary>查询命令在当前预设/平台下的主快捷键提示。</summary>
+    public string? GetShortcutHint(string commandId, ShortcutPreset preset, IdePlatform platform) =>
+        Shortcuts.GetHint(commandId, preset, platform);
+
+    /// <summary>查询命令在给定命令上下文（含预设与平台）下的主快捷键提示。</summary>
+    public string? GetShortcutHint(string commandId, IdeCommandContext context) =>
+        Shortcuts.GetHint(commandId, context.ShortcutPreset, context.ResolvePlatform());
+
+    private string? ResolveShortcutHint(IdeCommandDescriptor descriptor, IdeCommandContext context) =>
+        GetShortcutHint(descriptor.Id, context);
+
     public void Register(IdeCommandDescriptor descriptor)
     {
         ArgumentNullException.ThrowIfNull(descriptor);
@@ -522,12 +683,12 @@ public sealed class IdeCommandRegistry
             : CommandAvailability.Disabled($"未知命令：{commandId}");
 
     public IReadOnlyList<EvaluatedIdeCommand> EvaluateAll(IdeCommandContext context) =>
-        _ordered.Select(d => new EvaluatedIdeCommand(d, d.EvaluateAvailability(context), d.GetShortcutHint(context.IsMacOs)))
+        _ordered.Select(d => new EvaluatedIdeCommand(d, d.EvaluateAvailability(context), ResolveShortcutHint(d, context)))
             .ToArray();
 
     public IReadOnlyList<EvaluatedIdeCommand> GetContextActions(IdeCommandContext context) =>
         _ordered.Where(d => d.IsContextAction)
-            .Select(d => new EvaluatedIdeCommand(d, d.EvaluateAvailability(context), d.GetShortcutHint(context.IsMacOs)))
+            .Select(d => new EvaluatedIdeCommand(d, d.EvaluateAvailability(context), ResolveShortcutHint(d, context)))
             .Where(e => e.Availability.CanExecute)
             .ToArray();
 

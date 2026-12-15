@@ -219,10 +219,11 @@ public partial class VirtualMachine
             case OpCode.MakeFunction:
             {
                 int funcIndex = instruction.IntOperand;
-                // Get function metadata from bytecode file
-                if (funcIndex >= 0 && funcIndex < _bytecodeFile.Functions.Count)
+                var definingFile = frame.DefiningFile ?? ResolveFunctionBytecodeFile(frame.Function, frame.ConstantPool);
+                // Get function metadata from the defining bytecode file
+                if (funcIndex >= 0 && funcIndex < definingFile.Functions.Count)
                 {
-                    var funcMeta = _bytecodeFile.Functions[funcIndex];
+                    var funcMeta = definingFile.Functions[funcIndex];
                     Stack.PushRef(funcMeta);
                 }
                 else
@@ -234,6 +235,8 @@ public partial class VirtualMachine
 
             case OpCode.MakeClosure:
             {
+                var definingFile = frame.DefiningFile ?? ResolveFunctionBytecodeFile(frame.Function, frame.ConstantPool);
+                var pool = frame.ConstantPool ?? definingFile.ConstantPool;
                 if (instruction.InlineCache is MakeClosureTemplateCache template &&
                     template.OwnerId == _globalsOwnerId)
                 {
@@ -268,7 +271,7 @@ public partial class VirtualMachine
                             frame.ClosureEnvironment);
                     }
 
-                    Stack.PushRef(new ClosureValue(template.Function, cachedClosureEnv));
+                    Stack.PushRef(new ClosureValue(template.Function, cachedClosureEnv, pool));
                     break;
                 }
 
@@ -276,12 +279,12 @@ public partial class VirtualMachine
                 int funcIndex = (int)operands[0];
                 int capturedVarCount = (int)operands[1];
 
-                if (funcIndex < 0 || funcIndex >= _bytecodeFile.Functions.Count)
+                if (funcIndex < 0 || funcIndex >= definingFile.Functions.Count)
                 {
                     throw new IndexError(GetPosition(instruction), $"无效的函数索引: {funcIndex}");
                 }
 
-                var funcMeta = _bytecodeFile.Functions[funcIndex];
+                var funcMeta = definingFile.Functions[funcIndex];
                 var localCaptureCount = 0;
 
                 for (var i = 0; i < capturedVarCount; i++)
@@ -340,7 +343,7 @@ public partial class VirtualMachine
                         localCapturedCells,
                         sharedFrozen,
                         frame.ClosureEnvironment);
-                var closure = new ClosureValue(funcMeta, closureEnvironment);
+                var closure = new ClosureValue(funcMeta, closureEnvironment, pool);
                 Stack.PushRef(closure);
             }
                 break;

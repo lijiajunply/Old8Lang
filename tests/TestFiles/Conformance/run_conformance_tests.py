@@ -29,6 +29,24 @@ ERROR_TYPE = re.compile(r"错误类型\s*[:：]\s*([A-Za-z_][A-Za-z0-9_.]*)")
 SYNTAX_TYPE = re.compile(r"错误类型\s*[:：]\s*SyntaxError\b")
 MODE_FLAGS = {"Interpreter": "-f", "Il": "-il", "Vm": "-vm"}
 
+# Release 版 CLI 只打印错误码而不打印 错误类型；按共享契约把错误码映射回异常类型。
+ERROR_CODE_TYPES = {
+    "SYNTAX_ERROR": "SyntaxError",
+    "NAME_ERROR": "NameError",
+    "TYPE_ERROR": "TypeError",
+    "INDEX_ERROR": "IndexError",
+    "KEY_ERROR": "KeyError",
+    "ZERO_DIVISION_ERROR": "ZeroDivisionError",
+    "VALUE_ERROR": "ValueError",
+    "ATTRIBUTE_ERROR": "AttributeError",
+    "ASSERTION_ERROR": "AssertionError",
+    "RUNTIME_ERROR": "RuntimeError",
+    "COMPILER_ERROR": "CompilerException",
+    "MODE_UNSUPPORTED_ERROR": "ModeUnsupportedError",
+    "ARGUMENT_ERROR": "ArgumentError",
+    "INVALID_OPERATION_ERROR": "InvalidOperationError",
+}
+
 # 与 Old8Lang.Tests/TestInfrastructure/CliStageDetector.cs 保持同一套标记。
 VM_COMPILE_MARKERS = ("BytecodeCompiler", "BytecodeVisitor", "字节码编译失败")
 VM_RUNTIME_MARKERS = ("VmException", "VirtualMachine", "虚拟机执行错误")
@@ -81,11 +99,12 @@ def parse_error_output(raw: str):
     code = ERROR_CODE.search(text)
     position = POSITION_PAREN.search(text) or POSITION_COLON.search(text) or POSITION_SIMPLE.search(text)
     error_type = ERROR_TYPE.search(text)
+    mapped_type = ERROR_CODE_TYPES.get(code.group(1)) if code else None
     return {
         "code": code.group(1) if code else None,
         "line": int(position.group(1)) if position else None,
         "column": int(position.group(2)) if position else None,
-        "type": error_type.group(1) if error_type else None,
+        "type": error_type.group(1) if error_type else mapped_type,
         "text": text,
     }
 

@@ -62,25 +62,7 @@ public class FromFileCommand : ICommand
             }
         }
 
-        // 检查是否在项目模式下运行
-        var projectRoot = ProjectConfig.FindProjectRoot(Path.GetDirectoryName(Path.GetFullPath(fileName)) ?? Directory.GetCurrentDirectory());
-
-        if (projectRoot != null)
-        {
-            var projectConfig = ProjectConfig.LoadFromDirectory(projectRoot);
-            if (projectConfig != null)
-            {
-                var envManager = new EnvironmentManager(projectConfig, environment);
-
-                Console.WriteLine($"[项目模式] 环境: {envManager.CurrentEnvironment}");
-                Console.WriteLine($"[项目模式] 运行时: {envManager.GetRuntimeMode()}");
-
-                foreach (var (key, value) in envManager.GetAllVariables())
-                {
-                    Environment.SetEnvironmentVariable(key, value);
-                }
-            }
-        }
+        using var projectEnvironment = ProjectEnvironmentScope.Apply(fileName, environment, printProjectInfo: true);
 
         PreprocessorSymbols preprocessorSymbols = new PreprocessorSymbols(symbols);
 

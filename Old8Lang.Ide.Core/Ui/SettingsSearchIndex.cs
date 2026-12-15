@@ -33,7 +33,7 @@ public static class SettingsSearchIndex
     [
         new(CategoryAppearance, "外观与布局", "主题、界面密度、Islands 岛屿布局、高对比度与动效"),
         new(CategoryEditor, "编辑器", "字体、字号、缩进、换行、空白字符与保存格式化"),
-        new(CategoryNavigation, "导航与快捷键", "双 Shift 统一搜索窗口与常用快捷键速查"),
+        new(CategoryNavigation, "导航与快捷键", "双 Shift 统一搜索窗口、快捷键预设与常用快捷键速查"),
         new(CategoryRun, "运行与构建", "默认执行模式、预处理符号 (-D) 与运行行为"),
         new(CategoryDebug, "调试", "默认调试模式、入口暂停与远程附加默认地址"),
         new(CategoryServices, "语言服务与诊断", "LSP 通信跟踪、服务重启与配置文件路径")
@@ -76,6 +76,8 @@ public static class SettingsSearchIndex
             ["format", "save", "lsp", "格式化", "保存"]),
 
         // 导航与快捷键
+        new("navigation.shortcutPreset", CategoryNavigation, "导航与快捷键", "快捷键预设", "在 Old8Lang 默认键位与 Visual Studio 2022 键位之间切换，切换前列出将改变用途的键",
+            ["shortcut", "keymap", "keyboard", "preset", "visual studio", "vs", "快捷键", "键位", "预设"]),
         new("navigation.doubleShiftEnabled", CategoryNavigation, "导航与快捷键", "双 Shift 统一搜索", "连续两次轻按 Shift 打开统一搜索浮层",
             ["shift", "double", "search", "everywhere", "双shift", "统一搜索"]),
         new("navigation.doubleShiftWindowMs", CategoryNavigation, "导航与快捷键", "双 Shift 时间窗口", "两次按下 Shift 的最大间隔（200–600 ms）",

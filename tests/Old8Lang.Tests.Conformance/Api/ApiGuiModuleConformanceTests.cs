@@ -3,7 +3,7 @@ using Old8Lang.Tests.TestInfrastructure;
 namespace Old8Lang.Tests.Conformance.Api;
 
 /// <summary>
-/// Gui 模块方法（API-MOD-305..311）公共行为契约：解释模式支持，IL/VM 明确拒绝。
+/// Gui 模块方法（API-MOD-310..316）公共行为契约：解释模式支持，IL/VM 明确拒绝。
 /// </summary>
 [Collection("Sequential")]
 [Trait("Category", "Conformance")]
@@ -12,8 +12,8 @@ public class ApiGuiModuleConformanceTests
 {
     private static readonly string[] GuiIds =
     [
-        "API-MOD-305", "API-MOD-306", "API-MOD-307", "API-MOD-308",
-        "API-MOD-309", "API-MOD-310", "API-MOD-311"
+        "API-MOD-310", "API-MOD-311", "API-MOD-312", "API-MOD-313",
+        "API-MOD-314", "API-MOD-315", "API-MOD-316"
     ];
 
     private static IReadOnlyDictionary<ExecutionMode, ModeExpectation> UnsupportedOverrides() =>
@@ -145,7 +145,7 @@ public class ApiGuiModuleConformanceTests
         new ConformanceCase
         {
             CaseId = "API-MOD-GUI005-N1",
-            ApiIds = ["API-MOD-309", "API-MOD-311"],
+            ApiIds = ["API-MOD-314", "API-MOD-316"],
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
                 import "Gui"
@@ -166,7 +166,7 @@ public class ApiGuiModuleConformanceTests
         new ConformanceCase
         {
             CaseId = "API-MOD-GUI006-N1",
-            ApiIds = ["API-MOD-306", "API-MOD-311"],
+            ApiIds = ["API-MOD-311", "API-MOD-316"],
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
                 import "Gui"

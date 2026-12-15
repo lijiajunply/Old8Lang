@@ -81,6 +81,9 @@ public class CallFrame
     /// <summary>常量池（用于模块导入的函数）</summary>
     public ConstantPool? ConstantPool { get; set; }
 
+    /// <summary>函数所属字节码文件（用于模块函数索引到定义模块的函数表）</summary>
+    public Old8Lang.Bytecode.BytecodeFile? DefiningFile { get; set; }
+
     /// <summary>
     /// 帧入口时共享求值栈的深度（调用方已压入的操作数仍位于该深度之下）。
     /// 异常被本帧 catch 捕获时，先把求值栈截断回该深度再压入异常对象，
@@ -136,6 +139,7 @@ public class CallFrame
         AsyncGeneratorId = null;
         ClosureEnvironment = null;
         ConstantPool = null;
+        DefiningFile = null;
         InlineExecutedFinallyStarts = null;
         ClearedAnnotationLocals?.Clear();
         // 帧是池化复用的，必须清掉上一次调用留下的返回值标记与求值栈基准，
@@ -156,6 +160,7 @@ public class CallFrame
         Arguments = null;
         ClosureEnvironment = null;
         ConstantPool = null;
+        DefiningFile = null;
         Caller = null;
         ProfileSample = null;
         InlineExecutedFinallyStarts = null;

@@ -5,6 +5,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
@@ -55,6 +56,12 @@ public partial class MainWindow : Window
     private WorkspaceLayoutPlan? _lastLayoutPlan;
     private bool _workspaceLayoutInitialized;
     private readonly DoubleShiftDetector _doubleShiftDetector = new();
+    private readonly ShortcutDispatcher _shortcutDispatcher;
+    private readonly DispatcherTimer _shortcutSequenceTimer = new();
+    private readonly HashSet<Key> _pressedKeys = new();
+    private readonly HashSet<string> _nativeMenuGestureKeys = new(StringComparer.Ordinal);
+    private NativeMenu? _nativeMenuRoot;
+    private DateTimeOffset _lastImeKeyDownAt;
     private bool _isImeComposing;
     private FocusSnapshot? _savedFocusBeforeOverlay;
 
@@ -62,12 +69,17 @@ public partial class MainWindow : Window
         IInputElement? FocusedElement,
         DocumentTabViewModel? ActiveTab,
         int CaretOffset,
-        int SelectionStart,
-        int SelectionLength);
+        int SelectionAnchor,
+        int SelectionActive,
+        bool HasSelection);
 
     public MainWindow()
     {
         InitializeComponent();
+
+        _shortcutDispatcher = new ShortcutDispatcher(ShortcutBindingTable.Default, ResolveShortcutTitle);
+        _shortcutSequenceTimer.Interval = TimeSpan.FromMilliseconds(_shortcutDispatcher.SequenceTimeoutMs);
+        _shortcutSequenceTimer.Tick += OnShortcutSequenceTimerTick;
 
         TitleToolbar.SetTrafficLightSpacerWidth(OperatingSystem.IsMacOS() ? 76 : 8);
         TitleToolbar.OpenFileRequested += OnOpenFileClicked;
@@ -83,9 +95,13 @@ public partial class MainWindow : Window
         AddHandler(KeyDownEvent, OnWindowTunnelKeyDown, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(KeyUpEvent, OnWindowTunnelKeyUp, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(TextInputEvent, OnWindowTunnelTextInput, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(PointerPressedEvent, (_, _) => ResetShortcutSequence(), RoutingStrategies.Tunnel, handledEventsToo: true);
         Deactivated += (_, _) =>
         {
             _doubleShiftDetector.OnFocusLost();
+            ResetShortcutSequence();
+            _pressedKeys.Clear();
+            _isImeComposing = false;
             HideHover();
         };
         foreach (var splitter in new[] { LeftSplitter, RightSplitter, BottomSplitter })
@@ -100,7 +116,6 @@ public partial class MainWindow : Window
         CodeEditor.TextChanged += OnEditorTextChanged;
         CodeEditor.TextArea.TextEntered += OnEditorTextEntered;
         CodeEditor.TextArea.Caret.PositionChanged += OnCaretPositionChanged;
-        CodeEditor.KeyDown += OnEditorKeyDown;
         CodeEditor.TextArea.TextView.ScrollOffsetChanged += OnEditorScrollOffsetChanged;
         CodeEditor.TextArea.TextView.PointerMoved += OnEditorPointerMoved;
         CodeEditor.TextArea.TextView.PointerExited += OnEditorPointerExited;
@@ -158,6 +173,13 @@ public partial class MainWindow : Window
         vm.OpenFolderDialogRequested += () => OnOpenFolderClicked(this, new RoutedEventArgs());
         vm.SaveAsDialogRequested += () => OnSaveAsClicked(this, new RoutedEventArgs());
         vm.ToggleCommentRequested += ToggleLineComment;
+        vm.CommentLinesRequested += CommentSelectedLines;
+        vm.UncommentLinesRequested += UncommentSelectedLines;
+        vm.CompleteRequested += OnCompleteRequested;
+        vm.FindRequested += ShowFindPanel;
+        vm.ReplaceRequested += ShowReplacePanel;
+        vm.GoToLineRequested += OnGoToLineRequested;
+        vm.ShortcutPresetChanged += OnShortcutPresetChanged;
         vm.UnifiedSearch.Opened += OnUnifiedSearchOpened;
         vm.UnifiedSearch.Closed += OnUnifiedSearchClosed;
         vm.Settings.Opened += OnSettingsOverlayOpened;
@@ -168,6 +190,7 @@ public partial class MainWindow : Window
         vm.SettingsApplied += OnSettingsApplied;
         _doubleShiftDetector.IsEnabled = vm.DoubleShiftSearchEnabled;
         _doubleShiftDetector.Threshold = TimeSpan.FromMilliseconds(vm.DoubleShiftWindowMs);
+        ResetShortcutSequence();
 
         await vm.InitializeAsync();
         Services.IdeAppearance.Apply(
@@ -180,12 +203,16 @@ public partial class MainWindow : Window
             vm.UseIslandsLayout,
             vm.EnableWindowTransparency);
         ApplyEditorSettings(vm.CurrentSettings);
+        RebuildNativeMenu();
         _workspaceLayoutInitialized = true;
         ApplyWorkspaceLayout();
     }
 
     private async void OnWindowClosing(object? sender, WindowClosingEventArgs e)
     {
+        ResetShortcutSequence();
+        _pressedKeys.Clear();
+        _isImeComposing = false;
         HideHover();
         _completionTimer.Stop();
         _completionCts?.Cancel();
@@ -200,6 +227,7 @@ public partial class MainWindow : Window
         if (_vm is null) return;
         if (e.PropertyName == nameof(MainViewModel.ActiveTab))
         {
+            ResetShortcutSequence();
             BindActiveDocument(_vm.ActiveTab);
         }
         else if (e.PropertyName is nameof(MainViewModel.IsLeftSidebarVisible)
@@ -285,6 +313,7 @@ public partial class MainWindow : Window
     private void OnSettingsOverlayOpened()
     {
         if (_vm is null) return;
+        ResetShortcutSequence();
         CaptureFocusBeforeOverlay();
         HideHover();
         _completionWindow?.Close();
@@ -299,6 +328,7 @@ public partial class MainWindow : Window
     private void OnNewProjectOverlayOpened()
     {
         if (_vm is null) return;
+        ResetShortcutSequence();
         CaptureFocusBeforeOverlay();
         HideHover();
         _completionWindow?.Close();
@@ -330,12 +360,54 @@ public partial class MainWindow : Window
     {
         if (_vm is null) return;
         var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+        var (anchor, active, hasSelection) = CaptureSelection();
         _savedFocusBeforeOverlay = new FocusSnapshot(
             FocusedElement: focused,
             ActiveTab: _vm.ActiveTab,
             CaretOffset: CodeEditor.CaretOffset,
-            SelectionStart: CodeEditor.SelectionStart,
-            SelectionLength: CodeEditor.SelectionLength);
+            SelectionAnchor: anchor,
+            SelectionActive: active,
+            HasSelection: hasSelection);
+    }
+
+    /// <summary>
+    /// 捕获选区时保留方向：SimpleSelection 的 StartPosition 是锚点、EndPosition 是活动端（光标端）。
+    /// 空选区不能读取 StartPosition/EndPosition（为 (0,0)），直接用光标偏移。
+    /// </summary>
+    private (int Anchor, int Active, bool HasSelection) CaptureSelection()
+    {
+        if (CodeEditor.Document is not { } document)
+        {
+            return (CodeEditor.CaretOffset, CodeEditor.CaretOffset, false);
+        }
+
+        var selection = CodeEditor.TextArea.Selection;
+        if (selection.IsEmpty)
+        {
+            var caret = ClampDocumentOffset(document, CodeEditor.CaretOffset);
+            return (caret, caret, false);
+        }
+
+        var anchor = ClampDocumentOffset(document, document.GetOffset(selection.StartPosition.Location));
+        var active = ClampDocumentOffset(document, document.GetOffset(selection.EndPosition.Location));
+        return (anchor, active, true);
+    }
+
+    private void RestoreSelection(int anchor, int active, bool hasSelection)
+    {
+        if (CodeEditor.Document is not { } document) return;
+        var newAnchor = ClampDocumentOffset(document, anchor);
+        var newActive = ClampDocumentOffset(document, active);
+        if (!hasSelection || newAnchor == newActive)
+        {
+            CodeEditor.TextArea.ClearSelection();
+            CodeEditor.TextArea.Caret.Offset = newActive;
+            return;
+        }
+
+        // Selection.Create 不排序：传入 (锚点, 活动端) 保留选区方向；光标放到活动端，避免异步选区校验清空选区。
+        CodeEditor.TextArea.Selection = Selection.Create(CodeEditor.TextArea, newAnchor, newActive);
+        CodeEditor.TextArea.Caret.Offset = newActive;
     }
 
     private void RestoreFocusAfterOverlay()
@@ -355,12 +427,7 @@ public partial class MainWindow : Window
             {
                 var max = doc.TextLength;
                 CodeEditor.CaretOffset = Math.Clamp(snapshot.CaretOffset, 0, max);
-                if (snapshot.SelectionLength > 0 && snapshot.SelectionStart <= max)
-                {
-                    CodeEditor.Select(
-                        Math.Clamp(snapshot.SelectionStart, 0, max),
-                        Math.Clamp(snapshot.SelectionLength, 0, max - Math.Clamp(snapshot.SelectionStart, 0, max)));
-                }
+                RestoreSelection(snapshot.SelectionAnchor, snapshot.SelectionActive, snapshot.HasSelection);
             }
 
             if (snapshot.FocusedElement is Control { IsVisible: true, IsEffectivelyEnabled: true } control)
@@ -377,6 +444,7 @@ public partial class MainWindow : Window
     private void OnUnifiedSearchOpened()
     {
         if (_vm is null) return;
+        ResetShortcutSequence();
         CaptureFocusBeforeOverlay();
         HideHover();
         _completionWindow?.Close();
@@ -409,16 +477,20 @@ public partial class MainWindow : Window
         // 一旦有字符提交（含 IME 上屏），清除挂起状态，避免 Shift 切换中英文或输入标点误触双 Shift
         _isImeComposing = false;
         _doubleShiftDetector.Reset();
+        ResetShortcutSequence();
     }
 
     private void OnWindowTunnelKeyDown(object? sender, KeyEventArgs e)
     {
         if (_vm is null) return;
 
-        if (e.Key is Key.ImeProcessed or Key.DeadCharProcessed)
+        var isImeKey = e.Key is Key.ImeProcessed or Key.DeadCharProcessed;
+        if (isImeKey)
         {
             _isImeComposing = true;
+            _lastImeKeyDownAt = DateTimeOffset.UtcNow;
             _doubleShiftDetector.Reset();
+            ResetShortcutSequence();
             return;
         }
 
@@ -428,81 +500,56 @@ public partial class MainWindow : Window
             e.KeyModifiers.HasFlag(KeyModifiers.Meta) ||
             e.KeyModifiers.HasFlag(KeyModifiers.Alt);
 
-        _doubleShiftDetector.OnKeyDown(isShift, hasNonShiftModifiers, _isImeComposing, DateTimeOffset.UtcNow);
-
-        var ctrlOrCmd = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
-
-        // Cmd/Ctrl + , → 打开/关闭统一设置中心
-        if (ctrlOrCmd && !e.KeyModifiers.HasFlag(KeyModifiers.Shift) && !e.KeyModifiers.HasFlag(KeyModifiers.Alt) && e.Key == Key.OemComma)
+        // 真实到达的 Cmd/Ctrl/Alt 组合键说明当前不在 IME 组合拦截中（组合时 mac/Windows 会把按键掩码为 ImeProcessed），
+        // 清除粘性的组合标志，避免取消组合后快捷键被长期误拦；同时保留 1 秒时间窗作为兜底。
+        if (hasNonShiftModifiers && !isShift)
         {
-            e.Handled = true;
-            _doubleShiftDetector.Reset();
-            if (_vm.Settings.IsOpen)
-            {
-                _vm.Settings.Close();
-            }
-            else
-            {
-                _vm.OpenSettings();
-            }
-
-            return;
+            _isImeComposing = false;
         }
 
-        // Cmd/Ctrl + 1~4 → 左侧导航单键切/收（再按同键收起并归焦编辑器）
-        if (ctrlOrCmd && !e.KeyModifiers.HasFlag(KeyModifiers.Shift) && !e.KeyModifiers.HasFlag(KeyModifiers.Alt) &&
-            !_vm.Settings.IsOpen && !_vm.UnifiedSearch.IsOpen)
+        var imeComposing = IsImeComposingActive();
+        _doubleShiftDetector.OnKeyDown(isShift, hasNonShiftModifiers, imeComposing, DateTimeOffset.UtcNow);
+
+        // 统一快捷键分发：精确修饰键匹配、焦点策略、连续按键与重复按键均在 ShortcutDispatcher 中处理。
+        var isRepeat = !_pressedKeys.Add(e.Key);
+        var ideKey = ShortcutKeyMapper.MapKey(e.Key);
+        if (ideKey != IdeKey.None)
         {
-            int? navIndex = e.Key switch
+            var ideModifiers = ShortcutKeyMapper.MapModifiers(e.KeyModifiers);
+
+            // macOS 上由原生菜单接管的组合从窗口分发排除，避免与菜单重复触发；菜单走同一命令入口。
+            // 小键盘数字不参与排除：若 AppKit 未把 NumPad 匹配为菜单 keyEquivalent，仍由窗口分发承接。
+            var isNumPadKey = e.Key is Key.NumPad0 or Key.NumPad1 or Key.NumPad2 or Key.NumPad3 or Key.NumPad4
+                or Key.NumPad5 or Key.NumPad6 or Key.NumPad7 or Key.NumPad8 or Key.NumPad9;
+            if (OperatingSystem.IsMacOS() &&
+                !isNumPadKey &&
+                _nativeMenuGestureKeys.Contains(CanonicalShortcutKey(ideKey, ideModifiers)))
             {
-                Key.D1 or Key.NumPad1 => 0,
-                Key.D2 or Key.NumPad2 => 1,
-                Key.D3 or Key.NumPad3 => 2,
-                Key.D4 or Key.NumPad4 => 3,
-                _ => null
-            };
-            if (navIndex is { } idx)
-            {
-                e.Handled = true;
+                ResetShortcutSequence();
                 _doubleShiftDetector.Reset();
-                _vm.ToggleLeftNavTab(idx);
                 return;
             }
-        }
 
-        // Cmd/Ctrl + Shift + N → 新建项目向导
-        if (ctrlOrCmd && e.KeyModifiers.HasFlag(KeyModifiers.Shift) && e.Key == Key.N)
-        {
-            e.Handled = true;
-            _doubleShiftDetector.Reset();
-            if (_vm.NewProject.IsOpen)
+            var dispatchContext = new ShortcutDispatchContext(
+                Preset: _vm.ShortcutPreset,
+                Platform: ShortcutFormatting.DetectCurrentPlatform(),
+                Focus: ResolveShortcutFocus(),
+                IsHandled: e.Handled,
+                IsImeComposing: imeComposing,
+                CommandContext: _vm.BuildCommandContext(),
+                Now: DateTimeOffset.UtcNow);
+            var keyEvent = new ShortcutKeyEvent(
+                ideKey,
+                ideModifiers,
+                IsRepeat: isRepeat,
+                IsImeOrDeadKey: isImeKey);
+            var result = _shortcutDispatcher.Dispatch(keyEvent, dispatchContext);
+            ApplyShortcutDispatchResult(result, e);
+            if (result.Handled)
             {
-                _vm.NewProject.Close();
+                _doubleShiftDetector.Reset();
+                return;
             }
-            else
-            {
-                _vm.OpenNewProject();
-            }
-
-            return;
-        }
-
-        // Cmd/Ctrl + Shift + P → 命令面板
-        if (ctrlOrCmd && e.KeyModifiers.HasFlag(KeyModifiers.Shift) && e.Key == Key.P)
-        {
-            e.Handled = true;
-            _doubleShiftDetector.Reset();
-            _vm.OpenCommandPalette();
-            return;
-        }
-
-        // Alt/Option + Enter（编辑区）→ 上下文动作
-        if (e.KeyModifiers == KeyModifiers.Alt && e.Key == Key.Enter && !_vm.UnifiedSearch.IsOpen)
-        {
-            e.Handled = true;
-            _doubleShiftDetector.Reset();
-            _vm.OpenContextActions();
-            return;
         }
 
         // Esc 分层消费：补全/悬停 → 菜单浮层 → 新建项目浮层 → 搜索浮层 → 工具面板焦点返回编辑器
@@ -557,6 +604,7 @@ public partial class MainWindow : Window
     private void OnWindowTunnelKeyUp(object? sender, KeyEventArgs e)
     {
         if (_vm is null) return;
+        _pressedKeys.Remove(e.Key);
         if (e.Key is Key.ImeProcessed or Key.DeadCharProcessed)
         {
             _isImeComposing = false;
@@ -565,7 +613,7 @@ public partial class MainWindow : Window
         }
 
         var isShift = e.Key is Key.LeftShift or Key.RightShift;
-        if (_doubleShiftDetector.OnKeyUp(isShift, _isImeComposing, DateTimeOffset.UtcNow))
+        if (_doubleShiftDetector.OnKeyUp(isShift, IsImeComposingActive(), DateTimeOffset.UtcNow))
         {
             if (!_vm.UnifiedSearch.IsOpen)
             {
@@ -574,6 +622,9 @@ public partial class MainWindow : Window
             }
         }
     }
+
+    private bool IsImeComposingActive() =>
+        _isImeComposing && DateTimeOffset.UtcNow - _lastImeKeyDownAt < TimeSpan.FromSeconds(1);
 
     private EscapeLayerState BuildEscapeLayerState()
     {
@@ -1122,6 +1173,7 @@ public partial class MainWindow : Window
 
     private async Task ShowCompletionAsync(bool includeSnippets, int triggerKind = 1, string? triggerCharacter = null)
     {
+        ResetShortcutSequence();
         if (_vm?.ActiveTab is not { IsReadOnly: false } tab) return;
         if (tab.IsJson)
         {
@@ -1424,63 +1476,502 @@ public partial class MainWindow : Window
         _hoverPopupContent = null;
     }
 
-    private async void OnEditorKeyDown(object? sender, KeyEventArgs e)
+    // ==================== 统一快捷键分发与命令入口 ====================
+
+    private string ResolveShortcutTitle(string commandId)
+    {
+        var registry = _vm?.CommandRegistry;
+        return registry?.Find(commandId)?.Title ?? commandId;
+    }
+
+    private static string CanonicalShortcutKey(IdeKey key, IdeKeyModifiers modifiers) =>
+        $"{(int)key}:{(int)modifiers}";
+
+    private static KeyGesture? BuildKeyGesture(ShortcutGesture step)
+    {
+        var key = ShortcutKeyMapper.ToAvaloniaKey(step.Key);
+        if (key == Key.None) return null;
+        return new KeyGesture(key, ShortcutKeyMapper.ToAvaloniaModifiers(step.Modifiers));
+    }
+
+    /// <summary>由焦点、浮层、补全与文本输入控件推导快捷键分发上下文。</summary>
+    private ShortcutFocusKind ResolveShortcutFocus()
+    {
+        if (_vm is null) return ShortcutFocusKind.Popup;
+        // 悬停文档不抢焦点、属纯阅读提示，不能把常规快捷键整体判为 Popup 而失效；
+        // 仅补全弹窗按 Popup 处理，菜单/下拉项由下方焦点祖先判定覆盖。
+        if (_completionWindow is not null)
+        {
+            return ShortcutFocusKind.Popup;
+        }
+
+        if (_vm.Settings.IsOpen || _vm.UnifiedSearch.IsOpen || _vm.NewProject.IsOpen)
+        {
+            return ShortcutFocusKind.Overlay;
+        }
+
+        var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+        if (focused is null) return ShortcutFocusKind.UiControl;
+
+        var visualAncestors = focused is Visual visual
+            ? visual.GetSelfAndVisualAncestors().ToList()
+            : [];
+        var logicalAncestors = focused is ILogical logical
+            ? logical.GetSelfAndLogicalAncestors().ToList()
+            : [];
+
+        // 弹出层：桌面 PopupRoot 是独立 TopLevel；Overlay 模式为 OverlayPopupHost；
+        // 菜单项与 ComboBox 下拉项可能只在逻辑祖先里关联到 Popup/ComboBox。
+        if ((focused is Visual focusedVisual && TopLevel.GetTopLevel(focusedVisual) is PopupRoot) ||
+            visualAncestors.Any(a => a is PopupRoot or OverlayPopupHost or Popup or MenuItem or ComboBoxItem) ||
+            logicalAncestors.Any(a => a is Popup or MenuItem or ComboBoxItem))
+        {
+            return ShortcutFocusKind.Popup;
+        }
+
+        // 局部输入控件优先：搜索框、终端输入、表单输入与设置搜索框都先按文本输入处理。
+        // 编辑器内 SearchPanel 的搜索/替换框是 TextArea 的视觉子节点，必须先于编辑器正文判定。
+        if (visualAncestors.Any(a => a is TextBox or ComboBox or NumericUpDown or AutoCompleteBox) ||
+            logicalAncestors.Any(a => a is TextBox or ComboBox or NumericUpDown or AutoCompleteBox))
+        {
+            return ShortcutFocusKind.TextInput;
+        }
+
+        if (focused is TextArea || visualAncestors.Contains(CodeEditor) || visualAncestors.Any(a => a is TextArea))
+        {
+            return ShortcutFocusKind.Editor;
+        }
+
+        return ShortcutFocusKind.UiControl;
+    }
+
+    private void ApplyShortcutDispatchResult(ShortcutDispatchResult result, KeyEventArgs e)
     {
         if (_vm is null) return;
-        var ctrlOrCmd = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
+        switch (result.Kind)
+        {
+            case ShortcutDispatchKind.PassThrough:
+                if (!_shortcutDispatcher.HasPendingSequence)
+                {
+                    StopShortcutSequenceTimer();
+                }
 
-        if (ctrlOrCmd && e.Key == Key.S)
-        {
-            e.Handled = true;
-            await _vm.SaveActiveDocumentAsync();
-        }
-        else if (ctrlOrCmd && e.Key == Key.Space)
-        {
-            e.Handled = true;
-            await ShowCompletionAsync(includeSnippets: true, triggerKind: 1);
-        }
-        else if (ctrlOrCmd && e.Key == Key.OemQuestion)
-        {
-            e.Handled = true;
-            ToggleLineComment();
-        }
-        else if (e.Key == Key.F12 && !e.KeyModifiers.HasFlag(KeyModifiers.Shift))
-        {
-            e.Handled = true;
-            var loc = CodeEditor.TextArea.Caret.Location;
-            await _vm.GoToDefinitionAsync(loc.Line - 1, loc.Column - 1);
-        }
-        else if (e.Key == Key.F12 && e.KeyModifiers.HasFlag(KeyModifiers.Shift))
-        {
-            e.Handled = true;
-            var loc = CodeEditor.TextArea.Caret.Location;
-            await _vm.FindReferencesAsync(loc.Line - 1, loc.Column - 1);
-        }
-        else if (e.Key == Key.F9 && _vm.ActiveTab is { IsOld8File: true, IsReadOnly: false })
-        {
-            e.Handled = true;
-            var line = CodeEditor.TextArea.Caret.Line;
-            await _vm.ToggleBreakpointAsync(_vm.ActiveTab.FilePath, line);
-            _ideMargin.InvalidateVisual();
-        }
-        else if (e.Key == Key.F5)
-        {
-            e.Handled = true;
-            if (_vm.Debug.IsPaused) await _vm.DebugContinueAsync();
-            else await _vm.StartDebugAsync();
-        }
-        else if (e.Key == Key.F10 && _vm.Debug.IsPaused)
-        {
-            e.Handled = true;
-            await _vm.DebugStepOverAsync();
-        }
-        else if (e.Key == Key.F11 && _vm.Debug.IsPaused)
-        {
-            e.Handled = true;
-            if (e.KeyModifiers.HasFlag(KeyModifiers.Shift)) await _vm.DebugStepOutAsync();
-            else await _vm.DebugStepInAsync();
+                if (result.StatusMessage is not null)
+                {
+                    _vm.SetShortcutHint(null);
+                    _vm.StatusBarMessage = result.StatusMessage;
+                }
+                else if (!_shortcutDispatcher.HasPendingSequence)
+                {
+                    // 若等待状态因焦点/输入法变化被清空，同步收起残留的序列提示。
+                    _vm.SetShortcutHint(null);
+                }
+
+                break;
+
+            case ShortcutDispatchKind.Swallow:
+                e.Handled = true;
+                if (_shortcutDispatcher.HasPendingSequence)
+                {
+                    // 序列等待期间忽略重复前缀键，保留等待状态与提示。
+                    break;
+                }
+
+                StopShortcutSequenceTimer();
+                _vm.SetShortcutHint(null);
+                if (result.StatusMessage is not null)
+                {
+                    _vm.StatusBarMessage = result.StatusMessage;
+                }
+
+                break;
+
+            case ShortcutDispatchKind.Execute:
+                // 命中即同步消费事件，再异步执行；禁用原因由统一注册表给出且不降级。
+                e.Handled = true;
+                StopShortcutSequenceTimer();
+                _vm.SetShortcutHint(null);
+                HideHover();
+                var notice = result.StatusMessage;
+                if (notice is not null)
+                {
+                    _vm.StatusBarMessage = notice;
+                }
+
+                if (!string.IsNullOrWhiteSpace(result.CommandId))
+                {
+                    _ = ExecuteShortcutCommandAsync(result.CommandId!, notice);
+                }
+
+                break;
+
+            case ShortcutDispatchKind.SequenceWaiting:
+                e.Handled = true;
+                _vm.SetShortcutHint(result.StatusMessage);
+                StartShortcutSequenceTimer();
+                break;
         }
     }
+
+    private async Task ExecuteShortcutCommandAsync(string commandId, string? notice = null)
+    {
+        if (_vm is null) return;
+        try
+        {
+            await _vm.ExecuteShortcutCommandAsync(commandId);
+        }
+        catch (Exception ex)
+        {
+            _vm.StatusBarMessage = $"快捷键执行失败：{ex.Message}";
+        }
+
+        if (notice is not null)
+        {
+            var after = _vm.StatusBarMessage;
+            if (!string.Equals(after, notice, StringComparison.Ordinal))
+            {
+                _vm.StatusBarMessage = string.IsNullOrWhiteSpace(after) ? notice : $"{notice}；{after}";
+            }
+        }
+    }
+
+    private void StartShortcutSequenceTimer()
+    {
+        _shortcutSequenceTimer.Stop();
+        _shortcutSequenceTimer.Interval = TimeSpan.FromMilliseconds(_shortcutDispatcher.SequenceTimeoutMs);
+        _shortcutSequenceTimer.Start();
+    }
+
+    private void StopShortcutSequenceTimer() => _shortcutSequenceTimer.Stop();
+
+    private void OnShortcutSequenceTimerTick(object? sender, EventArgs e)
+    {
+        _shortcutSequenceTimer.Stop();
+        var notice = _shortcutDispatcher.ExpireIfNeeded(DateTimeOffset.UtcNow);
+        if (notice is null)
+        {
+            // 计时器偶发提前触发：仍处于等待则继续计时；否则收起可能残留的提示。
+            if (_shortcutDispatcher.HasPendingSequence)
+            {
+                _shortcutSequenceTimer.Start();
+            }
+            else
+            {
+                _vm?.SetShortcutHint(null);
+            }
+
+            return;
+        }
+
+        if (_vm is null) return;
+        _vm.SetShortcutHint(null);
+        _vm.StatusBarMessage = notice;
+    }
+
+    private void ResetShortcutSequence()
+    {
+        _shortcutDispatcher.Reset();
+        StopShortcutSequenceTimer();
+        _vm?.SetShortcutHint(null);
+    }
+
+    private void OnShortcutPresetChanged(ShortcutPreset preset)
+    {
+        ResetShortcutSequence();
+        RebuildNativeMenu();
+    }
+
+    private static readonly (string Header, string?[] Entries)[] NativeMenuLayout =
+    [
+        ("文件",
+        [
+            IdeCommandRegistry.FileNewProject, null,
+            IdeCommandRegistry.FileOpen, IdeCommandRegistry.FileOpenFolder, null,
+            IdeCommandRegistry.FileSave, IdeCommandRegistry.FileSaveAll, IdeCommandRegistry.FileSaveAs, null,
+            IdeCommandRegistry.FileCloseTab
+        ]),
+        ("编辑",
+        [
+            IdeCommandRegistry.EditFind, IdeCommandRegistry.EditReplace, IdeCommandRegistry.EditGoToLine, null,
+            IdeCommandRegistry.EditCommentLines, IdeCommandRegistry.EditUncommentLines,
+            IdeCommandRegistry.EditToggleComment, IdeCommandRegistry.EditFormat, null,
+            IdeCommandRegistry.EditGoToDefinition, IdeCommandRegistry.EditFindReferences, null,
+            IdeCommandRegistry.EditContextActions, IdeCommandRegistry.EditComplete
+        ]),
+        ("视图",
+        [
+            IdeCommandRegistry.SearchEverywhere, IdeCommandRegistry.SearchCommands, IdeCommandRegistry.SearchInProject, null,
+            IdeCommandRegistry.ViewShowProblems, IdeCommandRegistry.ViewNextProblem, IdeCommandRegistry.ViewPreviousProblem,
+            IdeCommandRegistry.ViewShowOutput, null,
+            IdeCommandRegistry.ViewToggleLeftSidebar, IdeCommandRegistry.ViewToggleNavFiles,
+            IdeCommandRegistry.ViewToggleNavOutline, IdeCommandRegistry.ViewToggleNavSearch,
+            IdeCommandRegistry.ViewToggleNavDebug, IdeCommandRegistry.ViewToggleBottomArea,
+            IdeCommandRegistry.ViewToggleRightInspector, null,
+            IdeCommandRegistry.AppOpenSettings, IdeCommandRegistry.ViewResetLayout
+        ]),
+        ("运行",
+        [
+            IdeCommandRegistry.RunStart, IdeCommandRegistry.RunStop, IdeCommandRegistry.BuildStart,
+            IdeCommandRegistry.RunSyntaxCheck, IdeCommandRegistry.RunProfile,
+            IdeCommandRegistry.RunProjectEntry, IdeCommandRegistry.RunLastScript
+        ]),
+        ("调试",
+        [
+            ShortcutBindingTable.DebugStartOrContinueCommandId, IdeCommandRegistry.DebugStop, null,
+            IdeCommandRegistry.DebugStepOver, IdeCommandRegistry.DebugStepIn, IdeCommandRegistry.DebugStepOut, null,
+            IdeCommandRegistry.DebugToggleBreakpoint, IdeCommandRegistry.DebugPause
+        ])
+    ];
+
+    /// <summary>
+    /// 按当前预设/平台重建 macOS 原生菜单：标题与快捷键从统一注册表和绑定表派生，
+    /// 菜单项走同一命令入口；接管全局单步组合的菜单项加入排除集合，避免与窗口重复触发。
+    /// 只挂载一次根 NativeMenu，之后原地清空/重填同一个根的 Items（Avalonia 12.2.1 在 macOS 上
+    /// 替换根 NativeMenu 会因 exporter 仍持有旧实例而抛异常）。
+    /// </summary>
+    private void RebuildNativeMenu()
+    {
+        if (_vm is null) return;
+        _nativeMenuGestureKeys.Clear();
+        var root = _nativeMenuRoot ?? NativeMenu.GetMenu(this);
+        var attach = root is null;
+        root ??= new NativeMenu();
+        root.Items.Clear();
+        foreach (var (header, entries) in NativeMenuLayout)
+        {
+            var submenu = new NativeMenu();
+            foreach (var entry in entries)
+            {
+                if (string.IsNullOrEmpty(entry))
+                {
+                    submenu.Items.Add(new NativeMenuItemSeparator());
+                    continue;
+                }
+
+                submenu.Items.Add(CreateNativeMenuItem(entry));
+            }
+
+            root.Items.Add(new NativeMenuItem(header) { Menu = submenu });
+        }
+
+        _nativeMenuRoot = root;
+        if (attach)
+        {
+            NativeMenu.SetMenu(this, root);
+        }
+    }
+
+    private NativeMenuItem CreateNativeMenuItem(string commandId)
+    {
+        var preset = _vm?.ShortcutPreset ?? ShortcutPreset.Old8Lang;
+        var platform = ShortcutFormatting.DetectCurrentPlatform();
+        var table = ShortcutBindingTable.Default;
+        var title = (string.Equals(commandId, ShortcutBindingTable.DebugStartOrContinueCommandId, StringComparison.Ordinal)
+                        ? null
+                        : _vm?.CommandRegistry.Find(commandId)?.Title)
+                    ?? ShortcutBindingTable.GetCommandDisplayTitle(commandId)
+                    ?? commandId;
+        var bindings = table.GetBindingsForCommand(commandId, preset, platform);
+        var primary = bindings.FirstOrDefault(b => b.IsPrimaryHint) ?? bindings.FirstOrDefault();
+        var hint = table.GetHint(commandId, preset, platform);
+        var header = title;
+        KeyGesture? gesture = null;
+
+        // 全局单步键位由原生菜单接管（仅 macOS，菜单作为系统快捷键/功能键的可见入口）；
+        // 编辑器作用域与连续按键不设为菜单快捷键，仍由窗口分发按焦点策略处理。
+        if (OperatingSystem.IsMacOS() &&
+            primary is not null &&
+            !primary.IsSequence &&
+            primary.Scope == ShortcutScope.Global &&
+            primary.Platform == platform)
+        {
+            gesture = BuildKeyGesture(primary.Steps[0]);
+            if (gesture is not null)
+            {
+                _nativeMenuGestureKeys.Add(CanonicalShortcutKey(primary.Steps[0].Key, primary.Steps[0].Modifiers));
+            }
+        }
+
+        if (gesture is null && !string.IsNullOrWhiteSpace(hint))
+        {
+            header = $"{title} ({hint})";
+        }
+
+        var item = new NativeMenuItem(header) { Gesture = gesture };
+        item.Click += async (_, _) =>
+        {
+            if (_vm is null) return;
+            try
+            {
+                await _vm.ExecuteShortcutCommandAsync(commandId);
+            }
+            catch (Exception ex)
+            {
+                _vm.StatusBarMessage = $"菜单命令执行失败：{ex.Message}";
+            }
+        };
+        return item;
+    }
+
+    private void OnCompleteRequested()
+    {
+        if (_vm is null) return;
+        _ = ShowCompletionAsync(includeSnippets: true, triggerKind: 1);
+    }
+
+    private void ShowFindPanel() => OpenInDocumentSearchPanel(replaceMode: false);
+
+    private void ShowReplacePanel() => OpenInDocumentSearchPanel(replaceMode: true);
+
+    /// <summary>当前文档查找/替换复用 AvaloniaEdit 原生 SearchPanel（先核对编辑器原生能力后接入）。</summary>
+    private void OpenInDocumentSearchPanel(bool replaceMode)
+    {
+        if (_vm?.ActiveTab is null || _vm.ActiveTab.IsFormMode) return;
+        var panel = CodeEditor.SearchPanel;
+        if (panel is null) return;
+        panel.IsReplaceMode = replaceMode;
+        panel.Open();
+        if (!CodeEditor.TextArea.Selection.IsEmpty && !CodeEditor.TextArea.Selection.IsMultiline)
+        {
+            panel.SearchPattern = CodeEditor.TextArea.Selection.GetText();
+        }
+
+        Dispatcher.UIThread.Post(panel.Reactivate, DispatcherPriority.Input);
+    }
+
+    private void OnGoToLineRequested() => _ = PromptGoToLineAsync();
+
+    private async Task PromptGoToLineAsync()
+    {
+        if (_vm is null || CodeEditor.Document is not { } document) return;
+        if (_vm.ActiveTab is null || _vm.ActiveTab.IsFormMode) return;
+        var lineCount = document.LineCount;
+        var targetLine = await ShowGoToLineDialogAsync(CodeEditor.TextArea.Caret.Line, lineCount);
+        if (targetLine is not { } line) return;
+        var clamped = Math.Clamp(line, 1, lineCount);
+        var docLine = document.GetLineByNumber(clamped);
+        CodeEditor.CaretOffset = docLine.Offset;
+        CodeEditor.ScrollTo(clamped, 1);
+        FocusCodeEditorCore();
+        _vm.StatusBarMessage = $"已跳转到第 {clamped} 行";
+    }
+
+    private async Task<int?> ShowGoToLineDialogAsync(int currentLine, int lineCount)
+    {
+        var dialog = new Window
+        {
+            Title = "转到行",
+            Width = 360,
+            SizeToContent = SizeToContent.Height,
+            CanResize = false,
+            ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Background = Background
+        };
+
+        var input = new TextBox { Text = currentLine.ToString(), FontSize = 13 };
+        var error = new TextBlock
+        {
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            IsVisible = false
+        };
+        if (Application.Current?.TryFindResource("Status.Error", ActualThemeVariant, out var res) == true &&
+            res is IBrush errorBrush)
+        {
+            error.Foreground = errorBrush;
+        }
+
+        var okButton = new Button { Content = "跳转", IsDefault = true, MinWidth = 84 };
+        var cancelButton = new Button { Content = "取消", IsCancel = true, MinWidth = 72, Margin = new Thickness(8, 0, 0, 0) };
+
+        void TryAccept()
+        {
+            var parsed = GoToLineNavigation.Parse(input.Text, lineCount);
+            if (parsed.Line is null)
+            {
+                error.Text = parsed.Error ?? "无效的行号";
+                error.IsVisible = true;
+                input.Focus();
+                input.SelectAll();
+                return;
+            }
+
+            dialog.Close((int?)parsed.Line.Value);
+        }
+
+        okButton.Click += (_, _) => TryAccept();
+        cancelButton.Click += (_, _) => dialog.Close((int?)null);
+        input.KeyDown += (_, args) =>
+        {
+            if (args.Key == Key.Enter)
+            {
+                args.Handled = true;
+                TryAccept();
+            }
+            else if (args.Key == Key.Escape)
+            {
+                args.Handled = true;
+                dialog.Close((int?)null);
+            }
+        };
+
+        dialog.Content = new StackPanel
+        {
+            Margin = new Thickness(18),
+            Spacing = 10,
+            Children =
+            {
+                new TextBlock { Text = $"输入要跳转的行号（1–{lineCount}）", TextWrapping = TextWrapping.Wrap },
+                input,
+                error,
+                new StackPanel
+                {
+                    Orientation = Avalonia.Layout.Orientation.Horizontal,
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+                    Children = { okButton, cancelButton }
+                }
+            }
+        };
+        dialog.Opened += (_, _) =>
+        {
+            input.Focus();
+            input.SelectAll();
+        };
+        return await dialog.ShowDialog<int?>(this);
+    }
+
+    private void CommentSelectedLines() => ApplyLineCommentOperation(comment: true);
+
+    private void UncommentSelectedLines() => ApplyLineCommentOperation(comment: false);
+
+    /// <summary>
+    /// 批量注释/取消注释：保持选区方向，整次操作在同一个撤销组内完成（一次撤销恢复）。
+    /// </summary>
+    private void ApplyLineCommentOperation(bool comment)
+    {
+        if (_vm is null || CodeEditor.Document is not { } document || CodeEditor.IsReadOnly) return;
+        if (_vm.ActiveTab is null || _vm.ActiveTab.IsFormMode) return;
+        var (anchor, active, _) = CaptureSelection();
+        var result = comment
+            ? LineCommentOperations.Comment(document.Text, anchor, active)
+            : LineCommentOperations.Uncomment(document.Text, anchor, active);
+        if (!result.Changed) return;
+
+        using (document.RunUpdate())
+        {
+            document.Text = result.Text;
+        }
+
+        var newAnchor = ClampDocumentOffset(document, result.AnchorOffset);
+        var newActive = ClampDocumentOffset(document, result.ActiveOffset);
+        CodeEditor.TextArea.Selection = Selection.Create(CodeEditor.TextArea, newAnchor, newActive);
+        CodeEditor.TextArea.Caret.Offset = newActive;
+        FocusCodeEditorCore();
+    }
+
+    private static int ClampDocumentOffset(TextDocument document, int offset) =>
+        Math.Clamp(offset, 0, document.TextLength);
 
     private void ToggleLineComment()
     {
@@ -1635,12 +2126,6 @@ public partial class MainWindow : Window
     {
         if (sender is TextBox { DataContext: ProjectEnvVariableRow row }) row.CommitKey();
     }
-
-    private void OnNativeOpenFileClicked(object? sender, EventArgs e) => OnOpenFileClicked(sender, new RoutedEventArgs());
-
-    private void OnNativeOpenFolderClicked(object? sender, EventArgs e) => OnOpenFolderClicked(sender, new RoutedEventArgs());
-
-    private void OnNativeSaveAsClicked(object? sender, EventArgs e) => OnSaveAsClicked(sender, new RoutedEventArgs());
 
     private async void OnSaveAsClicked(object? sender, RoutedEventArgs e)
     {

@@ -75,3 +75,45 @@ python3 tests/Tools/run_tests.py --profile performance --gate strict
 ```
 
 实施后按阶段补充命令、配置、发现数、通过数、失败项和结论。未发现用例或跳过不能写成通过。无关故障单独登记 changes/Todo.md。
+
+## 2026-12-14 实施结果
+
+配置：SDK 11.0.100，目标 net10.0（LangVersion 14.0）。以下结果均为本轮修改后的实测记录，不把基线失败、跳过用例或未发现用例计为通过。
+
+### 定向与分阶段验证
+
+| 命令 | 结果 |
+|---|---|
+| `dotnet build Old8Lang.slnx --nologo -v:q` | 构建成功，0 警告 0 错误 |
+| `dotnet test tests/Old8Lang.Tests.Conformance/Old8Lang.Tests.Conformance.csproj --no-build --nologo` | 通过 1044，失败 0，跳过 0，总计 1044 |
+| `dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj --no-build --nologo` | 通过 2489，失败 0，跳过 2，总计 2491；2 项跳过为既有深递归/无限递归 StackOverflow 用例，不计入通过 |
+| `dotnet test tests/Old8Lang.Tests.Libraries/Old8Lang.Tests.Libraries.csproj --filter "FullyQualifiedName~WebApiHttpServerTests"`（修复停机竞态前连续 10 次） | 每次通过 7，失败 0，跳过 0，总计 7（累计 70 次通过） |
+| `dotnet test tests/Old8Lang.Tests.Libraries/Old8Lang.Tests.Libraries.csproj --filter "FullyQualifiedName~WebApiHttpServerTests"`（修复停机排空后） | 通过 7，失败 0，跳过 0，总计 7 |
+| 默认门禁首轮 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` | 通过 6 个项目；Libraries 150 通过、1 失败、0 跳过（总计 151），失败项 `ExternalStop_DrainsQueuedRequestsWith503_RepeatedStop_Dispose_AndPortRebind`；其余项目失败 0（Backends 2 项既有跳过） |
+| 修复后 4 个进程并行各跑 20 次完整 Libraries（共 80 次） | 80 次完整运行全部通过，每次 151 通过、0 失败、0 跳过 |
+| 修复后默认门禁 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` | 全部通过：Parser 1093/1093、Conformance 1044/1044、Runtime 285/285、Backends 2489 通过（2 跳过）/2491、Libraries 151/151、LanguageServer 563/563、Integration 296/296；失败 0，基础设施错误 0 |
+| 性能门禁 `python3 tests/Tools/run_tests.py --profile performance --gate strict` | 退出码 0，失败 0；Parser 4/4、Conformance 9/9、Runtime 34/34、Backends 164/164、LanguageServer 3/3。Libraries 与 Integration 未发现 Performance/PerformanceSmoke 用例（total 0），记为 emptyProjects，不计为通过；本轮未新增性能基准用例 |
+| `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --filter "FullyQualifiedName~WebApi\|FullyQualifiedName~Old8Lang.Tests.Architecture"` | 通过 92，失败 0，跳过 0，总计 92 |
+| `dotnet test tests/Old8Lang.Tests.Conformance/Old8Lang.Tests.Conformance.csproj --no-build --nologo --filter "FullyQualifiedName~ApiWebApiServerConformanceTests"` | 通过 1，失败 0，跳过 0，总计 1 |
+| `dotnet build Old8Lang.slnx --configuration Release --nologo -v:q` | 构建成功，0 警告 0 错误 |
+| `python3 tests/Tools/refresh_resource_index.py --check` | 资源索引校验通过：1251 个文件 |
+| `python3 tests/Tools/check_layout.py` | 布局检查通过 |
+| `OLD8_APP_DLL="$PWD/apps/Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll" bash tests/TestFiles/Conformance/run_conformance_tests.sh` | 阶段判定自检 9 项通过；契约向量 6 条；6 个共享文件契约 × 3 模式共 18 次执行全部 PASS，0 失败 |
+
+### 本轮发现并修复的问题
+
+- IL 注册拒绝路径原先错误码/行号与解释器不一致：新增 `HostArgumentException` / `HostInvalidOperationException` 作为宿主绑定校验标记，只在这两个标记上做 `ARGUMENT_ERROR` / `INVALID_OPERATION_ERROR` 转换，并保留语句位置；通用 `ArgumentException` / `InvalidOperationException` 语义不变，回归 `API-INS-V006-N1`（`Sqrt(-4)` 仍为 `INVALID_OPERATION_ERROR`）。
+- VM 原生调用边界对绑定校验异常抛裸 `ArgumentException`：反射调用仅对上述宿主标记转成带位置的 `ArgumentError` / `InvalidOperationError`，其余异常恢复原抛出语义。
+- `WebApiHttpServer.Stop()` 取消信号可能打断正在读取请求体的连接，原外层 catch 返回 500：补充已请求取消时的 503 Service Unavailable 响应，并保留其他异常通用 500；`WebApiHttpServerTests` 连续 10 次全部通过。
+- 默认门禁首轮复现了 `ExternalStop_DrainsQueuedRequestsWith503_RepeatedStop_Dispose_AndPortRebind` 的间歇失败（8 个突发请求中多个返回空体、无 Content-Type 的 `200 OK` chunked，`queuedExecuted=0`）。根因是停止时 `AcceptLoopAsync` 通过 `WaitAsync(ct)` 取消并退出，已经进入托管 `HttpListener` 队列但尚未取出的上下文被遗弃，随后 `listener.Close()` 由托管实现自动回出默认空体 200。修复为停止后不丢弃已到达上下文：接受循环切换到排空模式继续取出上下文并走统一 503 路径（空闲窗口 100 ms、总上限 1 s），请求处理在路由解析后、读体前检查停止状态直接返回 503，排空后再关闭监听器与释放端口。4 进程并行 80 次完整 Libraries 回归全部通过。
+- 解释器回调恢复 `IsReturn` / `Result`，VM 回调恢复 `CurrentVM`、栈基线与帧基线并保持定义模块常量池；IL 委托闭包保持捕获状态。相关回归见 Backends 三个上下文测试。
+- 解释器模块加载既有 `Assembly.LoadFile` 副本问题与本次无关，已登记到 `changes/Todo.md`，本次未改加载机制。
+
+## 验收结论
+
+- A01–A04：`WebApiTemplateEndToEndTests` 覆盖模板生成与帮助、合法/非法端口、带/不带测试、新旧模板业务测试与故意失败、三种模式直接入口与全部脚本分派（含 `-c` 与修改项目默认 runtime）、三模式环境优先级与回退、非法/占用端口无残留；默认门禁 Integration 296/296 通过。
+- H01–H09、B01–B02：`WebApiCrossModeContractTests` 在 `-f`/`-il`/`-vm` 下逐模式验证真实 HTTP 响应、请求对象安全表面、JSON/媒体类型与深度/循环/异常恢复、响应形态、双实例隔离与模块常量、注册校验与定位；`WebApiHttpServerTests` 补充传输层 404/405/413/500/503、1 MiB 边界与重启；全部在默认门禁通过。
+- B03：`WebApiIlContextTests`、`WebApiInterpreterContextTests`、`WebApiVmContextRegressionTests` 验证 IL 闭包/外层上下文、解释器 `IsReturn`/`Result` 恢复、VM 栈哨兵/帧基线与 `CurrentVM` 恢复；默认门禁 Backends 通过。
+- L01–L02：`WebApiHttpServerTests` 覆盖有界队列 503、拥有者线程串行执行、回调内停止、外部停止排空 503、重复停止/Dispose、端口重绑；`WebApiCliHarness` 覆盖 Ctrl+C 停机与残留进程清理；默认门禁 Libraries 151/151 通过。
+- 契约与文档：Conformance 共享文件契约与 `ApiWebApiServerConformanceTests` 通过（Conformance 1044/1044）；api-catalog 含 API-MOD-305..309；Architecture 边界测试通过；API_REFERENCE、MODE_SUPPORT、CLI_GUIDE、ENVIRONMENT_GUIDE 与 CHANGELOG 已按实际支持同步；资源索引与布局检查通过。
+- 未纳入承诺的限制保持不变：仅同步回调、单进程拥有者线程串行执行、不强制中断回调死循环、不支持异步路由或活跃服务器字节码持久化；旧项目可直接用 `-il`/`-vm` 运行，但没有新增便利脚本。

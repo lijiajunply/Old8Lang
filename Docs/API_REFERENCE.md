@@ -725,10 +725,46 @@ PrintLine(Csv.ParseCsvLine("a,b", 44, 34).ToStr())    // ["a", "b"]
 | 模块 | 注册实现 | 语言侧可用范围 |
 |------|---------|----------------|
 | `Vector` | `Vector2` / `Vector3` / `Vector4` / `VectorN`（普通类，非静态类） | 需先构造实例再用其方法 |
-| `Net` | `SocketClient` / `HttpWebClient` / `MqttClientWrapper` / `WebSocketClient` / `WebApiClient` / `WebApiServer` | 需先构造实例；`WebApiServer` 首版仅支持解释模式，提供 `Get(path, handler)`、`Post(path, handler)`、`Run(host, port)`、`Stop()`，回调接收只读 `request`（`Method`、`Path`、`ContentType`、`Body`、`Json()`） |
+| `Net` | `SocketClient` / `HttpWebClient` / `MqttClientWrapper` / `WebSocketClient` / `WebApiClient` / `WebApiServer` | 需先构造实例；`WebApiServer` 在解释、IL 与虚拟机三模式下均可用，提供 `Get(path, handler)`、`Post(path, handler)`、`Run(host, port)`、`Stop()`、`Dispose()`，回调接收只读 `request`（`Method`、`Path`、`ContentType`、`Body`、`Json()`） |
 | `Database` | `DatabaseLibBinding` | 连接/建表/命名参数增删改/`ExecuteScalar` 可用；ORM 的 `Insert`/`Update`/`Delete` 与 `QueryAll`/`QueryById` **仅供宿主 C#** |
 | `Serialization` | `SerializationLibBinding` | `MsgPackSerialize` / `MsgPackToJson` / `ProtobufSerialize` 等**序列化**入口可用；**反序列化**入口 **仅供宿主 C#** |
 | `MachineLearning` | `MachineLearningLibBinding` | 训练→评估→保存→加载的完整链路可用；训练产物是**不透明句柄** |
+
+#### Net
+
+`Net.WebApiServer` 在解释模式（`-f`）、IL 模式（`-il` / `-c`）与虚拟机模式（`-vm`）下
+都支持同步语言回调，回调在所选后端中执行，不会回退到解释器。
+
+- 构造：`Net.WebApiServer()` 或 `Net.WebApiServer(maxQueueSize)`（请求队列上限，默认 64）。
+- 路由：`Get(path, handler)` / `Post(path, handler)` 注册精确路径；同一路径的 GET 与 POST 可分别注册，
+  重复注册、处理器不是同步函数或参数签名不合法会在注册点抛出可捕获错误
+  （`INVALID_OPERATION_ERROR` / `ARGUMENT_ERROR`）。
+- 回调：可为具名函数、捕获闭包或导入模块函数，必须是同步函数且不是泛型函数/生成器；
+  首参数接收只读 `request`，后续参数必须带默认值（IL 委托形态要求恰好 1 个参数）。
+- 请求：`request` 仅暴露 `Method`、`Path`、`ContentType`、`Body` 与 `Json()`。
+  `Json()` 要求 `application/json`（可带合法 `charset` 参数）或 `*/*+json` 媒体类型，
+  成功时返回语言字典；空体、非法 JSON、数组/标量根或超过 32 层嵌套返回 `400`，非 JSON 媒体类型返回 `415`。
+- 响应：返回 `null` / 无返回值时为 `204` 空体；返回字符串时为 `text/plain; charset=utf-8`；
+  其余标量、列表、数组、字典等按 JSON 返回。循环引用、非有限数、超过 32 层嵌套或不支持的对象返回通用 `500`。
+  回调主动抛出的异常同样返回通用 `500`，不暴露内部消息；后续请求不受影响。
+- 生命周期：`Run(host, port)` 绑定监听并阻塞处理请求（端口须在 `1..65535`），通常使用 `127.0.0.1`；
+  `Stop()` 可重复调用以停止服务并释放端口，`Dispose()` 释放资源。请求体上限为 1 MiB，超限返回 `413`；
+  未知路径返回 `404`，方法不匹配返回 `405`（带 `Allow`），队列满返回 `503`。
+- 执行模型：请求在拥有者线程上串行执行语言回调；不支持在单进程内并行执行脚本回调，
+  用户回调中的死循环无法靠网络超时中断。
+
+```old8
+import "Net"
+
+app <- Net.WebApiServer()
+app.Get("/health", (request) -> {
+    return {"status": "ok"}
+})
+app.Post("/echo", (request) -> {
+    return request.Json()
+})
+app.Run("127.0.0.1", 8080)
+```
 
 #### Database
 

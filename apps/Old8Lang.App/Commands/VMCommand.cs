@@ -17,7 +17,8 @@ public class VMCommand : ICommand
 {
     public string Name => "-vm";
     public string Description => "使用虚拟机模式编译并执行指定的 .old8 或 .ol 文件";
-    public string Help => "使用: Old8Lang.App -vm <文件名> [-D SYMBOL1] [-D SYMBOL2] ... [--debug] [--disasm] [--profile] [--perf] [--perf-detailed] [--perf-output 文件] [--debug-session] [--break 行号] [--no-type-check] [--no-type-inference] [--type-inference-debug]";
+    public string Help => "使用: Old8Lang.App -vm <文件名> [-D SYMBOL1] [-D SYMBOL2] ... [--env <environment>] [--debug] [--disasm] [--profile] [--perf] [--perf-detailed] [--perf-output 文件] [--debug-session] [--break 行号] [--no-type-check] [--no-type-inference] [--type-inference-debug]\n" +
+                          "--env           选择项目环境（默认读取 OLD8_ENV 或 development）；";
 
     public int Execute(string[] args)
     {
@@ -31,6 +32,7 @@ public class VMCommand : ICommand
         // 解析命令行参数
         var fileName = args[0];
         var symbols = new List<string>();
+        string? environment = null;
         var debugMode = false;
         var enableTypeChecking = true; // 默认启用类型检查
         var enableTypeInference = true; // 默认启用类型推断
@@ -48,6 +50,11 @@ public class VMCommand : ICommand
             {
                 symbols.Add(args[i + 1]);
                 i++; // 跳过符号名
+            }
+            else if (args[i] == "--env" && i + 1 < args.Length)
+            {
+                environment = args[i + 1];
+                i++;
             }
             else if (args[i] == "--debug")
             {
@@ -106,6 +113,8 @@ public class VMCommand : ICommand
 
         try
         {
+            using var projectEnvironment = ProjectEnvironmentScope.Apply(fileName, environment, printProjectInfo: false);
+
             // 测量解析时间
             stopwatch.Start();
             var ast = interpreter.Build(Apis.FromFile(fileName), fileName, preprocessorSymbols);
