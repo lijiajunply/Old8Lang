@@ -6,6 +6,9 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Interpreter;
+using Old8Lang.ModuleSystem.Resolution;
+using Old8Lang.ModuleSystem.StandardLibrary;
+using Old8Lang.Runtime;
 
 using Old8Lang.AST.Visitor;
 using Old8Lang.LangParser;
@@ -35,11 +38,6 @@ public static class GlobalVariableAnalysis
             var functions = new List<FuncLangValue>();
             CollectTopLevelDeclarations(program, assignments, functions);
 
-            if (assignments.Count == 0)
-            {
-                return scope;
-            }
-
             foreach (var assignment in assignments)
             {
                 scope.Types.TryAdd(assignment.Name, typeof(object));
@@ -55,31 +53,44 @@ public static class GlobalVariableAnalysis
             var referencedNames = new HashSet<string>(StringComparer.Ordinal);
             CollectFunctionReferences(program, referencedNames);
 
-            InferTopLevelTypes(assignments, functions, scope, path, interpreter);
-
-            // 函数体对已声明全局的写入也参与保守类型合并：
-            // null 写入或类型冲突必须把槽位保留为 object，不能按某个 int 写入收窄。
-            MergeGlobalWriteTypes(program, assignments, scope, path, interpreter);
-
-            // 可能被 `del` 的全局在删除后注解失效，可能重新绑定 null 等任意值；
-            // 槽位一律用 object，否则读回时按声明类型拆箱会把 null 变成默认值。
-            var deletedNames = DeletionAnalysis.Current.Value?.DeletedNames;
-            if (deletedNames is { Count: > 0 })
+            // 选择性导入的入口本地名由入口函数在独立 DynamicMethod 中读取，
+            // 即使入口没有同名顶层赋值也必须为它预留入口槽位；导入执行时把导出值写入该槽。
+            var selectiveImportSlots = new HashSet<string>(StringComparer.Ordinal);
+            CollectSelectiveImportVariableSlots(program, path, interpreter, referencedNames, selectiveImportSlots);
+            foreach (var name in selectiveImportSlots)
             {
-                foreach (var name in deletedNames)
-                {
-                    if (scope.Types.ContainsKey(name))
-                    {
-                        scope.Types[name] = typeof(object);
-                    }
-                }
+                scope.Types.TryAdd(name, typeof(object));
+                scope.SlotNames.Add(name);
             }
 
-            foreach (var assignment in assignments)
+            if (assignments.Count > 0)
             {
-                if (referencedNames.Contains(assignment.Name))
+                InferTopLevelTypes(assignments, functions, scope, path, interpreter, selectiveImportSlots);
+
+                // 函数体对已声明全局的写入也参与保守类型合并：
+                // null 写入或类型冲突必须把槽位保留为 object，不能按某个 int 写入收窄。
+                MergeGlobalWriteTypes(program, assignments, scope, path, interpreter);
+
+                // 可能被 `del` 的全局在删除后注解失效，可能重新绑定 null 等任意值；
+                // 槽位一律用 object，否则读回时按声明类型拆箱会把 null 变成默认值。
+                var deletedNames = DeletionAnalysis.Current.Value?.DeletedNames;
+                if (deletedNames is { Count: > 0 })
                 {
-                    scope.SlotNames.Add(assignment.Name);
+                    foreach (var name in deletedNames)
+                    {
+                        if (scope.Types.ContainsKey(name))
+                        {
+                            scope.Types[name] = typeof(object);
+                        }
+                    }
+                }
+
+                foreach (var assignment in assignments)
+                {
+                    if (referencedNames.Contains(assignment.Name))
+                    {
+                        scope.SlotNames.Add(assignment.Name);
+                    }
                 }
             }
         }
@@ -97,6 +108,160 @@ public static class GlobalVariableAnalysis
     }
 
     private sealed record TopLevelAssignment(string Name, LangId Id, LangExpression Value);
+
+    /// <summary>
+    /// 收集顶层选择性导入中被入口函数引用的模块变量本地名。
+    /// </summary>
+    /// <remarks>
+    /// 改名后的入口本地名（<c>import { base as b }</c> 的 <c>b</c>）不在模块导出名里，
+    /// 现有预登记按源名过滤会跳过它。这里解析模块源码确认导出的是顶层变量后，
+    /// 按入口本地名预留槽位，避免函数体编译成独立方法时看不到别名绑定。
+    /// </remarks>
+    private static void CollectSelectiveImportVariableSlots(
+        BlockStatement program,
+        string path,
+        ILangInterpreter interpreter,
+        HashSet<string> referencedNames,
+        HashSet<string> slots)
+    {
+        var imports = new List<ImportStatement>();
+        CollectTopLevelSelectiveImports(program, imports);
+        if (imports.Count == 0)
+        {
+            return;
+        }
+
+        var standardLibraries = interpreter.Manager.StandardLibraries;
+        var moduleVariablesByPath = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+
+        foreach (var import in imports)
+        {
+            if (import.GetModuleAlias() is not null || !import.FromClause ||
+                import.IsDynamicImport || import.Specifiers.Count == 0)
+            {
+                continue;
+            }
+
+            if (standardLibraries.IsStandardLibrary(import.ImportString))
+            {
+                continue;
+            }
+
+            string moduleAbsolutePath;
+            try
+            {
+                var resolution = new ModuleResolver(standardLibraries)
+                    .ResolveModule(import.ImportString, path);
+                if (!resolution.IsSuccess || string.IsNullOrEmpty(resolution.ResolvedPath))
+                {
+                    continue;
+                }
+
+                moduleAbsolutePath = Path.GetFullPath(resolution.ResolvedPath);
+            }
+            catch
+            {
+                continue;
+            }
+
+            if (!moduleVariablesByPath.TryGetValue(moduleAbsolutePath, out var moduleVariables))
+            {
+                moduleVariables = new HashSet<string>(StringComparer.Ordinal);
+                try
+                {
+                    BlockStatement? moduleBlock;
+                    if (!interpreter.ModuleCache.TryGetValue(moduleAbsolutePath, out moduleBlock))
+                    {
+                        var isDirectory = Directory.Exists(moduleAbsolutePath);
+                        var code = isDirectory
+                            ? Apis.FromDirectory(moduleAbsolutePath)
+                            : Apis.FromFile(moduleAbsolutePath);
+                        moduleBlock = interpreter.Build(code, moduleAbsolutePath);
+                    }
+
+                    if (moduleBlock is not null)
+                    {
+                        foreach (var statement in moduleBlock.OtherStatements)
+                        {
+                            CollectModuleAssignedNames(statement, moduleVariables);
+                        }
+                    }
+                }
+                catch
+                {
+                    // 解析失败交给真正的导入编译按原口径报错。
+                }
+
+                moduleVariablesByPath[moduleAbsolutePath] = moduleVariables;
+            }
+
+            if (moduleVariables.Count == 0)
+            {
+                continue;
+            }
+
+            foreach (var specifier in import.Specifiers)
+            {
+                if (string.IsNullOrEmpty(specifier.Name) || string.IsNullOrEmpty(specifier.Alias))
+                {
+                    continue;
+                }
+
+                if (moduleVariables.Contains(specifier.Name) &&
+                    referencedNames.Contains(specifier.Alias))
+                {
+                    slots.Add(specifier.Alias);
+                }
+            }
+        }
+    }
+
+    private static void CollectTopLevelSelectiveImports(OldStatement statement, List<ImportStatement> imports)
+    {
+        switch (statement)
+        {
+            case BlockStatement block:
+                foreach (var declaration in block.ImportStatements)
+                {
+                    if (declaration is ImportStatement import)
+                    {
+                        imports.Add(import);
+                    }
+                }
+
+                foreach (var child in block.OtherStatements)
+                {
+                    CollectTopLevelSelectiveImports(child, imports);
+                }
+
+                return;
+
+            case ImportStatement import:
+                imports.Add(import);
+                return;
+        }
+    }
+
+    private static void CollectModuleAssignedNames(OldStatement statement, HashSet<string> names)
+    {
+        switch (statement)
+        {
+            case SetStatement { Id: { } id } when !string.IsNullOrEmpty(id.IdName):
+                names.Add(id.IdName);
+                return;
+            case FuncInit or AsyncFuncInit or ClassInit or ClassFuncInitStatement or ClassFieldSetStatement
+                or ExtensionDeclaration or ImportStatement or NativeStatement or ExternStatement or EnumInit:
+                return;
+        }
+
+        for (var i = 0; i < statement.Count; i++)
+        {
+            if (statement[i] is { } child)
+            {
+                CollectModuleAssignedNames(child, names);
+            }
+        }
+    }
 
     /// <summary>
     /// 收集顶层作用域中的变量赋值和具名函数定义。函数、类、导入的体不属于顶层作用域。
@@ -523,7 +688,8 @@ public static class GlobalVariableAnalysis
         List<FuncLangValue> functions,
         GlobalVariableScope scope,
         string path,
-        ILangInterpreter interpreter)
+        ILangInterpreter interpreter,
+        HashSet<string> pinnedToObjectNames)
     {
         var analysisLocal = new LocalManager
         {
@@ -561,6 +727,16 @@ public static class GlobalVariableAnalysis
 
             foreach (var assignment in assignments)
             {
+                // 选择性导入入口槽位会先写入导入值（可能是任意类型），再被顶层跨类型重赋值，
+                // 类型推断不能按某一次赋值把槽位收窄，否则导入值读取会 InvalidCastException。
+                if (pinnedToObjectNames.Contains(assignment.Name))
+                {
+                    scope.Types[assignment.Name] = typeof(object);
+                    decided.Add(assignment.Name);
+                    analysisLocal.LocalVarTypes[assignment.Name] = typeof(object);
+                    continue;
+                }
+
                 Type? type = null;
                 var keepStorageType = false;
 

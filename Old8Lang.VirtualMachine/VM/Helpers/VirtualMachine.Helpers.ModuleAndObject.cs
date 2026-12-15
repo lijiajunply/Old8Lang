@@ -184,19 +184,96 @@ public partial class VirtualMachine
         {
             yield return (current, currentFile);
 
-            var baseClassName = current.BaseClassName;
-            if (string.IsNullOrEmpty(baseClassName))
+            var parent = ResolveDirectParent(current, currentFile);
+            if (parent == null)
                 yield break;
 
-            var baseClass = currentFile.Classes.FirstOrDefault(candidate => candidate.Name == baseClassName);
-            if (baseClass == null)
-                baseClass = FindImportedClassMetadata(baseClassName);
-            if (baseClass == null)
-                yield break;
-
-            current = baseClass;
-            currentFile = ResolveClassFile(baseClass);
+            current = parent.Value.ParentClass;
+            currentFile = parent.Value.ParentFile;
         }
+    }
+
+    private readonly record struct DependencySymbol(bool Matched, object? Symbol, BytecodeFile? File);
+
+    /// <summary>
+    /// 按声明文件的静态导入依赖解析符号：按导入顺序倒序匹配（后导入覆盖先导入），
+    /// 命中依赖后不再跨已加载模块按裸名回退，避免同名父类/Mixin 串到别的模块。
+    /// </summary>
+    private DependencySymbol ResolveSymbolFromDependencies(string localName, BytecodeFile declaringFile)
+    {
+        for (var i = declaringFile.Dependencies.Count - 1; i >= 0; i--)
+        {
+            var dependency = declaringFile.Dependencies[i];
+            if (dependency.ImportedSymbols is { Count: > 0 })
+            {
+                ImportedSymbol? imported = null;
+                for (var j = dependency.ImportedSymbols.Count - 1; j >= 0; j--)
+                {
+                    if (dependency.ImportedSymbols[j].EffectiveName == localName)
+                    {
+                        imported = dependency.ImportedSymbols[j];
+                        break;
+                    }
+                }
+
+                if (imported == null)
+                {
+                    continue;
+                }
+
+                var module = _moduleRegistry.GetModule(dependency.ModuleName);
+                if (module != null && module.TryGetSymbol(imported.OriginalName, out var symbol))
+                {
+                    return new DependencySymbol(true, symbol, module.BytecodeFile);
+                }
+
+                return new DependencySymbol(true, null, null);
+            }
+
+            if (dependency.ImportAll || string.IsNullOrEmpty(dependency.ModuleAlias))
+            {
+                var module = _moduleRegistry.GetModule(dependency.ModuleName);
+                if (module != null && module.TryGetSymbol(localName, out var symbol))
+                {
+                    return new DependencySymbol(true, symbol, module.BytecodeFile);
+                }
+            }
+        }
+
+        return new DependencySymbol(false, null, null);
+    }
+
+    /// <summary>
+    /// 解析直接父类及其所属字节码文件：先查声明类所在文件，再按声明文件的导入依赖解析；
+    /// 没有依赖信息（旧字节码）时才退回全局/已加载模块查找。
+    /// </summary>
+    private (ClassMetadata ParentClass, BytecodeFile ParentFile)? ResolveDirectParent(
+        ClassMetadata classMetadata, BytecodeFile classFile)
+    {
+        var baseClassName = classMetadata.BaseClassName;
+        if (string.IsNullOrEmpty(baseClassName))
+            return null;
+
+        var localBase = classFile.Classes.FirstOrDefault(candidate => candidate.Name == baseClassName);
+        if (localBase != null)
+            return (localBase, classFile);
+
+        if (classFile.Dependencies.Count > 0)
+        {
+            var dependency = ResolveSymbolFromDependencies(baseClassName, classFile);
+            if (!dependency.Matched)
+                return null;
+
+            return dependency.Symbol is ClassMetadata dependencyBase && dependency.File != null
+                ? (dependencyBase, dependency.File)
+                : null;
+        }
+
+        var baseClass = FindImportedClassMetadata(baseClassName);
+        if (baseClass == null)
+            return null;
+
+        return (baseClass, ResolveClassFile(baseClass));
     }
 
     private ClassMetadata? FindImportedClassMetadata(string className)
@@ -208,6 +285,38 @@ public partial class VirtualMachine
         {
             if (TryGetModuleSymbolCached(moduleName, className, out var symbol) && symbol is ClassMetadata moduleClass)
                 return moduleClass;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// 解析 Mixin 声明及其所属字节码文件：先查当前声明文件，再按声明文件的导入依赖解析；
+    /// 没有依赖信息（旧字节码）时才退回已加载模块查找。
+    /// </summary>
+    private (MixinMetadata Mixin, BytecodeFile File)? ResolveMixinWithFile(string mixinName, BytecodeFile classFile)
+    {
+        var localMixin = classFile.Mixins.FirstOrDefault(candidate => candidate.Name == mixinName);
+        if (localMixin != null)
+            return (localMixin, classFile);
+
+        if (classFile.Dependencies.Count > 0)
+        {
+            var dependency = ResolveSymbolFromDependencies(mixinName, classFile);
+            if (!dependency.Matched)
+                return null;
+
+            return dependency.Symbol is MixinMetadata dependencyMixin && dependency.File != null
+                ? (dependencyMixin, dependency.File)
+                : null;
+        }
+
+        foreach (var moduleName in _moduleRegistry.GetLoadedModuleNames())
+        {
+            var moduleFile = _moduleRegistry.GetModule(moduleName)?.BytecodeFile;
+            var importedMixin = moduleFile?.Mixins.FirstOrDefault(candidate => candidate.Name == mixinName);
+            if (importedMixin != null)
+                return (importedMixin, moduleFile!);
         }
 
         return null;
@@ -377,7 +486,7 @@ public partial class VirtualMachine
         return layout;
     }
 
-    private static void CollectMixinsForLayout(
+    private void CollectMixinsForLayout(
         List<string>? mixinNames,
         BytecodeFile classFile,
         HashSet<string> visitedMixins,
@@ -393,20 +502,24 @@ public partial class VirtualMachine
         foreach (var mixinName in mixinNames)
         {
             if (!visitedMixins.Add(mixinName)) continue;
-            MixinMetadata? mixin = null;
-            for (int i = 0; i < classFile.Mixins.Count; i++)
+            if (ResolveMixinWithFile(mixinName, classFile) is not { } resolution)
             {
-                if (classFile.Mixins[i].Name == mixinName)
-                {
-                    mixin = classFile.Mixins[i];
-                    break;
-                }
+                continue;
             }
 
-            if (mixin == null) continue;
-
+            var (mixin, mixinFile) = resolution;
             mixins.Add(mixinName);
             assignableTypes.Add(mixinName);
+            if (!string.Equals(mixin.Name, mixinName, StringComparison.Ordinal))
+            {
+                if (!mixins.Contains(mixin.Name))
+                {
+                    mixins.Add(mixin.Name);
+                }
+
+                assignableTypes.Add(mixin.Name);
+                visitedMixins.Add(mixin.Name);
+            }
             foreach (var field in mixin.Fields)
             {
                 if (fieldSlotByName.ContainsKey(field.Name))
@@ -419,8 +532,8 @@ public partial class VirtualMachine
                 fieldSlotByName[field.Name] = slotIndex;
 
                 var index = field.DefaultValueIndex;
-                var rawVal = index >= 0 && index < classFile.ConstantPool.Count
-                    ? classFile.ConstantPool.GetConstant(index)
+                var rawVal = index >= 0 && index < mixinFile.ConstantPool.Count
+                    ? mixinFile.ConstantPool.GetConstant(index)
                     : null;
 
                 rawDefaultObjects.Add(rawVal);
@@ -439,7 +552,7 @@ public partial class VirtualMachine
             {
                 CollectMixinsForLayout(
                     mixin.Mixins,
-                    classFile,
+                    mixinFile,
                     visitedMixins,
                     mixins,
                     assignableTypes,
@@ -533,31 +646,26 @@ public partial class VirtualMachine
     /// </summary>
     private DeferredFieldDefaultPlan? BuildDeferredFieldDefaults(ClassMetadata classMetadata, ClassInstanceLayout layout)
     {
-        var declaringClasses = new Dictionary<string, ClassMetadata>(StringComparer.Ordinal);
-        var visited = new HashSet<ClassMetadata>();
-        ClassMetadata? current = classMetadata;
-        while (current != null && visited.Add(current))
+        var declaringClasses = new Dictionary<string, (ClassMetadata Metadata, BytecodeFile File)>(StringComparer.Ordinal);
+        var startFile = ResolveClassFile(classMetadata);
+        foreach (var (current, currentFile) in GetClassHierarchyWithFiles(classMetadata, startFile))
         {
             foreach (var field in current.Fields)
             {
-                declaringClasses.TryAdd(field.Name, current);
+                declaringClasses.TryAdd(field.Name, (current, currentFile));
             }
-
-            current = string.IsNullOrEmpty(current.BaseClassName)
-                ? null
-                : FindClassMetadataAcrossFiles(current.BaseClassName);
         }
 
         List<DeferredFieldDefaultEntry>? entries = null;
         foreach (var fieldName in layout.FieldNames)
         {
-            if (!declaringClasses.TryGetValue(fieldName, out var declaringClass))
+            if (!declaringClasses.TryGetValue(fieldName, out var declaring))
             {
                 continue;
             }
 
-            var classFile = FindClassModule(declaringClass)?.BytecodeFile ?? _bytecodeFile;
-            var functionName = BytecodeCompiler.FieldDefaultInitializerName(declaringClass.Name, fieldName);
+            var classFile = declaring.File;
+            var functionName = BytecodeCompiler.FieldDefaultInitializerName(declaring.Metadata.Name, fieldName);
             var function = classFile.Functions.FirstOrDefault(f => f.Name == functionName);
             if (function == null)
             {
@@ -640,124 +748,14 @@ public partial class VirtualMachine
 
     private BytecodeObjectInstance CreateObjectInstance(ClassMetadata classMetadata, object?[] constructorArgs)
     {
-        // 创建对象实例
-        var obj = new BytecodeObjectInstance(classMetadata.Name);
-
-        // 初始化接口信息（包括父类实现的接口）
-        var allInterfaces = new HashSet<string>();
-        var currentClassForInterfaces = classMetadata;
-        while (currentClassForInterfaces != null)
-        {
-            // 添加当前类实现的接口
-            foreach (var interfaceName in currentClassForInterfaces.InterfaceNames)
-                allInterfaces.Add(interfaceName);
-            foreach (var interfaceName in currentClassForInterfaces.ImplementsInterfaces)
-                allInterfaces.Add(interfaceName);
-
-            // 查找父类
-            if (!string.IsNullOrEmpty(currentClassForInterfaces.BaseClassName))
-            {
-                currentClassForInterfaces = _bytecodeFile.Classes.FirstOrDefault(c => c.Name == currentClassForInterfaces.BaseClassName);
-                if (currentClassForInterfaces == null)
-                {
-                    // 从模块中查找父类
-                    foreach (var loadedModuleName in _moduleRegistry.GetLoadedModuleNames())
-                    {
-                        try
-                        {
-                            var symbol = _moduleRegistry.GetModuleSymbol(loadedModuleName, currentClassForInterfaces?.BaseClassName ?? "");
-                            if (symbol is ClassMetadata baseClass)
-                            {
-                                currentClassForInterfaces = baseClass;
-                                break;
-                            }
-                        }
-                        catch
-                        {
-                            // 继续查找
-                        }
-                    }
-                }
-            }
-            else
-            {
-                break;
-            }
-        }
-        obj.Interfaces = allInterfaces.ToList();
-
-        // 初始化所有字段为默认值（包括父类字段）
-        var allFields = new List<FieldMetadata>();
-        var currentClass = classMetadata;
-        while (currentClass != null)
-        {
-            allFields.AddRange(currentClass.Fields);
-
-            // 查找父类（首先从当前字节码文件，然后从模块）
-            if (!string.IsNullOrEmpty(currentClass.BaseClassName))
-            {
-                currentClass = _bytecodeFile.Classes.FirstOrDefault(c => c.Name == currentClass.BaseClassName);
-                if (currentClass == null)
-                {
-                    // 从模块中查找父类
-                    foreach (var loadedModuleName in _moduleRegistry.GetLoadedModuleNames())
-                    {
-                        try
-                        {
-                            var symbol =
-                                _moduleRegistry.GetModuleSymbol(loadedModuleName, currentClass?.BaseClassName ?? "");
-                            if (symbol is ClassMetadata baseClass)
-                            {
-                                currentClass = baseClass;
-                                break;
-                            }
-                        }
-                        catch
-                        {
-                            // 继续查找
-                        }
-                    }
-                }
-            }
-            else
-            {
-                break;
-            }
-        }
-
-        // 初始化所有字段（含常量池默认值深拷贝，确保导入类实例同样每实例独立）
-        var ownerClassFile = FindClassModule(classMetadata)?.BytecodeFile ?? _bytecodeFile;
-        foreach (var field in allFields)
-        {
-            if (!obj.Fields.ContainsKey(field.Name))
-            {
-                var index = field.DefaultValueIndex;
-                var value = index >= 0 && index < ownerClassFile.ConstantPool.Count
-                    ? CloneFieldDefaultValue(ownerClassFile.ConstantPool.GetConstant(index))
-                    : null;
-                obj.Fields[field.Name] = value;
-            }
-        }
-
-        // 非常量字段默认值同样在实例创建时求值（与解释器一致）
-        var ownerLayout = GetOrBuildClassLayout(classMetadata, ownerClassFile);
-        var deferredPlan = ownerLayout.DeferredFieldDefaultsPlan;
-        if (deferredPlan is null)
-        {
-            deferredPlan = BuildDeferredFieldDefaults(classMetadata, ownerLayout) ?? NoDeferredFieldDefaults;
-            ownerLayout.DeferredFieldDefaultsPlan = deferredPlan;
-        }
-
-        if (deferredPlan is DeferredFieldDefaultPlan { Entries.Length: > 0 } deferredDefaults)
-        {
-            ApplyDeferredFieldDefaults(obj, deferredDefaults);
-        }
+        var ownerClassFile = ResolveClassFile(classMetadata);
+        var obj = AllocateObjectInstance(classMetadata, ownerClassFile);
 
         // 查找并调用构造函数（init方法；多个重载按实参个数/类型选择）
         // 继承来的 init 可能只声明在父类（含泛型特化父类 Base$int）上：
         // 解释器的成员表会把父类方法并入，VM 必须沿类层级查找，否则字段保持默认值（批次 44）。
-        var initMethod = SelectInheritedInitMethod(classMetadata, constructorArgs);
-        if (initMethod != null)
+        var initResolution = SelectInheritedInitMethodWithFile(classMetadata, constructorArgs);
+        if (initResolution is { } init)
         {
             // 准备方法调用参数：第一个参数是 this（对象本身）
             var methodArgs = new object?[constructorArgs.Length + 1];
@@ -765,10 +763,10 @@ public partial class VirtualMachine
             Array.Copy(constructorArgs, 0, methodArgs, 1, constructorArgs.Length);
 
             // 检查参数类型
-            ValidateConstructorParameterTypes(initMethod.Function, methodArgs, classMetadata.Name);
+            ValidateConstructorParameterTypes(init.Method.Function, methodArgs, classMetadata.Name);
 
             // 调用构造函数
-            CallFunction(initMethod.Function, methodArgs);
+            CallFunction(init.Method.Function, methodArgs, init.File.ConstantPool);
         }
 
         return obj;
@@ -784,13 +782,20 @@ public partial class VirtualMachine
     /// </remarks>
     private MethodMetadata? SelectInheritedInitMethod(ClassMetadata classMetadata, object?[] constructorArgs)
     {
+        return SelectInheritedInitMethodWithFile(classMetadata, constructorArgs)?.Method;
+    }
+
+    private (MethodMetadata Method, BytecodeFile File)? SelectInheritedInitMethodWithFile(
+        ClassMetadata classMetadata,
+        object?[] constructorArgs)
+    {
         var classFile = ResolveClassFile(classMetadata);
-        foreach (var (metadata, _) in GetClassHierarchyWithFiles(classMetadata, classFile))
+        foreach (var (metadata, file) in GetClassHierarchyWithFiles(classMetadata, classFile))
         {
             var initMethod = SelectOverloadedMethod(metadata.Methods, "init", constructorArgs, 1);
             if (initMethod != null)
             {
-                return initMethod;
+                return (initMethod, file);
             }
         }
 

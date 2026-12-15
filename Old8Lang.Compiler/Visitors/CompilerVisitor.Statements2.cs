@@ -1749,6 +1749,16 @@ public partial class CompilerVisitor
             classLocal.ClassVar[name] = knownType;
         }
 
+        foreach (var alias in local.ModuleAliases)
+        {
+            classLocal.ModuleAliases.Add(alias);
+        }
+
+        foreach (var (alias, exports) in local.ModuleAliasExports)
+        {
+            classLocal.ModuleAliasExports[alias] = exports;
+        }
+
         classLocal.ClassVar[node.GetTypeTemplate().ClassName] = typeBuilder;
 
         // 嵌套类已编译完成：把类体内可见的短名绑定到完成类型，
@@ -3791,6 +3801,12 @@ public partial class CompilerVisitor
                 : sourceLocal.LocalType;
         }
 
+        var entryGlobals = local.Globals is { } candidateGlobals &&
+                           candidateGlobals.ActiveModuleVariables is null &&
+                           candidateGlobals.IsSlot(alias)
+            ? candidateGlobals
+            : null;
+
         if (sourceLocal is not null)
         {
             sourceType ??= sourceLocal.LocalType;
@@ -3802,6 +3818,16 @@ public partial class CompilerVisitor
 
             local.EmitCheckDeletionFlag(ilGenerator, name);
             ilGenerator.Emit(OpCodes.Ldloc, sourceLocal);
+            if (entryGlobals is not null)
+            {
+                // 入口函数在独立 DynamicMethod 中读取入口槽位；导入值直接写入槽位，
+                // 不能再建入口局部副本，否则顶层重赋值和函数读取会分叉（I1/I2）。
+                Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitStoreGlobal(
+                    ilGenerator, local, alias, entryGlobals.GetType(alias), sourceType);
+                local.LocalVarAnnotations.Remove(alias);
+                return;
+            }
+
             var aliasLocal = ilGenerator.DeclareLocal(sourceType);
             ilGenerator.Emit(OpCodes.Stloc, aliasLocal);
             local.LocalVar[alias] = aliasLocal;
@@ -3815,6 +3841,14 @@ public partial class CompilerVisitor
         {
             var slotType = globals.GetType(name);
             Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitLoadGlobal(ilGenerator, local, name, slotType);
+            if (entryGlobals is not null)
+            {
+                Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitStoreGlobal(
+                    ilGenerator, local, alias, entryGlobals.GetType(alias), slotType);
+                local.LocalVarAnnotations.Remove(alias);
+                return;
+            }
+
             var aliasLocal = ilGenerator.DeclareLocal(slotType);
             ilGenerator.Emit(OpCodes.Stloc, aliasLocal);
             local.LocalVar[alias] = aliasLocal;

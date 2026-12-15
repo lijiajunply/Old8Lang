@@ -1,0 +1,10 @@
+// 共享文件契约 FILE-SUPER-001：extends 继承导入父类，父方法读取声明模块的常量。
+import { Base } from "./super_base.old8"
+class Child extends Base {
+    func get() -> string {
+        return super.get() + ":extends"
+    }
+}
+c <- Child()
+PrintLine(c.get())
+PrintLine("done")

@@ -1067,22 +1067,16 @@ public partial class VirtualMachine
 
                     // 在类的方法列表中查找方法（包括父类方法）
                     MethodMetadata? methodMetadata = null;
-                    var currentClass = classMetadata;
+                    BytecodeFile methodFile = classFile;
 
                     // 沿着继承链查找方法（同名重载按实参个数/类型选择）
-                    while (currentClass != null && methodMetadata == null)
+                    foreach (var (candidate, candidateFile) in GetClassHierarchyWithFiles(classMetadata, classFile))
                     {
-                        methodMetadata = SelectOverloadedMethod(currentClass.Methods, methodName, args, 1,
+                        methodMetadata = SelectOverloadedMethod(candidate.Methods, methodName, args, 1,
                             callNamedNames?.Length ?? 0);
-
-                        if (methodMetadata == null && !string.IsNullOrEmpty(currentClass.BaseClassName))
+                        if (methodMetadata != null)
                         {
-                            // 在父类中继续查找
-                            currentClass =
-                                classFile.Classes.FirstOrDefault(c => c.Name == currentClass.BaseClassName);
-                        }
-                        else
-                        {
+                            methodFile = candidateFile;
                             break;
                         }
                     }
@@ -1094,10 +1088,10 @@ public partial class VirtualMachine
                     // 因此这里按正序深度优先展开即可。
                     if (methodMetadata == null && bytecodeObj.HasMixins)
                     {
-                        var orderedMixins = new List<string>();
+                        var orderedMixins = new List<(MixinMetadata Mixin, BytecodeFile File)>();
                         var visitedMixins = new HashSet<string>(StringComparer.Ordinal);
 
-                        void CollectMixins(IReadOnlyList<string>? mixinNames)
+                        void CollectMixins(IReadOnlyList<string>? mixinNames, BytecodeFile ownerFile)
                         {
                             if (mixinNames == null)
                             {
@@ -1112,55 +1106,48 @@ public partial class VirtualMachine
                                     continue;
                                 }
 
-                                orderedMixins.Add(name);
-
-                                MixinMetadata? declaredMixin = null;
-                                for (var k = 0; k < classFile.Mixins.Count; k++)
+                                var mixinResolution = ResolveMixinWithFile(name, ownerFile);
+                                if (mixinResolution is null)
                                 {
-                                    if (classFile.Mixins[k].Name == name)
-                                    {
-                                        declaredMixin = classFile.Mixins[k];
-                                        break;
-                                    }
+                                    continue;
                                 }
 
-                                if (declaredMixin is { Mixins.Count: > 0 })
+                                var resolvedMixin = mixinResolution.Value;
+                                orderedMixins.Add(resolvedMixin);
+                                if (resolvedMixin.Mixin.Mixins.Count > 0)
                                 {
-                                    CollectMixins(declaredMixin.Mixins);
+                                    CollectMixins(resolvedMixin.Mixin.Mixins, resolvedMixin.File);
                                 }
                             }
                         }
 
                         var mixinOwner = classMetadata;
+                        var mixinOwnerFile = classFile;
                         while (mixinOwner != null)
                         {
-                            CollectMixins(mixinOwner.Mixins);
-                            mixinOwner = string.IsNullOrEmpty(mixinOwner.BaseClassName)
-                                ? null
-                                : classFile.Classes.FirstOrDefault(c => c.Name == mixinOwner.BaseClassName);
+                            CollectMixins(mixinOwner.Mixins, mixinOwnerFile);
+                            var parentResolution = ResolveDirectParent(mixinOwner, mixinOwnerFile);
+                            if (parentResolution is null)
+                            {
+                                break;
+                            }
+
+                            mixinOwner = parentResolution.Value.ParentClass;
+                            mixinOwnerFile = parentResolution.Value.ParentFile;
                         }
 
                         for (var mi = 0; mi < orderedMixins.Count && methodMetadata == null; mi++)
                         {
-                            for (var k = 0; k < classFile.Mixins.Count; k++)
+                            var mixinEntry = orderedMixins[mi];
+                            var mixinMethods = mixinEntry.Mixin.Methods;
+                            for (var methodIndex = 0; methodIndex < mixinMethods.Count; methodIndex++)
                             {
-                                if (classFile.Mixins[k].Name != orderedMixins[mi])
+                                if (mixinMethods[methodIndex].Name == methodName)
                                 {
-                                    continue;
+                                    methodMetadata = mixinMethods[methodIndex];
+                                    methodFile = mixinEntry.File;
+                                    break;
                                 }
-
-                                for (var methodIndex = 0;
-                                     methodIndex < classFile.Mixins[k].Methods.Count;
-                                     methodIndex++)
-                                {
-                                    if (classFile.Mixins[k].Methods[methodIndex].Name == methodName)
-                                    {
-                                        methodMetadata = classFile.Mixins[k].Methods[methodIndex];
-                                        break;
-                                    }
-                                }
-
-                                break;
                             }
                         }
                     }
@@ -1255,7 +1242,7 @@ public partial class VirtualMachine
                         callMethodCache.Record(
                             bytecodeObj.Metadata,
                             methodMetadata,
-                            moduleFile?.ConstantPool,
+                            methodFile.ConstantPool,
                             fastKindsReady ? fastParamKinds : null,
                             argCount,
                             _globalsOwnerId);
@@ -1283,7 +1270,7 @@ public partial class VirtualMachine
                     ValidateParameterTypes(methodMetadata.Function, methodArgs, instruction);
 
                     // 调用方法（返回值会自动压入栈）
-                    CallFunction(methodMetadata.Function, methodArgs, moduleFile?.ConstantPool);
+                    CallFunction(methodMetadata.Function, methodArgs, methodFile.ConstantPool);
                 }
                 // 锁定变量成员（R02）：原子操作在 Runtime 核心方法内加锁，与解释器语义一致
                 else if (obj is LockedVariableLangValue lockedVar)
@@ -1507,11 +1494,13 @@ public partial class VirtualMachine
                         throw new InvalidOperationError(GetPosition(instruction), $"类 '{currentClass.Name}' 没有父类");
                     }
 
-                    var parentClass = classFile.Classes.FirstOrDefault(c => c.Name == currentClass.BaseClassName);
-                    if (parentClass == null)
+                    var parentResolution = ResolveDirectParent(currentClass, classFile);
+                    if (parentResolution == null)
                     {
                         throw new ClassNotFoundError(GetPosition(instruction), currentClass.BaseClassName);
                     }
+
+                    var (parentClass, parentFile) = parentResolution.Value;
 
                     // super.父类名(...) 与 super.init(...) 在解释器里都映射到父类构造：
                     // 先查 init，只有该名字完全缺席时才退回「与父类同名」的旧式构造方法。
@@ -1520,23 +1509,37 @@ public partial class VirtualMachine
                         : new[] { methodName };
 
                     MethodMetadata? methodMetadata = null;
+                    BytecodeFile? methodFile = null;
                     foreach (var lookupName in lookupNames)
                     {
-                        // 从父类开始沿继承链查找：中间层未覆盖时继续上溯到祖先实现
+                        // 从父类开始沿继承链查找：中间层未覆盖时继续上溯到祖先实现，
+                        // 每层按声明类自己的文件解析父类，目标方法保留其所属文件供常量/函数解析。
                         var visited = new HashSet<ClassMetadata>();
                         var searchClass = (ClassMetadata?)parentClass;
+                        var searchFile = parentFile;
                         while (searchClass != null && visited.Add(searchClass))
                         {
                             methodMetadata = SelectOverloadedMethod(searchClass.Methods, lookupName, positionalArgs, 1,
                                 callNamedNames?.Length ?? 0);
                             if (methodMetadata != null)
                             {
+                                methodFile = searchFile;
                                 break;
                             }
 
-                            searchClass = string.IsNullOrEmpty(searchClass.BaseClassName)
-                                ? null
-                                : classFile.Classes.FirstOrDefault(c => c.Name == searchClass.BaseClassName);
+                            if (string.IsNullOrEmpty(searchClass.BaseClassName))
+                            {
+                                break;
+                            }
+
+                            var nextParent = ResolveDirectParent(searchClass, searchFile);
+                            if (nextParent == null)
+                            {
+                                break;
+                            }
+
+                            searchClass = nextParent.Value.ParentClass;
+                            searchFile = nextParent.Value.ParentFile;
                         }
 
                         if (methodMetadata != null)
@@ -1573,8 +1576,8 @@ public partial class VirtualMachine
                         Array.Copy(positionalArgs, 0, methodArgs, 1, positionalArgs.Length);
                     }
 
-                    // 调用父类方法
-                    CallFunction(methodMetadata.Function, methodArgs);
+                    // 调用父类方法（常量与函数按目标方法所属文件解析）
+                    CallFunction(methodMetadata.Function, methodArgs, methodFile?.ConstantPool);
                 }
                 else
                 {
@@ -1614,11 +1617,10 @@ public partial class VirtualMachine
             return;
         }
 
-        // 查找字段元数据（沿继承链）
+        // 查找字段元数据（沿继承链，按每层声明文件解析父类）
         FieldMetadata? fieldMeta = null;
-        var classFile = FindClassModule(classMetadata)?.BytecodeFile ?? _bytecodeFile;
-        var current = classMetadata;
-        while (current != null && fieldMeta == null)
+        var classFile = ResolveClassFile(classMetadata);
+        foreach (var (current, _) in GetClassHierarchyWithFiles(classMetadata, classFile))
         {
             var list = isStatic ? current.StaticFields : current.Fields;
             for (int i = 0; i < list.Count; i++)
@@ -1630,11 +1632,7 @@ public partial class VirtualMachine
                 }
             }
 
-            if (fieldMeta == null && !string.IsNullOrEmpty(current.BaseClassName))
-            {
-                current = classFile.Classes.FirstOrDefault(c => c.Name == current.BaseClassName);
-            }
-            else
+            if (fieldMeta != null)
             {
                 break;
             }
@@ -1675,21 +1673,24 @@ public partial class VirtualMachine
         CallFrame frame,
         SourcePosition position)
     {
-        var runtimeClass = _bytecodeFile.Classes.FirstOrDefault(c => c.Name == bytecodeObj.ClassName)
+        var runtimeClass = bytecodeObj.Metadata
+                           ?? FindClassMetadataAcrossFiles(bytecodeObj.ClassName)
                            ?? throw new ClassNotFoundError(position, bytecodeObj.ClassName);
-        var classFile = FindClassModule(runtimeClass)?.BytecodeFile ?? _bytecodeFile;
+        var classFile = ResolveClassFile(runtimeClass);
 
         ClassMetadata? currentClass = null;
-        foreach (var candidate in GetClassHierarchy(runtimeClass, classFile))
+        BytecodeFile? currentFile = null;
+        foreach (var (candidate, candidateFile) in GetClassHierarchyWithFiles(runtimeClass, classFile))
         {
             if (candidate.Methods.Any(m => ReferenceEquals(m.Function, frame.Function)))
             {
                 currentClass = candidate;
+                currentFile = candidateFile;
                 break;
             }
         }
 
-        return (currentClass ?? runtimeClass, classFile);
+        return (currentClass ?? runtimeClass, currentFile ?? classFile);
     }
 
     /// <summary>

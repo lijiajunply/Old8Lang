@@ -1,0 +1,10 @@
+// 共享文件契约 FILE-IMPORT-006：类声明在模块别名导入之后，类方法调用别名导出函数。
+import "./lib/alias_bump.old8" as m
+class Caller {
+    func call() -> int {
+        return m.bumpB()
+    }
+}
+c <- Caller()
+PrintLine(c.call())
+PrintLine("done")

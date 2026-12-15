@@ -589,6 +589,16 @@ public static partial class ClassInitRuntimeExtensions
             methodLocal.FieldVar[kvp.Key] = kvp.Value;
         }
 
+        foreach (var alias in local.ModuleAliases)
+        {
+            methodLocal.ModuleAliases.Add(alias);
+        }
+
+        foreach (var (alias, exports) in local.ModuleAliasExports)
+        {
+            methodLocal.ModuleAliasExports[alias] = exports;
+        }
+
         // 获取参数类型与参数名（不包含 this，this 是隐式的）
         var parameterTypes = new List<Type>();
         var parameterNames = new List<string>();

@@ -624,6 +624,10 @@ public static class GenericClassSpecializer
             methodLocal.GenericFunctions[key] = value;
         foreach (var (key, value) in local.GenericClasses)
             methodLocal.GenericClasses[key] = value;
+        foreach (var alias in local.ModuleAliases)
+            methodLocal.ModuleAliases.Add(alias);
+        foreach (var (alias, exports) in local.ModuleAliasExports)
+            methodLocal.ModuleAliasExports[alias] = exports;
 
         // 添加字段信息
         foreach (var (fieldName, fieldBuilder) in fieldMap)

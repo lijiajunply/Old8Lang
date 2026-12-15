@@ -2,9 +2,9 @@
   "format": "parser-differential-manifest v1",
   "baseline": "670bab13",
   "corpus": "Parser/Syntax",
-  "fileCount": 133,
-  "successCount": 108,
-  "successTokenCount": 19807,
+  "fileCount": 134,
+  "successCount": 109,
+  "successTokenCount": 19843,
   "failureCount": 25,
   "files": [
     {
@@ -210,6 +210,12 @@
       "sha256": "c80a87064bf74ca320151d8ca500b1b185363f3f688d21ba6466bdb6a321ddda",
       "expectedFailure": true,
       "tokens": 5
+    },
+    {
+      "name": "doc_comment_boundary.old8",
+      "sha256": "7f0a78b49e016976e14718e866d5dd4d2d60bdcf0c3018fdac3ffa83d58b3256",
+      "expectedFailure": false,
+      "tokens": 36
     },
     {
       "name": "dsl_raw_block_fidelity_syntax.old8",

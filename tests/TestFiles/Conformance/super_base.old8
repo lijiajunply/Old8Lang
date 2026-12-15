@@ -1,0 +1,5 @@
+class Base {
+    func get() -> string {
+        return "base-A"
+    }
+}

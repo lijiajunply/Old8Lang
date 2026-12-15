@@ -144,18 +144,9 @@ public class LangParser
             // 循环解析所有语句，直到到达标记流末尾
             while (_context.CurrentIndex < _context.Tokens.Count)
             {
-                // 跳过开头的分号（空语句）
-                while (_context.CurrentToken.Type == LangTokenType.Semicolon)
-                {
-                    _context.CurrentIndex++;
-                }
-
-                // 跳过文档注释 tokens（它们会在 CollectPrecedingDocComments 中被处理）
-                while (_context.CurrentIndex < _context.Tokens.Count &&
-                       _context.CurrentToken.Type == LangTokenType.DocComment)
-                {
-                    _context.CurrentIndex++;
-                }
+                // 分号和文档注释可以交错出现，统一作为声明间空白跳过
+                // （文档注释会在 CollectPrecedingDocComments 中被处理）
+                SkipTrivia();
 
                 // 如果跳过分号和文档注释后到达文件末尾，退出循环
                 if (_context.CurrentIndex >= _context.Tokens.Count)
@@ -165,12 +156,6 @@ public class LangParser
 
                 // 解析一条语句并添加到语句列表中
                 statements.Add(_statementParser.ParseStatement());
-
-                // 跳过语句后的可选分号分隔符
-                while (_context.CurrentToken.Type == LangTokenType.Semicolon)
-                {
-                    _context.CurrentIndex++;
-                }
             }
 
             // 返回包含所有语句的块语句

@@ -1202,6 +1202,8 @@ public struct FilteringCommentsTokenizer(string input)
                     if (_currentIndex < input.Length && input[_currentIndex] == '\n')
                     {
                         result.Append('\n');
+                        line++;
+                        lineStartIndex = _currentIndex + 1;
                         Advance();
                     }
 
@@ -1343,6 +1345,8 @@ public struct FilteringCommentsTokenizer(string input)
                     if (_currentIndex < input.Length && input[_currentIndex] == '\n')
                     {
                         result.Append('\n');
+                        line++;
+                        lineStartIndex = _currentIndex + 1;
                         Advance();
                     }
 
@@ -1371,6 +1375,8 @@ public struct FilteringCommentsTokenizer(string input)
                         if (input[_currentIndex] == '\n')
                         {
                             result.Append('\n');
+                            line++;
+                            lineStartIndex = _currentIndex + 1;
                         }
 
                         Advance();

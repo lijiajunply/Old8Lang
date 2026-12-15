@@ -205,7 +205,7 @@ public abstract class ParserBase(ParserContext context)
     {
         var docCommentTokens = new List<LangToken>();
 
-        // 向前查找连续的文档注释
+        // 向前查找连续的文档注释；空语句分号不阻断注释与下一声明的归属
         var searchIndex = CurrentIndex - 1;
         while (searchIndex >= 0)
         {
@@ -215,6 +215,10 @@ public abstract class ParserBase(ParserContext context)
             if (token.Type == LangTokenType.DocComment)
             {
                 docCommentTokens.Insert(0, token);
+                searchIndex--;
+            }
+            else if (token.Type == LangTokenType.Semicolon)
+            {
                 searchIndex--;
             }
             // 如果遇到非文档注释的 token，停止搜索

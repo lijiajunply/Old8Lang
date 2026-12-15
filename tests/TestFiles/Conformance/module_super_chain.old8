@@ -1,0 +1,10 @@
+// 共享文件契约 FILE-SUPER-003：三级跨模块继承逐层调用 super，父方法读取声明模块常量。
+import { Mid } from "./super_mid.old8"
+class Leaf extends Mid {
+    func get() -> string {
+        return super.get() + ":leaf"
+    }
+}
+l <- Leaf()
+PrintLine(l.get())
+PrintLine("done")

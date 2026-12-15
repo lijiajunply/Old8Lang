@@ -150,6 +150,7 @@ public class ColonInheritanceConformanceTests
             FeatureIds = ["SYN-OOP-002"],
             ScenarioIds = ["SYN-OOP-002:normal"],
             ScenarioKind = ScenarioKind.Normal,
+            IncludeVmRoundTrip = true,
             SupportFiles = new Dictionary<string, string>
             {
                 ["colon_base_mod.old8"] = """
@@ -175,16 +176,7 @@ public class ColonInheritanceConformanceTests
                 PrintLine(s.draw())
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "mod:mod-base\n"),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                // VM 既有行为：跨模块导入类在运行期 super 查找尚未合入全局类表，与旧 extends 写法一致。
-                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Execute,
-                    errorCode: "CLASS_NOT_FOUND_ERROR",
-                    messageContains: ["ModBase"],
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
-            }
+                stdout: "mod:mod-base\n")
         },
         new ConformanceCase
         {

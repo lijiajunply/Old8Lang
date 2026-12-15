@@ -58,7 +58,7 @@ def main() -> int:
     if INDEX.exists():
         for entry in json.loads(INDEX.read_text(encoding="utf-8")).get("entries", []):
             if entry.get("targetPath"):
-                previous[entry["targetPath"]] = entry.get("oldPath")
+                previous[entry["targetPath"]] = entry
 
     if args.check:
         if not INDEX.exists():
@@ -92,10 +92,11 @@ def main() -> int:
         relative = path.relative_to(REPO).as_posix()
         top = path.relative_to(TESTFILES).parts[0]
         tail = last_line(path)
+        previous_entry = previous.get(relative)
         entries.append(
             {
                 "targetPath": relative,
-                "oldPath": previous.get(relative),
+                "oldPath": previous_entry.get("oldPath") if previous_entry else None,
                 "sha256": sha256(path),
                 "bytes": path.stat().st_size,
                 "extension": path.suffix,
@@ -103,7 +104,7 @@ def main() -> int:
                 "expectsError": tail.lower() == "error",
                 "candidateOwner": OWNERS.get(top, "Unresolved"),
                 "role": "entry" if path.suffix == ".old8" else "resource",
-                "reviewState": "Migrated" if relative in previous else "New",
+                "reviewState": (previous_entry.get("reviewState") if previous_entry else None) or "New",
             }
         )
 

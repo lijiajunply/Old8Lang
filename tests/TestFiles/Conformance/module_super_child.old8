@@ -1,0 +1,5 @@
+// 共享文件契约 FILE-SUPER-004：主文件导入模块内声明的派生类，模块内 super 调用本模块父类。
+import { ChildInModule } from "./super_child.old8"
+c <- ChildInModule()
+PrintLine(c.get())
+PrintLine("done")

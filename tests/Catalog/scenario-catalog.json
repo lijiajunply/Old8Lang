@@ -4,8 +4,8 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261215T002839Z-41105de2",
-    "catalogVersion": "0cea52efeb05c799"
+    "inventoryRunId": "20261215T044056Z-f9d25b40",
+    "catalogVersion": "d17ce1eb20e3fa82"
   },
   "summary": {
     "entries": 861,
@@ -14523,7 +14523,8 @@
       "modes": [
         "Interpreter",
         "Il",
-        "Vm"
+        "Vm",
+        "VmRoundTrip"
       ],
       "knownDefectLink": null,
       "policy": "FullRegression",
@@ -24591,7 +24592,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"

@@ -103,7 +103,9 @@ public static class DotOperatorILHelper
         }
 
         // 2. 模块别名：import "m" as tm 后，tm.member 展开为模块内联后的同名符号
-        if (left is LangId aliasId && local.ModuleAliases.Contains(aliasId.IdName))
+        if (left is LangId aliasId &&
+            !IsShadowedByLocalBinding(local, aliasId.IdName) &&
+            local.ModuleAliases.Contains(aliasId.IdName))
         {
             return GenerateModuleAliasMember(aliasId, right, ilGenerator, local);
         }
@@ -144,6 +146,13 @@ public static class DotOperatorILHelper
             Left: LangId { IdName: "Task" },
             Right: LangId { IdName: "Factory" }
         };
+
+    private static bool IsShadowedByLocalBinding(LocalManager local, string name) =>
+        local.LocalVar.ContainsKey(name) ||
+        local.ArgumentIndices.ContainsKey(name) ||
+        local.CapturedLocals.ContainsKey(name) ||
+        local.SharedCapturedLocals.ContainsKey(name) ||
+        local.FieldVar.ContainsKey(name);
 
     /// <summary>
     /// <c>TaskScheduler.Default</c> 的语言值包装：IL 模式没有静态类值对象，按值构造。
@@ -259,6 +268,47 @@ public static class DotOperatorILHelper
 
                 var compiler = RuntimeVisitors.CreateCompiler(ilGenerator, local);
                 var parameters = method!.GetParameters();
+
+                // 类方法体生成在动态程序集的 MethodBuilder 里，无法直接引用模块函数的
+                // DynamicMethod 令牌（CLR 报 "Unable to import a global method or field
+                // from a different module"）。与类方法内调用泛型特化一致，改为从本次
+                // 编译会话取出同签名委托，实参照常加载后 Callvirt Invoke。
+                LocalBuilder? moduleBridgeDelegate = null;
+                MethodInfo? moduleBridgeInvoke = null;
+                if (method is DynamicMethod &&
+                    local.InClassEnv is not null &&
+                    !local.IsInDynamicMethod &&
+                    local.AsyncStateMachineGenerator is null)
+                {
+                    var bridgeSignature = parameters
+                        .Select(parameter => parameter.ParameterType)
+                        .Concat([method.ReturnType])
+                        .ToArray();
+                    if (bridgeSignature.Length <= 17 &&
+                        !bridgeSignature.Any(static type => type.IsByRef || type.IsPointer))
+                    {
+                        var bridgeDelegateType = System.Linq.Expressions.Expression.GetDelegateType(bridgeSignature);
+                        moduleBridgeDelegate = ilGenerator.DeclareLocal(bridgeDelegateType);
+                        if (local.CompilationSession is Old8Lang.Compiler.CompilationSession session)
+                        {
+                            session.EmitLoadFunctionValue(ilGenerator, method);
+                        }
+                        else
+                        {
+                            var bridgeId = Old8Lang.Compiler.CompiledDelegateRegistry.RegisterFunctionValue(method);
+                            ilGenerator.Emit(OpCodes.Ldc_I4, bridgeId);
+                            ilGenerator.Emit(OpCodes.Call,
+                                typeof(Old8Lang.Compiler.CompiledDelegateRegistry)
+                                    .GetMethod(nameof(Old8Lang.Compiler.CompiledDelegateRegistry.Get))!);
+                        }
+
+                        ilGenerator.Emit(OpCodes.Castclass, bridgeDelegateType);
+                        ilGenerator.Emit(OpCodes.Stloc, moduleBridgeDelegate);
+                        ilGenerator.Emit(OpCodes.Ldloc, moduleBridgeDelegate);
+                        moduleBridgeInvoke = bridgeDelegateType.GetMethod("Invoke");
+                    }
+                }
+
                 for (var index = 0; index < instance.Ids.Count; index++)
                 {
                     var argument = instance.Ids[index];
@@ -274,7 +324,15 @@ public static class DotOperatorILHelper
                     }
                 }
 
-                ilGenerator.Emit(OpCodes.Call, method);
+                if (moduleBridgeInvoke is not null)
+                {
+                    ilGenerator.Emit(OpCodes.Callvirt, moduleBridgeInvoke);
+                }
+                else
+                {
+                    ilGenerator.Emit(OpCodes.Call, method);
+                }
+
                 CompilerVisitor.EmitVoidValueIfMethodReturnsVoid(ilGenerator, method);
                 // 与别名链的 object 约定一致：值类型返回值装箱后再交给调用点（见 EmitModuleAliasValueType）。
                 resultType = method.ReturnType == typeof(void)

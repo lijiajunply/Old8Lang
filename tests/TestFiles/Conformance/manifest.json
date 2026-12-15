@@ -208,6 +208,160 @@
         "exceptionType": "ArgumentError",
         "line": 8
       }
+    },
+    {
+      "id": "FILE-IMPORT-002",
+      "file": "selective_import_before.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [
+        "lib/selective_vars.old8"
+      ],
+      "expectation": {
+        "kind": "success",
+        "stdout": "41\ndone\n",
+        "completionMarker": "done"
+      }
+    },
+    {
+      "id": "FILE-IMPORT-003",
+      "file": "selective_import_after.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [
+        "lib/selective_vars.old8"
+      ],
+      "expectation": {
+        "kind": "success",
+        "stdout": "41\ndone\n",
+        "completionMarker": "done"
+      }
+    },
+    {
+      "id": "FILE-IMPORT-004",
+      "file": "selective_import_reassign.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [
+        "lib/selective_vars.old8"
+      ],
+      "expectation": {
+        "kind": "success",
+        "stdout": "41\n7\n42\ndone\n",
+        "completionMarker": "done"
+      }
+    },
+    {
+      "id": "FILE-IMPORT-005",
+      "file": "module_alias_class_before.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [
+        "lib/alias_bump.old8"
+      ],
+      "expectation": {
+        "kind": "success",
+        "stdout": "42\ndone\n",
+        "completionMarker": "done"
+      }
+    },
+    {
+      "id": "FILE-IMPORT-006",
+      "file": "module_alias_class_after.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [
+        "lib/alias_bump.old8"
+      ],
+      "expectation": {
+        "kind": "success",
+        "stdout": "42\ndone\n",
+        "completionMarker": "done"
+      }
+    },
+    {
+      "id": "FILE-SUPER-001",
+      "file": "module_super_extends.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [
+        "super_base.old8"
+      ],
+      "expectation": {
+        "kind": "success",
+        "stdout": "base-A:extends\ndone\n",
+        "completionMarker": "done"
+      }
+    },
+    {
+      "id": "FILE-SUPER-003",
+      "file": "module_super_chain.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [
+        "super_mid.old8",
+        "super_base.old8"
+      ],
+      "expectation": {
+        "kind": "success",
+        "stdout": "base-A:mid:leaf\ndone\n",
+        "completionMarker": "done"
+      }
+    },
+    {
+      "id": "FILE-SUPER-004",
+      "file": "module_super_child.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [
+        "super_child.old8",
+        "super_base.old8"
+      ],
+      "expectation": {
+        "kind": "success",
+        "stdout": "base-A:module\ndone\n",
+        "completionMarker": "done"
+      }
     }
   ],
   "resources": [
@@ -220,6 +374,31 @@
       "path": "data/input.txt",
       "kind": "data",
       "note": "File.FileRead 读取的固定输入。"
+    },
+    {
+      "path": "lib/selective_vars.old8",
+      "kind": "module",
+      "note": "被选择性导入入口 selective_import_before/after/reassign.old8 相对导入，不得作为入口单独执行。"
+    },
+    {
+      "path": "lib/alias_bump.old8",
+      "kind": "module",
+      "note": "被模块别名类方法入口 module_alias_class_before/after.old8 相对导入，不得作为入口单独执行。"
+    },
+    {
+      "path": "super_base.old8",
+      "kind": "module",
+      "note": "被跨模块 super 入口 module_super_extends/chain/child.old8 及 super_mid.old8、super_child.old8 相对导入，不得作为入口单独执行。"
+    },
+    {
+      "path": "super_mid.old8",
+      "kind": "module",
+      "note": "被跨模块 super 入口 module_super_chain.old8 相对导入，不得作为入口单独执行。"
+    },
+    {
+      "path": "super_child.old8",
+      "kind": "module",
+      "note": "被跨模块 super 入口 module_super_child.old8 相对导入，不得作为入口单独执行。"
     }
   ]
 }

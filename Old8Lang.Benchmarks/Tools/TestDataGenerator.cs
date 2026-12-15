@@ -119,7 +119,7 @@ public static class TestDataGenerator
                     sb.AppendLine($"if ({currentLine} % 2 == 0) {{ temp <- {currentLine} }}");
                     break;
                 case 2:
-                    sb.AppendLine($"for (i <- 0, i < {currentLine % 10}, i <- i + 1) {{ loop_var <- i }}");
+                    sb.AppendLine($"for i <- 0, i < {currentLine % 10}, i <- i + 1 {{ loop_var <- i }}");
                     break;
                 case 3:
                     sb.AppendLine($"array_{currentLine} <- [{currentLine}, {currentLine + 1}, {currentLine + 2}]");

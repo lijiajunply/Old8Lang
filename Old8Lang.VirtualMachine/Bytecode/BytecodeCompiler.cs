@@ -6,6 +6,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Visitor;
 using Old8Lang.Bytecode.Metadata;
+using Old8Lang.Bytecode.ModuleSystem;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Compiler;
@@ -256,6 +257,9 @@ public class BytecodeCompiler : IBytecodeCompiler
         // 第一阶段：预处理，扫描所有顶层变量声明（全局变量）
         PreprocessGlobalVariables(ast);
 
+        // 记录静态导入依赖，供虚拟机按声明模块的导入作用域解析跨模块父类与 Mixin。
+        CollectModuleDependencies(ast);
+
         // 模块导入带来的符号名必须在类/函数体编译之前登记：类方法与函数体先于顶层语句编译，
         // 否则它们对导入变量的赋值会被误判成「新声明的局部变量」（Todo 2456）。
         PreprocessImportNames(ast);
@@ -408,6 +412,51 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// 普通文件模块的导出名只有在编译期能解析到模块文件时才登记；
     /// 标准库与动态导入不在此列（运行期按模块对象解析）。
     /// </remarks>
+    private void CollectModuleDependencies(BlockStatement ast)
+    {
+        foreach (var statement in ast.ImportStatements.Concat(ast.OtherStatements))
+        {
+            if (statement is not ImportStatement import || import.IsDynamicImport)
+            {
+                continue;
+            }
+
+            var moduleName = import.GetImportString();
+            if (string.IsNullOrWhiteSpace(moduleName))
+            {
+                continue;
+            }
+
+            var dependency = new ModuleDependency(moduleName);
+            if (import.GetFromClause())
+            {
+                var specifiers = import.GetImportSpecifiers();
+                if (specifiers.Count > 0)
+                {
+                    dependency.ImportedSymbols = specifiers
+                        .Select(specifier => new ImportedSymbol(
+                            specifier.Name,
+                            specifier.Alias == specifier.Name ? null : specifier.Alias))
+                        .ToList();
+                }
+                else
+                {
+                    dependency.ImportAll = true;
+                }
+            }
+            else if (import.GetModuleAlias() is { } moduleAlias)
+            {
+                dependency.ModuleAlias = moduleAlias;
+            }
+            else
+            {
+                dependency.ImportAll = true;
+            }
+
+            _bytecodeFile.Dependencies.Add(dependency);
+        }
+    }
+
     private void PreprocessImportNames(BlockStatement ast)
     {
         foreach (var statement in ast.ImportStatements.Concat(ast.OtherStatements))
