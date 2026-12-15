@@ -144,7 +144,9 @@ internal static class CliOutputNormalizer
         ["ATTRIBUTE_ERROR"] = "AttributeError",
         ["ASSERTION_ERROR"] = "AssertionError",
         ["RUNTIME_ERROR"] = "RuntimeError",
-        ["COMPILER_ERROR"] = "CompilerException"
+        ["COMPILER_ERROR"] = "CompilerException",
+        ["ARGUMENT_ERROR"] = "ArgumentError",
+        ["INVALID_OPERATION_ERROR"] = "InvalidOperationError"
     };
 
     public static ModeExecutionResult Normalize(ModeExecutionResult raw)

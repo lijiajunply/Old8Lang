@@ -1,0 +1,10 @@
+// 共享文件契约 WEBAPI-DUP-001：重复注册路由必须在注册点失败，不能静默覆盖原路由。
+import "Net"
+
+app <- Net.WebApiServer()
+func Handler(req) {
+    return "first"
+}
+app.Get("/dup", Handler)
+app.Get("/dup", Handler)
+error

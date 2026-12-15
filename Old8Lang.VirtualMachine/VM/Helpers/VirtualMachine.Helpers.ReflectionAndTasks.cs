@@ -398,9 +398,21 @@ public partial class VirtualMachine
         {
             // 反射调用会把被调用方法抛出的异常包装成 TargetInvocationException，
             // 其 Message 只有 "Exception has been thrown by the target of an invocation."，
-            // 真实原因在 InnerException 中。直接抛出内部异常（保留原始调用栈），
-            // 否则用户看到的报错信息完全不指向真实原因。
-            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
+            // 真实原因在 InnerException 中。宿主绑定校验异常需要转成带调用位置的语言错误，
+            // 其余异常直接抛出内部异常（保留原始调用栈与既有语义）。
+            var inner = ex.InnerException;
+            if (inner is HostArgumentException hostArgumentException)
+            {
+                throw new ArgumentError(callPosition, hostArgumentException.Message);
+            }
+
+            if (inner is HostInvalidOperationException hostInvalidOperationException)
+            {
+                throw new InvalidOperationError(callPosition, hostInvalidOperationException.Message,
+                    hostInvalidOperationException);
+            }
+
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(inner).Throw();
             throw;
         }
         catch (System.Reflection.TargetParameterCountException)

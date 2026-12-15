@@ -1,0 +1,13 @@
+// 纯业务服务模块（不启动 HTTP 监听，便于单元测试直接导入）
+
+func GetWelcomeText() -> string {
+    return "Hello, Old8Lang!"
+}
+
+func GetHealthPayload() {
+    return {"status": "ok"}
+}
+
+func GetHelloPayload() {
+    return {"message": "Hello, Old8Lang!"}
+}

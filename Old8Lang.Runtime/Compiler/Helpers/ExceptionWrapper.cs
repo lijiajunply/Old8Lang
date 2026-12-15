@@ -94,6 +94,10 @@ public class ExceptionWrapper
         {
             Old8Exception => exception,
             DivideByZeroException => new ZeroDivisionError(new SourcePosition()),
+            HostArgumentException argumentException
+                => new ArgumentError(new SourcePosition(), argumentException.Message),
+            HostInvalidOperationException invalidOperationException
+                => new InvalidOperationError(new SourcePosition(), invalidOperationException.Message),
             _ => exception
         };
     }

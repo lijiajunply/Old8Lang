@@ -1,0 +1,26 @@
+// WebAPI 业务层单元测试（不启动服务进程）
+import "../src/services/hello.old8"
+
+TestRunner.Clear()
+
+TestRunner.Describe("hello service", () -> {
+    TestRunner.It("returns welcome text", () -> {
+        Assert.Equal("Hello, Old8Lang!", GetWelcomeText())
+    })
+
+    TestRunner.It("returns health status ok", () -> {
+        health <- GetHealthPayload()
+        Assert.Equal("ok", health["status"])
+    })
+
+    TestRunner.It("returns hello message", () -> {
+        hello <- GetHelloPayload()
+        Assert.Equal("Hello, Old8Lang!", hello["message"])
+    })
+})
+
+results <- TestRunner.RunAll()
+TestRunner.PrintSummary(results)
+stats <- TestRunner.GetStatistics(results)
+Assert.Greater(stats["total"], 0)
+Assert.Equal(0, stats["failed"])

@@ -1,0 +1,57 @@
+// 共享文件契约 WEBAPI-REG-001：无需联网的路由注册与校验语义。
+// 两个服务器实例各自拥有路由表，重复注册与非法处理器在注册点抛出可捕获错误。
+import "Net"
+
+app <- Net.WebApiServer()
+other <- Net.WebApiServer()
+
+func NamedHandler(req) {
+    return "named"
+}
+
+app.Get("/named", NamedHandler)
+app.Post("/closure", (req) -> {
+    return {"ok": true}
+})
+
+dupCaught <- false
+try {
+    app.Get("/named", NamedHandler)
+} catch (e) {
+    dupCaught <- e.ErrorCode == "INVALID_OPERATION_ERROR"
+}
+if dupCaught {
+    PrintLine("duplicate=ok")
+} else {
+    PrintLine("duplicate=missing")
+}
+
+badTypeCaught <- false
+try {
+    app.Get("/bad-type", 123)
+} catch (e) {
+    badTypeCaught <- e.ErrorCode == "ARGUMENT_ERROR"
+}
+if badTypeCaught {
+    PrintLine("bad-type=ok")
+} else {
+    PrintLine("bad-type=missing")
+}
+
+badSignatureCaught <- false
+try {
+    app.Get("/bad-signature", (a, b) -> {
+        return b
+    })
+} catch (e) {
+    badSignatureCaught <- e.ErrorCode == "ARGUMENT_ERROR"
+}
+if badSignatureCaught {
+    PrintLine("bad-signature=ok")
+} else {
+    PrintLine("bad-signature=missing")
+}
+
+other.Get("/named", NamedHandler)
+PrintLine("isolated=ok")
+PrintLine("done")

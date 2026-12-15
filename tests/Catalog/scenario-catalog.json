@@ -4,17 +4,17 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261213T160125Z-6d4654ed",
-    "catalogVersion": "8a2d48b6db51d6eb"
+    "inventoryRunId": "20261214T163123Z-1475a7f3",
+    "catalogVersion": "5e84366b52c9d5ad"
   },
   "summary": {
-    "entries": 849,
-    "declarationEntries": 77,
+    "entries": 854,
+    "declarationEntries": 82,
     "executableCases": 658,
     "applicableScenarios": 3023,
     "coveredScenarios": 2731,
     "declaredScenarios": 292,
-    "excludedDimensions": 445,
+    "excludedDimensions": 465,
     "uncoveredScenarios": 0,
     "extraScenarios": 264,
     "mappingRate": 0.9034
@@ -109315,6 +109315,301 @@
           "policy": "FullRegression"
         }
       ]
+    },
+    {
+      "id": "API-MOD-305",
+      "kind": "api",
+      "family": "ModuleClassMethod",
+      "name": "Get",
+      "status": "MappedSpecialized",
+      "statusNote": "三模式同步回调 HTTP 服务端入口；由跨模式集成/传输测试覆盖。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "import_alias_and_selective",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {
+        "normal": "HTTP 服务端入口，需真实监听/客户端往返，由三模式集成契约测试与共享文件契约 WEBAPI-REG-001 覆盖。",
+        "import_alias_and_selective": "同上；导入别名与选择性导入不改变服务端注册和监听契约。",
+        "boundary": "同上；端口、队列与请求边界由集成/传输测试覆盖。",
+        "invalid_args_negative": "同上；注册校验负例由共享文件契约 WEBAPI-REG-001/WEBAPI-DUP-001/WEBAPI-BADTYPE-001/WEBAPI-BADSIG-001 覆盖。"
+      },
+      "scenarios": [
+        {
+          "id": "API-MOD-305:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "HTTP 服务端入口，需真实监听/客户端往返，由三模式集成契约测试与共享文件契约 WEBAPI-REG-001 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "API-MOD-305:import_alias_and_selective",
+          "dimension": "import_alias_and_selective",
+          "status": "excluded",
+          "reason": "同上；导入别名与选择性导入不改变服务端注册和监听契约。",
+          "caseIds": []
+        },
+        {
+          "id": "API-MOD-305:boundary",
+          "dimension": "boundary",
+          "status": "excluded",
+          "reason": "同上；端口、队列与请求边界由集成/传输测试覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "API-MOD-305:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "excluded",
+          "reason": "同上；注册校验负例由共享文件契约 WEBAPI-REG-001/WEBAPI-DUP-001/WEBAPI-BADTYPE-001/WEBAPI-BADSIG-001 覆盖。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-MOD-306",
+      "kind": "api",
+      "family": "ModuleClassMethod",
+      "name": "Post",
+      "status": "MappedSpecialized",
+      "statusNote": "三模式同步回调 HTTP 服务端入口；由跨模式集成/传输测试覆盖。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "import_alias_and_selective",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {
+        "normal": "HTTP 服务端入口，需真实监听/客户端往返，由三模式集成契约测试与共享文件契约 WEBAPI-REG-001 覆盖。",
+        "import_alias_and_selective": "同上；导入别名与选择性导入不改变服务端注册和监听契约。",
+        "boundary": "同上；端口、队列与请求边界由集成/传输测试覆盖。",
+        "invalid_args_negative": "同上；注册校验负例由共享文件契约 WEBAPI-REG-001/WEBAPI-DUP-001/WEBAPI-BADTYPE-001/WEBAPI-BADSIG-001 覆盖。"
+      },
+      "scenarios": [
+        {
+          "id": "API-MOD-306:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "HTTP 服务端入口，需真实监听/客户端往返，由三模式集成契约测试与共享文件契约 WEBAPI-REG-001 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "API-MOD-306:import_alias_and_selective",
+          "dimension": "import_alias_and_selective",
+          "status": "excluded",
+          "reason": "同上；导入别名与选择性导入不改变服务端注册和监听契约。",
+          "caseIds": []
+        },
+        {
+          "id": "API-MOD-306:boundary",
+          "dimension": "boundary",
+          "status": "excluded",
+          "reason": "同上；端口、队列与请求边界由集成/传输测试覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "API-MOD-306:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "excluded",
+          "reason": "同上；注册校验负例由共享文件契约 WEBAPI-REG-001/WEBAPI-DUP-001/WEBAPI-BADTYPE-001/WEBAPI-BADSIG-001 覆盖。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-MOD-307",
+      "kind": "api",
+      "family": "ModuleClassMethod",
+      "name": "Run",
+      "status": "MappedSpecialized",
+      "statusNote": "三模式同步回调 HTTP 服务端入口；由跨模式集成/传输测试覆盖。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "import_alias_and_selective",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {
+        "normal": "HTTP 服务端入口，需真实监听/客户端往返，由三模式集成契约测试与共享文件契约 WEBAPI-REG-001 覆盖。",
+        "import_alias_and_selective": "同上；导入别名与选择性导入不改变服务端注册和监听契约。",
+        "boundary": "同上；端口、队列与请求边界由集成/传输测试覆盖。",
+        "invalid_args_negative": "同上；注册校验负例由共享文件契约 WEBAPI-REG-001/WEBAPI-DUP-001/WEBAPI-BADTYPE-001/WEBAPI-BADSIG-001 覆盖。"
+      },
+      "scenarios": [
+        {
+          "id": "API-MOD-307:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "HTTP 服务端入口，需真实监听/客户端往返，由三模式集成契约测试与共享文件契约 WEBAPI-REG-001 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "API-MOD-307:import_alias_and_selective",
+          "dimension": "import_alias_and_selective",
+          "status": "excluded",
+          "reason": "同上；导入别名与选择性导入不改变服务端注册和监听契约。",
+          "caseIds": []
+        },
+        {
+          "id": "API-MOD-307:boundary",
+          "dimension": "boundary",
+          "status": "excluded",
+          "reason": "同上；端口、队列与请求边界由集成/传输测试覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "API-MOD-307:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "excluded",
+          "reason": "同上；注册校验负例由共享文件契约 WEBAPI-REG-001/WEBAPI-DUP-001/WEBAPI-BADTYPE-001/WEBAPI-BADSIG-001 覆盖。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-MOD-308",
+      "kind": "api",
+      "family": "ModuleClassMethod",
+      "name": "Stop",
+      "status": "MappedSpecialized",
+      "statusNote": "三模式同步回调 HTTP 服务端入口；由跨模式集成/传输测试覆盖。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "import_alias_and_selective",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {
+        "normal": "HTTP 服务端入口，需真实监听/客户端往返，由三模式集成契约测试与共享文件契约 WEBAPI-REG-001 覆盖。",
+        "import_alias_and_selective": "同上；导入别名与选择性导入不改变服务端注册和监听契约。",
+        "boundary": "同上；端口、队列与请求边界由集成/传输测试覆盖。",
+        "invalid_args_negative": "同上；注册校验负例由共享文件契约 WEBAPI-REG-001/WEBAPI-DUP-001/WEBAPI-BADTYPE-001/WEBAPI-BADSIG-001 覆盖。"
+      },
+      "scenarios": [
+        {
+          "id": "API-MOD-308:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "HTTP 服务端入口，需真实监听/客户端往返，由三模式集成契约测试与共享文件契约 WEBAPI-REG-001 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "API-MOD-308:import_alias_and_selective",
+          "dimension": "import_alias_and_selective",
+          "status": "excluded",
+          "reason": "同上；导入别名与选择性导入不改变服务端注册和监听契约。",
+          "caseIds": []
+        },
+        {
+          "id": "API-MOD-308:boundary",
+          "dimension": "boundary",
+          "status": "excluded",
+          "reason": "同上；端口、队列与请求边界由集成/传输测试覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "API-MOD-308:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "excluded",
+          "reason": "同上；注册校验负例由共享文件契约 WEBAPI-REG-001/WEBAPI-DUP-001/WEBAPI-BADTYPE-001/WEBAPI-BADSIG-001 覆盖。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-MOD-309",
+      "kind": "api",
+      "family": "ModuleClassMethod",
+      "name": "Dispose",
+      "status": "MappedSpecialized",
+      "statusNote": "三模式同步回调 HTTP 服务端入口；由跨模式集成/传输测试覆盖。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "import_alias_and_selective",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {
+        "normal": "HTTP 服务端入口，需真实监听/客户端往返，由三模式集成契约测试与共享文件契约 WEBAPI-REG-001 覆盖。",
+        "import_alias_and_selective": "同上；导入别名与选择性导入不改变服务端注册和监听契约。",
+        "boundary": "同上；端口、队列与请求边界由集成/传输测试覆盖。",
+        "invalid_args_negative": "同上；注册校验负例由共享文件契约 WEBAPI-REG-001/WEBAPI-DUP-001/WEBAPI-BADTYPE-001/WEBAPI-BADSIG-001 覆盖。"
+      },
+      "scenarios": [
+        {
+          "id": "API-MOD-309:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "HTTP 服务端入口，需真实监听/客户端往返，由三模式集成契约测试与共享文件契约 WEBAPI-REG-001 覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "API-MOD-309:import_alias_and_selective",
+          "dimension": "import_alias_and_selective",
+          "status": "excluded",
+          "reason": "同上；导入别名与选择性导入不改变服务端注册和监听契约。",
+          "caseIds": []
+        },
+        {
+          "id": "API-MOD-309:boundary",
+          "dimension": "boundary",
+          "status": "excluded",
+          "reason": "同上；端口、队列与请求边界由集成/传输测试覆盖。",
+          "caseIds": []
+        },
+        {
+          "id": "API-MOD-309:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "excluded",
+          "reason": "同上；注册校验负例由共享文件契约 WEBAPI-REG-001/WEBAPI-DUP-001/WEBAPI-BADTYPE-001/WEBAPI-BADSIG-001 覆盖。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
     },
     {
       "id": "API-CLI-001",

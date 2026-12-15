@@ -32,7 +32,12 @@ public static class ProcessRunner
         foreach (var argument in arguments) startInfo.ArgumentList.Add(argument);
         if (environment is not null)
             foreach (var (key, value) in environment)
-                startInfo.Environment[key] = value;
+            {
+                if (value is null)
+                    startInfo.Environment.Remove(key);
+                else
+                    startInfo.Environment[key] = value;
+            }
 
         var stopwatch = Stopwatch.StartNew();
         using var process = new Process { StartInfo = startInfo };

@@ -23,7 +23,8 @@
 **API**
 
 - 新增 `old8lang new` 原生项目模板命令族（`list`、`<短名>`、`install`、`uninstall`、`update`），内置离线 `console`、`library`、`webapi` 模板，并支持本地多模板包快照安装与卸载；`old8lang init` 保留向后兼容并改用基于 `TestRunner`/`Assert` 的真实业务测试。
-- `Net` 模块新增 `WebApiServer`（首版仅支持解释模式），提供 `Get(path, handler)`、`Post(path, handler)`、`Run(host, port)`、`Stop()`，支持只读 `request.Json()`、JSON/文本/204 响应与优雅停机释放端口；`webapi` 模板默认通过 `OLD8_WEB_PORT` 配置监听端口。
+- `Net` 模块的 `WebApiServer` 支持解释、IL（含 `-c`）与虚拟机三种模式，提供 `Get`、`Post`、`Run`、`Stop`、`Dispose`，路由回调可为具名函数、闭包或导入函数（仅限同步函数）；请求对象提供 `Method`/`Path`/`ContentType`/`Body`/`Json()`，支持 JSON/文本/204 响应、错误状态码与优雅停机释放端口。
+- `webapi` 模板支持 `--port` 与 `--tests` 参数及 `start-il`/`start-vm`、`dev-il`/`dev-vm`、`prod-il`/`prod-vm`、可选 `test-il`/`test-vm` 脚本，默认运行时仍为解释模式；`OLD8_WEB_PORT` 在三种模式下按项目环境优先级加载并在无配置时回退入口内置端口。
 
 ---
 
