@@ -1,6 +1,9 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ae="clr-namespace:AvaloniaEdit;assembly=AvaloniaEdit"
+        xmlns:iconPacks="https://github.com/MahApps/IconPacks.Avalonia"
+        xmlns:svg="clr-namespace:Avalonia.Svg.Skia;assembly=Svg.Controls.Skia.Avalonia"
+        xmlns:svc="using:Old8Lang.Ide.Services"
         xmlns:vm="using:Old8Lang.Ide.ViewModels"
         xmlns:shell="using:Old8Lang.Ide.Views.Shell"
         xmlns:ws="using:Old8Lang.Ide.Core.Workspace"
@@ -54,25 +57,25 @@
                                          IsChecked="{Binding IsNavFilesSelected}"
                                          ToolTip.Tip="项目文件"
                                          AutomationProperties.Name="项目文件">
-                                <Path Classes="xcode-stroke-icon" Data="{StaticResource IconFolder}" />
+                                <iconPacks:PackIconCodicons Classes="ide-icon" Kind="Files" />
                             </RadioButton>
                             <RadioButton Classes="xcode-nav-tab" GroupName="LeftNav"
                                          IsChecked="{Binding IsNavOutlineSelected}"
                                          ToolTip.Tip="文档大纲"
                                          AutomationProperties.Name="文档大纲">
-                                <Path Classes="xcode-stroke-icon" Data="{StaticResource IconOutline}" />
+                                <iconPacks:PackIconCodicons Classes="ide-icon" Kind="ListTree" />
                             </RadioButton>
                             <RadioButton Classes="xcode-nav-tab" GroupName="LeftNav"
                                          IsChecked="{Binding IsNavSearchSelected}"
                                          ToolTip.Tip="项目搜索"
                                          AutomationProperties.Name="项目搜索">
-                                <Path Classes="xcode-stroke-icon" Data="{StaticResource IconSearch}" />
+                                <iconPacks:PackIconCodicons Classes="ide-icon" Kind="Search" />
                             </RadioButton>
                             <RadioButton Classes="xcode-nav-tab" GroupName="LeftNav"
                                          IsChecked="{Binding IsNavDebugSelected}"
                                          ToolTip.Tip="调试导航器"
                                          AutomationProperties.Name="调试导航器">
-                                <Path Classes="xcode-stroke-icon" Data="{StaticResource IconBug}" />
+                                <iconPacks:PackIconCodicons Classes="ide-icon" Kind="DebugAlt" />
                             </RadioButton>
                         </UniformGrid>
                     </shell:PanelHeaderView>
@@ -106,11 +109,12 @@
                                                                    ToolTip.Tip="{Binding MaskedCommand}" />
                                                     </StackPanel>
                                                     <Button Grid.Column="1" Classes="xcode-subtle-btn"
-                                                            Padding="6,1" VerticalAlignment="Center"
-                                                            Content="▶"
+                                                            Padding="6,2" VerticalAlignment="Center"
                                                             IsEnabled="{Binding !IsEnvironmentScript}"
                                                             Click="OnRunProjectScriptClicked"
-                                                            ToolTip.Tip="{Binding MaskedCommand}" />
+                                                            ToolTip.Tip="{Binding MaskedCommand}">
+                                                        <iconPacks:PackIconCodicons Classes="ide-icon" Width="11" Height="11" Kind="Play" />
+                                                    </Button>
                                                 </Grid>
                                             </DataTemplate>
                                         </ListBox.ItemTemplate>
@@ -124,14 +128,9 @@
                                 <TreeView.ItemTemplate>
                                     <TreeDataTemplate DataType="ws:FileTreeNode" ItemsSource="{Binding Children}">
                                         <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,1">
-                                            <Path Classes="xcode-stroke-icon" Width="13" Height="13"
-                                                  Data="{StaticResource IconFile}"
-                                                  Stroke="{DynamicResource Text.Secondary}"
-                                                  IsVisible="{Binding !IsDirectory}" />
-                                            <Path Classes="xcode-stroke-icon" Width="13" Height="13"
-                                                  Data="{StaticResource IconFolder}"
-                                                  Stroke="{DynamicResource Accent}"
-                                                  IsVisible="{Binding IsDirectory}" />
+                                            <svg:Svg Width="14" Height="14"
+                                                     Path="{Binding ., Converter={x:Static svc:FileIconPathConverter.Instance}}"
+                                                     VerticalAlignment="Center" />
                                             <TextBlock Text="{Binding Name}" FontSize="13" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </TreeDataTemplate>
@@ -328,16 +327,16 @@
                                                               Click="OnCopyTabRelativePathClicked" />
                                                 </ContextMenu>
                                             </StackPanel.ContextMenu>
-                                            <Path Classes="xcode-stroke-icon" Width="12" Height="12"
-                                                  Data="{StaticResource IconFile}"
-                                                  Stroke="{DynamicResource Text.Muted}" />
+                                            <svg:Svg Width="14" Height="14"
+                                                     Path="{Binding ., Converter={x:Static svc:FileIconPathConverter.Instance}}"
+                                                     VerticalAlignment="Center" />
                                             <TextBlock Text="{Binding DisplayTitle}" VerticalAlignment="Center" FontSize="12" />
                                             <Button Classes="xcode-tab-close"
                                                     Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseTabCommand}"
                                                     CommandParameter="{Binding}"
                                                     ToolTip.Tip="关闭标签页"
                                                     AutomationProperties.Name="关闭标签页">
-                                                <Path Classes="xcode-stroke-icon" Width="9" Height="9" Data="{StaticResource IconClose}" />
+                                                <iconPacks:PackIconCodicons Classes="ide-icon" Width="11" Height="11" Kind="Close" />
                                             </Button>
                                         </StackPanel>
                                     </DataTemplate>
@@ -354,18 +353,18 @@
                                 BorderThickness="0,0,0,1">
                             <Grid ColumnDefinitions="*,Auto">
                                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
-                                    <Path Classes="xcode-stroke-icon" Width="11" Height="11"
-                                          Data="{StaticResource IconFile}"
-                                          Stroke="{DynamicResource Text.Muted}" />
+                                    <svg:Svg Width="13" Height="13"
+                                             Path="{Binding ActiveTab, Converter={x:Static svc:FileIconPathConverter.Instance}}"
+                                             VerticalAlignment="Center" />
                                     <TextBlock Text="{Binding ActiveDocumentBreadcrumb}"
                                                FontSize="12"
                                                Foreground="{DynamicResource Text.Secondary}"
                                                VerticalAlignment="Center" />
                                     <StackPanel Orientation="Horizontal" Spacing="4"
                                                 IsVisible="{Binding CurrentSymbolName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                                        <Path Classes="xcode-stroke-icon" Width="10" Height="10"
-                                              Data="{StaticResource IconChevronRight}"
-                                              Stroke="{DynamicResource Text.Muted}" />
+                                        <iconPacks:PackIconCodicons Classes="ide-icon" Width="11" Height="11"
+                                                                    Kind="ChevronRight"
+                                                                    Foreground="{DynamicResource Text.Muted}" />
                                         <TextBlock Text="{Binding CurrentSymbolName}"
                                                    FontSize="12"
                                                    FontWeight="Medium"
@@ -408,8 +407,9 @@
                                     BorderThickness="0,0,0,1"
                                     BorderBrush="{DynamicResource Border.Default}">
                                 <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                                    <Path Classes="xcode-stroke-icon" Width="12" Height="12"
-                                          Data="{StaticResource IconAlertTriangle}" />
+                                    <iconPacks:PackIconCodicons Classes="ide-icon" Width="13" Height="13"
+                                                                Kind="Warning"
+                                                                Foreground="{DynamicResource Status.Warning}" />
                                     <TextBlock Text="磁盘上的文件已被外部修改，本地草稿尚未覆盖。"
                                                FontSize="12" VerticalAlignment="Center" />
                                     <Button Classes="xcode-subtle-btn" Content="重载磁盘版本"
@@ -765,7 +765,7 @@
                                             Command="{Binding ToggleBottomDebugAreaCommand}"
                                             ToolTip.Tip="收起底部面板"
                                             AutomationProperties.Name="收起底部面板">
-                                        <Path Classes="xcode-stroke-icon" Width="10" Height="10" Data="{StaticResource IconClose}" />
+                                        <iconPacks:PackIconCodicons Classes="ide-icon" Width="11" Height="11" Kind="Close" />
                                     </Button>
                                 </StackPanel>
                             </Grid>
@@ -1029,7 +1029,7 @@
                                              IsChecked="{Binding IsRightAstSelected}"
                                              ToolTip.Tip="实时抽象语法树 (AST)">
                                     <StackPanel Orientation="Horizontal" Spacing="4">
-                                        <Path Classes="xcode-stroke-icon" Width="12" Height="12" Data="{StaticResource IconTree}" />
+                                        <iconPacks:PackIconCodicons Classes="ide-icon" Width="13" Height="13" Kind="TypeHierarchy" />
                                         <TextBlock Text="AST" FontSize="12" />
                                     </StackPanel>
                                 </RadioButton>
@@ -1037,7 +1037,7 @@
                                              IsChecked="{Binding IsRightVmSelected}"
                                              ToolTip.Tip="VM 字节码分析">
                                     <StackPanel Orientation="Horizontal" Spacing="4">
-                                        <Path Classes="xcode-stroke-icon" Width="12" Height="12" Data="{StaticResource IconCpu}" />
+                                        <iconPacks:PackIconCodicons Classes="ide-icon" Width="13" Height="13" Kind="Chip" />
                                         <TextBlock Text="VM" FontSize="12" />
                                     </StackPanel>
                                 </RadioButton>
@@ -1045,7 +1045,7 @@
                                              IsChecked="{Binding IsRightIlSelected}"
                                              ToolTip.Tip=".NET IL 反汇编分析">
                                     <StackPanel Orientation="Horizontal" Spacing="4">
-                                        <Path Classes="xcode-stroke-icon" Width="12" Height="12" Data="{StaticResource IconCode}" />
+                                        <iconPacks:PackIconCodicons Classes="ide-icon" Width="13" Height="13" Kind="Code" />
                                         <TextBlock Text="IL" FontSize="12" />
                                     </StackPanel>
                                 </RadioButton>

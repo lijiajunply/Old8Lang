@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:iconPacks="https://github.com/MahApps/IconPacks.Avalonia"
              xmlns:vm="using:Old8Lang.Ide.ViewModels"
              xmlns:ui="using:Old8Lang.Ide.Core.Ui"
              x:Class="Old8Lang.Ide.Views.Shell.SettingsOverlay"
@@ -33,7 +34,7 @@
                         BorderThickness="0,0,0,1">
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <Path Classes="xcode-stroke-icon" Width="16" Height="16" Data="{StaticResource IconSettings}" />
+                            <iconPacks:PackIconCodicons Classes="ide-icon" Width="16" Height="16" Kind="SettingsGear" />
                             <TextBlock Text="设置" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
                         </StackPanel>
 
@@ -54,7 +55,7 @@
                                 Command="{Binding CloseCommand}"
                                 ToolTip.Tip="关闭设置 (Esc)"
                                 AutomationProperties.Name="关闭设置">
-                            <Path Classes="xcode-stroke-icon" Width="11" Height="11" Data="{StaticResource IconClose}" />
+                            <iconPacks:PackIconCodicons Classes="ide-icon" Width="12" Height="12" Kind="Close" />
                         </Button>
                     </Grid>
                 </Border>

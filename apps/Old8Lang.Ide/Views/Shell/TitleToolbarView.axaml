@@ -1,5 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:iconPacks="https://github.com/MahApps/IconPacks.Avalonia"
+             xmlns:svg="clr-namespace:Avalonia.Svg.Skia;assembly=Svg.Controls.Skia.Avalonia"
              xmlns:vm="using:Old8Lang.Ide.ViewModels"
              x:Class="Old8Lang.Ide.Views.Shell.TitleToolbarView"
              x:DataType="vm:MainViewModel">
@@ -21,7 +23,7 @@
                               IsChecked="{Binding IsLeftSidebarVisible}"
                               ToolTip.Tip="{Binding LeftSidebarTooltip}"
                               AutomationProperties.Name="切换左侧导航栏">
-                    <Path Classes="xcode-stroke-icon" Data="{StaticResource IconSidebarLeft}" />
+                    <iconPacks:PackIconCodicons Classes="ide-icon" Kind="LayoutSidebarLeft" />
                 </ToggleButton>
 
                 <Button Name="WorkspaceTitleButton"
@@ -30,9 +32,9 @@
                         ToolTip.Tip="{Binding WorkspaceFullPathTooltip}"
                         AutomationProperties.Name="当前项目工作区">
                     <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
-                        <Path Classes="xcode-stroke-icon" Width="13" Height="13"
-                              Data="{StaticResource IconFolder}"
-                              Stroke="{DynamicResource Accent}" />
+                        <svg:Svg Width="14" Height="14"
+                                 Path="avares://Old8Lang.Ide/Assets/Icons/folder.svg"
+                                 VerticalAlignment="Center" />
                         <TextBlock Name="WorkspaceTitleText"
                                    Text="{Binding WorkspaceDisplayName}"
                                    FontSize="12.5"
@@ -40,9 +42,9 @@
                                    MaxWidth="160"
                                    TextTrimming="CharacterEllipsis"
                                    VerticalAlignment="Center" />
-                        <Path Classes="xcode-stroke-icon" Width="10" Height="10"
-                              Data="{StaticResource IconChevronDown}"
-                              Stroke="{DynamicResource Text.Muted}" />
+                        <iconPacks:PackIconCodicons Classes="ide-icon" Width="11" Height="11"
+                                                    Kind="ChevronDown"
+                                                    Foreground="{DynamicResource Text.Muted}" />
                     </StackPanel>
                 </Button>
 
@@ -51,7 +53,7 @@
                         Command="{Binding OpenNewProjectCommand}"
                         ToolTip.Tip="{Binding NewProjectTooltip}"
                         AutomationProperties.Name="新建项目">
-                    <TextBlock Text="+" FontSize="15" FontWeight="SemiBold" Margin="2,-1,2,0" />
+                    <iconPacks:PackIconCodicons Classes="ide-icon" Kind="Add" />
                 </Button>
             </StackPanel>
 
@@ -105,7 +107,7 @@
                                 IsEnabled="{Binding CanStartRun}"
                                 ToolTip.Tip="{Binding RunTooltip}"
                                 AutomationProperties.Name="运行">
-                            <Path Classes="xcode-fill-icon" Data="{StaticResource IconPlay}" />
+                            <iconPacks:PackIconCodicons Classes="ide-icon" Kind="Play" />
                         </Button>
 
                         <Button Name="InlineDebugButton"
@@ -114,7 +116,7 @@
                                 IsEnabled="{Binding CanStartDebug}"
                                 ToolTip.Tip="{Binding DebugStartTooltip}"
                                 AutomationProperties.Name="启动调试">
-                            <Path Classes="xcode-stroke-icon" Data="{StaticResource IconBug}" />
+                            <iconPacks:PackIconCodicons Classes="ide-icon" Kind="DebugAlt" />
                         </Button>
 
                         <Button Name="MoreRunActionsButton"
@@ -122,7 +124,7 @@
                                 Padding="4,3"
                                 ToolTip.Tip="更多执行与构建操作"
                                 AutomationProperties.Name="更多执行操作">
-                            <Path Classes="xcode-stroke-icon" Width="12" Height="12" Data="{StaticResource IconChevronDown}" />
+                            <iconPacks:PackIconCodicons Classes="ide-icon" Width="12" Height="12" Kind="ChevronDown" />
                             <Button.Flyout>
                                 <MenuFlyout Placement="BottomEdgeAlignedLeft">
                                     <MenuItem Header="{Binding BuildMenuHeader}"
@@ -155,7 +157,7 @@
                                 IsEnabled="{Binding CanStopRun}"
                                 ToolTip.Tip="{Binding StopRunTooltip}"
                                 AutomationProperties.Name="停止运行">
-                            <Path Classes="xcode-fill-icon" Data="{StaticResource IconStop}" Width="11" Height="11" />
+                            <iconPacks:PackIconCodicons Classes="ide-icon" Width="13" Height="13" Kind="DebugStop" />
                         </Button>
                     </StackPanel>
                 </Border>
@@ -187,7 +189,7 @@
                         ToolTip.Tip="{Binding UnifiedSearchTooltip}"
                         AutomationProperties.Name="统一搜索">
                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                        <Path Classes="xcode-stroke-icon" Width="13" Height="13" Data="{StaticResource IconSearch}" />
+                        <iconPacks:PackIconCodicons Classes="ide-icon" Width="13" Height="13" Kind="Search" />
                         <TextBlock Text="⇧⇧"
                                    FontSize="11"
                                    FontWeight="SemiBold"
@@ -201,7 +203,7 @@
                         Command="{Binding OpenSettingsCommand}"
                         ToolTip.Tip="{Binding SettingsTooltip}"
                         AutomationProperties.Name="打开设置">
-                    <Path Classes="xcode-stroke-icon" Data="{StaticResource IconSettings}" />
+                    <iconPacks:PackIconCodicons Classes="ide-icon" Kind="SettingsGear" />
                 </Button>
 
                 <Border Classes="ide-capsule" Padding="2">
@@ -210,14 +212,14 @@
                                       IsChecked="{Binding IsBottomDebugAreaVisible}"
                                       ToolTip.Tip="{Binding BottomAreaTooltip}"
                                       AutomationProperties.Name="切换底部调试区">
-                            <Path Classes="xcode-stroke-icon" Data="{StaticResource IconPanelBottom}" />
+                            <iconPacks:PackIconCodicons Classes="ide-icon" Kind="LayoutPanel" />
                         </ToggleButton>
                         <ToggleButton Name="RightInspectorToggle"
                                       Classes="xcode-pane-toggle"
                                       IsChecked="{Binding IsRightInspectorVisible}"
                                       ToolTip.Tip="{Binding RightInspectorTooltip}"
                                       AutomationProperties.Name="切换右侧检查器">
-                            <Path Classes="xcode-stroke-icon" Data="{StaticResource IconSidebarRight}" />
+                            <iconPacks:PackIconCodicons Classes="ide-icon" Kind="LayoutSidebarRight" />
                         </ToggleButton>
                     </StackPanel>
                 </Border>
