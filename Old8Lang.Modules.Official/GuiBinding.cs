@@ -1,17 +1,13 @@
 using System.Collections;
 using System.Runtime.ExceptionServices;
-using Old8Lang.AST;
-using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.Intermediates;
-using Old8Lang.AST.Expression.Value;
 using Old8Lang.GuiLib;
-using Old8Lang.Interpreter;
+using Old8Lang.Runtime;
 
 namespace Old8Lang.Modules.Official;
 
 /// <summary>
 /// Gui 模块的语言绑定入口（Gui.Text / Gui.Button / Gui.VStack / Gui.State / Gui.Run 等）。
-/// 只做参数校验、回调包装与当前作用域捕获，不创建新的解释器。
+/// 只做参数校验、通过当前后端的 <see cref="NativeCallContext"/> 绑定同步回调并查找当前宿主的桌面适配器。
 /// </summary>
 public static class Gui
 {
@@ -32,19 +28,15 @@ public static class Gui
             throw GuiErrors.Argument("Gui.Button", 1, "必须是字符串");
         }
 
-        if (action is AsyncFuncLangValue)
-        {
-            throw GuiErrors.Argument("Gui.Button", 2, "首版不支持异步动作");
-        }
+        var bound = BindZeroParameterSyncCallback(
+            "Gui.Button",
+            2,
+            action,
+            asyncMessage: "首版不支持异步动作",
+            invalidTypeMessage: "必须是零参数同步函数",
+            out _);
 
-        if (action is not FuncLangValue function)
-        {
-            throw GuiErrors.Argument("Gui.Button", 2, "必须是零参数同步函数");
-        }
-
-        EnsureZeroParameters("Gui.Button", 2, function);
-        var manager = RequireManager("Gui.Button");
-        return new ButtonGuiView(text, () => InvokeCallback(function, manager));
+        return new ButtonGuiView(text, () => bound.Invoke());
     }
 
     public static object VStack(object? children)
@@ -84,20 +76,16 @@ public static class Gui
             throw GuiErrors.Argument("Gui.Run", 1, "必须是字符串");
         }
 
-        if (body is AsyncFuncLangValue)
-        {
-            throw GuiErrors.Argument("Gui.Run", 2, "首版不支持异步 Body");
-        }
+        var bound = BindZeroParameterSyncCallback(
+            "Gui.Run",
+            2,
+            body,
+            asyncMessage: "首版不支持异步 Body",
+            invalidTypeMessage: "必须是零参数函数",
+            out var context);
 
-        if (body is not FuncLangValue function)
-        {
-            throw GuiErrors.Argument("Gui.Run", 2, "必须是零参数函数");
-        }
-
-        EnsureZeroParameters("Gui.Run", 2, function);
-        var manager = RequireManager("Gui.Run");
-        var desktop = GuiDesktopRegistry.GetRequired(manager.StandardLibraries);
-        var session = new GuiSession(() => InvokeBody(function, manager));
+        var desktop = GuiDesktopRegistry.GetRequired(context.StandardLibraries);
+        var session = new GuiSession(() => InvokeBody(bound));
         desktop.Run(windowTitle, session);
         if (session.Error is not null)
         {
@@ -105,52 +93,42 @@ public static class Gui
         }
     }
 
-
-    private static void EnsureZeroParameters(string functionName, int argumentPosition, FuncLangValue function)
+    private static IBoundNativeCallback BindZeroParameterSyncCallback(
+        string functionName,
+        int argumentPosition,
+        object? rawCallback,
+        string asyncMessage,
+        string invalidTypeMessage,
+        out NativeCallContext context)
     {
-        if (function.Ids is { Count: > 0 })
+        context = RequireContext(functionName);
+        if (!context.TryBindCallback(rawCallback, out var bound) || bound is null)
+        {
+            throw GuiErrors.Argument(functionName, argumentPosition, invalidTypeMessage);
+        }
+
+        if (bound.IsAsync)
+        {
+            throw GuiErrors.Argument(functionName, argumentPosition, asyncMessage);
+        }
+
+        if (bound.DeclaredParameterCount != 0)
         {
             throw GuiErrors.Argument(functionName, argumentPosition, "必须是零参数函数");
         }
+
+        return bound;
     }
 
-    private static GuiView InvokeBody(FuncLangValue function, VariateManager manager)
+    private static GuiView InvokeBody(IBoundNativeCallback body)
     {
-        var result = InvokeFunction(function, manager, []);
-        var native = result is NativeAnyLangValue nativeValue
-            ? nativeValue.GetNativeObject()
-            : result is NullLangValue or VoidLangValue
-                ? null
-                : LangValueType.ValueToObj(result);
-        if (native is not GuiView view)
+        var result = body.Invoke();
+        if (result is not GuiView view)
         {
             throw new GuiException("Gui.Run: Body 必须返回一个 Gui 视图");
         }
 
         return view;
-    }
-
-    private static void InvokeCallback(FuncLangValue function, VariateManager manager)
-    {
-        InvokeFunction(function, manager, []);
-    }
-
-    private static LangValueType InvokeFunction(FuncLangValue function, VariateManager manager,
-        List<LangExpression> arguments)
-    {
-        var prevIsReturn = manager.IsReturn;
-        var prevResult = manager.Result;
-        try
-        {
-            manager.IsReturn = false;
-            manager.Result = VoidLangValue.Instance;
-            return function.Run(manager, arguments);
-        }
-        finally
-        {
-            manager.IsReturn = prevIsReturn;
-            manager.Result = prevResult;
-        }
     }
 
     private static IReadOnlyList<GuiView> RequireChildren(string functionName, object? value)
@@ -177,14 +155,14 @@ public static class Gui
         return views;
     }
 
-    private static VariateManager RequireManager(string functionName)
+    private static NativeCallContext RequireContext(string functionName)
     {
-        var manager = VariateManager.CurrentNativeCallManager;
-        if (manager is null)
+        var context = NativeCallContext.Current;
+        if (context is null)
         {
             throw new GuiException($"{functionName}: 只能在 Old8Lang 脚本中调用");
         }
 
-        return manager;
+        return context;
     }
 }
