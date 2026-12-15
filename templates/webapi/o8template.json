@@ -3,7 +3,7 @@
   "name": "Web API Service",
   "shortName": "webapi",
   "description": "创建 Old8Lang WebAPI 服务端项目",
-  "runtimeRequirement": "首版仅支持解释模式（interpreter）",
+  "runtimeRequirement": "支持解释、IL 与虚拟机模式（默认解释）",
   "parameters": {
     "tests": {
       "type": "bool",
@@ -35,6 +35,8 @@
     { "source": "fragments/testing.md", "target": "README.md", "mode": "append", "when": "tests" }
   ],
   "scripts": [
-    { "name": "test", "command": "run tests/test_main.old8", "when": "tests" }
+    { "name": "test", "command": "run tests/test_main.old8", "when": "tests" },
+    { "name": "test-il", "command": "-il tests/test_main.old8", "when": "tests" },
+    { "name": "test-vm", "command": "-vm tests/test_main.old8", "when": "tests" }
   ]
 }

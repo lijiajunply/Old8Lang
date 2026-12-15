@@ -106,7 +106,7 @@ public partial class NativeAnyLangValue : ImportInfo
         }
         catch (TargetInvocationException ex) when (ex.InnerException is not null)
         {
-            throw CreateNativeInvocationError(ex.InnerException, $"构造 '{ClassName}'");
+            throw CreateNativeInvocationError(ex.InnerException, $"构造 '{ClassName}'", position);
         }
     }
 
@@ -295,11 +295,12 @@ public partial class NativeAnyLangValue : ImportInfo
     /// <summary>
     /// 把原生方法/构造内部抛出的异常转换为语言级错误，避免宿主异常逃逸。
     /// </summary>
-    internal static Exception CreateNativeInvocationError(Exception inner, string context) => inner switch
+    internal static Exception CreateNativeInvocationError(Exception inner, string context,
+        SourcePosition position = default) => inner switch
     {
-        DivideByZeroException => new ZeroDivisionError(new SourcePosition()),
-        ArgumentException argument => new ArgumentError(new SourcePosition(), $"{context}: {argument.Message}"),
-        _ => new InvalidOperationError(new SourcePosition(), $"{context}: {inner.Message}")
+        DivideByZeroException => new ZeroDivisionError(position),
+        ArgumentException argument => new ArgumentError(position, $"{context}: {argument.Message}"),
+        _ => new InvalidOperationError(position, $"{context}: {inner.Message}", inner)
     };
 
     /// <summary>

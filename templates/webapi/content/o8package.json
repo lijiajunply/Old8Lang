@@ -25,7 +25,13 @@
   "references": [],
   "scripts": {
     "start": "run src/main.old8",
+    "start-il": "-il src/main.old8",
+    "start-vm": "-vm src/main.old8",
     "dev": "-f src/main.old8 --env development",
-    "prod": "-f src/main.old8 --env production"
+    "dev-il": "-il src/main.old8 --env development",
+    "dev-vm": "-vm src/main.old8 --env development",
+    "prod": "-f src/main.old8 --env production",
+    "prod-il": "-il src/main.old8 --env production",
+    "prod-vm": "-vm src/main.old8 --env production"
   }
 }

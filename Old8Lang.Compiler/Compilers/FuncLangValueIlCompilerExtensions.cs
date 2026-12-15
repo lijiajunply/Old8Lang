@@ -158,12 +158,12 @@ internal static class FuncLangValueIlCompilerExtensions
             funcLocal.EmitMarkDeletionFlagValid(methodIl, func.Ids[i].IdName);
         }
 
-        // 生成方法体的 IL 代码
-        // lambda 体内出现 defer 时，与普通函数一致：包 try/finally，出口统一按 LIFO 执行。
+        // 生成方法体的 IL 代码。所有返回都经 ReturnLabel 汇合，
+        // 这样 try/catch/finally 保护区域内的 return 会发射 leave 而不是非法的 ret。
         var hasDefer = DeferStatementScanner.ContainsDefer(func.BlockStatement);
+        funcLocal.ReturnLabel = methodIl.DefineLabel();
         if (hasDefer)
         {
-            funcLocal.ReturnLabel = methodIl.DefineLabel();
             methodIl.BeginExceptionBlock();
         }
 
@@ -171,41 +171,34 @@ internal static class FuncLangValueIlCompilerExtensions
 
         // 检查函数体的最后一个语句是否是 ReturnStatement
         var lastStatement = func.BlockStatement.Count > 0 ? func.BlockStatement[^1] : null;
-        if (!hasDefer)
+        if (lastStatement is not ReturnStatement && funcLocal.ReturnValueLocal is not null)
         {
-            if (lastStatement is not ReturnStatement)
-            {
-                EmitDefaultReturn(methodIl, returnType);
-            }
+            EmitDefaultReturnValue(methodIl, funcLocal.ReturnValueLocal.LocalType);
+            methodIl.Emit(OpCodes.Stloc, funcLocal.ReturnValueLocal);
         }
-        else
-        {
-            if (lastStatement is not ReturnStatement && funcLocal.ReturnValueLocal is not null)
-            {
-                EmitDefaultReturnValue(methodIl, funcLocal.ReturnValueLocal.LocalType);
-                methodIl.Emit(OpCodes.Stloc, funcLocal.ReturnValueLocal);
-            }
 
+        if (hasDefer)
+        {
             methodIl.BeginFinallyBlock();
             funcLocal.IsInFinallyBlock = true;
             funcLocal.GenerateDeferIL(methodIl);
             funcLocal.IsInFinallyBlock = false;
             methodIl.EndExceptionBlock();
-
-            methodIl.MarkLabel(funcLocal.ReturnLabel!.Value);
-            if (funcLocal.ReturnValueLocal is not null)
-            {
-                methodIl.Emit(OpCodes.Ldloc, funcLocal.ReturnValueLocal);
-            }
-
-            methodIl.Emit(OpCodes.Ret);
         }
+
+        methodIl.MarkLabel(funcLocal.ReturnLabel!.Value);
+        if (funcLocal.ReturnValueLocal is not null)
+        {
+            methodIl.Emit(OpCodes.Ldloc, funcLocal.ReturnValueLocal);
+        }
+
+        methodIl.Emit(OpCodes.Ret);
 
         return dynamicMethod;
     }
 
     /// <summary>压入一个返回类型的默认值（不发射 <c>ret</c>）。</summary>
-    private static void EmitDefaultReturnValue(ILGenerator methodIl, Type returnType)
+    internal static void EmitDefaultReturnValue(ILGenerator methodIl, Type returnType)
     {
         if (returnType.IsValueType)
         {

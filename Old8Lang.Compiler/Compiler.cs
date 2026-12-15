@@ -565,6 +565,10 @@ public static class Compiler
                 {
                     throw new IndexError(IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition(0, 0), ex.Message);
                 }
+                catch (HostArgumentException ex)
+                {
+                    throw new ArgumentError(IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition(0, 0), ex.Message);
+                }
                 catch (ArgumentException ex)
                 {
                     // 与解释器实例方法边界一致：宿主参数异常包装为 INVALID_OPERATION_ERROR。

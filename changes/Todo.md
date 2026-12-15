@@ -81,3 +81,7 @@
 
 - [ ] 在 670bab13 按 ParserCoreBenchmark 的 Tokenize → new LangParser(tokens, code).ParseProgram() 路径，TestData 下 small_script_500、medium_project_3000、large_script_5000 三份 .old8 均在「函数 1 的文档注释」处报无法识别的 DocComment。需核对语料与注释处理并恢复大文件成功解析基准。
 - [ ] `tests/Tools/refresh_resource_index.py` 以「targetPath 是否存在于上一版索引」判定 `reviewState`，重复运行会把已登记条目统一改成 `Migrated`（与是否真正审查无关），产生大量与内容无关的索引 diff；HEAD 中已有 15 个此类历史条目。2026-12-14 Parser 提速批次登记新资源时按最小 diff 手工保留既有字段规避；待评估让生成器保留既有条目的原 `reviewState`，仅在首次登记时写 `New`。
+
+## WebAPI 三模式适配中发现的问题（2026-12-14）
+
+- [ ] 解释器 `InterpreterVisitor.VisitNativeAnyLangValue` 使用 `Assembly.LoadFile` 加载模块 DLL，会把已加载的 `Old8Lang.Modules.Official` 等程序集再加载成不同 Assembly 实例，导致宿主侧按类型身份判断/转换（如 `is WebApiServer`、`As<T>()`）失效；本次 Backends 回归探针因此按 `FullName` 与反射访问内部路由。待改为默认加载上下文并按路径复用已加载程序集；本次未改动该既有加载机制。

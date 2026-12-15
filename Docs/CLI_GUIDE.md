@@ -309,6 +309,7 @@ old8lang new update
 
 - `new` 仅写入新目录或已有空目录，拒绝非空目录与符号链接目标；可在已有项目内显式指定新的空子目录。
 - `new` 命令不会加载当前目录所在项目的 DSL 插件配置。
+- `new webapi` 支持 `--port <int>`（范围 `1..65535`，默认 `8080`）与 `--tests`（生成 `tests/test_main.old8`、测试脚本与测试说明）；参数非法时不产生半成品目录。生成的项目包含 `src/main.old8`、`src/services/hello.old8`、`.old8env`、`requests.http` 与可选的测试文件，脚本覆盖 `start` / `start-il` / `start-vm`、`dev` / `dev-il` / `dev-vm`、`prod` / `prod-il` / `prod-vm` 及可选 `test` / `test-il` / `test-vm`。`start` 按 `o8package.json` 的 `old8lang.runtime` 选择后端（模板默认 `interpreter`，可选 `il` / `vm`），`-c` 与 `-il` 等价；默认绑定 `127.0.0.1`，端口取自 `OLD8_WEB_PORT`（项目环境加载失败时回退入口内置端口）。
 - `old8lang init`（含 `-y`、`--template application|app|library` 及交互式模式）保持向后兼容，保留已有文件，并将默认测试升级为基于 `TestRunner` 与 `Assert` 的真实业务断言。
 - 当前版本模板包安装仅支持本地目录快照（含 `o8templates.json` 根清单与各模板 `o8template.json` + `content/`）；远程模板仓库安装需待仓库协议支持模板类型隔离与下载前签名校验后启用。
 

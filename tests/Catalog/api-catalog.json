@@ -12,13 +12,13 @@
     "Old8Lang.VirtualMachine/Bytecode/VmStaticClassRegistry.cs"
   ],
   "summary": {
-    "totalEntries": 786,
+    "totalEntries": 791,
     "byCallForm": {
       "GlobalFunction": 115,
       "InstanceMethod": 300,
       "StaticClass": 63,
       "ModuleMethod": 194,
-      "ModuleClassMethod": 110,
+      "ModuleClassMethod": 115,
       "CliIntegration": 4
     },
     "instanceMethodInitializerDuplicates": [
@@ -27,13 +27,13 @@
     ],
     "discrepancyCount": 0,
     "discrepanciesByKind": {},
-    "mappedEntries": 786,
+    "mappedEntries": 791,
     "coverageStatus": "P3_Api_Mapped",
     "statusCounts": {
       "Mapped": 676,
       "MappedEnvironmentGated": 2,
       "MappedKnownDefect": 32,
-      "MappedSpecialized": 7,
+      "MappedSpecialized": 12,
       "MappedUnexecuted": 69
     }
   },
@@ -30294,6 +30294,218 @@
         "import_alias_and_selective": "同上；别名与选择性导入不改变宿主专用诊断契约。",
         "boundary": "同上；边界值仍需宿主实体或类型实参。"
       }
+    },
+    {
+      "id": "API-MOD-305",
+      "callForm": "ModuleClassMethod",
+      "receiverOrModule": "Net.WebApiServer",
+      "name": "Get",
+      "aliases": [],
+      "overloads": [
+        {
+          "params": "string path, object handler",
+          "return": "void"
+        }
+      ],
+      "implClass": "WebApiServer",
+      "implFile": "Old8Lang.Modules.Official/WebApiServerBinding.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#411-vector--net--database--serialization--machinelearning",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "import_alias_and_selective",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "mappedCases": [
+        "ApiWebApiServerConformanceTests.WebApiServerEntries_AreDeclaredSpecialized"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "HTTP 服务端入口，需真实监听/客户端往返，由三模式集成契约测试与共享文件契约 WEBAPI-REG-001 覆盖。",
+        "import_alias_and_selective": "同上；导入别名与选择性导入不改变服务端注册和监听契约。",
+        "boundary": "同上；端口、队列与请求边界由集成/传输测试覆盖。",
+        "invalid_args_negative": "同上；注册校验负例由共享文件契约 WEBAPI-REG-001/WEBAPI-DUP-001/WEBAPI-BADTYPE-001/WEBAPI-BADSIG-001 覆盖。"
+      },
+      "statusNote": "三模式同步回调 HTTP 服务端入口；由跨模式集成/传输测试覆盖。"
+    },
+    {
+      "id": "API-MOD-306",
+      "callForm": "ModuleClassMethod",
+      "receiverOrModule": "Net.WebApiServer",
+      "name": "Post",
+      "aliases": [],
+      "overloads": [
+        {
+          "params": "string path, object handler",
+          "return": "void"
+        }
+      ],
+      "implClass": "WebApiServer",
+      "implFile": "Old8Lang.Modules.Official/WebApiServerBinding.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#411-vector--net--database--serialization--machinelearning",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "import_alias_and_selective",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "mappedCases": [
+        "ApiWebApiServerConformanceTests.WebApiServerEntries_AreDeclaredSpecialized"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "HTTP 服务端入口，需真实监听/客户端往返，由三模式集成契约测试与共享文件契约 WEBAPI-REG-001 覆盖。",
+        "import_alias_and_selective": "同上；导入别名与选择性导入不改变服务端注册和监听契约。",
+        "boundary": "同上；端口、队列与请求边界由集成/传输测试覆盖。",
+        "invalid_args_negative": "同上；注册校验负例由共享文件契约 WEBAPI-REG-001/WEBAPI-DUP-001/WEBAPI-BADTYPE-001/WEBAPI-BADSIG-001 覆盖。"
+      },
+      "statusNote": "三模式同步回调 HTTP 服务端入口；由跨模式集成/传输测试覆盖。"
+    },
+    {
+      "id": "API-MOD-307",
+      "callForm": "ModuleClassMethod",
+      "receiverOrModule": "Net.WebApiServer",
+      "name": "Run",
+      "aliases": [],
+      "overloads": [
+        {
+          "params": "string host, int port",
+          "return": "void"
+        }
+      ],
+      "implClass": "WebApiServer",
+      "implFile": "Old8Lang.Modules.Official/WebApiServerBinding.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#411-vector--net--database--serialization--machinelearning",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [
+        "loopback_network"
+      ],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "import_alias_and_selective",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "mappedCases": [
+        "ApiWebApiServerConformanceTests.WebApiServerEntries_AreDeclaredSpecialized"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "HTTP 服务端入口，需真实监听/客户端往返，由三模式集成契约测试与共享文件契约 WEBAPI-REG-001 覆盖。",
+        "import_alias_and_selective": "同上；导入别名与选择性导入不改变服务端注册和监听契约。",
+        "boundary": "同上；端口、队列与请求边界由集成/传输测试覆盖。",
+        "invalid_args_negative": "同上；注册校验负例由共享文件契约 WEBAPI-REG-001/WEBAPI-DUP-001/WEBAPI-BADTYPE-001/WEBAPI-BADSIG-001 覆盖。"
+      },
+      "statusNote": "三模式同步回调 HTTP 服务端入口；由跨模式集成/传输测试覆盖。"
+    },
+    {
+      "id": "API-MOD-308",
+      "callForm": "ModuleClassMethod",
+      "receiverOrModule": "Net.WebApiServer",
+      "name": "Stop",
+      "aliases": [],
+      "overloads": [
+        {
+          "params": "",
+          "return": "void"
+        }
+      ],
+      "implClass": "WebApiServer",
+      "implFile": "Old8Lang.Modules.Official/WebApiServerBinding.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#411-vector--net--database--serialization--machinelearning",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "import_alias_and_selective",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "mappedCases": [
+        "ApiWebApiServerConformanceTests.WebApiServerEntries_AreDeclaredSpecialized"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "HTTP 服务端入口，需真实监听/客户端往返，由三模式集成契约测试与共享文件契约 WEBAPI-REG-001 覆盖。",
+        "import_alias_and_selective": "同上；导入别名与选择性导入不改变服务端注册和监听契约。",
+        "boundary": "同上；端口、队列与请求边界由集成/传输测试覆盖。",
+        "invalid_args_negative": "同上；注册校验负例由共享文件契约 WEBAPI-REG-001/WEBAPI-DUP-001/WEBAPI-BADTYPE-001/WEBAPI-BADSIG-001 覆盖。"
+      },
+      "statusNote": "三模式同步回调 HTTP 服务端入口；由跨模式集成/传输测试覆盖。"
+    },
+    {
+      "id": "API-MOD-309",
+      "callForm": "ModuleClassMethod",
+      "receiverOrModule": "Net.WebApiServer",
+      "name": "Dispose",
+      "aliases": [],
+      "overloads": [
+        {
+          "params": "",
+          "return": "void"
+        }
+      ],
+      "implClass": "WebApiServer",
+      "implFile": "Old8Lang.Modules.Official/WebApiServerBinding.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#411-vector--net--database--serialization--machinelearning",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "import_alias_and_selective",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "mappedCases": [
+        "ApiWebApiServerConformanceTests.WebApiServerEntries_AreDeclaredSpecialized"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "HTTP 服务端入口，需真实监听/客户端往返，由三模式集成契约测试与共享文件契约 WEBAPI-REG-001 覆盖。",
+        "import_alias_and_selective": "同上；导入别名与选择性导入不改变服务端注册和监听契约。",
+        "boundary": "同上；端口、队列与请求边界由集成/传输测试覆盖。",
+        "invalid_args_negative": "同上；注册校验负例由共享文件契约 WEBAPI-REG-001/WEBAPI-DUP-001/WEBAPI-BADTYPE-001/WEBAPI-BADSIG-001 覆盖。"
+      },
+      "statusNote": "三模式同步回调 HTTP 服务端入口；由跨模式集成/传输测试覆盖。"
     },
     {
       "id": "API-CLI-001",

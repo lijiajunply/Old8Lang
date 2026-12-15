@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.ExceptionServices;
@@ -331,6 +332,26 @@ public static class IlValueBridge
     /// 把 IL 模式下编译好的委托包装成函数值，使其可以被按 <see cref="LangValueType"/> 实现的实例方法使用。
     /// </summary>
     public static LangValueType WrapFunction(Delegate function) => new IlDelegateFuncLangValue(function);
+    /// <summary>
+    /// 尝试从函数值对象取出可调用的 .NET 委托：IL 模式下的函数值是原始委托，
+    /// 或被 <see cref="IlDelegateFuncLangValue"/> 包装的委托。
+    /// </summary>
+    public static bool TryGetDelegate(object? value, [NotNullWhen(true)] out Delegate? function)
+    {
+        switch (value)
+        {
+            case Delegate del:
+                function = del;
+                return true;
+            case IlDelegateFuncLangValue wrapped:
+                function = wrapped.Function;
+                return true;
+            default:
+                function = null;
+                return false;
+        }
+    }
+
 
     /// <summary>
     /// 把 IL 模式下的原生 <see cref="Task"/> 包装成 <see cref="TaskLangValue"/>。

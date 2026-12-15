@@ -2,10 +2,10 @@
  "schemaVersion": 2,
  "description": "tests/TestFiles 全部静态资源与旧路径迁移映射；未登记为入口的文件只作资源。",
  "summary": {
-  "files": 1241,
-  "entries": 1066,
+  "files": 1251,
+  "entries": 1073,
   "migrated": 1057,
-  "new": 184,
+  "new": 194,
   "removedTargets": []
  },
  "entries": [
@@ -763,7 +763,7 @@
    "expectsError": false,
    "candidateOwner": "Backends",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Backends/Compiler/LambdaTest.old8",
@@ -1471,7 +1471,7 @@
    "expectsError": false,
    "candidateOwner": "Backends",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Backends/Compiler/comprehensive_try_catch.old8",
@@ -3235,7 +3235,7 @@
    "expectsError": false,
    "candidateOwner": "Backends",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Backends/Compiler/sync_named_closure_r10.old8",
@@ -3499,7 +3499,7 @@
    "expectsError": false,
    "candidateOwner": "Backends",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Backends/Interpreter/01_basic_literals.old8",
@@ -5035,7 +5035,7 @@
    "expectsError": false,
    "candidateOwner": "Backends",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Backends/Interpreter/comprehensive_class_execution_test.old8",
@@ -6859,7 +6859,7 @@
    "expectsError": false,
    "candidateOwner": "Backends",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Backends/Interpreter/sync_iterator_simple_test.old8",
@@ -8023,7 +8023,7 @@
    "expectsError": false,
    "candidateOwner": "Backends",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Backends/VirtualMachine/const_declaration.old8",
@@ -9667,7 +9667,7 @@
    "expectsError": false,
    "candidateOwner": "Backends",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Backends/VirtualMachine/sync_named_closure_r10.old8",
@@ -10008,8 +10008,8 @@
   {
    "targetPath": "tests/TestFiles/Conformance/manifest.json",
    "oldPath": "TestFiles/Conformance/manifest.json",
-   "sha256": "c34dc2a1f254c471d1aae9ea94c78e1f20bb9a3a9de70e8047f9b7a52d7eaa6f",
-   "bytes": 1479,
+   "sha256": "4190d389b6c3bd0ea242bb778537ebd690952681f607f68a84d22143ae3d89e3",
+   "bytes": 3220,
    "extension": ".json",
    "lastLine": "}",
    "expectsError": false,
@@ -10032,8 +10032,8 @@
   {
    "targetPath": "tests/TestFiles/Conformance/run_conformance_tests.py",
    "oldPath": "TestFiles/Conformance/run_conformance_tests.py",
-   "sha256": "02b735a674f97707700096522d0ca3c38a402f4db35840ba006a2ff9c89dc6af",
-   "bytes": 15696,
+   "sha256": "3d739d1ab2ceb1d6a936818b8288c79e4ae3fa4ec2ed61acb36de367b1d409f9",
+   "bytes": 16412,
    "extension": ".py",
    "lastLine": "sys.exit(main())",
    "expectsError": false,
@@ -10064,6 +10064,114 @@
    "candidateOwner": "Conformance",
    "role": "resource",
    "reviewState": "Migrated"
+  },
+  {
+   "targetPath": "tests/TestFiles/Conformance/webapi/duplicate_registration_error.old8",
+   "oldPath": null,
+   "sha256": "e6f903f9bf3d38aaea02cb01f8e2282f5af49f755d12a7c9d859a564533ea051",
+   "bytes": 252,
+   "extension": ".old8",
+   "lastLine": "error",
+   "expectsError": true,
+   "candidateOwner": "Conformance",
+   "role": "entry",
+   "reviewState": "New"
+  },
+  {
+   "targetPath": "tests/TestFiles/Conformance/webapi/invalid_handler_signature_error.old8",
+   "oldPath": null,
+   "sha256": "a852497715ce657f28c1a31fff1cfd2450ee42efd9ac2f9cdfbb8f038ff27d91",
+   "bytes": 219,
+   "extension": ".old8",
+   "lastLine": "error",
+   "expectsError": true,
+   "candidateOwner": "Conformance",
+   "role": "entry",
+   "reviewState": "New"
+  },
+  {
+   "targetPath": "tests/TestFiles/Conformance/webapi/invalid_handler_type_error.old8",
+   "oldPath": null,
+   "sha256": "bc266995bd3ea38d0c9e6817779435a325e10cd2846b2dce5268a3e26aa8eb80",
+   "bytes": 168,
+   "extension": ".old8",
+   "lastLine": "error",
+   "expectsError": true,
+   "candidateOwner": "Conformance",
+   "role": "entry",
+   "reviewState": "New"
+  },
+  {
+   "targetPath": "tests/TestFiles/Conformance/webapi/registration_semantics.old8",
+   "oldPath": null,
+   "sha256": "7a56d0338da5ab320559097133443c322b450829b75c3e7c8fc4db832f247666",
+   "bytes": 1217,
+   "extension": ".old8",
+   "lastLine": "PrintLine(\"done\")",
+   "expectsError": false,
+   "candidateOwner": "Conformance",
+   "role": "entry",
+   "reviewState": "New"
+  },
+  {
+   "targetPath": "tests/TestFiles/Integration/LegacyWebApiProject/.old8env",
+   "oldPath": null,
+   "sha256": "68b6757e2d52a36d4548d408b2b9cb3eb20bd3ae12b9e32536e403af3ff182eb",
+   "bytes": 56,
+   "extension": "",
+   "lastLine": "",
+   "expectsError": false,
+   "candidateOwner": "Integration",
+   "role": "resource",
+   "reviewState": "New"
+  },
+  {
+   "targetPath": "tests/TestFiles/Integration/LegacyWebApiProject/o8package.json",
+   "oldPath": null,
+   "sha256": "ddb3c53a4b3c6ae1c1f3bc334872e2de684a1d84f257fd2d1d73c92623c7d4bc",
+   "bytes": 701,
+   "extension": ".json",
+   "lastLine": "}",
+   "expectsError": false,
+   "candidateOwner": "Integration",
+   "role": "resource",
+   "reviewState": "New"
+  },
+  {
+   "targetPath": "tests/TestFiles/Integration/LegacyWebApiProject/src/main.old8",
+   "oldPath": null,
+   "sha256": "cb1ba53a9b3eedb88f195e9d9a9207bfd8ab574d47dc4ff1462def2913695ce9",
+   "bytes": 669,
+   "extension": ".old8",
+   "lastLine": "app.Run(\"127.0.0.1\", port)",
+   "expectsError": false,
+   "candidateOwner": "Integration",
+   "role": "entry",
+   "reviewState": "New"
+  },
+  {
+   "targetPath": "tests/TestFiles/Integration/LegacyWebApiProject/src/services/hello.old8",
+   "oldPath": null,
+   "sha256": "14678e13e5fe2b24058d59297a925ffc659c9bc0bd6029563cc6ddc1445fb192",
+   "bytes": 280,
+   "extension": ".old8",
+   "lastLine": "}",
+   "expectsError": false,
+   "candidateOwner": "Integration",
+   "role": "entry",
+   "reviewState": "New"
+  },
+  {
+   "targetPath": "tests/TestFiles/Integration/LegacyWebApiProject/tests/test_main.old8",
+   "oldPath": null,
+   "sha256": "ef98513ddfa9e7aa7edbc291e71b261e66754cb14bf736fcd1d88eac80de15d5",
+   "bytes": 752,
+   "extension": ".old8",
+   "lastLine": "Assert.Equal(0, stats[\"failed\"])",
+   "expectsError": false,
+   "candidateOwner": "Integration",
+   "role": "entry",
+   "reviewState": "New"
   },
   {
    "targetPath": "tests/TestFiles/Integration/Projects/CompatibilityTest/o8package.json",
@@ -10135,7 +10243,7 @@
    "expectsError": false,
    "candidateOwner": "Integration",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Integration/Projects/Environment/main.old8",
@@ -10172,6 +10280,18 @@
    "candidateOwner": "Integration",
    "role": "entry",
    "reviewState": "Migrated"
+  },
+  {
+   "targetPath": "tests/TestFiles/Integration/Projects/PackageIntegrationTest/.old8ide/session.json",
+   "oldPath": null,
+   "sha256": "cd536758662321d1283b0ec7bf4eea6b855a46af4894723cee40b1fa0aefa97f",
+   "bytes": 2346,
+   "extension": ".json",
+   "lastLine": "}",
+   "expectsError": false,
+   "candidateOwner": "Integration",
+   "role": "resource",
+   "reviewState": "New"
   },
   {
    "targetPath": "tests/TestFiles/Integration/Projects/PackageIntegrationTest/README.md",
@@ -11047,7 +11167,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/12_in_expression.old8.txt",
@@ -11059,7 +11179,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/DocCommentParamsTest.old8.txt",
@@ -11071,7 +11191,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/DocCommentTest.old8.txt",
@@ -11083,7 +11203,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/FunctionTypeAnnotation.old8.txt",
@@ -11095,7 +11215,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/StructuredDocCommentTest.old8.txt",
@@ -11107,7 +11227,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/async_await_short_circuit.old8.txt",
@@ -11119,7 +11239,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/async_await_snapshot.old8.txt",
@@ -11131,7 +11251,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/async_await_spread_rest.old8.txt",
@@ -11143,7 +11263,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/async_basic_syntax.old8.txt",
@@ -11155,7 +11275,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/async_lambda_syntax_test.old8.txt",
@@ -11167,7 +11287,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/async_sequence_syntax.old8.txt",
@@ -11179,7 +11299,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/async_stream_syntax_test.old8.txt",
@@ -11191,7 +11311,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/async_syntax_test.old8.txt",
@@ -11203,7 +11323,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/capacity_list_syntax.old8.txt",
@@ -11215,7 +11335,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/class_field_type_annotation.old8.txt",
@@ -11227,7 +11347,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/class_member_function_keyword_error.old8.txt",
@@ -11239,7 +11359,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/colon_inheritance.old8.txt",
@@ -11251,7 +11371,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/comprehensive_class_declaration_test.old8.txt",
@@ -11263,7 +11383,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/comprehensive_function_call_test.old8.txt",
@@ -11275,7 +11395,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/decorator_edge_cases.old8.txt",
@@ -11287,7 +11407,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/decorator_syntax.old8.txt",
@@ -11299,7 +11419,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/defer_syntax_test.old8.txt",
@@ -11311,7 +11431,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/discard_and_del_syntax.old8.txt",
@@ -11323,7 +11443,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/discard_class_name_error.old8.txt",
@@ -11335,7 +11455,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/discard_destructuring_key_error.old8.txt",
@@ -11347,7 +11467,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/discard_enum_member_error.old8.txt",
@@ -11359,7 +11479,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/discard_function_name_error.old8.txt",
@@ -11371,7 +11491,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/discard_member_field_error.old8.txt",
@@ -11383,7 +11503,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/discard_member_method_error.old8.txt",
@@ -11395,7 +11515,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/discard_member_names_positive.old8.txt",
@@ -11407,7 +11527,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/discard_property_call_error.old8.txt",
@@ -11419,7 +11539,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/discard_property_read_error.old8.txt",
@@ -11431,7 +11551,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/discard_property_write_error.old8.txt",
@@ -11443,7 +11563,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/discard_typed_declaration_error.old8.txt",
@@ -11455,7 +11575,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/dsl_raw_block_fidelity_syntax.old8.txt",
@@ -11467,7 +11587,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/dsl_raw_block_opening_line_error.old8.txt",
@@ -11479,7 +11599,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/dsl_raw_block_syntax.old8.txt",
@@ -11491,7 +11611,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/dsl_raw_block_unterminated_error.old8.txt",
@@ -11503,7 +11623,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/enum_basic.old8.txt",
@@ -11515,7 +11635,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/extern_syntax_test.old8.txt",
@@ -11527,7 +11647,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/field_char.old8.txt",
@@ -11539,7 +11659,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/field_no_init.old8.txt",
@@ -11551,7 +11671,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/file_header_directive_test.old8.txt",
@@ -11563,7 +11683,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/generic_constraints_ampersand.old8.txt",
@@ -11575,7 +11695,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/generic_extension_declarations.old8.txt",
@@ -11587,7 +11707,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/generic_nullable_types.old8.txt",
@@ -11599,7 +11719,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/generic_where_clause.old8.txt",
@@ -11611,7 +11731,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/generics_class_basic.old8.txt",
@@ -11623,7 +11743,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/generics_constraints.old8.txt",
@@ -11635,7 +11755,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/generics_function_basic.old8.txt",
@@ -11647,7 +11767,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/generics_instantiation.old8.txt",
@@ -11659,7 +11779,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/generics_multiple_params.old8.txt",
@@ -11671,7 +11791,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/generics_nested.old8.txt",
@@ -11683,7 +11803,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/interface_syntax.old8.txt",
@@ -11695,7 +11815,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/lambda_comprehensive.old8.txt",
@@ -11707,7 +11827,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/lambda_correct_syntax.old8.txt",
@@ -11719,7 +11839,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/lambda_missing_arrow_error.old8.txt",
@@ -11731,7 +11851,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/lambda_multiline.old8.txt",
@@ -11743,7 +11863,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/lambda_with_semicolon.old8.txt",
@@ -11755,7 +11875,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/lazy_comprehension_missing_in.old8.txt",
@@ -11767,7 +11887,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/lazy_comprehension_syntax.old8.txt",
@@ -11779,7 +11899,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/lazy_sequence_operations_syntax.old8.txt",
@@ -11791,7 +11911,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/linq_basic.old8.txt",
@@ -11803,7 +11923,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/linq_basic_oneline.old8.txt",
@@ -11815,7 +11935,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/linq_let.old8.txt",
@@ -11827,7 +11947,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/linq_orderby.old8.txt",
@@ -11839,7 +11959,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/linq_select_projection.old8.txt",
@@ -11851,7 +11971,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/nullable_simple_test.old8.txt",
@@ -11863,7 +11983,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/nullable_type_annotation_test.old8.txt",
@@ -11875,7 +11995,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/nullish_coalescing_syntax.old8.txt",
@@ -11887,7 +12007,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/param_shadow.old8.txt",
@@ -11899,7 +12019,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/pipeline_invalid_target.old8.txt",
@@ -11911,7 +12031,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/pipeline_syntax.old8.txt",
@@ -11923,7 +12043,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/reflection_test.old8.txt",
@@ -11935,7 +12055,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/rest_destructuring.old8.txt",
@@ -11947,7 +12067,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/safe_access_assignment_error.old8.txt",
@@ -11959,7 +12079,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/safe_access_assignment_nested_error.old8.txt",
@@ -11971,7 +12091,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/safe_access_del_error.old8.txt",
@@ -11983,7 +12103,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/safe_access_index_key.old8.txt",
@@ -11995,7 +12115,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/safe_member_access_syntax.old8.txt",
@@ -12007,7 +12127,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/safe_member_access_underscore_error.old8.txt",
@@ -12019,7 +12139,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/safe_member_inheritance.old8.txt",
@@ -12031,7 +12151,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/semicolon_basic.old8.txt",
@@ -12043,7 +12163,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/semicolon_blocks.old8.txt",
@@ -12055,7 +12175,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/semicolon_edge_cases.old8.txt",
@@ -12067,7 +12187,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/semicolon_inline.old8.txt",
@@ -12079,7 +12199,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/simple_field_test.old8.txt",
@@ -12091,7 +12211,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/simple_function_call_test.old8.txt",
@@ -12103,7 +12223,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/spread.old8.txt",
@@ -12115,7 +12235,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/stage4_dynamic_collections.old8.txt",
@@ -12127,7 +12247,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/static_field_test.old8.txt",
@@ -12139,7 +12259,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/stepped_char_ranges.old8.txt",
@@ -12151,7 +12271,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/structural_match.old8.txt",
@@ -12163,7 +12283,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/switch_expression.old8.txt",
@@ -12175,7 +12295,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_all_ebnf_rules.old8.txt",
@@ -12187,7 +12307,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_basic_assignment.old8.txt",
@@ -12199,7 +12319,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_basic_statements.old8.txt",
@@ -12211,7 +12331,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_cla_0_a_syntax.old8.txt",
@@ -12223,7 +12343,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_complex_expressions.old8.txt",
@@ -12235,7 +12355,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_comprehensive_syntax_coverage.old8.txt",
@@ -12247,7 +12367,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_edge_cases.old8.txt",
@@ -12259,7 +12379,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_empty_structures.old8.txt",
@@ -12271,7 +12391,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_error_syntax.old8.txt",
@@ -12283,7 +12403,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_expression_as_statement_error.old8.txt",
@@ -12295,7 +12415,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_expressions.old8.txt",
@@ -12307,7 +12427,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_extreme_values.old8.txt",
@@ -12319,7 +12439,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_full_grammar_matrix_2026.old8.txt",
@@ -12331,7 +12451,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_functions_classes.old8.txt",
@@ -12343,7 +12463,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_generic_field.old8.txt",
@@ -12355,7 +12475,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_generic_field2.old8.txt",
@@ -12367,7 +12487,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_generics.old8.txt",
@@ -12379,7 +12499,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_grammar_document_coverage.old8.txt",
@@ -12391,7 +12511,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_import_syntax.old8.txt",
@@ -12403,7 +12523,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_lexical_error.old8.txt",
@@ -12415,7 +12535,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_list_comprehensions.old8.txt",
@@ -12427,7 +12547,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_more_edge_cases.old8.txt",
@@ -12439,7 +12559,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_nested_structures.old8.txt",
@@ -12451,7 +12571,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_nullish_coalescing.old8.txt",
@@ -12463,7 +12583,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_power_operation.old8.txt",
@@ -12475,7 +12595,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_simple_edge_cases.old8.txt",
@@ -12487,7 +12607,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_single_element_tuple.old8.txt",
@@ -12499,7 +12619,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_single_identifier.old8.txt",
@@ -12511,7 +12631,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_single_tuple_simple.old8.txt",
@@ -12523,7 +12643,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_special_syntax.old8.txt",
@@ -12535,7 +12655,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_syntactic_sugar.old8.txt",
@@ -12547,7 +12667,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_syntax_ambiguities.old8.txt",
@@ -12559,7 +12679,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_syntax_structure_error.old8.txt",
@@ -12571,7 +12691,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_ternary_expressions.old8.txt",
@@ -12583,7 +12703,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/test_valid_statements.old8.txt",
@@ -12595,7 +12715,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/typetest.old8.txt",
@@ -12607,7 +12727,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/union_intersection_types.old8.txt",
@@ -12619,7 +12739,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/union_type_nullable.old8.txt",
@@ -12631,7 +12751,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Differential/records/union_type_simple.old8.txt",
@@ -12643,7 +12763,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Syntax/12_in_expression.old8",
@@ -12859,7 +12979,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Syntax/comprehensive_class_declaration_test.old8",
@@ -13075,7 +13195,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Syntax/dsl_raw_block_opening_line_error.old8",
@@ -13087,7 +13207,7 @@
    "expectsError": true,
    "candidateOwner": "Parser",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Syntax/dsl_raw_block_syntax.old8",
@@ -13099,7 +13219,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Syntax/dsl_raw_block_unterminated_error.old8",
@@ -13111,7 +13231,7 @@
    "expectsError": true,
    "candidateOwner": "Parser",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Syntax/enum_basic.old8",
@@ -13795,7 +13915,7 @@
    "expectsError": false,
    "candidateOwner": "Parser",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Syntax/test_all_ebnf_rules.old8",
@@ -14275,7 +14395,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/assignments-1000.old8",
@@ -14287,7 +14407,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/assignments-500.old8",
@@ -14299,7 +14419,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/calls-expr-100.old8",
@@ -14311,7 +14431,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/calls-expr-1000.old8",
@@ -14323,7 +14443,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/calls-expr-500.old8",
@@ -14335,7 +14455,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/calls-number-100.old8",
@@ -14347,7 +14467,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/calls-number-1000.old8",
@@ -14359,7 +14479,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/calls-number-500.old8",
@@ -14371,7 +14491,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/chain-100.old8",
@@ -14383,7 +14503,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/chain-300.old8",
@@ -14395,7 +14515,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/chain-500.old8",
@@ -14407,7 +14527,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/comments-dense-100.old8",
@@ -14419,7 +14539,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/comments-dense-200.old8",
@@ -14431,7 +14551,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/comments-dense-50.old8",
@@ -14443,7 +14563,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/declarations-100.old8",
@@ -14455,7 +14575,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/declarations-20.old8",
@@ -14467,7 +14587,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/declarations-200.old8",
@@ -14479,7 +14599,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/deep-expression-100.old8",
@@ -14491,7 +14611,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/deep-expression-25.old8",
@@ -14503,7 +14623,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/deep-expression-50.old8",
@@ -14515,7 +14635,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/doc-comments-100.old8",
@@ -14527,7 +14647,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/doc-comments-25.old8",
@@ -14539,7 +14659,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/doc-comments-50.old8",
@@ -14551,7 +14671,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/large-valid-3000.old8",
@@ -14563,7 +14683,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/large-valid-500.old8",
@@ -14575,7 +14695,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/large-valid-5000.old8",
@@ -14587,7 +14707,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/Parser/manifest.json",
@@ -14599,7 +14719,7 @@
    "expectsError": false,
    "candidateOwner": "Runtime/Backends(performance)",
    "role": "resource",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Performance/README.md",

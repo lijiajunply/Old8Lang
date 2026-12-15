@@ -1,0 +1,6 @@
+// 共享文件契约 WEBAPI-BADTYPE-001：非函数处理器必须在注册点抛出参数错误。
+import "Net"
+
+app <- Net.WebApiServer()
+app.Get("/bad", 123)
+error

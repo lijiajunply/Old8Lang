@@ -14,8 +14,9 @@ public class CompilerCommand : ICommand
 {
     public string Name => "-il";
     public string Description => "以 IL 模式编译并执行指定的 .old8 或 .ol 文件";
-    public string Help => "使用: Old8Lang.App -il <文件名> [-D SYMBOL1] [-D SYMBOL2] ... [--perf] [--perf-detailed] [--perf-output 文件] [--disasm] [--disasm-all] [--disasm-filter 名称]\n" +
+    public string Help => "使用: Old8Lang.App -il <文件名> [-D SYMBOL1] [-D SYMBOL2] ... [--env <environment>] [--perf] [--perf-detailed] [--perf-output 文件] [--disasm] [--disasm-all] [--disasm-filter 名称]\n" +
                           "别名: -c（等价，向后兼容）\n" +
+                          "--env           选择项目环境（默认读取 OLD8_ENV 或 development）；\n" +
                           "--disasm        编译后打印入口方法的 IL 反汇编（带 .old8 源码位置穿插）；\n" +
                           "--disasm-all    编译后打印入口方法及全部用户函数的 IL 反汇编；\n" +
                           "--disasm-filter 按方法名子串筛选打印 IL 反汇编；\n" +
@@ -33,14 +34,20 @@ public class CompilerCommand : ICommand
         // 解析命令行参数
         var fileName = args[0];
         var symbols = new List<string>();
+        string? environment = null;
 
-        // 解析 -D 参数
+        // 解析 -D、--env 参数
         for (int i = 1; i < args.Length; i++)
         {
             if (args[i] == "-D" && i + 1 < args.Length)
             {
                 symbols.Add(args[i + 1]);
                 i++; // 跳过符号名
+            }
+            else if (args[i] == "--env" && i + 1 < args.Length)
+            {
+                environment = args[i + 1];
+                i++;
             }
         }
 
@@ -65,6 +72,8 @@ public class CompilerCommand : ICommand
 
         try
         {
+            using var projectEnvironment = ProjectEnvironmentScope.Apply(fileName, environment, printProjectInfo: false);
+
             // 测量解析时间
             stopwatch.Start();
             var ast = interpreter.Build(Apis.FromFile(fileName), fileName, preprocessorSymbols);

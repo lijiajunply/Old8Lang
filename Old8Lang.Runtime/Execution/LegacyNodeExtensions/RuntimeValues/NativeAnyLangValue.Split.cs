@@ -97,7 +97,7 @@ public partial class NativeAnyLangValue
             }
             catch (TargetInvocationException ex) when (ex.InnerException is not null)
             {
-                throw CreateNativeInvocationError(ex.InnerException, $"调用方法 '{memberName}'");
+                throw CreateNativeInvocationError(ex.InnerException, $"调用方法 '{memberName}'", instance.Position);
             }
             catch (ArgumentException ex)
             {
@@ -108,7 +108,7 @@ public partial class NativeAnyLangValue
             }
             catch (Exception ex)
             {
-                throw new InvalidOperationError(this, $"调用方法 '{memberName}' 失败: {ex.Message}");
+                throw new InvalidOperationError(instance.Position, $"调用方法 '{memberName}' 失败: {ex.Message}", ex);
             }
         }
 
