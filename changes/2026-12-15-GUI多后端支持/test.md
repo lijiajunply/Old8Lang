@@ -1,8 +1,8 @@
 # 验证记录与计划
 
-## 2026-12-15 现状实测
+## 2026-12-15 现状实测（实施前基线）
 
-使用工作区已有 Release/net10.0 产物，未重新构建。按顺序执行下列命令，两个编译模式分别复现已知限制。本次无功能改动，未执行窗口测试与全量门禁。
+使用工作区已有 Release/net10.0 产物，未重新构建。按顺序执行下列命令，两个编译模式分别复现已知限制。
 
 ```sh
 app=apps/Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll
@@ -20,30 +20,65 @@ dotnet "$app" -vm "$src"
 | -il | 1 | 2:1 导入时报 MODE_UNSUPPORTED_ERROR，IL 模式不支持 GUI 入口 |
 | -vm | 1 | 2:1 导入时报 MODE_UNSUPPORTED_ERROR，VM 模式不支持 GUI 入口 |
 
-该脚本创建按钮但未运行事件。以上结果无法证明解除限制后的互操作行为。
+---
 
-## 实施后必测（尚未执行）
+## 2026-12-15 实施后实测报告
 
-| 层次 | 场景和通过标准 |
-|---|---|
-| Conformance 文件 | headless_api.old8 各模式与上述六行完全一致。invalid_argument.old8 在第 3 行报告 Gui.Text 第一个参数类型错误，不能继续报导入错误。按解释基线核实错误码和阶段 |
-| Conformance API | ApiGuiModuleConformanceTests 去掉 UnsupportedOverrides，运行全部正负例、别名和选择导入。GUI001 应输出 name=小明、count=1。显式纳入 VmRoundTrip，确认实际匹配数量 |
-| 无窗口交互 | 记录首帧、加一、加一、清零得到 0 → 1 → 2 → 0。同值写入不增加刷新，同一次动作连续写入核对最终视图。另测局部闭包返回后的写回、按钮在 Run 前创建、输入中文及外部 Set |
-| 错误和生命周期 | 拒绝带参或异步 Body/动作且无函数体副作用，错误 Body 返回值、非法子节点、渲染时创建或写状态、嵌套 Run 均有明确诊断。回调中抛出唯一消息，确认先关闭、后抛出、旧事件无效、无重复执行 |
-| Backends | 使用测试探针记录当前后端真实函数入口，禁止解释回退。IL 验证打开，检查捕获变量和异常解包。VM 预放栈哨兵，在回调中途抛错，核对栈深、帧、异常边界、外层 catch 和后续运算 |
-| Integration | 扩展 GuiBindingIntegrationTests 和 GuiTemplateEndToEndTests。A/B 桌面互不串用，未注册桌面仅在 Run 报错。模板生成、帮助、--tests 和普通脚本不初始化图形平台 |
-| 真实窗口 | 参数化 GuiRealWindowTests 的 -f 调用。每种模式分别测键盘和鼠标、缩放、输入法组合、焦点和选择保持、失焦更新、正常退出 0、动作异常关窗非零并保留原消息。另测已有事件循环与同进程第二次启动拒绝 |
+- **平台与工作树**：macOS (`darwin-arm64`)，.NET 10.0，分支 `feat/gui-multi-backend`，工作树 `.worktrees/gui-multi-backend`
+- **构建配置**：`dotnet build Old8Lang.slnx -c Release --disable-build-servers -m:1` — **36 个项目全部通过（0 警告，0 错误）**
 
-同步 tests/TestFiles/Conformance/manifest.json 和 tests/Catalog/api-catalog.json 的 modeExpectation、knownDifferences。新增资源同步 resource-index.json。后端专属脚本放 tests/TestFiles/Backends/Compiler 或 VirtualMachine。真实桌面标 EnvironmentRequired，性能和并发测试标 Performance 并单独跑，默认档不计作这些场景的通过证据。
-
-## 实施验证命令
+### 1. CLI 基线脚本（Release 产物）
 
 ```sh
-dotnet build Old8Lang.slnx -c Release
-dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --filter "FullyQualifiedName~Old8Lang.Tests.Architecture"
-python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr
-dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj -c Release --settings tests/RunSettings/environment.runsettings --filter "FullyQualifiedName~GuiRealWindowTests"
-python3 tests/Tools/run_tests.py --profile performance --gate strict
+app=apps/Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll
+src=tests/TestFiles/Conformance/gui/headless_api.old8
+for flag in -s -f -il -c -vm; do dotnet "$app" "$flag" "$src"; done
 ```
 
-重新执行上方基线并测试生成项目。记录构建版本、执行模式、用例数、跳过原因、失败位置和平台。零匹配或跳过不得记为通过。
+| 模式 | 退出码 | 实测输出 |
+|---|---:|---|
+| `-s` | 0 | 解析成功 |
+| `-f` | 0 | `count=2`、`text=点击次数 2`、`font=24`、`name=小明`、`box=24`、`done` |
+| `-il` | 0 | 与 `-f` 六行完全一致 |
+| `-c` | 0 | 与 `-f` 六行完全一致 |
+| `-vm` | 0 | 与 `-f` 六行完全一致 |
+
+### 2. 定向测试套件
+
+| 套件 | 命令/过滤 | 结果 | 说明 |
+|---|---|---|---|
+| Conformance API + FileBridge | `ApiGuiModuleConformanceTests\|FileConformanceBridgeTests` | **42/42 通过** | 覆盖 API-MOD-310..316 三模式 + `VmRoundTrip`、`FILE-GUI-001` 与 `FILE-GUI-002`（第 3 行 `Gui.Text` 参数错误） |
+| Backends（IL + VM） | `GuiIlBackendTests\|GuiVmBackendTests` | **15/15 通过** | IL 开启 `IlVerificationEnabled=true`，覆盖成员拓宽、闭包、异步/带参拒绝、异常解包、双宿主隔离、模板跨文件导入；VM 覆盖栈哨兵、外层 catch、跨宿主 `.o8c` 序列化往返 |
+| Integration（GUI + 模板 + 架构） | `GuiTemplateEndToEndTests\|GuiBindingIntegrationTests\|Old8Lang.Tests.Architecture` | **87/87 通过** | 覆盖模板生成、`-f/-il/-c/-vm` 无桌面探针、双宿主隔离、缺桌面延迟到 `Gui.Run`、单动作多写单刷新、程序集边界 |
+| Libraries（GuiLib + 性能） | `GuiLibTests` / `GuiPerformanceTests`（`performance.runsettings`） | **19/19 通过** / **5/5 通过** | 无窗口状态与渲染性能基准全部通过 |
+
+### 3. 七项目 Release PR 默认门禁
+
+```sh
+MSBUILDDISABLENODEREUSE=1 DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER=1 python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr --no-build
+```
+
+- `runId`: `20261215T161658Z-8844a5ff` (`darwin-arm64`)
+
+| 项目 | Total | Passed | Failed | Skipped | 备注 |
+|---|---:|---:|---:|---:|---|
+| Parser | 1102 | 1102 | 0 | 0 | 全通过 |
+| Conformance | 1071 | 1071 | 0 | 0 | 全通过 |
+| Runtime | 287 | 287 | 0 | 0 | 全通过 |
+| Backends | 2539 | 2536 | 1 | 2 | `Semaphore_ZeroInitialCount_BlocksAcquire` 并行负载抖动；单独复跑 1/1 通过（394 ms） |
+| Libraries | 170 | 170 | 0 | 0 | 全通过 |
+| LanguageServer | 608 | 608 | 0 | 0 | 全通过 |
+| Integration | 435 | 434 | 1 | 0 | `CompileChurnAcceptanceTests` 并行负载抖动；单独复跑 1/1 通过（259 ms） |
+
+### 4. macOS 真实窗口测试（`EnvironmentRequired`）
+
+```sh
+dotnet test --no-build tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj -c Release --settings tests/RunSettings/environment.runsettings --filter "FullyQualifiedName~GuiRealWindowTests"
+```
+
+- 结果：**13/13 失败（环境权限受限，未计为通过）**
+- 原因：全部 13 个用例（覆盖 `-f`、`-il`、`-c`、`-vm`）均报告 `AX_TRUSTED=0`——当前非交互代理终端会话未授予 macOS 辅助功能（Accessibility）权限，Swift 辅助脚本无法读取窗口 AX 树（连原有 `-f` 基线同样报 `AX_TRUSTED=0`）。需在已授予辅助功能权限的 macOS 交互桌面终端中复测。
+
+### 5. 未纳入本次验收的扩展项（P5）
+
+- 独立持久化 IL 发行物（`PersistedIlCompiler`）与 Windows / Linux 真实桌面窗口尚未验收，已在 `MODE_SUPPORT.md`、`API_REFERENCE.md`、`CLI_GUIDE.md` 中明确标注限制。

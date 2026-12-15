@@ -30514,16 +30514,14 @@
       "implClass": "Gui",
       "implFile": "Old8Lang.Modules.Official/GuiBinding.cs",
       "docAnchor": "Docs/API_REFERENCE.md#412-gui",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#已知限制",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#支持矩阵",
       "modeExpectation": {
         "interpreter": "supported",
-        "il": "unsupported",
-        "vm": "unsupported"
+        "il": "supported",
+        "vm": "supported"
       },
       "envDependencies": [],
-      "knownDifferences": [
-        "仅解释模式支持；IL/VM 显式报 MODE_UNSUPPORTED_ERROR（MODE_SUPPORT §已知限制）"
-      ],
+      "knownDifferences": [],
       "adjudicationNeeded": null,
       "applicableDimensions": [
         "normal",
@@ -30555,16 +30553,14 @@
       "implClass": "Gui",
       "implFile": "Old8Lang.Modules.Official/GuiBinding.cs",
       "docAnchor": "Docs/API_REFERENCE.md#412-gui",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#已知限制",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#支持矩阵",
       "modeExpectation": {
         "interpreter": "supported",
-        "il": "unsupported",
-        "vm": "unsupported"
+        "il": "supported",
+        "vm": "supported"
       },
       "envDependencies": [],
-      "knownDifferences": [
-        "仅解释模式支持；IL/VM 显式报 MODE_UNSUPPORTED_ERROR（MODE_SUPPORT §已知限制）"
-      ],
+      "knownDifferences": [],
       "adjudicationNeeded": null,
       "applicableDimensions": [
         "normal",
@@ -30597,16 +30593,14 @@
       "implClass": "Gui",
       "implFile": "Old8Lang.Modules.Official/GuiBinding.cs",
       "docAnchor": "Docs/API_REFERENCE.md#412-gui",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#已知限制",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#支持矩阵",
       "modeExpectation": {
         "interpreter": "supported",
-        "il": "unsupported",
-        "vm": "unsupported"
+        "il": "supported",
+        "vm": "supported"
       },
       "envDependencies": [],
-      "knownDifferences": [
-        "仅解释模式支持；IL/VM 显式报 MODE_UNSUPPORTED_ERROR（MODE_SUPPORT §已知限制）"
-      ],
+      "knownDifferences": [],
       "adjudicationNeeded": null,
       "applicableDimensions": [
         "normal",
@@ -30638,16 +30632,14 @@
       "implClass": "Gui",
       "implFile": "Old8Lang.Modules.Official/GuiBinding.cs",
       "docAnchor": "Docs/API_REFERENCE.md#412-gui",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#已知限制",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#支持矩阵",
       "modeExpectation": {
         "interpreter": "supported",
-        "il": "unsupported",
-        "vm": "unsupported"
+        "il": "supported",
+        "vm": "supported"
       },
       "envDependencies": [],
-      "knownDifferences": [
-        "仅解释模式支持；IL/VM 显式报 MODE_UNSUPPORTED_ERROR（MODE_SUPPORT §已知限制）"
-      ],
+      "knownDifferences": [],
       "adjudicationNeeded": null,
       "applicableDimensions": [
         "normal",
@@ -30679,16 +30671,14 @@
       "implClass": "Gui",
       "implFile": "Old8Lang.Modules.Official/GuiBinding.cs",
       "docAnchor": "Docs/API_REFERENCE.md#412-gui",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#已知限制",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#支持矩阵",
       "modeExpectation": {
         "interpreter": "supported",
-        "il": "unsupported",
-        "vm": "unsupported"
+        "il": "supported",
+        "vm": "supported"
       },
       "envDependencies": [],
-      "knownDifferences": [
-        "仅解释模式支持；IL/VM 显式报 MODE_UNSUPPORTED_ERROR（MODE_SUPPORT §已知限制）"
-      ],
+      "knownDifferences": [],
       "adjudicationNeeded": null,
       "applicableDimensions": [
         "normal",
@@ -30721,16 +30711,14 @@
       "implClass": "Gui",
       "implFile": "Old8Lang.Modules.Official/GuiBinding.cs",
       "docAnchor": "Docs/API_REFERENCE.md#412-gui",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#已知限制",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#支持矩阵",
       "modeExpectation": {
         "interpreter": "supported",
-        "il": "unsupported",
-        "vm": "unsupported"
+        "il": "supported",
+        "vm": "supported"
       },
       "envDependencies": [],
-      "knownDifferences": [
-        "仅解释模式支持；IL/VM 显式报 MODE_UNSUPPORTED_ERROR（MODE_SUPPORT §已知限制）"
-      ],
+      "knownDifferences": [],
       "adjudicationNeeded": null,
       "applicableDimensions": [
         "normal",
@@ -30762,16 +30750,14 @@
       "implClass": "Gui",
       "implFile": "Old8Lang.Modules.Official/GuiBinding.cs",
       "docAnchor": "Docs/API_REFERENCE.md#412-gui",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#已知限制",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#支持矩阵",
       "modeExpectation": {
         "interpreter": "supported",
-        "il": "unsupported",
-        "vm": "unsupported"
+        "il": "supported",
+        "vm": "supported"
       },
       "envDependencies": [],
-      "knownDifferences": [
-        "仅解释模式支持；IL/VM 显式报 MODE_UNSUPPORTED_ERROR（MODE_SUPPORT §已知限制）"
-      ],
+      "knownDifferences": [],
       "adjudicationNeeded": null,
       "applicableDimensions": [
         "normal",

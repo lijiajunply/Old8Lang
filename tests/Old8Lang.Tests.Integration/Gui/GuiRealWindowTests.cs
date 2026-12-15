@@ -38,8 +38,12 @@ public class GuiRealWindowTests : IDisposable
         }
     }
 
-    [Fact]
-    public async Task MacOS_CounterTemplate_WindowClicksKeyboardResizeAndCleanExit()
+    [Theory]
+    [InlineData("-f")]
+    [InlineData("-il")]
+    [InlineData("-c")]
+    [InlineData("-vm")]
+    public async Task MacOS_CounterTemplate_WindowClicksKeyboardResizeAndCleanExit(string modeFlag)
     {
         RequireMacDesktop();
 
@@ -47,7 +51,7 @@ public class GuiRealWindowTests : IDisposable
         Assert.True(create.ExitCode == 0, create.Stdout + create.Stderr);
         var projectDir = Path.Combine(_tempDir, "Counter");
 
-        var process = StartGui(projectDir, "-f", "src/main.old8");
+        var process = StartGui(projectDir, modeFlag, "src/main.old8");
         try
         {
             var result = await RunSwift(process.Id, "counter");
@@ -74,12 +78,15 @@ public class GuiRealWindowTests : IDisposable
         }
     }
 
-    [Fact]
-    public async Task MacOS_Form_ChineseImeSelectionFocusAndDeferredWriteSurviveRefresh()
+    [Theory]
+    [InlineData("-f")]
+    [InlineData("-il")]
+    [InlineData("-vm")]
+    public async Task MacOS_Form_ChineseImeSelectionFocusAndDeferredWriteSurviveRefresh(string modeFlag)
     {
         RequireMacDesktop();
 
-        var scriptPath = Path.Combine(_tempDir, "form.old8");
+        var scriptPath = Path.Combine(_tempDir, $"form_{modeFlag.TrimStart('-')}.old8");
         await File.WriteAllTextAsync(scriptPath, """
             import "Gui"
 
@@ -109,7 +116,7 @@ public class GuiRealWindowTests : IDisposable
             Gui.Run("Form2", Body)
             """);
 
-        var process = StartGui(_tempDir, "-f", scriptPath);
+        var process = StartGui(_tempDir, modeFlag, scriptPath);
         try
         {
             var result = await RunSwift(process.Id, "form", timeoutSeconds: 45);
@@ -144,12 +151,15 @@ public class GuiRealWindowTests : IDisposable
         }
     }
 
-    [Fact]
-    public async Task MacOS_KeyedReorder_PreservesFocusAndText()
+    [Theory]
+    [InlineData("-f")]
+    [InlineData("-il")]
+    [InlineData("-vm")]
+    public async Task MacOS_KeyedReorder_PreservesFocusAndText(string modeFlag)
     {
         RequireMacDesktop();
 
-        var scriptPath = Path.Combine(_tempDir, "reorder.old8");
+        var scriptPath = Path.Combine(_tempDir, $"reorder_{modeFlag.TrimStart('-')}.old8");
         await File.WriteAllTextAsync(scriptPath, """
             import "Gui"
 
@@ -185,7 +195,7 @@ public class GuiRealWindowTests : IDisposable
             Gui.Run("Reorder", Body)
             """);
 
-        var process = StartGui(_tempDir, "-f", scriptPath);
+        var process = StartGui(_tempDir, modeFlag, scriptPath);
         try
         {
             var result = await RunSwift(process.Id, "reorder", timeoutSeconds: 45);
@@ -214,12 +224,15 @@ public class GuiRealWindowTests : IDisposable
         }
     }
 
-    [Fact]
-    public async Task MacOS_CallbackError_ClosesWindowAndExitsNonZeroWithOriginalMessage()
+    [Theory]
+    [InlineData("-f")]
+    [InlineData("-il")]
+    [InlineData("-vm")]
+    public async Task MacOS_CallbackError_ClosesWindowAndExitsNonZeroWithOriginalMessage(string modeFlag)
     {
         RequireMacDesktop();
 
-        var scriptPath = Path.Combine(_tempDir, "boom.old8");
+        var scriptPath = Path.Combine(_tempDir, $"boom_{modeFlag.TrimStart('-')}.old8");
         await File.WriteAllTextAsync(scriptPath, """
             import "Gui"
 
@@ -237,7 +250,7 @@ public class GuiRealWindowTests : IDisposable
             Gui.Run("ErrorWindow", Body)
             """);
 
-        var process = StartGui(_tempDir, "-f", scriptPath);
+        var process = StartGui(_tempDir, modeFlag, scriptPath);
         string output;
         int exitCode;
         try

@@ -328,6 +328,125 @@ public class GuiBindingIntegrationTests
         Assert.Contains("字符串", error2.Message);
     }
 
+    [Theory]
+    [InlineData("interpreter")]
+    [InlineData("il")]
+    [InlineData("vm")]
+    public void AllThreeModes_IsolateHosts_DeferDesktopCheckToRun_AndBatchStateWrites(string mode)
+    {
+        // 1. 无桌面适配器：纯视图构建与状态读写不报错，仅在 Gui.Run 报缺适配器
+        const string headlessOnly = """
+            import "Gui"
+            s <- Gui.State(0)
+            s.Set(1)
+            t <- Gui.Text("ok " + s.Get().ToStr()).FontSize(18)
+            b <- Gui.Button("b", () -> { s.Set(2) })
+            v <- Gui.VStack([t, b]).Spacing(4).Padding(8)
+            """;
+        RunScriptInMode(headlessOnly, desktop: null, mode);
+
+        const string runWithoutDesktop = """
+            import "Gui"
+            func Body() { return Gui.Text("x") }
+            Gui.Run("NoDesktop", Body)
+            """;
+        var missingErr = Assert.ThrowsAny<Exception>(() => RunScriptInMode(runWithoutDesktop, desktop: null, mode));
+        Assert.Contains("未注册 Gui 桌面适配器", missingErr.Message);
+
+        // 2. 双宿主 A/B 互不串用，且单次动作多次写入只刷新一次、同值写入不刷新
+        const string batchScript = """
+            import "Gui"
+            a <- Gui.State(0)
+            b <- Gui.State("x")
+
+            func MultiWrite() {
+                a.Set(1)
+                a.Set(2)
+                b.Set("y")
+            }
+
+            func SameWrite() {
+                a.Set(a.Get())
+            }
+
+            func Body() {
+                return Gui.VStack([
+                    Gui.Text(a.Get().ToStr() + ":" + b.Get()),
+                    Gui.Button("multi", MultiWrite),
+                    Gui.Button("same", SameWrite)
+                ])
+            }
+
+            Gui.Run("Batch", Body)
+            """;
+
+        var desktopA = new FakeDesktop();
+        var desktopB = new FakeDesktop();
+        desktopA.OnStarted = d =>
+        {
+            Assert.Equal("0:x", FirstText(d.Root));
+            Assert.Equal(1, d.Session!.RenderCount);
+
+            d.ClickButton("multi");
+            Assert.Equal("2:y", FirstText(d.Root));
+            Assert.Equal(2, d.Session.RenderCount);
+
+            d.ClickButton("same");
+            Assert.Equal(2, d.Session.RenderCount);
+        };
+
+        RunScriptInMode(batchScript, desktopA, mode);
+        Assert.Equal(1, desktopA.Host.MountCount);
+        Assert.Equal(1, desktopA.Host.UpdateCount);
+        Assert.Equal(0, desktopB.Host.MountCount);
+
+        RunScriptInMode(batchScript, desktopB, mode);
+        Assert.Equal(1, desktopA.Host.MountCount);
+        Assert.Equal(1, desktopB.Host.MountCount);
+
+        // 3. Body 返回非 GuiView 时报明确错误并关窗
+        const string badBodyScript = """
+            import "Gui"
+            func Body() { return 42 }
+            Gui.Run("BadBody", Body)
+            """;
+        var badBodyDesktop = new FakeDesktop();
+        var badBodyErr = Assert.ThrowsAny<Exception>(() => RunScriptInMode(badBodyScript, badBodyDesktop, mode));
+        Assert.Contains("Gui.Run", badBodyErr.Message);
+        Assert.Contains("Gui 视图", badBodyErr.Message);
+        Assert.Equal(1, badBodyDesktop.Host.CloseCount);
+    }
+
+    private static void RunScriptInMode(string script, FakeDesktop? desktop, string mode)
+    {
+        var host = CreateHost(desktop);
+        var interpreter = host.CreateInterpreter();
+        var ast = interpreter.Build(script, $"gui_{mode}.old8");
+        switch (mode)
+        {
+            case "interpreter":
+                ast.Run(interpreter.Manager);
+                break;
+            case "il":
+            {
+                var compiled = Old8Lang.Compiler.Compiler.Compile(ast, $"gui_{mode}.old8", interpreter);
+                compiled();
+                break;
+            }
+            case "vm":
+            {
+                var compiler = host.CreateBytecodeCompiler();
+                compiler.Interpreter = interpreter;
+                var bytecode = compiler.Compile(ast);
+                var vm = host.CreateVirtualMachine(bytecode);
+                vm.Execute();
+                break;
+            }
+            default:
+                throw new ArgumentOutOfRangeException(nameof(mode), mode, null);
+        }
+    }
+
     private static void RunScript(string script, FakeDesktop desktop)
     {
         var host = CreateHost(desktop);

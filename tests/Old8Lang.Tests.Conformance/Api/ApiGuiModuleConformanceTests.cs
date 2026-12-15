@@ -3,7 +3,7 @@ using Old8Lang.Tests.TestInfrastructure;
 namespace Old8Lang.Tests.Conformance.Api;
 
 /// <summary>
-/// Gui 模块方法（API-MOD-310..316）公共行为契约：解释模式支持，IL/VM 明确拒绝。
+/// Gui 模块方法（API-MOD-310..316）公共行为契约：解释、IL、VM 及 VM 字节码往返全模式一致支持。
 /// </summary>
 [Collection("Sequential")]
 [Trait("Category", "Conformance")]
@@ -16,23 +16,6 @@ public class ApiGuiModuleConformanceTests
         "API-MOD-314", "API-MOD-315", "API-MOD-316"
     ];
 
-    private static IReadOnlyDictionary<ExecutionMode, ModeExpectation> UnsupportedOverrides() =>
-        new Dictionary<ExecutionMode, ModeExpectation>
-        {
-            [ExecutionMode.Il] = ModeExpectation.ExpectUnsupported(
-                ExecutionStage.Compile,
-                "Docs/MODE_SUPPORT.md#已知限制",
-                errorCode: "MODE_UNSUPPORTED_ERROR",
-                messageContains: ["IL 模式不支持 GUI 入口"],
-                expectedLine: 1),
-            [ExecutionMode.Vm] = ModeExpectation.ExpectUnsupported(
-                ExecutionStage.Compile,
-                "Docs/MODE_SUPPORT.md#已知限制",
-                errorCode: "MODE_UNSUPPORTED_ERROR",
-                messageContains: ["VM 模式不支持 GUI 入口"],
-                expectedLine: 1)
-        };
-
     private static string[] Dims(string dimension) =>
         [.. GuiIds.Select(id => $"{id}:{dimension}")];
 
@@ -43,6 +26,7 @@ public class ApiGuiModuleConformanceTests
             CaseId = "API-MOD-GUI001-N1",
             ApiIds = GuiIds,
             ScenarioKind = ScenarioKind.Normal,
+            IncludeVmRoundTrip = true,
             SourceCode = """
                 import "Gui"
                 name <- Gui.State("")
@@ -66,14 +50,14 @@ public class ApiGuiModuleConformanceTests
                 PrintLine("name=" + name.Get())
                 PrintLine("count=" + count.Get().ToStr())
                 """,
-            CommonExpectation = ModeExpectation.Success(stdout: "name=小明\ncount=1\n"),
-            ModeOverrides = UnsupportedOverrides()
+            CommonExpectation = ModeExpectation.Success(stdout: "name=小明\ncount=1\n")
         },
         new ConformanceCase
         {
             CaseId = "API-MOD-GUI002-N1",
             ApiIds = GuiIds,
             ScenarioKind = ScenarioKind.Boundary,
+            IncludeVmRoundTrip = true,
             SourceCode = """
                 import "Gui"
                 text <- Gui.Text("").FontSize(0.5)
@@ -89,8 +73,7 @@ public class ApiGuiModuleConformanceTests
                 Gui.Run("Boundary", Body)
                 PrintLine("num=" + state.Get().ToStr() + "|text=" + text.Text + "|hint=" + field.Hint)
                 """,
-            CommonExpectation = ModeExpectation.Success(stdout: "num=0.5|text=|hint=\n"),
-            ModeOverrides = UnsupportedOverrides()
+            CommonExpectation = ModeExpectation.Success(stdout: "num=0.5|text=|hint=\n")
         },
         new ConformanceCase
         {
@@ -98,6 +81,7 @@ public class ApiGuiModuleConformanceTests
             ApiIds = GuiIds,
             ScenarioIds = Dims("import_alias_and_selective"),
             ScenarioKind = ScenarioKind.Normal,
+            IncludeVmRoundTrip = true,
             SourceCode = """
                 import "Gui" as G
                 import { Text, State } from "Gui"
@@ -114,8 +98,7 @@ public class ApiGuiModuleConformanceTests
                 G.Run("Alias", Body)
                 PrintLine("alias=" + text.Text + "|state=" + s.Get().ToStr())
                 """,
-            CommonExpectation = ModeExpectation.Success(stdout: "alias=hi|state=2\n"),
-            ModeOverrides = UnsupportedOverrides()
+            CommonExpectation = ModeExpectation.Success(stdout: "alias=hi|state=2\n")
         },
         new ConformanceCase
         {
@@ -123,6 +106,7 @@ public class ApiGuiModuleConformanceTests
             ApiIds = GuiIds,
             ScenarioIds = Dims("invalid_args_negative"),
             ScenarioKind = ScenarioKind.Error,
+            IncludeVmRoundTrip = true,
             SourceCode = """
                 import "Gui"
                 n <- 0
@@ -139,8 +123,7 @@ public class ApiGuiModuleConformanceTests
                 try { Gui.State(1).Bind() } catch (e) { n <- n + 1 }
                 PrintLine("invalid=" + n.ToStr())
                 """,
-            CommonExpectation = ModeExpectation.Success(stdout: "invalid=11\n"),
-            ModeOverrides = UnsupportedOverrides()
+            CommonExpectation = ModeExpectation.Success(stdout: "invalid=11\n")
         },
         new ConformanceCase
         {
@@ -160,8 +143,7 @@ public class ApiGuiModuleConformanceTests
                 stage: ExecutionStage.Execute,
                 errorCode: "INVALID_OPERATION_ERROR",
                 messageContains: ["Gui.Set", "渲染期间"],
-                expectedLine: 4),
-            ModeOverrides = UnsupportedOverrides()
+                expectedLine: 4)
         },
         new ConformanceCase
         {
@@ -185,8 +167,7 @@ public class ApiGuiModuleConformanceTests
                 stage: ExecutionStage.Execute,
                 errorCode: "RUNTIME_ERROR",
                 messageContains: ["Gui.Text", "第 1 个参数"],
-                expectedLine: 4),
-            ModeOverrides = UnsupportedOverrides()
+                expectedLine: 4)
         }
     ];
 
@@ -194,7 +175,7 @@ public class ApiGuiModuleConformanceTests
 
     [Theory]
     [MemberData(nameof(CaseData))]
-    public void GuiModuleContract_PassesThreeModesWithExplicitUnsupported(string caseId, ConformanceCase caseDef)
+    public void GuiModuleContract_PassesAllModesIncludingVmRoundTrip(string caseId, ConformanceCase caseDef)
     {
         Assert.Equal(caseId, caseDef.CaseId);
         ConformanceHarness.Verify(caseDef);

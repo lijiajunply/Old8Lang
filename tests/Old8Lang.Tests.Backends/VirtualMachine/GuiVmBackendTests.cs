@@ -15,8 +15,7 @@ public class GuiVmBackendTests
     private static Old8Host CreatePermissiveVmHost(IGuiDesktop? desktop)
     {
         var builder = new Old8HostBuilder();
-        builder.Register(new StandardLibraryModuleDescriptor("Gui", "Old8Lang.Modules.Official",
-            [StandardLibraryTypeExport.StaticClass(typeof(Gui))], InterpreterOnly: false));
+        OfficialModules.RegisterAll(builder);
         if (desktop is not null)
         {
             builder.UseGuiDesktop(desktop);

@@ -63,28 +63,6 @@
         "kind": "success",
         "stdout": "count=2\ntext=点击次数 2\nfont=24\nname=小明\nbox=24\ndone\n",
         "completionMarker": "done"
-      },
-      "modeOverrides": {
-        "Il": {
-          "kind": "unsupported",
-          "stage": "Compile",
-          "errorCode": "MODE_UNSUPPORTED_ERROR",
-          "line": 2,
-          "messageContains": [
-            "IL 模式不支持 GUI 入口"
-          ],
-          "differenceDocAnchor": "Docs/MODE_SUPPORT.md#已知限制"
-        },
-        "Vm": {
-          "kind": "unsupported",
-          "stage": "Compile",
-          "errorCode": "MODE_UNSUPPORTED_ERROR",
-          "line": 2,
-          "messageContains": [
-            "VM 模式不支持 GUI 入口"
-          ],
-          "differenceDocAnchor": "Docs/MODE_SUPPORT.md#已知限制"
-        }
       }
     },
     {
@@ -108,28 +86,6 @@
           "Gui.Text",
           "第 1 个参数"
         ]
-      },
-      "modeOverrides": {
-        "Il": {
-          "kind": "unsupported",
-          "stage": "Compile",
-          "errorCode": "MODE_UNSUPPORTED_ERROR",
-          "line": 2,
-          "messageContains": [
-            "IL 模式不支持 GUI 入口"
-          ],
-          "differenceDocAnchor": "Docs/MODE_SUPPORT.md#已知限制"
-        },
-        "Vm": {
-          "kind": "unsupported",
-          "stage": "Compile",
-          "errorCode": "MODE_UNSUPPORTED_ERROR",
-          "line": 2,
-          "messageContains": [
-            "VM 模式不支持 GUI 入口"
-          ],
-          "differenceDocAnchor": "Docs/MODE_SUPPORT.md#已知限制"
-        }
       }
     },
     {
