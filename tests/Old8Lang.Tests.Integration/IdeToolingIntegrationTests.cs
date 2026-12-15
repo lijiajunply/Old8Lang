@@ -114,6 +114,34 @@ public class IdeToolingIntegrationTests
     }
 
     [Fact]
+    public void WorkspaceService_DataRootEnvVar_IsolatesGlobalSession()
+    {
+        var appData = Path.Combine(Path.GetTempPath(), $"old8-ide-appdata-{Guid.NewGuid():N}");
+        var previous = Environment.GetEnvironmentVariable(WorkspaceService.DataRootEnvVar);
+        try
+        {
+            Environment.SetEnvironmentVariable(WorkspaceService.DataRootEnvVar, appData);
+            using var workspace = new WorkspaceService();
+            workspace.SaveSessionState(new IdeSessionState { SelectedMode = ExecutionMode.Vm });
+            var sessionPath = Path.Combine(appData, "Old8Lang.Ide", "session.json");
+            Assert.True(File.Exists(sessionPath));
+            Assert.Equal(ExecutionMode.Vm, workspace.LoadSessionState().SelectedMode);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(WorkspaceService.DataRootEnvVar, previous);
+            try
+            {
+                if (Directory.Exists(appData)) Directory.Delete(appData, true);
+            }
+            catch
+            {
+                // 忽略清理
+            }
+        }
+    }
+
+    [Fact]
     public void TextEditApplier_HandlesCrLfChineseAndEmojiCorrectly()
     {
         var text = "a <- \"你好🚀\"\r\nb <- 1\r\n";
@@ -239,6 +267,123 @@ public class IdeToolingIntegrationTests
     }
 
     [Fact]
+    public async Task LspClient_WorkspaceIndexStatusAndBudgetControl()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"old8-lsp-index-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        File.WriteAllText(Path.Combine(tempDir, "a.old8"), "func alpha() -> int {\n    return 1\n}\n");
+        File.WriteAllText(Path.Combine(tempDir, "b.old8"), "func beta() -> int {\n    return 2\n}\n");
+
+        try
+        {
+            await using var lsp = new LspClient(new ToolPathsResolver());
+            await lsp.StartAsync(tempDir);
+            Assert.True(lsp.IsRunning);
+
+            var status = await lsp.RequestWorkspaceIndexStatusAsync();
+            Assert.True(status.IndexedFileCount >= 2);
+            Assert.True(status.IsComplete, $"unexpected index status: roots={string.Join(",", status.Roots)} indexed={status.IndexedFileCount} disk={status.DiskFileCount} open={status.OpenDocumentCount} broken={status.BrokenFileCount} truncated={status.IsTruncated} errors={status.HasScanErrors}");
+            Assert.Contains(status.Roots, root => root.Contains(new DirectoryInfo(tempDir).Name, StringComparison.Ordinal));
+
+            var continued = await lsp.ContinueWorkspaceIndexingAsync(25);
+            Assert.Equal(status.FileBudget + 25, continued.FileBudget);
+            Assert.False(continued.IsTruncated);
+
+            var rebuilt = await lsp.RebuildWorkspaceIndexAsync();
+            Assert.True(rebuilt.IsComplete);
+            Assert.True(rebuilt.IndexedFileCount >= 2);
+
+            await lsp.StopAsync();
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
+        }
+    }
+
+    [Fact]
+    public async Task LspClient_DefaultBudgetTruncatesLargeWorkspaceAndContinues()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"old8-lsp-large-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        for (var i = 0; i < 1005; i++)
+        {
+            File.WriteAllText(
+                Path.Combine(tempDir, $"file_{i:D4}.old8"),
+                $"func fn{i:D4}() -> int {{\n    return {i}\n}}\n");
+        }
+
+        try
+        {
+            await using var lsp = new LspClient(new ToolPathsResolver());
+            await lsp.StartAsync(tempDir);
+            Assert.True(lsp.IsRunning);
+
+            var status = await lsp.RequestWorkspaceIndexStatusAsync();
+            Assert.Equal(1000, status.FileBudget);
+            Assert.Equal(1000, status.DiskFileCount);
+            Assert.True(status.IsTruncated, $"indexed={status.IndexedFileCount} complete={status.IsComplete}");
+            Assert.False(status.IsComplete);
+            Assert.Equal(1000, status.IndexedFileCount);
+
+            var continued = await lsp.ContinueWorkspaceIndexingAsync(100);
+            Assert.Equal(1100, continued.FileBudget);
+            Assert.False(continued.IsTruncated, $"indexed={continued.IndexedFileCount} disk={continued.DiskFileCount}");
+            Assert.True(continued.IndexedFileCount >= 1005);
+
+            var rebuilt = await lsp.RebuildWorkspaceIndexAsync();
+            Assert.True(rebuilt.IsComplete);
+            Assert.Equal(1100, rebuilt.FileBudget);
+            Assert.True(rebuilt.IndexedFileCount >= 1005);
+
+            await lsp.StopAsync();
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
+        }
+    }
+
+    [Fact]
+    public async Task LspClient_DiscoverTests_ReturnsStaticCasesWithoutExecutingSource()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"old8-lsp-tests-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(Path.Combine(tempDir, "tests"));
+        File.WriteAllText(Path.Combine(tempDir, "o8package.json"), "{\"projectName\":\"discover\"}");
+        var testFile = Path.Combine(tempDir, "tests", "test_main.old8");
+        File.WriteAllText(testFile, """
+            TestRunner.Clear()
+            TestRunner.Describe("suite", () -> {
+                TestRunner.It("case one", () -> { })
+                TestRunner.It("case two", () -> { })
+            })
+            """);
+
+        try
+        {
+            await using var lsp = new LspClient(new ToolPathsResolver());
+            await lsp.StartAsync(tempDir);
+
+            var discovery = await lsp.DiscoverTestsAsync(testFile);
+
+            Assert.NotNull(discovery);
+            Assert.Equal(testFile, discovery!.File);
+            Assert.Equal(tempDir, discovery.ProjectRoot);
+            Assert.Equal(2, discovery.Cases.Count);
+            Assert.Equal("suite", discovery.Cases[0].Suite);
+            Assert.Equal("case one", discovery.Cases[0].Name);
+            Assert.NotEqual(discovery.Cases[0].Id, discovery.Cases[1].Id);
+            Assert.Equal("tests/test_main.old8", discovery.Cases[0].Id.Split(':')[0]);
+
+            await lsp.StopAsync();
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
+        }
+    }
+
+    [Fact]
     public async Task LspClient_FlushesOrderedChangesBeforeRequests()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), $"old8-lsp-sync-{Guid.NewGuid():N}");
@@ -319,6 +464,67 @@ public class IdeToolingIntegrationTests
             var report = ProfilerReportParser.Parse(File.ReadAllText(perfJson), file);
             Assert.NotNull(report.ExecutionTimeMs);
             Assert.Equal(1, ProfilerReportParser.FindFunctionLine(File.ReadAllText(file), "compute"));
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
+        }
+    }
+
+    [Fact]
+    public async Task DapClient_TestRunFilter_ExecutesSingleCaseAndWritesEvents()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"old8-dap-tests-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        Directory.CreateDirectory(Path.Combine(tempDir, "tests"));
+        File.WriteAllText(Path.Combine(tempDir, "o8package.json"), "{\"projectName\":\"dap-tests\"}");
+        var testFile = Path.Combine(tempDir, "tests", "test_main.old8");
+        File.WriteAllText(testFile, """
+            TestRunner.Clear()
+            TestRunner.Describe("suite", () -> {
+                TestRunner.It("case one", () -> {
+                    Assert.Equal(1, 1)
+                })
+                TestRunner.It("case two", () -> {
+                    Assert.Equal(2, 2)
+                })
+            })
+            results <- TestRunner.RunAll()
+            stats <- TestRunner.GetStatistics(results)
+            Assert.Greater(stats["total"], 0)
+            Assert.Equal(0, stats["failed"])
+            """);
+        var eventsPath = Path.Combine(tempDir, "dap-events.jsonl");
+
+        try
+        {
+            await using var dap = new DapClient(new ToolPathsResolver());
+            var terminated = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            dap.Terminated += () => terminated.TrySetResult();
+
+            var caps = await dap.ConnectStdioAsync(tempDir);
+            Assert.True(caps.SupportsConfigurationDoneRequest);
+
+            await dap.LaunchAsync(
+                testFile,
+                mode: "interpreter",
+                cwd: tempDir,
+                testFilter: ["suite/case two"],
+                testEvents: eventsPath,
+                testRunId: "dap-run-1");
+            await dap.ConfigurationDoneAsync();
+            await terminated.Task.WaitAsync(TimeSpan.FromSeconds(15));
+
+            Assert.True(File.Exists(eventsPath), "DAP 测试运行应写出事件文件");
+            var lines = File.ReadAllLines(eventsPath);
+            Assert.Contains(lines, line => line.Contains("\"kind\":\"case\"", StringComparison.Ordinal) &&
+                                           line.Contains("\"case\":\"case two\"", StringComparison.Ordinal));
+            Assert.DoesNotContain(lines, line => line.Contains("\"case\":\"case one\"", StringComparison.Ordinal));
+            var finish = lines.Last();
+            Assert.Contains("\"kind\":\"finish\"", finish, StringComparison.Ordinal);
+            Assert.Contains("\"status\":\"passed\"", finish, StringComparison.Ordinal);
+            Assert.Contains("\"total\":1", finish, StringComparison.Ordinal);
+            Assert.Contains("\"runId\":\"dap-run-1\"", lines[0], StringComparison.Ordinal);
         }
         finally
         {

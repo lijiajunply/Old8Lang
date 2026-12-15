@@ -149,7 +149,10 @@ public sealed class DapClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
         string? cwd = null,
         IReadOnlyList<string>? args = null,
         IReadOnlyList<string>? preprocessorSymbols = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        IReadOnlyList<string>? testFilter = null,
+        string? testEvents = null,
+        string? testRunId = null)
         => SendRequestAsync("launch", new
         {
             program = programPath,
@@ -158,7 +161,10 @@ public sealed class DapClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
             noDebug,
             cwd = cwd ?? Path.GetDirectoryName(Path.GetFullPath(programPath)),
             args = args ?? [],
-            preprocessorSymbols = preprocessorSymbols ?? []
+            preprocessorSymbols = preprocessorSymbols ?? [],
+            testFilter = testFilter ?? [],
+            testEvents,
+            testRunId
         }, ct);
 
     public Task AttachAsync(

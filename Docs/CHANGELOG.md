@@ -9,6 +9,44 @@
 
 ---
 
+## 2026-12-15（持久解释会话）
+
+**API**
+
+- CLI 新增 `old8lang session`：stdin/stdout JSON lines 协议（`protocolVersion: 1`）在持久解释器中增量执行片段，保留变量与定义，支持 `stdin` 应答、`reset` 与 `exit`；结果带错误位置（可换算回原文件行偏移）与来源。
+- VS Code 扩展新增「在解释会话中运行选区/当前语句」（`Shift+Enter`）、「重置解释会话」「停止解释会话」命令；按项目/工具/环境复用会话进程，无选区时发送光标处完整顶层语句，残缺语句提示补全，错误可跳回源码位置。
+- 桌面 IDE 新增底部「解释会话」面板与运行选区/当前语句、重置、停止命令，同样按项目/环境/工具复用会话并在配置或项目切换时回收。
+
+## 2026-12-15（IDE 与 CLI 测试运行协议）
+
+**API**
+
+- CLI 显式测试运行新增 `--test-filter`、`--test-events`、`--test-run-id`：按用例 ID 或 `套件/用例` 精确筛选 `TestRunner` 用例，把版本化 JSONL 事件写入独立文件；有失败或零匹配时返回非零退出码，解释、IL、VM 三模式共用同一协议。
+- 新增 LSP 请求 `old8lang/discoverTests`，只根据 `TestRunner.Describe/It/Test` 字符串字面量返回测试套件/用例位置与稳定用例 ID，不执行源码。
+- DAP `launch` 支持 `testFilter`、`testEvents`、`testRunId`：按精确用例筛选执行测试脚本，并把版本化事件写入独立 JSONL 文件（取消/中断不写完成事件）；VS Code 与桌面测试树提供单个可精确筛选用例的调试入口。
+- VS Code 扩展与桌面 IDE 新增测试树/测试面板、运行全部与所选用例、失败定位与重跑失败、运行记录；测试结束状态按 CLI 事件汇总，缺少完成事件或进程被中断时显示为未完成。
+
+## 2026-12-15（桌面数据根隔离）
+
+**API**
+
+- 桌面 IDE 支持 `OLD8LANG_IDE_DATA_ROOT` 环境变量覆盖全局会话文件所在的 AppData 根目录，与现有 `OLD8LANG_IDE_SETTINGS_PATH` 一起用于隔离开发/测试实例。
+
+## 2026-12-15（LSP 依赖包索引与安全重构）
+
+**API**
+
+- LSP 工作区索引新增已安装包入口导出索引（项目/工作区 `packages/` 与全局 `~/.old8lang/packages/`，包升级/替换后自动失效）；自动导入快速修复与补全支持包导出并以包名作为导入模块；`old8lang/workspaceIndexStatus` 增加 `installedPackageCount`。
+- 新增安全重构「提取为变量」：仅从单行简单赋值右侧提取完整 token 表达式，不完整、含控制流/声明/导入/注释的选区不提供操作。
+
+## 2026-12-15（IDE 与 LSP 工作区索引、自动导入）
+
+**API**
+
+- 新增 LSP 自定义请求 `old8lang/workspaceIndexStatus`、`old8lang/workspaceIndexContinue`、`old8lang/workspaceIndexRebuild`，返回工作区索引的已索引数量、预算、截断/错误/完整状态，并支持追加预算继续索引或清空缓存重建。
+- 语言服务的定义、引用、补全、诊断与重命名改为按项目和实际 `import` 解析模块导出；独立脚本的同项目唯一候选仅作推测导航，不能据此跨文件重命名；未导入的符号可生成保留头部注释/条件编译边界/导入顺序的自动导入快速修复，补全可附带导入编辑或复用已有模块别名。
+- VS Code 扩展新增命令 `old8lang.showIndexStatus`、`old8lang.continueIndexing`、`old8lang.rebuildIndex` 与状态栏索引状态；桌面 IDE 在状态栏及「设置 → 语言服务与诊断」展示索引状态并提供继续/重建操作。
+
 ## 2026-12-15（Gui 桌面模块与 gui 模板）
 
 **API**

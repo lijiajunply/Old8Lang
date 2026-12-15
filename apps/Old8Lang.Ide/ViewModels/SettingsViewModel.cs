@@ -53,6 +53,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private readonly Action _onResetLayout;
     private readonly Func<Task> _onRestartLsp;
     private readonly Func<Task> _onRestartWorker;
+    private readonly Func<Task>? _onContinueIndex;
+    private readonly Func<Task>? _onRebuildIndex;
+    private readonly Func<string>? _indexStatusProvider;
     private readonly Func<IdeCommandContext> _contextProvider;
     private readonly IdePlatform _platform;
     private readonly List<ShortcutReferenceItem> _allShortcuts = [];
@@ -68,7 +71,10 @@ public sealed partial class SettingsViewModel : ViewModelBase
         Func<Task> onRestartLsp,
         Func<Task> onRestartWorker,
         Func<IdeCommandContext>? contextProvider = null,
-        IdePlatform? platform = null)
+        IdePlatform? platform = null,
+        Func<Task>? onContinueIndex = null,
+        Func<Task>? onRebuildIndex = null,
+        Func<string>? indexStatusProvider = null)
     {
         _commandRegistry = commandRegistry;
         SettingsFilePath = settingsFilePath;
@@ -76,6 +82,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _onResetLayout = onResetLayout;
         _onRestartLsp = onRestartLsp;
         _onRestartWorker = onRestartWorker;
+        _onContinueIndex = onContinueIndex;
+        _onRebuildIndex = onRebuildIndex;
+        _indexStatusProvider = indexStatusProvider;
         _platform = platform ?? ShortcutFormatting.DetectCurrentPlatform();
         _contextProvider = contextProvider ?? (() => new IdeCommandContext
         {
@@ -140,6 +149,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _statusMessage = "";
+
+    [ObservableProperty]
+    private string _workspaceIndexStatusText = "索引: 未连接";
 
     // 外观与布局
     [ObservableProperty]
@@ -569,6 +581,37 @@ public sealed partial class SettingsViewModel : ViewModelBase
     {
         await _onRestartWorker();
         StatusMessage = "已触发重启 Worker 构建进程";
+    }
+
+    public void RefreshWorkspaceIndexStatusText()
+    {
+        WorkspaceIndexStatusText = _indexStatusProvider?.Invoke() ?? "索引: 未连接";
+    }
+
+    [RelayCommand]
+    public async Task ContinueWorkspaceIndexAsync()
+    {
+        if (_onContinueIndex is null)
+        {
+            return;
+        }
+
+        await _onContinueIndex();
+        RefreshWorkspaceIndexStatusText();
+        StatusMessage = "已请求继续索引工作区";
+    }
+
+    [RelayCommand]
+    public async Task RebuildWorkspaceIndexAsync()
+    {
+        if (_onRebuildIndex is null)
+        {
+            return;
+        }
+
+        await _onRebuildIndex();
+        RefreshWorkspaceIndexStatusText();
+        StatusMessage = "已请求重建工作区索引";
     }
 
     partial void OnSearchQueryChanged(string value) => RefreshSearchFilter();

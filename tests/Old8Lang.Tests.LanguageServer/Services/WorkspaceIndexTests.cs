@@ -182,4 +182,121 @@ public class WorkspaceIndexTests : IDisposable
         Assert.True(file.IsOpen);
         Assert.Contains("onlyOpen", file.Symbols.Keys);
     }
+
+    [Fact]
+    public void BudgetTruncation_ReportsStatusAndContinueIndexesRest()
+    {
+        for (var i = 1; i <= 5; i++)
+        {
+            WriteFile($"f{i}.old8", $"func f{i}() -> int {{\n    return {i}\n}}\n");
+        }
+
+        var documentManager = new DocumentManager();
+        var index = new WorkspaceIndex(documentManager);
+        index.SetFileBudget(2);
+        index.SetRoots([_root]);
+
+        var status = index.GetStatus();
+        Assert.True(status.IsTruncated);
+        Assert.False(status.IsComplete);
+        Assert.Equal(2, status.FileBudget);
+        Assert.Equal(2, status.IndexedFileCount);
+
+        var continued = index.ContinueIndexing(10);
+        Assert.False(continued.IsTruncated);
+        Assert.True(continued.IsComplete);
+        Assert.Equal(12, continued.FileBudget);
+        Assert.Equal(5, continued.IndexedFileCount);
+
+        var rebuilt = index.RebuildIndex();
+        Assert.True(rebuilt.IsComplete);
+        Assert.Equal(5, rebuilt.IndexedFileCount);
+    }
+
+    [Fact]
+    public void Watcher_DetectsCreatedAndDeletedFiles()
+    {
+        var first = WriteFile("first.old8", "func first() -> int {\n    return 1\n}\n");
+        var documentManager = new DocumentManager();
+        var index = new WorkspaceIndex(documentManager);
+        index.SetRoots([_root]);
+
+        Assert.Single(index.GetFiles());
+        var second = WriteFile("second.old8", "func second() -> int {\n    return 2\n}\n");
+
+        var sawSecond = false;
+        for (var i = 0; i < 80 && !sawSecond; i++)
+        {
+            Thread.Sleep(50);
+            sawSecond = index.GetFiles().Any(file =>
+                string.Equals(file.FilePath, Path.GetFullPath(second), StringComparison.OrdinalIgnoreCase));
+        }
+
+        Assert.True(sawSecond, "创建文件后索引应通过监听刷新");
+
+        File.Delete(second);
+        var sawDeleted = false;
+        for (var i = 0; i < 80 && !sawDeleted; i++)
+        {
+            Thread.Sleep(50);
+            sawDeleted = !index.GetFiles().Any(file =>
+                string.Equals(file.FilePath, Path.GetFullPath(second), StringComparison.OrdinalIgnoreCase));
+        }
+
+        Assert.True(sawDeleted, "删除文件后索引应通过监听刷新");
+        Assert.NotNull(first);
+        index.Dispose();
+    }
+
+    [Fact]
+    public void OpenDocumentSnapshot_CarriesDocumentVersionAndOverridesUnsavedContent()
+    {
+        var uri = "file:///unsaved-snapshot.old8";
+        var documentManager = new DocumentManager();
+        documentManager.UpdateDocument(uri, "func oldName() -> int {\n    return 1\n}\n", documentVersion: 4);
+
+        var index = new WorkspaceIndex(documentManager);
+        var first = Assert.Single(index.GetFiles());
+        Assert.True(first.IsOpen);
+        Assert.Equal(4, first.DocumentVersion);
+        Assert.True(first.Version > 0);
+        Assert.Contains("oldName", first.Symbols.Keys);
+
+        documentManager.UpdateDocument(uri, "func newName() -> int {\n    return 2\n}\n", documentVersion: 5);
+        var updated = Assert.Single(index.GetFiles());
+        Assert.Equal(5, updated.DocumentVersion);
+        Assert.True(updated.Version > first.Version);
+        Assert.Contains("newName", updated.Symbols.Keys);
+        Assert.DoesNotContain("oldName", updated.Symbols.Keys);
+    }
+
+    [Fact]
+    public void TryResolveSymbol_IsScopedToPreferredProject()
+    {
+        WriteFile("项目 A/o8package.json", "{\"projectName\":\"a\"}");
+        var aMain = WriteFile("项目 A/main.old8", "main <- 1\n");
+        var aLib = WriteFile("项目 A/lib.old8", "func same() -> int {\n    return 1\n}\n");
+        WriteFile("项目 B/o8package.json", "{\"projectName\":\"b\"}");
+        var bMain = WriteFile("项目 B/main.old8", "main <- 2\n");
+        var bLib = WriteFile("项目 B/lib.old8", "func same() -> int {\n    return 2\n}\n");
+
+        var documentManager = new DocumentManager();
+        var index = new WorkspaceIndex(documentManager);
+        index.SetRoots([_root]);
+
+        var aMainUri = OmniSharp.Extensions.LanguageServer.Protocol.DocumentUri.FromFileSystemPath(aMain).ToString();
+        var bMainUri = OmniSharp.Extensions.LanguageServer.Protocol.DocumentUri.FromFileSystemPath(bMain).ToString();
+
+        Assert.True(index.TryResolveSymbol("same", aMainUri, out var aSymbol, out var aFile));
+        Assert.Equal(
+            OmniSharp.Extensions.LanguageServer.Protocol.DocumentUri.FromFileSystemPath(aLib).ToString(),
+            aSymbol!.Location.Uri);
+        Assert.Equal(aLib, aFile!.FilePath);
+
+        Assert.True(index.TryResolveSymbol("same", bMainUri, out var bSymbol, out var bFile));
+        Assert.Equal(bLib, bFile!.FilePath);
+        Assert.NotEqual(aLib, bFile.FilePath);
+        Assert.Equal(OmniSharp.Extensions.LanguageServer.Protocol.DocumentUri.FromFileSystemPath(bLib).ToString(),
+            bSymbol!.Location.Uri);
+    }
 }

@@ -748,6 +748,12 @@
                                     <RadioButton Classes="xcode-segment-tab" GroupName="BottomArea"
                                                  IsChecked="{Binding IsBottomProfilerSelected}"
                                                  Content="性能与内存分析" />
+                                    <RadioButton Classes="xcode-segment-tab" GroupName="BottomArea"
+                                                 IsChecked="{Binding IsBottomTestsSelected}"
+                                                 Content="测试" />
+                                    <RadioButton Classes="xcode-segment-tab" GroupName="BottomArea"
+                                                 IsChecked="{Binding IsBottomSessionSelected}"
+                                                 Content="解释会话" />
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -920,6 +926,74 @@
                                     </StackPanel>
                                 </StackPanel>
                             </ScrollViewer>
+
+                            <!-- 4: 测试 -->
+                            <DockPanel IsVisible="{Binding IsBottomTestsSelected}">
+                                <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="2,0,0,6">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="{Binding TestStatusText}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <Button Classes="xcode-subtle-btn" Content="刷新" Command="{Binding RefreshTestsCommand}" />
+                                        <Button Classes="xcode-subtle-btn" Content="运行全部" Command="{Binding RunAllTestsCommand}" />
+                                        <Button Classes="xcode-subtle-btn" Content="运行所选" Command="{Binding RunSelectedTestCommand}" />
+                                        <Button Classes="xcode-subtle-btn" Content="重跑失败" Command="{Binding RerunFailedTestsCommand}" />
+                                        <Button Classes="xcode-subtle-btn" Content="调试所选" Command="{Binding DebugSelectedTestCommand}" />
+                                    </StackPanel>
+                                    <TextBlock Text="只静态展示 TestRunner.Describe / It / Test 的字面量注册；动态注册在运行后显示。未配置 test 脚本时可在 o8package.json 的 scripts 添加 &quot;test&quot;: &quot;run tests/test_main.old8&quot;。"
+                                               FontSize="11.5" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <Grid ColumnDefinitions="2*,8,*">
+                                    <ListBox Grid.Column="0" Classes="xcode-list" ItemsSource="{Binding TestCases}"
+                                             SelectedItem="{Binding SelectedTestCase, Mode=TwoWay}"
+                                             SelectionChanged="OnTestCaseSelected">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate DataType="vm:TestCaseRowViewModel">
+                                                <Grid ColumnDefinitions="110,150,*,70,60">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Suite}" FontSize="12" Foreground="{DynamicResource Text.Secondary}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding DisplayName}" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding LocationText}" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Error}" FontSize="11.5" Foreground="{DynamicResource Status.Error}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Grid.Column="3" Text="{Binding Status}" FontSize="12" FontWeight="SemiBold" />
+                                                    <TextBlock Grid.Column="4" Text="{Binding DurationMs, StringFormat='{}{0}ms'}" FontSize="11" Foreground="{DynamicResource Text.Muted}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                    <DockPanel Grid.Column="2">
+                                        <TextBlock DockPanel.Dock="Top" Text="运行记录" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                        <ListBox Classes="xcode-list" ItemsSource="{Binding TestRuns}">
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid ColumnDefinitions="70,120,*">
+                                                        <TextBlock Grid.Column="0" Text="{Binding StartedAt}" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding Status}" FontSize="11.5" FontWeight="SemiBold" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding Detail}" FontSize="11.5" TextTrimming="CharacterEllipsis" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                    </DockPanel>
+                                </Grid>
+                            </DockPanel>
+
+                            <!-- 5: 解释会话 -->
+                            <DockPanel IsVisible="{Binding IsBottomSessionSelected}">
+                                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="2,0,0,6">
+                                    <TextBlock Text="{Binding SessionStatusText}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <Button Classes="xcode-subtle-btn" Content="运行选区/当前语句" Command="{Binding RunSelectionInSessionCommand}" />
+                                    <Button Classes="xcode-subtle-btn" Content="取消当前执行" Command="{Binding CancelSessionExecutionCommand}" />
+                                    <Button Classes="xcode-subtle-btn" Content="重置会话" Command="{Binding ResetInterpreterSessionCommand}" />
+                                    <Button Classes="xcode-subtle-btn" Content="停止会话" Command="{Binding StopInterpreterSessionCommand}" />
+                                    <TextBlock Text="会话按项目/环境/工具复用；标准输入取自输出控制台的 stdin 输入框"
+                                               FontSize="11.5" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBox IsReadOnly="True"
+                                         AcceptsReturn="True"
+                                         TextWrapping="Wrap"
+                                         Background="Transparent"
+                                         BorderThickness="0"
+                                         FontFamily="{DynamicResource Typography.CodeFontFamily}"
+                                         FontSize="12"
+                                         Text="{Binding SessionOutputText}" />
+                            </DockPanel>
                         </Grid>
                     </DockPanel>
                 </Border>

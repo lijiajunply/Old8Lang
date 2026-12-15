@@ -434,6 +434,7 @@ public sealed class ShortcutBindingTable
         AddAll(builder, preset, ShortcutScope.Editor, IdeCommandRegistry.EditComplete, IdeKey.Space, ctrl, primary: true, stageA);
         AddAll(builder, preset, ShortcutScope.Editor, IdeCommandRegistry.EditGoToDefinition, IdeKey.F12, none, primary: true, stageA);
         AddAll(builder, preset, ShortcutScope.Editor, IdeCommandRegistry.EditFindReferences, IdeKey.F12, shift, primary: true, stageA);
+        AddAll(builder, preset, ShortcutScope.Editor, IdeCommandRegistry.EditRename, IdeKey.F2, none, primary: true, stageA);
 
         // 视图
         AddMod(builder, preset, ShortcutScope.Global, IdeCommandRegistry.ViewToggleLeftSidebar, IdeKey.D0, none, macCtrlAlias: false, stageA);
@@ -480,6 +481,7 @@ public sealed class ShortcutBindingTable
         AddAll(builder, vs, ShortcutScope.Global, IdeCommandRegistry.SearchInProject, IdeKey.F, ctrlShift, primary: true, stage: 1);
         AddAll(builder, vs, ShortcutScope.Editor, IdeCommandRegistry.EditGoToDefinition, IdeKey.F12, none, primary: true, stage: 1);
         AddAll(builder, vs, ShortcutScope.Editor, IdeCommandRegistry.EditFindReferences, IdeKey.F12, shift, primary: true, stage: 1);
+        AddAll(builder, vs, ShortcutScope.Editor, IdeCommandRegistry.EditRename, IdeKey.F2, none, primary: true, stage: 1);
         AddAll(builder, vs, ShortcutScope.Global, IdeCommandRegistry.BuildStart, IdeKey.B, ctrlShift, primary: true, stage: 1);
         AddAll(builder, vs, ShortcutScope.Global, IdeCommandRegistry.RunStart, IdeKey.F5, ctrl, primary: true, stage: 1);
         AddAll(builder, vs, ShortcutScope.Global, DebugStartOrContinueCommandId, IdeKey.F5, none, primary: true, stage: 1);

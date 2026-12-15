@@ -16,6 +16,18 @@ public static class TestRunner
         public bool Passed { get; set; }
         public string? ErrorMessage { get; set; }
         public long ElapsedMilliseconds { get; set; }
+
+        /// <summary>所属套件名（经 RunSuite 执行时填写）</summary>
+        public string? SuiteName { get; set; }
+
+        /// <summary>用例名（经 RunSuite 执行时填写）</summary>
+        public string? CaseName { get; set; }
+
+        /// <summary>套件注册顺序</summary>
+        public int SuiteOrder { get; set; } = -1;
+
+        /// <summary>用例在所属套件中的注册顺序</summary>
+        public int CaseOrder { get; set; } = -1;
     }
 
     /// <summary>
@@ -25,6 +37,9 @@ public static class TestRunner
     {
         public string Name { get; set; } = "";
         public List<TestCase> Tests { get; set; } = [];
+
+        /// <summary>套件注册顺序（0 起始）</summary>
+        public int Order { get; set; } = -1;
     }
 
     /// <summary>
@@ -34,10 +49,30 @@ public static class TestRunner
     {
         public string Name { get; set; } = "";
         public Action TestAction { get; set; } = () => { };
+
+        /// <summary>用例在所属套件中的注册顺序（0 起始）</summary>
+        public int Order { get; set; } = -1;
     }
 
     internal static readonly List<TestSuite> _testSuites = [];
     internal static TestSuite? _currentSuite;
+
+    /// <summary>
+    /// 可选用例筛选器（由显式测试运行宿主配置）；为空时 RunAll/RunSuite 行为保持不变。
+    /// </summary>
+    public static Func<TestSuite, TestCase, bool>? Filter { get; set; }
+
+    /// <summary>套件注册通知（运行时装载体可用于发现动态注册）</summary>
+    public static Action<TestSuite>? SuiteRegistered { get; set; }
+
+    /// <summary>用例注册通知</summary>
+    public static Action<TestSuite, TestCase>? TestRegistered { get; set; }
+
+    /// <summary>用例开始执行通知</summary>
+    public static Action<TestSuite, TestCase>? TestStarted { get; set; }
+
+    /// <summary>用例执行完成通知（包含结果）</summary>
+    public static Action<TestSuite, TestCase, TestResult>? TestCompleted { get; set; }
 
     // ===== 测试套件管理 =====
 
@@ -48,8 +83,9 @@ public static class TestRunner
     /// <param name="suiteSetup">套件设置函数</param>
     public static void Describe(string suiteName, Action suiteSetup)
     {
-        var suite = new TestSuite { Name = suiteName };
+        var suite = new TestSuite { Name = suiteName, Order = _testSuites.Count };
         _testSuites.Add(suite);
+        SuiteRegistered?.Invoke(suite);
 
         var previousSuite = _currentSuite;
         _currentSuite = suite;
@@ -76,11 +112,14 @@ public static class TestRunner
             throw new InvalidOperationException("必须在 Describe 块内部调用 It");
         }
 
-        _currentSuite.Tests.Add(new TestCase
+        var testCase = new TestCase
         {
             Name = testName,
-            TestAction = testAction
-        });
+            TestAction = testAction,
+            Order = _currentSuite.Tests.Count
+        };
+        _currentSuite.Tests.Add(testCase);
+        TestRegistered?.Invoke(_currentSuite, testCase);
     }
 
     /// <summary>
@@ -121,7 +160,18 @@ public static class TestRunner
 
         foreach (var test in suite.Tests)
         {
+            if (Filter is not null && !Filter(suite, test))
+            {
+                continue;
+            }
+
+            TestStarted?.Invoke(suite, test);
             var result = RunTest($"{suite.Name} > {test.Name}", test.TestAction);
+            result.SuiteName = suite.Name;
+            result.CaseName = test.Name;
+            result.SuiteOrder = suite.Order;
+            result.CaseOrder = test.Order;
+            TestCompleted?.Invoke(suite, test, result);
             results.Add(result);
         }
 

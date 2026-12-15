@@ -335,6 +335,38 @@ old8lang run test
 - 实机窗口验收目前仅 macOS 通过；Windows / Linux 待各自实机验收后再声明支持。
 
 
+### 显式测试运行与测试事件
+
+用 CLI 显式运行项目测试时（`old8lang run test`、`old8lang run tests/test_main.old8`、`-f/-il/-vm` 直接指向测试脚本），可在命令行任意位置附加以下选项；全局解析会在命令分发前移除它们：
+
+| 选项 | 说明 |
+|---|---|
+| `--test-filter <用例ID>` | 只执行匹配的 `TestRunner` 用例，可重复；接受静态发现的用例 ID（`相对路径:行:列:套件/用例`）或 `套件/用例` |
+| `--test-events <文件>` | 把版本化 JSONL 事件写入独立文件，避免与 `PrintLine` 输出混在一起 |
+| `--test-run-id <ID>` | 指定运行 ID；不传时自动生成 |
+
+- 事件每行一个 JSON 对象，字段包括 `protocolVersion`（当前为 `1`）、`runId`、`kind`（`start` / `case` / `finish`）、`file`（项目相对路径）、`suite`、`case`、`caseId`、`line` / `column`（声明位置，1 起始行、0 起始列）、`status`（`passed` / `failed` / `no-match` / `no-tests` / `incomplete`）、`durationMs`、`error`、`runtimeDiscovered`，`finish` 另带 `total` / `passed` / `failed`。
+- 筛选在 `TestRunner.RunAll` / `RunSuite` 层生效；未设置筛选时行为与原来一致。脚本里的统计断言（如 `stats["total"] > 0`）仍按筛选后的结果计算，零匹配时脚本断言失败并由完成事件标为 `no-match`。
+- 有失败用例、脚本异常或筛选零匹配时显式测试进程返回非零退出码；取消/进程被中断时不会写出 `finish` 事件，客户端据此标为未完成。
+- 三模式（解释、IL、VM）在测试脚本入口处使用同一测试会话与事件协议。
+
+### 持久解释会话（`session`）
+
+`old8lang session` 在同一个 `LangInterpreter` 实例中持续接收片段执行，变量、函数与类定义在后续请求中保留。协议为 stdin/stdout 的 JSON lines（`protocolVersion: 1`），用户输出通过 `output` 事件返回，不污染协议通道：
+
+| 请求 `type` | 字段 | 说明 |
+|---|---|---|
+| `execute` | `id`、`code`、`source?`、`lineOffset?` | 解析并执行片段；`source` 为来源文件路径（用于相对导入与错误定位），`lineOffset` 为片段在原文件前的行数（0 起始），错误位置会换算回原文件 |
+| `stdin` | `data` | 应答 `input` 事件，供 `ReadLine()` / `Input()` 读取 |
+| `cancel` | `id` | 取消当前运行中的片段并保留会话、绑定与定义；取消请求立即返回 `ok`，被取消的 `execute` 随后以 `status: "cancelled"` 返回 |
+| `reset` | — | 新建解释器状态（清空绑定/定义，保留进程），返回 `resetCount` |
+| `exit` | — | 返回最后一次 `result` 后退出进程 |
+
+- 事件字段：`protocolVersion`、`kind`（`output` / `input` / `result`）、`id`、`stream`、`text`、`status`（`ok` / `error` / `cancelled`）、`error`、`line`（1 起始行、已加 `lineOffset`）、`column`（0 起始）、`source`、`prompt`、`resetCount`。
+- 取消是协作式的：解释器在语句边界与循环迭代处检查取消标记；阻塞在非解释器循环中的调用可能延迟到返回后才响应取消，此时可停止会话回收进程。
+- 重复定义（如同一会话中再次定义同名函数）按语言既有语义返回 `DUPLICATE_NAME_ERROR`，会话保持可继续执行；异常后绑定仍保留，可继续读取。
+- 客户端可发送 `cancel` 取消运行中片段而保留会话；停止/回收进程由客户端关闭会话子进程完成。VS Code 扩展与桌面 IDE 按项目、工具与环境复用会话，配置变更或关闭工作区时回收并提示。
+
 ---
 
 ## 包管理 CLI 命令

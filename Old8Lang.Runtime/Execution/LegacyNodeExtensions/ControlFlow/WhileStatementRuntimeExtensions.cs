@@ -1,6 +1,7 @@
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Visitor;
 using Old8Lang.Error;
+using Old8Lang.Execution;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.AST.Statement;
@@ -131,6 +132,7 @@ internal static class WhileStatementRuntimeExtensions
             // 标准 while 循环
             while (true)
             {
+                ExecutionCancellation.ThrowIfRequested();
                 // 获取条件表达式的值
                 bool conditionResult = EvaluateCondition(node, manager);
                 // 注意：不要在这里调用 ReturnToPool()，因为表达式可能会重用这个对象

@@ -26,7 +26,7 @@ public class DefinitionHandler(DocumentManager documentManager, WorkspaceIndex? 
         var uri = request.TextDocument.Uri.ToString();
         var document = documentManager.GetDocument(uri);
 
-        if (document?.SymbolTable == null)
+        if (document?.SymbolTable == null || document.Tokens == null)
         {
             return Task.FromResult<LocationOrLocationLinks?>(new LocationOrLocationLinks());
         }
@@ -35,33 +35,44 @@ public class DefinitionHandler(DocumentManager documentManager, WorkspaceIndex? 
         var column = (int)request.Position.Character;
         var effectiveWorkspace = workspaceIndex ?? documentManager.WorkspaceIndex;
 
-        // 先在本文件词法作用域链及成员链中查找
-        var symbol = SymbolFinder.FindSymbolAtPosition(document, line, column, effectiveWorkspace);
-
-        if (symbol == null)
-        {
-            // 本文件未声明该标识符时，尝试通过工作区索引解析到其他文件的顶层符号
-            var name = SymbolFinder.FindIdentifierNameAtPosition(document, line, column);
-            if (name != null && effectiveWorkspace != null &&
-                effectiveWorkspace.TryResolveSymbol(name, uri, out var workspaceSymbol, out _) &&
-                workspaceSymbol != null)
-            {
-                symbol = workspaceSymbol;
-            }
-        }
-
-        if (symbol == null)
+        // 与补全、引用、诊断、重命名共用同一套绑定解析（词法作用域 → 实际导入 → 模块导出 → 推测候选）
+        var resolver = BindingResolver.ForDocument(document, effectiveWorkspace);
+        var currentFile = resolver.FindFileByUri(uri);
+        if (currentFile == null)
         {
             return Task.FromResult<LocationOrLocationLinks?>(new LocationOrLocationLinks());
         }
 
+        var binding = resolver.ResolveAt(currentFile, line, column);
+        if (binding == null)
+        {
+            return Task.FromResult<LocationOrLocationLinks?>(new LocationOrLocationLinks());
+        }
+
+        var locationSource = binding.Symbol.Location;
+
+        // 模块别名的定义跳转到被导入的模块文件
+        if (binding.Kind == BindingKind.ModuleAlias && binding.Import != null)
+        {
+            var target = resolver.ResolveImport(currentFile, binding.Import);
+            if (target.TargetFile != null)
+            {
+                locationSource = new SourceLocation
+                {
+                    Uri = target.TargetFile.Uri,
+                    Line = 0,
+                    Column = 0
+                };
+            }
+        }
+
         var location = new Location
         {
-            Uri = symbol.Location.Uri,
+            Uri = locationSource.Uri,
             Range = new OmniSharp.Extensions.LanguageServer.Protocol.Models.Range
             {
-                Start = new Position(symbol.Location.Line, symbol.Location.Column),
-                End = new Position(symbol.Location.EndLine, symbol.Location.EndColumn)
+                Start = new Position(locationSource.Line, locationSource.Column),
+                End = new Position(locationSource.EndLine, locationSource.EndColumn)
             }
         };
 
@@ -98,35 +109,18 @@ public class ReferencesHandler(DocumentManager documentManager, WorkspaceIndex? 
         var column = (int)request.Position.Character;
         var effectiveWorkspace = workspaceIndex ?? documentManager.WorkspaceIndex;
 
-        var symbol = SymbolFinder.FindSymbolAtPosition(document, line, column, effectiveWorkspace);
-        var symbolName = symbol?.Name ?? SymbolFinder.FindIdentifierNameAtPosition(document, line, column);
-
-        if (symbolName == null)
+        var resolver = BindingResolver.ForDocument(document, effectiveWorkspace);
+        var currentFile = resolver.FindFileByUri(uri);
+        var binding = currentFile == null ? null : resolver.ResolveAt(currentFile, line, column);
+        if (binding == null)
         {
             return Task.FromResult<LocationContainer?>(new LocationContainer());
         }
 
-        // 顶层符号（函数、类、全局变量）跨文件查找；局部变量、成员与参数保持作用域内精确查找
-        if (effectiveWorkspace != null &&
-            (symbol == null || symbol.IsTopLevel) &&
-            effectiveWorkspace.TryResolveSymbol(symbolName, uri, out var workspaceSymbol, out var definitionFile) &&
-            workspaceSymbol != null && definitionFile != null &&
-            (symbol == null || IsSameDefinition(symbol, workspaceSymbol)))
-        {
-            var workspaceReferences = effectiveWorkspace.FindReferences(symbolName, definitionFile.Uri);
-            return Task.FromResult<LocationContainer?>(
-                new LocationContainer(BuildLocations(workspaceReferences, workspaceSymbol.Location,
-                    request.Context.IncludeDeclaration)));
-        }
-
-        if (symbol == null)
-        {
-            return Task.FromResult<LocationContainer?>(new LocationContainer());
-        }
-
-        var references = SymbolFinder.FindScopedReferences(document, symbol, effectiveWorkspace);
+        var references = resolver.FindReferences(binding, includeDeclaration: true);
         return Task.FromResult<LocationContainer?>(
-            new LocationContainer(BuildLocations(references, symbol.Location, request.Context.IncludeDeclaration)));
+            new LocationContainer(BuildLocations(references, binding.Symbol.Location,
+                request.Context.IncludeDeclaration)));
     }
 
     private static IEnumerable<Location> BuildLocations(

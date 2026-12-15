@@ -84,7 +84,7 @@ public class IdeLayoutPreferencesTests
             BottomPaneHeight = 1,
             LeftTabIndex = 99,
             RightTabIndex = -3,
-            BottomTabIndex = 4
+            BottomTabIndex = 9
         };
         var prefs = IdeUiPreferences.FromSession(session);
         Assert.Equal(UiThemePreference.System, prefs.Theme);
@@ -94,7 +94,7 @@ public class IdeLayoutPreferencesTests
         Assert.Equal(LayoutRules.MinBottomHeight, prefs.BottomPaneHeight);
         Assert.Equal(3, prefs.LeftTabIndex);
         Assert.Equal(0, prefs.RightTabIndex);
-        Assert.Equal(3, prefs.BottomTabIndex);
+        Assert.Equal(5, prefs.BottomTabIndex);
     }
 
     [Fact]

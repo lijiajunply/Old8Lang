@@ -23,6 +23,7 @@ public class CrossFileNavigationTests : IDisposable
                                       """;
 
     private const string Usage = """
+                                 import { sharedAdd } from "./defs.old8"
                                  result <- sharedAdd(1, 2)
                                  PrintLine(result)
                                  """;
@@ -64,7 +65,7 @@ public class CrossFileNavigationTests : IDisposable
         return new ReferenceParams
         {
             TextDocument = new TextDocumentIdentifier { Uri = new Uri(_usageUri) },
-            Position = new Position(0, 12),
+            Position = new Position(1, 12),
             Context = new ReferenceContext { IncludeDeclaration = includeDeclaration }
         };
     }
@@ -78,7 +79,7 @@ public class CrossFileNavigationTests : IDisposable
 
         Assert.NotNull(result);
         var locations = result!.ToList();
-        Assert.Equal(2, locations.Count);
+        Assert.Equal(3, locations.Count);
         Assert.Contains(locations, location => location.Uri.ToString() == _definitionUri);
         Assert.Contains(locations, location => location.Uri.ToString() == _usageUri);
     }
@@ -90,8 +91,9 @@ public class CrossFileNavigationTests : IDisposable
 
         var result = await handler.Handle(CreateReferenceRequest(includeDeclaration: false), CancellationToken.None);
 
-        var location = Assert.Single(result!.ToList());
-        Assert.Equal(_usageUri, location.Uri.ToString());
+        var locations = result!.ToList();
+        Assert.Equal(2, locations.Count);
+        Assert.All(locations, location => Assert.Equal(_usageUri, location.Uri.ToString()));
     }
 
     [Fact]
@@ -102,7 +104,7 @@ public class CrossFileNavigationTests : IDisposable
         var result = await handler.Handle(new DefinitionParams
         {
             TextDocument = new TextDocumentIdentifier { Uri = new Uri(_usageUri) },
-            Position = new Position(0, 12)
+            Position = new Position(1, 12)
         }, CancellationToken.None);
 
         Assert.NotNull(result);
@@ -120,7 +122,7 @@ public class CrossFileNavigationTests : IDisposable
         var result = await handler.Handle(new RenameParams
         {
             TextDocument = new TextDocumentIdentifier { Uri = new Uri(_usageUri) },
-            Position = new Position(0, 12),
+            Position = new Position(1, 12),
             NewName = "combine"
         }, CancellationToken.None);
 
@@ -128,11 +130,15 @@ public class CrossFileNavigationTests : IDisposable
         Assert.NotNull(result!.Changes);
         Assert.Equal(2, result.Changes!.Count());
 
-        foreach (var edits in result.Changes.Values)
-        {
-            var edit = Assert.Single(edits);
-            Assert.Equal("combine", edit.NewText);
-        }
+        var editsByUri = result.Changes!.ToDictionary(
+            pair => pair.Key.ToString(),
+            pair => pair.Value.ToList());
+        Assert.Single(editsByUri[_definitionUri]);
+        var usageEdits = editsByUri[_usageUri];
+        Assert.Equal(2, usageEdits.Count);
+        Assert.All(usageEdits, edit => Assert.Equal("combine", edit.NewText));
+        Assert.Contains(usageEdits, edit => edit.Range.Start.Line == 0);
+        Assert.Contains(usageEdits, edit => edit.Range.Start.Line == 1);
     }
 
     [Fact]

@@ -59,12 +59,21 @@ public class RenameHandler(DocumentManager documentManager, WorkspaceIndex? work
             return Task.FromResult<WorkspaceEdit?>(null);
         }
 
-        // 顶层符号跨文件重命名：要求索引完整、目标声明唯一且所有引用可证明绑定到同一目标。
-        if (effectiveWorkspace != null && (symbol == null || symbol.IsTopLevel))
+        var resolver = BindingResolver.ForDocument(document, effectiveWorkspace);
+        var currentFile = resolver.FindFileByUri(uri);
+        var binding = currentFile == null ? null : resolver.ResolveAt(currentFile, line, column);
+
+        // import 别名 / 模块别名：仅在本文件内重命名本地绑定
+        if (binding is { Kind: BindingKind.ImportAlias or BindingKind.ModuleAlias })
         {
-            var crossFileEdit = BuildCrossFileRename(
-                document, symbol, symbolName, request.NewName, effectiveWorkspace);
-            return Task.FromResult(crossFileEdit);
+            return Task.FromResult(BuildAliasRename(resolver, currentFile!, binding, document, uri, request.NewName));
+        }
+
+        // 顶层符号（本文件声明或经导入绑定到其他模块）：要求索引完整且所有引用可证明绑定到同一目标。
+        if (binding != null && binding.Kind is BindingKind.TopLevel or BindingKind.ImportedExport
+            or BindingKind.ModuleAliasMember or BindingKind.Speculative)
+        {
+            return Task.FromResult(BuildBindingRename(resolver, binding, document, uri, request.NewName));
         }
 
         if (symbol == null)
@@ -86,103 +95,115 @@ public class RenameHandler(DocumentManager documentManager, WorkspaceIndex? work
             grouped, request.NewName, document, uri));
     }
 
-    private WorkspaceEdit? BuildCrossFileRename(
+    private WorkspaceEdit? BuildAliasRename(
+        BindingResolver resolver,
+        IndexedFile currentFile,
+        BindingResult binding,
         DocumentParseResult document,
-        SymbolInfo? symbol,
-        string symbolName,
-        string newName,
-        WorkspaceIndex workspace)
+        string uri,
+        string newName)
     {
-        if (!workspace.TryGetIndexCompleteness(out _))
+        if (string.Equals(binding.Symbol.Name, newName, StringComparison.Ordinal))
         {
             return null;
         }
 
-        var files = workspace.GetFiles();
-
-        // 目标声明必须全局唯一；同名导出/后导入覆盖/别名都会造成多个声明或歧义。
-        var declarations = new List<(IndexedFile File, SymbolInfo Symbol)>();
-        foreach (var file in files)
-        {
-            if (file.TryGetSymbol(symbolName, out var declaration) && declaration != null)
-            {
-                declarations.Add((file, declaration));
-            }
-        }
-
-        if (declarations.Count != 1)
+        var references = resolver.FindReferences(binding, includeDeclaration: true, restrictTo: currentFile);
+        if (references.Count == 0)
         {
             return null;
         }
 
-        var targetSymbol = declarations[0].Symbol;
-        if (symbol != null && !ReferencesHandler.IsSameDefinition(symbol, targetSymbol))
+        foreach (var reference in references)
         {
-            return null;
-        }
-
-        var grouped = new Dictionary<string, List<SourceLocation>>(StringComparer.Ordinal);
-        foreach (var file in files)
-        {
-            if (!TryCollectGlobalRenameLocations(file, symbolName, targetSymbol.Location, out var locations))
+            var resolvedNewName = resolver.ResolveNameAt(currentFile, reference.Line, reference.Column, newName);
+            if (resolvedNewName != null && !resolvedNewName.HasSameIdentity(binding))
             {
                 return null;
             }
-
-            if (locations.Count > 0)
-            {
-                grouped[file.Uri] = locations
-                    .OrderBy(location => location.Line)
-                    .ThenBy(location => location.Column)
-                    .ToList();
-            }
         }
 
-        if (grouped.Count == 0)
+        var grouped = new Dictionary<string, List<SourceLocation>>(StringComparer.Ordinal)
         {
-            return null;
-        }
-
-        if (!string.Equals(symbolName, newName, StringComparison.Ordinal) &&
-            HasGlobalNameConflict(files, targetSymbol, newName, grouped))
-        {
-            return null;
-        }
-
-        return BuildVersionedWorkspaceEdit(grouped, newName, document, document.Uri);
+            [uri] = references
+        };
+        return BuildVersionedWorkspaceEdit(grouped, newName, document, uri);
     }
 
-    private static bool HasGlobalNameConflict(
-        IReadOnlyList<IndexedFile> files,
-        SymbolInfo targetSymbol,
-        string newName,
-        Dictionary<string, List<SourceLocation>> grouped)
+    private WorkspaceEdit? BuildBindingRename(
+        BindingResolver resolver,
+        BindingResult target,
+        DocumentParseResult document,
+        string uri,
+        string newName)
     {
-        foreach (var file in files)
+        if (target.IsSpeculative || !target.AllowsCrossFileRewrite)
         {
-            if (file.TryGetSymbol(newName, out var existing) &&
-                existing != null &&
-                !SymbolFinder.IsSameSymbol(existing, targetSymbol))
-            {
-                return true;
-            }
+            return null;
         }
 
-        var filesByUri = files
-            .GroupBy(file => file.Uri, StringComparer.Ordinal)
-            .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+        if (!resolver.TryCollectRenameLocations(target, out var grouped, out _))
+        {
+            return null;
+        }
+
+        if (!string.Equals(target.Symbol.Name, newName, StringComparison.Ordinal) &&
+            HasBindingRenameConflict(resolver, target, grouped, newName))
+        {
+            return null;
+        }
+
+        return BuildVersionedWorkspaceEdit(grouped, newName, document, uri);
+    }
+
+    private static bool HasBindingRenameConflict(
+        BindingResolver resolver,
+        BindingResult target,
+        Dictionary<string, List<SourceLocation>> grouped,
+        string newName)
+    {
         foreach (var (fileUri, locations) in grouped)
         {
-            if (!filesByUri.TryGetValue(fileUri, out var file) || file.RootScope == null)
+            var file = resolver.FindFileByUri(fileUri);
+            if (file == null)
             {
                 return true;
             }
 
             foreach (var location in locations)
             {
-                var scope = file.RootScope.FindInnermostScope(location.Line, location.Column);
-                var resolved = scope.Resolve(newName, location.Line, location.Column);
-                if (resolved != null && !SymbolFinder.IsSameSymbol(resolved, targetSymbol))
+                var resolvedNewName = resolver.ResolveNameAt(file, location.Line, location.Column, newName);
+                if (resolvedNewName != null && !resolvedNewName.HasSameIdentity(target))
+                {
+                    return true;
+                }
+            }
+        }
+
+        var targetProject = target.DefinitionFile != null ? resolver.GetProject(target.DefinitionFile) : null;
+        foreach (var file in resolver.Files)
+        {
+            var project = resolver.GetProject(file);
+            var relevant = grouped.ContainsKey(file.Uri) ||
+                           file.Uri == target.Symbol.Location.Uri ||
+                           (targetProject is { Key.Length: > 0 } &&
+                            string.Equals(project.Key, targetProject.Key, StringComparison.OrdinalIgnoreCase));
+            if (!relevant)
+            {
+                continue;
+            }
+
+            if (file.TryGetSymbol(newName, out var existing) &&
+                existing != null &&
+                !HasSameIdentity(existing, target))
+            {
+                return true;
+            }
+
+            foreach (var imported in resolver.GetVisibleImportedSymbols(file))
+            {
+                if (string.Equals(imported.Name, newName, StringComparison.Ordinal) &&
+                    !HasSameIdentity(imported, target))
                 {
                     return true;
                 }
@@ -192,143 +213,13 @@ public class RenameHandler(DocumentManager documentManager, WorkspaceIndex? work
         return false;
     }
 
-    /// <summary>
-    /// 收集单文件中绑定到唯一顶层目标的名称出现位置。
-    /// 若遇到成员访问、导入语句、无法解析的绑定或与局部符号的歧义，返回 false 让整个跨文件改写作废。
-    /// </summary>
-    private static bool TryCollectGlobalRenameLocations(
-        IndexedFile file,
-        string symbolName,
-        SourceLocation definition,
-        out List<SourceLocation> locations)
+    private static bool HasSameIdentity(SymbolInfo symbol, BindingResult target)
     {
-        locations = [];
-        if (file.Tokens.Count == 0)
-        {
-            return true;
-        }
-
-        if (file.RootScope == null)
-        {
-            return false;
-        }
-
-        var tokens = file.Tokens;
-        for (var i = 0; i < tokens.Count; i++)
-        {
-            var token = tokens[i];
-            if (token.Type != LangTokenType.Identifier || token.Value != symbolName)
-            {
-                continue;
-            }
-
-            var line = token.Line - 1;
-            var column = token.Column;
-            var tokenLocation = new SourceLocation
-            {
-                Uri = file.Uri,
-                Line = line,
-                Column = column,
-                EndLine = line,
-                EndColumn = column + token.Value.Length
-            };
-
-            if (IsSameLocation(tokenLocation, definition))
-            {
-                locations.Add(tokenLocation);
-                continue;
-            }
-
-            // 成员访问同名无法证明指向目标顶层符号，按未解析引用处理并拒绝跨文件改写。
-            if (i > 0 && tokens[i - 1].Type is LangTokenType.Dot or LangTokenType.QuestionDot)
-            {
-                return false;
-            }
-
-            // 命名参数键 / 参数声明的名称位置不是对目标的引用。
-            if (IsNamedArgumentKey(tokens, i))
-            {
-                continue;
-            }
-
-            // 导入语句中的同名项可能来自其他模块或别名绑定，不能按文本级同名改写。
-            if (LineContainsImportKeyword(tokens, i))
-            {
-                return false;
-            }
-
-            var innermost = file.RootScope.FindInnermostScope(line, column);
-            var resolved = innermost.Resolve(symbolName, line, column);
-            if (resolved != null)
-            {
-                if (IsSameLocation(resolved.Location, definition))
-                {
-                    locations.Add(tokenLocation);
-                }
-
-                // 已解析到局部变量/参数/成员等其它符号：属于确有绑定的局部遮蔽，保持不动。
-                continue;
-            }
-
-            if (IsLocalDeclarationAt(innermost, symbolName, line, column))
-            {
-                continue;
-            }
-
-            locations.Add(tokenLocation);
-        }
-
-        return true;
-    }
-
-    private static bool LineContainsImportKeyword(List<LangToken> tokens, int index)
-    {
-        var targetLine = tokens[index].Line;
-        for (var i = index - 1; i >= 0 && tokens[i].Line == targetLine; i--)
-        {
-            if (tokens[i].Type is LangTokenType.Import or LangTokenType.From)
-            {
-                return true;
-            }
-        }
-
-        for (var i = index + 1; i < tokens.Count && tokens[i].Line == targetLine; i++)
-        {
-            if (tokens[i].Type is LangTokenType.Import or LangTokenType.From)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static bool IsNamedArgumentKey(List<LangToken> tokens, int index)
-    {
-        if (index + 1 >= tokens.Count || tokens[index + 1].Type != LangTokenType.Colon || index == 0)
-        {
-            return false;
-        }
-
-        return tokens[index - 1].Type is LangTokenType.LeftParen or LangTokenType.LeftBrace or LangTokenType.Comma;
-    }
-
-    private static bool IsLocalDeclarationAt(SymbolScope innermost, string name, int line, int column)
-    {
-        for (var scope = innermost; scope != null; scope = scope.Parent)
-        {
-            foreach (var declaration in scope.AllDeclarations)
-            {
-                if (declaration.Name == name &&
-                    declaration.Location.Line == line &&
-                    declaration.Location.Column == column)
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
+        return string.Equals(symbol.Location.Uri, target.Symbol.Location.Uri, StringComparison.Ordinal) &&
+               symbol.Location.Line == target.Symbol.Location.Line &&
+               symbol.Location.Column == target.Symbol.Location.Column &&
+               symbol.Kind == target.Symbol.Kind &&
+               string.Equals(symbol.Name, target.Symbol.Name, StringComparison.Ordinal);
     }
 
     private static bool HasNameConflict(

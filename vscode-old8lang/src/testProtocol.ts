@@ -1,0 +1,137 @@
+/**
+ * 测试发现/运行协议的纯逻辑（可在无 VS Code 宿主的环境中单测）。
+ */
+export interface DiscoveredTestCase {
+    id: string;
+    suite: string;
+    name: string;
+    line: number;
+    column: number;
+    endLine: number;
+    endColumn: number;
+    suiteLine: number;
+    suiteColumn: number;
+}
+
+export interface TestDiscoveryResponse {
+    file: string;
+    projectRoot?: string;
+    cases: DiscoveredTestCase[];
+}
+
+export interface TestRunEvent {
+    protocolVersion: number;
+    runId: string;
+    kind: string;
+    file?: string;
+    suite?: string;
+    case?: string;
+    caseId?: string;
+    line?: number;
+    column?: number;
+    status?: string;
+    durationMs?: number;
+    error?: string;
+    runtimeDiscovered?: boolean;
+    total?: number;
+    passed?: number;
+    failed?: number;
+}
+
+export interface TestRunSummary {
+    status: string;
+    complete: boolean;
+    total: number;
+    passed: number;
+    failed: number;
+    error?: string;
+}
+
+/** 从 o8package.json 的脚本命令中取出要运行的测试入口文件（相对项目根）。 */
+export function extractTestScriptPath(scriptCommand: string): string | undefined {
+    if (!scriptCommand || typeof scriptCommand !== 'string') {
+        return undefined;
+    }
+
+    const tokens = scriptCommand.trim().split(/\s+/);
+    for (const token of tokens) {
+        const cleaned = token.replace(/^["']|["']$/g, '');
+        if (/\.(old8|ol)$/i.test(cleaned) && !cleaned.includes('$')) {
+            return cleaned;
+        }
+    }
+
+    return undefined;
+}
+
+/** 构造 CLI 参数：项目 test 脚本 + 独立事件文件 + 运行 ID + 精确用例筛选。 */
+export function buildTestRunArgs(
+    scriptName: string,
+    filters: readonly string[],
+    eventsPath: string,
+    runId: string): string[] {
+    const args = [
+        'run',
+        scriptName,
+        '--test-events',
+        eventsPath,
+        '--test-run-id',
+        runId
+    ];
+    for (const filter of filters) {
+        args.push('--test-filter', filter);
+    }
+    return args;
+}
+
+/** 解析 JSONL 事件，忽略空行与损坏行（由调用方根据 finish 判断完整性）。 */
+export function parseTestEvents(text: string): TestRunEvent[] {
+    const events: TestRunEvent[] = [];
+    for (const line of text.split(/\r?\n/)) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        try {
+            const parsed = JSON.parse(trimmed) as TestRunEvent;
+            if (parsed && typeof parsed.protocolVersion === 'number' && typeof parsed.kind === 'string') {
+                events.push(parsed);
+            }
+        } catch {
+            // 忽略损坏行
+        }
+    }
+    return events;
+}
+
+export function summarizeTestRun(events: readonly TestRunEvent[]): TestRunSummary {
+    const finish = [...events].reverse().find(event => event.kind === 'finish');
+    if (!finish) {
+        return {
+            status: 'incomplete',
+            complete: false,
+            total: events.filter(event => event.kind === 'case').length,
+            passed: events.filter(event => event.kind === 'case' && event.status === 'passed').length,
+            failed: events.filter(event => event.kind === 'case' && event.status === 'failed').length,
+            error: '测试运行未输出完成事件（可能被中断或异常退出）'
+        };
+    }
+
+    return {
+        status: finish.status ?? 'incomplete',
+        complete: true,
+        total: finish.total ?? 0,
+        passed: finish.passed ?? 0,
+        failed: finish.failed ?? 0,
+        error: finish.error
+    };
+}
+
+// eslint-disable-next-line no-control-regex
+const ANSI_PATTERN = /\u001b\[[0-9;]*[A-Za-z]/g;
+
+export function stripAnsi(text: string | undefined): string {
+    return (text ?? '').replace(ANSI_PATTERN, '');
+}
+
+export function isCaseResultEvent(event: TestRunEvent): boolean {
+    return event.kind === 'case' && (event.status === 'passed' || event.status === 'failed');
+}

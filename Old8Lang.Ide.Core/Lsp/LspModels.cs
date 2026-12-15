@@ -117,6 +117,37 @@ public sealed record LspInlineValue(
     LspRange Range,
     string Text);
 
+
+public sealed record WorkspaceIndexStatusDto(
+    [property: JsonPropertyName("roots")] IReadOnlyList<string> Roots,
+    [property: JsonPropertyName("fileBudget")] int FileBudget,
+    [property: JsonPropertyName("diskFileCount")] int DiskFileCount,
+    [property: JsonPropertyName("openDocumentCount")] int OpenDocumentCount,
+    [property: JsonPropertyName("indexedFileCount")] int IndexedFileCount,
+    [property: JsonPropertyName("brokenFileCount")] int BrokenFileCount,
+    [property: JsonPropertyName("isTruncated")] bool IsTruncated,
+    [property: JsonPropertyName("hasScanErrors")] bool HasScanErrors,
+    [property: JsonPropertyName("isComplete")] bool IsComplete,
+    [property: JsonPropertyName("lastScanUtc")] DateTime LastScanUtc,
+    [property: JsonPropertyName("installedPackageCount")] int InstalledPackageCount = 0);
+
+
+public sealed record LspDiscoveredTestCase(
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("suite")] string Suite,
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("line")] int Line,
+    [property: JsonPropertyName("column")] int Column,
+    [property: JsonPropertyName("endLine")] int EndLine,
+    [property: JsonPropertyName("endColumn")] int EndColumn,
+    [property: JsonPropertyName("suiteLine")] int SuiteLine,
+    [property: JsonPropertyName("suiteColumn")] int SuiteColumn);
+
+public sealed record LspTestDiscoveryResponse(
+    [property: JsonPropertyName("file")] string File,
+    [property: JsonPropertyName("projectRoot")] string? ProjectRoot,
+    [property: JsonPropertyName("cases")] IReadOnlyList<LspDiscoveredTestCase> Cases);
+
 public sealed record LspHierarchyItem(
     string Name,
     int Kind,

@@ -20,6 +20,7 @@ using AvaloniaEdit.TextMate;
 using Old8Lang.Ide.Core.Dap;
 using Old8Lang.Ide.Core.Documents;
 using Old8Lang.Ide.Core.Lsp;
+using Old8Lang.Ide.Core.Sessions;
 using Old8Lang.Ide.Core.Ui;
 using Old8Lang.Ide.Core.Workspace;
 using Old8Lang.Ide.Editor;
@@ -179,6 +180,9 @@ public partial class MainWindow : Window
         vm.CommentLinesRequested += CommentSelectedLines;
         vm.UncommentLinesRequested += UncommentSelectedLines;
         vm.CompleteRequested += OnCompleteRequested;
+        vm.RunSelectionInSessionRequested += OnRunSelectionInSessionRequested;
+        vm.RenameSymbolRequested += OnRenameSymbolRequested;
+        vm.ContextActionsRequested += OnContextActionsRequested;
         vm.FindRequested += ShowFindPanel;
         vm.ReplaceRequested += ShowReplacePanel;
         vm.GoToLineRequested += OnGoToLineRequested;
@@ -1706,7 +1710,7 @@ public partial class MainWindow : Window
             IdeCommandRegistry.EditFind, IdeCommandRegistry.EditReplace, IdeCommandRegistry.EditGoToLine, null,
             IdeCommandRegistry.EditCommentLines, IdeCommandRegistry.EditUncommentLines,
             IdeCommandRegistry.EditToggleComment, IdeCommandRegistry.EditFormat, null,
-            IdeCommandRegistry.EditGoToDefinition, IdeCommandRegistry.EditFindReferences, null,
+            IdeCommandRegistry.EditGoToDefinition, IdeCommandRegistry.EditFindReferences, IdeCommandRegistry.EditRename, null,
             IdeCommandRegistry.EditContextActions, IdeCommandRegistry.EditComplete
         ]),
         ("视图",
@@ -1822,6 +1826,275 @@ public partial class MainWindow : Window
             }
         };
         return item;
+    }
+
+    private async void OnContextActionsRequested()
+    {
+        if (_vm is null || _vm.ActiveTab is not { IsOld8File: true } || CodeEditor.Document is not { } document)
+        {
+            _vm?.OpenContextActions();
+            return;
+        }
+
+        var (anchor, active, hasSelection) = CaptureSelection();
+        var start = hasSelection ? Math.Min(anchor, active) : CodeEditor.CaretOffset;
+        var end = hasSelection ? Math.Max(anchor, active) : CodeEditor.CaretOffset;
+        var startLine = document.GetLineByOffset(start);
+        var endLine = document.GetLineByOffset(end);
+        var range = new LspRange(
+            new LspPosition(startLine.LineNumber - 1, start - startLine.Offset),
+            new LspPosition(endLine.LineNumber - 1, end - endLine.Offset));
+        var actions = await _vm.RequestCodeActionsAsync(range);
+        if (actions.Count == 0)
+        {
+            _vm.StatusBarMessage = "当前位置没有可用的 LSP 代码操作。";
+            return;
+        }
+
+        var chosen = await ShowContextActionsDialogAsync(actions);
+        if (chosen is null)
+        {
+            return;
+        }
+
+        if (chosen.Edit is null)
+        {
+            _vm.StatusBarMessage = $"代码操作「{chosen.Title}」没有可应用的编辑。";
+            return;
+        }
+
+        await _vm.ApplyWorkspaceEditSafelyAsync(chosen.Edit);
+    }
+
+    private async Task<LspCodeAction?> ShowContextActionsDialogAsync(IReadOnlyList<LspCodeAction> actions)
+    {
+        var dialog = new Window
+        {
+            Title = "代码操作",
+            Width = 460,
+            SizeToContent = SizeToContent.Height,
+            CanResize = false,
+            ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Background = Background
+        };
+        var titles = actions.Select(action => action.Title).ToList();
+        var list = new ListBox
+        {
+            ItemsSource = titles,
+            SelectedIndex = 0,
+            MaxHeight = 280
+        };
+        var applyButton = new Button { Content = "应用", IsDefault = true, MinWidth = 84 };
+        var cancelButton = new Button { Content = "取消", IsCancel = true, MinWidth = 72, Margin = new Thickness(8, 0, 0, 0) };
+        void Accept()
+        {
+            if (list.SelectedIndex >= 0 && list.SelectedIndex < actions.Count)
+            {
+                dialog.Close(actions[list.SelectedIndex]);
+            }
+        }
+
+        applyButton.Click += (_, _) => Accept();
+        cancelButton.Click += (_, _) => dialog.Close((LspCodeAction?)null);
+        list.DoubleTapped += (_, _) => Accept();
+        list.KeyDown += (_, args) =>
+        {
+            if (args.Key == Key.Enter)
+            {
+                args.Handled = true;
+                Accept();
+            }
+            else if (args.Key == Key.Escape)
+            {
+                args.Handled = true;
+                dialog.Close((LspCodeAction?)null);
+            }
+        };
+        dialog.Content = new StackPanel
+        {
+            Margin = new Thickness(18),
+            Spacing = 10,
+            Children =
+            {
+                new TextBlock { Text = "选择要应用的 LSP 代码操作：", TextWrapping = TextWrapping.Wrap },
+                list,
+                new StackPanel
+                {
+                    Orientation = Avalonia.Layout.Orientation.Horizontal,
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+                    Children = { applyButton, cancelButton }
+                }
+            }
+        };
+        dialog.Opened += (_, _) => list.Focus();
+        return await dialog.ShowDialog<LspCodeAction?>(this);
+    }
+
+    private async void OnRenameSymbolRequested()
+    {
+        if (_vm is null || _vm.ActiveTab is null || CodeEditor.Document is not { } document) return;
+        if (_vm.ActiveTab.IsFormMode || !_vm.ActiveTab.IsOld8File)
+        {
+            _vm.StatusBarMessage = "重命名仅支持 .old8 源码文档。";
+            return;
+        }
+
+        if (!_vm.ActiveTab.IsReadOnly && CodeEditor.IsReadOnly)
+        {
+            _vm.StatusBarMessage = "当前文档为只读，无法重命名。";
+            return;
+        }
+
+        var currentName = !CodeEditor.TextArea.Selection.IsEmpty
+            ? CodeEditor.TextArea.Selection.GetText()
+            : null;
+        var newName = await ShowRenameSymbolDialogAsync(currentName);
+        if (string.IsNullOrWhiteSpace(newName))
+        {
+            return;
+        }
+
+        var line = CodeEditor.TextArea.Caret.Line;
+        var column = CodeEditor.TextArea.Caret.Column;
+        await _vm.RenameSymbolAsync(Math.Max(0, line - 1), Math.Max(0, column - 1), newName.Trim());
+    }
+
+    private async Task<string?> ShowRenameSymbolDialogAsync(string? currentName)
+    {
+        var dialog = new Window
+        {
+            Title = "重命名符号",
+            Width = 380,
+            SizeToContent = SizeToContent.Height,
+            CanResize = false,
+            ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Background = Background
+        };
+
+        var input = new TextBox
+        {
+            Text = currentName?.Trim() ?? string.Empty,
+            FontSize = 13,
+            PlaceholderText = "新名称"
+        };
+        var error = new TextBlock
+        {
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            IsVisible = false
+        };
+        if (Application.Current?.TryFindResource("Status.Error", ActualThemeVariant, out var res) == true &&
+            res is IBrush errorBrush)
+        {
+            error.Foreground = errorBrush;
+        }
+
+        var okButton = new Button { Content = "重命名", IsDefault = true, MinWidth = 84 };
+        var cancelButton = new Button { Content = "取消", IsCancel = true, MinWidth = 72, Margin = new Thickness(8, 0, 0, 0) };
+
+        void TryAccept()
+        {
+            var value = input.Text?.Trim() ?? string.Empty;
+            if (!System.Text.RegularExpressions.Regex.IsMatch(value, "^[A-Za-z_][A-Za-z0-9_]*$"))
+            {
+                error.Text = "请输入有效的标识符（字母/下划线开头，仅字母、数字、下划线）。";
+                error.IsVisible = true;
+                input.Focus();
+                input.SelectAll();
+                return;
+            }
+
+            dialog.Close((string?)value);
+        }
+
+        okButton.Click += (_, _) => TryAccept();
+        cancelButton.Click += (_, _) => dialog.Close((string?)null);
+        input.KeyDown += (_, args) =>
+        {
+            if (args.Key == Key.Enter)
+            {
+                args.Handled = true;
+                TryAccept();
+            }
+            else if (args.Key == Key.Escape)
+            {
+                args.Handled = true;
+                dialog.Close((string?)null);
+            }
+        };
+
+        dialog.Content = new StackPanel
+        {
+            Margin = new Thickness(18),
+            Spacing = 10,
+            Children =
+            {
+                new TextBlock { Text = "输入新的符号名称（仅在 LSP 可证明绑定一致的位置改写）", TextWrapping = TextWrapping.Wrap },
+                input,
+                error,
+                new StackPanel
+                {
+                    Orientation = Avalonia.Layout.Orientation.Horizontal,
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+                    Children = { okButton, cancelButton }
+                }
+            }
+        };
+        dialog.Opened += (_, _) =>
+        {
+            input.Focus();
+            input.SelectAll();
+        };
+        return await dialog.ShowDialog<string?>(this);
+    }
+
+    private async void OnRunSelectionInSessionRequested()
+    {
+        if (_vm is null || CodeEditor.Document is not { } document) return;
+        if (_vm.ActiveTab is null || !_vm.ActiveTab.IsOld8File || _vm.ActiveTab.IsFormMode)
+        {
+            _vm.StatusBarMessage = "请先打开一个 .old8 源码文档，再把选区或当前语句发送到解释会话。";
+            return;
+        }
+
+        var text = document.Text;
+        var (anchor, active, hasSelection) = CaptureSelection();
+        SessionSnippet snippet;
+        if (hasSelection)
+        {
+            var start = Math.Min(anchor, active);
+            var end = Math.Max(anchor, active);
+            if (end <= start)
+            {
+                _vm.StatusBarMessage = "没有可发送的选中代码。";
+                return;
+            }
+
+            var selected = text[start..end];
+            var startLine = document.GetLineByOffset(start).LineNumber - 1;
+            snippet = SessionProtocol.ExtractSelectionStatement(selected, startLine);
+        }
+        else
+        {
+            var extracted = SessionProtocol.ExtractStatementAtOffset(text, CodeEditor.CaretOffset);
+            if (extracted is null)
+            {
+                _vm.StatusBarMessage = "光标处没有可发送的语句。";
+                return;
+            }
+
+            snippet = extracted;
+        }
+
+        if (!snippet.Complete)
+        {
+            _vm.StatusBarMessage = $"当前语句不完整：{snippet.Reason ?? "请补全后再发送，或选择完整代码"}";
+            return;
+        }
+
+        await _vm.RunSnippetInSessionAsync(snippet.Code, snippet.StartLine);
     }
 
     private void OnCompleteRequested()
@@ -2483,6 +2756,15 @@ public partial class MainWindow : Window
         if (lb.SelectedItem is ProblemItemViewModel p)
         {
             await _vm.JumpToSourceAsync(p.FilePath, p.Line, p.Column);
+        }
+    }
+
+    private async void OnTestCaseSelected(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_vm is null || sender is not ListBox lb) return;
+        if (lb.SelectedItem is TestCaseRowViewModel testCase && testCase.Line > 0)
+        {
+            await _vm.JumpToSourceAsync(testCase.FilePath, testCase.Line, testCase.Column + 1);
         }
     }
 

@@ -56,12 +56,14 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
     private readonly Dictionary<string, SymbolInfo> _importedSymbols = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Dictionary<string, SymbolInfo>> _importedModules = new(StringComparer.Ordinal);
     private readonly HashSet<string> _knownExternalModules = new(StringComparer.OrdinalIgnoreCase);
-    private readonly ModuleResolver _moduleResolver = new();
+    private readonly HashSet<string> _reportedSpeculativeNames = new(StringComparer.Ordinal);
 
     private SymbolScope? _rootScope;
     private Dictionary<string, SymbolInfo> _combinedSymbols = new(StringComparer.Ordinal);
     private HashSet<string> _builtInFunctions = new(StringComparer.OrdinalIgnoreCase);
     private bool _duplicatesChecked;
+    private BindingResolver? _bindingResolver;
+    private IndexedFile? _currentIndexedFile;
 
     /// <summary>
     /// 执行完整语义分析并返回诊断列表。
@@ -73,6 +75,7 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
         _importedSymbols.Clear();
         _importedModules.Clear();
         _knownExternalModules.Clear();
+        _reportedSpeculativeNames.Clear();
         _duplicatesChecked = false;
 
         if (document.Ast == null)
@@ -97,6 +100,10 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
             var builder = new SymbolTableBuilder(document.Uri, document.Tokens);
             _rootScope = builder.BuildWithScope(document.Ast);
         }
+
+        // 与定义、引用、补全、重命名共用同一套绑定解析（项目、实际 import 与模块导出）
+        _bindingResolver = BindingResolver.ForDocument(document, workspaceIndex);
+        _currentIndexedFile = _bindingResolver.FindFileByUri(document.Uri);
 
         // 1. 解析跨文件 import 与工作区符号
         CollectImports(document.Ast);
@@ -195,17 +202,19 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
 
     private void CollectImports(BlockStatement ast)
     {
-        var allImports = ast.ImportStatements.OfType<ImportStatement>()
-            .Concat(ast.OtherStatements.OfType<ImportStatement>());
-
-        foreach (var importStmt in allImports)
+        if (_bindingResolver == null || _currentIndexedFile == null)
         {
-            if (importStmt.IsDynamicImport)
+            return;
+        }
+
+        foreach (var import in _currentIndexedFile.Imports)
+        {
+            if (import.IsDynamic)
             {
                 continue;
             }
 
-            var moduleName = importStmt.ImportString;
+            var moduleName = import.ModuleName;
             if (string.IsNullOrWhiteSpace(moduleName))
             {
                 continue;
@@ -213,14 +222,15 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
 
             if (IsStandardOrBuiltinModule(moduleName))
             {
-                RegisterExternalModule(importStmt, moduleName);
+                RegisterExternalModule(import, moduleName);
                 continue;
             }
 
-            var targetFile = ResolveImportedWorkspaceFile(moduleName);
+            var resolution = _bindingResolver.ResolveImport(_currentIndexedFile, import);
+            var targetFile = resolution.TargetFile;
             if (targetFile != null)
             {
-                BindImportedFileSymbols(importStmt, moduleName, targetFile);
+                BindImportedFileSymbols(import, moduleName, targetFile);
                 continue;
             }
 
@@ -230,29 +240,29 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
                 AddDiagnostic(
                     DiagnosticSeverity.Error,
                     $"无法解析导入的模块 '{moduleName}'",
-                    importStmt.ModuleNamePosition);
+                    new SourcePosition(import.ModuleNameLocation.Line + 1, import.ModuleNameLocation.Column));
             }
             else
             {
                 // 无法定位具体文件时，至少把别名或选择导入名视为已知符号，避免连锁未定义误报
-                RegisterExternalModule(importStmt, moduleName);
+                RegisterExternalModule(import, moduleName);
             }
         }
     }
 
-    private void RegisterExternalModule(ImportStatement importStmt, string moduleName)
+    private void RegisterExternalModule(ModuleImportInfo import, string moduleName)
     {
         _knownExternalModules.Add(moduleName);
-        if (!string.IsNullOrEmpty(importStmt.ModuleAlias))
+        if (!string.IsNullOrEmpty(import.ModuleAlias))
         {
-            _knownExternalModules.Add(importStmt.ModuleAlias);
+            _knownExternalModules.Add(import.ModuleAlias);
         }
 
-        if (importStmt.IsSelective)
+        if (import.IsSelective)
         {
-            foreach (var specifier in importStmt.Specifiers)
+            foreach (var specifier in import.Specifiers)
             {
-                var localName = specifier.Alias ?? specifier.Name;
+                var localName = specifier.Alias;
                 if (!string.IsNullOrEmpty(localName))
                 {
                     _knownExternalModules.Add(localName);
@@ -261,13 +271,13 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
         }
     }
 
-    private void BindImportedFileSymbols(ImportStatement importStmt, string moduleName, IndexedFile targetFile)
+    private void BindImportedFileSymbols(ModuleImportInfo import, string moduleName, IndexedFile targetFile)
     {
-        if (importStmt.IsSelective)
+        if (import.IsSelective)
         {
-            foreach (var specifier in importStmt.Specifiers)
+            foreach (var specifier in import.Specifiers)
             {
-                var localName = specifier.Alias ?? specifier.Name;
+                var localName = specifier.Alias;
                 if (targetFile.Symbols.TryGetValue(specifier.Name, out var exported))
                 {
                     _importedSymbols[localName] = exported;
@@ -277,16 +287,16 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
                     AddDiagnostic(
                         DiagnosticSeverity.Error,
                         $"模块 '{moduleName}' 中不存在导出符号 '{specifier.Name}'",
-                        importStmt.Position);
+                        new SourcePosition(specifier.NameLocation.Line + 1, specifier.NameLocation.Column));
                 }
             }
 
             return;
         }
 
-        if (!string.IsNullOrEmpty(importStmt.ModuleAlias))
+        if (!string.IsNullOrEmpty(import.ModuleAlias))
         {
-            _importedModules[importStmt.ModuleAlias] = targetFile.Symbols;
+            _importedModules[import.ModuleAlias] = targetFile.Symbols;
             return;
         }
 
@@ -295,98 +305,6 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
         {
             _importedSymbols[name] = sym;
         }
-    }
-
-    private IndexedFile? ResolveImportedWorkspaceFile(string moduleName)
-    {
-        string? resolvedPath = null;
-        if (TryGetExistingDocumentDirectory(document.Uri, out var currentPath))
-        {
-            try
-            {
-                var resolved = _moduleResolver.ResolveModule(moduleName, currentPath);
-                if (resolved.IsSuccess && !string.IsNullOrEmpty(resolved.ResolvedPath))
-                {
-                    resolvedPath = Path.GetFullPath(resolved.ResolvedPath);
-                }
-            }
-            catch
-            {
-                // 忽略解析异常，走后续回退
-            }
-        }
-
-        if (workspaceIndex != null)
-        {
-            var files = workspaceIndex.GetFiles();
-
-            // 1. 按解析出的绝对路径精确匹配
-            if (resolvedPath != null)
-            {
-                var byPath = files.FirstOrDefault(f =>
-                    !string.IsNullOrEmpty(f.FilePath) &&
-                    string.Equals(Path.GetFullPath(f.FilePath), resolvedPath, StringComparison.OrdinalIgnoreCase));
-                if (byPath != null)
-                {
-                    return byPath;
-                }
-
-                var targetUri = OmniSharp.Extensions.LanguageServer.Protocol.DocumentUri
-                    .FromFileSystemPath(resolvedPath).ToString();
-                var byUri = files.FirstOrDefault(f => string.Equals(f.Uri, targetUri, StringComparison.OrdinalIgnoreCase));
-                if (byUri != null)
-                {
-                    return byUri;
-                }
-            }
-
-            // 2. 按文件名/模块名匹配内存或工作区文件（支持虚拟 URI 跨文件单测，如 "./lib.old8" 或 "lib"）
-            var normalizedName = moduleName.Replace('\\', '/').TrimStart('.', '/');
-            var normalizedWithExt = normalizedName.EndsWith(".old8", StringComparison.OrdinalIgnoreCase)
-                ? normalizedName
-                : normalizedName + ".old8";
-
-            var bySuffix = files.FirstOrDefault(f =>
-                !string.Equals(f.Uri, document.Uri, StringComparison.OrdinalIgnoreCase) &&
-                (f.Uri.EndsWith("/" + normalizedWithExt, StringComparison.OrdinalIgnoreCase) ||
-                 f.Uri.EndsWith("/" + normalizedName, StringComparison.OrdinalIgnoreCase)));
-            if (bySuffix != null)
-            {
-                return bySuffix;
-            }
-        }
-
-        // 3. 若磁盘上存在该文件但尚未被索引，直接按需解析
-        if (resolvedPath != null && File.Exists(resolvedPath))
-        {
-            try
-            {
-                var text = File.ReadAllText(resolvedPath);
-                var tokens = LangTokenizer.Tokenize(text);
-                var targetUri = OmniSharp.Extensions.LanguageServer.Protocol.DocumentUri
-                    .FromFileSystemPath(resolvedPath).ToString();
-                var ast = new LangParser.LangParser(tokens, text, targetUri).ParseProgram();
-                var builder = new SymbolTableBuilder(targetUri, tokens);
-                var scope = builder.BuildWithScope(ast);
-                var symbols = scope.Symbols;
-                return new IndexedFile
-                {
-                    Uri = targetUri,
-                    FilePath = resolvedPath,
-                    Text = text,
-                    Tokens = tokens,
-                    Symbols = symbols,
-                    RootScope = scope,
-                    Parsed = true
-                };
-            }
-            catch
-            {
-                return null;
-            }
-        }
-
-        return null;
     }
 
     private void BuildCombinedSymbolTable()
@@ -1560,12 +1478,22 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
             return null;
         }
 
-        // 5. 工作区其他文件的顶层符号（跨文件语义分析）
-        if (workspaceIndex != null &&
-            workspaceIndex.TryResolveSymbol(name, document.Uri, out var workspaceSymbol, out _) &&
-            workspaceSymbol != null)
+        // 5. 与导航/重命名共用的绑定解析（本文件顶层声明、推测候选等）
+        if (_bindingResolver != null && _currentIndexedFile != null)
         {
-            return workspaceSymbol;
+            var binding = _bindingResolver.ResolveAt(_currentIndexedFile, line, col);
+            if (binding != null)
+            {
+                if (binding.IsSpeculative && _reportedSpeculativeNames.Add(name))
+                {
+                    AddDiagnostic(
+                        DiagnosticSeverity.Information,
+                        $"未找到显式 import；'{name}' 按同项目唯一同名声明推测（{binding.Symbol.Location.Uri}）。可使用快速修复自动导入以明确绑定。",
+                        id.Position);
+                }
+
+                return binding.Symbol;
+            }
         }
 
         AddDiagnostic(
@@ -1647,11 +1575,16 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
             return TypeResolver.IsTypeSymbol(imported);
         }
 
-        if (workspaceIndex != null &&
-            workspaceIndex.TryResolveSymbol(id.IdName, document.Uri, out var wsSym, out _) &&
-            wsSym != null)
+        if (_bindingResolver != null && _currentIndexedFile != null)
         {
-            return TypeResolver.IsTypeSymbol(wsSym);
+            var binding = _bindingResolver.ResolveAt(
+                _currentIndexedFile,
+                Math.Max(0, id.Position.Line - 1),
+                Math.Max(0, id.Position.Column));
+            if (binding != null)
+            {
+                return TypeResolver.IsTypeSymbol(binding.Symbol);
+            }
         }
 
         return false;

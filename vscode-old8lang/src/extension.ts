@@ -21,6 +21,7 @@ import { resolveDocumentSaveResult } from './launchSave';
 import { runInstallLocalTemplatePackage, runNewProjectWizard } from './newProjectCommand';
 import {
     buildCliInvocationPlan,
+    buildSessionInvocationPlan,
     buildToolSearchRoots,
     buildTopLevelScriptInvocationPlan,
     CompilerMode,
@@ -34,7 +35,19 @@ import {
 } from './resolution';
 import { resolveExtensionTool } from './toolResolution';
 import { old8LangSettings, VscodeSettingsScope } from './vscodeSettings';
+import { isWorkspaceIndexStatus, summarizeIndexStatus, WorkspaceIndexStatus } from './indexStatus';
+import {
+    buildTestRunArgs,
+    extractTestScriptPath,
+    isCaseResultEvent,
+    parseTestEvents,
+    stripAnsi,
+    summarizeTestRun,
+    TestDiscoveryResponse
+} from './testProtocol';
 import { isWorkspaceActionAllowed, UNTRUSTED_WORKSPACE_MESSAGE } from './workspacePolicy';
+import { extractSelectionStatement, extractStatementAtOffset, SessionEvent } from './sessionProtocol';
+import { InterpreterSessionClient, SessionInvocation } from './interpreterSession';
 
 interface LspPosition {
     line: number;
@@ -86,6 +99,22 @@ let extensionContext: vscode.ExtensionContext | undefined;
 let profilerOutput: vscode.OutputChannel | undefined;
 let runOutput: vscode.OutputChannel | undefined;
 let contextStatusItem: vscode.StatusBarItem | undefined;
+let indexStatusItem: vscode.StatusBarItem | undefined;
+let clientReadyPromise: Promise<void> | undefined;
+let testController: vscode.TestController | undefined;
+
+interface Old8LangTestCaseMeta {
+    caseId: string;
+    suite: string;
+    name: string;
+    filePath: string;
+    rootDirectory: string;
+    scriptName: string;
+}
+
+const testCaseMeta = new Map<string, Old8LangTestCaseMeta>();
+let sessionOutputChannel: vscode.OutputChannel | undefined;
+const interpreterSessions = new Map<string, InterpreterSessionClient>();
 const shownWarnings = new Set<string>();
 
 function warnOnce(key: string, message: string): void {
@@ -104,22 +133,50 @@ export function activate(context: vscode.ExtensionContext): void {
     refreshContextStatus();
     context.subscriptions.push(contextStatusItem);
 
+    indexStatusItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 49);
+    indexStatusItem.command = 'old8lang.showIndexStatus';
+    indexStatusItem.text = '$(search) Old8Lang 索引';
+    indexStatusItem.tooltip = '点击查看工作区索引状态';
+    indexStatusItem.hide();
+    context.subscriptions.push(indexStatusItem);
+
     context.subscriptions.push(
         vscode.workspace.onDidChangeConfiguration(event => {
             if (event.affectsConfiguration('old8lang')) {
                 validateConfiguration();
                 refreshContextStatus();
+                void refreshIndexStatus();
+                disposeInterpreterSessions('项目环境或工具配置已变更，解释会话已关闭；下次发送将重新打开。', true);
             }
         }),
-        vscode.window.onDidChangeActiveTextEditor(() => refreshContextStatus()),
-        vscode.workspace.onDidChangeWorkspaceFolders(() => refreshContextStatus()),
-        vscode.workspace.onDidSaveTextDocument(() => refreshContextStatus()),
+        vscode.window.onDidChangeActiveTextEditor(() => {
+            refreshContextStatus();
+            void refreshIndexStatus();
+        }),
+        vscode.workspace.onDidChangeWorkspaceFolders(() => {
+            refreshContextStatus();
+            void refreshIndexStatus();
+            disposeInterpreterSessions('工作区已变更，解释会话已回收。', false);
+        }),
+        vscode.workspace.onDidSaveTextDocument(() => {
+            refreshContextStatus();
+            void refreshIndexStatus();
+            void refreshDiscoveredTests(false);
+        }),
         vscode.workspace.onDidChangeTextDocument(event => {
             if (event.document.languageId === 'old8lang' || path.basename(event.document.fileName) === 'o8package.json') {
                 refreshContextStatus();
             }
         }),
         vscode.commands.registerCommand('old8lang.showContext', showContextQuickPick),
+        vscode.commands.registerCommand('old8lang.showIndexStatus', showIndexStatusQuickPick),
+        vscode.commands.registerCommand('old8lang.continueIndexing', () => continueWorkspaceIndexing(500)),
+        vscode.commands.registerCommand('old8lang.rebuildIndex', rebuildWorkspaceIndex),
+        vscode.commands.registerCommand('old8lang.showTestGuide', showTestSetupGuidance),
+        vscode.commands.registerCommand('old8lang.runSelectionInSession', runSelectionInSessionAsync),
+        vscode.commands.registerCommand('old8lang.resetInterpreterSession', resetInterpreterSessionAsync),
+        vscode.commands.registerCommand('old8lang.cancelInterpreterExecution', cancelInterpreterExecutionAsync),
+        vscode.commands.registerCommand('old8lang.stopInterpreterSession', stopInterpreterSessionAsync),
         vscode.commands.registerCommand('old8lang.showReferences', showReferences),
         vscode.commands.registerCommand('old8lang.newProject', () => runNewProjectWizard()),
         vscode.commands.registerCommand('old8lang.installTemplatePackage', () => runInstallLocalTemplatePackage()),
@@ -137,6 +194,7 @@ export function activate(context: vscode.ExtensionContext): void {
     taskProvider = new Old8LangTaskProvider();
     context.subscriptions.push(vscode.tasks.registerTaskProvider('old8lang', taskProvider));
 
+    registerTestController();
     startClient();
 }
 
@@ -147,6 +205,8 @@ export function deactivate(): Thenable<void> | undefined {
 
     const running = client;
     client = undefined;
+
+    disposeInterpreterSessions('扩展关闭，解释会话已回收。', false);
 
     // 不等待 stop 完成，让 VSCode 自己终止进程，避免关闭超时错误
     running.stop().catch(err => {
@@ -190,8 +250,14 @@ function startClient(): void {
         clientOptions
     );
 
-    client.start().catch(err => {
+    const starting = client.start();
+    clientReadyPromise = starting.then(() => undefined);
+    starting.then(() => {
+        void refreshIndexStatus();
+        void refreshDiscoveredTests(false);
+    }).catch(err => {
         client = undefined;
+        clientReadyPromise = undefined;
         void vscode.window.showErrorMessage(
             `Old8Lang Language Server 启动失败：${err?.message ?? err}`);
     });
@@ -200,6 +266,7 @@ function startClient(): void {
 async function restartClient(): Promise<void> {
     const current = client;
     client = undefined;
+    clientReadyPromise = undefined;
 
     if (current) {
         try {
@@ -1248,4 +1315,920 @@ async function showContextQuickPick(): Promise<void> {
 // 保留统一入口，供命令与测试调用
 async function showContextDetails(): Promise<void> {
     await showContextQuickPick();
+}
+
+async function sendLspRequest<T>(method: string, params?: unknown): Promise<T | undefined> {
+    const current = client;
+    if (!current) {
+        return undefined;
+    }
+
+    try {
+        if (clientReadyPromise) {
+            await clientReadyPromise;
+        }
+        if (client !== current) {
+            return undefined;
+        }
+        return params === undefined
+            ? await current.sendRequest<T>(method)
+            : await current.sendRequest<T>(method, params as never);
+    } catch (err) {
+        console.log(`Old8Lang LSP request failed (${method}):`, (err as Error)?.message ?? err);
+        return undefined;
+    }
+}
+
+async function sendWorkspaceIndexRequest<T>(method: string, params?: unknown): Promise<T | undefined> {
+    return sendLspRequest<T>(method, params);
+}
+
+function updateIndexStatusItem(status: WorkspaceIndexStatus): void {
+    if (!indexStatusItem) return;
+    const summary = summarizeIndexStatus(status);
+    indexStatusItem.text = `${summary.needsAttention ? '$(warning)' : '$(search)'} Old8Lang 索引 ${summary.text}`;
+    indexStatusItem.tooltip = `${summary.tooltip}\n点击查看或继续/重建索引`;
+    indexStatusItem.show();
+}
+
+async function refreshIndexStatus(showUnavailable = false): Promise<WorkspaceIndexStatus | undefined> {
+    const status = await sendWorkspaceIndexRequest<WorkspaceIndexStatus>('old8lang/workspaceIndexStatus', {});
+    if (!status || !isWorkspaceIndexStatus(status)) {
+        indexStatusItem?.hide();
+        if (showUnavailable) {
+            void vscode.window.showWarningMessage('Old8Lang Language Server 尚未就绪或未提供索引状态。');
+        }
+        return undefined;
+    }
+
+    updateIndexStatusItem(status);
+    return status;
+}
+
+async function showIndexStatusQuickPick(): Promise<void> {
+    const status = await refreshIndexStatus(true);
+    if (!status) return;
+
+    const summary = summarizeIndexStatus(status);
+    type IndexAction = 'refresh' | 'continue' | 'rebuild';
+    const items: Array<vscode.QuickPickItem & { action?: IndexAction }> = [
+        {
+            label: `$(info) 已索引 ${status.indexedFileCount} 个文件`,
+            description: status.isComplete ? '完整' : '未完成',
+            detail: summary.tooltip
+        },
+        { label: '$(refresh) 刷新索引状态', action: 'refresh' },
+        { label: '$(add) 继续索引', description: `追加 500 个文件预算（当前 ${status.fileBudget}）`, action: 'continue' },
+        { label: '$(sync) 重建索引', description: '清空缓存并重新扫描工作区', action: 'rebuild' }
+    ];
+
+    const picked = await vscode.window.showQuickPick(items, {
+        title: 'Old8Lang 工作区索引',
+        placeHolder: summary.tooltip.split('\n')[0]
+    });
+    if (!picked?.action) return;
+
+    if (picked.action === 'continue') {
+        await continueWorkspaceIndexing(500);
+    } else if (picked.action === 'rebuild') {
+        await rebuildWorkspaceIndex();
+    } else {
+        await refreshIndexStatus();
+    }
+}
+
+async function continueWorkspaceIndexing(additionalFiles: number): Promise<void> {
+    const status = await sendWorkspaceIndexRequest<WorkspaceIndexStatus>('old8lang/workspaceIndexContinue', { additionalFiles });
+    if (!status || !isWorkspaceIndexStatus(status)) {
+        void vscode.window.showWarningMessage('无法继续索引：Old8Lang Language Server 未就绪。');
+        return;
+    }
+
+    updateIndexStatusItem(status);
+    void vscode.window.showInformationMessage(
+        `Old8Lang 索引已扩展到 ${status.indexedFileCount} 个文件${status.isTruncated ? '（仍有未索引文件）' : ''}。`);
+}
+
+async function rebuildWorkspaceIndex(): Promise<void> {
+    const status = await sendWorkspaceIndexRequest<WorkspaceIndexStatus>('old8lang/workspaceIndexRebuild', {});
+    if (!status || !isWorkspaceIndexStatus(status)) {
+        void vscode.window.showWarningMessage('无法重建索引：Old8Lang Language Server 未就绪。');
+        return;
+    }
+
+    updateIndexStatusItem(status);
+    void vscode.window.showInformationMessage(`Old8Lang 索引已重建，共 ${status.indexedFileCount} 个文件。`);
+}
+
+function registerTestController(): void {
+    if (typeof vscode.tests?.createTestController !== 'function') {
+        return;
+    }
+
+    const controller = vscode.tests.createTestController('old8langTests', 'Old8Lang');
+    testController = controller;
+
+    controller.resolveHandler = async item => {
+        if (!item) {
+            await refreshDiscoveredTests(true);
+        }
+    };
+
+    controller.refreshHandler = async token => {
+        if (token.isCancellationRequested) return;
+        await refreshDiscoveredTests(true);
+    };
+
+    controller.createRunProfile(
+        '运行',
+        vscode.TestRunProfileKind.Run,
+        (request, token) => runDiscoveredTests(request, token),
+        true
+    );
+
+    controller.createRunProfile(
+        '调试',
+        vscode.TestRunProfileKind.Debug,
+        (request, token) => debugSelectedTest(request, token),
+        false
+    );
+}
+
+async function debugSelectedTest(
+    request: vscode.TestRunRequest,
+    token: vscode.CancellationToken): Promise<void> {
+    if (!ensureTrustedWorkspace()) {
+        return;
+    }
+
+    const controller = testController;
+    if (!controller) {
+        return;
+    }
+
+    const selected: SelectedTestCase[] = [];
+    if (request.include && request.include.length > 0) {
+        request.include.forEach(item => collectSelectedCases(item, selected));
+    } else {
+        controller.items.forEach(item => collectSelectedCases(item, selected));
+    }
+
+    if (selected.length !== 1) {
+        void vscode.window.showInformationMessage(
+            'Old8Lang 测试调试一次只能调试一个可精确筛选的用例，请先在测试树中选择单个用例。');
+        return;
+    }
+
+    const entry = selected[0];
+    const meta = entry.meta;
+    const run = controller.createTestRun(request);
+    const runId = `test-debug-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+    const eventsPath = path.join(os.tmpdir(), `old8lang-${runId}.jsonl`);
+    let eventsDisposed = false;
+
+    run.started(entry.item);
+    try {
+        const openDocument = vscode.workspace.textDocuments.find(document =>
+            document.uri.scheme === 'file' && path.resolve(document.uri.fsPath) === path.resolve(meta.filePath));
+        if (openDocument && openDocument.isDirty) {
+            const saved = await ensureSavedForLaunch(openDocument);
+            if (!saved) {
+                run.errored(entry.item, new vscode.TestMessage('测试入口尚未保存，已中止测试调试。'));
+                return;
+            }
+        }
+
+        const resolution = resolveProjectContext({ documentPath: meta.filePath, workspaceRoots: workspaceRoots() });
+        if (resolution.requiresTargetSelection || !resolution.context || resolution.context.configError) {
+            run.errored(entry.item, new vscode.TestMessage(
+                resolution.error ?? resolution.context?.configError ?? '无法解析测试入口所属项目。'));
+            return;
+        }
+
+        const context = resolution.context;
+        const folder = vscode.workspace.getWorkspaceFolder(vscode.Uri.file(meta.filePath));
+        const sessionName = `Old8Lang 测试调试：${meta.name} (${runId})`;
+        const config: vscode.DebugConfiguration = {
+            type: 'old8lang',
+            request: 'launch',
+            name: sessionName,
+            program: meta.filePath,
+            cwd: context.rootDirectory,
+            mode: 'interpreter',
+            stopOnEntry: false,
+            testFilter: [meta.caseId],
+            testEvents: eventsPath,
+            testRunId: runId
+        };
+
+        let debugSession: vscode.DebugSession | undefined;
+        const startedDisposable = vscode.debug.onDidStartDebugSession(session => {
+            if (session.name === sessionName) {
+                debugSession = session;
+            }
+        });
+        const terminated = new Promise<void>(resolve => {
+            const disposable = vscode.debug.onDidTerminateDebugSession(session => {
+                if (session.name === sessionName) {
+                    disposable.dispose();
+                    resolve();
+                }
+            });
+        });
+        const cancelDisposable = token.onCancellationRequested(() => {
+            if (debugSession) {
+                void vscode.debug.stopDebugging(debugSession);
+            }
+        });
+
+        let started = false;
+        try {
+            started = await vscode.debug.startDebugging(folder, config);
+            if (started) {
+                await terminated;
+            }
+        } finally {
+            startedDisposable.dispose();
+            cancelDisposable.dispose();
+        }
+
+        if (!started) {
+            run.errored(entry.item, new vscode.TestMessage('未能启动 Old8Lang 测试调试会话。'));
+            return;
+        }
+
+        let eventsText = '';
+        try {
+            if (fs.existsSync(eventsPath)) {
+                eventsText = fs.readFileSync(eventsPath, 'utf8');
+            }
+        } catch {
+            // 按未完成处理
+        } finally {
+            try {
+                fs.unlinkSync(eventsPath);
+            } catch {
+                // 忽略清理
+            }
+            eventsDisposed = true;
+        }
+
+        const events = parseTestEvents(eventsText);
+        const summary = summarizeTestRun(events);
+        const caseEvents = events.filter(event => isCaseResultEvent(event));
+        const caseEvent = caseEvents.find(event => event.caseId === meta.caseId);
+        if (caseEvent) {
+            if (caseEvent.status === 'passed') {
+                run.passed(entry.item, caseEvent.durationMs);
+            } else {
+                const message = new vscode.TestMessage(stripAnsi(caseEvent.error ?? '测试失败'));
+                if (entry.item.uri && entry.item.range) {
+                    message.location = new vscode.Location(entry.item.uri, entry.item.range);
+                }
+                run.failed(entry.item, message, caseEvent.durationMs);
+            }
+        } else if (token.isCancellationRequested) {
+            run.skipped(entry.item);
+        } else if (!summary.complete) {
+            run.errored(entry.item, new vscode.TestMessage(summary.error ?? '测试调试未完成。'));
+        } else if (summary.status === 'no-match') {
+            run.errored(entry.item, new vscode.TestMessage('调试筛选未匹配到该用例。'));
+        } else if (summary.status === 'failed') {
+            run.failed(entry.item, new vscode.TestMessage(stripAnsi(summary.error ?? '测试脚本以失败结束。')));
+        } else {
+            run.errored(entry.item, new vscode.TestMessage('调试会话未返回该用例结果。'));
+        }
+    } catch (error) {
+        run.errored(entry.item, new vscode.TestMessage(
+            error instanceof Error ? error.message : String(error)));
+    } finally {
+        if (!eventsDisposed) {
+            try {
+                fs.unlinkSync(eventsPath);
+            } catch {
+                // 忽略清理
+            }
+        }
+        run.end();
+    }
+}
+
+async function refreshDiscoveredTests(showGuidance: boolean): Promise<void> {
+    const controller = testController;
+    if (!controller) {
+        return;
+    }
+
+    testCaseMeta.clear();
+    const roots = workspaceRoots();
+    const projectItems: vscode.TestItem[] = [];
+    let foundEntry = false;
+
+    for (const root of roots) {
+        const configPath = path.join(root, 'o8package.json');
+        if (!fs.existsSync(configPath)) {
+            continue;
+        }
+
+        const resolution = resolveProjectContext({ documentPath: configPath, workspaceRoots: roots });
+        const context = resolution.context;
+        if (!context || context.kind !== 'project' || context.configError) {
+            continue;
+        }
+
+        const testScript = context.scripts['test'];
+        if (!testScript) {
+            continue;
+        }
+
+        const target = extractTestScriptPath(testScript);
+        if (!target) {
+            continue;
+        }
+
+        const filePath = path.resolve(context.rootDirectory, target);
+        if (!fs.existsSync(filePath)) {
+            continue;
+        }
+
+        const discovery = await sendLspRequest<TestDiscoveryResponse>('old8lang/discoverTests', {
+            uri: vscode.Uri.file(filePath).toString()
+        });
+        if (!discovery) {
+            continue;
+        }
+
+        foundEntry = true;
+        const fileUri = vscode.Uri.file(filePath);
+        const projectLabel = context.projectName ?? path.basename(context.rootDirectory);
+        const projectItem = controller.createTestItem(
+            `old8lang:project:${context.rootDirectory}`,
+            projectLabel,
+            fileUri
+        );
+        projectItem.description = path.relative(context.rootDirectory, filePath) || target;
+        const suiteItems = new Map<string, vscode.TestItem>();
+
+        for (const discovered of discovery.cases) {
+            const suiteKey = `${discovered.suiteLine}:${discovered.suiteColumn}:${discovered.suite}`;
+            let suiteItem = suiteItems.get(suiteKey);
+            if (!suiteItem) {
+                suiteItem = controller.createTestItem(
+                    `old8lang:suite:${context.rootDirectory}:${suiteKey}`,
+                    discovered.suite,
+                    fileUri
+                );
+                suiteItem.range = new vscode.Range(
+                    new vscode.Position(discovered.suiteLine, discovered.suiteColumn),
+                    new vscode.Position(discovered.suiteLine, discovered.suiteColumn + discovered.suite.length)
+                );
+                suiteItems.set(suiteKey, suiteItem);
+                projectItem.children.add(suiteItem);
+            }
+
+            const caseItem = controller.createTestItem(
+                `old8lang:case:${context.rootDirectory}:${discovered.id}`,
+                discovered.name,
+                fileUri
+            );
+            caseItem.range = new vscode.Range(
+                new vscode.Position(discovered.line, discovered.column),
+                new vscode.Position(discovered.endLine, discovered.endColumn)
+            );
+            caseItem.description = discovered.suite;
+            suiteItem.children.add(caseItem);
+            testCaseMeta.set(caseItem.id, {
+                caseId: discovered.id,
+                suite: discovered.suite,
+                name: discovered.name,
+                filePath,
+                rootDirectory: context.rootDirectory,
+                scriptName: 'test'
+            });
+        }
+
+        projectItems.push(projectItem);
+    }
+
+    controller.items.replace(projectItems);
+    if (!foundEntry && showGuidance) {
+        showTestSetupGuidance();
+    }
+}
+
+function showTestSetupGuidance(): void {
+    void vscode.window.showInformationMessage(
+        '没有找到可发现的 Old8Lang 测试入口。请在 o8package.json 的 scripts 中配置 "test"（例如 "test": "run tests/test_main.old8"），' +
+        '测试文件里使用 TestRunner.Describe / It 注册用例；也可运行 "old8lang new console --tests" 生成带测试的模板。'
+    );
+}
+
+interface SelectedTestCase {
+    item: vscode.TestItem;
+    meta: Old8LangTestCaseMeta;
+}
+
+function collectSelectedCases(item: vscode.TestItem, into: SelectedTestCase[]): void {
+    const meta = testCaseMeta.get(item.id);
+    if (meta) {
+        into.push({ item, meta });
+        return;
+    }
+
+    item.children.forEach(child => collectSelectedCases(child, into));
+}
+
+function findTopLevelItem(item: vscode.TestItem): vscode.TestItem {
+    let current = item;
+    while (current.parent) {
+        current = current.parent;
+    }
+    return current;
+}
+
+async function runDiscoveredTests(
+    request: vscode.TestRunRequest,
+    token: vscode.CancellationToken): Promise<void> {
+    if (!ensureTrustedWorkspace()) {
+        return;
+    }
+
+    const controller = testController;
+    if (!controller) {
+        return;
+    }
+
+    const run = controller.createTestRun(request);
+    try {
+        const selected: SelectedTestCase[] = [];
+        if (request.include && request.include.length > 0) {
+            request.include.forEach(item => collectSelectedCases(item, selected));
+        } else {
+            controller.items.forEach(item => collectSelectedCases(item, selected));
+        }
+
+        if (selected.length === 0) {
+            void vscode.window.showInformationMessage('没有可运行的 Old8Lang 测试。');
+            return;
+        }
+
+        const groups = new Map<string, SelectedTestCase[]>();
+        for (const entry of selected) {
+            const key = `${entry.meta.rootDirectory}|${entry.meta.filePath}`;
+            const list = groups.get(key) ?? [];
+            list.push(entry);
+            groups.set(key, list);
+        }
+
+        for (const [, entries] of groups) {
+            if (token.isCancellationRequested) {
+                break;
+            }
+
+            await runTestCaseGroup(controller, run, request, token, entries);
+        }
+    } finally {
+        run.end();
+    }
+}
+
+async function runTestCaseGroup(
+    controller: vscode.TestController,
+    run: vscode.TestRun,
+    request: vscode.TestRunRequest,
+    token: vscode.CancellationToken,
+    entries: SelectedTestCase[]): Promise<void> {
+    const meta = entries[0].meta;
+    const filePath = meta.filePath;
+
+    for (const entry of entries) {
+        run.started(entry.item);
+    }
+
+    const openDocument = vscode.workspace.textDocuments.find(document =>
+        document.uri.scheme === 'file' && path.resolve(document.uri.fsPath) === path.resolve(filePath));
+    if (openDocument && openDocument.isDirty) {
+        const saved = await ensureSavedForLaunch(openDocument);
+        if (!saved) {
+            for (const entry of entries) {
+                run.errored(entry.item, new vscode.TestMessage('测试入口尚未保存，已中止测试运行。'));
+            }
+            return;
+        }
+    }
+
+    const resolution = resolveProjectContext({ documentPath: filePath, workspaceRoots: workspaceRoots() });
+    if (resolution.requiresTargetSelection || !resolution.context || resolution.context.configError) {
+        const message = resolution.error ?? resolution.context?.configError ?? '无法解析测试入口所属项目。';
+        for (const entry of entries) {
+            run.errored(entry.item, new vscode.TestMessage(message));
+        }
+        return;
+    }
+
+    const context = resolution.context;
+    const scope = vscode.Uri.file(filePath);
+    const tool = await resolveCliForContext(context, scope);
+    if (!tool) {
+        for (const entry of entries) {
+            run.errored(entry.item, new vscode.TestMessage('Old8Lang CLI 不可用。'));
+        }
+        return;
+    }
+
+    let plan;
+    try {
+        plan = buildTopLevelScriptInvocationPlan(tool, context, meta.scriptName);
+    } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        for (const entry of entries) {
+            run.errored(entry.item, new vscode.TestMessage(message));
+        }
+        return;
+    }
+
+    const allForFile = [...testCaseMeta.values()].filter(item => item.filePath === filePath);
+    const selectedIds = new Set(entries.map(entry => entry.meta.caseId));
+    const filters = (request.include && request.include.length > 0) && selectedIds.size < allForFile.length
+        ? [...selectedIds]
+        : [];
+
+    const runId = `test-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+    const eventsPath = path.join(os.tmpdir(), `old8lang-${runId}.jsonl`);
+    const args = [...plan.args, ...buildTestRunArgs(meta.scriptName, filters, eventsPath, runId).slice(2)];
+    const scopeSettings = old8LangSettings(scope);
+    const environment = scopeSettings.getSelectedEnvironment();
+
+    const output = getRunOutput();
+    output.appendLine(`>>> 测试：${path.relative(context.rootDirectory, filePath)}（筛选 ${filters.length} 项）`);
+    run.appendOutput(`>>> ${plan.command} ${args.join(' ')}\r\n`);
+
+    const exitCode = await new Promise<number>((resolve, reject) => {
+        const child = cp.spawn(plan.command, args, {
+            cwd: plan.cwd,
+            shell: process.platform === 'win32',
+            env: {
+                ...process.env,
+                ...resolveEnvironmentVariables(context, environment)
+            }
+        });
+        const cancellation = token.onCancellationRequested(() => child.kill());
+        child.stdout?.on('data', (data: Buffer) => {
+            const text = data.toString();
+            run.appendOutput(text.replace(/\r?\n/g, '\r\n'));
+            output.append(text);
+        });
+        child.stderr?.on('data', (data: Buffer) => {
+            const text = data.toString();
+            run.appendOutput(text.replace(/\r?\n/g, '\r\n'));
+            output.append(text);
+        });
+        child.on('error', error => {
+            cancellation.dispose();
+            reject(error);
+        });
+        child.on('close', code => {
+            cancellation.dispose();
+            resolve(code ?? 1);
+        });
+    }).catch(() => 1);
+
+    let eventsText = '';
+    try {
+        if (fs.existsSync(eventsPath)) {
+            eventsText = fs.readFileSync(eventsPath, 'utf8');
+        }
+    } catch {
+        // 事件文件读取失败按未完成处理
+    } finally {
+        try {
+            fs.unlinkSync(eventsPath);
+        } catch {
+            // 忽略清理失败
+        }
+    }
+
+    const events = parseTestEvents(eventsText);
+    const summary = summarizeTestRun(events);
+    const caseEvents = events.filter(event => isCaseResultEvent(event));
+    const handled = new Set<string>();
+
+    for (const entry of entries) {
+        const caseEvent = caseEvents.find(event => event.caseId === entry.meta.caseId);
+        if (caseEvent) {
+            handled.add(entry.item.id);
+            if (caseEvent.status === 'passed') {
+                run.passed(entry.item, caseEvent.durationMs);
+            } else {
+                const message = new vscode.TestMessage(stripAnsi(caseEvent.error ?? '测试失败'));
+                if (entry.item.uri && entry.item.range) {
+                    message.location = new vscode.Location(entry.item.uri, entry.item.range);
+                }
+                run.failed(entry.item, message, caseEvent.durationMs);
+            }
+        }
+    }
+
+    // 运行期发现的动态用例显示在本次运行输出与临时测试项中
+    const topLevel = findTopLevelItem(entries[0].item);
+    for (const caseEvent of caseEvents) {
+        if (entries.some(entry => entry.meta.caseId === caseEvent.caseId)) {
+            continue;
+        }
+
+        const dynamicItem = controller.createTestItem(
+            `old8lang:dynamic:${runId}:${caseEvent.caseId ?? caseEvent.case}`,
+            `${caseEvent.suite ?? '(未分组)'} > ${caseEvent.case ?? '(未命名)'}`,
+            vscode.Uri.file(filePath)
+        );
+        dynamicItem.description = '运行时发现';
+        topLevel.children.add(dynamicItem);
+        run.started(dynamicItem);
+        if (caseEvent.status === 'passed') {
+            run.passed(dynamicItem, caseEvent.durationMs);
+        } else {
+            run.failed(dynamicItem, new vscode.TestMessage(stripAnsi(caseEvent.error ?? '测试失败')), caseEvent.durationMs);
+        }
+    }
+
+    for (const entry of entries) {
+        if (handled.has(entry.item.id)) {
+            continue;
+        }
+
+        if (token.isCancellationRequested) {
+            run.skipped(entry.item);
+        } else if (!summary.complete) {
+            run.errored(entry.item, new vscode.TestMessage(summary.error ?? '测试运行未完成。'));
+        } else if (summary.status === 'no-match') {
+            run.errored(entry.item, new vscode.TestMessage('筛选未匹配到该用例，未执行任何测试。'));
+        } else if (summary.status === 'no-tests') {
+            run.errored(entry.item, new vscode.TestMessage('测试入口没有运行任何用例（是否调用了 TestRunner.RunAll？）。'));
+        } else if (summary.status === 'failed' && summary.failed === 0) {
+            run.errored(entry.item, new vscode.TestMessage(stripAnsi(summary.error ?? '测试脚本以失败结束。')));
+        } else if (exitCode !== 0 && summary.passed === 0) {
+            run.errored(entry.item, new vscode.TestMessage(`测试进程以退出码 ${exitCode} 结束，未获得该用例结果。`));
+        } else {
+            run.skipped(entry.item);
+        }
+    }
+
+    output.appendLine(`>>> 测试完成：${summary.status}（${summary.passed}/${summary.total} 通过）`);
+}
+
+function getSessionOutput(): vscode.OutputChannel {
+    if (!sessionOutputChannel) {
+        sessionOutputChannel = vscode.window.createOutputChannel('Old8Lang 解释会话');
+    }
+    return sessionOutputChannel;
+}
+
+function disposeInterpreterSessions(reason: string, notify: boolean): void {
+    if (interpreterSessions.size === 0) {
+        return;
+    }
+
+    for (const session of interpreterSessions.values()) {
+        session.dispose(reason);
+    }
+    interpreterSessions.clear();
+    if (notify) {
+        void vscode.window.showInformationMessage(reason);
+    }
+}
+
+function activeProjectRootForSessions(): string | undefined {
+    const documentUri = activeDocumentUri();
+    const resolution = resolveProjectContext({
+        documentPath: documentUri?.fsPath,
+        workspaceRoots: workspaceRoots()
+    });
+    return resolution.context?.rootDirectory;
+}
+
+async function runSelectionInSessionAsync(): Promise<void> {
+    if (!ensureTrustedWorkspace()) {
+        return;
+    }
+
+    const editor = vscode.window.activeTextEditor;
+    if (!editor || editor.document.languageId !== 'old8lang') {
+        void vscode.window.showWarningMessage('请先打开一个 .old8 文件，再把选区或当前语句发送到解释会话。');
+        return;
+    }
+
+    const document = editor.document;
+    const selection = editor.selection;
+    let extraction;
+    if (!selection.isEmpty) {
+        const selectedText = document.getText(selection);
+        const startLine = document.positionAt(document.offsetAt(selection.start)).line;
+        extraction = extractSelectionStatement(selectedText, startLine);
+    } else {
+        const offset = document.offsetAt(selection.active);
+        extraction = extractStatementAtOffset(document.getText(), offset);
+        if (!extraction) {
+            void vscode.window.showInformationMessage('光标处没有可发送的语句。');
+            return;
+        }
+    }
+
+    if (!extraction.complete) {
+        void vscode.window.showWarningMessage(`当前语句不完整：${extraction.reason ?? '请先补全语句或选择完整代码'}。`);
+        return;
+    }
+
+    const documentPath = document.uri.scheme === 'file' ? document.uri.fsPath : undefined;
+    const resolution = resolveProjectContext({ documentPath, workspaceRoots: workspaceRoots() });
+    if (resolution.requiresTargetSelection || !resolution.context) {
+        void vscode.window.showWarningMessage(resolution.error ?? '无法解析当前文件所属的项目上下文。');
+        return;
+    }
+    const context = resolution.context;
+    if (context.configError) {
+        await showConfigError(context);
+        return;
+    }
+
+    const scope = scopeForContext(context, document.uri);
+    const tool = await resolveCliForContext(context, scope);
+    if (!tool) {
+        return;
+    }
+
+    let plan;
+    try {
+        plan = buildSessionInvocationPlan(tool, context);
+    } catch (error) {
+        void vscode.window.showErrorMessage(error instanceof Error ? error.message : String(error));
+        return;
+    }
+
+    const settings = old8LangSettings(scope);
+    const environment = settings.getSelectedEnvironment();
+    const environmentVariables = resolveEnvironmentVariables(context, environment);
+    const sessionKey = `${context.rootDirectory}|${plan.command}|${plan.args.join('\u0000')}|${environment ?? ''}|${JSON.stringify(environmentVariables)}`;
+
+    let session = interpreterSessions.get(sessionKey);
+    if (!session) {
+        const invocation: SessionInvocation = {
+            command: plan.command,
+            args: plan.args,
+            cwd: plan.cwd,
+            env: environmentVariables
+        };
+        const output = getSessionOutput();
+        session = new InterpreterSessionClient(invocation, {
+            onOutput: event => {
+                if (event.kind === 'output' && event.text) {
+                    output.append(event.text);
+                }
+            },
+            onStderr: text => output.appendLine(`[stderr] ${text.trimEnd()}`),
+            onInput: prompt => Promise.resolve(vscode.window.showInputBox({
+                prompt: prompt ?? '解释会话等待输入',
+                ignoreFocusOut: true
+            })),
+            onExit: (reason, expected) => {
+                const existing = interpreterSessions.get(sessionKey);
+                if (existing === session) {
+                    interpreterSessions.delete(sessionKey);
+                }
+                output.appendLine(`[解释会话已退出] ${reason}`);
+                if (!expected) {
+                    void vscode.window.showWarningMessage(`Old8Lang 解释会话意外退出：${reason}`);
+                }
+            }
+        });
+        interpreterSessions.set(sessionKey, session);
+    }
+
+    const output = getSessionOutput();
+    output.show(true);
+    const relativeName = documentPath && context.rootDirectory && isPathWithin(documentPath, context.rootDirectory)
+        ? path.relative(context.rootDirectory, documentPath).replace(/\\/g, '/')
+        : (documentPath ? path.basename(documentPath) : '未命名文档');
+    output.appendLine(`\n>>> 解释会话 · ${relativeName}:${extraction.startLine + 1}-${extraction.endLine + 1}`);
+    output.appendLine('--- 发送的语句 ---');
+    output.appendLine(extraction.code);
+    output.appendLine('--- 执行结果 ---');
+
+    try {
+        const result = await session.execute(
+            extraction.code,
+            documentPath,
+            extraction.startLine);
+        if (result.status === 'ok') {
+            output.appendLine('>>> 执行完成');
+        } else if (result.status === 'cancelled') {
+            output.appendLine('>>> 当前片段已取消，解释会话与已有绑定保留');
+        } else {
+            const error = result.error ?? '执行失败';
+            output.appendLine(`>>> 执行失败：${error}`);
+            const firstLine = error.split(/\r?\n/)[0];
+            const showJump = Boolean(result.source && result.line && result.line > 0);
+            const action = await vscode.window.showErrorMessage(
+                `解释会话执行失败：${firstLine}`,
+                ...(showJump ? ['转到错误位置'] : []));
+            if (action === '转到错误位置' && result.source && result.line) {
+                const targetPath = result.source;
+                const line = Math.max(0, result.line - 1);
+                const character = Math.max(0, result.column ?? 0);
+                try {
+                    const targetDoc = await vscode.workspace.openTextDocument(vscode.Uri.file(targetPath));
+                    const targetEditor = await vscode.window.showTextDocument(targetDoc, { preview: false });
+                    const position = new vscode.Position(line, character);
+                    targetEditor.selection = new vscode.Selection(position, position);
+                    targetEditor.revealRange(new vscode.Range(position, position));
+                } catch (openError) {
+                    void vscode.window.showWarningMessage(
+                        `无法打开错误位置：${openError instanceof Error ? openError.message : String(openError)}`);
+                }
+            }
+        }
+    } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        output.appendLine(`>>> 会话请求失败：${message}`);
+        void vscode.window.showWarningMessage(`解释会话请求失败：${message}`);
+    }
+}
+
+function sessionsForActiveProject(): InterpreterSessionClient[] {
+    const root = activeProjectRootForSessions();
+    if (!root) {
+        return [...interpreterSessions.values()];
+    }
+    const prefix = `${root}|`;
+    return [...interpreterSessions.entries()]
+        .filter(([key]) => key.startsWith(prefix))
+        .map(([, session]) => session);
+}
+
+async function resetInterpreterSessionAsync(): Promise<void> {
+    const sessions = sessionsForActiveProject();
+    if (sessions.length === 0) {
+        void vscode.window.showInformationMessage('当前项目没有正在运行的 Old8Lang 解释会话。');
+        return;
+    }
+
+    const output = getSessionOutput();
+    for (const session of sessions) {
+        try {
+            const result = await session.reset();
+            output.appendLine(result.status === 'ok'
+                ? '>>> 解释会话已重置（保留进程，清空绑定与定义）'
+                : `>>> 解释会话重置失败：${result.error ?? '未知错误'}`);
+        } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            output.appendLine(`>>> 解释会话重置失败：${message}`);
+            void vscode.window.showWarningMessage(`解释会话重置失败：${message}`);
+        }
+    }
+}
+
+async function cancelInterpreterExecutionAsync(): Promise<void> {
+    if (!ensureTrustedWorkspace()) {
+        return;
+    }
+
+    const sessions = sessionsForActiveProject().filter(session => session.hasActiveExecution);
+    if (sessions.length === 0) {
+        void vscode.window.showInformationMessage('当前项目没有正在运行的解释会话片段。');
+        return;
+    }
+
+    let requested = 0;
+    for (const session of sessions) {
+        try {
+            const result = await session.cancel();
+            if (result.status === 'ok') {
+                requested++;
+            }
+        } catch (error) {
+            void vscode.window.showWarningMessage(
+                `取消解释会话片段失败：${error instanceof Error ? error.message : String(error)}`);
+        }
+    }
+
+    if (requested > 0) {
+        getSessionOutput().appendLine('>>> 已请求取消当前片段（保留解释会话）');
+        void vscode.window.showInformationMessage('已请求取消当前解释会话片段。');
+    }
+}
+
+async function stopInterpreterSessionAsync(): Promise<void> {
+    const sessions = sessionsForActiveProject();
+    if (sessions.length === 0) {
+        void vscode.window.showInformationMessage('当前项目没有正在运行的 Old8Lang 解释会话。');
+        return;
+    }
+
+    const root = activeProjectRootForSessions();
+    for (const [key, session] of [...interpreterSessions.entries()]) {
+        if (!root || key.startsWith(`${root}|`)) {
+            session.dispose('用户停止了 Old8Lang 解释会话');
+            interpreterSessions.delete(key);
+        }
+    }
+    getSessionOutput().appendLine('>>> 解释会话已停止并回收进程');
 }

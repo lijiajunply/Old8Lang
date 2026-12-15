@@ -17,6 +17,8 @@ using Old8Lang.Ide.Core.Ui;
 using Old8Lang.Ide.Core.Worker;
 using Old8Lang.Ide.Core.Workspace;
 using Old8Lang.Ide.Services;
+using Old8Lang.Ide.Core.Sessions;
+using Old8Lang.Ide.Core.Testing;
 using Old8Lang.Tooling.Protocol;
 
 namespace Old8Lang.Ide.ViewModels;
@@ -36,6 +38,37 @@ public sealed record ReferenceItemViewModel(
     int Line,
     int Column,
     string Label);
+
+public sealed partial class TestCaseRowViewModel : ObservableObject
+{
+    public required string CaseId { get; init; }
+    public required string Suite { get; init; }
+    public required string Name { get; init; }
+    public required string FilePath { get; init; }
+    public int Line { get; init; }
+    public int Column { get; init; }
+    public bool IsRuntimeDiscovered { get; init; }
+
+    [ObservableProperty]
+    private string _status = "未运行";
+
+    [ObservableProperty]
+    private long? _durationMs;
+
+    [ObservableProperty]
+    private string? _error;
+
+    public string LocationText => Line > 0 ? $"L{Line}:{Column + 1}" : "运行时";
+    public string DisplayName => IsRuntimeDiscovered ? $"{Name}（运行时发现）" : Name;
+}
+
+public sealed record TestRunRecordViewModel(
+    string RunId,
+    string StartedAt,
+    string Status,
+    int Passed,
+    int Total,
+    string Detail);
 
 /// <summary>
 /// Old8Lang Avalonia IDE 主视图模型：编排工作区、多标签文档、LSP/AST、Worker 纯构建、CLI 运行、DAP 调试与性能分析。
@@ -109,8 +142,12 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             RestartLspAsync,
             RestartWorkerAsync,
             BuildCommandContext,
-            ShortcutFormatting.DetectCurrentPlatform());
+            ShortcutFormatting.DetectCurrentPlatform(),
+            onContinueIndex: ContinueWorkspaceIndexAsync,
+            onRebuildIndex: RebuildWorkspaceIndexAsync,
+            indexStatusProvider: () => WorkspaceIndexStatusText);
         Settings.LoadFrom(CurrentSettings);
+        Settings.Opened += () => Settings.RefreshWorkspaceIndexStatusText();
         NewProject = new NewProjectViewModel();
         NewProject.ProjectCreated += OnNewProjectCreated;
 
@@ -140,6 +177,8 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     public ObservableCollection<string> AvailableEnvironments { get; } = [DefaultEnvironmentLabel];
     public ObservableCollection<ProjectScriptEntry> ProjectScripts { get; } = [];
     public ObservableCollection<RunTargetOption> RunTargets { get; } = [];
+    public ObservableCollection<TestCaseRowViewModel> TestCases { get; } = [];
+    public ObservableCollection<TestRunRecordViewModel> TestRuns { get; } = [];
 
     [ObservableProperty]
     private RunTargetOption? _selectedRunTarget;
@@ -188,10 +227,35 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     private string _statusBarMessage = "就绪";
 
     [ObservableProperty]
+    private string _testStatusText = "测试: 未发现入口";
+
+    [ObservableProperty]
+    private TestCaseRowViewModel? _selectedTestCase;
+
+    [ObservableProperty]
+    private string _sessionOutputText = "";
+
+    [ObservableProperty]
+    private string _sessionStatusText = "解释会话: 空闲";
+
+    private sealed record PendingTestDebug(string EventsPath, string RunId, TestCaseRowViewModel Row);
+    private string? _testEntryFilePath;
+    private PendingTestDebug? _pendingTestDebug;
+    private InterpreterSessionClient? _interpreterSession;
+    private bool _sessionExecuting;
+    private string? _sessionKey;
+    private string? _sessionRoot;
+    private string _workspaceIndexDetailText = "";
+    private readonly StringBuilder _sessionBuffer = new();
+
+    [ObservableProperty]
     private string _lspStatusText = "LSP: 未连接";
 
     [ObservableProperty]
     private string _workerStatusText = "Worker: 待命";
+
+    [ObservableProperty]
+    private string _workspaceIndexStatusText = "索引: 未连接";
 
     [ObservableProperty]
     private string _outputText = "";
@@ -400,7 +464,16 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     public string ServiceHealthBadgeText => IsLspConnected ? "LSP ●" : "LSP ○";
 
-    public string ServiceHealthTooltip => $"{LspStatusText}\n{WorkerStatusText}\n{ToolResolutionSummary}\n点击打开构建与服务面板";
+    public string ServiceHealthTooltip
+    {
+        get
+        {
+            var indexSection = string.IsNullOrWhiteSpace(_workspaceIndexDetailText)
+                ? WorkspaceIndexStatusText
+                : _workspaceIndexDetailText;
+            return $"{LspStatusText}\n{WorkerStatusText}\n{indexSection}\n{ToolResolutionSummary}\n点击打开构建与服务面板";
+        }
+    }
 
     partial void OnWorkspaceTitleChanged(string value)
     {
@@ -416,6 +489,11 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     }
 
     partial void OnWorkerStatusTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(ServiceHealthTooltip));
+    }
+
+    partial void OnWorkspaceIndexStatusTextChanged(string value)
     {
         OnPropertyChanged(nameof(ServiceHealthTooltip));
     }
@@ -502,6 +580,18 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         set { if (value) BottomTabIndex = 3; }
     }
 
+    public bool IsBottomTestsSelected
+    {
+        get => BottomTabIndex == 4;
+        set { if (value) BottomTabIndex = 4; }
+    }
+
+    public bool IsBottomSessionSelected
+    {
+        get => BottomTabIndex == 5;
+        set { if (value) BottomTabIndex = 5; }
+    }
+
     partial void OnThemePreferenceChanged(UiThemePreference value)
     {
         IdeAppearance.ApplyTheme(Application.Current, value);
@@ -566,6 +656,8 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         OnPropertyChanged(nameof(IsBottomOutputSelected));
         OnPropertyChanged(nameof(IsBottomBuildSelected));
         OnPropertyChanged(nameof(IsBottomProfilerSelected));
+        OnPropertyChanged(nameof(IsBottomTestsSelected));
+        OnPropertyChanged(nameof(IsBottomSessionSelected));
     }
 
     [RelayCommand]
@@ -599,6 +691,20 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     {
         IsBottomDebugAreaVisible = true;
         BottomTabIndex = 0;
+    }
+
+    [RelayCommand]
+    public void ShowTestsPanel()
+    {
+        IsBottomDebugAreaVisible = true;
+        BottomTabIndex = 4;
+    }
+
+    [RelayCommand]
+    public void ShowSessionPanel()
+    {
+        IsBottomDebugAreaVisible = true;
+        BottomTabIndex = 5;
     }
 
     [RelayCommand]
@@ -1009,7 +1115,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         CommandRegistry.BindHandler(IdeCommandRegistry.SearchEverywhere, OpenUnifiedSearch);
         CommandRegistry.BindHandler(IdeCommandRegistry.SearchCommands, OpenCommandPalette);
         CommandRegistry.BindHandler(IdeCommandRegistry.SearchInProject, ShowProjectSearch);
-        CommandRegistry.BindHandler(IdeCommandRegistry.EditContextActions, OpenContextActions);
+        CommandRegistry.BindHandler(IdeCommandRegistry.EditContextActions, () => ContextActionsRequested?.Invoke());
 
         CommandRegistry.BindHandler(IdeCommandRegistry.FileOpen, () => OpenFileDialogRequested?.Invoke());
         CommandRegistry.BindHandler(IdeCommandRegistry.FileNewProject, OpenNewProject);
@@ -1032,6 +1138,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             ActiveTab is not null ? GoToDefinitionAsync(Math.Max(0, ActiveTab.CaretLine - 1), Math.Max(0, ActiveTab.CaretColumn - 1)) : Task.CompletedTask);
         CommandRegistry.BindHandler(IdeCommandRegistry.EditFindReferences, () =>
             ActiveTab is not null ? FindReferencesAsync(Math.Max(0, ActiveTab.CaretLine - 1), Math.Max(0, ActiveTab.CaretColumn - 1)) : Task.CompletedTask);
+        CommandRegistry.BindHandler(IdeCommandRegistry.EditRename, () => RenameSymbolRequested?.Invoke());
         CommandRegistry.BindHandler(IdeCommandRegistry.EditToggleFormMode, ToggleFormMode);
 
         CommandRegistry.BindHandler(IdeCommandRegistry.ViewToggleLeftSidebar, ToggleLeftSidebar);
@@ -1039,6 +1146,17 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         CommandRegistry.BindHandler(IdeCommandRegistry.ViewToggleRightInspector, ToggleRightInspector);
         CommandRegistry.BindHandler(IdeCommandRegistry.ViewShowOutput, ShowOutputOrBuildPanel);
         CommandRegistry.BindHandler(IdeCommandRegistry.ViewShowProblems, ShowProblemsPanel);
+        CommandRegistry.BindHandler(IdeCommandRegistry.ViewShowTests, ShowTestsPanel);
+        CommandRegistry.BindHandler(IdeCommandRegistry.ViewShowSession, ShowSessionPanel);
+        CommandRegistry.BindHandler(IdeCommandRegistry.SessionRunSelection, RunSelectionInSession);
+        CommandRegistry.BindHandler(IdeCommandRegistry.SessionReset, ResetInterpreterSessionAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.SessionCancelExecution, CancelSessionExecutionAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.SessionStop, StopInterpreterSession);
+        CommandRegistry.BindHandler(IdeCommandRegistry.TestRefresh, RefreshTestsAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.TestRunAll, RunAllTestsAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.TestRunSelected, RunSelectedTestAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.TestDebugSelected, DebugSelectedTestAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.TestRerunFailed, RerunFailedTestsAsync);
         CommandRegistry.BindHandler(IdeCommandRegistry.ViewNextProblem, () => NavigateProblemAsync(next: true));
         CommandRegistry.BindHandler(IdeCommandRegistry.ViewPreviousProblem, () => NavigateProblemAsync(next: false));
         CommandRegistry.BindHandler(IdeCommandRegistry.ViewToggleNavFiles, () => ToggleLeftNavTab(0));
@@ -1075,6 +1193,9 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
         CommandRegistry.BindHandler(IdeCommandRegistry.ServiceRestartLsp, RestartLspAsync);
         CommandRegistry.BindHandler(IdeCommandRegistry.ServiceRestartWorker, RestartWorkerAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.ServiceShowIndexStatus, ShowWorkspaceIndexStatusAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.ServiceContinueIndex, ContinueWorkspaceIndexAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.ServiceRebuildIndex, RebuildWorkspaceIndexAsync);
     }
 
     private async Task<IReadOnlyList<SearchSymbolCandidate>> SearchSymbolsForUnifiedSearchAsync(string query, CancellationToken ct)
@@ -1220,6 +1341,9 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     public event Action? CommentLinesRequested;
     public event Action? UncommentLinesRequested;
     public event Action? CompleteRequested;
+    public event Action? RunSelectionInSessionRequested;
+    public event Action? RenameSymbolRequested;
+    public event Action? ContextActionsRequested;
     public event Action? FindRequested;
     public event Action? ReplaceRequested;
     public event Action? GoToLineRequested;
@@ -1241,6 +1365,11 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     partial void OnSelectedEnvironmentChanged(string value)
     {
+        if (_interpreterSession is not null)
+        {
+            CloseInterpreterSession("项目环境已切换，旧解释会话已关闭；下次发送将重新打开。");
+        }
+
         if (!_isSwitchingProjectContext &&
             SelectedEnvironment != DefaultEnvironmentLabel &&
             _activeProjectContext.ProjectConfig is { } project &&
@@ -1444,6 +1573,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     public async Task OpenFolderAsync(string folderPath)
     {
+        CloseInterpreterSession("项目/工作区已切换，解释会话已关闭。");
         var state = _workspaceService.OpenFolderOrProject(folderPath);
         FileTree.Clear();
         foreach (var node in _workspaceService.BuildFileTree())
@@ -2580,6 +2710,119 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     }
 
     [RelayCommand]
+    public async Task RefreshWorkspaceIndexStatusAsync()
+    {
+        if (!_lspClient.IsRunning)
+        {
+            WorkspaceIndexStatusText = "索引: 未连接";
+            _workspaceIndexDetailText = "";
+            Settings.RefreshWorkspaceIndexStatusText();
+            return;
+        }
+
+        try
+        {
+            var status = await _lspClient.RequestWorkspaceIndexStatusAsync();
+            WorkspaceIndexStatusText = WorkspaceIndexStatusFormatter.FormatBadge(status);
+            _workspaceIndexDetailText = WorkspaceIndexStatusFormatter.FormatTooltip(status);
+            RefreshSettingsIndexStatusTooltip();
+            Settings.RefreshWorkspaceIndexStatusText();
+        }
+        catch (Exception ex)
+        {
+            WorkspaceIndexStatusText = "索引: 状态不可用";
+            _workspaceIndexDetailText = "";
+            AppendBuildLog($"[LSP] 读取工作区索引状态失败：{ex.Message}");
+            Settings.RefreshWorkspaceIndexStatusText();
+        }
+    }
+
+    [RelayCommand]
+    public async Task ShowWorkspaceIndexStatusAsync()
+    {
+        await RefreshWorkspaceIndexStatusAsync();
+        if (!_lspClient.IsRunning)
+        {
+            StatusBarMessage = "Old8Lang 语言服务器未连接，无法读取工作区索引状态";
+            return;
+        }
+
+        try
+        {
+            var status = await _lspClient.RequestWorkspaceIndexStatusAsync();
+            StatusBarMessage = WorkspaceIndexStatusFormatter.FormatBadge(status);
+            _workspaceIndexDetailText = WorkspaceIndexStatusFormatter.FormatTooltip(status);
+            RefreshSettingsIndexStatusTooltip();
+            AppendBuildLog(WorkspaceIndexStatusFormatter.FormatTooltip(status).Replace("\n", " | "));
+        }
+        catch (Exception ex)
+        {
+            StatusBarMessage = $"读取工作区索引状态失败：{ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    public async Task ContinueWorkspaceIndexAsync()
+    {
+        if (!_lspClient.IsRunning)
+        {
+            StatusBarMessage = "Old8Lang 语言服务器未连接，无法继续索引工作区";
+            return;
+        }
+
+        try
+        {
+            var status = await _lspClient.ContinueWorkspaceIndexingAsync();
+            WorkspaceIndexStatusText = WorkspaceIndexStatusFormatter.FormatBadge(status);
+            _workspaceIndexDetailText = WorkspaceIndexStatusFormatter.FormatTooltip(status);
+            RefreshSettingsIndexStatusTooltip();
+            StatusBarMessage = $"索引预算已扩展到 {status.FileBudget}，当前已索引 {status.IndexedFileCount} 个文件";
+            AppendBuildLog($"[LSP] 继续索引：{WorkspaceIndexStatusFormatter.FormatTooltip(status).Replace("\n", " | ")}");
+        }
+        catch (Exception ex)
+        {
+            StatusBarMessage = $"继续索引失败：{ex.Message}";
+        }
+        finally
+        {
+            Settings.RefreshWorkspaceIndexStatusText();
+        }
+    }
+
+    [RelayCommand]
+    public async Task RebuildWorkspaceIndexAsync()
+    {
+        if (!_lspClient.IsRunning)
+        {
+            StatusBarMessage = "Old8Lang 语言服务器未连接，无法重建工作区索引";
+            return;
+        }
+
+        try
+        {
+            var status = await _lspClient.RebuildWorkspaceIndexAsync();
+            WorkspaceIndexStatusText = WorkspaceIndexStatusFormatter.FormatBadge(status);
+            _workspaceIndexDetailText = WorkspaceIndexStatusFormatter.FormatTooltip(status);
+            RefreshSettingsIndexStatusTooltip();
+            StatusBarMessage = $"工作区索引已重建，共 {status.IndexedFileCount} 个文件";
+            AppendBuildLog($"[LSP] 重建索引：{WorkspaceIndexStatusFormatter.FormatTooltip(status).Replace("\n", " | ")}");
+        }
+        catch (Exception ex)
+        {
+            StatusBarMessage = $"重建工作区索引失败：{ex.Message}";
+        }
+        finally
+        {
+            Settings.RefreshWorkspaceIndexStatusText();
+        }
+    }
+
+    private void RefreshSettingsIndexStatusTooltip()
+    {
+        OnPropertyChanged(nameof(ServiceHealthTooltip));
+    }
+
+    [RelayCommand]
     public async Task RestartLspAsync()
     {
         var sourceTabs = OpenTabs.Where(t => t.IsOld8File && !t.IsReadOnly).ToList();
@@ -2759,6 +3002,44 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         LastWorkspaceEditResult = result;
         StatusBarMessage = result.Message;
         return result.Success;
+    }
+
+    public async Task<IReadOnlyList<LspCodeAction>> RequestCodeActionsAsync(
+        LspRange range,
+        CancellationToken cancellationToken = default)
+    {
+        if (ActiveTab is not { IsOld8File: true } || !_lspClient.IsRunning)
+        {
+            return [];
+        }
+
+        var diagnostics = ActiveTab.Diagnostics
+            .Where(diagnostic => Overlaps(diagnostic.Range, range))
+            .ToList();
+        try
+        {
+            return await _lspClient.RequestCodeActionsAsync(ActiveTab.FilePath, range, diagnostics, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            StatusBarMessage = $"获取代码操作失败：{ex.Message}";
+            return [];
+        }
+    }
+
+    private static bool Overlaps(LspRange diagnostic, LspRange range)
+    {
+        static bool Before(LspPosition left, LspPosition right) =>
+            left.Line < right.Line || (left.Line == right.Line && left.Character < right.Character);
+        static bool IsSinglePoint(LspRange candidate) =>
+            candidate.Start.Line == candidate.End.Line && candidate.Start.Character == candidate.End.Character;
+
+        if (IsSinglePoint(range))
+        {
+            return !Before(range.Start, diagnostic.Start) && !Before(diagnostic.End, range.Start);
+        }
+
+        return !Before(diagnostic.End, range.Start) && !Before(range.End, diagnostic.Start);
     }
 
     public async Task<bool> RenameSymbolAsync(int line, int character, string newName)
@@ -3235,6 +3516,10 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         }
 
         RefreshRunTargets();
+        if (_lspClient.IsRunning)
+        {
+            _ = RefreshTestsAsync();
+        }
     }
 
     public void RefreshRunTargets()
@@ -3356,6 +3641,12 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     private void ApplyActiveProjectContext(WorkspaceState context, string? documentPath, bool restoreSelection)
     {
+        if (_interpreterSession is not null &&
+            !string.Equals(_sessionRoot, context.RootDirectory, StringComparison.OrdinalIgnoreCase))
+        {
+            CloseInterpreterSession("项目已切换，旧解释会话已关闭；下次发送将重新打开。");
+        }
+
         _activeProjectContext = context;
         var nextKey = GetContextKey(context);
         _activeContextKey = nextKey;
@@ -3443,6 +3734,796 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         OnPropertyChanged(nameof(ToolResolutionSummary));
         OnPropertyChanged(nameof(ServiceHealthTooltip));
         EditorDecorationsChanged?.Invoke();
+    }
+
+    private (ProjectScriptEntry Entry, string FilePath, string ScriptName)? ResolveTestEntry()
+    {
+        if (_activeProjectContext.Kind != WorkspaceKind.Project ||
+            string.IsNullOrWhiteSpace(_activeProjectContext.RootDirectory) ||
+            _activeProjectContext.ConfigError is not null)
+        {
+            return null;
+        }
+
+        var entry = ProjectScripts.FirstOrDefault(e =>
+            !e.IsEnvironmentScript && string.Equals(e.Name, "test", StringComparison.Ordinal));
+        if (entry is null)
+        {
+            return null;
+        }
+
+        var target = TestProtocol.ExtractScriptTarget(entry.Command);
+        if (string.IsNullOrWhiteSpace(target))
+        {
+            return null;
+        }
+
+        var filePath = Path.GetFullPath(Path.Combine(_activeProjectContext.RootDirectory, target));
+        if (!File.Exists(filePath))
+        {
+            return null;
+        }
+
+        return (entry, filePath, entry.Name);
+    }
+
+    [RelayCommand]
+    public async Task RefreshTestsAsync()
+    {
+        var resolved = ResolveTestEntry();
+        if (resolved is null)
+        {
+            TestCases.Clear();
+            SelectedTestCase = null;
+            TestStatusText = _activeProjectContext.Kind == WorkspaceKind.Project
+                ? "测试: 未配置指向现存 .old8 文件的 test 脚本"
+                : "测试: 需要包含 o8package.json 的项目";
+            return;
+        }
+
+        _testEntryFilePath = resolved.Value.FilePath;
+        if (!_lspClient.IsRunning)
+        {
+            await EnsureLspStartedAsync(_activeProjectContext.RootDirectory);
+        }
+
+        if (!_lspClient.IsRunning)
+        {
+            TestStatusText = "测试: LSP 未连接，无法静态发现";
+            return;
+        }
+
+        try
+        {
+            var discovery = await _lspClient.DiscoverTestsAsync(_testEntryFilePath);
+            if (discovery is null)
+            {
+                TestStatusText = "测试: 未能获取静态发现结果";
+                return;
+            }
+
+            TestCases.Clear();
+            SelectedTestCase = null;
+            foreach (var item in discovery.Cases)
+            {
+                TestCases.Add(new TestCaseRowViewModel
+                {
+                    CaseId = item.Id,
+                    Suite = item.Suite,
+                    Name = item.Name,
+                    FilePath = _testEntryFilePath,
+                    Line = item.Line + 1,
+                    Column = item.Column,
+                    Status = "未运行"
+                });
+            }
+
+            TestStatusText = TestCases.Count == 0
+                ? "测试: 未发现 TestRunner.Describe/It 字面量用例（动态注册在运行时发现）"
+                : $"测试: 发现 {TestCases.Count} 个用例";
+        }
+        catch (Exception ex)
+        {
+            TestStatusText = $"测试发现失败：{ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    public async Task RunAllTestsAsync()
+    {
+        if (TestCases.Count == 0)
+        {
+            await RefreshTestsAsync();
+        }
+
+        await RunTestsAsync(filters: null);
+    }
+
+    [RelayCommand]
+    public async Task RunSelectedTestAsync()
+    {
+        if (SelectedTestCase is null)
+        {
+            StatusBarMessage = "请先在测试列表中选中一个用例。";
+            return;
+        }
+
+        await RunTestsAsync([SelectedTestCase.CaseId]);
+    }
+
+    [RelayCommand]
+    public async Task DebugSelectedTestAsync()
+    {
+        if (SelectedTestCase is null)
+        {
+            StatusBarMessage = "请先在测试列表中选中一个用例，再启动 DAP 测试调试。";
+            return;
+        }
+
+        var resolved = ResolveTestEntry();
+        if (resolved is null)
+        {
+            StatusBarMessage = "未配置可调试的 test 脚本入口。";
+            return;
+        }
+
+        var testFile = resolved.Value.FilePath;
+        var row = SelectedTestCase;
+        if (row.Line <= 0)
+        {
+            StatusBarMessage = "动态发现的用例无法在静态测试树中启动单例调试，请先静态定义该用例。";
+            return;
+        }
+
+        var sessionId = _debugSession.TryBeginStart($"DAP 测试：{row.Name}");
+        if (sessionId is null)
+        {
+            return;
+        }
+
+        var sid = sessionId.Value;
+        _activeDebugSessionId = sid;
+        try
+        {
+            if (!await SaveDirtyDocumentsBeforeActionAsync(testFile))
+            {
+                _debugSession.CompleteFailed(sid, StatusBarMessage);
+                return;
+            }
+
+            var root = _activeProjectContext.RootDirectory;
+            if (string.IsNullOrWhiteSpace(root))
+            {
+                root = Path.GetDirectoryName(testFile) ?? Directory.GetCurrentDirectory();
+            }
+
+            Debug.ClearRuntimeState();
+            IsBottomDebugAreaVisible = true;
+            BottomTabIndex = 4;
+
+            var debugEnv = _workspaceService.ResolveEnvironmentVariables(BuildCurrentRunConfig(testFile), _activeProjectContext);
+            var caps = await _dapClient.ConnectStdioAsync(root, debugEnv);
+            if (!_debugSession.IsCurrentSession(sid)) return;
+            Debug.ApplyCapabilities(caps);
+            await SyncAllBreakpointsToDapAsync();
+
+            var runId = $"test-debug-{DateTime.Now:yyyyMMddHHmmss}-{Guid.NewGuid():N}";
+            var eventsPath = Path.Combine(Path.GetTempPath(), $"old8lang-{runId}.jsonl");
+            _pendingTestDebug = new PendingTestDebug(eventsPath, runId, row);
+            await _dapClient.LaunchAsync(
+                testFile,
+                mode: "interpreter",
+                stopOnEntry: Debug.StopOnEntry,
+                noDebug: false,
+                cwd: root,
+                preprocessorSymbols: ParsePreprocessorSymbols(),
+                testFilter: [row.CaseId],
+                testEvents: eventsPath,
+                testRunId: runId);
+            if (caps.SupportsConfigurationDoneRequest)
+            {
+                await _dapClient.ConfigurationDoneAsync();
+            }
+
+            _debugSession.TryMarkRunning(sid);
+            StatusBarMessage = $"正在调试测试 ({row.Suite} > {row.Name})";
+        }
+        catch (Exception ex)
+        {
+            _pendingTestDebug = null;
+            _debugSession.CompleteFailed(sid, ex.Message);
+            AppendOutput($"[DAP 测试] {ex.Message}\n");
+        }
+    }
+
+    private void ProcessPendingTestDebug()
+    {
+        var pending = _pendingTestDebug;
+        _pendingTestDebug = null;
+        if (pending is null)
+        {
+            return;
+        }
+
+        var events = ReadTestEvents(pending.EventsPath);
+        TryDeleteTempFile(pending.EventsPath);
+        var summary = TestProtocol.Summarize(events);
+        var caseEvent = events.FirstOrDefault(e =>
+            string.Equals(e.Kind, "case", StringComparison.Ordinal) &&
+            string.Equals(e.CaseId, pending.Row.CaseId, StringComparison.Ordinal));
+        if (caseEvent is not null)
+        {
+            pending.Row.Status = caseEvent.Status ?? "unknown";
+            pending.Row.DurationMs = caseEvent.DurationMs;
+            pending.Row.Error = TestProtocol.StripAnsi(caseEvent.Error);
+        }
+        else if (!summary.Complete)
+        {
+            pending.Row.Status = "未完成";
+            pending.Row.Error = summary.Error;
+        }
+        else if (string.Equals(summary.Status, "no-match", StringComparison.Ordinal))
+        {
+            pending.Row.Status = "未匹配";
+            pending.Row.Error = "调试筛选未匹配到该用例";
+        }
+        else if (string.Equals(summary.Status, "failed", StringComparison.Ordinal))
+        {
+            pending.Row.Status = "脚本失败";
+            pending.Row.Error = TestProtocol.StripAnsi(summary.Error);
+        }
+        else
+        {
+            pending.Row.Status = "未完成";
+            pending.Row.Error = "调试会话未返回该用例结果";
+        }
+
+        TestRuns.Insert(0, new TestRunRecordViewModel(
+            pending.RunId,
+            DateTime.Now.ToString("HH:mm:ss"),
+            $"调试:{summary.Status}",
+            summary.Passed,
+            summary.Total,
+            $"DAP 单例调试：{pending.Row.Suite} > {pending.Row.Name}"));
+        TestStatusText = $"测试调试: {summary.Status}（{summary.Passed}/{summary.Total} 通过）";
+        AppendOutput($"[DAP 测试] {pending.Row.Suite} > {pending.Row.Name}：{pending.Row.Status}\n");
+    }
+
+    [RelayCommand]
+    public async Task RerunFailedTestsAsync()
+    {
+        var failed = TestCases.Where(t => string.Equals(t.Status, "failed", StringComparison.Ordinal) ||
+                                           string.Equals(t.Status, "未完成", StringComparison.Ordinal) ||
+                                           string.Equals(t.Status, "脚本失败", StringComparison.Ordinal))
+            .Select(t => t.CaseId)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        if (failed.Count == 0)
+        {
+            StatusBarMessage = "没有失败或未完成的测试用例可重跑。";
+            return;
+        }
+
+        await RunTestsAsync(failed);
+    }
+
+    private async Task RunTestsAsync(IReadOnlyList<string>? filters)
+    {
+        var resolved = ResolveTestEntry();
+        if (resolved is null)
+        {
+            TestStatusText = "测试: 未配置指向现存 .old8 文件的 test 脚本；可在 o8package.json 的 scripts 添加 \"test\": \"run tests/test_main.old8\"";
+            StatusBarMessage = TestStatusText;
+            return;
+        }
+
+        var entry = resolved.Value.Entry;
+        var testFilePath = resolved.Value.FilePath;
+        _testEntryFilePath = testFilePath;
+
+        var configTab = OpenTabs.FirstOrDefault(t =>
+            t.IsProjectConfig &&
+            !string.IsNullOrWhiteSpace(_activeProjectContext.ConfigFilePath) &&
+            string.Equals(t.FilePath, _activeProjectContext.ConfigFilePath, StringComparison.OrdinalIgnoreCase));
+        if (configTab is { IsDirty: true })
+        {
+            if (configTab.CheckExternalModification())
+            {
+                StatusBarMessage = "项目配置已被外部修改，已中止测试运行；请先重载或覆盖保存。";
+                return;
+            }
+
+            if (ConfirmSaveAndRunAsync is not null && !await ConfirmSaveAndRunAsync("测试"))
+            {
+                return;
+            }
+
+            try
+            {
+                await SaveTabAsync(configTab);
+            }
+            catch (Exception ex)
+            {
+                StatusBarMessage = $"保存配置失败：{ex.Message}，已中止测试运行。";
+                return;
+            }
+        }
+
+        var testTab = OpenTabs.FirstOrDefault(t =>
+            string.Equals(t.FilePath, testFilePath, StringComparison.OrdinalIgnoreCase));
+        if (testTab is { IsDirty: true })
+        {
+            if (ConfirmSaveAndRunAsync is not null && !await ConfirmSaveAndRunAsync(testTab.Title))
+            {
+                return;
+            }
+
+            try
+            {
+                await SaveTabAsync(testTab);
+            }
+            catch (Exception ex)
+            {
+                StatusBarMessage = $"保存测试入口失败：{ex.Message}，已中止测试运行。";
+                return;
+            }
+        }
+
+        var sessionLabel = filters is null ? "测试（全部）" : $"测试（{filters.Count} 个用例）";
+        var sessionId = _runSession.TryBeginStart(sessionLabel);
+        if (sessionId is null)
+        {
+            return;
+        }
+
+        var sid = sessionId.Value;
+        var runId = $"test-{DateTime.Now:yyyyMMddHHmmss}-{Guid.NewGuid():N}";
+        var eventsPath = Path.Combine(Path.GetTempPath(), $"old8lang-{runId}.jsonl");
+        var extraArgs = TestProtocol.BuildRunArguments(filters ?? [], eventsPath, runId);
+
+        try
+        {
+            _runCts?.Cancel();
+            _runCts = new CancellationTokenSource();
+            var ct = _runCts.Token;
+
+            ClearOutput();
+            IsBottomDebugAreaVisible = true;
+            BottomTabIndex = 4;
+            IsProjectScriptRunning = true;
+            ActiveProjectScript = entry;
+            TestStatusText = filters is null
+                ? "测试: 运行全部用例..."
+                : $"测试: 运行筛选的 {filters.Count} 个用例...";
+            StatusBarMessage = TestStatusText;
+
+            if (!_runSession.TryMarkRunning(sid))
+            {
+                _runSession.CompleteExited(sid, null);
+                return;
+            }
+
+            var commandUsesEnvFile = ProjectScriptIndex.CommandDeclaresEnvFile(entry.Command);
+            var envVars = commandUsesEnvFile
+                ? null
+                : _workspaceService.ResolveEnvironmentVariables(BuildCurrentRunConfig(null), _activeProjectContext);
+            AppendSessionOutput(sid, $">>> {(commandUsesEnvFile ? "(脚本显式 --env，跳过 IDE 环境注入) " : "")}run {entry.Name}");
+            var projectRoot = _activeProjectContext.RootDirectory ?? string.Empty;
+
+            var exitCode = await _runnerService.RunScriptAsync(
+                entry.Name,
+                projectRoot,
+                extraArgs: extraArgs,
+                environmentVariables: envVars,
+                onOutput: line => AppendSessionOutput(sid, line + "\n"),
+                onError: line => AppendSessionOutput(sid, "[stderr] " + line + "\n"),
+                cancellationToken: ct);
+
+            var events = ReadTestEvents(eventsPath);
+            TryDeleteTempFile(eventsPath);
+            ApplyTestRunResults(sid, events, filters, runId, exitCode);
+
+            if (_runSession.CompleteExited(sid, exitCode))
+            {
+                AppendSessionOutput(sid, $"\n>>> 测试进程退出码：{exitCode}\n", allowAfterStop: true);
+                StatusBarMessage = $"{TestStatusText}（退出码 {exitCode}）";
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            TryDeleteTempFile(eventsPath);
+            TestRuns.Insert(0, new TestRunRecordViewModel(runId, DateTime.Now.ToString("HH:mm:ss"), "已取消（未完成）", 0, 0, "用户停止"));
+            TestStatusText = "测试: 已取消（未完成）";
+            if (_runSession.CompleteExited(sid, null))
+            {
+                AppendSessionOutput(sid, "\n>>> 已停止测试运行（未完成）。\n", allowAfterStop: true);
+                StatusBarMessage = TestStatusText;
+            }
+        }
+        catch (Exception ex)
+        {
+            TryDeleteTempFile(eventsPath);
+            TestRuns.Insert(0, new TestRunRecordViewModel(runId, DateTime.Now.ToString("HH:mm:ss"), "失败", 0, 0, ex.Message));
+            TestStatusText = $"测试运行失败：{ex.Message}";
+            _runSession.CompleteFailed(sid, TestStatusText);
+            AppendSessionOutput(sid, $"\n>>> 测试运行失败：{ex.Message}\n", allowAfterStop: true);
+            StatusBarMessage = TestStatusText;
+        }
+        finally
+        {
+            IsProjectScriptRunning = false;
+        }
+    }
+
+    private static IReadOnlyList<TestRunEventDto> ReadTestEvents(string path)
+    {
+        try
+        {
+            return File.Exists(path)
+                ? TestProtocol.ParseEvents(File.ReadAllText(path, Encoding.UTF8))
+                : [];
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
+    private static void TryDeleteTempFile(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch
+        {
+            // 忽略临时文件清理失败
+        }
+    }
+
+    private void ApplyTestRunResults(
+        long sessionId,
+        IReadOnlyList<TestRunEventDto> events,
+        IReadOnlyList<string>? filters,
+        string runId,
+        int exitCode)
+    {
+        var summary = TestProtocol.Summarize(events);
+        var caseEvents = events
+            .Where(e => string.Equals(e.Kind, "case", StringComparison.Ordinal))
+            .Where(e => !string.IsNullOrEmpty(e.CaseId))
+            .GroupBy(e => e.CaseId!, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Last(), StringComparer.Ordinal);
+
+        foreach (var row in TestCases)
+        {
+            if (caseEvents.TryGetValue(row.CaseId, out var ev))
+            {
+                row.Status = ev.Status ?? "unknown";
+                row.DurationMs = ev.DurationMs;
+                row.Error = TestProtocol.StripAnsi(ev.Error);
+                continue;
+            }
+
+            if (filters is null || !filters.Contains(row.CaseId, StringComparer.Ordinal))
+            {
+                continue;
+            }
+
+            if (!summary.Complete)
+            {
+                row.Status = "未完成";
+                row.Error = summary.Error;
+            }
+            else if (string.Equals(summary.Status, "no-match", StringComparison.Ordinal))
+            {
+                row.Status = "未匹配";
+                row.Error = "筛选未匹配到该用例，未执行任何测试";
+            }
+            else if (string.Equals(summary.Status, "failed", StringComparison.Ordinal) && summary.Failed == 0)
+            {
+                row.Status = "脚本失败";
+                row.Error = TestProtocol.StripAnsi(summary.Error);
+            }
+            else if (exitCode != 0 && summary.Passed == 0)
+            {
+                row.Status = "未完成";
+                row.Error = $"测试进程以退出码 {exitCode} 结束，未获得用例结果";
+            }
+        }
+
+        var knownCaseIds = TestCases.Select(t => t.CaseId).ToHashSet(StringComparer.Ordinal);
+        foreach (var ev in caseEvents.Values)
+        {
+            if (knownCaseIds.Contains(ev.CaseId!) || ev.RuntimeDiscovered != true)
+            {
+                continue;
+            }
+
+            var row = new TestCaseRowViewModel
+            {
+                CaseId = ev.CaseId!,
+                Suite = ev.Suite ?? "(未分组)",
+                Name = ev.Case ?? "(未命名)",
+                FilePath = _testEntryFilePath ?? "",
+                Line = 0,
+                Column = 0,
+                IsRuntimeDiscovered = true,
+                Status = ev.Status ?? "unknown",
+                DurationMs = ev.DurationMs,
+                Error = TestProtocol.StripAnsi(ev.Error)
+            };
+            TestCases.Add(row);
+            knownCaseIds.Add(row.CaseId);
+        }
+
+        TestRuns.Insert(0, new TestRunRecordViewModel(
+            runId,
+            DateTime.Now.ToString("HH:mm:ss"),
+            summary.Status,
+            summary.Passed,
+            summary.Total,
+            filters is null ? "全部用例" : $"筛选 {filters.Count} 项"));
+        TestStatusText = $"测试: {summary.Status}（{summary.Passed}/{summary.Total} 通过）";
+        AppendSessionOutput(sessionId, $">>> 测试结果：{summary.Status}，通过 {summary.Passed}/{summary.Total}\n");
+
+        if (!summary.Complete)
+        {
+            AppendSessionOutput(sessionId, $">>> {summary.Error}\n");
+        }
+        else if (summary.Error is not null)
+        {
+            AppendSessionOutput(sessionId, $">>> {TestProtocol.StripAnsi(summary.Error)}\n");
+        }
+    }
+
+    [RelayCommand]
+    public void RunSelectionInSession()
+    {
+        if (ActiveTab is not { IsOld8File: true } || ActiveTab.IsFormMode)
+        {
+            StatusBarMessage = "请先打开一个 .old8 源码文档，再把选区或当前语句发送到解释会话。";
+            return;
+        }
+
+        RunSelectionInSessionRequested?.Invoke();
+    }
+
+    public async Task RunSnippetInSessionAsync(string code, int startLine)
+    {
+        if (ActiveTab is not { IsOld8File: true } tab)
+        {
+            StatusBarMessage = "请先打开一个 .old8 源码文档。";
+            return;
+        }
+
+        var sourcePath = tab.FilePath;
+        var root = _activeProjectContext.RootDirectory;
+        if (string.IsNullOrWhiteSpace(root))
+        {
+            root = Path.GetDirectoryName(sourcePath) ?? Directory.GetCurrentDirectory();
+        }
+
+        var tool = _pathsResolver.ResolveCli(root);
+        if (!tool.IsAvailable || string.IsNullOrWhiteSpace(tool.Command))
+        {
+            StatusBarMessage = tool.Error ?? "Old8Lang CLI 不可用，无法启动解释会话。";
+            return;
+        }
+
+        var envVars = _activeProjectContext.Kind == WorkspaceKind.Project
+            ? _workspaceService.ResolveEnvironmentVariables(BuildCurrentRunConfig(null), _activeProjectContext)
+            : null;
+        var envSignature = envVars is null
+            ? ""
+            : string.Join(";", envVars.OrderBy(pair => pair.Key, StringComparer.Ordinal)
+                .Select(pair => $"{pair.Key}={pair.Value}"));
+        var sessionKey = $"{root}|{tool.Command}|{SelectedEnvironment}|{SelectedMode}|{envSignature}";
+        if (_interpreterSession is not null &&
+            !string.Equals(_sessionKey, sessionKey, StringComparison.Ordinal))
+        {
+            CloseInterpreterSession("项目环境或工具已变更，旧解释会话已关闭；本次发送将重新打开。");
+        }
+
+        if (_interpreterSession is null)
+        {
+            _sessionRoot = root;
+            _sessionKey = sessionKey;
+            InterpreterSessionClient? client = null;
+            client = new InterpreterSessionClient(
+                _pathsResolver,
+                root,
+                envVars,
+                eventData =>
+                {
+                    if (string.Equals(eventData.Kind, "output", StringComparison.Ordinal) && eventData.Text is { Length: > 0 } text)
+                    {
+                        AppendSessionOutput(text);
+                    }
+                },
+                stderr => AppendSessionOutput($"[stderr] {stderr}\n"),
+                prompt => Dispatcher.UIThread.Invoke(() =>
+                {
+                    var value = StdinText;
+                    StdinText = string.Empty;
+                    if (string.IsNullOrEmpty(value) && prompt is { Length: > 0 })
+                    {
+                        StatusBarMessage = prompt;
+                    }
+
+                    return value;
+                }),
+                (reason, expected) => Dispatcher.UIThread.Post(() =>
+                {
+                    AppendSessionOutput($"[解释会话已退出] {reason}\n");
+                    if (ReferenceEquals(_interpreterSession, client))
+                    {
+                        _interpreterSession = null;
+                        _sessionKey = null;
+                        _sessionRoot = null;
+                        SessionStatusText = expected ? "解释会话: 已停止" : "解释会话: 已退出";
+                    }
+
+                    if (!expected)
+                    {
+                        StatusBarMessage = $"解释会话意外退出：{reason}";
+                    }
+                }));
+            _interpreterSession = client;
+        }
+
+        IsBottomDebugAreaVisible = true;
+        BottomTabIndex = 5;
+        var relative = path_relative(sourcePath, root);
+        AppendSessionOutput($"\n>>> 解释会话 · {relative}:{startLine + 1}\n--- 发送的语句 ---\n{code}\n--- 执行结果 ---\n");
+        SessionStatusText = "解释会话: 运行中...";
+        StatusBarMessage = "解释会话运行中...";
+        _sessionExecuting = true;
+        try
+        {
+            var result = await _interpreterSession.ExecuteAsync(code, sourcePath, startLine);
+            if (string.Equals(result.Status, "ok", StringComparison.Ordinal))
+            {
+                AppendSessionOutput(">>> 执行完成\n");
+                SessionStatusText = "解释会话: 就绪";
+                StatusBarMessage = "解释会话执行完成";
+            }
+            else if (string.Equals(result.Status, "cancelled", StringComparison.Ordinal))
+            {
+                AppendSessionOutput(">>> 当前片段已取消，解释会话与已有绑定保留\n");
+                SessionStatusText = "解释会话: 就绪";
+                StatusBarMessage = "解释会话当前执行已取消";
+            }
+            else
+            {
+                var error = result.Error ?? "执行失败";
+                AppendSessionOutput($">>> 执行失败：{error}\n");
+                SessionStatusText = "解释会话: 执行失败";
+                StatusBarMessage = $"解释会话执行失败：{error.Split('\n')[0]}";
+                if (!string.IsNullOrWhiteSpace(result.Source) && result.Line is { } line && line > 0)
+                {
+                    NavigateToLocationRequested?.Invoke(
+                        result.Source,
+                        line,
+                        Math.Max(1, (result.Column ?? 0) + 1));
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            AppendSessionOutput($">>> 会话请求失败：{ex.Message}\n");
+            SessionStatusText = "解释会话: 请求失败";
+            StatusBarMessage = $"解释会话请求失败：{ex.Message}";
+        }
+        finally
+        {
+            _sessionExecuting = false;
+        }
+    }
+
+    private static string path_relative(string filePath, string root)
+    {
+        try
+        {
+            return Path.GetRelativePath(root, filePath).Replace('\\', '/');
+        }
+        catch
+        {
+            return Path.GetFileName(filePath);
+        }
+    }
+
+    private void AppendSessionOutput(string text)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            _sessionBuffer.Append(text);
+            if (_sessionBuffer.Length > 120_000)
+            {
+                _sessionBuffer.Remove(0, _sessionBuffer.Length - 90_000);
+            }
+
+            SessionOutputText = _sessionBuffer.ToString();
+        });
+    }
+
+    [RelayCommand]
+    public async Task ResetInterpreterSessionAsync()
+    {
+        if (_interpreterSession is null)
+        {
+            StatusBarMessage = "当前没有正在运行的 Old8Lang 解释会话。";
+            return;
+        }
+
+        try
+        {
+            var result = await _interpreterSession.ResetAsync();
+            AppendSessionOutput(string.Equals(result.Status, "ok", StringComparison.Ordinal)
+                ? $">>> 解释会话已重置（resetCount={result.ResetCount ?? 0}）\n"
+                : $">>> 解释会话重置失败：{result.Error ?? "未知错误"}\n");
+            SessionStatusText = "解释会话: 已重置";
+        }
+        catch (Exception ex)
+        {
+            AppendSessionOutput($">>> 解释会话重置失败：{ex.Message}\n");
+            StatusBarMessage = $"解释会话重置失败：{ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    public async Task CancelSessionExecutionAsync()
+    {
+        if (_interpreterSession is null || !_sessionExecuting)
+        {
+            StatusBarMessage = "当前没有正在执行的解释会话片段。";
+            return;
+        }
+
+        try
+        {
+            var result = await _interpreterSession.CancelAsync();
+            AppendSessionOutput(string.Equals(result.Status, "ok", StringComparison.Ordinal)
+                ? ">>> 已请求取消当前片段（保留解释会话）\n"
+                : $">>> 取消请求失败：{result.Error ?? "未知错误"}\n");
+            StatusBarMessage = "已请求取消当前解释会话片段";
+        }
+        catch (Exception ex)
+        {
+            StatusBarMessage = $"取消解释会话片段失败：{ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    public void StopInterpreterSession()
+    {
+        if (_interpreterSession is null)
+        {
+            StatusBarMessage = "当前没有正在运行的 Old8Lang 解释会话。";
+            return;
+        }
+
+        CloseInterpreterSession("用户停止了 Old8Lang 解释会话。");
+    }
+
+    private void CloseInterpreterSession(string reason)
+    {
+        if (_interpreterSession is null)
+        {
+            return;
+        }
+
+        var session = _interpreterSession;
+        _interpreterSession = null;
+        _sessionExecuting = false;
+        _sessionKey = null;
+        _sessionRoot = null;
+        session.Dispose();
+        AppendSessionOutput($">>> {reason}\n");
+        SessionStatusText = "解释会话: 已停止";
     }
 
     public async Task RunProjectScriptAsync(ProjectScriptEntry entry)
@@ -3755,6 +4836,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 _debugSession.CompleteExited(sid);
             }
 
+            ProcessPendingTestDebug();
             Debug.ClearRuntimeState();
             ResetBreakpointVerification();
             _ = ClearDebugInlineSnapshotAsync();
@@ -3889,6 +4971,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             await _lspClient.StartAsync(rootDir);
             LspStatusText = "LSP: 已连接";
             AppendBuildLog($"[LSP] 已启动语言服务器 (root={rootDir ?? "<single-file>"})");
+            await RefreshWorkspaceIndexStatusAsync();
         }
         catch (Exception ex)
         {
@@ -4063,6 +5146,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         if (tab.IsOld8File && tab.IsLspOpened && _lspClient.IsRunning)
         {
             await _lspClient.DidSaveAsync(tab.FilePath, tab.Document.Text);
+            await RefreshWorkspaceIndexStatusAsync();
         }
 
         tab.EnvForm?.MaskAllRevealed();
@@ -4071,6 +5155,10 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         if (tab.IsProjectConfig)
         {
             RefreshWorkspaceFromSavedConfig();
+            if (_lspClient.IsRunning)
+            {
+                _ = RefreshTestsAsync();
+            }
         }
     }
 
@@ -4214,6 +5302,8 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         _localDocDebounceCts?.Cancel();
         _runCts?.Cancel();
         _buildCts?.Cancel();
+        _interpreterSession?.Dispose();
+        _interpreterSession = null;
         _runnerService.Dispose();
         _workspaceService.Dispose();
         await _dapClient.DisposeAsync();

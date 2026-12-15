@@ -1,3 +1,4 @@
+using Old8Lang.App.Testing;
 using Old8Lang.Interpreter;
 using Old8Lang.LangParser;
 using Old8Lang.ProjectManagement;
@@ -81,10 +82,12 @@ public class FromFileCommand : ICommand
         }
 
         var langInterpreter = new LangInterpreter(monitor);
+        TestRunSession? testSession = null;
 
         try
         {
             var code = Apis.FromFile(fileName);
+            testSession = TestModeSession.BeginForFile(fileName, code);
             var ast = langInterpreter.Build(code, fileName, preprocessorSymbols);
             ExecutionModeDispatcher.Execute(ast, langInterpreter.Manager);
 
@@ -114,11 +117,17 @@ public class FromFileCommand : ICommand
                 }
             }
 
+            if (testSession?.ShouldExitNonZero == true)
+            {
+                return 1;
+            }
+
             return 0;
         }
         catch (Exception e)
         {
             monitor?.StopMonitoring();
+            testSession?.MarkFailure(e.Message);
 #if DEBUG
             _ = e;
             throw;
@@ -126,6 +135,10 @@ public class FromFileCommand : ICommand
             Console.WriteLine(e.Message);
             return 1;
 #endif
+        }
+        finally
+        {
+            testSession?.Dispose();
         }
     }
 }

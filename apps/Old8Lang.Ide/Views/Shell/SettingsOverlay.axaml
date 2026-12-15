@@ -507,6 +507,18 @@
                                                 </StackPanel>
                                             </Grid>
 
+                                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowServicesActions}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="工作区索引" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="预算用尽时显示已索引数量；可追加预算继续索引，或清空缓存重建" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                    <TextBlock Text="{Binding WorkspaceIndexStatusText}" FontSize="11.5" Foreground="{DynamicResource Text.Secondary}" TextWrapping="Wrap" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                                                    <Button Classes="xcode-subtle-btn" Content="继续索引" Command="{Binding ContinueWorkspaceIndexCommand}" />
+                                                    <Button Classes="xcode-subtle-btn" Content="重建索引" Command="{Binding RebuildWorkspaceIndexCommand}" />
+                                                </StackPanel>
+                                            </Grid>
+
                                             <StackPanel Spacing="3">
                                                 <TextBlock Text="全局设置文件路径" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
                                                 <TextBox IsReadOnly="True"

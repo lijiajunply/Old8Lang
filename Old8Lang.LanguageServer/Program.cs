@@ -66,6 +66,12 @@ class Program
                 .WithHandler<DebugControlHandler>()
                 .WithHandler<UpdateDebugSnapshotHandler>()
                 .WithHandler<AstHandler>()
+                // 工作区索引状态与预算控制
+                .WithHandler<WorkspaceIndexStatusHandler>()
+                .WithHandler<WorkspaceIndexContinueHandler>()
+                .WithHandler<WorkspaceIndexRebuildHandler>()
+                // 测试静态发现
+                .WithHandler<TestDiscoveryHandler>()
         );
 
         // 初始化完成后设置工作区索引根目录，绑定到 DocumentManager，并在工作区文件夹变化时刷新
@@ -74,6 +80,7 @@ class Program
         var documentManager = server.Services.GetRequiredService<DocumentManager>();
         documentManager.AttachWorkspaceIndex(workspaceIndex);
         workspaceIndex.SetRoots(ResolveWorkspaceRoots(server));
+        server.Services.GetRequiredService<WorkspaceInitializationGate>().MarkReady();
         server.WorkspaceFolderManager.WorkspaceFolders.Subscribe(
             new WorkspaceFolderObserver(workspaceIndex));
 
@@ -121,6 +128,7 @@ class Program
         });
         services.AddSingleton<DiagnosticsScheduler>();
         services.AddSingleton<WorkspaceIndex>();
+        services.AddSingleton<WorkspaceInitializationGate>();
         services.AddSingleton<DebugProfilerService>();
         services.AddSingleton<FormattingService>();
     }

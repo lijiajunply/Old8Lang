@@ -24,12 +24,16 @@ public sealed class WorkspaceService : IDisposable
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
 
+    public const string DataRootEnvVar = "OLD8LANG_IDE_DATA_ROOT";
+
     private readonly string? _appDataRoot;
     private FileSystemWatcher? _watcher;
 
     public WorkspaceService(string? appDataRoot = null)
     {
-        _appDataRoot = appDataRoot;
+        _appDataRoot = string.IsNullOrWhiteSpace(appDataRoot)
+            ? Environment.GetEnvironmentVariable(DataRootEnvVar)
+            : appDataRoot;
     }
 
     public WorkspaceState Current { get; private set; } = new();

@@ -94,7 +94,7 @@ public sealed class IdeUiPreferences
             IsBottomDebugAreaVisible = session.IsBottomDebugAreaVisible,
             LeftTabIndex = Math.Clamp(session.LeftTabIndex, 0, 3),
             RightTabIndex = Math.Clamp(session.RightTabIndex, 0, 2),
-            BottomTabIndex = Math.Clamp(session.BottomTabIndex, 0, 3)
+            BottomTabIndex = Math.Clamp(session.BottomTabIndex, 0, 5)
         };
         return prefs.Normalize();
     }
@@ -114,7 +114,7 @@ public sealed class IdeUiPreferences
         IsBottomDebugAreaVisible = IsBottomDebugAreaVisible,
         LeftTabIndex = Math.Clamp(LeftTabIndex, 0, 3),
         RightTabIndex = Math.Clamp(RightTabIndex, 0, 2),
-        BottomTabIndex = Math.Clamp(BottomTabIndex, 0, 3)
+        BottomTabIndex = Math.Clamp(BottomTabIndex, 0, 5)
     };
 
     public void ApplyToSession(Workspace.IdeSessionState session)

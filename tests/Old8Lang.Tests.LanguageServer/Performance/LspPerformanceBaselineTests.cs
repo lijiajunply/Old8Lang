@@ -137,6 +137,59 @@ public class LspPerformanceBaselineTests(ITestOutputHelper output)
     }
 
     [Fact]
+    [Trait("Category", "PerformanceSmoke")]
+    public void InstalledPackageIndex_CachesRepeatedLookups_MeetsSmokeBudget()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"old8-pkg-perf-{Guid.NewGuid():N}");
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(tempDir, "packages"));
+            File.WriteAllText(Path.Combine(tempDir, "o8package.json"), "{\"projectName\":\"perf\"}");
+            for (var i = 0; i < 20; i++)
+            {
+                var packageDir = Path.Combine(tempDir, "packages", $"pkg{i}");
+                Directory.CreateDirectory(packageDir);
+                File.WriteAllText(Path.Combine(packageDir, "o8package.json"),
+                    "{\"projectName\":\"pkg\",\"version\":\"1.0.0\",\"main\":\"index.old8\"}");
+                File.WriteAllText(Path.Combine(packageDir, "index.old8"),
+                    $"func pkgFunc{i}() -> int {{\n    return {i}\n}}\n");
+            }
+
+            var mainPath = Path.Combine(tempDir, "main.old8");
+            File.WriteAllText(mainPath, "PrintLine(1)\n");
+            var documentManager = new DocumentManager();
+            var index = new WorkspaceIndex(documentManager);
+            index.SetRoots([tempDir]);
+
+            // 预热首次扫描
+            var first = index.GetInstalledPackages(mainPath);
+            Assert.True(first.Count >= 20);
+
+            var sw = Stopwatch.StartNew();
+            for (var i = 0; i < 20; i++)
+            {
+                var packages = index.GetInstalledPackages(mainPath);
+                Assert.True(packages.Count >= 20);
+            }
+            sw.Stop();
+            output.WriteLine($"[Smoke package index] 20 packages x20 cached lookups = {sw.Elapsed.TotalMilliseconds:F2}ms");
+            Assert.True(sw.ElapsedMilliseconds < 1500,
+                $"已安装包索引缓存重复查询耗时过长: {sw.ElapsedMilliseconds}ms");
+        }
+        finally
+        {
+            try
+            {
+                if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
+            }
+            catch
+            {
+                // 忽略清理
+            }
+        }
+    }
+
+    [Fact]
     [Trait("Category", "Performance")]
     public async Task LargeFile5000Lines_FullBaseline_ParseIndexCompletionAndDiagnostics()
     {

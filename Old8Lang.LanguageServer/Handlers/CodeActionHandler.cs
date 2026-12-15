@@ -118,10 +118,119 @@ public class CodeActionHandler(DocumentManager documentManager) : ICodeActionHan
                         }
                     }
                 }));
+
+                // 建议3: 从项目模块导出自导入
+                AddAutoImportFixes(document, diagnostic, symbolName, actions);
+            }
+        }
+        else if (diagnostic.Message.Contains("推测") || diagnostic.Message.Contains("未找到显式 import"))
+        {
+            var symbolName = ExtractSymbolName(diagnostic.Message);
+            if (symbolName != null)
+            {
+                AddAutoImportFixes(document, diagnostic, symbolName, actions);
             }
         }
 
         return actions;
+    }
+
+    private void AddAutoImportFixes(
+        Models.DocumentParseResult document,
+        Diagnostic diagnostic,
+        string symbolName,
+        List<CommandOrCodeAction> actions)
+    {
+        var workspace = documentManager.WorkspaceIndex;
+        if (workspace == null)
+        {
+            return;
+        }
+
+        var resolver = BindingResolver.ForDocument(document, workspace);
+        var currentFile = resolver.FindFileByUri(document.Uri);
+        if (currentFile == null)
+        {
+            return;
+        }
+
+        var line = (int)diagnostic.Range.Start.Line;
+        var column = (int)diagnostic.Range.Start.Character;
+        var currentBinding = resolver.ResolveAt(currentFile, line, column);
+        if (currentBinding != null && !currentBinding.IsSpeculative)
+        {
+            return;
+        }
+
+        var candidates = resolver.GetExportCandidates(currentFile, symbolName);
+        foreach (var (uri, entries) in candidates.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+        {
+            if (entries.Count == 0)
+            {
+                continue;
+            }
+
+            var targetFile = entries[0].File;
+            var reference = new Models.SourceLocation
+            {
+                Uri = document.Uri,
+                Line = line,
+                Column = column,
+                EndLine = line,
+                EndColumn = column + symbolName.Length
+            };
+
+            var plan = AutoImportPlanner.PlanExistingAlias(
+                resolver, currentFile, targetFile, symbolName, reference)
+                ?? AutoImportPlanner.PlanNewImport(document, currentFile, targetFile, symbolName);
+            if (plan == null)
+            {
+                continue;
+            }
+
+            AddPlanAction(document, diagnostic, plan, actions);
+        }
+
+        foreach (var (moduleSpecifier, targetFile, _) in resolver.GetPackageExportCandidates(currentFile, symbolName))
+        {
+            var plan = AutoImportPlanner.PlanExistingAlias(
+                resolver, currentFile, targetFile, symbolName, new Models.SourceLocation
+                {
+                    Uri = document.Uri,
+                    Line = line,
+                    Column = column,
+                    EndLine = line,
+                    EndColumn = column + symbolName.Length
+                })
+                ?? AutoImportPlanner.PlanNewImport(document, currentFile, targetFile, symbolName, moduleSpecifier);
+            if (plan == null)
+            {
+                continue;
+            }
+
+            AddPlanAction(document, diagnostic, plan, actions);
+        }
+    }
+
+    private static void AddPlanAction(
+        Models.DocumentParseResult document,
+        Diagnostic diagnostic,
+        AutoImportPlan plan,
+        List<CommandOrCodeAction> actions)
+    {
+        actions.Add(new CommandOrCodeAction(new CodeAction
+        {
+            Title = plan.Title,
+            Kind = CodeActionKind.QuickFix,
+            Diagnostics = new Container<Diagnostic>(diagnostic),
+            Edit = new WorkspaceEdit
+            {
+                Changes = new Dictionary<DocumentUri, IEnumerable<TextEdit>>
+                {
+                    [DocumentUri.From(document.Uri)] = [plan.Edit]
+                }
+            }
+        }));
     }
 
     /// <summary>
@@ -157,6 +266,21 @@ public class CodeActionHandler(DocumentManager documentManager) : ICodeActionHan
             }
 
             actions.Add(new CommandOrCodeAction(action));
+        }
+
+        // 提取变量（仅对单行简单赋值右侧的完整表达式放行）
+        if (range.Start.Line == range.End.Line && range.Start.Character != range.End.Character)
+        {
+            var extraction = ExtractVariableAnalyzer.Analyze(document, range);
+            if (extraction.IsAllowed && extraction.Edit != null)
+            {
+                actions.Add(new CommandOrCodeAction(new CodeAction
+                {
+                    Title = $"提取为变量 '{extraction.VariableName}'",
+                    Kind = CodeActionKind.RefactorExtract,
+                    Edit = extraction.Edit
+                }));
+            }
         }
 
         return actions;

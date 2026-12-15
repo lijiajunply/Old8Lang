@@ -644,6 +644,24 @@ export function buildTopLevelScriptInvocationPlan(
     };
 }
 
+export function buildSessionInvocationPlan(
+    tool: ToolResolution,
+    context: ProjectContext
+): CliInvocationPlan {
+    if (!tool.isAvailable || !tool.command) {
+        throw new Error(tool.error ?? 'Old8Lang CLI 不可用。');
+    }
+
+    return {
+        command: tool.command,
+        args: [...tool.prefixArgs, 'session'],
+        cwd: context.rootDirectory,
+        tool,
+        displayName: `${tool.sourceLabel}: ${tool.displayPath}`,
+        sourceLabel: '解释会话'
+    };
+}
+
 export function formatProjectContextSummary(context: ProjectContext, mode: ExecutionMode, environment?: string): string {
     const name = context.projectName
         ?? (context.rootDirectory ? path.basename(context.rootDirectory) : '未打开项目');

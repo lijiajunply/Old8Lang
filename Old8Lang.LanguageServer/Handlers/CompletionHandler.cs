@@ -58,15 +58,24 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
         completionItems.AddRange(GetBuiltInFunctionCompletions());
 
         // 添加符号补全（使用词法作用域链感知）
+        BindingResolver? bindingResolver = null;
+        IndexedFile? currentFile = null;
         if (document?.SymbolTable != null && document.Ast != null)
         {
+            bindingResolver = BindingResolver.ForDocument(document, effectiveWorkspace);
+            currentFile = bindingResolver.FindFileByUri(uri);
+            var importedSymbols = currentFile == null
+                ? new List<Models.SymbolInfo>()
+                : bindingResolver.GetVisibleImportedSymbols(currentFile);
+
             var scopeAnalyzer = new ScopeAnalyzer(
                 document.Ast,
                 request.Position,
                 document.SymbolTable,
                 uri,
                 document.RootScope,
-                effectiveWorkspace);
+                effectiveWorkspace,
+                importedSymbols);
             var visibleSymbols = scopeAnalyzer.GetVisibleSymbols();
 
             // 将符号转换为补全项
@@ -74,10 +83,153 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
             completionItems.AddRange(symbolCompletions);
         }
 
+        // 添加同项目可导入导出的补全（接受后附带导入编辑，或复用已有模块别名）
+        if (bindingResolver != null && currentFile != null)
+        {
+            AddAutoImportCompletions(document!, bindingResolver, currentFile, request, completionItems);
+        }
+
         // 智能排序：设置排序优先级
         ApplySmartSorting(completionItems);
 
         return Task.FromResult(new CompletionList(completionItems, isIncomplete: false));
+    }
+
+    private static void AddAutoImportCompletions(
+        Models.DocumentParseResult document,
+        BindingResolver resolver,
+        IndexedFile currentFile,
+        CompletionParams request,
+        List<CompletionItem> completionItems)
+    {
+        var existingLabels = new HashSet<string>(
+            completionItems.Select(item => item.Label),
+            StringComparer.Ordinal);
+        var line = (int)request.Position.Line;
+        var column = (int)request.Position.Character;
+        var added = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var (file, symbol) in resolver.GetAutoImportCandidates(currentFile))
+        {
+            if (existingLabels.Contains(symbol.Name))
+            {
+                continue;
+            }
+
+            var visible = resolver.ResolveNameAt(currentFile, line, column, symbol.Name);
+            if (visible != null && !visible.IsSpeculative)
+            {
+                continue;
+            }
+
+            var alias = AutoImportPlanner.FindModuleAlias(resolver, currentFile, file);
+            if (alias != null)
+            {
+                var key = $"{alias}:{symbol.Name}";
+                if (!added.Add(key))
+                {
+                    continue;
+                }
+
+                completionItems.Add(new CompletionItem
+                {
+                    Label = symbol.Name,
+                    Kind = ConvertSymbolKind(symbol.Kind),
+                    Detail = $"通过模块别名 '{alias}' 访问",
+                    Documentation = symbol.Documentation,
+                    InsertText = $"{alias}.{symbol.Name}",
+                    LabelDetails = new CompletionItemLabelDetails { Description = "复用模块别名" }
+                });
+                continue;
+            }
+
+            var moduleSpecifier = AutoImportPlanner.GetModuleSpecifier(currentFile, file);
+            if (moduleSpecifier == null)
+            {
+                continue;
+            }
+
+            var plan = AutoImportPlanner.PlanNewImport(document, currentFile, file, symbol.Name);
+            if (plan == null)
+            {
+                continue;
+            }
+
+            var duplicateKey = $"{moduleSpecifier}:{symbol.Name}";
+            if (!added.Add(duplicateKey))
+            {
+                continue;
+            }
+
+            completionItems.Add(new CompletionItem
+            {
+                Label = symbol.Name,
+                Kind = ConvertSymbolKind(symbol.Kind),
+                Detail = $"自动导入自 \"{moduleSpecifier}\"",
+                Documentation = symbol.Documentation,
+                InsertText = symbol.Name,
+                LabelDetails = new CompletionItemLabelDetails { Description = "自动导入" },
+                AdditionalTextEdits = new TextEditContainer(plan.Edit)
+            });
+        }
+
+        foreach (var (packageModule, file, symbol) in resolver.GetPackageExportCandidates(currentFile))
+        {
+            if (existingLabels.Contains(symbol.Name))
+            {
+                continue;
+            }
+
+            var visible = resolver.ResolveNameAt(currentFile, line, column, symbol.Name);
+            if (visible != null && !visible.IsSpeculative)
+            {
+                continue;
+            }
+
+            var alias = AutoImportPlanner.FindModuleAlias(resolver, currentFile, file);
+            if (alias != null)
+            {
+                var key = $"{alias}:{symbol.Name}";
+                if (!added.Add(key))
+                {
+                    continue;
+                }
+
+                completionItems.Add(new CompletionItem
+                {
+                    Label = symbol.Name,
+                    Kind = ConvertSymbolKind(symbol.Kind),
+                    Detail = $"通过模块别名 '{alias}' 访问",
+                    Documentation = symbol.Documentation,
+                    InsertText = $"{alias}.{symbol.Name}",
+                    LabelDetails = new CompletionItemLabelDetails { Description = "复用模块别名" }
+                });
+                continue;
+            }
+
+            var plan = AutoImportPlanner.PlanNewImport(document, currentFile, file, symbol.Name, packageModule);
+            if (plan == null)
+            {
+                continue;
+            }
+
+            var duplicateKey = $"{packageModule}:{symbol.Name}";
+            if (!added.Add(duplicateKey))
+            {
+                continue;
+            }
+
+            completionItems.Add(new CompletionItem
+            {
+                Label = symbol.Name,
+                Kind = ConvertSymbolKind(symbol.Kind),
+                Detail = $"自动导入自 \"{packageModule}\"",
+                Documentation = symbol.Documentation,
+                InsertText = symbol.Name,
+                LabelDetails = new CompletionItemLabelDetails { Description = "自动导入（包）" },
+                AdditionalTextEdits = new TextEditContainer(plan.Edit)
+            });
+        }
     }
 
     /// <summary>
@@ -324,6 +476,7 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
                 InsertText = item.InsertText,
                 InsertTextFormat = item.InsertTextFormat,
                 LabelDetails = item.LabelDetails,
+                AdditionalTextEdits = item.AdditionalTextEdits,
                 // 使用两位数字前缀确保正确排序
                 SortText = $"{priority:D2}_{item.Label}"
             };

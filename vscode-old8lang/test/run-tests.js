@@ -113,6 +113,16 @@ async function testLspClientServerE2E() {
         ''
     ].join('\n');
     fs.writeFileSync(mainPath, source, 'utf8');
+    const testPath = path.join(tempDir, 'tests', 'test_main.old8');
+    fs.mkdirSync(path.dirname(testPath), { recursive: true });
+    fs.writeFileSync(testPath, [
+        'TestRunner.Clear()',
+        'TestRunner.Describe("suite", () -> {',
+        '    TestRunner.It("case one", () -> { })',
+        '    TestRunner.It("case two", () -> { })',
+        '})',
+        ''
+    ].join('\n'), 'utf8');
 
     const child = cp.spawn('dotnet', [serverDll], {
         cwd: tempDir,
@@ -293,6 +303,30 @@ async function testLspClientServerE2E() {
             inlineValues.some(iv => iv.text === 'out = "a"'),
             `expected inline value 'out = "a"', got: ${JSON.stringify(inlineValues)}`
         );
+
+        // 6b. Workspace index status、预算控制与重建
+        const indexStatus = await request('old8lang/workspaceIndexStatus', {});
+        assert.ok(indexStatus.indexedFileCount >= 1, `expected indexed files, got: ${JSON.stringify(indexStatus)}`);
+        assert.ok(Array.isArray(indexStatus.roots) && indexStatus.roots.length >= 1, 'index status must include roots');
+        assert.strictEqual(typeof indexStatus.fileBudget, 'number');
+        assert.strictEqual(typeof indexStatus.isComplete, 'boolean');
+        const continuedStatus = await request('old8lang/workspaceIndexContinue', { additionalFiles: 25 });
+        assert.strictEqual(continuedStatus.fileBudget, indexStatus.fileBudget + 25);
+        const rebuiltStatus = await request('old8lang/workspaceIndexRebuild', {});
+        assert.strictEqual(rebuiltStatus.isComplete, true, 'rebuilt index should be complete in sample workspace');
+        // 6c. 静态测试发现（只读取字面量注册，不执行源码）
+        const discovery = await request('old8lang/discoverTests', {
+            uri: pathToFileURL(testPath).toString()
+        });
+        assert.strictEqual(discovery.cases.length, 2);
+        assert.strictEqual(discovery.cases[0].suite, 'suite');
+        assert.strictEqual(discovery.cases[0].name, 'case one');
+        assert.strictEqual(discovery.cases[1].name, 'case two');
+        assert.notStrictEqual(discovery.cases[0].id, discovery.cases[1].id);
+        assert.ok(discovery.cases[0].line > 0);
+        console.log('  [PASS] test discovery protocol');
+
+        console.log('  [PASS] workspace index status / continue / rebuild protocol');
 
         // 7. shutdown & exit
         await request('shutdown');
@@ -1064,7 +1098,104 @@ async function testExtensionContracts() {
     const { ScopedOld8LangSettings } = require(path.join(extRoot, 'out', 'settings.js'));
     const { resolveDocumentSaveResult } = require(path.join(extRoot, 'out', 'launchSave.js'));
     const { isWorkspaceActionAllowed, UNTRUSTED_WORKSPACE_MESSAGE } = require(path.join(extRoot, 'out', 'workspacePolicy.js'));
-    const { formatProjectContextSummary } = require(path.join(extRoot, 'out', 'resolution.js'));
+    const { formatProjectContextSummary, buildSessionInvocationPlan } = require(path.join(extRoot, 'out', 'resolution.js'));
+    const {
+        extractStatementAtOffset, extractSelectionStatement, buildSessionExecuteRequest, parseSessionEventLine
+    } = require(path.join(extRoot, 'out', 'sessionProtocol.js'));
+
+    // 解释会话：顶层语句提取（含块语句）、残缺提示、协议事件与启动计划
+    const sessionSource = [
+        'x <- 1',
+        'if true {',
+        '    y <- 2',
+        '}',
+        'z <- 3',
+        ''
+    ].join('\n');
+    const firstStatement = extractStatementAtOffset(sessionSource, sessionSource.indexOf('x <- 1'));
+    assert.strictEqual(firstStatement.code, 'x <- 1');
+    assert.strictEqual(firstStatement.startLine, 0);
+    assert.strictEqual(firstStatement.complete, true);
+    const blockStatement = extractStatementAtOffset(sessionSource, sessionSource.indexOf('y <- 2'));
+    assert.ok(blockStatement.complete);
+    assert.ok(blockStatement.code.startsWith('if true {'));
+    assert.ok(blockStatement.code.includes('y <- 2'));
+    assert.strictEqual(blockStatement.startLine, 1);
+    const incompleteSource = 'if true {\n    x <- 1\n';
+    const incomplete = extractStatementAtOffset(incompleteSource, incompleteSource.indexOf('x <- 1'));
+    assert.strictEqual(incomplete.complete, false);
+    assert.ok(incomplete.reason.includes('未闭合'));
+    const selection = extractSelectionStatement('PrintLine(1)', 4);
+    assert.strictEqual(selection.complete, true);
+    assert.strictEqual(selection.startLine, 4);
+    assert.strictEqual(extractSelectionStatement('func f() {', 0).complete, false);
+    assert.strictEqual(extractStatementAtOffset('   \n', 0), null);
+    assert.deepStrictEqual(
+        buildSessionExecuteRequest('e1', 'x <- 1', '/w/a.old8', 4),
+        { id: 'e1', type: 'execute', code: 'x <- 1', source: '/w/a.old8', lineOffset: 4 });
+    assert.strictEqual(parseSessionEventLine('{"protocolVersion":1,"kind":"result","id":"e1","status":"ok"}').status, 'ok');
+    assert.strictEqual(parseSessionEventLine('not json'), undefined);
+    const sessionPlan = buildSessionInvocationPlan(
+        { kind: 'cli', command: 'old8lang', prefixArgs: [], displayPath: 'old8lang', sourceLabel: 'PATH', summary: 'PATH', isAvailable: true },
+        { kind: 'project', rootDirectory: '/workspace/a', environments: {}, environmentNames: [], scripts: {} });
+    assert.deepStrictEqual(sessionPlan.args, ['session']);
+    assert.strictEqual(sessionPlan.cwd, '/workspace/a');
+    const { summarizeIndexStatus, isWorkspaceIndexStatus } = require(path.join(extRoot, 'out', 'indexStatus.js'));
+    const {
+        extractTestScriptPath, buildTestRunArgs, parseTestEvents, summarizeTestRun, stripAnsi
+    } = require(path.join(extRoot, 'out', 'testProtocol.js'));
+
+    // 测试协议纯逻辑：脚本入口解析、CLI 参数、事件解析与未完成判定
+    assert.strictEqual(extractTestScriptPath('run tests/test_main.old8'), 'tests/test_main.old8');
+    assert.strictEqual(extractTestScriptPath('-f "./tests/a.old8" --env dev'), './tests/a.old8');
+    assert.strictEqual(extractTestScriptPath('run $ENTRY'), undefined);
+    assert.deepStrictEqual(
+        buildTestRunArgs('test', ['tests/test_main.old8:3:18:suite/case'], '/tmp/e.jsonl', 'run-1'),
+        ['run', 'test', '--test-events', '/tmp/e.jsonl', '--test-run-id', 'run-1',
+            '--test-filter', 'tests/test_main.old8:3:18:suite/case']);
+    const parsedEvents = parseTestEvents([
+        JSON.stringify({ protocolVersion: 1, runId: 'r', kind: 'start', file: 'tests/test_main.old8' }),
+        JSON.stringify({ protocolVersion: 1, runId: 'r', kind: 'case', caseId: 'id', status: 'passed', durationMs: 3 }),
+        'not json',
+        JSON.stringify({ protocolVersion: 1, runId: 'r', kind: 'finish', status: 'passed', total: 1, passed: 1, failed: 0 })
+    ].join('\n'));
+    assert.strictEqual(parsedEvents.length, 3);
+    const completeRunSummary = summarizeTestRun(parsedEvents);
+    assert.strictEqual(completeRunSummary.complete, true);
+    assert.strictEqual(completeRunSummary.status, 'passed');
+    assert.strictEqual(completeRunSummary.total, 1);
+    const incompleteRunSummary = summarizeTestRun(parsedEvents.slice(0, 2));
+    assert.strictEqual(incompleteRunSummary.complete, false);
+    assert.strictEqual(incompleteRunSummary.status, 'incomplete');
+    assert.strictEqual(stripAnsi('\u001b[31m失败\u001b[0m'), '失败');
+
+    const baseIndexStatus = {
+        roots: ['/workspace/项目 A'], fileBudget: 1000, diskFileCount: 3, openDocumentCount: 1,
+        indexedFileCount: 4, brokenFileCount: 0, isTruncated: false, hasScanErrors: false,
+        isComplete: true, lastScanUtc: '2026-12-15T00:00:00Z'
+    };
+    assert.strictEqual(isWorkspaceIndexStatus(baseIndexStatus), true);
+    assert.strictEqual(isWorkspaceIndexStatus({ indexedFileCount: 1 }), false);
+    const completeSummary = summarizeIndexStatus(baseIndexStatus);
+    assert.strictEqual(completeSummary.needsAttention, false);
+    assert.ok(completeSummary.text.includes('4 文件'));
+    const truncatedSummary = summarizeIndexStatus({
+        ...baseIndexStatus, isTruncated: true, isComplete: false, fileBudget: 2, indexedFileCount: 2
+    });
+    assert.strictEqual(truncatedSummary.needsAttention, true);
+    assert.ok(truncatedSummary.text.includes('未完成'));
+    assert.ok(truncatedSummary.text.includes('预算 2'));
+    assert.ok(truncatedSummary.tooltip.includes('继续'));
+    const brokenSummary = summarizeIndexStatus({
+        ...baseIndexStatus, brokenFileCount: 2, isComplete: false
+    });
+    assert.strictEqual(brokenSummary.needsAttention, true);
+    assert.ok(brokenSummary.text.includes('无法解析'));
+    const packageSummary = summarizeIndexStatus({
+        ...baseIndexStatus, installedPackageCount: 4
+    });
+    assert.ok(packageSummary.tooltip.includes('已索引依赖包'), 'package count should be shown in index tooltip');
+    assert.ok(packageSummary.tooltip.includes('4'), 'package count value should be shown');
 
     // package.json 资源作用域与未信任工作区能力声明
     const pkg = JSON.parse(fs.readFileSync(path.join(extRoot, 'package.json'), 'utf8'));
@@ -1180,6 +1311,29 @@ async function testExtensionContracts() {
         assert.ok(!/getConfiguration\(\s*['"]old8lang['"]\s*\)/.test(source), `${name} still has unscoped getConfiguration`);
     }
     assert.ok(extensionSource.includes('formatProjectContextSummary(context, mode, environment)'));
+    assert.ok(extensionSource.includes('old8lang/workspaceIndexStatus'));
+    assert.ok(extensionSource.includes('old8lang/workspaceIndexContinue'));
+    assert.ok(extensionSource.includes('old8lang/workspaceIndexRebuild'));
+    assert.ok(pkg.contributes.commands.some(c => c.command === 'old8lang.showIndexStatus'));
+    assert.ok(pkg.contributes.commands.some(c => c.command === 'old8lang.continueIndexing'));
+    assert.ok(pkg.contributes.commands.some(c => c.command === 'old8lang.rebuildIndex'));
+    assert.ok(pkg.contributes.commands.some(c => c.command === 'old8lang.showTestGuide'));
+    for (const command of ['old8lang.runSelectionInSession', 'old8lang.resetInterpreterSession', 'old8lang.stopInterpreterSession']) {
+        assert.ok(pkg.contributes.commands.some(c => c.command === command), `missing command ${command}`);
+    }
+    assert.ok(pkg.contributes.keybindings.some(k => k.command === 'old8lang.runSelectionInSession' && k.key === 'shift+enter'));
+    assert.ok(extensionSource.includes('buildSessionInvocationPlan'));
+    assert.ok(extensionSource.includes('extractStatementAtOffset'));
+    assert.ok(extensionSource.includes('InterpreterSessionClient'));
+    assert.ok(extensionSource.includes('createTestController'));
+    assert.ok(extensionSource.includes('old8lang/discoverTests'));
+    assert.ok(extensionSource.includes('buildTestRunArgs'));
+    assert.ok(extensionSource.includes('vscode.TestRunProfileKind.Debug'));
+    assert.ok(extensionSource.includes('testFilter'));
+    assert.ok(extensionSource.includes('testEvents'));
+    const testProtocolSource = fs.readFileSync(path.join(extRoot, 'src', 'testProtocol.ts'), 'utf8');
+    assert.ok(testProtocolSource.includes('--test-filter'));
+    assert.ok(testProtocolSource.includes('--test-events'));
     assert.ok(extensionSource.includes('vscode.workspace.isTrusted'));
     assert.ok(extensionSource.includes('resolveExtensionTool({'));
     assert.ok(extensionSource.includes('isTrusted: vscode.workspace.isTrusted'));

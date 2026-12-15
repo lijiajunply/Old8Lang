@@ -14,7 +14,8 @@ public class ScopeAnalyzer(
     Dictionary<string, SymbolInfo> globalSymbolTable,
     string uri = "",
     SymbolScope? rootScope = null,
-    WorkspaceIndex? workspaceIndex = null)
+    WorkspaceIndex? workspaceIndex = null,
+    IReadOnlyList<SymbolInfo>? importedSymbols = null)
 {
     /// <summary>
     /// 获取当前位置可见的所有符号（内层同名符号覆盖外层）。
@@ -63,9 +64,20 @@ public class ScopeAnalyzer(
             }
         }
 
-        // 补充工作区其他文件的顶层符号
-        if (workspaceIndex != null)
+        // 补充本文件实际导入带来的符号（按项目、实际 import 与同名覆盖规则解析）
+        if (importedSymbols != null)
         {
+            foreach (var symbol in importedSymbols)
+            {
+                if (seen.Add(symbol.Name))
+                {
+                    visible.Add(symbol);
+                }
+            }
+        }
+        else if (workspaceIndex != null)
+        {
+            // 未提供导入解析结果时保留旧行为，兼容手工构造 ScopeAnalyzer 的调用方
             foreach (var file in workspaceIndex.GetFiles())
             {
                 if (file.Uri == uri) continue;

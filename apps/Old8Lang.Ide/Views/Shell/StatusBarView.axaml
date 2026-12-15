@@ -74,6 +74,18 @@
                            VerticalAlignment="Center" />
                 <TextBlock Text="|" FontSize="11" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" />
 
+                <Button Classes="xcode-badge-btn"
+                        Command="{Binding ShowWorkspaceIndexStatusCommand}"
+                        ToolTip.Tip="{Binding ServiceHealthTooltip}"
+                        AutomationProperties.Name="工作区索引状态">
+                    <TextBlock Text="{Binding WorkspaceIndexStatusText}"
+                               FontSize="11.5"
+                               Foreground="{DynamicResource Text.Secondary}"
+                               MaxWidth="240"
+                               TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center" />
+                </Button>
+
                 <!-- 合并后的 LSP/Worker 服务状态徽章 -->
                 <Button Classes="xcode-badge-btn"
                         Command="{Binding OpenSettingsCommand}"

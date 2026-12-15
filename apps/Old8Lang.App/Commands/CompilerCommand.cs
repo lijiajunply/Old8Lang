@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Old8Lang.Compiler;
 using Old8Lang.Compiler.Verification;
+using Old8Lang.App.Testing;
 using Old8Lang.Interpreter;
 using Old8Lang.LangParser;
 using Old8Lang.Profiler;
@@ -69,6 +70,7 @@ public class CompilerCommand : ICommand
         var interpreter = new LangInterpreter(monitor);
         var stopwatch = new Stopwatch();
         monitor?.StartMonitoring(perfOptions.CreateConfig());
+        TestRunSession? testSession = null;
 
         try
         {
@@ -76,7 +78,9 @@ public class CompilerCommand : ICommand
 
             // 测量解析时间
             stopwatch.Start();
-            var ast = interpreter.Build(Apis.FromFile(fileName), fileName, preprocessorSymbols);
+            var sourceCode = Apis.FromFile(fileName);
+            testSession = TestModeSession.BeginForFile(fileName, sourceCode);
+            var ast = interpreter.Build(sourceCode, fileName, preprocessorSymbols);
             stopwatch.Stop();
             var parseTime = stopwatch.Elapsed.TotalMilliseconds;
             var timeInfo = $"------------------\nParser Build Time : {parseTime}ms\n";
@@ -155,22 +159,30 @@ public class CompilerCommand : ICommand
             timeInfo += $"Total : {totalTime}ms";
             Console.WriteLine(timeInfo);
 
+            if (testSession?.ShouldExitNonZero == true)
+            {
+                return 1;
+            }
+
             return 0;
         }
 #if DEBUG
-        catch (Exception)
+        catch (Exception e)
         {
+            testSession?.MarkFailure(e.Message);
             throw;
         }
 #else
         catch (Exception e)
         {
+            testSession?.MarkFailure(e.Message);
             Console.WriteLine(e.Message);
             return 1;
         }
 #endif
         finally
         {
+            testSession?.Dispose();
             if (monitor is not null)
             {
                 monitor.StopMonitoring();

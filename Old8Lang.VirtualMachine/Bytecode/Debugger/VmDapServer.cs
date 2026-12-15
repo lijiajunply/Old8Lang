@@ -13,6 +13,7 @@ using Old8Lang.Bytecode.VM;
 using Old8Lang.Debugging;
 using Old8Lang.LangParser;
 using Old8Lang.ModuleSystem.StandardLibrary;
+using Old8Lang.Testing;
 
 namespace Old8Lang.Bytecode.Debugger;
 
@@ -88,6 +89,7 @@ public sealed partial class VmDapServer : IDisposable
 
     private VirtualMachine? _vm;
     private VMDebugger? _debugger;
+    private TestRunRecorder? _testRunRecorder;
     private Thread? _vmThread;
     private PausedSnapshot? _pausedSnapshot;
     private int _pausedTopLine;
@@ -345,6 +347,7 @@ public sealed partial class VmDapServer : IDisposable
 
         // 解析并编译为字节码
         var sourceText = File.ReadAllText(fullProgramPath);
+        ConfigureTestRunRecorder(fullProgramPath, sourceText, args);
 
         if (_executionMode == "interpreter")
         {
@@ -589,22 +592,31 @@ public sealed partial class VmDapServer : IDisposable
         try
         {
             vm.Execute();
+            _testRunRecorder?.Dispose();
+            _testRunRecorder = null;
             SendEvent("exited", new JsonObject { ["exitCode"] = 0 });
             SendEvent("terminated", new JsonObject());
         }
         catch (DapAbortException)
         {
+            _testRunRecorder?.Abort();
+            _testRunRecorder = null;
             SendEvent("exited", new JsonObject { ["exitCode"] = 0 });
             SendEvent("terminated", new JsonObject());
         }
         catch (Exception ex)
         {
+            _testRunRecorder?.MarkFailure(ex.Message);
+            _testRunRecorder?.Dispose();
+            _testRunRecorder = null;
             SendOutputEvent("stderr", $"运行时错误: {ex.Message}\n");
             SendEvent("exited", new JsonObject { ["exitCode"] = 1 });
             SendEvent("terminated", new JsonObject());
         }
         finally
         {
+            _testRunRecorder?.Dispose();
+            _testRunRecorder = null;
             lock (_stateLock)
             {
                 _pausedSnapshot = null;

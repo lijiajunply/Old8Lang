@@ -2,6 +2,8 @@ using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 using DevTools = System.Diagnostics;
 using Old8Lang.AST;
+using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Statement;
 using Old8Lang.Debugging;
 using Old8Lang.Execution;
@@ -9,6 +11,7 @@ using Old8Lang.Interpreter;
 using Old8Lang.Syntax;
 using Old8Lang.TypeSystem;
 using Old8Lang.Profiler;
+using Old8Lang.Testing;
 using Old8Lang.LangParser;
 using System.Text.Json.Nodes;
 
@@ -94,6 +97,14 @@ public sealed partial class VmDapServer
         var interpreterHost = new DebugInterpreterHost(manager);
         manager.Interpreter = interpreterHost;
         TypeChecker.Initialize(manager);
+        manager.Set(new LangId("Task"), TaskClassLangValue.GetInstance());
+        manager.Set(new LangId("Thread"), ThreadClassLangValue.GetInstance());
+        manager.Set(new LangId("TaskScheduler"), TaskSchedulerClassLangValue.GetInstance());
+        manager.Set(new LangId("CancellationTokenSource"), CancellationTokenSourceConstructor.GetInstance());
+        manager.Set(new LangId("TaskCompletionSource"), TaskCompletionSourceConstructor.GetInstance());
+        manager.Set(new LangId("Assert"), AssertClassLangValue.GetInstance());
+        manager.Set(new LangId("TestRunner"), TestRunnerClassLangValue.GetInstance());
+        manager.Set(new LangId("Mock"), MockLibClassLangValue.GetInstance());
 
         var root = BuildInterpreterAst(sourceText, fullProgramPath);
 
@@ -153,16 +164,23 @@ public sealed partial class VmDapServer
         try
         {
             ExecutionModeDispatcher.Execute(root, manager);
+            _testRunRecorder?.Dispose();
+            _testRunRecorder = null;
             SendEvent("exited", new JsonObject { ["exitCode"] = 0 });
             SendEvent("terminated", new JsonObject());
         }
         catch (DapAbortException)
         {
+            _testRunRecorder?.Abort();
+            _testRunRecorder = null;
             SendEvent("exited", new JsonObject { ["exitCode"] = 0 });
             SendEvent("terminated", new JsonObject());
         }
         catch (Exception ex) when (!_abortRequested)
         {
+            _testRunRecorder?.MarkFailure(ex.Message);
+            _testRunRecorder?.Dispose();
+            _testRunRecorder = null;
             if (_stopOnUncaughtExceptions && !_noDebug && _interpreterHook is { } hook)
             {
                 lock (_stateLock)
@@ -181,6 +199,8 @@ public sealed partial class VmDapServer
         }
         finally
         {
+            _testRunRecorder?.Dispose();
+            _testRunRecorder = null;
             lock (_stateLock)
             {
                 _pausedSnapshot = null;
@@ -188,6 +208,68 @@ public sealed partial class VmDapServer
                 _pausedInterpreterManagers.Clear();
             }
         }
+    }
+
+    private void ConfigureTestRunRecorder(string fullProgramPath, string sourceText, JsonObject? args)
+    {
+        var filtersNode = args?["testFilter"];
+        var eventsPath = args?["testEvents"]?.GetValue<string>();
+        var runId = args?["testRunId"]?.GetValue<string>();
+        var filters = new List<string>();
+        if (filtersNode is JsonArray array)
+        {
+            foreach (var item in array)
+            {
+                if (item is JsonValue value && value.TryGetValue<string>(out var filter) && !string.IsNullOrWhiteSpace(filter))
+                {
+                    filters.Add(filter);
+                }
+            }
+        }
+        else if (filtersNode is JsonValue single && single.TryGetValue<string>(out var singleFilter) &&
+                 !string.IsNullOrWhiteSpace(singleFilter))
+        {
+            filters.Add(singleFilter);
+        }
+
+        if (filters.Count == 0 && string.IsNullOrWhiteSpace(eventsPath) && string.IsNullOrWhiteSpace(runId))
+        {
+            return;
+        }
+
+        _testRunRecorder?.Dispose();
+        var projectRoot = FindTestProjectRoot(fullProgramPath);
+        var relativePath = projectRoot is not null
+            ? Path.GetRelativePath(projectRoot, fullProgramPath).Replace('\\', '/')
+            : Path.GetFileName(fullProgramPath);
+        _testRunRecorder = new TestRunRecorder(
+            relativePath,
+            sourceText,
+            string.IsNullOrWhiteSpace(runId) ? Guid.NewGuid().ToString("N") : runId!,
+            filters,
+            eventsPath);
+    }
+
+    private static string? FindTestProjectRoot(string filePath)
+    {
+        var directory = Path.GetDirectoryName(Path.GetFullPath(filePath));
+        for (var i = 0; i < 12 && !string.IsNullOrEmpty(directory); i++)
+        {
+            if (File.Exists(Path.Combine(directory, "o8package.json")))
+            {
+                return directory;
+            }
+
+            var parent = Directory.GetParent(directory)?.FullName;
+            if (string.IsNullOrEmpty(parent) || string.Equals(parent, directory, StringComparison.Ordinal))
+            {
+                break;
+            }
+
+            directory = parent;
+        }
+
+        return null;
     }
 
     private void PauseInterpreter(SourcePosition position, string functionName, VariateManager manager, string reason, string? sourcePath = null)

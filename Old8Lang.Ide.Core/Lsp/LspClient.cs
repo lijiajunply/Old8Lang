@@ -312,6 +312,39 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
         }, ct);
     }
 
+    public async Task<LspTestDiscoveryResponse?> DiscoverTestsAsync(
+        string filePath,
+        CancellationToken ct = default)
+    {
+        return await SendRequestAsync<LspTestDiscoveryResponse>(
+            "old8lang/discoverTests",
+            new { uri = ToDocumentUri(filePath) },
+            ct);
+    }
+
+    public async Task<WorkspaceIndexStatusDto> RequestWorkspaceIndexStatusAsync(CancellationToken ct = default)
+    {
+        return await SendRequestAsync<WorkspaceIndexStatusDto>("old8lang/workspaceIndexStatus", new { }, ct)
+               ?? throw new InvalidOperationException("语言服务器未返回工作区索引状态。");
+    }
+
+    public async Task<WorkspaceIndexStatusDto> ContinueWorkspaceIndexingAsync(
+        int additionalFiles = 500,
+        CancellationToken ct = default)
+    {
+        return await SendRequestAsync<WorkspaceIndexStatusDto>(
+                   "old8lang/workspaceIndexContinue",
+                   new { additionalFiles },
+                   ct)
+               ?? throw new InvalidOperationException("语言服务器未返回工作区索引状态。");
+    }
+
+    public async Task<WorkspaceIndexStatusDto> RebuildWorkspaceIndexAsync(CancellationToken ct = default)
+    {
+        return await SendRequestAsync<WorkspaceIndexStatusDto>("old8lang/workspaceIndexRebuild", new { }, ct)
+               ?? throw new InvalidOperationException("语言服务器未返回工作区索引状态。");
+    }
+
     public async Task<IReadOnlyList<LspCompletionItem>> RequestCompletionAsync(
         string filePath,
         int line,

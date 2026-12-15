@@ -315,7 +315,7 @@ public class SafetyGateTests : IDisposable
     }
 
     [Fact]
-    public async Task Rename_DuplicateExports_AreRejected()
+    public async Task Rename_DuplicateExports_OnlyRewritesBoundFile()
     {
         Directory.CreateDirectory(_root);
         var sampleDir = Path.Combine(
@@ -343,7 +343,13 @@ public class SafetyGateTests : IDisposable
             NewName = "renamedExport"
         }, CancellationToken.None);
 
-        Assert.Null(result);
+        Assert.NotNull(result);
+        var changes = result!.DocumentChanges!.Select(dc => dc.TextDocumentEdit!).ToList();
+        var onlyChange = Assert.Single(changes);
+        Assert.Equal(leftUri, onlyChange.TextDocument.Uri.ToString());
+        Assert.All(onlyChange.Edits, edit => Assert.Equal("renamedExport", edit.NewText));
+        Assert.Contains(onlyChange.Edits, edit => edit.Range.Start.Line == 0);
+        Assert.Contains(onlyChange.Edits, edit => edit.Range.Start.Line == 3);
     }
 
     [Fact]
@@ -351,6 +357,7 @@ public class SafetyGateTests : IDisposable
     {
         var defs = "func sharedAdd(a: int, b: int) -> int {\n    return a + b\n}\n";
         var usage =
+            "import { sharedAdd } from \"./left.old8\"\n" +
             "func demo() -> int {\n" +
             "    sharedAdd <- 1\n" +
             "    return sharedAdd\n" +
@@ -362,7 +369,7 @@ public class SafetyGateTests : IDisposable
         var result = await handler.Handle(new RenameParams
         {
             TextDocument = new TextDocumentIdentifier { Uri = new Uri(rightUri) },
-            Position = new Position(4, 12),
+            Position = new Position(5, 12),
             NewName = "combine"
         }, CancellationToken.None);
 
@@ -377,8 +384,10 @@ public class SafetyGateTests : IDisposable
 
         var usageChange = Assert.Single(documentChanges, dc => dc.TextDocument.Uri.ToString() == rightUri);
         Assert.Equal(7, usageChange.TextDocument.Version);
-        var usageEdit = Assert.Single(usageChange.Edits);
-        Assert.Equal(4, usageEdit.Range.Start.Line);
+        var usageEdits = usageChange.Edits.ToList();
+        Assert.Equal(2, usageEdits.Count);
+        Assert.Contains(usageEdits, edit => edit.Range.Start.Line == 0);
+        Assert.Contains(usageEdits, edit => edit.Range.Start.Line == 5);
 
         // 兼容旧客户端：Changes 同步可用
         Assert.Equal(2, result.Changes!.Count);
@@ -388,7 +397,7 @@ public class SafetyGateTests : IDisposable
     public async Task Rename_IncompleteIndexOrUnresolvedMemberReference_IsRejected()
     {
         var defs = "func sharedAdd(a: int, b: int) -> int {\n    return a + b\n}\n";
-        var usage = "result <- sharedAdd(1, 2)\n";
+        var usage = "import { sharedAdd } from \"./left.old8\"\nresult <- sharedAdd(1, 2)\n";
         var (manager, index, leftUri, rightUri) = CreateWorkspace(defs, usage);
 
         // 加入无法解析的文件使索引不完整
@@ -400,7 +409,7 @@ public class SafetyGateTests : IDisposable
         var incomplete = await handler.Handle(new RenameParams
         {
             TextDocument = new TextDocumentIdentifier { Uri = new Uri(rightUri) },
-            Position = new Position(0, 12),
+            Position = new Position(1, 12),
             NewName = "combine"
         }, CancellationToken.None);
         Assert.Null(incomplete);
@@ -413,7 +422,7 @@ public class SafetyGateTests : IDisposable
         var memberResult = await handler.Handle(new RenameParams
         {
             TextDocument = new TextDocumentIdentifier { Uri = new Uri(rightUri) },
-            Position = new Position(0, 12),
+            Position = new Position(1, 12),
             NewName = "combine"
         }, CancellationToken.None);
         Assert.Null(memberResult);
@@ -436,6 +445,7 @@ public class SafetyGateTests : IDisposable
         Assert.Null(topLevelConflict);
 
         var usage =
+            "import { sharedAdd } from \"./left.old8\"\n" +
             "func demo() -> int {\n" +
             "    combine <- 1\n" +
             "    return sharedAdd(1, 2) + combine\n" +
@@ -445,7 +455,7 @@ public class SafetyGateTests : IDisposable
         var localConflict = await localHandler.Handle(new RenameParams
         {
             TextDocument = new TextDocumentIdentifier { Uri = new Uri(localRightUri) },
-            Position = new Position(2, 12),
+            Position = new Position(3, 12),
             NewName = "combine"
         }, CancellationToken.None);
         Assert.Null(localConflict);
@@ -456,6 +466,7 @@ public class SafetyGateTests : IDisposable
     {
         var defs = "func target() -> int {\n    return 1\n}\n";
         var usage =
+            "import { target } from \"./left.old8\"\n" +
             "info <- {target: 1}\n" +
             "value <- target()\n" +
             "PrintLine(value)\n";
@@ -465,7 +476,7 @@ public class SafetyGateTests : IDisposable
         var result = await handler.Handle(new RenameParams
         {
             TextDocument = new TextDocumentIdentifier { Uri = new Uri(rightUri) },
-            Position = new Position(1, 10),
+            Position = new Position(2, 10),
             NewName = "renamed"
         }, CancellationToken.None);
 
@@ -474,9 +485,11 @@ public class SafetyGateTests : IDisposable
         var defsChange = Assert.Single(documentChanges, dc => dc.TextDocument.Uri.ToString() == leftUri);
         Assert.Single(defsChange.Edits);
         var usageChange = Assert.Single(documentChanges, dc => dc.TextDocument.Uri.ToString() == rightUri);
-        var usageEdit = Assert.Single(usageChange.Edits);
-        Assert.Equal(1, usageEdit.Range.Start.Line);
-        Assert.DoesNotContain(usageChange.Edits, edit => edit.Range.Start.Line == 0);
+        var usageEdits = usageChange.Edits.ToList();
+        Assert.Equal(2, usageEdits.Count);
+        Assert.Contains(usageEdits, edit => edit.Range.Start.Line == 0);
+        Assert.Contains(usageEdits, edit => edit.Range.Start.Line == 2);
+        Assert.DoesNotContain(usageChange.Edits, edit => edit.Range.Start.Line == 1);
     }
 
     [Fact]

@@ -204,6 +204,7 @@ public partial class InterpreterVisitor
             // 顺序执行所有语句
             for (int i = 0; i < node.Count; i++)
             {
+                Old8Lang.Execution.ExecutionCancellation.ThrowIfRequested();
                 var statement = node[i];
                 if (statement is not null)
                 {
@@ -428,6 +429,7 @@ public partial class InterpreterVisitor
 
             while (true)
             {
+                Old8Lang.Execution.ExecutionCancellation.ThrowIfRequested();
                 // 重置控制流状态，确保每次循环迭代开始时清除之前的break/continue标志
                 manager.ControlFlowManager.ResetCurrentState();
 
@@ -538,6 +540,7 @@ public partial class InterpreterVisitor
 
             while (true)
             {
+                Old8Lang.Execution.ExecutionCancellation.ThrowIfRequested();
                 manager.ControlFlowManager.ResetCurrentState();
 
                 // 若正从当前迭代体内的 yield 恢复，跳过条件判断直接继续执行循环体剩余语句

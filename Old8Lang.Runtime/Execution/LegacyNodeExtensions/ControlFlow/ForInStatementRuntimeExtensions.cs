@@ -4,6 +4,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Syntax;
 using Old8Lang.Error;
+using Old8Lang.Execution;
 using Old8Lang.AsyncGeneration;
 using Old8Lang.Interpreter;
 using Old8Lang.AST.Visitor;
@@ -47,6 +48,7 @@ internal static partial class ForInStatementRuntimeExtensions
                 while (true)
                 {
                     // 在每次循环迭代开始时重置控制流标志
+                    ExecutionCancellation.ThrowIfRequested();
                     manager.ControlFlowManager.ResetCurrentState();
 
                     // 运行异步生成器，获取下一个值（同步等待）
@@ -111,6 +113,7 @@ internal static partial class ForInStatementRuntimeExtensions
                 while (true)
                 {
                     // 在每次循环迭代开始时重置控制流标志
+                    ExecutionCancellation.ThrowIfRequested();
                     manager.ControlFlowManager.ResetCurrentState();
 
                     // 运行异步流，获取下一个值（同步等待）
@@ -175,6 +178,7 @@ internal static partial class ForInStatementRuntimeExtensions
                 while (true)
                 {
                      // 在每次循环迭代开始时重置控制流标志
+                    ExecutionCancellation.ThrowIfRequested();
                     manager.ControlFlowManager.ResetCurrentState();
 
                     // 运行生成器，获取下一个值
@@ -298,6 +302,7 @@ internal static partial class ForInStatementRuntimeExtensions
         var offset = (long)(range.IncludeStart ? 0 : plan.Step);
         for (var index = 0L; index < plan.Count; index++, offset += plan.Step)
         {
+            ExecutionCancellation.ThrowIfRequested();
             var number = (int)(plan.Start + plan.Direction * offset);
             LangValueType current = plan.IsChar
                 ? new CharLangValue((char)number)
@@ -395,6 +400,7 @@ internal static partial class ForInStatementRuntimeExtensions
                     // 从 startIndex 开始迭代
                     for (int i = startIndex; i < items.Count; i++)
                     {
+                        ExecutionCancellation.ThrowIfRequested();
                         manager.ControlFlowManager.ResetCurrentState();
 
                         // 检查是否有子循环状态存在
@@ -494,6 +500,7 @@ internal static partial class ForInStatementRuntimeExtensions
         {
             while (true)
             {
+                ExecutionCancellation.ThrowIfRequested();
                 manager.ControlFlowManager.ResetCurrentState();
                 asyncGenerator.Accept(RuntimeVisitors.CreateInterpreter(manager));
 
@@ -589,6 +596,7 @@ internal static partial class ForInStatementRuntimeExtensions
         {
             while (true)
             {
+                ExecutionCancellation.ThrowIfRequested();
                 manager.ControlFlowManager.ResetCurrentState();
 
                 if (resumingInsideIteration)

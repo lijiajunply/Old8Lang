@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Old8Lang.Bytecode;
 using Old8Lang.Bytecode.VM;
+using Old8Lang.App.Testing;
 using Old8Lang.Interpreter;
 using Old8Lang.LangParser;
 using Old8Lang.ModuleSystem.StandardLibrary;
@@ -110,6 +111,7 @@ public class VMCommand : ICommand
 
         var interpreter = new LangInterpreter();
         var stopwatch = new Stopwatch();
+        TestRunSession? testSession = null;
 
         try
         {
@@ -117,7 +119,9 @@ public class VMCommand : ICommand
 
             // 测量解析时间
             stopwatch.Start();
-            var ast = interpreter.Build(Apis.FromFile(fileName), fileName, preprocessorSymbols);
+            var sourceCode = Apis.FromFile(fileName);
+            testSession = TestModeSession.BeginForFile(fileName, sourceCode);
+            var ast = interpreter.Build(sourceCode, fileName, preprocessorSymbols);
             stopwatch.Stop();
             var parseTime = stopwatch.Elapsed.TotalMilliseconds;
 
@@ -269,10 +273,16 @@ public class VMCommand : ICommand
             Console.WriteLine($"VM Execution Time : {executionTime}ms");
             Console.WriteLine($"Total : {parseTime + compileTime + executionTime}ms");
 
+            if (testSession?.ShouldExitNonZero == true)
+            {
+                return 1;
+            }
+
             return 0;
         }
         catch (Exception e)
         {
+            testSession?.MarkFailure(e.Message);
 #if DEBUG
             Console.ForegroundColor = ConsoleColor.Red;
             Console.WriteLine($"虚拟机执行错误: {e.Message}");
@@ -285,6 +295,10 @@ public class VMCommand : ICommand
             Console.ResetColor();
 #endif
             return 1;
+        }
+        finally
+        {
+            testSession?.Dispose();
         }
     }
 

@@ -34,32 +34,16 @@ public class HoverHandler(DocumentManager documentManager, WorkspaceIndex? works
         var line = request.Position.Line;
         var column = request.Position.Character;
         var effectiveWorkspace = workspaceIndex ?? documentManager.WorkspaceIndex;
-        var symbol = SymbolFinder.FindSymbolAtPosition(document, line, column, effectiveWorkspace);
-
-        if (symbol == null && effectiveWorkspace != null)
-        {
-            var name = SymbolFinder.FindIdentifierNameAtPosition(document, line, column);
-            if (name != null &&
-                effectiveWorkspace.TryResolveSymbol(name, uri, out var workspaceSymbol, out _))
-            {
-                symbol = workspaceSymbol;
-            }
-        }
-        
-        // Debug: 调试悬停查找
-        System.Diagnostics.Debug.WriteLine($"Hover请求: Line={line}, Column={column}");
-        if (symbol != null)
-        {
-            System.Diagnostics.Debug.WriteLine($"找到符号: Name={symbol.Name}, Type={symbol.Type}, Kind={symbol.Kind}");
-        }
-
-        if (symbol == null)
+        var resolver = BindingResolver.ForDocument(document, effectiveWorkspace);
+        var currentFile = resolver.FindFileByUri(uri);
+        var binding = currentFile == null ? null : resolver.ResolveAt(currentFile, line, column);
+        if (binding == null)
         {
             return Task.FromResult<Hover?>(null);
         }
 
-        // 构建悬停内容
-        var content = BuildHoverContent(symbol);
+        // 构建悬停内容（含绑定来源说明）
+        var content = BuildHoverContent(binding.Symbol, BuildOriginNote(binding));
 
         var hover = new Hover
         {
@@ -76,9 +60,35 @@ public class HoverHandler(DocumentManager documentManager, WorkspaceIndex? works
     /// <summary>
     /// 构建悬停提示内容
     /// </summary>
-    private static string BuildHoverContent(Models.SymbolInfo symbol)
+    private static string BuildOriginNote(BindingResult binding)
     {
         var lines = new List<string>();
+        if (binding.IsSpeculative)
+        {
+            lines.Add($"> {binding.Reason ?? "未找到显式导入，按同项目唯一同名声明推测"}；推测绑定不能用于批量重命名。");
+        }
+        else if (!string.IsNullOrEmpty(binding.ModuleName))
+        {
+            lines.Add($"> 通过导入 `{binding.ModuleName}` 绑定");
+        }
+
+        if (binding.Kind == BindingKind.ModuleAlias)
+        {
+            lines.Add($"> 模块别名：`{binding.ModuleName}`");
+        }
+
+        return lines.Count == 0 ? string.Empty : string.Join("\n", lines) + "\n\n";
+    }
+
+    private static string BuildHoverContent(Models.SymbolInfo symbol, string originNote)
+    {
+        var lines = new List<string>();
+
+        if (!string.IsNullOrEmpty(originNote))
+        {
+            lines.Add(originNote.TrimEnd());
+            lines.Add("");
+        }
 
         // 添加访问修饰符和static标记
         var modifiers = new List<string>();

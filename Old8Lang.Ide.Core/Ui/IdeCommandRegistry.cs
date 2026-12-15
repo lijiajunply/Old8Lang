@@ -88,6 +88,7 @@ public sealed class IdeCommandRegistry
     public const string EditGoToLine = "edit.goToLine";
     public const string EditGoToDefinition = "edit.goToDefinition";
     public const string EditFindReferences = "edit.findReferences";
+    public const string EditRename = "edit.rename";
     public const string EditToggleFormMode = "edit.toggleFormMode";
     public const string EditContextActions = "edit.contextActions";
 
@@ -100,6 +101,8 @@ public sealed class IdeCommandRegistry
     public const string ViewToggleRightInspector = "view.toggleRightInspector";
     public const string ViewShowOutput = "view.showOutput";
     public const string ViewShowProblems = "view.showProblems";
+    public const string ViewShowTests = "view.showTests";
+    public const string ViewShowSession = "view.showSession";
     public const string ViewNextProblem = "view.nextProblem";
     public const string ViewPreviousProblem = "view.previousProblem";
     public const string ViewToggleNavFiles = "view.toggleNavFiles";
@@ -133,6 +136,18 @@ public sealed class IdeCommandRegistry
 
     public const string ServiceRestartLsp = "service.restartLsp";
     public const string ServiceRestartWorker = "service.restartWorker";
+    public const string SessionRunSelection = "session.runSelection";
+    public const string SessionReset = "session.reset";
+    public const string SessionCancelExecution = "session.cancelExecution";
+    public const string SessionStop = "session.stop";
+    public const string TestRefresh = "test.refresh";
+    public const string TestRunAll = "test.runAll";
+    public const string TestRunSelected = "test.runSelected";
+    public const string TestDebugSelected = "test.debugSelected";
+    public const string TestRerunFailed = "test.rerunFailed";
+    public const string ServiceShowIndexStatus = "service.showIndexStatus";
+    public const string ServiceContinueIndex = "service.continueIndex";
+    public const string ServiceRebuildIndex = "service.rebuildIndex";
 
     private readonly Dictionary<string, IdeCommandDescriptor> _byId = new(StringComparer.Ordinal);
     private readonly List<IdeCommandDescriptor> _ordered = [];
@@ -242,6 +257,13 @@ public sealed class IdeCommandRegistry
             "Shift+F12", "Shift+F12",
             ["references", "usages", "引用"],
             ctx => EvaluateOld8LspAction(ctx, "查找引用"),
+            IsContextAction: true));
+
+        registry.Register(new IdeCommandDescriptor(
+            EditRename, "重命名符号", "编辑",
+            "F2", "F2",
+            ["rename", "symbol", "重命名"],
+            ctx => EvaluateOld8LspAction(ctx, "重命名"),
             IsContextAction: true));
 
         registry.Register(new IdeCommandDescriptor(
@@ -369,6 +391,18 @@ public sealed class IdeCommandRegistry
             ViewShowProblems, "显示问题面板", "视图",
             null, null,
             ["problems", "errors", "warnings", "diagnostics", "问题", "诊断"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            ViewShowTests, "显示测试面板", "视图",
+            null, null,
+            ["test", "tests", "explorer", "测试", "用例", "测试树"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            ViewShowSession, "显示解释会话面板", "视图",
+            null, null,
+            ["session", "repl", "interpret", "解释会话", "交互", "选区"],
             _ => CommandAvailability.Enabled));
 
         registry.Register(new IdeCommandDescriptor(
@@ -596,6 +630,62 @@ public sealed class IdeCommandRegistry
             },
             IsContextAction: true));
 
+        // 解释会话
+        registry.Register(new IdeCommandDescriptor(
+            SessionRunSelection, "在解释会话中运行选区/当前语句", "解释会话",
+            null, null,
+            ["session", "repl", "run", "selection", "解释会话", "选区", "语句"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            SessionReset, "重置解释会话", "解释会话",
+            null, null,
+            ["session", "reset", "解释会话", "重置"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            SessionCancelExecution, "取消当前解释会话片段", "解释会话",
+            null, null,
+            ["session", "cancel", "stop", "解释会话", "取消", "片段"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            SessionStop, "停止解释会话", "解释会话",
+            null, null,
+            ["session", "stop", "解释会话", "停止"],
+            _ => CommandAvailability.Enabled));
+
+        // 测试
+        registry.Register(new IdeCommandDescriptor(
+            TestRefresh, "刷新静态发现的测试用例", "测试",
+            null, null,
+            ["test", "refresh", "discover", "测试", "刷新", "发现"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            TestRunAll, "运行全部测试", "测试",
+            null, null,
+            ["test", "run", "all", "测试", "运行", "全部"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            TestRunSelected, "运行所选测试用例", "测试",
+            null, null,
+            ["test", "run", "selected", "测试", "运行", "所选", "单个"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            TestDebugSelected, "DAP 调试所选测试用例", "测试",
+            null, null,
+            ["test", "debug", "selected", "dap", "测试", "调试", "所选"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            TestRerunFailed, "重跑失败测试", "测试",
+            null, null,
+            ["test", "rerun", "failed", "测试", "重跑", "失败"],
+            _ => CommandAvailability.Enabled));
+
         // 服务
         registry.Register(new IdeCommandDescriptor(
             ServiceRestartLsp, "重启语言服务器 (LSP)", "服务",
@@ -608,6 +698,28 @@ public sealed class IdeCommandRegistry
             null, null,
             ["worker", "restart", "构建进程"],
             _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            ServiceShowIndexStatus, "显示工作区索引状态", "服务",
+            null, null,
+            ["index", "workspace", "status", "索引", "状态", "工作区"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            ServiceContinueIndex, "继续索引工作区（追加预算）", "服务",
+            null, null,
+            ["index", "continue", "budget", "索引", "继续", "预算"],
+            ctx => ctx.IsLspRunning
+                ? CommandAvailability.Enabled
+                : CommandAvailability.Disabled("LSP 未连接")));
+
+        registry.Register(new IdeCommandDescriptor(
+            ServiceRebuildIndex, "重建工作区索引", "服务",
+            null, null,
+            ["index", "rebuild", "refresh", "索引", "重建", "刷新"],
+            ctx => ctx.IsLspRunning
+                ? CommandAvailability.Enabled
+                : CommandAvailability.Disabled("LSP 未连接")));
 
         return registry;
     }

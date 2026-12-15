@@ -448,6 +448,7 @@ public class IdeShortcutBindingTests
             (IdeCommandRegistry.EditComplete, IdeKey.Space, Ctrl, false, false, "Ctrl+Space", "Ctrl+Space"),
             (IdeCommandRegistry.EditGoToDefinition, IdeKey.F12, None, false, false, "F12", "F12"),
             (IdeCommandRegistry.EditFindReferences, IdeKey.F12, Shift, false, false, "Shift+F12", "Shift+F12"),
+            (IdeCommandRegistry.EditRename, IdeKey.F2, None, false, false, "F2", "F2"),
             (IdeCommandRegistry.ViewToggleBottomArea, IdeKey.Y, Shift, true, false, "Ctrl+Shift+Y", "Cmd+Shift+Y"),
             (IdeCommandRegistry.RunStart, IdeKey.R, None, true, false, "Ctrl+R", "Cmd+R"),
             (IdeCommandRegistry.RunStop, IdeKey.Period, None, true, false, "Ctrl+.", "Cmd+."),

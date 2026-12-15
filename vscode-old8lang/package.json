@@ -203,6 +203,38 @@
       {
         "command": "old8lang.runProjectEntry",
         "title": "Old8Lang: 运行项目入口"
+      },
+      {
+        "command": "old8lang.showIndexStatus",
+        "title": "Old8Lang: 显示工作区索引状态"
+      },
+      {
+        "command": "old8lang.continueIndexing",
+        "title": "Old8Lang: 继续索引工作区"
+      },
+      {
+        "command": "old8lang.rebuildIndex",
+        "title": "Old8Lang: 重建工作区索引"
+      },
+      {
+        "command": "old8lang.showTestGuide",
+        "title": "Old8Lang: 查看测试入口模板指引"
+      },
+      {
+        "command": "old8lang.runSelectionInSession",
+        "title": "Old8Lang: 在解释会话中运行选区/当前语句"
+      },
+      {
+        "command": "old8lang.resetInterpreterSession",
+        "title": "Old8Lang: 重置解释会话"
+      },
+      {
+        "command": "old8lang.cancelInterpreterExecution",
+        "title": "Old8Lang: 取消当前解释会话片段"
+      },
+      {
+        "command": "old8lang.stopInterpreterSession",
+        "title": "Old8Lang: 停止解释会话"
       }
     ],
     "breakpoints": [
@@ -441,6 +473,13 @@
         "type": "promptString",
         "description": "远程 DAP 访问令牌（与服务端 --auth-token 一致）",
         "password": true
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "old8lang.runSelectionInSession",
+        "key": "shift+enter",
+        "when": "editorTextFocus && editorLangId == old8lang && !suggestWidgetVisible && !inDebugMode"
       }
     ]
   },

@@ -1,4 +1,5 @@
 using Old8Lang.App.Commands;
+using Old8Lang.App.Testing;
 using Old8Lang.App.Commands.Debug;
 using Old8Lang.App.Commands.Profiler;
 using Old8Lang.ExternProviders;
@@ -99,6 +100,10 @@ public abstract class Program
 
         // 重新解析普通命令行的调试和日志设置（保持普通命令原有任意位置 -d/-l 兼容）
         args = ParseDebugAndLogOptions(args, ref debugEnabled, ref logLevel);
+
+        // 显式测试运行选项（--test-filter / --test-events / --test-run-id）从命令行移除并配置运行时会话
+        args = ParseTestOptions(args, out var testOptions);
+        TestModeSession.Configure(testOptions);
 
         // 设置编译器的调试输出开关和日志级别
         Compiler.Compiler.DebugOutputEnabled = debugEnabled;
@@ -254,6 +259,7 @@ public abstract class Program
 
         CommandRegistry.Register(new SyntaxTestCommand());
         CommandRegistry.Register(new RunCommand());
+        CommandRegistry.Register(new SessionCommand());
 
         // 虚拟机命令
         CommandRegistry.Register(new VMCommand());
@@ -361,6 +367,45 @@ public abstract class Program
     /// <param name="debugEnabled">调试启用标志</param>
     /// <param name="logLevel">日志级别</param>
     /// <returns>处理后的参数数组</returns>
+    private static string[] ParseTestOptions(string[] args, out TestRunOptions testOptions)
+    {
+        var filters = new List<string>();
+        string? runId = null;
+        string? eventsPath = null;
+        var enabled = false;
+        var processed = new List<string>(args.Length);
+
+        for (var i = 0; i < args.Length; i++)
+        {
+            var arg = args[i];
+            if (arg == "--test-filter" && i + 1 < args.Length)
+            {
+                filters.Add(args[++i]);
+                enabled = true;
+                continue;
+            }
+
+            if (arg == "--test-events" && i + 1 < args.Length)
+            {
+                eventsPath = args[++i];
+                enabled = true;
+                continue;
+            }
+
+            if (arg == "--test-run-id" && i + 1 < args.Length)
+            {
+                runId = args[++i];
+                enabled = true;
+                continue;
+            }
+
+            processed.Add(arg);
+        }
+
+        testOptions = new TestRunOptions(enabled, runId, filters, eventsPath);
+        return processed.ToArray();
+    }
+
     private static string[] ParseDebugAndLogOptions(string[] args, ref bool debugEnabled,
         ref Old8Lang.Compiler.Compiler.LogLevel logLevel)
     {
