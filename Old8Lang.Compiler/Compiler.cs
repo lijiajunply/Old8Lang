@@ -542,6 +542,8 @@ public static class Compiler
 
                 RuntimeGlobals.Initialize(globals.GetSlotTypes());
                 IlExecutionLocationTracker.Clear();
+                using var nativeCallContextScope = Old8Lang.Runtime.NativeCallContext.Push(
+                    new IlNativeCallContext(i.Manager.StandardLibraries));
                 try
                 {
                     oldLangRun();
@@ -695,6 +697,8 @@ public static class Compiler
             // 返回一个 Action，该 Action 会同步等待异步方法完成
             return () =>
             {
+                using var nativeCallContextScope = Old8Lang.Runtime.NativeCallContext.Push(
+                    new IlNativeCallContext(i.Manager.StandardLibraries));
                 try
                 {
                     // 使用 GetAwaiter().GetResult() 同步等待
