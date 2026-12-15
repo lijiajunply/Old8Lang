@@ -196,6 +196,7 @@ Old8Lang.Syntax（语法节点 + 解析器）→ Old8Lang.Core（源位置、诊
 | 性能优化与基准 | [PERFORMANCE_GUIDE](Docs/PERFORMANCE_GUIDE.md) | 写法优化 + 运行时内部优化 |
 | 环境变量、`o8package.json` 环境段 | [ENVIRONMENT_GUIDE](Docs/ENVIRONMENT_GUIDE.md) | 加载优先级、`env` 命令 |
 | LSP、桌面 IDE、调试器、性能分析器 | [DEVELOPER_TOOLS](Docs/DEVELOPER_TOOLS.md) | 编辑器集成、IDE 表单与运行、调试工具 |
+| IDE 与 VS Code 开发体验增强提案 | [现状与修改清单](changes/2026-12-15-IDE与VSCode开发体验/spec.md)、[设计](changes/2026-12-15-IDE与VSCode开发体验/design.md) | 竞品调研、实施顺序与双端验收 |
 | extern、包开发、扩展语言 | [ADVANCED_TOPICS](Docs/ADVANCED_TOPICS.md) | Extern 工厂、包发布、扩展点 |
 | 语法怎么写 | [Old8Lang_Grammar](Docs/Old8Lang_Grammar.md)、[EBNF](Docs/Old8Lang.ebnf) | 每节带模式标记 |
 | 语言特性清单 | [LANGUAGE_FEATURES](Docs/LANGUAGE_FEATURES.md) | 特性总览 |
