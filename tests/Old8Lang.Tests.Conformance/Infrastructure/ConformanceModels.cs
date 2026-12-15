@@ -405,7 +405,8 @@ public sealed record ModeExpectation
         string differenceDocAnchor,
         string? errorCode = null,
         string? exceptionTypeName = null,
-        IReadOnlyList<string>? messageContains = null) => new()
+        IReadOnlyList<string>? messageContains = null,
+        int? expectedLine = null) => new()
         {
             OutcomeKind = ExpectedOutcomeKind.Unsupported,
             Error = new ErrorExpectation
@@ -413,7 +414,8 @@ public sealed record ModeExpectation
                 ExpectedStage = stage,
                 ErrorCode = errorCode,
                 ExceptionTypeName = exceptionTypeName,
-                MessageContains = messageContains ?? []
+                MessageContains = messageContains ?? [],
+                ExpectedLine = expectedLine
             },
             DifferenceDocAnchor = differenceDocAnchor
         };

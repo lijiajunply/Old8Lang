@@ -2,6 +2,7 @@ using Old8Lang.App.Commands;
 using Old8Lang.App.Commands.Debug;
 using Old8Lang.App.Commands.Profiler;
 using Old8Lang.ExternProviders;
+using Old8Lang.GuiLib.Avalonia;
 using Old8Lang.Hosting;
 using Old8Lang.Interpreter;
 using Old8Lang.Modules.Official;
@@ -57,6 +58,7 @@ public abstract class Program
         // 应用组合根显式装配官方模块；语言核心本身不再引用扩展库程序集。
         var hostBuilder = new Old8HostBuilder();
         OfficialModules.RegisterAll(hostBuilder);
+        hostBuilder.UseGuiDesktop(new AvaloniaGuiDesktop());
         try
         {
             RegisterConfiguredDslPlugins(hostBuilder, parsedArgs);

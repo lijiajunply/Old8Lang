@@ -11,6 +11,8 @@
   </Folder>
   <Folder Name="/libs/">
     <Project Path="libs/Old8Lang.DatabaseLib/Old8Lang.DatabaseLib.csproj" />
+    <Project Path="libs/Old8Lang.GuiLib/Old8Lang.GuiLib.csproj" />
+    <Project Path="libs/Old8Lang.GuiLib.Avalonia/Old8Lang.GuiLib.Avalonia.csproj" />
     <Project Path="libs/Old8Lang.MachineLearningLib/Old8Lang.MachineLearningLib.csproj" />
     <Project Path="libs/Old8Lang.NetLib/Old8Lang.NetLib.csproj" />
     <Project Path="libs/Old8Lang.SerializationLib/Old8Lang.SerializationLib.csproj" />

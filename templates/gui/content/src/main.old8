@@ -1,0 +1,20 @@
+import "Gui"
+import "./counter.old8"
+
+count <- Gui.State(0)
+
+func Increment() {
+    count.Set(NextCount(count.Get()))
+}
+
+func Body() {
+    return Gui.VStack([
+        Gui.Text("点击次数 " + count.Get().ToStr()).FontSize(24),
+        Gui.HStack([
+            Gui.Button("加一", Increment),
+            Gui.Button("清零", () -> { count.Set(0) })
+        ]).Spacing(8)
+    ]).Spacing(16).Padding(24)
+}
+
+Gui.Run("{{ProjectName}}", Body)

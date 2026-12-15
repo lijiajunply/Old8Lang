@@ -45,3 +45,14 @@
 3. 运行 `cd tests/TestFiles/Conformance && ./run_conformance_tests.sh` 与
    `dotnet test tests/Old8Lang.Tests.Conformance/Old8Lang.Tests.Conformance.csproj --filter "FullyQualifiedName~FileConformanceBridge"`。
 4. 不要在本目录放只是被导入的辅助模块而不登记——它会在清单完整性检查中失败。
+
+## 逐模式覆盖：`modeOverrides`
+
+入口的 `expectation` 描述默认契约；某些模式明确不支持该入口时，可在 `modeOverrides`
+中按模式名（`Interpreter` / `Il` / `Vm`）覆盖预期：
+
+- `kind=unsupported` 必须提供 `differenceDocAnchor`，并可写 `stage`、`errorCode`、
+  `messageContains`、`line`，用于要求该模式以语言级错误明确拒绝（例如 Gui 模块在
+  IL/VM 下报 `MODE_UNSUPPORTED_ERROR`），而不是静默成功或换成其他后端。
+- `kind=error` 可用于不同模式诊断细节不同但仍须失败的场景；`kind=success` 不允许出现在覆盖里。
+- 至少保留一种受支持模式的成功观察或错误契约，`CommonExpectation` 始终作为默认预期保留。

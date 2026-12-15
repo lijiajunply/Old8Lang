@@ -431,6 +431,7 @@ public static class PersistedIlCompiler
             "Old8Lang.ProjectSystem.dll",
             "Old8Lang.Modules.Abstractions.dll",
             "Old8Lang.Modules.Official.dll",
+            "Old8Lang.GuiLib.dll",
             "Old8LangLib.dll",
             "Old8Lang.NetLib.dll",
             "Old8Lang.SerializationLib.dll",

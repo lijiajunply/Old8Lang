@@ -69,6 +69,7 @@ public sealed class StandardLibraryCatalog : IStandardLibraryRegistry
                 export.Type,
                 export.ImportStaticMembers,
                 export.UseNativeStaticAny)).ToArray());
+        info.InterpreterOnly = descriptor.InterpreterOnly;
 
         lock (_registrationLock)
         {
@@ -110,6 +111,7 @@ public sealed class StandardLibraryCatalog : IStandardLibraryRegistry
     {
         if (!string.Equals(first.AssemblyName, second.AssemblyName, StringComparison.Ordinal) ||
             first.ImportMode != second.ImportMode ||
+            first.InterpreterOnly != second.InterpreterOnly ||
             first.TypeConfigs is null ||
             second.TypeConfigs is null ||
             first.TypeConfigs.Count != second.TypeConfigs.Count)

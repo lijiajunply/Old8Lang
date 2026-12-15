@@ -1,0 +1,20 @@
+// 纯逻辑测试：不导入 Gui，也不打开窗口
+import "../src/counter.old8"
+
+TestRunner.Clear()
+
+TestRunner.Describe("counter", () -> {
+    TestRunner.It("increments zero to one", () -> {
+        Assert.Equal(1, NextCount(0))
+    })
+
+    TestRunner.It("increments one to two", () -> {
+        Assert.Equal(2, NextCount(1))
+    })
+})
+
+results <- TestRunner.RunAll()
+TestRunner.PrintSummary(results)
+stats <- TestRunner.GetStatistics(results)
+Assert.Greater(stats["total"], 0)
+Assert.Equal(0, stats["failed"])

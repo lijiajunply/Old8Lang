@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "name": "GUI Desktop Application",
+  "shortName": "gui",
+  "description": "创建 Old8Lang 桌面 GUI 应用（解释模式 + Avalonia）",
+  "runtimeRequirement": "仅支持解释模式（-f），需要带 GUI 组件的桌面环境运行 Gui.Run；无桌面环境可正常生成项目并运行不打开窗口的逻辑测试",
+  "parameters": {
+    "tests": {
+      "type": "bool",
+      "default": false,
+      "description": "加入纯逻辑单元测试与 test 脚本（不打开窗口）"
+    }
+  },
+  "files": [
+    {
+      "source": "o8package.json",
+      "target": "o8package.json",
+      "mode": "project"
+    },
+    {
+      "source": "README.md",
+      "target": "README.md",
+      "mode": "text"
+    },
+    {
+      "source": ".gitignore",
+      "target": ".gitignore",
+      "mode": "copy"
+    },
+    {
+      "source": "src/main.old8",
+      "target": "src/main.old8",
+      "mode": "text"
+    },
+    {
+      "source": "src/counter.old8",
+      "target": "src/counter.old8",
+      "mode": "copy"
+    },
+    {
+      "source": "tests/test_main.old8",
+      "target": "tests/test_main.old8",
+      "mode": "copy",
+      "when": "tests"
+    },
+    {
+      "source": "fragments/testing.md",
+      "target": "README.md",
+      "mode": "append",
+      "when": "tests"
+    }
+  ],
+  "scripts": [
+    {
+      "name": "test",
+      "command": "run tests/test_main.old8",
+      "when": "tests"
+    }
+  ]
+}

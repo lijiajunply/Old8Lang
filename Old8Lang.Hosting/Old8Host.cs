@@ -5,6 +5,7 @@ using Old8Lang.Interpreter;
 using Old8Lang.Profiler;
 using Old8Lang.Bytecode;
 using Old8Lang.Runtime.Dsl;
+using Old8Lang.GuiLib;
 
 namespace Old8Lang.Hosting;
 
@@ -15,6 +16,7 @@ public sealed class Old8HostBuilder : IStandardLibraryRegistry
 {
     private readonly StandardLibraryCatalog _catalog = new();
     private readonly DslPluginDirectory _dslPlugins = new();
+    private IGuiDesktop? _guiDesktop;
 
     /// <summary>
     /// 组合根构造时显式注册默认的执行后端。
@@ -63,10 +65,31 @@ public sealed class Old8HostBuilder : IStandardLibraryRegistry
     }
 
     /// <summary>
+    /// 为此宿主提供 Gui 桌面实现；未注册时 Gui.Run 会给出缺失适配器的明确提示。
+    /// </summary>
+    /// <param name="desktop">桌面适配器实现。</param>
+    /// <returns>当前构建器。</returns>
+    public Old8HostBuilder UseGuiDesktop(IGuiDesktop desktop)
+    {
+        ArgumentNullException.ThrowIfNull(desktop);
+        _guiDesktop = desktop;
+        return this;
+    }
+
+    /// <summary>
     /// 生成宿主实例。
     /// </summary>
     /// <returns>包含独立模块目录与冻结插件目录的宿主。</returns>
-    public Old8Host Build() => new(_catalog, _dslPlugins.Freeze());
+    public Old8Host Build()
+    {
+        var host = new Old8Host(_catalog, _dslPlugins.Freeze());
+        if (_guiDesktop is not null)
+        {
+            GuiDesktopRegistry.Register(_catalog, _guiDesktop);
+        }
+
+        return host;
+    }
 }
 
 /// <summary>

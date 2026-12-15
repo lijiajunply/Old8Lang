@@ -30,10 +30,12 @@ public interface IStandardLibraryRegistry
 /// <param name="Name">Old8Lang 中使用的模块名。</param>
 /// <param name="AssemblyName">包含导出类型的程序集名称。</param>
 /// <param name="Exports">模块公开给 Old8Lang 的类型。</param>
+/// <param name="InterpreterOnly">模块是否只允许在解释模式下使用；IL/VM 遇到时明确拒绝。</param>
 public sealed record StandardLibraryModuleDescriptor(
     string Name,
     string AssemblyName,
-    IReadOnlyList<StandardLibraryTypeExport> Exports);
+    IReadOnlyList<StandardLibraryTypeExport> Exports,
+    bool InterpreterOnly = false);
 
 /// <summary>
 /// 标准库模块中的一个类型导出。

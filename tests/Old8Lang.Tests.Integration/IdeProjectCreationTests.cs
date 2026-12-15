@@ -65,6 +65,7 @@ public class IdeProjectCreationTests : IDisposable
         Assert.Contains("console", shortNames);
         Assert.Contains("library", shortNames);
         Assert.Contains("webapi", shortNames);
+        Assert.Contains("gui", shortNames);
 
         var parentDir = Path.Combine(_tempDir, "projects");
         Directory.CreateDirectory(parentDir);
@@ -81,6 +82,25 @@ public class IdeProjectCreationTests : IDisposable
         Assert.True(File.Exists(result.MainEntryPath));
         Assert.Contains("OLD8_WEB_PORT=9123", File.ReadAllText(Path.Combine(result.ProjectDirectory, ".old8env")));
         Assert.True(File.Exists(Path.Combine(result.ProjectDirectory, "tests", "test_main.old8")));
+
+        var guiEntry = catalog.FindByShortName("gui")!;
+        Assert.Contains("桌面环境", guiEntry.Descriptor.RuntimeRequirement);
+        var guiTests = Assert.Single(guiEntry.Descriptor.Parameters.Values);
+        Assert.Equal("tests", guiTests.Name);
+        Assert.Equal(TemplateParameterType.Bool, guiTests.Type);
+
+        var guiResult = service.CreateProject(
+            guiEntry,
+            "IdeGui",
+            parentDir,
+            new Dictionary<string, string?> { ["tests"] = null });
+        Assert.Equal("IdeGui", guiResult.ProjectName);
+        Assert.True(File.Exists(guiResult.MainEntryPath));
+        Assert.Contains("import \"Gui\"", File.ReadAllText(guiResult.MainEntryPath));
+        Assert.Equal("run tests/test_main.old8",
+            ProjectConfig.LoadFromDirectory(guiResult.ProjectDirectory)!.Scripts["test"]);
+        Assert.True(File.Exists(Path.Combine(guiResult.ProjectDirectory, "tests", "test_main.old8")));
+        Assert.False(Directory.Exists(Path.Combine(guiResult.ProjectDirectory, "CSharp")));
     }
 
     [Fact]
@@ -96,6 +116,13 @@ public class IdeProjectCreationTests : IDisposable
         vm.Open(parentDir);
         Assert.True(vm.IsOpen);
         Assert.True(vm.Templates.Count >= 3);
+
+        // 切换到 gui 模板，仅出现布尔 tests 参数
+        vm.SelectedTemplate = vm.Templates.First(t => t.Descriptor.ShortName == "gui");
+        Assert.True(vm.HasParameters);
+        var guiTestsParam = Assert.Single(vm.Parameters);
+        Assert.Equal("tests", guiTestsParam.Name);
+        Assert.True(guiTestsParam.IsBool);
 
         // 切换到 webapi 模板，验证动态参数出现
         vm.SelectedTemplate = vm.Templates.First(t => t.Descriptor.ShortName == "webapi");

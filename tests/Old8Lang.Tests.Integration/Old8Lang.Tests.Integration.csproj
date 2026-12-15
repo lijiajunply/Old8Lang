@@ -18,6 +18,7 @@
     <ProjectReference Include="..\..\Old8Lang.ProjectSystem\Old8Lang.ProjectSystem.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Hosting\Old8Lang.Hosting.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Modules.Official\Old8Lang.Modules.Official.csproj" />
+    <ProjectReference Include="..\..\libs\Old8Lang.GuiLib\Old8Lang.GuiLib.csproj" />
     <ProjectReference Include="..\..\apps\Old8Lang.App\Old8Lang.App.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Benchmarks\Old8Lang.Benchmarks.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Tooling.Protocol\Old8Lang.Tooling.Protocol.csproj" />
@@ -25,5 +26,9 @@
     <ProjectReference Include="..\..\apps\Old8Lang.Ide\Old8Lang.Ide.csproj" />
     <ProjectReference Include="..\Old8Lang.Tests.Shared\Old8Lang.Tests.Shared.csproj" />
     <ProjectReference Include="..\..\libs\Old8Lang.SonqelraDsl\Old8Lang.SonqelraDsl.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Gui\macos_ax_helper.swift" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

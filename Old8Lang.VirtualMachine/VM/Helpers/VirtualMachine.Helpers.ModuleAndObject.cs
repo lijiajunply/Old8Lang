@@ -32,6 +32,11 @@ public partial class VirtualMachine
         {
             if (_standardLibraries.IsStandardLibrary(moduleName))
             {
+                if (_standardLibraries.GetLibraryInfo(moduleName)?.InterpreterOnly == true)
+                {
+                    throw new ModeUnsupportedError(new SourcePosition(), "VM", $"GUI 入口（模块 '{moduleName}'）");
+                }
+
                 var manager = new VariateManager { StandardLibraries = _standardLibraries };
                 if (!StandardLibraryLoader.TryLoadStandardLibrary(moduleName, manager, out var loaded) ||
                     loaded is not UnifiedModule standardModule)

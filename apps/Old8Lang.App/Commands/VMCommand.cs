@@ -114,13 +114,32 @@ public class VMCommand : ICommand
 
             // 编译为字节码
             stopwatch.Restart();
-            var compiler = new BytecodeCompiler
+            Old8Lang.Bytecode.BytecodeFile bytecodeFile;
+            try
             {
-                Interpreter = interpreter,
-                EnableTypeChecking = enableTypeChecking,
-                EnableTypeInference = enableTypeInference
-            };
-            var bytecodeFile = compiler.Compile(ast);
+                var compiler = new BytecodeCompiler
+                {
+                    Interpreter = interpreter,
+                    EnableTypeChecking = enableTypeChecking,
+                    EnableTypeInference = enableTypeInference
+                };
+                bytecodeFile = compiler.Compile(ast);
+            }
+            catch (Exception e)
+            {
+#if DEBUG
+                Console.ForegroundColor = ConsoleColor.Red;
+                Console.WriteLine($"字节码编译失败: {e.Message}");
+                Console.WriteLine($"错误类型: {e.GetType().Name}");
+                Console.WriteLine($"堆栈跟踪: {e.StackTrace}");
+                Console.ResetColor();
+#else
+                Console.ForegroundColor = ConsoleColor.Red;
+                Console.WriteLine($"字节码编译失败: {e.Message}");
+                Console.ResetColor();
+#endif
+                return 1;
+            }
             stopwatch.Stop();
             var compileTime = stopwatch.Elapsed.TotalMilliseconds;
 

@@ -16,6 +16,7 @@
       <ProjectReference Include="..\..\Old8Lang.ProjectSystem\Old8Lang.ProjectSystem.csproj" />
       <ProjectReference Include="..\..\Old8Lang.Hosting\Old8Lang.Hosting.csproj" />
       <ProjectReference Include="..\..\Old8Lang.Modules.Official\Old8Lang.Modules.Official.csproj" />
+      <ProjectReference Include="..\..\libs\Old8Lang.GuiLib.Avalonia\Old8Lang.GuiLib.Avalonia.csproj" />
     </ItemGroup>
 
 </Project>

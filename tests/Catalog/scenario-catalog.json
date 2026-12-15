@@ -4,20 +4,20 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261213T160125Z-6d4654ed",
-    "catalogVersion": "8a2d48b6db51d6eb"
+    "inventoryRunId": "20261214T160615Z-17478e5e",
+    "catalogVersion": "60cc982ae6a526da"
   },
   "summary": {
-    "entries": 849,
+    "entries": 856,
     "declarationEntries": 77,
-    "executableCases": 658,
-    "applicableScenarios": 3023,
-    "coveredScenarios": 2731,
+    "executableCases": 664,
+    "applicableScenarios": 3051,
+    "coveredScenarios": 2759,
     "declaredScenarios": 292,
     "excludedDimensions": 445,
     "uncoveredScenarios": 0,
-    "extraScenarios": 264,
-    "mappingRate": 0.9034
+    "extraScenarios": 267,
+    "mappingRate": 0.9043
   },
   "caseIndex": {
     "API-GLB-001-N1": {
@@ -5594,6 +5594,166 @@
       "environmentDependencies": [
         "temp_filesystem"
       ]
+    },
+    "API-MOD-GUI001-N1": {
+      "caseId": "API-MOD-GUI001-N1",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiGuiModuleConformanceTests",
+      "entryIds": [
+        "API-MOD-305",
+        "API-MOD-306",
+        "API-MOD-307",
+        "API-MOD-308",
+        "API-MOD-309",
+        "API-MOD-310",
+        "API-MOD-311"
+      ],
+      "scenarioIds": [
+        "API-MOD-305:normal",
+        "API-MOD-306:normal",
+        "API-MOD-307:normal",
+        "API-MOD-308:normal",
+        "API-MOD-309:normal",
+        "API-MOD-310:normal",
+        "API-MOD-311:normal"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "API-MOD-GUI002-N1": {
+      "caseId": "API-MOD-GUI002-N1",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiGuiModuleConformanceTests",
+      "entryIds": [
+        "API-MOD-305",
+        "API-MOD-306",
+        "API-MOD-307",
+        "API-MOD-308",
+        "API-MOD-309",
+        "API-MOD-310",
+        "API-MOD-311"
+      ],
+      "scenarioIds": [
+        "API-MOD-305:boundary",
+        "API-MOD-306:boundary",
+        "API-MOD-307:boundary",
+        "API-MOD-308:boundary",
+        "API-MOD-309:boundary",
+        "API-MOD-310:boundary",
+        "API-MOD-311:boundary"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "API-MOD-GUI003-N1": {
+      "caseId": "API-MOD-GUI003-N1",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiGuiModuleConformanceTests",
+      "entryIds": [
+        "API-MOD-305",
+        "API-MOD-306",
+        "API-MOD-307",
+        "API-MOD-308",
+        "API-MOD-309",
+        "API-MOD-310",
+        "API-MOD-311"
+      ],
+      "scenarioIds": [
+        "API-MOD-305:import_alias_and_selective",
+        "API-MOD-306:import_alias_and_selective",
+        "API-MOD-307:import_alias_and_selective",
+        "API-MOD-308:import_alias_and_selective",
+        "API-MOD-309:import_alias_and_selective",
+        "API-MOD-310:import_alias_and_selective",
+        "API-MOD-311:import_alias_and_selective"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "API-MOD-GUI004-N1": {
+      "caseId": "API-MOD-GUI004-N1",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiGuiModuleConformanceTests",
+      "entryIds": [
+        "API-MOD-305",
+        "API-MOD-306",
+        "API-MOD-307",
+        "API-MOD-308",
+        "API-MOD-309",
+        "API-MOD-310",
+        "API-MOD-311"
+      ],
+      "scenarioIds": [
+        "API-MOD-305:invalid_args_negative",
+        "API-MOD-306:invalid_args_negative",
+        "API-MOD-307:invalid_args_negative",
+        "API-MOD-308:invalid_args_negative",
+        "API-MOD-309:invalid_args_negative",
+        "API-MOD-310:invalid_args_negative",
+        "API-MOD-311:invalid_args_negative"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "API-MOD-GUI005-N1": {
+      "caseId": "API-MOD-GUI005-N1",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiGuiModuleConformanceTests",
+      "entryIds": [
+        "API-MOD-309",
+        "API-MOD-311"
+      ],
+      "scenarioIds": [
+        "API-MOD-309:error",
+        "API-MOD-311:error"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "API-MOD-GUI006-N1": {
+      "caseId": "API-MOD-GUI006-N1",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiGuiModuleConformanceTests",
+      "entryIds": [
+        "API-MOD-306",
+        "API-MOD-311"
+      ],
+      "scenarioIds": [
+        "API-MOD-306:error",
+        "API-MOD-311:error"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
     },
     "API-MOD-MATH001-N1": {
       "caseId": "API-MOD-MATH001-N1",
@@ -109499,6 +109659,901 @@
       ],
       "extraScenarios": [],
       "cases": []
+    },
+    {
+      "id": "API-MOD-305",
+      "kind": "api",
+      "family": "ModuleMethod",
+      "name": "Text",
+      "status": "Mapped",
+      "statusNote": null,
+      "declarationOnly": false,
+      "supportedModes": [
+        "Interpreter"
+      ],
+      "unsupportedModes": [
+        "Il",
+        "Vm"
+      ],
+      "applicableDimensions": [
+        "normal",
+        "import_alias_and_selective",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-MOD-305:normal",
+          "dimension": "normal",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI001-N1"
+          ]
+        },
+        {
+          "id": "API-MOD-305:import_alias_and_selective",
+          "dimension": "import_alias_and_selective",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI003-N1"
+          ]
+        },
+        {
+          "id": "API-MOD-305:boundary",
+          "dimension": "boundary",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI002-N1"
+          ]
+        },
+        {
+          "id": "API-MOD-305:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI004-N1"
+          ]
+        }
+      ],
+      "extraScenarios": [],
+      "cases": [
+        {
+          "caseId": "API-MOD-GUI001-N1",
+          "scenarioIds": [
+            "API-MOD-305:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-GUI002-N1",
+          "scenarioIds": [
+            "API-MOD-305:boundary"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-GUI003-N1",
+          "scenarioIds": [
+            "API-MOD-305:import_alias_and_selective"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-GUI004-N1",
+          "scenarioIds": [
+            "API-MOD-305:invalid_args_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        }
+      ]
+    },
+    {
+      "id": "API-MOD-306",
+      "kind": "api",
+      "family": "ModuleMethod",
+      "name": "Button",
+      "status": "Mapped",
+      "statusNote": null,
+      "declarationOnly": false,
+      "supportedModes": [
+        "Interpreter"
+      ],
+      "unsupportedModes": [
+        "Il",
+        "Vm"
+      ],
+      "applicableDimensions": [
+        "normal",
+        "import_alias_and_selective",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-MOD-306:normal",
+          "dimension": "normal",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI001-N1"
+          ]
+        },
+        {
+          "id": "API-MOD-306:import_alias_and_selective",
+          "dimension": "import_alias_and_selective",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI003-N1"
+          ]
+        },
+        {
+          "id": "API-MOD-306:boundary",
+          "dimension": "boundary",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI002-N1"
+          ]
+        },
+        {
+          "id": "API-MOD-306:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI004-N1"
+          ]
+        }
+      ],
+      "extraScenarios": [
+        {
+          "id": "API-MOD-306:error",
+          "dimension": "error",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "API-MOD-GUI006-N1"
+          ]
+        }
+      ],
+      "cases": [
+        {
+          "caseId": "API-MOD-GUI001-N1",
+          "scenarioIds": [
+            "API-MOD-306:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-GUI002-N1",
+          "scenarioIds": [
+            "API-MOD-306:boundary"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-GUI003-N1",
+          "scenarioIds": [
+            "API-MOD-306:import_alias_and_selective"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-GUI004-N1",
+          "scenarioIds": [
+            "API-MOD-306:invalid_args_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-GUI006-N1",
+          "scenarioIds": [
+            "API-MOD-306:error"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        }
+      ]
+    },
+    {
+      "id": "API-MOD-307",
+      "kind": "api",
+      "family": "ModuleMethod",
+      "name": "VStack",
+      "status": "Mapped",
+      "statusNote": null,
+      "declarationOnly": false,
+      "supportedModes": [
+        "Interpreter"
+      ],
+      "unsupportedModes": [
+        "Il",
+        "Vm"
+      ],
+      "applicableDimensions": [
+        "normal",
+        "import_alias_and_selective",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-MOD-307:normal",
+          "dimension": "normal",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI001-N1"
+          ]
+        },
+        {
+          "id": "API-MOD-307:import_alias_and_selective",
+          "dimension": "import_alias_and_selective",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI003-N1"
+          ]
+        },
+        {
+          "id": "API-MOD-307:boundary",
+          "dimension": "boundary",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI002-N1"
+          ]
+        },
+        {
+          "id": "API-MOD-307:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI004-N1"
+          ]
+        }
+      ],
+      "extraScenarios": [],
+      "cases": [
+        {
+          "caseId": "API-MOD-GUI001-N1",
+          "scenarioIds": [
+            "API-MOD-307:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-GUI002-N1",
+          "scenarioIds": [
+            "API-MOD-307:boundary"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-GUI003-N1",
+          "scenarioIds": [
+            "API-MOD-307:import_alias_and_selective"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-GUI004-N1",
+          "scenarioIds": [
+            "API-MOD-307:invalid_args_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        }
+      ]
+    },
+    {
+      "id": "API-MOD-308",
+      "kind": "api",
+      "family": "ModuleMethod",
+      "name": "HStack",
+      "status": "Mapped",
+      "statusNote": null,
+      "declarationOnly": false,
+      "supportedModes": [
+        "Interpreter"
+      ],
+      "unsupportedModes": [
+        "Il",
+        "Vm"
+      ],
+      "applicableDimensions": [
+        "normal",
+        "import_alias_and_selective",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-MOD-308:normal",
+          "dimension": "normal",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI001-N1"
+          ]
+        },
+        {
+          "id": "API-MOD-308:import_alias_and_selective",
+          "dimension": "import_alias_and_selective",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI003-N1"
+          ]
+        },
+        {
+          "id": "API-MOD-308:boundary",
+          "dimension": "boundary",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI002-N1"
+          ]
+        },
+        {
+          "id": "API-MOD-308:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI004-N1"
+          ]
+        }
+      ],
+      "extraScenarios": [],
+      "cases": [
+        {
+          "caseId": "API-MOD-GUI001-N1",
+          "scenarioIds": [
+            "API-MOD-308:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-GUI002-N1",
+          "scenarioIds": [
+            "API-MOD-308:boundary"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-GUI003-N1",
+          "scenarioIds": [
+            "API-MOD-308:import_alias_and_selective"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-GUI004-N1",
+          "scenarioIds": [
+            "API-MOD-308:invalid_args_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        }
+      ]
+    },
+    {
+      "id": "API-MOD-309",
+      "kind": "api",
+      "family": "ModuleMethod",
+      "name": "State",
+      "status": "Mapped",
+      "statusNote": null,
+      "declarationOnly": false,
+      "supportedModes": [
+        "Interpreter"
+      ],
+      "unsupportedModes": [
+        "Il",
+        "Vm"
+      ],
+      "applicableDimensions": [
+        "normal",
+        "import_alias_and_selective",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-MOD-309:normal",
+          "dimension": "normal",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI001-N1"
+          ]
+        },
+        {
+          "id": "API-MOD-309:import_alias_and_selective",
+          "dimension": "import_alias_and_selective",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI003-N1"
+          ]
+        },
+        {
+          "id": "API-MOD-309:boundary",
+          "dimension": "boundary",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI002-N1"
+          ]
+        },
+        {
+          "id": "API-MOD-309:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI004-N1"
+          ]
+        }
+      ],
+      "extraScenarios": [
+        {
+          "id": "API-MOD-309:error",
+          "dimension": "error",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "API-MOD-GUI005-N1"
+          ]
+        }
+      ],
+      "cases": [
+        {
+          "caseId": "API-MOD-GUI001-N1",
+          "scenarioIds": [
+            "API-MOD-309:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-GUI002-N1",
+          "scenarioIds": [
+            "API-MOD-309:boundary"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-GUI003-N1",
+          "scenarioIds": [
+            "API-MOD-309:import_alias_and_selective"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-GUI004-N1",
+          "scenarioIds": [
+            "API-MOD-309:invalid_args_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-GUI005-N1",
+          "scenarioIds": [
+            "API-MOD-309:error"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        }
+      ]
+    },
+    {
+      "id": "API-MOD-310",
+      "kind": "api",
+      "family": "ModuleMethod",
+      "name": "TextField",
+      "status": "Mapped",
+      "statusNote": null,
+      "declarationOnly": false,
+      "supportedModes": [
+        "Interpreter"
+      ],
+      "unsupportedModes": [
+        "Il",
+        "Vm"
+      ],
+      "applicableDimensions": [
+        "normal",
+        "import_alias_and_selective",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-MOD-310:normal",
+          "dimension": "normal",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI001-N1"
+          ]
+        },
+        {
+          "id": "API-MOD-310:import_alias_and_selective",
+          "dimension": "import_alias_and_selective",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI003-N1"
+          ]
+        },
+        {
+          "id": "API-MOD-310:boundary",
+          "dimension": "boundary",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI002-N1"
+          ]
+        },
+        {
+          "id": "API-MOD-310:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI004-N1"
+          ]
+        }
+      ],
+      "extraScenarios": [],
+      "cases": [
+        {
+          "caseId": "API-MOD-GUI001-N1",
+          "scenarioIds": [
+            "API-MOD-310:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-GUI002-N1",
+          "scenarioIds": [
+            "API-MOD-310:boundary"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-GUI003-N1",
+          "scenarioIds": [
+            "API-MOD-310:import_alias_and_selective"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-GUI004-N1",
+          "scenarioIds": [
+            "API-MOD-310:invalid_args_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        }
+      ]
+    },
+    {
+      "id": "API-MOD-311",
+      "kind": "api",
+      "family": "ModuleMethod",
+      "name": "Run",
+      "status": "Mapped",
+      "statusNote": null,
+      "declarationOnly": false,
+      "supportedModes": [
+        "Interpreter"
+      ],
+      "unsupportedModes": [
+        "Il",
+        "Vm"
+      ],
+      "applicableDimensions": [
+        "normal",
+        "import_alias_and_selective",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-MOD-311:normal",
+          "dimension": "normal",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI001-N1"
+          ]
+        },
+        {
+          "id": "API-MOD-311:import_alias_and_selective",
+          "dimension": "import_alias_and_selective",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI003-N1"
+          ]
+        },
+        {
+          "id": "API-MOD-311:boundary",
+          "dimension": "boundary",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI002-N1"
+          ]
+        },
+        {
+          "id": "API-MOD-311:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-MOD-GUI004-N1"
+          ]
+        }
+      ],
+      "extraScenarios": [
+        {
+          "id": "API-MOD-311:error",
+          "dimension": "error",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "API-MOD-GUI005-N1",
+            "API-MOD-GUI006-N1"
+          ]
+        }
+      ],
+      "cases": [
+        {
+          "caseId": "API-MOD-GUI001-N1",
+          "scenarioIds": [
+            "API-MOD-311:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-GUI002-N1",
+          "scenarioIds": [
+            "API-MOD-311:boundary"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-GUI003-N1",
+          "scenarioIds": [
+            "API-MOD-311:import_alias_and_selective"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-GUI004-N1",
+          "scenarioIds": [
+            "API-MOD-311:invalid_args_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-GUI005-N1",
+          "scenarioIds": [
+            "API-MOD-311:error"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-MOD-GUI006-N1",
+          "scenarioIds": [
+            "API-MOD-311:error"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        }
+      ]
     }
   ]
 }

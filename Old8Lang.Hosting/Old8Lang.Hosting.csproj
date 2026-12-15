@@ -13,6 +13,7 @@
     <ProjectReference Include="..\Old8Lang.Compiler\Old8Lang.Compiler.csproj" />
     <ProjectReference Include="..\Old8Lang.VirtualMachine\Old8Lang.VirtualMachine.csproj" />
     <ProjectReference Include="..\Old8Lang.Runtime\Old8Lang.Runtime.csproj" />
+    <ProjectReference Include="..\libs\Old8Lang.GuiLib\Old8Lang.GuiLib.csproj" />
   </ItemGroup>
 
 </Project>

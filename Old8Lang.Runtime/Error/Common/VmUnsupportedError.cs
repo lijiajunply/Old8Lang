@@ -45,3 +45,26 @@ public class VmUnsupportedError : RuntimeError
     {
     }
 }
+
+
+/// <summary>
+/// 当前执行模式不支持该模块或入口（例如仅支持解释模式的 GUI 入口）。
+/// </summary>
+public class ModeUnsupportedError : RuntimeError
+{
+    public const string ModeUnsupportedErrorCode = "MODE_UNSUPPORTED_ERROR";
+
+    public ModeUnsupportedError(SourcePosition position, string modeName, string feature)
+        : base(
+            position,
+            ModeUnsupportedErrorCode,
+            $"{modeName} 模式不支持 {feature}",
+            $"请使用解释模式(-f)运行 {feature}，不要在 {modeName} 模式下静默切换后端")
+    {
+    }
+
+    public ModeUnsupportedError(IOldLangTree node, string modeName, string feature)
+        : this(node.Position, modeName, feature)
+    {
+    }
+}

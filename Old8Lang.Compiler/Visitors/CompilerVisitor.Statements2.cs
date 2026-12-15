@@ -2867,6 +2867,11 @@ public partial class CompilerVisitor
         var standardLibraries = local.Interpreter?.Manager.StandardLibraries ?? StandardLibraryCatalog.Empty;
         if (standardLibraries.IsStandardLibrary(moduleName))
         {
+            if (standardLibraries.GetLibraryInfo(moduleName)?.InterpreterOnly == true)
+            {
+                throw new ModeUnsupportedError(node.Position, "IL", $"GUI 入口（模块 '{moduleName}'）");
+            }
+
             // 验证标准库是否可用（程序集和类是否存在）
             if (!StandardLibraryLoader.ValidateStandardLibrary(moduleName, out var errorMessage, standardLibraries))
             {

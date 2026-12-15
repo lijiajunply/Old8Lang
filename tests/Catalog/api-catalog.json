@@ -12,12 +12,12 @@
     "Old8Lang.VirtualMachine/Bytecode/VmStaticClassRegistry.cs"
   ],
   "summary": {
-    "totalEntries": 786,
+    "totalEntries": 793,
     "byCallForm": {
       "GlobalFunction": 115,
       "InstanceMethod": 300,
       "StaticClass": 63,
-      "ModuleMethod": 194,
+      "ModuleMethod": 201,
       "ModuleClassMethod": 110,
       "CliIntegration": 4
     },
@@ -27,14 +27,14 @@
     ],
     "discrepancyCount": 0,
     "discrepanciesByKind": {},
-    "mappedEntries": 786,
+    "mappedEntries": 793,
     "coverageStatus": "P3_Api_Mapped",
     "statusCounts": {
-      "Mapped": 676,
-      "MappedEnvironmentGated": 2,
-      "MappedKnownDefect": 32,
+      "Mapped": 711,
       "MappedSpecialized": 7,
-      "MappedUnexecuted": 69
+      "MappedKnownDefect": 17,
+      "MappedUnexecuted": 56,
+      "MappedEnvironmentGated": 2
     }
   },
   "discrepancies": [],
@@ -30430,6 +30430,296 @@
       "status": "MappedSpecialized",
       "excludedDimensions": {},
       "statusNote": "进程级项目/包管理，见 Docs/CLI_GUIDE.md。"
+    },
+    {
+      "callForm": "ModuleMethod",
+      "receiverOrModule": "Gui",
+      "aliases": [],
+      "implClass": "Gui",
+      "implFile": "Old8Lang.Modules.Official/GuiBinding.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#412-gui",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#已知限制",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "unsupported",
+        "vm": "unsupported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [
+        "仅解释模式支持；IL/VM 显式报 MODE_UNSUPPORTED_ERROR（MODE_SUPPORT §已知限制）"
+      ],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "import_alias_and_selective",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "status": "Mapped",
+      "excludedDimensions": {},
+      "id": "API-MOD-305",
+      "name": "Text",
+      "overloads": [
+        {
+          "params": "string text",
+          "return": "TextGuiView"
+        }
+      ],
+      "mappedCases": [
+        "API-MOD-GUI001-N1",
+        "API-MOD-GUI002-N1",
+        "API-MOD-GUI003-N1",
+        "API-MOD-GUI004-N1"
+      ]
+    },
+    {
+      "callForm": "ModuleMethod",
+      "receiverOrModule": "Gui",
+      "aliases": [],
+      "implClass": "Gui",
+      "implFile": "Old8Lang.Modules.Official/GuiBinding.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#412-gui",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#已知限制",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "unsupported",
+        "vm": "unsupported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [
+        "仅解释模式支持；IL/VM 显式报 MODE_UNSUPPORTED_ERROR（MODE_SUPPORT §已知限制）"
+      ],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "import_alias_and_selective",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "status": "Mapped",
+      "excludedDimensions": {},
+      "id": "API-MOD-306",
+      "name": "Button",
+      "overloads": [
+        {
+          "params": "string label, function action",
+          "return": "ButtonGuiView"
+        }
+      ],
+      "mappedCases": [
+        "API-MOD-GUI001-N1",
+        "API-MOD-GUI002-N1",
+        "API-MOD-GUI003-N1",
+        "API-MOD-GUI004-N1",
+        "API-MOD-GUI006-N1"
+      ]
+    },
+    {
+      "callForm": "ModuleMethod",
+      "receiverOrModule": "Gui",
+      "aliases": [],
+      "implClass": "Gui",
+      "implFile": "Old8Lang.Modules.Official/GuiBinding.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#412-gui",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#已知限制",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "unsupported",
+        "vm": "unsupported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [
+        "仅解释模式支持；IL/VM 显式报 MODE_UNSUPPORTED_ERROR（MODE_SUPPORT §已知限制）"
+      ],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "import_alias_and_selective",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "status": "Mapped",
+      "excludedDimensions": {},
+      "id": "API-MOD-307",
+      "name": "VStack",
+      "overloads": [
+        {
+          "params": "array children",
+          "return": "StackGuiView"
+        }
+      ],
+      "mappedCases": [
+        "API-MOD-GUI001-N1",
+        "API-MOD-GUI002-N1",
+        "API-MOD-GUI003-N1",
+        "API-MOD-GUI004-N1"
+      ]
+    },
+    {
+      "callForm": "ModuleMethod",
+      "receiverOrModule": "Gui",
+      "aliases": [],
+      "implClass": "Gui",
+      "implFile": "Old8Lang.Modules.Official/GuiBinding.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#412-gui",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#已知限制",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "unsupported",
+        "vm": "unsupported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [
+        "仅解释模式支持；IL/VM 显式报 MODE_UNSUPPORTED_ERROR（MODE_SUPPORT §已知限制）"
+      ],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "import_alias_and_selective",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "status": "Mapped",
+      "excludedDimensions": {},
+      "id": "API-MOD-308",
+      "name": "HStack",
+      "overloads": [
+        {
+          "params": "array children",
+          "return": "StackGuiView"
+        }
+      ],
+      "mappedCases": [
+        "API-MOD-GUI001-N1",
+        "API-MOD-GUI002-N1",
+        "API-MOD-GUI003-N1",
+        "API-MOD-GUI004-N1"
+      ]
+    },
+    {
+      "callForm": "ModuleMethod",
+      "receiverOrModule": "Gui",
+      "aliases": [],
+      "implClass": "Gui",
+      "implFile": "Old8Lang.Modules.Official/GuiBinding.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#412-gui",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#已知限制",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "unsupported",
+        "vm": "unsupported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [
+        "仅解释模式支持；IL/VM 显式报 MODE_UNSUPPORTED_ERROR（MODE_SUPPORT §已知限制）"
+      ],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "import_alias_and_selective",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "status": "Mapped",
+      "excludedDimensions": {},
+      "id": "API-MOD-309",
+      "name": "State",
+      "overloads": [
+        {
+          "params": "string|bool|number value",
+          "return": "GuiState"
+        }
+      ],
+      "mappedCases": [
+        "API-MOD-GUI001-N1",
+        "API-MOD-GUI002-N1",
+        "API-MOD-GUI003-N1",
+        "API-MOD-GUI004-N1",
+        "API-MOD-GUI005-N1"
+      ]
+    },
+    {
+      "callForm": "ModuleMethod",
+      "receiverOrModule": "Gui",
+      "aliases": [],
+      "implClass": "Gui",
+      "implFile": "Old8Lang.Modules.Official/GuiBinding.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#412-gui",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#已知限制",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "unsupported",
+        "vm": "unsupported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [
+        "仅解释模式支持；IL/VM 显式报 MODE_UNSUPPORTED_ERROR（MODE_SUPPORT §已知限制）"
+      ],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "import_alias_and_selective",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "status": "Mapped",
+      "excludedDimensions": {},
+      "id": "API-MOD-310",
+      "name": "TextField",
+      "overloads": [
+        {
+          "params": "string hint, GuiBinding binding",
+          "return": "TextFieldGuiView"
+        }
+      ],
+      "mappedCases": [
+        "API-MOD-GUI001-N1",
+        "API-MOD-GUI002-N1",
+        "API-MOD-GUI003-N1",
+        "API-MOD-GUI004-N1"
+      ]
+    },
+    {
+      "callForm": "ModuleMethod",
+      "receiverOrModule": "Gui",
+      "aliases": [],
+      "implClass": "Gui",
+      "implFile": "Old8Lang.Modules.Official/GuiBinding.cs",
+      "docAnchor": "Docs/API_REFERENCE.md#412-gui",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#已知限制",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "unsupported",
+        "vm": "unsupported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [
+        "仅解释模式支持；IL/VM 显式报 MODE_UNSUPPORTED_ERROR（MODE_SUPPORT §已知限制）"
+      ],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "import_alias_and_selective",
+        "boundary",
+        "invalid_args_negative"
+      ],
+      "status": "Mapped",
+      "excludedDimensions": {},
+      "id": "API-MOD-311",
+      "name": "Run",
+      "overloads": [
+        {
+          "params": "string title, function body",
+          "return": "void"
+        }
+      ],
+      "mappedCases": [
+        "API-MOD-GUI001-N1",
+        "API-MOD-GUI002-N1",
+        "API-MOD-GUI003-N1",
+        "API-MOD-GUI005-N1",
+        "API-MOD-GUI006-N1"
+      ]
     }
   ]
 }

@@ -271,7 +271,7 @@ dotnet run --project apps/Old8Lang.App -- -vm benchmark/sum.old8
 
 ## 原生项目模板命令 (`new`)
 
-Old8Lang 提供原生项目模板命令族 `old8lang new`，内置 `console`、`library`、`webapi` 三个离线模板，并支持通过本地目录安装团队多模板包。
+Old8Lang 提供原生项目模板命令族 `old8lang new`，内置 `console`、`library`、`webapi`、`gui` 四个离线模板，并支持通过本地目录安装团队多模板包。
 
 ### 常用命令
 
@@ -285,12 +285,14 @@ old8lang new list
 # 查看指定模板的参数、默认值与运行要求
 old8lang new console --help
 old8lang new webapi --help
+old8lang new gui --help
 
 # 创建项目
 old8lang new console -n HelloWorld
 old8lang new console -n Calculator --tests -o ./examples/calculator
 old8lang new library -n MyMathLib
 old8lang new webapi -n HelloApi --port 8080 --tests
+old8lang new gui -n Counter --tests
 
 # 管理用户级本地模板包（按快照安装到 ~/.old8lang/templates/，可通过 OLD8LANG_TEMPLATES_HOME 覆写）
 old8lang new install ./company-templates
@@ -311,6 +313,26 @@ old8lang new update
 - `new` 命令不会加载当前目录所在项目的 DSL 插件配置。
 - `old8lang init`（含 `-y`、`--template application|app|library` 及交互式模式）保持向后兼容，保留已有文件，并将默认测试升级为基于 `TestRunner` 与 `Assert` 的真实业务断言。
 - 当前版本模板包安装仅支持本地目录快照（含 `o8templates.json` 根清单与各模板 `o8template.json` + `content/`）；远程模板仓库安装需待仓库协议支持模板类型隔离与下载前签名校验后启用。
+
+### GUI 模板（`gui`）
+
+`gui` 模板生成纯 Old8Lang 源码的单窗口桌面项目，不生成 C#、XAML、DLL、NuGet 配置或平台相关路径：
+
+- 唯一可选参数是布尔开关 `--tests`（默认 `false`）；模板不接受 `--port`、`--platform`、`--theme` 等其他模板的参数。
+- 生成 `o8package.json`（项目模式 `main: src/main.old8`，基础框架与运行时均为解释模式 `interpreter`，启动脚本 `start: run src/main.old8`）、`src/main.old8`（导入 `Gui` 与 `./counter.old8`，以项目名作为窗口标题）、`src/counter.old8`（纯计数函数 `NextCount`，不导入 `Gui`）、`README.md` 与 `.gitignore`。
+- 加 `--tests` 时额外生成 `tests/test_main.old8`（只测试 `NextCount`，不导入 `Gui`、不打开窗口）、追加 README 测试说明，并在 `o8package.json` 注册 `test: run tests/test_main.old8` 脚本。
+- 项目名沿用通用校验：仅允许字母（含 Unicode）、数字、点 `.`、连字符 `-`、下划线 `_`，因此可直接安全地用作窗口标题字符串；含空格、引号、路径分隔符或冒号的名称会被拒绝，可使用 `-o` 指定输出目录。
+- 运行要求：仅支持解释模式（`-f`），且需要桌面 GUI 组件；普通项目生成、模板列举与帮助不会打开窗口。无桌面环境可运行不打开窗口的逻辑测试：
+
+```bash
+old8lang new gui -n Counter --tests
+old8lang -f tests/test_main.old8
+old8lang run test
+```
+
+- `-il` / `-vm` 运行 GUI 入口（如 `src/main.old8`）会在编译阶段明确报 `MODE_UNSUPPORTED_ERROR`，不会静默切换后端。
+- 实机窗口验收目前仅 macOS 通过；Windows / Linux 待各自实机验收后再声明支持。
+
 
 ---
 

@@ -81,3 +81,7 @@
 
 - [ ] 在 670bab13 按 ParserCoreBenchmark 的 Tokenize → new LangParser(tokens, code).ParseProgram() 路径，TestData 下 small_script_500、medium_project_3000、large_script_5000 三份 .old8 均在「函数 1 的文档注释」处报无法识别的 DocComment。需核对语料与注释处理并恢复大文件成功解析基准。
 - [ ] `tests/Tools/refresh_resource_index.py` 以「targetPath 是否存在于上一版索引」判定 `reviewState`，重复运行会把已登记条目统一改成 `Migrated`（与是否真正审查无关），产生大量与内容无关的索引 diff；HEAD 中已有 15 个此类历史条目。2026-12-14 Parser 提速批次登记新资源时按最小 diff 手工保留既有字段规避；待评估让生成器保留既有条目的原 `reviewState`，仅在首次登记时写 `New`。
+
+## GUI 类库开发时发现的无关遗留（2026-12-15）
+
+- [ ] `python3 tests/Tools/refresh_resource_index.py --check` / `check_layout.py` 报既有测试资源索引漂移：`tests/TestFiles/Integration/Projects/PackageIntegrationTest/.old8ide/session.json` 未登记，且已登记条目中 `PackageIntegrationTest/packages/OldLib/dll/Old8Lang.{NetLib,Lib}.dll` 与 `ThirdPartyLibTest/packages/OldLib/dll/Old8Lang.{NetLib,Lib}.dll` 四个文件不存在。与 GUI 类库变更无关，未顺手修改；待按实际产物状态核对后统一收口。

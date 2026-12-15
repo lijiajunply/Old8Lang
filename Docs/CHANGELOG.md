@@ -9,6 +9,15 @@
 
 ---
 
+## 2026-12-15（Gui 桌面模块与 gui 模板）
+
+**API**
+
+- 新增 `Gui` 桌面 UI 模块（仅解释模式，需带 GUI 组件的桌面环境）：以 `Gui.State` 管理状态，`Gui.Run` 打开单窗口并由 `VStack`/`HStack`、文本、按钮、输入框等视图组合界面，状态变化驱动刷新，字符串状态可通过 `Bind()` 与 `TextField` 双向绑定；IL/VM 显式报 `MODE_UNSUPPORTED_ERROR`。
+- `old8lang new` 内置模板新增 `gui`（支持 `--tests` 生成不打开窗口的纯逻辑测试），产出纯 Old8Lang 源码项目；GUI 入口仅解释模式可运行。
+
+---
+
 ## 2026-12-14（原生项目模板与 Net.WebApiServer）
 
 **API**

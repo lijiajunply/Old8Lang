@@ -479,7 +479,9 @@ public partial class FuncLangValue
             }
 
             var values = ids.Select(expr => expr.Accept(RuntimeVisitors.CreateInterpreter(variateManagerFunc))).ToList();
-            var convertedValues = Apis.ListToObjects(values).ToArray();
+            var convertedValues = values
+                .Select(static value => value is FuncLangValue or AsyncFuncLangValue ? value : value.GetValue())
+                .ToArray();
 
             // 根据目标参数类型转换参数
             var adjustedParams = new object?[convertedValues.Length];
@@ -561,8 +563,9 @@ public partial class FuncLangValue
             object? invoke;
             try
             {
-                // 入栈：记录函数调用
+                // 入栈：记录函数调用并暴露当前作用域，供原生模块方法捕获回调所在作用域
                 Old8Exception.PushCallStack(Method?.Name ?? "Unknown", errorPosition);
+                using var nativeCallScope = VariateManager.PushNativeCallManager(variateManagerFunc);
 
                 // 使用委托缓存优化反射调用性能
                 invoke = Method is not null ? MethodInvokerCache.Invoke(Method, obj, finalParams) : null;
@@ -571,26 +574,26 @@ public partial class FuncLangValue
             {
                 // 反射调用包装的原生异常：转换为带动错误码的语言异常，
                 // 否则语言层 catch 到的只是 .NET 异常对象（且三个模式表现不一致）。
-                throw HostExceptionBridge.Translate(ex.InnerException, Position);
+                throw HostExceptionBridge.Translate(ex.InnerException, errorPosition);
             }
             catch (Exception ex) when (ex is not Old8Exception and not LangThrownException)
             {
                 // 委托缓存直接调用原生方法，宿主异常不会被包装成 TargetInvocationException。
                 // 语言 throw 的 LangThrownException 必须原样透传，其余统一转成语言错误。
-                throw HostExceptionBridge.Translate(ex, Position);
+                throw HostExceptionBridge.Translate(ex, errorPosition);
             }
             catch (ArgumentException ex)
             {
                 // 模块方法用 ArgumentException 报告实参不合法（例如语言集合无法转为宿主集合）。
                 // 包装为语言参数错误，使 try/catch 在三种模式下都能捕获，而不是抛宿主异常。
-                throw new ArgumentError(Position,
+                throw new ArgumentError(errorPosition,
                     $"调用原生方法 '{Method?.Name}' 失败：{ex.Message}");
             }
             catch (InvalidCastException ex)
             {
                 // 实参无法转换为原生方法声明的形参类型（如非列表实参绑定 params 数组）。
                 // 同样包装为语言参数错误，避免宿主异常穿透语言层。
-                throw new ArgumentError(Position,
+                throw new ArgumentError(errorPosition,
                     $"调用原生方法 '{Method?.Name}' 失败：实参类型不匹配（{ex.Message}）");
             }
             finally

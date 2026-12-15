@@ -1,6 +1,7 @@
 using Old8Lang.AST.Statement;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.ModuleSystem;
+using Old8Lang.Error;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -16,6 +17,11 @@ public partial class BytecodeVisitor
 
         // 1. 生成LoadModule指令加载模块
         string moduleName = node.GetImportString();
+        if (compiler.StandardLibraries.GetLibraryInfo(moduleName)?.InterpreterOnly == true)
+        {
+            throw new ModeUnsupportedError(node, "VM", $"GUI 入口（模块 '{moduleName}'）");
+        }
+
         Emit(OpCode.LoadModule, moduleName);
 
         if (compiler.StandardLibraries.IsStandardLibrary(moduleName) && !node.GetFromClause())

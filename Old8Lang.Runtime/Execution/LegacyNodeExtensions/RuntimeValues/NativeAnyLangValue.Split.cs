@@ -83,6 +83,7 @@ public partial class NativeAnyLangValue
                 throw new ArgumentError(instance.Position, $"方法 '{memberName}' {failure}");
             }
 
+            var errorPosition = instance.Position.Line > 0 ? instance.Position : Position;
             try
             {
                 using var _ = VariateManager.PushNativeCallManager(manager);
@@ -97,18 +98,18 @@ public partial class NativeAnyLangValue
             }
             catch (TargetInvocationException ex) when (ex.InnerException is not null)
             {
-                throw CreateNativeInvocationError(ex.InnerException, $"调用方法 '{memberName}'");
+                throw CreateNativeInvocationError(ex.InnerException, $"调用方法 '{memberName}'", errorPosition);
             }
             catch (ArgumentException ex)
             {
                 // 委托缓存直接调用原生方法时，参数类异常不会被包装成 TargetInvocationException。
                 // 与 TargetInvocationException 分支保持一致，统一报语言级参数错误，
                 // 否则同一类非法实参在解释/IL 下是 INVALID_OPERATION_ERROR，与构造路径的 ARGUMENT_ERROR 不一致。
-                throw new ArgumentError(instance.Position, $"调用方法 '{memberName}' 失败: {ex.Message}");
+                throw new ArgumentError(errorPosition, $"调用方法 '{memberName}' 失败: {ex.Message}");
             }
             catch (Exception ex)
             {
-                throw new InvalidOperationError(this, $"调用方法 '{memberName}' 失败: {ex.Message}");
+                throw new InvalidOperationError(errorPosition, $"调用方法 '{memberName}' 失败: {ex.Message}");
             }
         }
 

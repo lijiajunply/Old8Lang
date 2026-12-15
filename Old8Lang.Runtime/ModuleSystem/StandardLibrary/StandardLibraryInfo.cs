@@ -88,6 +88,11 @@ public class StandardLibraryInfo
     /// </summary>
     public string? RootNamespace { get; }
 
+    /// <summary>
+    /// 模块是否仅支持解释模式；IL/VM 后端在导入阶段明确拒绝。
+    /// </summary>
+    public bool InterpreterOnly { get; internal set; }
+
     // 私有构造函数，强制使用工厂方法
     private StandardLibraryInfo(
         Assembly? assembly,

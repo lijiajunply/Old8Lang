@@ -144,7 +144,8 @@ internal static class CliOutputNormalizer
         ["ATTRIBUTE_ERROR"] = "AttributeError",
         ["ASSERTION_ERROR"] = "AssertionError",
         ["RUNTIME_ERROR"] = "RuntimeError",
-        ["COMPILER_ERROR"] = "CompilerException"
+        ["COMPILER_ERROR"] = "CompilerException",
+        ["MODE_UNSUPPORTED_ERROR"] = "ModeUnsupportedError"
     };
 
     public static ModeExecutionResult Normalize(ModeExecutionResult raw)
@@ -261,6 +262,13 @@ internal sealed class FileManifestDocument
             supportFiles[resource] = File.ReadAllText(Path.Combine(suiteRoot, resource));
         }
 
+        Dictionary<ExecutionMode, ModeExpectation> overrides = new();
+        foreach (var (modeName, overrideExpectation) in entry.ModeOverrides)
+        {
+            var mode = Enum.Parse<ExecutionMode>(modeName, ignoreCase: true);
+            overrides[mode] = BuildExpectation(entry.Id, overrideExpectation, isOverride: true);
+        }
+
         return new ConformanceCase
         {
             CaseId = entry.Id,
@@ -270,7 +278,8 @@ internal sealed class FileManifestDocument
             FileName = entry.File,
             SupportFiles = supportFiles,
             ObservedFiles = entry.Expectation.ExpectedFiles.Keys.ToArray(),
-            CommonExpectation = BuildExpectation(entry),
+            CommonExpectation = BuildExpectation(entry.Id, entry.Expectation, isOverride: false),
+            ModeOverrides = overrides,
             EnvironmentDependencies = entry.EnvironmentDependencies,
             Timeout = TimeSpan.FromMilliseconds(entry.TimeoutMs ?? 60_000)
         };
@@ -302,11 +311,15 @@ internal sealed class FileManifestDocument
         return string.Join('\n', lines);
     }
 
-    private static ModeExpectation BuildExpectation(FileManifestEntry entry)
+    private static ModeExpectation BuildExpectation(string entryId, FileManifestExpectation expectation, bool isOverride)
     {
-        var expectation = entry.Expectation;
         if (string.Equals(expectation.Kind, "success", StringComparison.OrdinalIgnoreCase))
         {
+            if (isOverride)
+            {
+                throw new InvalidOperationException($"入口 {entryId} 的 modeOverrides 不支持 success 预期。");
+            }
+
             Func<ModeExecutionResult, string?>? verifier = null;
             if (!string.IsNullOrWhiteSpace(expectation.CompletionMarker))
             {
@@ -317,6 +330,7 @@ internal sealed class FileManifestDocument
             return ModeExpectation.Success(
                 stdout: expectation.Stdout,
                 files: expectation.ExpectedFiles,
+                differenceDocAnchor: expectation.DifferenceDocAnchor,
                 customVerifier: verifier);
         }
 
@@ -327,10 +341,25 @@ internal sealed class FileManifestDocument
                 stage: stage,
                 errorCode: expectation.ErrorCode,
                 exceptionTypeName: expectation.ExceptionType,
+                messageContains: expectation.MessageContains,
+                expectedLine: expectation.Line,
+                differenceDocAnchor: expectation.DifferenceDocAnchor);
+        }
+
+        if (string.Equals(expectation.Kind, "unsupported", StringComparison.OrdinalIgnoreCase))
+        {
+            var stage = Enum.Parse<ExecutionStage>(expectation.Stage ?? "Compile", ignoreCase: true);
+            return ModeExpectation.ExpectUnsupported(
+                stage: stage,
+                differenceDocAnchor: expectation.DifferenceDocAnchor
+                    ?? throw new InvalidOperationException($"入口 {entryId} 的 unsupported 预期缺少 differenceDocAnchor。"),
+                errorCode: expectation.ErrorCode,
+                exceptionTypeName: expectation.ExceptionType,
+                messageContains: expectation.MessageContains,
                 expectedLine: expectation.Line);
         }
 
-        throw new InvalidOperationException($"入口 {entry.Id} 的 expectation.kind 必须是 success 或 error。");
+        throw new InvalidOperationException($"入口 {entryId} 的 expectation.kind 必须是 success、error 或 unsupported。");
     }
 
     private static string? VerifyCompletionMarker(string stdout, string marker)
@@ -359,6 +388,7 @@ internal sealed class FileManifestEntry
     public List<string> Resources { get; set; } = [];
     public bool LastLineErrorMarker { get; set; }
     public FileManifestExpectation Expectation { get; set; } = new();
+    public Dictionary<string, FileManifestExpectation> ModeOverrides { get; set; } = new(StringComparer.Ordinal);
 }
 
 internal sealed class FileManifestResource
@@ -378,4 +408,6 @@ internal sealed class FileManifestExpectation
     public string? ErrorCode { get; set; }
     public string? ExceptionType { get; set; }
     public int? Line { get; set; }
+    public List<string> MessageContains { get; set; } = [];
+    public string? DifferenceDocAnchor { get; set; }
 }

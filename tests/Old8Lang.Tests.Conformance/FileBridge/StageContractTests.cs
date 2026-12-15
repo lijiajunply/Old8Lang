@@ -89,6 +89,8 @@ public class StageContractTests
             CliStageDetector.Detect("[编译错误] 错误类型: CompilerException", "", false));
         Assert.Equal(ExecutionStage.Compile,
             CliStageDetector.Detect("at Old8Lang.Bytecode.Compiler.BytecodeCompiler.Compile()", "", false));
+        Assert.Equal(ExecutionStage.Compile,
+            CliStageDetector.Detect("字节码编译失败: [MODE_UNSUPPORTED_ERROR] VM 模式不支持 GUI 入口", "", false));
         Assert.Equal(ExecutionStage.Execute,
             CliStageDetector.Detect("虚拟机执行错误: [NAME_ERROR] 名称未定义", "", false));
         Assert.Equal(ExecutionStage.Execute,

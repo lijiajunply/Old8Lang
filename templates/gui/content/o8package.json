@@ -1,0 +1,17 @@
+{
+  "projectName": "gui-app",
+  "version": "1.0.0",
+  "description": "Old8Lang GUI desktop application",
+  "author": "",
+  "license": "MIT",
+  "main": "src/main.old8",
+  "framework": "interpreter",
+  "old8lang": {
+    "version": "^1.0.0",
+    "runtime": "interpreter"
+  },
+  "references": [],
+  "scripts": {
+    "start": "run src/main.old8"
+  }
+}

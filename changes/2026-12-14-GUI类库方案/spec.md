@@ -1,6 +1,6 @@
 # Old8Lang GUI 类库与桌面项目模板提案
 
-状态为设计评审。下文的 Gui 模块和 gui 模板均待实现。配套材料有[设计](design.md)、[实施计划](plan.md)、[任务](task.md)和[验证记录](test.md)。
+状态为已实现（2026-12-15）：Gui 模块、Avalonia 桌面适配器、官方绑定与 gui 模板已完成，macOS 实机验收通过；Windows/Linux 待各自实机验收，文档暂只声明 macOS 支持。配套材料有[设计](design.md)、[实施计划](plan.md)、[任务](task.md)和[验证记录](test.md)。
 
 ## 面向开发者的目标
 

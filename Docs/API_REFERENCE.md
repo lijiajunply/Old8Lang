@@ -1,6 +1,6 @@
 # Old8Lang API 参考
 
-**最后更新**: 2026-10-09
+**最后更新**: 2026-12-15
 
 > **本文档已按源码与实测重建。**
 > 此前版本中大量内容与实现不符，最典型的两类错误是：
@@ -789,6 +789,39 @@ restored <- MachineLearning.LoadModel("model.zip")
   传其他值（如语言列表）会得到 `ARGUMENT_ERROR`。
 
 `SocketClient.ReceiveAsync` 按 UTF-8 流解码，拆分的字符可能暂时产生空字符串；`IsReadClosed` 表示已收到远端发送方向的 EOF，`IsConnected` 表示本地连接仍打开，EOF 不阻止本地发送。`WebSocketClient` 会派发空消息。`MqttClientWrapper` 的异步事件按订阅顺序等待，订阅者失败时停止后续调用；显式断开的取消和错误会传播给调用方。
+
+### 4.12 Gui
+
+解释模式（`-f`）专用的单窗口桌面 UI 模块；命令行发行版内置 Avalonia 桌面适配器。普通脚本、模板列举与帮助不会初始化图形平台，只有调用 `Gui.Run` 才打开窗口。IL / VM 在编译阶段显式报 `MODE_UNSUPPORTED_ERROR`，不会静默回退到解释器。目前实机验收仅 macOS 通过；Windows / Linux 在各自完成实机验收前不声明支持。
+
+```old8
+import "Gui"
+
+count <- Gui.State(0)
+
+func Body() {
+    return Gui.VStack([
+        Gui.Text("点击次数 " + count.Get().ToStr()).FontSize(24),
+        Gui.Button("加一", () -> { count.Set(count.Get() + 1) })
+    ]).Spacing(12).Padding(24)
+}
+
+Gui.Run("Counter", Body)
+```
+
+| 入口 | 说明 |
+|---|---|
+| `Gui.Run(title, body)` | 在 GUI 主线程同步启动 `body` 生成的单窗口；`body` 必须为零参数同步函数，每次刷新重新执行并返回一个 `Gui` 视图。窗口关闭或出错后返回；出错时先关窗，再在 `Gui.Run` 处以原异常信息抛出。禁止异步 `Body`、嵌套调用、同一进程第二次运行或已有桌面事件循环时调用。 |
+| `Gui.Text(text)` | 字符串文本视图；`.FontSize(n)` 仅用于文本视图，`n` 必须为正的有限数值。 |
+| `Gui.Button(label, action)` | 按钮视图；`label` 为字符串，`action` 必须为零参数同步函数，异步函数报参数错误。 |
+| `Gui.VStack(children)` / `Gui.HStack(children)` | 纵向 / 横向堆叠视图；`children` 为 `Gui` 视图数组 / 列表；`.Spacing(n)` 仅用于堆叠视图，`n` 必须为非负有限数值。 |
+| `Gui.State(value)` | 创建字符串 / 布尔 / 有限数值状态，返回 `GuiState`；`.Get()` 读取，`.Set(value)` 写入（类型须与初值一致，写入相同值不刷新）。 |
+| `Gui.State(value).Bind()` / `Gui.TextField(hint, binding)` | `Bind()` 仅用于字符串状态，返回字符串绑定；`TextField` 的 `hint` 为字符串，`binding` 必须来自 `Bind()`；输入只在文本实际变化时写回状态。 |
+| `.Padding(n)` / `.Key(id)` | 所有视图可用。`Padding` 要求非负有限数值；`Key` 要求非空字符串，且同一父级同级内唯一（重复键在刷新更新前报错）。 |
+
+- 视图描述不可变：修饰符返回新描述，原描述可继续复用；每次刷新重新执行 `Body`，同一事件内的多次状态写入合并为一次刷新。
+- 控件按父级、类型、`Key` 与同级位置复用：被聚焦的输入框在文本提交、选择 / 光标变化及输入法组合期间遇到无关刷新时保持焦点与组合状态；焦点在输入框上时外部写入延后到失焦再应用。
+- 渲染期间禁止创建或写入状态；GUI 主线程之外禁止写状态或调用事件回调；已关闭会话忽略旧回调；回调错误停止后续事件并关窗。缺少桌面适配器时 `Gui.Run` 报明确错误（`未注册 Gui 桌面适配器`）。
 
 ---
 

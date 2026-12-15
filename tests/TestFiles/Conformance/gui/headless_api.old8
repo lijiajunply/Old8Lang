@@ -1,0 +1,26 @@
+// 共享文件契约：无窗口使用 Gui 模块的纯逻辑与不可变视图描述。
+import "Gui"
+
+count <- Gui.State(0)
+count.Set(count.Get() + 1)
+count.Set(count.Get() + 1)
+text <- Gui.Text("点击次数 " + count.Get().ToStr()).FontSize(24)
+name <- Gui.State("")
+binding <- name.Bind()
+binding.Set("小明")
+field <- Gui.TextField("姓名", binding).Key("name")
+box <- Gui.VStack([
+    text,
+    field,
+    Gui.HStack([
+        Gui.Button("加一", () -> { count.Set(count.Get() + 1) }),
+        Gui.Button("清零", () -> { count.Set(0) })
+    ]).Spacing(8)
+]).Spacing(16).Padding(24)
+
+PrintLine("count=" + count.Get().ToStr())
+PrintLine("text=" + text.Text)
+PrintLine("font=" + text.FontSizeValue.ToStr())
+PrintLine("name=" + binding.Get())
+PrintLine("box=" + box.PaddingValue.ToStr())
+PrintLine("done")

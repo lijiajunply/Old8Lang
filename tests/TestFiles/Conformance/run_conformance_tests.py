@@ -132,6 +132,10 @@ def run_entry(entry, app, conformance_dir: Path, failures):
 
     source = (conformance_dir / entry_rel).read_text(encoding="utf-8")
     expectation = entry["expectation"]
+    mode_overrides = {
+        mode_name.lower(): mode_expectation
+        for mode_name, mode_expectation in (entry.get("modeOverrides") or {}).items()
+    }
     timeout_seconds = (entry.get("timeoutMs") or 60000) / 1000.0
 
     for mode in modes:
@@ -159,22 +163,24 @@ def run_entry(entry, app, conformance_dir: Path, failures):
 
             stdout = normalize_stdout(raw_stdout)
             case_failures = []
+            active_expectation = mode_overrides.get(mode.lower(), expectation)
+            kind = active_expectation.get("kind", "success")
 
-            if expectation["kind"] == "success":
+            if kind == "success":
                 if returncode != 0:
                     case_failures.append(f"预期成功，但退出码为 {returncode}")
-                expected_stdout = expectation.get("stdout", "")
+                expected_stdout = active_expectation.get("stdout", "")
                 if stdout != expected_stdout:
                     detail = first_mismatch(stdout, expected_stdout) or "行结构不同"
                     case_failures.append(f"stdout 不匹配：{detail}")
-                marker = expectation.get("completionMarker")
+                marker = active_expectation.get("completionMarker")
                 if marker:
                     lines = stdout.rstrip("\n").splitlines()
                     if not lines or lines[-1] != marker:
                         case_failures.append(f"完成标记 {marker!r} 不在最后一行")
                     elif lines.count(marker) != 1:
                         case_failures.append(f"完成标记 {marker!r} 出现 {lines.count(marker)} 次")
-                for rel, expected_content in expectation.get("expectedFiles", {}).items():
+                for rel, expected_content in active_expectation.get("expectedFiles", {}).items():
                     actual_content = read_observed_file(temp_path / rel)
                     if actual_content is None:
                         case_failures.append(f"未生成文件 {rel}")
@@ -182,21 +188,32 @@ def run_entry(entry, app, conformance_dir: Path, failures):
                         case_failures.append(
                             f"文件 {rel} 内容不匹配：预期 {expected_content!r}，实际 {actual_content!r}"
                         )
-            else:
+            elif kind in ("error", "unsupported"):
                 if returncode == 0:
                     case_failures.append("预期失败，但退出码为 0")
                 parsed = parse_error_output(raw_stdout + "\n" + raw_stderr)
                 detected_stage = detect_stage(raw_stdout, raw_stderr, returncode == 0)
                 if detected_stage == "Unknown":
                     case_failures.append(f"错误阶段无法判定（Unknown），输出: {parsed['text'].strip()[:200]!r}")
-                elif expectation.get("stage") and detected_stage != expectation["stage"]:
-                    case_failures.append(f"错误阶段不匹配：预期 {expectation['stage']}，实际 {detected_stage}")
-                if expectation.get("errorCode") and parsed["code"] != expectation["errorCode"]:
-                    case_failures.append(f"错误码不匹配：预期 {expectation['errorCode']}，实际 {parsed['code']}")
-                if expectation.get("exceptionType") and parsed["type"] != expectation["exceptionType"]:
-                    case_failures.append(f"错误类型不匹配：预期 {expectation['exceptionType']}，实际 {parsed['type']}")
-                if expectation.get("line") is not None and parsed["line"] != expectation["line"]:
-                    case_failures.append(f"错误行号不匹配：预期 {expectation['line']}，实际 {parsed['line']}")
+                elif active_expectation.get("stage") and detected_stage != active_expectation["stage"]:
+                    case_failures.append(f"错误阶段不匹配：预期 {active_expectation['stage']}，实际 {detected_stage}")
+                if active_expectation.get("errorCode") and parsed["code"] != active_expectation["errorCode"]:
+                    case_failures.append(
+                        f"错误码不匹配：预期 {active_expectation['errorCode']}，实际 {parsed['code']}"
+                    )
+                if active_expectation.get("exceptionType") and parsed["type"] != active_expectation["exceptionType"]:
+                    case_failures.append(
+                        f"错误类型不匹配：预期 {active_expectation['exceptionType']}，实际 {parsed['type']}"
+                    )
+                if active_expectation.get("line") is not None and parsed["line"] != active_expectation["line"]:
+                    case_failures.append(
+                        f"错误行号不匹配：预期 {active_expectation['line']}，实际 {parsed['line']}"
+                    )
+                for needle in active_expectation.get("messageContains", []):
+                    if needle.lower() not in parsed["text"].lower():
+                        case_failures.append(f"错误输出未包含 {needle!r}")
+            else:
+                case_failures.append(f"未知 expectation.kind: {kind!r}")
 
             if case_failures:
                 failures.append(f"{entry_id} [{mode}]: " + "；".join(case_failures))
