@@ -78,6 +78,7 @@ python3 tests/Tools/run_tests.py --profile default --configuration Release --gat
 说明：
 
 - 第一轮 PR 档曾出现 1 次与本任务无关的偶发失败：`ApiTestRunnerStaticClassConformanceTests.TestRunnerStaticContract_PassesThreeModes(API-STC-TR002-N1)`；隔离重跑该测试类 10/10 通过，其后两轮全量档 Conformance 均 1035/1035 通过，三轮脚本退出码均为 0。已按硬规则 6 记入 `changes/Todo.md`，未修改相关生产/测试代码。
+- **合并 `master`（bfa7c1f9，含 GUI 方案文档与 WebAPI 三模式）后复验**：`dotnet build Old8Lang.slnx` 成功（仅 NuGet 漏洞数据缓存权限告警 NU1900，非代码问题）；`--filter "FullyQualifiedName~Ide"` 134/134 通过（`IdeShortcut` 51/51）；全量 PR 档退出码 0、failures 为空：Parser 1093、Conformance 1044、Runtime 285、Backends 2491（2489 通过 / 2 既有 Skip）、Libraries 151、LanguageServer 563、Integration 347，合计 5974 项：5972 通过 / 2 Skip / 0 失败。
 - 全量构建后再跑 `IdeToolingIntegrationTests` 8/8 通过（首轮单独跑 Integration 时因 Worker/LSP 尚未构建出现 3 项进程退出，属构建顺序而非代码回归）。
 - 启动冒烟：分别以默认 Old8Lang 预设与 `OLD8LANG_IDE_SETTINGS_PATH` 指向 `{"navigation":{"shortcutPreset":"visualStudio"}}` 启动 IDE 进程各 8–10 秒（含 review 修订后的复跑），进程存活（`timeout` 退出码 124）、无未处理异常/崩溃输出，验证了初始化与“预设非默认时的原生菜单首次挂载 + 重建”路径不触发 Avalonia 12.2.1 的根菜单替换异常。
 - 方案阶段预留的测试文件清单：新增 3 个 `IdeShortcut*Tests.cs`；未改动 `IdeCommandAndSearchTests`、`IdeSettingsTests`，旧断言全部保持通过。
