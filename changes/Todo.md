@@ -44,27 +44,6 @@
   - 复检（2026-12-13 批次 49）：按原形态新增 `AsyncGeneratorSameProcessProbeTests`（`[Collection("Sequential")]`，单测内先编译执行简单 IL，再编译执行 `async for`+`yield` 管线并断言消费数=10），完整测试进程重复运行 10 次全部通过，合计 200 组、400 次 IL 编译，无 `total≠10`。未复现，保留测试作为回归守卫；保持未勾选，证据见治理方案 `test.md §8.83`。
   - 复检（2026-12-13 批次 50）：在批次 49 代码基线（含 V1 mixin 修复）上，把该测试作为独立测试进程连续运行 10 次，10/10 通过，再合计 200 组、400 次 IL 编译无 `total≠10`。累计批次 49/50 共 20 个进程、400 组/800 次编译均通过，仍未复现；保持未勾选，证据见 `test.md §8.84`。
 
-## 批次 52 探针顺带发现（2026-12-13）
-
-- [x] **IL：类方法体内调用 `别名.成员()` 无法解析别名或跨动态模块引用**
-  - **完成（2026-12-15 I3）**：类作用域、方法局部及泛型特化方法传播模块别名/导出；类方法内的动态导出经同签名委托间接调用，并保留形参/局部遮蔽优先。回归 `ClassMethodModuleAliasCrossModeTests` 6 例与 Conformance FILE-IMPORT-005/006 通过，证据见 `changes/2026-12-14-Todo非偶发问题修复方案/test.md#阶段-2-i3`。
-  - **来源**：批次 52 修入口函数先于别名导入时补测的类方法探针 `/tmp/b52probe/clsbefore.old8`（类声明在别名导入前）与 `/tmp/b52probe/cls_after.old8`（类声明在导入后）。
-  - **现象**：`-f`/`-vm` 输出 `42`；`-il` 两种声明顺序均编译期报 `变量 'm' 未声明`。把别名表补进类作用域（`classLocal`）与类方法局部作用域（`methodLocal`）后，错误变为 CLR `Unable to import a global method or field from a different module`——类方法体生成在类的动态模块里，别名成员调用跨动态模块引用被 CLR 拒绝。
-  - **待办**：类方法体里的别名成员调用改为经委托表/`Globals` 间接调用以避开跨模块 MemberRef，或统一类方法的动态模块归属；与模块函数体内的别名调用（批次 51 已修）对照定位。
-  - **注**：两处试探性改动已回退，未进入批次 52 提交。按硬规则 6 记录。
-
-- [x] **IL：入口函数读取改名选择性导入的别名 `{ base as b }` 报「变量未声明」**
-  - **完成（2026-12-15 I1）**：`GlobalVariableAnalysis` 按入口本地名（含改名 alias）为函数引用的选择性导入预留入口槽位，`RegisterVariableAlias` 在入口作用域写入该槽；函数在导入前后声明均输出 41。回归 `SelectiveImportEntryBindingCrossModeTests` 与 Conformance FILE-IMPORT-002/003 通过，证据见 `changes/2026-12-14-Todo非偶发问题修复方案/test.md#阶段-2-i1i2`。
-  - **来源**：批次 52 选择性导入收口后的自测探针 `/tmp/b52sel/fn_renamed.old8`（函数在导入前）与 `fn_renamed_after.old8`（函数在导入后）：`func f() -> int { return b }` + `import { base as b } from "./mod.old8"`。
-  - **现象**：`-f`/`-vm` 输出 `41`；`-il` 两种声明顺序均编译期报 `变量 'b' 未声明`。改名绑定只落在导入方的顶层局部副本，入口函数体按全局槽位解析裸名，看不到该副本；未改名的选择性导入因槽位传播碰巧可读。
-  - **待办**：入口作用域为改名选择性绑定建立可被函数体共享的存储（全局槽位或捕获单元），并保证顶层读写与函数读取同一份；与普通导入的提升/重赋值语义（批次 50）对齐后再补跨模式回归。按硬规则 6 记录。
-
-- [x] **IL：选择性导入的变量被入口重赋值后，读取该变量的入口函数报运行期 `NAME_ERROR`**
-  - **完成（2026-12-15 I2）**：入口顶层赋值与入口函数读取共用入口全局槽位，模块内联仍沿用隔离槽；探针输出 `41/7/42`。回归 `SelectiveImportEntryBindingCrossModeTests` 与 Conformance FILE-IMPORT-004 通过，证据见 `changes/2026-12-14-Todo非偶发问题修复方案/test.md#阶段-2-i1i2`。
-  - **来源**：批次 52 自测探针 `/tmp/b52sel/sel_listed_reassign.old8`：`import { base }` + `func f() { return base }` + `base <- 7`。
-  - **现象**：`-f`/`-vm` 输出 `41/7/42`（入口函数读入口绑定，模块函数读模块存储）；`-il` 运行期报 `名称 'base' 未定义`。入口函数按模块导入槽位解析 `base`，而顶层重赋值落在入口自己的绑定，二者不一致。
-  - **待办**：选择性导入的入口绑定与函数体读取统一到同一存储，重赋值后函数读到新值；参考普通导入在 `GlobalVariableAnalysis` 下的槽位提升路径。按硬规则 6 记录。
-
 ## 模块别名类方法验证发现（2026-12-15）
 
 - [ ] **IL：顶层本地函数与别名导入模块导出函数同名时，本地函数定义被内联模块覆盖**
@@ -107,13 +86,8 @@
 ## 解决方案迁移时发现的既有问题（2026-12-13）
 
 - [ ] `Old8Lang.Tests.Runtime.Diagnostics.PerformanceEvolutionTests.StopProfiling_ShouldReturnMetricsWithAllocationTotals` 在七项目默认档并行执行时偶发 `TotalAllocatedBytes > 0` 断言失败：单独运行连续 3 次通过，同代码全量档首轮失败、重跑通过。疑似 `RecordMemoryUsage` 的采样窗口在并行负载下读到 0 增量；待定位采样时机，不能靠放宽断言收口。
-- [x] 补登记 `tests/TestFiles/Backends/Compiler/LambdaReassignment.old8` 和 `tests/TestFiles/Integration/Projects/Environment/.old8ide/session.json`，当前 `python3 tests/Tools/check_layout.py` 报两项未登记。
-  - **完成（2026-12-15 R2）**：两项均已登记且哈希与索引一致；布局检查实际唯一缺项 `Integration/Projects/PackageIntegrationTest/.old8ide/session.json` 已由基线提交登记，`python3 tests/Tools/check_layout.py` 通过，证据见 `changes/2026-12-14-Todo非偶发问题修复方案/test.md#阶段-1-r2`。该会话文件属 IDE 自动生成物，已跟踪文件的移除与写入位置隔离另列待办。
-- [x] 本地工作区 Release 构建时，IDE 项目已切换主题依赖，MainWindow.axaml.cs 仍引用 FluentAvalonia 和 FAAppWindow，报 CS0246。待 IDE 改动完成后复验。
-  - **完成（2026-12-15 B1）**：IDE 项目与全解决方案 Release 构建均 0 警告、0 错误，旧基类引用已随主题迁移消除，证据见 `changes/2026-12-14-Todo非偶发问题修复方案/test.md#阶段-0-b1`。
+
 - [ ] 已跟踪的 IDE 自动生成会话文件（如 `tests/TestFiles/Integration/Projects/PackageIntegrationTest/.old8ide/session.json`，含机器绝对路径与运行状态）随测试运行可能改写工作树；待评审是否从仓库移除夹具并将写入位置隔离到临时目录，不整体忽略 `.old8ide`，也不顺手清理其他条目。来源：R2 复核。
-- [x] VM 模式下跨模块导入类后在子类方法体内调用 `super.<method>()` 时运行期报 `CLASS_NOT_FOUND_ERROR`（导入模块的基类未合入运行期全局类表；新旧继承语法表现一致，待后续统一补齐）。
-  - **完成（2026-12-15 V1）**：`CallSuperMethod`/`ResolveSuperDeclaringClass` 改为带文件沿父链查找并复用目标方法所属模块常量池/函数解析；导入类实例化保留精确类元数据，跨模块 mixin 布局与方法查找同步携带所属文件上下文。回归 `ImportedSuperCrossModeTests` 11 例与 Conformance FILE-SUPER-001/003/004 通过，证据见 `changes/2026-12-14-Todo非偶发问题修复方案/test.md#阶段-3-v1`。
 
 ## 手写代码精简 P3d-h 闸门发现（2026-12-13）
 
@@ -122,13 +96,6 @@
 ## DSL 插件 change 门禁发现（2026-12-13）
 
 - [ ] `Old8Lang.Tests.Libraries.Net.HttpWebClientTests` 三条用例依赖公网 `jsonplaceholder.typicode.com`，无环境分档标记；2026-12-13 默认档门禁第二轮（runId `20261213T162924Z-829ef2cb`）因 5 秒 HttpClient 超时失败 3 条（同日首轮通过）。与本任务无关（本 change 未改网络库），按硬规则 6 记录；待评估将它们归入 `EnvironmentRequired` 档或改用本地回环服务。
-
-## Parser 性能评估发现（2026-12-14）
-
-- [x] 在 670bab13 按 ParserCoreBenchmark 的 Tokenize → new LangParser(tokens, code).ParseProgram() 路径，TestData 下 small_script_500、medium_project_3000、large_script_5000 三份 .old8 均在「函数 1 的文档注释」处报无法识别的 DocComment。需核对语料与注释处理并恢复大文件成功解析基准。
-  - **完成（2026-12-15 P1）**：修正注释过滤器换行时的行号/行首索引同步、顶层 `ParseProgram` 统一跳过交错分号与 DocComment、反查文档注释跳过空语句分号，并修正 TestData 中非法的括号 `for` 写法；三份原规模语料完整解析且首尾声明/文档注释归属核对通过，`ParserBenchmarkCorpusTests` 与 `DocCommentBoundaryTests` 覆盖，Parser 全量 1098/1098 通过，证据见 `changes/2026-12-14-Todo非偶发问题修复方案/test.md#阶段-4-p1`。
-- [x] `tests/Tools/refresh_resource_index.py` 以「targetPath 是否存在于上一版索引」判定 `reviewState`，重复运行会把已登记条目统一改成 `Migrated`（与是否真正审查无关），产生大量与内容无关的索引 diff；HEAD 中已有 15 个此类历史条目。2026-12-14 Parser 提速批次登记新资源时按最小 diff 手工保留既有字段规避；待评估让生成器保留既有条目的原 `reviewState`，仅在首次登记时写 `New`。
-  - **完成（2026-12-15 R1）**：生成器按 `targetPath` 复用旧条目的 `oldPath`/`reviewState`，首次登记写 `New`，内容变化仅更新哈希/字节/末行字段；`test_refresh_resource_index.py` 4 项单元测试通过，真实仓库连续两次刷新字节一致，证据见 `changes/2026-12-14-Todo非偶发问题修复方案/test.md#阶段-1-r1`。
 
 ## WebAPI 三模式适配中发现的问题（2026-12-14）
 
