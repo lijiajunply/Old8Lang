@@ -158,13 +158,20 @@ internal static class InstanceMethodTypeResolver
         if (receiverType is not System.Reflection.Emit.TypeBuilder &&
             typeof(LangObject).IsAssignableFrom(receiverType))
         {
-            var declared = receiverType
-                .GetMethods(System.Reflection.BindingFlags.Public |
-                            System.Reflection.BindingFlags.NonPublic |
-                            System.Reflection.BindingFlags.Instance)
-                .Any(method => method.Name == instance.Id.IdName &&
-                               method.DeclaringType != typeof(object) &&
-                               method.DeclaringType != typeof(LangObject));
+            var declared = false;
+            foreach (var candidateMethod in receiverType.GetMethods(
+                         System.Reflection.BindingFlags.Public |
+                         System.Reflection.BindingFlags.NonPublic |
+                         System.Reflection.BindingFlags.Instance))
+            {
+                if (candidateMethod.Name == instance.Id.IdName &&
+                    candidateMethod.DeclaringType != typeof(object) &&
+                    candidateMethod.DeclaringType != typeof(LangObject))
+                {
+                    declared = true;
+                    break;
+                }
+            }
             if (declared)
             {
                 mappedType = receiverType;

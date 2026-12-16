@@ -51,12 +51,21 @@ public static class GlobalVariableAnalysis
             }
 
             var referencedNames = new HashSet<string>(StringComparer.Ordinal);
-            CollectFunctionReferences(program, referencedNames);
+            // 解析器确认源码里没有函数/类/lambda 时，独立方法体不存在，函数引用必然为空，
+            // 跳过对全 AST 的反射扫描；手工构造的 AST 保持完整分析（SyntaxHints 为 Unknown）。
+            if (!program.GetSyntaxHints().HasFlag(SyntaxFeatureHints.Scanned) ||
+                program.GetSyntaxHints().HasFlag(SyntaxFeatureHints.FunctionLikeDeclaration))
+            {
+                CollectFunctionReferences(program, referencedNames);
+            }
 
             // 选择性导入的入口本地名由入口函数在独立 DynamicMethod 中读取，
             // 即使入口没有同名顶层赋值也必须为它预留入口槽位；导入执行时把导出值写入该槽。
             var selectiveImportSlots = new HashSet<string>(StringComparer.Ordinal);
-            CollectSelectiveImportVariableSlots(program, path, interpreter, referencedNames, selectiveImportSlots);
+            if (referencedNames.Count > 0)
+            {
+                CollectSelectiveImportVariableSlots(program, path, interpreter, referencedNames, selectiveImportSlots);
+            }
             foreach (var name in selectiveImportSlots)
             {
                 scope.Types.TryAdd(name, typeof(object));
@@ -429,6 +438,7 @@ public static class GlobalVariableAnalysis
     {
         var visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
         var stack = new Stack<object>();
+        var children = new List<object>();
         stack.Push(root);
 
         while (stack.Count > 0)
@@ -446,9 +456,11 @@ public static class GlobalVariableAnalysis
                     return true;
                 }
 
-                foreach (var child in GetChildren(id))
+                children.Clear();
+                AppendChildren(id, children);
+                for (var i = 0; i < children.Count; i++)
                 {
-                    stack.Push(child);
+                    stack.Push(children[i]);
                 }
 
                 continue;
@@ -492,9 +504,11 @@ public static class GlobalVariableAnalysis
                 continue;
             }
 
-            foreach (var child in GetChildren(current))
+            children.Clear();
+            AppendChildren(current, children);
+            for (var i = 0; i < children.Count; i++)
             {
-                stack.Push(child);
+                stack.Push(children[i]);
             }
         }
 
@@ -510,6 +524,7 @@ public static class GlobalVariableAnalysis
     {
         var visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
         var stack = new Stack<(object? Node, HashSet<string> Bound)>();
+        var children = new List<object>();
         stack.Push((root, []));
 
         while (stack.Count > 0)
@@ -528,9 +543,11 @@ public static class GlobalVariableAnalysis
                 }
 
                 // 形参默认值等子表达式仍按当前作用域收集。
-                foreach (var child in GetChildren(id))
+                children.Clear();
+                AppendChildren(id, children);
+                for (var i = 0; i < children.Count; i++)
                 {
-                    stack.Push((child, bound));
+                    stack.Push((children[i], bound));
                 }
 
                 continue;
@@ -567,9 +584,11 @@ public static class GlobalVariableAnalysis
                 {
                     var methodBound = BindParameters(
                         bound, classFunction.Function.Parameters, classFunction.Id.IdName);
-                    foreach (var child in GetChildren(classFunction.Function))
+                    children.Clear();
+                    AppendChildren(classFunction.Function, children);
+                    for (var i = 0; i < children.Count; i++)
                     {
-                        stack.Push((child, methodBound));
+                        stack.Push((children[i], methodBound));
                     }
 
                     continue;
@@ -587,9 +606,11 @@ public static class GlobalVariableAnalysis
                 }
             }
 
-            foreach (var child in GetChildren(current))
+            children.Clear();
+            AppendChildren(current, children);
+            for (var i = 0; i < children.Count; i++)
             {
-                stack.Push((child, inner));
+                stack.Push((children[i], inner));
             }
         }
     }
@@ -636,6 +657,7 @@ public static class GlobalVariableAnalysis
     {
         var visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
         var stack = new Stack<object>();
+        var children = new List<object>();
 
         if (root is not null)
         {
@@ -655,15 +677,17 @@ public static class GlobalVariableAnalysis
                 continue;
             }
 
-            foreach (var child in GetChildren(current))
+            children.Clear();
+            AppendChildren(current, children);
+            for (var i = 0; i < children.Count; i++)
             {
-                stack.Push(child);
+                stack.Push(children[i]);
             }
         }
     }
 
-    private static IEnumerable<object> GetChildren(object node)
-        => AstTreeChildEnumerator.GetChildren(node,
+    private static void AppendChildren(object node, List<object> target)
+        => AstTreeChildEnumerator.AppendChildren(node, target,
             value => value is SelectCase selectCase ? EnumerateSelectCase(selectCase) : null);
 
     /// <summary>
@@ -819,8 +843,11 @@ public static class GlobalVariableAnalysis
         string path,
         ILangInterpreter interpreter)
     {
-        var declaredNames = new HashSet<string>(
-            assignments.Select(assignment => assignment.Name), StringComparer.Ordinal);
+        var declaredNames = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var assignment in assignments)
+        {
+            declaredNames.Add(assignment.Name);
+        }
         if (declaredNames.Count == 0)
         {
             return;

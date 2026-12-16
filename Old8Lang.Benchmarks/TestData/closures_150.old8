@@ -1,0 +1,753 @@
+// generated workload: closures
+total:int <- 0
+func make0(offset:int) -> object {
+    return (x:int) -> { return x + offset + 0 }
+}
+func make1(offset:int) -> object {
+    return (x:int) -> { return x + offset + 1 }
+}
+func make2(offset:int) -> object {
+    return (x:int) -> { return x + offset + 2 }
+}
+func make3(offset:int) -> object {
+    return (x:int) -> { return x + offset + 3 }
+}
+func make4(offset:int) -> object {
+    return (x:int) -> { return x + offset + 4 }
+}
+func make5(offset:int) -> object {
+    return (x:int) -> { return x + offset + 5 }
+}
+func make6(offset:int) -> object {
+    return (x:int) -> { return x + offset + 6 }
+}
+func make7(offset:int) -> object {
+    return (x:int) -> { return x + offset + 7 }
+}
+func make8(offset:int) -> object {
+    return (x:int) -> { return x + offset + 8 }
+}
+func make9(offset:int) -> object {
+    return (x:int) -> { return x + offset + 9 }
+}
+func make10(offset:int) -> object {
+    return (x:int) -> { return x + offset + 10 }
+}
+func make11(offset:int) -> object {
+    return (x:int) -> { return x + offset + 11 }
+}
+func make12(offset:int) -> object {
+    return (x:int) -> { return x + offset + 12 }
+}
+func make13(offset:int) -> object {
+    return (x:int) -> { return x + offset + 13 }
+}
+func make14(offset:int) -> object {
+    return (x:int) -> { return x + offset + 14 }
+}
+func make15(offset:int) -> object {
+    return (x:int) -> { return x + offset + 15 }
+}
+func make16(offset:int) -> object {
+    return (x:int) -> { return x + offset + 16 }
+}
+func make17(offset:int) -> object {
+    return (x:int) -> { return x + offset + 17 }
+}
+func make18(offset:int) -> object {
+    return (x:int) -> { return x + offset + 18 }
+}
+func make19(offset:int) -> object {
+    return (x:int) -> { return x + offset + 19 }
+}
+func make20(offset:int) -> object {
+    return (x:int) -> { return x + offset + 20 }
+}
+func make21(offset:int) -> object {
+    return (x:int) -> { return x + offset + 21 }
+}
+func make22(offset:int) -> object {
+    return (x:int) -> { return x + offset + 22 }
+}
+func make23(offset:int) -> object {
+    return (x:int) -> { return x + offset + 23 }
+}
+func make24(offset:int) -> object {
+    return (x:int) -> { return x + offset + 24 }
+}
+func make25(offset:int) -> object {
+    return (x:int) -> { return x + offset + 25 }
+}
+func make26(offset:int) -> object {
+    return (x:int) -> { return x + offset + 26 }
+}
+func make27(offset:int) -> object {
+    return (x:int) -> { return x + offset + 27 }
+}
+func make28(offset:int) -> object {
+    return (x:int) -> { return x + offset + 28 }
+}
+func make29(offset:int) -> object {
+    return (x:int) -> { return x + offset + 29 }
+}
+func make30(offset:int) -> object {
+    return (x:int) -> { return x + offset + 30 }
+}
+func make31(offset:int) -> object {
+    return (x:int) -> { return x + offset + 31 }
+}
+func make32(offset:int) -> object {
+    return (x:int) -> { return x + offset + 32 }
+}
+func make33(offset:int) -> object {
+    return (x:int) -> { return x + offset + 33 }
+}
+func make34(offset:int) -> object {
+    return (x:int) -> { return x + offset + 34 }
+}
+func make35(offset:int) -> object {
+    return (x:int) -> { return x + offset + 35 }
+}
+func make36(offset:int) -> object {
+    return (x:int) -> { return x + offset + 36 }
+}
+func make37(offset:int) -> object {
+    return (x:int) -> { return x + offset + 37 }
+}
+func make38(offset:int) -> object {
+    return (x:int) -> { return x + offset + 38 }
+}
+func make39(offset:int) -> object {
+    return (x:int) -> { return x + offset + 39 }
+}
+func make40(offset:int) -> object {
+    return (x:int) -> { return x + offset + 40 }
+}
+func make41(offset:int) -> object {
+    return (x:int) -> { return x + offset + 41 }
+}
+func make42(offset:int) -> object {
+    return (x:int) -> { return x + offset + 42 }
+}
+func make43(offset:int) -> object {
+    return (x:int) -> { return x + offset + 43 }
+}
+func make44(offset:int) -> object {
+    return (x:int) -> { return x + offset + 44 }
+}
+func make45(offset:int) -> object {
+    return (x:int) -> { return x + offset + 45 }
+}
+func make46(offset:int) -> object {
+    return (x:int) -> { return x + offset + 46 }
+}
+func make47(offset:int) -> object {
+    return (x:int) -> { return x + offset + 47 }
+}
+func make48(offset:int) -> object {
+    return (x:int) -> { return x + offset + 48 }
+}
+func make49(offset:int) -> object {
+    return (x:int) -> { return x + offset + 49 }
+}
+func make50(offset:int) -> object {
+    return (x:int) -> { return x + offset + 50 }
+}
+func make51(offset:int) -> object {
+    return (x:int) -> { return x + offset + 51 }
+}
+func make52(offset:int) -> object {
+    return (x:int) -> { return x + offset + 52 }
+}
+func make53(offset:int) -> object {
+    return (x:int) -> { return x + offset + 53 }
+}
+func make54(offset:int) -> object {
+    return (x:int) -> { return x + offset + 54 }
+}
+func make55(offset:int) -> object {
+    return (x:int) -> { return x + offset + 55 }
+}
+func make56(offset:int) -> object {
+    return (x:int) -> { return x + offset + 56 }
+}
+func make57(offset:int) -> object {
+    return (x:int) -> { return x + offset + 57 }
+}
+func make58(offset:int) -> object {
+    return (x:int) -> { return x + offset + 58 }
+}
+func make59(offset:int) -> object {
+    return (x:int) -> { return x + offset + 59 }
+}
+func make60(offset:int) -> object {
+    return (x:int) -> { return x + offset + 60 }
+}
+func make61(offset:int) -> object {
+    return (x:int) -> { return x + offset + 61 }
+}
+func make62(offset:int) -> object {
+    return (x:int) -> { return x + offset + 62 }
+}
+func make63(offset:int) -> object {
+    return (x:int) -> { return x + offset + 63 }
+}
+func make64(offset:int) -> object {
+    return (x:int) -> { return x + offset + 64 }
+}
+func make65(offset:int) -> object {
+    return (x:int) -> { return x + offset + 65 }
+}
+func make66(offset:int) -> object {
+    return (x:int) -> { return x + offset + 66 }
+}
+func make67(offset:int) -> object {
+    return (x:int) -> { return x + offset + 67 }
+}
+func make68(offset:int) -> object {
+    return (x:int) -> { return x + offset + 68 }
+}
+func make69(offset:int) -> object {
+    return (x:int) -> { return x + offset + 69 }
+}
+func make70(offset:int) -> object {
+    return (x:int) -> { return x + offset + 70 }
+}
+func make71(offset:int) -> object {
+    return (x:int) -> { return x + offset + 71 }
+}
+func make72(offset:int) -> object {
+    return (x:int) -> { return x + offset + 72 }
+}
+func make73(offset:int) -> object {
+    return (x:int) -> { return x + offset + 73 }
+}
+func make74(offset:int) -> object {
+    return (x:int) -> { return x + offset + 74 }
+}
+func make75(offset:int) -> object {
+    return (x:int) -> { return x + offset + 75 }
+}
+func make76(offset:int) -> object {
+    return (x:int) -> { return x + offset + 76 }
+}
+func make77(offset:int) -> object {
+    return (x:int) -> { return x + offset + 77 }
+}
+func make78(offset:int) -> object {
+    return (x:int) -> { return x + offset + 78 }
+}
+func make79(offset:int) -> object {
+    return (x:int) -> { return x + offset + 79 }
+}
+func make80(offset:int) -> object {
+    return (x:int) -> { return x + offset + 80 }
+}
+func make81(offset:int) -> object {
+    return (x:int) -> { return x + offset + 81 }
+}
+func make82(offset:int) -> object {
+    return (x:int) -> { return x + offset + 82 }
+}
+func make83(offset:int) -> object {
+    return (x:int) -> { return x + offset + 83 }
+}
+func make84(offset:int) -> object {
+    return (x:int) -> { return x + offset + 84 }
+}
+func make85(offset:int) -> object {
+    return (x:int) -> { return x + offset + 85 }
+}
+func make86(offset:int) -> object {
+    return (x:int) -> { return x + offset + 86 }
+}
+func make87(offset:int) -> object {
+    return (x:int) -> { return x + offset + 87 }
+}
+func make88(offset:int) -> object {
+    return (x:int) -> { return x + offset + 88 }
+}
+func make89(offset:int) -> object {
+    return (x:int) -> { return x + offset + 89 }
+}
+func make90(offset:int) -> object {
+    return (x:int) -> { return x + offset + 90 }
+}
+func make91(offset:int) -> object {
+    return (x:int) -> { return x + offset + 91 }
+}
+func make92(offset:int) -> object {
+    return (x:int) -> { return x + offset + 92 }
+}
+func make93(offset:int) -> object {
+    return (x:int) -> { return x + offset + 93 }
+}
+func make94(offset:int) -> object {
+    return (x:int) -> { return x + offset + 94 }
+}
+func make95(offset:int) -> object {
+    return (x:int) -> { return x + offset + 95 }
+}
+func make96(offset:int) -> object {
+    return (x:int) -> { return x + offset + 96 }
+}
+func make97(offset:int) -> object {
+    return (x:int) -> { return x + offset + 97 }
+}
+func make98(offset:int) -> object {
+    return (x:int) -> { return x + offset + 98 }
+}
+func make99(offset:int) -> object {
+    return (x:int) -> { return x + offset + 99 }
+}
+func make100(offset:int) -> object {
+    return (x:int) -> { return x + offset + 100 }
+}
+func make101(offset:int) -> object {
+    return (x:int) -> { return x + offset + 101 }
+}
+func make102(offset:int) -> object {
+    return (x:int) -> { return x + offset + 102 }
+}
+func make103(offset:int) -> object {
+    return (x:int) -> { return x + offset + 103 }
+}
+func make104(offset:int) -> object {
+    return (x:int) -> { return x + offset + 104 }
+}
+func make105(offset:int) -> object {
+    return (x:int) -> { return x + offset + 105 }
+}
+func make106(offset:int) -> object {
+    return (x:int) -> { return x + offset + 106 }
+}
+func make107(offset:int) -> object {
+    return (x:int) -> { return x + offset + 107 }
+}
+func make108(offset:int) -> object {
+    return (x:int) -> { return x + offset + 108 }
+}
+func make109(offset:int) -> object {
+    return (x:int) -> { return x + offset + 109 }
+}
+func make110(offset:int) -> object {
+    return (x:int) -> { return x + offset + 110 }
+}
+func make111(offset:int) -> object {
+    return (x:int) -> { return x + offset + 111 }
+}
+func make112(offset:int) -> object {
+    return (x:int) -> { return x + offset + 112 }
+}
+func make113(offset:int) -> object {
+    return (x:int) -> { return x + offset + 113 }
+}
+func make114(offset:int) -> object {
+    return (x:int) -> { return x + offset + 114 }
+}
+func make115(offset:int) -> object {
+    return (x:int) -> { return x + offset + 115 }
+}
+func make116(offset:int) -> object {
+    return (x:int) -> { return x + offset + 116 }
+}
+func make117(offset:int) -> object {
+    return (x:int) -> { return x + offset + 117 }
+}
+func make118(offset:int) -> object {
+    return (x:int) -> { return x + offset + 118 }
+}
+func make119(offset:int) -> object {
+    return (x:int) -> { return x + offset + 119 }
+}
+func make120(offset:int) -> object {
+    return (x:int) -> { return x + offset + 120 }
+}
+func make121(offset:int) -> object {
+    return (x:int) -> { return x + offset + 121 }
+}
+func make122(offset:int) -> object {
+    return (x:int) -> { return x + offset + 122 }
+}
+func make123(offset:int) -> object {
+    return (x:int) -> { return x + offset + 123 }
+}
+func make124(offset:int) -> object {
+    return (x:int) -> { return x + offset + 124 }
+}
+func make125(offset:int) -> object {
+    return (x:int) -> { return x + offset + 125 }
+}
+func make126(offset:int) -> object {
+    return (x:int) -> { return x + offset + 126 }
+}
+func make127(offset:int) -> object {
+    return (x:int) -> { return x + offset + 127 }
+}
+func make128(offset:int) -> object {
+    return (x:int) -> { return x + offset + 128 }
+}
+func make129(offset:int) -> object {
+    return (x:int) -> { return x + offset + 129 }
+}
+func make130(offset:int) -> object {
+    return (x:int) -> { return x + offset + 130 }
+}
+func make131(offset:int) -> object {
+    return (x:int) -> { return x + offset + 131 }
+}
+func make132(offset:int) -> object {
+    return (x:int) -> { return x + offset + 132 }
+}
+func make133(offset:int) -> object {
+    return (x:int) -> { return x + offset + 133 }
+}
+func make134(offset:int) -> object {
+    return (x:int) -> { return x + offset + 134 }
+}
+func make135(offset:int) -> object {
+    return (x:int) -> { return x + offset + 135 }
+}
+func make136(offset:int) -> object {
+    return (x:int) -> { return x + offset + 136 }
+}
+func make137(offset:int) -> object {
+    return (x:int) -> { return x + offset + 137 }
+}
+func make138(offset:int) -> object {
+    return (x:int) -> { return x + offset + 138 }
+}
+func make139(offset:int) -> object {
+    return (x:int) -> { return x + offset + 139 }
+}
+func make140(offset:int) -> object {
+    return (x:int) -> { return x + offset + 140 }
+}
+func make141(offset:int) -> object {
+    return (x:int) -> { return x + offset + 141 }
+}
+func make142(offset:int) -> object {
+    return (x:int) -> { return x + offset + 142 }
+}
+func make143(offset:int) -> object {
+    return (x:int) -> { return x + offset + 143 }
+}
+func make144(offset:int) -> object {
+    return (x:int) -> { return x + offset + 144 }
+}
+func make145(offset:int) -> object {
+    return (x:int) -> { return x + offset + 145 }
+}
+func make146(offset:int) -> object {
+    return (x:int) -> { return x + offset + 146 }
+}
+func make147(offset:int) -> object {
+    return (x:int) -> { return x + offset + 147 }
+}
+func make148(offset:int) -> object {
+    return (x:int) -> { return x + offset + 148 }
+}
+func make149(offset:int) -> object {
+    return (x:int) -> { return x + offset + 149 }
+}
+closure0 <- make0(0)
+total <- total + closure0(0)
+closure1 <- make1(1)
+total <- total + closure1(1)
+closure2 <- make2(2)
+total <- total + closure2(2)
+closure3 <- make3(3)
+total <- total + closure3(3)
+closure4 <- make4(4)
+total <- total + closure4(4)
+closure5 <- make5(5)
+total <- total + closure5(5)
+closure6 <- make6(6)
+total <- total + closure6(6)
+closure7 <- make7(7)
+total <- total + closure7(7)
+closure8 <- make8(8)
+total <- total + closure8(8)
+closure9 <- make9(9)
+total <- total + closure9(9)
+closure10 <- make10(10)
+total <- total + closure10(10)
+closure11 <- make11(0)
+total <- total + closure11(11)
+closure12 <- make12(1)
+total <- total + closure12(12)
+closure13 <- make13(2)
+total <- total + closure13(0)
+closure14 <- make14(3)
+total <- total + closure14(1)
+closure15 <- make15(4)
+total <- total + closure15(2)
+closure16 <- make16(5)
+total <- total + closure16(3)
+closure17 <- make17(6)
+total <- total + closure17(4)
+closure18 <- make18(7)
+total <- total + closure18(5)
+closure19 <- make19(8)
+total <- total + closure19(6)
+closure20 <- make20(9)
+total <- total + closure20(7)
+closure21 <- make21(10)
+total <- total + closure21(8)
+closure22 <- make22(0)
+total <- total + closure22(9)
+closure23 <- make23(1)
+total <- total + closure23(10)
+closure24 <- make24(2)
+total <- total + closure24(11)
+closure25 <- make25(3)
+total <- total + closure25(12)
+closure26 <- make26(4)
+total <- total + closure26(0)
+closure27 <- make27(5)
+total <- total + closure27(1)
+closure28 <- make28(6)
+total <- total + closure28(2)
+closure29 <- make29(7)
+total <- total + closure29(3)
+closure30 <- make30(8)
+total <- total + closure30(4)
+closure31 <- make31(9)
+total <- total + closure31(5)
+closure32 <- make32(10)
+total <- total + closure32(6)
+closure33 <- make33(0)
+total <- total + closure33(7)
+closure34 <- make34(1)
+total <- total + closure34(8)
+closure35 <- make35(2)
+total <- total + closure35(9)
+closure36 <- make36(3)
+total <- total + closure36(10)
+closure37 <- make37(4)
+total <- total + closure37(11)
+closure38 <- make38(5)
+total <- total + closure38(12)
+closure39 <- make39(6)
+total <- total + closure39(0)
+closure40 <- make40(7)
+total <- total + closure40(1)
+closure41 <- make41(8)
+total <- total + closure41(2)
+closure42 <- make42(9)
+total <- total + closure42(3)
+closure43 <- make43(10)
+total <- total + closure43(4)
+closure44 <- make44(0)
+total <- total + closure44(5)
+closure45 <- make45(1)
+total <- total + closure45(6)
+closure46 <- make46(2)
+total <- total + closure46(7)
+closure47 <- make47(3)
+total <- total + closure47(8)
+closure48 <- make48(4)
+total <- total + closure48(9)
+closure49 <- make49(5)
+total <- total + closure49(10)
+closure50 <- make50(6)
+total <- total + closure50(11)
+closure51 <- make51(7)
+total <- total + closure51(12)
+closure52 <- make52(8)
+total <- total + closure52(0)
+closure53 <- make53(9)
+total <- total + closure53(1)
+closure54 <- make54(10)
+total <- total + closure54(2)
+closure55 <- make55(0)
+total <- total + closure55(3)
+closure56 <- make56(1)
+total <- total + closure56(4)
+closure57 <- make57(2)
+total <- total + closure57(5)
+closure58 <- make58(3)
+total <- total + closure58(6)
+closure59 <- make59(4)
+total <- total + closure59(7)
+closure60 <- make60(5)
+total <- total + closure60(8)
+closure61 <- make61(6)
+total <- total + closure61(9)
+closure62 <- make62(7)
+total <- total + closure62(10)
+closure63 <- make63(8)
+total <- total + closure63(11)
+closure64 <- make64(9)
+total <- total + closure64(12)
+closure65 <- make65(10)
+total <- total + closure65(0)
+closure66 <- make66(0)
+total <- total + closure66(1)
+closure67 <- make67(1)
+total <- total + closure67(2)
+closure68 <- make68(2)
+total <- total + closure68(3)
+closure69 <- make69(3)
+total <- total + closure69(4)
+closure70 <- make70(4)
+total <- total + closure70(5)
+closure71 <- make71(5)
+total <- total + closure71(6)
+closure72 <- make72(6)
+total <- total + closure72(7)
+closure73 <- make73(7)
+total <- total + closure73(8)
+closure74 <- make74(8)
+total <- total + closure74(9)
+closure75 <- make75(9)
+total <- total + closure75(10)
+closure76 <- make76(10)
+total <- total + closure76(11)
+closure77 <- make77(0)
+total <- total + closure77(12)
+closure78 <- make78(1)
+total <- total + closure78(0)
+closure79 <- make79(2)
+total <- total + closure79(1)
+closure80 <- make80(3)
+total <- total + closure80(2)
+closure81 <- make81(4)
+total <- total + closure81(3)
+closure82 <- make82(5)
+total <- total + closure82(4)
+closure83 <- make83(6)
+total <- total + closure83(5)
+closure84 <- make84(7)
+total <- total + closure84(6)
+closure85 <- make85(8)
+total <- total + closure85(7)
+closure86 <- make86(9)
+total <- total + closure86(8)
+closure87 <- make87(10)
+total <- total + closure87(9)
+closure88 <- make88(0)
+total <- total + closure88(10)
+closure89 <- make89(1)
+total <- total + closure89(11)
+closure90 <- make90(2)
+total <- total + closure90(12)
+closure91 <- make91(3)
+total <- total + closure91(0)
+closure92 <- make92(4)
+total <- total + closure92(1)
+closure93 <- make93(5)
+total <- total + closure93(2)
+closure94 <- make94(6)
+total <- total + closure94(3)
+closure95 <- make95(7)
+total <- total + closure95(4)
+closure96 <- make96(8)
+total <- total + closure96(5)
+closure97 <- make97(9)
+total <- total + closure97(6)
+closure98 <- make98(10)
+total <- total + closure98(7)
+closure99 <- make99(0)
+total <- total + closure99(8)
+closure100 <- make100(1)
+total <- total + closure100(9)
+closure101 <- make101(2)
+total <- total + closure101(10)
+closure102 <- make102(3)
+total <- total + closure102(11)
+closure103 <- make103(4)
+total <- total + closure103(12)
+closure104 <- make104(5)
+total <- total + closure104(0)
+closure105 <- make105(6)
+total <- total + closure105(1)
+closure106 <- make106(7)
+total <- total + closure106(2)
+closure107 <- make107(8)
+total <- total + closure107(3)
+closure108 <- make108(9)
+total <- total + closure108(4)
+closure109 <- make109(10)
+total <- total + closure109(5)
+closure110 <- make110(0)
+total <- total + closure110(6)
+closure111 <- make111(1)
+total <- total + closure111(7)
+closure112 <- make112(2)
+total <- total + closure112(8)
+closure113 <- make113(3)
+total <- total + closure113(9)
+closure114 <- make114(4)
+total <- total + closure114(10)
+closure115 <- make115(5)
+total <- total + closure115(11)
+closure116 <- make116(6)
+total <- total + closure116(12)
+closure117 <- make117(7)
+total <- total + closure117(0)
+closure118 <- make118(8)
+total <- total + closure118(1)
+closure119 <- make119(9)
+total <- total + closure119(2)
+closure120 <- make120(10)
+total <- total + closure120(3)
+closure121 <- make121(0)
+total <- total + closure121(4)
+closure122 <- make122(1)
+total <- total + closure122(5)
+closure123 <- make123(2)
+total <- total + closure123(6)
+closure124 <- make124(3)
+total <- total + closure124(7)
+closure125 <- make125(4)
+total <- total + closure125(8)
+closure126 <- make126(5)
+total <- total + closure126(9)
+closure127 <- make127(6)
+total <- total + closure127(10)
+closure128 <- make128(7)
+total <- total + closure128(11)
+closure129 <- make129(8)
+total <- total + closure129(12)
+closure130 <- make130(9)
+total <- total + closure130(0)
+closure131 <- make131(10)
+total <- total + closure131(1)
+closure132 <- make132(0)
+total <- total + closure132(2)
+closure133 <- make133(1)
+total <- total + closure133(3)
+closure134 <- make134(2)
+total <- total + closure134(4)
+closure135 <- make135(3)
+total <- total + closure135(5)
+closure136 <- make136(4)
+total <- total + closure136(6)
+closure137 <- make137(5)
+total <- total + closure137(7)
+closure138 <- make138(6)
+total <- total + closure138(8)
+closure139 <- make139(7)
+total <- total + closure139(9)
+closure140 <- make140(8)
+total <- total + closure140(10)
+closure141 <- make141(9)
+total <- total + closure141(11)
+closure142 <- make142(10)
+total <- total + closure142(12)
+closure143 <- make143(0)
+total <- total + closure143(0)
+closure144 <- make144(1)
+total <- total + closure144(1)
+closure145 <- make145(2)
+total <- total + closure145(2)
+closure146 <- make146(3)
+total <- total + closure146(3)
+closure147 <- make147(4)
+total <- total + closure147(4)
+closure148 <- make148(5)
+total <- total + closure148(5)
+closure149 <- make149(6)
+total <- total + closure149(6)
+PrintLine(total)

@@ -1848,12 +1848,25 @@ public partial class CompilerVisitor
     /// 这里沿用虚拟机 <c>ProcessNestedClasses</c> 的完整命名方式，先于外层类型生成，
     /// 两层及以上嵌套由递归自然覆盖。
     /// </remarks>
+    private static IEnumerable<LangExpression> EnumerateTemplateMembers(TypeTemplate template)
+    {
+        foreach (var member in template.Variates)
+        {
+            yield return member.Value;
+        }
+
+        foreach (var member in template.StaticVariates)
+        {
+            yield return member.Value;
+        }
+    }
+
     private Dictionary<string, Type> CompileNestedClasses(ClassInit node, LocalManager local)
     {
         var nestedTypes = new Dictionary<string, Type>(StringComparer.Ordinal);
         var template = node.GetTypeTemplate();
 
-        foreach (var (_, memberExpr) in template.Variates.Concat(template.StaticVariates))
+        foreach (var memberExpr in EnumerateTemplateMembers(template))
         {
             if (memberExpr is not TypeTemplate nestedTemplate)
             {

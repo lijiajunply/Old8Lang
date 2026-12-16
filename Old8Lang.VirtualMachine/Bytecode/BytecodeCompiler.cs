@@ -219,6 +219,23 @@ public class BytecodeCompiler : IBytecodeCompiler
     }
 
     /// <summary>
+    /// 按源码顺序遍历顶层语句：先声明/静态导入，再普通语句。
+    /// 用普通迭代器替换 <c>ImportStatements.Concat(OtherStatements)</c>，避免首次编译触发 LINQ Concat 的 JIT。
+    /// </summary>
+    private static IEnumerable<OldStatement> EnumerateTopLevelStatements(BlockStatement block)
+    {
+        foreach (var statement in block.ImportStatements)
+        {
+            yield return statement;
+        }
+
+        foreach (var statement in block.OtherStatements)
+        {
+            yield return statement;
+        }
+    }
+
+    /// <summary>
     /// 编译AST到字节码文件
     /// </summary>
     public BytecodeFile Compile(BlockStatement ast) => Compile(ast, null);
@@ -414,7 +431,7 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// </remarks>
     private void CollectModuleDependencies(BlockStatement ast)
     {
-        foreach (var statement in ast.ImportStatements.Concat(ast.OtherStatements))
+        foreach (var statement in EnumerateTopLevelStatements(ast))
         {
             if (statement is not ImportStatement import || import.IsDynamicImport)
             {
@@ -459,7 +476,7 @@ public class BytecodeCompiler : IBytecodeCompiler
 
     private void PreprocessImportNames(BlockStatement ast)
     {
-        foreach (var statement in ast.ImportStatements.Concat(ast.OtherStatements))
+        foreach (var statement in EnumerateTopLevelStatements(ast))
         {
             if (statement is not ImportStatement import || import.IsDynamicImport)
             {
@@ -541,7 +558,7 @@ public class BytecodeCompiler : IBytecodeCompiler
                 }
             }
 
-            foreach (var statement in block.ImportStatements.Concat(block.OtherStatements))
+            foreach (var statement in EnumerateTopLevelStatements(block))
             {
                 if (statement is ClassInit importedClass)
                 {
@@ -579,7 +596,7 @@ public class BytecodeCompiler : IBytecodeCompiler
             var host = RuntimeVisitors.CreateInterpreterHost(StandardLibraries);
             var block = host.Build(File.ReadAllText(resolvedPath), resolvedPath);
             var moduleClasses = new Dictionary<string, ClassSyntax>(StringComparer.Ordinal);
-            foreach (var statement in block.ImportStatements.Concat(block.OtherStatements))
+            foreach (var statement in EnumerateTopLevelStatements(block))
             {
                 if (statement is ClassInit importedClass)
                 {
@@ -695,7 +712,7 @@ public class BytecodeCompiler : IBytecodeCompiler
     {
         _pendingClassSyntaxes.Clear();
         _nonInheritableSymbolNames.Clear();
-        foreach (var statement in ast.ImportStatements.Concat(ast.OtherStatements))
+        foreach (var statement in EnumerateTopLevelStatements(ast))
         {
             switch (statement)
             {
@@ -714,7 +731,7 @@ public class BytecodeCompiler : IBytecodeCompiler
         // 第一遍：登记所有顶层泛型类模板。
         // 非泛型子类继承写在后面的泛型父类（class IntBox extends Box / class Box<T>）时，
         // ResolveDeclaredParentClassName 要查 GenericClasses；模板缺席会退回裸父类名而丢掉父链。
-        foreach (var statement in ast.ImportStatements.Concat(ast.OtherStatements))
+        foreach (var statement in EnumerateTopLevelStatements(ast))
         {
             if (statement is ClassInit classInit &&
                 classInit.Syntax.GenericParameters is { Count: > 0 })
@@ -825,7 +842,7 @@ public class BytecodeCompiler : IBytecodeCompiler
         RegisterFunctionSignatures(ast);
 
         // 登记函数声明名：`del` 不允许删除函数声明
-        foreach (var statement in ast.ImportStatements.Concat(ast.OtherStatements))
+        foreach (var statement in EnumerateTopLevelStatements(ast))
         {
             switch (statement)
             {
@@ -878,7 +895,7 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// </summary>
     private void RegisterFunctionSignatures(BlockStatement ast)
     {
-        foreach (var statement in ast.ImportStatements.Concat(ast.OtherStatements))
+        foreach (var statement in EnumerateTopLevelStatements(ast))
         {
             if (statement is not FuncInit funcInit)
                 continue;
@@ -1146,10 +1163,36 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// <summary>
     /// 计算形参中哪些是弃元（所有名为 `_` 的形参）。
     /// </summary>
-    private static List<bool>? ComputeDiscardParameters(IReadOnlyList<LangId>? ids) =>
-        ids is { Count: > 0 } && ids.Any(id => id.IdName == "_")
-            ? ids.Select(id => id.IdName == "_").ToList()
-            : null;
+    private static List<bool>? ComputeDiscardParameters(IReadOnlyList<LangId>? ids)
+    {
+        if (ids is not { Count: > 0 })
+        {
+            return null;
+        }
+
+        var hasDiscard = false;
+        foreach (var id in ids)
+        {
+            if (id.IdName == "_")
+            {
+                hasDiscard = true;
+                break;
+            }
+        }
+
+        if (!hasDiscard)
+        {
+            return null;
+        }
+
+        var result = new List<bool>(ids.Count);
+        foreach (var id in ids)
+        {
+            result.Add(id.IdName == "_");
+        }
+
+        return result;
+    }
 
     private void DeclareParameters(List<string> parameters, IReadOnlyList<bool>? discardParameters)
     {
@@ -2248,8 +2291,16 @@ public class BytecodeCompiler : IBytecodeCompiler
         var isStatic = methodMetadata.IsStatic;
 
         // 提取方法参数
-        var paramNames = funcValue.Ids?.Select(id => id.IdName).ToList() ?? [];
-        var paramTypes = funcValue.Ids?.Select(id => id.AssumptionType).ToList() ?? [];
+        var paramNames = new List<string>();
+        var paramTypes = new List<string>();
+        if (funcValue.Ids is not null)
+        {
+            foreach (var id in funcValue.Ids)
+            {
+                paramNames.Add(id.IdName);
+                paramTypes.Add(id.AssumptionType);
+            }
+        }
 
         // 提取默认参数值（函数类型注解不算默认值）
         var defaultValues = new List<object?>();
@@ -2978,8 +3029,17 @@ public class BytecodeCompiler : IBytecodeCompiler
         {
             foreach (var (methodName, methodMetadata, funcValue) in methodBodies)
             {
-                var paramNames = funcValue.Ids?.Select(id => id.IdName).ToList() ?? [];
-                var paramTypes = funcValue.Ids?.Select(id => id.AssumptionType).ToList() ?? [];
+                var paramNames = new List<string>();
+                var paramTypes = new List<string>();
+                if (funcValue.Ids is not null)
+                {
+                    foreach (var id in funcValue.Ids)
+                    {
+                        paramNames.Add(id.IdName);
+                        paramTypes.Add(id.AssumptionType);
+                    }
+                }
+
                 var defaultValues = new List<object?>();
 
                 if (funcValue.Ids != null)

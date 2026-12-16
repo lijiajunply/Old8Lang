@@ -1,0 +1,643 @@
+// generated workload: inheritance
+total:int <- 0
+class Base0 {
+    func value() -> int { return 0 }
+}
+class Derived0 extends Base0 {
+    func extra() -> int { return 1 }
+}
+class Base1 {
+    func value() -> int { return 1 }
+}
+class Derived1 extends Base1 {
+    func extra() -> int { return 2 }
+}
+class Base2 {
+    func value() -> int { return 2 }
+}
+class Derived2 extends Base2 {
+    func extra() -> int { return 3 }
+}
+class Base3 {
+    func value() -> int { return 3 }
+}
+class Derived3 extends Base3 {
+    func extra() -> int { return 4 }
+}
+class Base4 {
+    func value() -> int { return 4 }
+}
+class Derived4 extends Base4 {
+    func extra() -> int { return 5 }
+}
+class Base5 {
+    func value() -> int { return 5 }
+}
+class Derived5 extends Base5 {
+    func extra() -> int { return 6 }
+}
+class Base6 {
+    func value() -> int { return 6 }
+}
+class Derived6 extends Base6 {
+    func extra() -> int { return 7 }
+}
+class Base7 {
+    func value() -> int { return 7 }
+}
+class Derived7 extends Base7 {
+    func extra() -> int { return 8 }
+}
+class Base8 {
+    func value() -> int { return 8 }
+}
+class Derived8 extends Base8 {
+    func extra() -> int { return 9 }
+}
+class Base9 {
+    func value() -> int { return 9 }
+}
+class Derived9 extends Base9 {
+    func extra() -> int { return 10 }
+}
+class Base10 {
+    func value() -> int { return 10 }
+}
+class Derived10 extends Base10 {
+    func extra() -> int { return 11 }
+}
+class Base11 {
+    func value() -> int { return 11 }
+}
+class Derived11 extends Base11 {
+    func extra() -> int { return 12 }
+}
+class Base12 {
+    func value() -> int { return 12 }
+}
+class Derived12 extends Base12 {
+    func extra() -> int { return 13 }
+}
+class Base13 {
+    func value() -> int { return 13 }
+}
+class Derived13 extends Base13 {
+    func extra() -> int { return 14 }
+}
+class Base14 {
+    func value() -> int { return 14 }
+}
+class Derived14 extends Base14 {
+    func extra() -> int { return 15 }
+}
+class Base15 {
+    func value() -> int { return 15 }
+}
+class Derived15 extends Base15 {
+    func extra() -> int { return 16 }
+}
+class Base16 {
+    func value() -> int { return 16 }
+}
+class Derived16 extends Base16 {
+    func extra() -> int { return 17 }
+}
+class Base17 {
+    func value() -> int { return 17 }
+}
+class Derived17 extends Base17 {
+    func extra() -> int { return 18 }
+}
+class Base18 {
+    func value() -> int { return 18 }
+}
+class Derived18 extends Base18 {
+    func extra() -> int { return 19 }
+}
+class Base19 {
+    func value() -> int { return 19 }
+}
+class Derived19 extends Base19 {
+    func extra() -> int { return 20 }
+}
+class Base20 {
+    func value() -> int { return 20 }
+}
+class Derived20 extends Base20 {
+    func extra() -> int { return 21 }
+}
+class Base21 {
+    func value() -> int { return 21 }
+}
+class Derived21 extends Base21 {
+    func extra() -> int { return 22 }
+}
+class Base22 {
+    func value() -> int { return 22 }
+}
+class Derived22 extends Base22 {
+    func extra() -> int { return 23 }
+}
+class Base23 {
+    func value() -> int { return 23 }
+}
+class Derived23 extends Base23 {
+    func extra() -> int { return 24 }
+}
+class Base24 {
+    func value() -> int { return 24 }
+}
+class Derived24 extends Base24 {
+    func extra() -> int { return 25 }
+}
+class Base25 {
+    func value() -> int { return 25 }
+}
+class Derived25 extends Base25 {
+    func extra() -> int { return 26 }
+}
+class Base26 {
+    func value() -> int { return 26 }
+}
+class Derived26 extends Base26 {
+    func extra() -> int { return 27 }
+}
+class Base27 {
+    func value() -> int { return 27 }
+}
+class Derived27 extends Base27 {
+    func extra() -> int { return 28 }
+}
+class Base28 {
+    func value() -> int { return 28 }
+}
+class Derived28 extends Base28 {
+    func extra() -> int { return 29 }
+}
+class Base29 {
+    func value() -> int { return 29 }
+}
+class Derived29 extends Base29 {
+    func extra() -> int { return 30 }
+}
+class Base30 {
+    func value() -> int { return 30 }
+}
+class Derived30 extends Base30 {
+    func extra() -> int { return 31 }
+}
+class Base31 {
+    func value() -> int { return 31 }
+}
+class Derived31 extends Base31 {
+    func extra() -> int { return 32 }
+}
+class Base32 {
+    func value() -> int { return 32 }
+}
+class Derived32 extends Base32 {
+    func extra() -> int { return 33 }
+}
+class Base33 {
+    func value() -> int { return 33 }
+}
+class Derived33 extends Base33 {
+    func extra() -> int { return 34 }
+}
+class Base34 {
+    func value() -> int { return 34 }
+}
+class Derived34 extends Base34 {
+    func extra() -> int { return 35 }
+}
+class Base35 {
+    func value() -> int { return 35 }
+}
+class Derived35 extends Base35 {
+    func extra() -> int { return 36 }
+}
+class Base36 {
+    func value() -> int { return 36 }
+}
+class Derived36 extends Base36 {
+    func extra() -> int { return 37 }
+}
+class Base37 {
+    func value() -> int { return 37 }
+}
+class Derived37 extends Base37 {
+    func extra() -> int { return 38 }
+}
+class Base38 {
+    func value() -> int { return 38 }
+}
+class Derived38 extends Base38 {
+    func extra() -> int { return 39 }
+}
+class Base39 {
+    func value() -> int { return 39 }
+}
+class Derived39 extends Base39 {
+    func extra() -> int { return 40 }
+}
+class Base40 {
+    func value() -> int { return 40 }
+}
+class Derived40 extends Base40 {
+    func extra() -> int { return 41 }
+}
+class Base41 {
+    func value() -> int { return 41 }
+}
+class Derived41 extends Base41 {
+    func extra() -> int { return 42 }
+}
+class Base42 {
+    func value() -> int { return 42 }
+}
+class Derived42 extends Base42 {
+    func extra() -> int { return 43 }
+}
+class Base43 {
+    func value() -> int { return 43 }
+}
+class Derived43 extends Base43 {
+    func extra() -> int { return 44 }
+}
+class Base44 {
+    func value() -> int { return 44 }
+}
+class Derived44 extends Base44 {
+    func extra() -> int { return 45 }
+}
+class Base45 {
+    func value() -> int { return 45 }
+}
+class Derived45 extends Base45 {
+    func extra() -> int { return 46 }
+}
+class Base46 {
+    func value() -> int { return 46 }
+}
+class Derived46 extends Base46 {
+    func extra() -> int { return 47 }
+}
+class Base47 {
+    func value() -> int { return 47 }
+}
+class Derived47 extends Base47 {
+    func extra() -> int { return 48 }
+}
+class Base48 {
+    func value() -> int { return 48 }
+}
+class Derived48 extends Base48 {
+    func extra() -> int { return 49 }
+}
+class Base49 {
+    func value() -> int { return 49 }
+}
+class Derived49 extends Base49 {
+    func extra() -> int { return 50 }
+}
+class Base50 {
+    func value() -> int { return 50 }
+}
+class Derived50 extends Base50 {
+    func extra() -> int { return 51 }
+}
+class Base51 {
+    func value() -> int { return 51 }
+}
+class Derived51 extends Base51 {
+    func extra() -> int { return 52 }
+}
+class Base52 {
+    func value() -> int { return 52 }
+}
+class Derived52 extends Base52 {
+    func extra() -> int { return 53 }
+}
+class Base53 {
+    func value() -> int { return 53 }
+}
+class Derived53 extends Base53 {
+    func extra() -> int { return 54 }
+}
+class Base54 {
+    func value() -> int { return 54 }
+}
+class Derived54 extends Base54 {
+    func extra() -> int { return 55 }
+}
+class Base55 {
+    func value() -> int { return 55 }
+}
+class Derived55 extends Base55 {
+    func extra() -> int { return 56 }
+}
+class Base56 {
+    func value() -> int { return 56 }
+}
+class Derived56 extends Base56 {
+    func extra() -> int { return 57 }
+}
+class Base57 {
+    func value() -> int { return 57 }
+}
+class Derived57 extends Base57 {
+    func extra() -> int { return 58 }
+}
+class Base58 {
+    func value() -> int { return 58 }
+}
+class Derived58 extends Base58 {
+    func extra() -> int { return 59 }
+}
+class Base59 {
+    func value() -> int { return 59 }
+}
+class Derived59 extends Base59 {
+    func extra() -> int { return 60 }
+}
+class Base60 {
+    func value() -> int { return 60 }
+}
+class Derived60 extends Base60 {
+    func extra() -> int { return 61 }
+}
+class Base61 {
+    func value() -> int { return 61 }
+}
+class Derived61 extends Base61 {
+    func extra() -> int { return 62 }
+}
+class Base62 {
+    func value() -> int { return 62 }
+}
+class Derived62 extends Base62 {
+    func extra() -> int { return 63 }
+}
+class Base63 {
+    func value() -> int { return 63 }
+}
+class Derived63 extends Base63 {
+    func extra() -> int { return 64 }
+}
+class Base64 {
+    func value() -> int { return 64 }
+}
+class Derived64 extends Base64 {
+    func extra() -> int { return 65 }
+}
+class Base65 {
+    func value() -> int { return 65 }
+}
+class Derived65 extends Base65 {
+    func extra() -> int { return 66 }
+}
+class Base66 {
+    func value() -> int { return 66 }
+}
+class Derived66 extends Base66 {
+    func extra() -> int { return 67 }
+}
+class Base67 {
+    func value() -> int { return 67 }
+}
+class Derived67 extends Base67 {
+    func extra() -> int { return 68 }
+}
+class Base68 {
+    func value() -> int { return 68 }
+}
+class Derived68 extends Base68 {
+    func extra() -> int { return 69 }
+}
+class Base69 {
+    func value() -> int { return 69 }
+}
+class Derived69 extends Base69 {
+    func extra() -> int { return 70 }
+}
+class Base70 {
+    func value() -> int { return 70 }
+}
+class Derived70 extends Base70 {
+    func extra() -> int { return 71 }
+}
+class Base71 {
+    func value() -> int { return 71 }
+}
+class Derived71 extends Base71 {
+    func extra() -> int { return 72 }
+}
+class Base72 {
+    func value() -> int { return 72 }
+}
+class Derived72 extends Base72 {
+    func extra() -> int { return 73 }
+}
+class Base73 {
+    func value() -> int { return 73 }
+}
+class Derived73 extends Base73 {
+    func extra() -> int { return 74 }
+}
+class Base74 {
+    func value() -> int { return 74 }
+}
+class Derived74 extends Base74 {
+    func extra() -> int { return 75 }
+}
+class Base75 {
+    func value() -> int { return 75 }
+}
+class Derived75 extends Base75 {
+    func extra() -> int { return 76 }
+}
+class Base76 {
+    func value() -> int { return 76 }
+}
+class Derived76 extends Base76 {
+    func extra() -> int { return 77 }
+}
+class Base77 {
+    func value() -> int { return 77 }
+}
+class Derived77 extends Base77 {
+    func extra() -> int { return 78 }
+}
+class Base78 {
+    func value() -> int { return 78 }
+}
+class Derived78 extends Base78 {
+    func extra() -> int { return 79 }
+}
+class Base79 {
+    func value() -> int { return 79 }
+}
+class Derived79 extends Base79 {
+    func extra() -> int { return 80 }
+}
+d0 <- Derived0()
+total <- total + d0.value() + d0.extra()
+d1 <- Derived1()
+total <- total + d1.value() + d1.extra()
+d2 <- Derived2()
+total <- total + d2.value() + d2.extra()
+d3 <- Derived3()
+total <- total + d3.value() + d3.extra()
+d4 <- Derived4()
+total <- total + d4.value() + d4.extra()
+d5 <- Derived5()
+total <- total + d5.value() + d5.extra()
+d6 <- Derived6()
+total <- total + d6.value() + d6.extra()
+d7 <- Derived7()
+total <- total + d7.value() + d7.extra()
+d8 <- Derived8()
+total <- total + d8.value() + d8.extra()
+d9 <- Derived9()
+total <- total + d9.value() + d9.extra()
+d10 <- Derived10()
+total <- total + d10.value() + d10.extra()
+d11 <- Derived11()
+total <- total + d11.value() + d11.extra()
+d12 <- Derived12()
+total <- total + d12.value() + d12.extra()
+d13 <- Derived13()
+total <- total + d13.value() + d13.extra()
+d14 <- Derived14()
+total <- total + d14.value() + d14.extra()
+d15 <- Derived15()
+total <- total + d15.value() + d15.extra()
+d16 <- Derived16()
+total <- total + d16.value() + d16.extra()
+d17 <- Derived17()
+total <- total + d17.value() + d17.extra()
+d18 <- Derived18()
+total <- total + d18.value() + d18.extra()
+d19 <- Derived19()
+total <- total + d19.value() + d19.extra()
+d20 <- Derived20()
+total <- total + d20.value() + d20.extra()
+d21 <- Derived21()
+total <- total + d21.value() + d21.extra()
+d22 <- Derived22()
+total <- total + d22.value() + d22.extra()
+d23 <- Derived23()
+total <- total + d23.value() + d23.extra()
+d24 <- Derived24()
+total <- total + d24.value() + d24.extra()
+d25 <- Derived25()
+total <- total + d25.value() + d25.extra()
+d26 <- Derived26()
+total <- total + d26.value() + d26.extra()
+d27 <- Derived27()
+total <- total + d27.value() + d27.extra()
+d28 <- Derived28()
+total <- total + d28.value() + d28.extra()
+d29 <- Derived29()
+total <- total + d29.value() + d29.extra()
+d30 <- Derived30()
+total <- total + d30.value() + d30.extra()
+d31 <- Derived31()
+total <- total + d31.value() + d31.extra()
+d32 <- Derived32()
+total <- total + d32.value() + d32.extra()
+d33 <- Derived33()
+total <- total + d33.value() + d33.extra()
+d34 <- Derived34()
+total <- total + d34.value() + d34.extra()
+d35 <- Derived35()
+total <- total + d35.value() + d35.extra()
+d36 <- Derived36()
+total <- total + d36.value() + d36.extra()
+d37 <- Derived37()
+total <- total + d37.value() + d37.extra()
+d38 <- Derived38()
+total <- total + d38.value() + d38.extra()
+d39 <- Derived39()
+total <- total + d39.value() + d39.extra()
+d40 <- Derived40()
+total <- total + d40.value() + d40.extra()
+d41 <- Derived41()
+total <- total + d41.value() + d41.extra()
+d42 <- Derived42()
+total <- total + d42.value() + d42.extra()
+d43 <- Derived43()
+total <- total + d43.value() + d43.extra()
+d44 <- Derived44()
+total <- total + d44.value() + d44.extra()
+d45 <- Derived45()
+total <- total + d45.value() + d45.extra()
+d46 <- Derived46()
+total <- total + d46.value() + d46.extra()
+d47 <- Derived47()
+total <- total + d47.value() + d47.extra()
+d48 <- Derived48()
+total <- total + d48.value() + d48.extra()
+d49 <- Derived49()
+total <- total + d49.value() + d49.extra()
+d50 <- Derived50()
+total <- total + d50.value() + d50.extra()
+d51 <- Derived51()
+total <- total + d51.value() + d51.extra()
+d52 <- Derived52()
+total <- total + d52.value() + d52.extra()
+d53 <- Derived53()
+total <- total + d53.value() + d53.extra()
+d54 <- Derived54()
+total <- total + d54.value() + d54.extra()
+d55 <- Derived55()
+total <- total + d55.value() + d55.extra()
+d56 <- Derived56()
+total <- total + d56.value() + d56.extra()
+d57 <- Derived57()
+total <- total + d57.value() + d57.extra()
+d58 <- Derived58()
+total <- total + d58.value() + d58.extra()
+d59 <- Derived59()
+total <- total + d59.value() + d59.extra()
+d60 <- Derived60()
+total <- total + d60.value() + d60.extra()
+d61 <- Derived61()
+total <- total + d61.value() + d61.extra()
+d62 <- Derived62()
+total <- total + d62.value() + d62.extra()
+d63 <- Derived63()
+total <- total + d63.value() + d63.extra()
+d64 <- Derived64()
+total <- total + d64.value() + d64.extra()
+d65 <- Derived65()
+total <- total + d65.value() + d65.extra()
+d66 <- Derived66()
+total <- total + d66.value() + d66.extra()
+d67 <- Derived67()
+total <- total + d67.value() + d67.extra()
+d68 <- Derived68()
+total <- total + d68.value() + d68.extra()
+d69 <- Derived69()
+total <- total + d69.value() + d69.extra()
+d70 <- Derived70()
+total <- total + d70.value() + d70.extra()
+d71 <- Derived71()
+total <- total + d71.value() + d71.extra()
+d72 <- Derived72()
+total <- total + d72.value() + d72.extra()
+d73 <- Derived73()
+total <- total + d73.value() + d73.extra()
+d74 <- Derived74()
+total <- total + d74.value() + d74.extra()
+d75 <- Derived75()
+total <- total + d75.value() + d75.extra()
+d76 <- Derived76()
+total <- total + d76.value() + d76.extra()
+d77 <- Derived77()
+total <- total + d77.value() + d77.extra()
+d78 <- Derived78()
+total <- total + d78.value() + d78.extra()
+d79 <- Derived79()
+total <- total + d79.value() + d79.extra()
+PrintLine(total)
