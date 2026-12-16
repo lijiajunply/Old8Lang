@@ -598,6 +598,49 @@ public partial class VirtualMachine
     #region 函数值调用
 
     /// <summary>
+    /// 在当前虚拟机上同步重入执行一个函数值并返回其结果，严格保护求值栈深度与外层调用帧边界。
+    /// </summary>
+    internal object? CallCallableReentrant(object callable, object?[] args, SourcePosition position)
+    {
+        var stackSnapshot = Stack.Count;
+        var frameSnapshot = CallStack.Count;
+        var outerFrame = frameSnapshot > 0 ? CallStack.Peek() : null;
+        var outerIp = outerFrame?.IP ?? -1;
+
+        try
+        {
+            InvokeCallable(callable, args, position);
+
+            if (Stack.Count < stackSnapshot)
+            {
+                throw new InvalidOperationException(
+                    $"VM 同步重入导致求值栈下溢（快照={stackSnapshot}，当前={Stack.Count}）");
+            }
+
+            return Stack.Count > stackSnapshot ? Stack.PopObject() : null;
+        }
+        finally
+        {
+            while (Stack.Count > stackSnapshot)
+            {
+                Stack.PopDiscard();
+            }
+
+            if (CallStack.Count != frameSnapshot)
+            {
+                throw new InvalidOperationException(
+                    $"VM 同步重入后调用帧未恢复（期望={frameSnapshot}，实际={CallStack.Count}）");
+            }
+
+            if (outerFrame is not null &&
+                (CallStack.Count == 0 || !ReferenceEquals(CallStack.Peek(), outerFrame) || outerFrame.IP != outerIp))
+            {
+                throw new InvalidOperationException("VM 同步重入后外层调用帧或指令指针受损");
+            }
+        }
+    }
+
+    /// <summary>
     /// 在当前虚拟机上同步执行一个函数值并丢弃它的返回值，同时保证求值栈恢复原状。
     /// </summary>
     /// <remarks>

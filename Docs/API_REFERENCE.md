@@ -828,7 +828,7 @@ restored <- MachineLearning.LoadModel("model.zip")
 
 ### 4.12 Gui
 
-解释模式（`-f`）专用的单窗口桌面 UI 模块；命令行发行版内置 Avalonia 桌面适配器。普通脚本、模板列举与帮助不会初始化图形平台，只有调用 `Gui.Run` 才打开窗口。IL / VM 在编译阶段显式报 `MODE_UNSUPPORTED_ERROR`，不会静默回退到解释器。目前实机验收仅 macOS 通过；Windows / Linux 在各自完成实机验收前不声明支持。
+单窗口桌面 UI 模块，支持解释（`-f`）、IL（`-il` / `-c`）与 VM（`-vm` 及字节码往返）三种执行模式；命令行发行版内置 Avalonia 桌面适配器。普通脚本、模板列举与帮助不会初始化图形平台，只有调用 `Gui.Run` 才打开窗口。`Body` 与按钮动作由当前执行后端同步执行，无需在脚本中指定回调后端。独立持久化 IL 发行物与 Windows / Linux 真窗在各自完成独立验收前不声明支持。
 
 ```old8
 import "Gui"

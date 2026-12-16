@@ -47,17 +47,29 @@ public class VariateManager
 
     /// <summary>
     /// 在原生方法调用期间设置当前上下文的变量管理器，并在释放时恢复。
+    /// 当当前线程尚未建立非解释器的原生调用上下文时，同步桥接解释器上下文。
     /// </summary>
     internal static IDisposable PushNativeCallManager(VariateManager manager)
     {
         var previous = _currentNativeCallManager;
         _currentNativeCallManager = manager;
-        return new NativeCallManagerScope(previous);
+        IDisposable? contextScope = null;
+        if (Old8Lang.Runtime.NativeCallContext.Current is null or Old8Lang.Runtime.InterpreterNativeCallContext)
+        {
+            contextScope = Old8Lang.Runtime.NativeCallContext.Push(
+                new Old8Lang.Runtime.InterpreterNativeCallContext(manager));
+        }
+
+        return new NativeCallManagerScope(previous, contextScope);
     }
 
-    private sealed class NativeCallManagerScope(VariateManager? previous) : IDisposable
+    private sealed class NativeCallManagerScope(VariateManager? previous, IDisposable? contextScope) : IDisposable
     {
-        public void Dispose() => _currentNativeCallManager = previous;
+        public void Dispose()
+        {
+            contextScope?.Dispose();
+            _currentNativeCallManager = previous;
+        }
     }
 
     /// <summary>

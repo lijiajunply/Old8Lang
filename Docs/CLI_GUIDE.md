@@ -326,7 +326,7 @@ old8lang new uninstall Company.Templates
 - 生成 `o8package.json`（项目模式 `main: src/main.old8`，基础框架与运行时均为解释模式 `interpreter`，启动脚本 `start: run src/main.old8`）、`src/main.old8`（导入 `Gui` 与 `./counter.old8`，以项目名作为窗口标题）、`src/counter.old8`（纯计数函数 `NextCount`，不导入 `Gui`）、`README.md` 与 `.gitignore`。
 - 加 `--tests` 时额外生成 `tests/test_main.old8`（只测试 `NextCount`，不导入 `Gui`、不打开窗口）、追加 README 测试说明，并在 `o8package.json` 注册 `test: run tests/test_main.old8` 脚本。
 - 项目名沿用通用校验：仅允许字母（含 Unicode）、数字、点 `.`、连字符 `-`、下划线 `_`，因此可直接安全地用作窗口标题字符串；含空格、引号、路径分隔符或冒号的名称会被拒绝，可使用 `-o` 指定输出目录。
-- 运行要求：仅支持解释模式（`-f`），且需要桌面 GUI 组件；普通项目生成、模板列举与帮助不会打开窗口。无桌面环境可运行不打开窗口的逻辑测试：
+- 运行要求：默认使用解释模式（`-f`），同时支持 IL（`-il` / `-c`）与 VM（`-vm`）模式运行同一份 `src/main.old8`；需要桌面 GUI 组件运行 `Gui.Run`，普通项目生成、模板列举与帮助不会打开窗口。无桌面环境可运行不打开窗口的逻辑测试：
 
 ```bash
 old8lang new gui -n Counter --tests
@@ -334,8 +334,8 @@ old8lang -f tests/test_main.old8
 old8lang run test
 ```
 
-- `-il` / `-vm` 运行 GUI 入口（如 `src/main.old8`）会在编译阶段明确报 `MODE_UNSUPPORTED_ERROR`，不会静默切换后端。
-- 实机窗口验收目前仅 macOS 通过；Windows / Linux 待各自实机验收后再声明支持。
+- 三个执行模式均在当前后端同步执行 `Body` 与按钮动作，不会静默回退到解释器。
+- 独立持久化 IL 发行物与 Windows / Linux 实机窗口待各自独立验收后再声明支持。
 
 
 ### 显式测试运行与测试事件

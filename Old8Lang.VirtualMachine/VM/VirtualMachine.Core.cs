@@ -369,6 +369,7 @@ public partial class VirtualMachine : IVirtualMachine
         // 因此只需保存并恢复前一个上下文，不能在这里把外层 VM 清成 null。
         var previousVM = VMContext.CurrentVM;
         VMContext.CurrentVM = this;
+        using var nativeCallContextScope = Old8Lang.Runtime.NativeCallContext.Push(new VmNativeCallContext(this));
 
         try
         {

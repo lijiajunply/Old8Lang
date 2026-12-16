@@ -116,7 +116,7 @@ public partial class VirtualMachine
 
         if (obj is AST.Expression.ModuleObjects.UnifiedModule module)
         {
-            var manager = new Interpreter.VariateManager();
+            var manager = new Interpreter.VariateManager { StandardLibraries = _standardLibraries };
             var arguments = args.Select(value => (LangExpression)
                 (value as LangValueType ?? LangValueType.ObjToValue(value))).ToList();
             var named = new List<NamedArgument>();
@@ -157,7 +157,7 @@ public partial class VirtualMachine
         // 由 NativeAnyLangValue 处理静态方法、构造与元数校验，三模式共享同一套语义。
         if (obj is AST.Expression.Intermediates.NativeAnyLangValue nativeReceiver)
         {
-            var manager = new Interpreter.VariateManager();
+            var manager = new Interpreter.VariateManager { StandardLibraries = _standardLibraries };
             var arguments = args.Select(value => (LangExpression)
                 (value as LangValueType ?? LangValueType.ObjToValue(value))).ToList();
             var named = new List<NamedArgument>();
@@ -410,6 +410,13 @@ public partial class VirtualMachine
             {
                 throw new InvalidOperationError(callPosition, hostInvalidOperationException.Message,
                     hostInvalidOperationException);
+            }
+
+            if (inner is not Old8Exception and not VmException and not DivideByZeroException
+                and not FormatException and not IndexOutOfRangeException and not NullReferenceException
+                and not ArgumentException)
+            {
+                throw new InvalidOperationError(callPosition, inner.Message, innerException: inner);
             }
 
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(inner).Throw();

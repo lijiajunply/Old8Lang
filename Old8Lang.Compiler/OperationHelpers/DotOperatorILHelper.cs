@@ -3368,12 +3368,34 @@ public static class DotOperatorILHelper
             .OrderBy(candidate => candidate.GetParameters().Length)
             .FirstOrDefault();
 
+        // 若精确匹配未命中，尝试安全的数值拓宽匹配（如 int -> double / long，与解释器/VM 的原生调用一致）。
+        var usedNumericWidening = false;
+        if (method is null)
+        {
+            method = type.GetMethods(BindingFlags.Public | BindingFlags.Instance)
+                .Where(candidate => candidate.Name == methodName &&
+                                    ParametersMatch(candidate.GetParameters(), arguments, allowNumericWidening: true))
+                .OrderBy(candidate => candidate.GetParameters().Length)
+                .FirstOrDefault();
+            usedNumericWidening = method is not null;
+        }
+
         // 类体内的 this.method() 走这里分派：语言层的 private 方法在 CLR 上是私有方法，
         // 只在公有方法里找不到时再退到非公有成员，避免误绑到基类的内部方法。
         method ??= type.GetMethods(BindingFlags.NonPublic | BindingFlags.Instance)
             .Where(candidate => candidate.Name == methodName && ParametersMatch(candidate.GetParameters(), arguments))
             .OrderBy(candidate => candidate.GetParameters().Length)
             .FirstOrDefault();
+
+        if (method is null)
+        {
+            method = type.GetMethods(BindingFlags.NonPublic | BindingFlags.Instance)
+                .Where(candidate => candidate.Name == methodName &&
+                                    ParametersMatch(candidate.GetParameters(), arguments, allowNumericWidening: true))
+                .OrderBy(candidate => candidate.GetParameters().Length)
+                .FirstOrDefault();
+            usedNumericWidening = method is not null;
+        }
 
         if (method is null)
         {
@@ -3408,13 +3430,30 @@ public static class DotOperatorILHelper
             throw new MissingMethodException(type.FullName, methodName);
         }
 
+        var invokeArguments = usedNumericWidening
+            ? ConvertWidenedArguments(method.GetParameters(), arguments)
+            : arguments;
+
         try
         {
-            return method.Invoke(receiver, arguments);
+            return method.Invoke(receiver, invokeArguments);
         }
         catch (TargetInvocationException exception) when (exception.InnerException is not null)
         {
-            ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
+            var inner = exception.InnerException;
+            // 原生 CLR 对象实例方法抛出的普通宿主异常（非 Old8Exception / 常见系统映射异常）：
+            // 与解释器 NativeAnyLangValue.Dot 一致映射为 InvalidOperationError，并捕获当前 IL 源码位置。
+            if (receiver is not LangObject &&
+                receiver is not LangValueType &&
+                inner is not Old8Exception and not DivideByZeroException and not FormatException
+                    and not IndexOutOfRangeException and not NullReferenceException
+                    and not HostArgumentException and not ArgumentException)
+            {
+                var pos = Old8Lang.Compiler.Helpers.IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition(0, 0);
+                throw new InvalidOperationError(pos, inner.Message, innerException: inner);
+            }
+
+            ExceptionDispatchInfo.Capture(inner).Throw();
             throw;
         }
     }
@@ -3426,7 +3465,8 @@ public static class DotOperatorILHelper
     private static LangValueType? WrapDynamicCharReceiver(object? receiver) =>
         receiver is char ? IlValueBridge.Wrap(receiver) : null;
 
-    internal static bool ParametersMatch(ParameterInfo[] parameters, object?[] arguments)
+    internal static bool ParametersMatch(ParameterInfo[] parameters, object?[] arguments,
+        bool allowNumericWidening = false)
     {
         if (parameters.Length != arguments.Length)
         {
@@ -3447,13 +3487,66 @@ public static class DotOperatorILHelper
                 continue;
             }
 
-            if (!parameterType.IsInstanceOfType(argument))
+            if (parameterType.IsInstanceOfType(argument))
             {
-                return false;
+                continue;
             }
+
+            if (allowNumericWidening && CanWidenNumeric(argument, parameterType))
+            {
+                continue;
+            }
+
+            return false;
         }
 
         return true;
+    }
+
+    private static bool CanWidenNumeric(object argument, Type parameterType)
+    {
+        var targetType = Nullable.GetUnderlyingType(parameterType) ?? parameterType;
+        if (targetType == typeof(double))
+        {
+            return argument is sbyte or byte or short or ushort or int or uint or long or ulong or float;
+        }
+
+        if (targetType == typeof(float))
+        {
+            return argument is sbyte or byte or short or ushort or int or uint or long or ulong;
+        }
+
+        if (targetType == typeof(long))
+        {
+            return argument is sbyte or byte or short or ushort or int or uint;
+        }
+
+        if (targetType == typeof(int))
+        {
+            return argument is sbyte or byte or short or ushort;
+        }
+
+        return false;
+    }
+
+    private static object?[] ConvertWidenedArguments(ParameterInfo[] parameters, object?[] arguments)
+    {
+        var converted = new object?[arguments.Length];
+        for (var index = 0; index < arguments.Length; index++)
+        {
+            var argument = arguments[index];
+            var parameterType = parameters[index].ParameterType;
+            if (argument is null || parameterType.IsInstanceOfType(argument))
+            {
+                converted[index] = argument;
+                continue;
+            }
+
+            var targetType = Nullable.GetUnderlyingType(parameterType) ?? parameterType;
+            converted[index] = Convert.ChangeType(argument, targetType, System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        return converted;
     }
 
     /// <summary>

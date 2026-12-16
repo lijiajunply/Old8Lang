@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "name": "GUI Desktop Application",
   "shortName": "gui",
-  "description": "创建 Old8Lang 桌面 GUI 应用（解释模式 + Avalonia）",
-  "runtimeRequirement": "仅支持解释模式（-f），需要带 GUI 组件的桌面环境运行 Gui.Run；无桌面环境可正常生成项目并运行不打开窗口的逻辑测试",
+  "description": "创建 Old8Lang 桌面 GUI 应用（Avalonia，支持解释 / IL / VM 三模式）",
+  "runtimeRequirement": "默认使用解释模式（-f），同时支持 IL（-il / -c）与 VM（-vm）模式；需要带 GUI 组件的桌面环境运行 Gui.Run；无桌面环境可正常生成项目并运行不打开窗口的逻辑测试",
   "parameters": {
     "tests": {
       "type": "bool",

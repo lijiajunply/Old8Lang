@@ -546,6 +546,25 @@ public static class IlValueBridge
         };
     }
 
+    /// <summary>
+    /// 尝试从 IL 运行时函数值（原始委托或 <see cref="IlDelegateFuncLangValue"/>）中提取底层委托。
+    /// </summary>
+    public static bool TryExtractDelegate(object? function, out Delegate? del)
+    {
+        switch (function)
+        {
+            case Delegate d:
+                del = d;
+                return true;
+            case IlDelegateFuncLangValue wrapped:
+                del = wrapped.Function;
+                return true;
+            default:
+                del = null;
+                return false;
+        }
+    }
+
     /// <summary>零参数动态函数值调用快路径（免分配 object[]）。</summary>
     public static object? InvokeFunctionValue0(object? function)
     {

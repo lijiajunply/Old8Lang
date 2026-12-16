@@ -141,7 +141,7 @@ public class GuiTemplateEndToEndTests : IDisposable
     }
 
     [Fact]
-    public void P3_NewGuiWithTests_RunsHeadlessLogicTests_AndIlVmRejectExplicitly()
+    public void P3_NewGuiWithTests_RunsHeadlessLogicTests_AcrossAllThreeModes()
     {
         var workDir = CreateSubDir("gui tests");
         var create = RunApp(workDir, "new", "gui", "-n", "Counter", "--tests");
@@ -165,20 +165,31 @@ public class GuiTemplateEndToEndTests : IDisposable
 
         var headless = RunApp(projectDir, "-f", "tests/test_main.old8");
         Assert.True(headless.ExitCode == 0, headless.Stdout + headless.Stderr);
+        var headlessIl = RunApp(projectDir, "-il", "tests/test_main.old8");
+        Assert.True(headlessIl.ExitCode == 0, headlessIl.Stdout + headlessIl.Stderr);
+        var headlessAlias = RunApp(projectDir, "-c", "tests/test_main.old8");
+        Assert.True(headlessAlias.ExitCode == 0, headlessAlias.Stdout + headlessAlias.Stderr);
+        var headlessVm = RunApp(projectDir, "-vm", "tests/test_main.old8");
+        Assert.True(headlessVm.ExitCode == 0, headlessVm.Stdout + headlessVm.Stderr);
         var scriptRun = RunApp(projectDir, "run", "test");
         Assert.True(scriptRun.ExitCode == 0, scriptRun.Stdout + scriptRun.Stderr);
 
-        var il = RunApp(projectDir, "-il", "src/main.old8");
-        Assert.NotEqual(0, il.ExitCode);
-        var ilOutput = il.Stdout + il.Stderr;
-        Assert.Contains("MODE_UNSUPPORTED_ERROR", ilOutput);
-        Assert.Contains("IL 模式不支持 GUI 入口", ilOutput);
-
-        var vm = RunApp(projectDir, "-vm", "src/main.old8");
-        Assert.NotEqual(0, vm.ExitCode);
-        var vmOutput = vm.Stdout + vm.Stderr;
-        Assert.Contains("MODE_UNSUPPORTED_ERROR", vmOutput);
-        Assert.Contains("VM 模式不支持 GUI 入口", vmOutput);
+        // 无窗口子脚本在三种模式和 -c 别名下均能直接导入 Gui 并调用 counter 逻辑（不初始化图形平台）
+        var probeScript = Path.Combine(projectDir, "tests", "gui_headless_probe.old8");
+        File.WriteAllText(probeScript, """
+            import "Gui"
+            import "../src/counter.old8"
+            c <- Gui.State(0)
+            c.Set(NextCount(c.Get()))
+            t <- Gui.Text("计数 " + c.Get().ToStr()).FontSize(24)
+            PrintLine("probe=" + t.Text)
+            """);
+        foreach (var modeFlag in new[] { "-f", "-il", "-c", "-vm" })
+        {
+            var probe = RunApp(projectDir, modeFlag, probeScript);
+            Assert.True(probe.ExitCode == 0, $"{modeFlag}: {probe.Stdout}{probe.Stderr}");
+            Assert.Contains("probe=计数 1", probe.Stdout);
+        }
     }
 
     [Fact]
