@@ -801,6 +801,12 @@
                                     <RadioButton Classes="xcode-segment-tab" GroupName="BottomArea"
                                                  IsChecked="{Binding IsBottomSessionSelected}"
                                                  Content="解释会话" />
+                                    <RadioButton Classes="xcode-segment-tab" GroupName="BottomArea"
+                                                 IsChecked="{Binding IsBottomReferencesSelected}"
+                                                 Content="引用" />
+                                    <RadioButton Classes="xcode-segment-tab" GroupName="BottomArea"
+                                                 IsChecked="{Binding IsBottomHierarchySelected}"
+                                                 Content="层次" />
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -822,21 +828,40 @@
                         <Grid Name="BottomDebugContent" Margin="{DynamicResource Density.PanelPadding}">
                             <!-- 0: 问题 -->
                             <DockPanel IsVisible="{Binding IsBottomProblemsSelected}">
-                                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="8,4">
-                                    <TextBlock Text="级别筛选:" VerticalAlignment="Center" FontSize="12"
-                                               Foreground="{DynamicResource Text.Secondary}" />
-                                    <ComboBox Width="86" Height="22" MinHeight="22" FontSize="12"
-                                              ItemsSource="{Binding SeverityFilterOptions}"
-                                              SelectedItem="{Binding ProblemSeverityFilter}" />
+                                <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="8,4">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="级别:" VerticalAlignment="Center" FontSize="12"
+                                                   Foreground="{DynamicResource Text.Secondary}" />
+                                        <ComboBox Width="78" Height="22" MinHeight="22" FontSize="12"
+                                                  ItemsSource="{Binding SeverityFilterOptions}"
+                                                  SelectedItem="{Binding ProblemSeverityFilter}" />
+                                        <TextBlock Text="来源:" VerticalAlignment="Center" FontSize="12"
+                                                   Foreground="{DynamicResource Text.Secondary}" />
+                                        <ComboBox Width="98" Height="22" MinHeight="22" FontSize="12"
+                                                  ItemsSource="{Binding ProblemSourceFilterOptions}"
+                                                  SelectedItem="{Binding ProblemSourceFilter}" />
+                                        <TextBlock Text="项目:" VerticalAlignment="Center" FontSize="12"
+                                                   Foreground="{DynamicResource Text.Secondary}" />
+                                        <ComboBox Width="120" Height="22" MinHeight="22" FontSize="12"
+                                                  ItemsSource="{Binding ProblemProjectFilterOptions}"
+                                                  SelectedItem="{Binding ProblemProjectFilter}" />
+                                        <Button Classes="xcode-subtle-btn" Content="检查项目"
+                                                Command="{Binding InspectCurrentProjectCommand}" />
+                                        <Button Classes="xcode-subtle-btn" Content="取消检查"
+                                                Command="{Binding CancelProjectInspectionCommand}" />
+                                        <TextBlock Text="{Binding ProjectInspectionStatusText}" VerticalAlignment="Center"
+                                                   FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                    </StackPanel>
                                 </StackPanel>
                                 <ListBox Classes="xcode-list" ItemsSource="{Binding Problems}" SelectionChanged="OnProblemSelected">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate DataType="vm:ProblemItemViewModel">
-                                            <Grid ColumnDefinitions="56,140,56,*">
+                                            <Grid ColumnDefinitions="56,140,56,*,150">
                                                 <TextBlock Grid.Column="0" Text="{Binding Severity}" FontWeight="SemiBold" FontSize="12" />
                                                 <TextBlock Grid.Column="1" Text="{Binding FileName}" FontSize="12" Foreground="{DynamicResource Text.Secondary}" />
                                                 <TextBlock Grid.Column="2" Text="{Binding Line, StringFormat='L{0}'}" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
                                                 <TextBlock Grid.Column="3" Text="{Binding Message}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="4" Text="{Binding Source}" FontSize="11" Foreground="{DynamicResource Text.Muted}" TextTrimming="CharacterEllipsis" />
                                             </Grid>
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
@@ -1040,6 +1065,67 @@
                                          FontFamily="{DynamicResource Typography.CodeFontFamily}"
                                          FontSize="12"
                                          Text="{Binding SessionOutputText}" />
+                            </DockPanel>
+
+                            <!-- 6: 引用 -->
+                            <DockPanel IsVisible="{Binding IsBottomReferencesSelected}">
+                                <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="2,0,0,6">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="{Binding ReferenceSummaryText}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <TextBlock Text="（声明不计入引用列表）" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" />
+                                        <Button Classes="xcode-subtle-btn" Content="跳到声明"
+                                                Command="{Binding JumpToDeclarationCommand}" />
+                                        <TextBlock Text="索引不完整：部分文件未检查"
+                                                   IsVisible="{Binding ReferencesIndexIncomplete}"
+                                                   Foreground="{DynamicResource Status.Warning}" FontSize="11.5" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <ListBox Name="ReferencesList" Classes="xcode-list" ItemsSource="{Binding References}"
+                                         SelectionChanged="OnReferenceSelected">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate DataType="vm:ReferenceItemViewModel">
+                                            <Grid ColumnDefinitions="210,60,60,*">
+                                                <TextBlock Grid.Column="0" Text="{Binding FileName}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Line, StringFormat='L{0}'}" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                                <TextBlock Grid.Column="2" Text="{Binding Column, StringFormat='C{0}'}" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                                <TextBlock Grid.Column="3" Text="{Binding ContextSnippet}" FontSize="11.5"
+                                                           Foreground="{DynamicResource Text.Secondary}" TextTrimming="CharacterEllipsis" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </DockPanel>
+
+                            <!-- 7: 调用 / 类型层次 -->
+                            <DockPanel IsVisible="{Binding IsBottomHierarchySelected}">
+                                <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="2,0,0,6">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="{Binding HierarchyTitle}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding HierarchyStatusText}" FontSize="11.5"
+                                                   Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <TreeView Name="HierarchyTree"
+                                          Classes="xcode-tree"
+                                          ItemsSource="{Binding HierarchyRoots}"
+                                          DoubleTapped="OnHierarchyTreeDoubleTapped"
+                                          KeyDown="OnHierarchyTreeKeyDown">
+                                    <TreeView.ItemTemplate>
+                                        <TreeDataTemplate DataType="vm:HierarchyNodeViewModel" ItemsSource="{Binding Children}">
+                                            <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,1"
+                                                        ToolTip.Tip="{Binding ToolTipText}">
+                                                <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="Medium"
+                                                           Foreground="{DynamicResource Text.Primary}" />
+                                                <TextBlock Text="{Binding Detail}" FontSize="11"
+                                                           IsVisible="{Binding HasDetail}"
+                                                           Foreground="{DynamicResource Text.Secondary}" />
+                                                <TextBlock Text="{Binding LocationText}" FontSize="11"
+                                                           Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </TreeDataTemplate>
+                                    </TreeView.ItemTemplate>
+                                </TreeView>
                             </DockPanel>
                         </Grid>
                     </DockPanel>

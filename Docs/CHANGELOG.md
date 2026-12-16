@@ -9,6 +9,16 @@
 
 ---
 
+## 2026-12-15（Rider 式开发体验）
+
+**API**
+
+- 诊断新增稳定规则编号 `O8-SEM-001` / `O8-SEM-002` / `O8-SYN-001` / `O8-SYN-002` / `O8-MODE-001`；VS Code 新增 `old8lang.diagnostics.rules` 按编号覆盖严重级别。
+- LSP 代码动作按 `context.only` 精确筛选并提供禁用原因；新增整理导入、同规则批量修复、纯字面量局部内联与只读输入提取，无法安全改写时不提供编辑。
+- LSP 引用镜头计数排除声明并支持完整去重位置；新增 `old8lang/inspectProject` 可取消项目检查、`old8lang/changeSignatureImpact` 签名影响预览与非导出无逃逸函数的受限参数改名。
+- 桌面 IDE 新增位置后退/前进/最后编辑/最近位置、调用与类型层次、项目检查与取消、查看签名影响命令，以及参数提示、推断类型提示、引用 CodeLens、高亮、折叠、链接、语义令牌和诊断级别设置；`OLD8LANG_IDE_DATA_ROOT` 可隔离桌面数据根。
+- VS Code 扩展新增 `old8lang.mode`、`old8lang.editor.parameterHints`、`old8lang.editor.inferredTypes`、`old8lang.editor.codeLensReferences` 配置，以及“检查项目”“取消项目检查”“查看签名影响与参数改名预览”命令。
+
 ## 2026-12-15（远程项目模板包）
 
 **API**

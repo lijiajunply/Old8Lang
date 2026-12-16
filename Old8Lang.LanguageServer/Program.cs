@@ -72,6 +72,11 @@ class Program
                 .WithHandler<WorkspaceIndexRebuildHandler>()
                 // 测试静态发现
                 .WithHandler<TestDiscoveryHandler>()
+                // 项目配置与按需项目检查
+                .WithHandler<DidChangeConfigurationHandler>()
+                .WithHandler<ProjectInspectionHandler>()
+                // 更改签名：只读影响清单与受限参数改名预览
+                .WithHandler<ChangeSignatureImpactHandler>()
         );
 
         // 初始化完成后设置工作区索引根目录，绑定到 DocumentManager，并在工作区文件夹变化时刷新
@@ -79,6 +84,7 @@ class Program
         var workspaceIndex = server.Services.GetRequiredService<WorkspaceIndex>();
         var documentManager = server.Services.GetRequiredService<DocumentManager>();
         documentManager.AttachWorkspaceIndex(workspaceIndex);
+        documentManager.AttachConfigurationStore(server.Services.GetRequiredService<WorkspaceConfigurationStore>());
         workspaceIndex.SetRoots(ResolveWorkspaceRoots(server));
         server.Services.GetRequiredService<WorkspaceInitializationGate>().MarkReady();
         server.WorkspaceFolderManager.WorkspaceFolders.Subscribe(
@@ -131,6 +137,8 @@ class Program
         services.AddSingleton<WorkspaceInitializationGate>();
         services.AddSingleton<DebugProfilerService>();
         services.AddSingleton<FormattingService>();
+        services.AddSingleton<ClientCapabilityStore>();
+        services.AddSingleton<WorkspaceConfigurationStore>();
     }
 
     /// <summary>把工作区文件夹变化同步到索引根目录</summary>

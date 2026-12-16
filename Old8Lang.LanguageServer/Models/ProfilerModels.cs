@@ -1,3 +1,4 @@
+﻿using System.Text.Json.Serialization;
 using MediatR;
 
 namespace Old8Lang.LanguageServer.Models;
@@ -375,4 +376,16 @@ public class UpdateDebugSnapshotRequest : IRequest<bool>
 
     /// <summary>为 true 时清除该文档的调试变量快照</summary>
     public bool Clear { get; set; }
+
+    /// <summary>调试会话标识；同一文件的多个并发调试会话互不覆盖</summary>
+    [JsonPropertyName("sessionId")]
+    public string? SessionId { get; set; }
+
+    /// <summary>暂停代次；每次继续/新暂停递增，用于丢弃迟到响应</summary>
+    [JsonPropertyName("pauseGeneration")]
+    public int PauseGeneration { get; set; }
+
+    /// <summary>更新快照时的文档版本；版本不一致时 InlineValues 隐藏快照值</summary>
+    [JsonPropertyName("documentVersion")]
+    public int? DocumentVersion { get; set; }
 }

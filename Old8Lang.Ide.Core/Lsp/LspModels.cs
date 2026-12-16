@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Old8Lang.Ide.Core.Lsp;
@@ -35,7 +35,10 @@ public sealed record LspCompletionItem(
     [property: JsonPropertyName("insertText")] string? InsertText = null,
     [property: JsonPropertyName("insertTextFormat")] int? InsertTextFormat = null,
     [property: JsonPropertyName("textEdit")] LspTextEdit? TextEdit = null,
-    [property: JsonPropertyName("additionalTextEdits")] IReadOnlyList<LspTextEdit>? AdditionalTextEdits = null);
+    [property: JsonPropertyName("additionalTextEdits")] IReadOnlyList<LspTextEdit>? AdditionalTextEdits = null,
+    [property: JsonPropertyName("sortText")] string? SortText = null,
+    [property: JsonPropertyName("filterText")] string? FilterText = null,
+    [property: JsonPropertyName("labelDetails")] JsonElement? LabelDetails = null);
 
 public sealed record LspHoverResult(
     string MarkdownContent,
@@ -88,7 +91,14 @@ public sealed record LspWorkspaceSymbol(
 public sealed record LspCodeAction(
     string Title,
     string? Kind,
-    LspWorkspaceEdit? Edit);
+    LspWorkspaceEdit? Edit,
+    string? DisabledReason = null,
+    bool IsPreferred = false)
+{
+    public bool IsDisabled => !string.IsNullOrWhiteSpace(DisabledReason);
+
+    public bool IsExecutable => !IsDisabled && Edit is not null;
+}
 
 public sealed record LspFoldingRange(
     [property: JsonPropertyName("startLine")] int StartLine,
@@ -106,16 +116,30 @@ public sealed record LspDocumentLink(
 
 public sealed record LspCodeLens(
     [property: JsonPropertyName("range")] LspRange Range,
-    string? Title);
+    string? Title,
+    string? CommandName = null,
+    JsonElement? Arguments = null);
 
 public sealed record LspInlayHint(
     LspPosition Position,
     string Label,
     int? Kind = null);
 
+public sealed record LspSemanticToken(
+    int Line,
+    int Character,
+    int Length,
+    int TokenType,
+    int Modifiers)
+{
+    public string? TypeName { get; init; }
+    public string[] ModifierNames { get; init; } = [];
+}
+
 public sealed record LspInlineValue(
     LspRange Range,
-    string Text);
+    string Text,
+    bool IsRuntimeValue = false);
 
 
 public sealed record WorkspaceIndexStatusDto(
@@ -154,4 +178,124 @@ public sealed record LspHierarchyItem(
     string Uri,
     LspRange Range,
     LspRange SelectionRange,
-    JsonElement RawItem);
+    JsonElement RawItem,
+    string? Detail = null);
+
+public sealed record LspCallHierarchyEdge(
+    LspHierarchyItem Item,
+    IReadOnlyList<LspRange> FromRanges);
+
+public sealed record LspProjectInspectionRequest(
+    string RootUri,
+    string? RunId = null,
+    int FileBudget = 2000,
+    int ChunkSize = 100);
+
+public sealed record LspProjectInspectionDiagnostic(
+    [property: JsonPropertyName("range")] LspRange Range,
+    [property: JsonPropertyName("severity")] int Severity,
+    [property: JsonPropertyName("code")] string? Code,
+    [property: JsonPropertyName("source")] string? Source,
+    [property: JsonPropertyName("message")] string Message);
+
+public sealed record LspProjectInspectionFileIssues(
+    [property: JsonPropertyName("uri")] string Uri,
+    [property: JsonPropertyName("fromOpenBuffer")] bool FromOpenBuffer,
+    [property: JsonPropertyName("diagnostics")] IReadOnlyList<LspProjectInspectionDiagnostic> Diagnostics);
+
+public sealed record LspProjectInspectionSkippedFile(
+    [property: JsonPropertyName("uri")] string Uri,
+    [property: JsonPropertyName("reason")] string Reason);
+
+public sealed record LspProjectInspectionResult(
+    [property: JsonPropertyName("rootUri")] string RootUri,
+    [property: JsonPropertyName("runId")] string? RunId,
+    [property: JsonPropertyName("snapshotId")] string SnapshotId,
+    [property: JsonPropertyName("configRevision")] int ConfigRevision,
+    [property: JsonPropertyName("mode")] string? Mode,
+    [property: JsonPropertyName("fileBudget")] int FileBudget,
+    [property: JsonPropertyName("scanned")] int Scanned,
+    [property: JsonPropertyName("analyzed")] int Analyzed,
+    [property: JsonPropertyName("skipped")] int Skipped,
+    [property: JsonPropertyName("failed")] int Failed,
+    [property: JsonPropertyName("pending")] int Pending,
+    [property: JsonPropertyName("total")] int Total,
+    [property: JsonPropertyName("isPartial")] bool IsPartial,
+    [property: JsonPropertyName("isCancelled")] bool IsCancelled,
+    [property: JsonPropertyName("issues")] IReadOnlyList<LspProjectInspectionFileIssues> Issues,
+    [property: JsonPropertyName("skippedFiles")] IReadOnlyList<LspProjectInspectionSkippedFile> SkippedFiles,
+    [property: JsonPropertyName("failedFiles")] IReadOnlyList<LspProjectInspectionSkippedFile> FailedFiles);
+
+public sealed record LspProjectInspectionProgress(
+    [property: JsonPropertyName("runId")] string? RunId,
+    [property: JsonPropertyName("snapshotId")] string SnapshotId,
+    [property: JsonPropertyName("processed")] int Processed,
+    [property: JsonPropertyName("total")] int Total,
+    [property: JsonPropertyName("analyzed")] int Analyzed,
+    [property: JsonPropertyName("issues")] int Issues,
+    [property: JsonPropertyName("isComplete")] bool IsComplete);
+
+public sealed record LspChangeSignatureTarget(
+    [property: JsonPropertyName("uri")] string Uri,
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("kind")] string? Kind,
+    [property: JsonPropertyName("range")] LspRange? Range,
+    [property: JsonPropertyName("parameters")] IReadOnlyList<string>? Parameters,
+    [property: JsonPropertyName("isPublic")] bool IsPublic,
+    [property: JsonPropertyName("isMethod")] bool IsMethod,
+    [property: JsonPropertyName("isTopLevel")] bool IsTopLevel,
+    [property: JsonPropertyName("isSpeculative")] bool IsSpeculative);
+
+public sealed record LspChangeSignatureImpactItem(
+    [property: JsonPropertyName("uri")] string Uri,
+    [property: JsonPropertyName("range")] LspRange? Range,
+    [property: JsonPropertyName("kind")] string? Kind,
+    [property: JsonPropertyName("reason")] string? Reason,
+    [property: JsonPropertyName("snippet")] string? Snippet,
+    [property: JsonPropertyName("name")] string? Name,
+    [property: JsonPropertyName("callTarget")] string? CallTarget);
+
+public sealed record LspChangeSignatureImpactCounts(
+    [property: JsonPropertyName("declarations")] int Declarations,
+    [property: JsonPropertyName("directCalls")] int DirectCalls,
+    [property: JsonPropertyName("uncertainCandidates")] int UncertainCandidates,
+    [property: JsonPropertyName("unwritableTargets")] int UnwritableTargets,
+    [property: JsonPropertyName("total")] int Total);
+
+public sealed record LspChangeSignaturePreviewEdit(
+    [property: JsonPropertyName("range")] LspRange Range,
+    [property: JsonPropertyName("newText")] string NewText);
+
+public sealed record LspChangeSignatureFileImpact(
+    [property: JsonPropertyName("uri")] string Uri,
+    [property: JsonPropertyName("documentVersion")] int? DocumentVersion,
+    [property: JsonPropertyName("isOpen")] bool IsOpen,
+    [property: JsonPropertyName("declarations")] IReadOnlyList<LspChangeSignatureImpactItem>? Declarations,
+    [property: JsonPropertyName("directCalls")] IReadOnlyList<LspChangeSignatureImpactItem>? DirectCalls,
+    [property: JsonPropertyName("uncertainCandidates")] IReadOnlyList<LspChangeSignatureImpactItem>? UncertainCandidates,
+    [property: JsonPropertyName("unwritableTargets")] IReadOnlyList<LspChangeSignatureImpactItem>? UnwritableTargets,
+    [property: JsonPropertyName("edits")] IReadOnlyList<LspChangeSignaturePreviewEdit>? Edits,
+    [property: JsonPropertyName("diff")] string? Diff);
+
+public sealed record LspChangeSignaturePreview(
+    [property: JsonPropertyName("parameter")] string? Parameter,
+    [property: JsonPropertyName("newName")] string? NewName,
+    [property: JsonPropertyName("isAllowed")] bool IsAllowed,
+    [property: JsonPropertyName("reason")] string? Reason,
+    [property: JsonPropertyName("files")] IReadOnlyList<LspChangeSignatureFileImpact>? Files);
+
+public sealed record LspChangeSignatureImpactResult(
+    [property: JsonPropertyName("target")] LspChangeSignatureTarget? Target,
+    [property: JsonPropertyName("declarations")] IReadOnlyList<LspChangeSignatureImpactItem>? Declarations,
+    [property: JsonPropertyName("directCalls")] IReadOnlyList<LspChangeSignatureImpactItem>? DirectCalls,
+    [property: JsonPropertyName("uncertainCandidates")] IReadOnlyList<LspChangeSignatureImpactItem>? UncertainCandidates,
+    [property: JsonPropertyName("unwritableTargets")] IReadOnlyList<LspChangeSignatureImpactItem>? UnwritableTargets,
+    [property: JsonPropertyName("counts")] LspChangeSignatureImpactCounts? Counts,
+    [property: JsonPropertyName("canApply")] bool CanApply,
+    [property: JsonPropertyName("blockedReason")] string? BlockedReason,
+    [property: JsonPropertyName("applyDisabledReason")] string? ApplyDisabledReason,
+    [property: JsonPropertyName("isIndexComplete")] bool IsIndexComplete,
+    [property: JsonPropertyName("indexIncompleteReason")] string? IndexIncompleteReason,
+    [property: JsonPropertyName("parameter")] string? Parameter,
+    [property: JsonPropertyName("preview")] LspChangeSignaturePreview? Preview,
+    [property: JsonPropertyName("files")] IReadOnlyList<LspChangeSignatureFileImpact>? Files);

@@ -62,10 +62,25 @@ public sealed class BindingResult
     public string Identity =>
         $"{Symbol.Location.Uri}|{Symbol.Location.Line}:{Symbol.Location.Column}|{Symbol.Kind}|{Symbol.Name}";
 
+    /// <summary>引用目标身份：导入别名指向被导入的导出声明，其余等同 Identity。</summary>
+    public string ReferenceIdentity => CanonicalIdentity ?? Identity;
+
+    /// <summary>导入别名所指向的原始导出声明身份（非别名绑定为空）。</summary>
+    public string? CanonicalIdentity { get; init; }
+
     public bool HasSameIdentity(BindingResult other)
     {
         return string.Equals(Identity, other.Identity, StringComparison.Ordinal);
     }
+
+    /// <summary>是否指向同一原始声明（跨导入别名仍视为同一引用目标）。</summary>
+    public bool HasSameReferenceIdentity(BindingResult other)
+    {
+        return string.Equals(ReferenceIdentity, other.ReferenceIdentity, StringComparison.Ordinal);
+    }
+
+    public static string BuildIdentity(SymbolInfo symbol) =>
+        $"{symbol.Location.Uri}|{symbol.Location.Line}:{symbol.Location.Column}|{symbol.Kind}|{symbol.Name}";
 }
 
 /// <summary>
@@ -625,17 +640,7 @@ public sealed class BindingResolver
                     return null;
                 }
 
-                var aliasSymbol = CreateAliasSymbol(file, import, specifier);
-                return new BindingResult
-                {
-                    Symbol = aliasSymbol,
-                    DefinitionFile = file,
-                    Kind = BindingKind.ImportAlias,
-                    ProjectRoot = GetProject(file).Key,
-                    ModuleName = import.ModuleName,
-                    Import = import,
-                    Specifier = specifier
-                };
+                return CreateAliasBinding(file, import, specifier);
             }
         }
 
@@ -685,16 +690,7 @@ public sealed class BindingResolver
 
                 if (specifier.HasExplicitAlias)
                 {
-                    return new BindingResult
-                    {
-                        Symbol = CreateAliasSymbol(file, import, specifier),
-                        DefinitionFile = file,
-                        Kind = BindingKind.ImportAlias,
-                        ProjectRoot = GetProject(file).Key,
-                        ModuleName = import.ModuleName,
-                        Import = import,
-                        Specifier = specifier
-                    };
+                    return CreateAliasBinding(file, import, specifier);
                 }
 
                 return new BindingResult
@@ -900,6 +896,37 @@ public sealed class BindingResolver
         return null;
     }
 
+    private HashSet<string> CollectReferenceCandidateNames(IndexedFile file, BindingResult target)
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal) { target.Symbol.Name };
+        foreach (var import in file.Imports)
+        {
+            if (import.IsDynamic || import.IsSelective == false)
+            {
+                continue;
+            }
+
+            foreach (var specifier in import.Specifiers)
+            {
+                if (!specifier.HasExplicitAlias || string.IsNullOrEmpty(specifier.Alias))
+                {
+                    continue;
+                }
+
+                var resolvedImport = ResolveImport(file, import);
+                if (resolvedImport.TargetFile != null &&
+                    resolvedImport.TargetFile.Symbols.TryGetValue(specifier.Name, out var export) &&
+                    export != null &&
+                    string.Equals(BindingResult.BuildIdentity(export), target.ReferenceIdentity, StringComparison.Ordinal))
+                {
+                    names.Add(specifier.Alias);
+                }
+            }
+        }
+
+        return names;
+    }
+
     /// <summary>
     /// 查找绑定到目标声明的全部引用（含/不含声明本身）。
     /// 只返回能证明绑定到同一目标的位置。
@@ -912,18 +939,19 @@ public sealed class BindingResolver
         IEnumerable<IndexedFile> files = restrictTo != null ? [restrictTo] : _files;
         foreach (var file in files)
         {
+            var candidateNames = CollectReferenceCandidateNames(file, target);
             var tokens = file.Tokens;
             for (var i = 0; i < tokens.Count; i++)
             {
                 var token = tokens[i];
                 if (token.Type != LangTokenType.Identifier ||
-                    !string.Equals(token.Value, target.Symbol.Name, StringComparison.Ordinal))
+                    !candidateNames.Contains(token.Value))
                 {
                     continue;
                 }
 
                 var binding = ResolveToken(file, i);
-                if (binding == null || !binding.HasSameIdentity(target))
+                if (binding == null || !binding.HasSameReferenceIdentity(target))
                 {
                     continue;
                 }
@@ -1367,6 +1395,28 @@ public sealed class BindingResolver
         return file.Imports.Any(import =>
             !string.IsNullOrEmpty(import.ModuleAlias) &&
             SameLocation(import.ModuleAliasLocation, location));
+    }
+
+    private BindingResult CreateAliasBinding(IndexedFile file, ModuleImportInfo import, ImportSpecifierInfo specifier)
+    {
+        var target = ResolveImport(file, import);
+        SymbolInfo? export = null;
+        if (target.TargetFile != null)
+        {
+            target.TargetFile.Symbols.TryGetValue(specifier.Name, out export);
+        }
+
+        return new BindingResult
+        {
+            Symbol = CreateAliasSymbol(file, import, specifier),
+            DefinitionFile = file,
+            Kind = BindingKind.ImportAlias,
+            ProjectRoot = GetProject(file).Key,
+            ModuleName = import.ModuleName,
+            Import = import,
+            Specifier = specifier,
+            CanonicalIdentity = export == null ? null : BindingResult.BuildIdentity(export)
+        };
     }
 
     private SymbolInfo CreateAliasSymbol(IndexedFile file, ModuleImportInfo import, ImportSpecifierInfo specifier)

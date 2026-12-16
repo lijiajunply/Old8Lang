@@ -316,6 +316,68 @@
                                             </Grid>
                                         </StackPanel>
                                     </Border>
+
+                                    <Border Classes="ide-card" IsVisible="{Binding ShowEditorIntelligenceCard}">
+                                        <StackPanel Spacing="10">
+                                            <TextBlock Text="代码阅读与提示" FontWeight="Medium" FontSize="13" />
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="参数名提示" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="在调用处显示参数名与未知参数占位（Alt+P 可临时切换）" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding ParameterHints}" OnContent="" OffContent="" />
+                                            </Grid>
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="推断类型提示" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="显示语言服务推断的局部变量类型" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding InferredTypeHints}" OnContent="" OffContent="" />
+                                            </Grid>
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="引用 CodeLens" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="在声明上方显示引用数量" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding CodeLensReferences}" OnContent="" OffContent="" />
+                                            </Grid>
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="文档符号高亮" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="高亮光标所在符号的引用位置" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding DocumentHighlights}" OnContent="" OffContent="" />
+                                            </Grid>
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="代码折叠" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="按语言服务范围折叠代码块" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding Folding}" OnContent="" OffContent="" />
+                                            </Grid>
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="文档链接" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="支持 Ctrl/Cmd+点击链接跳转" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding DocumentLinks}" OnContent="" OffContent="" />
+                                            </Grid>
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="语义令牌" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="按语言服务语义类型着色（禁用时回落到语法着色）" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding SemanticTokens}" OnContent="" OffContent="" />
+                                            </Grid>
+                                            <Grid ColumnDefinitions="*,160">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="诊断级别" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="语言服务发送的最低诊断严重级别" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ComboBox Grid.Column="1" ItemsSource="{Binding DiagnosticLevelChoices}" SelectedItem="{Binding DiagnosticsLevel}" HorizontalAlignment="Stretch" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
                                 </StackPanel>
 
                                 <!-- 3. 导航与快捷键 -->

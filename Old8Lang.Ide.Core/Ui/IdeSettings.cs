@@ -101,6 +101,15 @@ public sealed class EditorSettings
     public bool ShowLineNumbers { get; set; } = true;
     public bool ShowWhitespace { get; set; }
     public bool FormatOnSave { get; set; }
+    public bool ParameterHints { get; set; } = true;
+    public bool InferredTypeHints { get; set; }
+    public bool CodeLensReferences { get; set; } = true;
+    public bool DocumentHighlights { get; set; } = true;
+    public bool Folding { get; set; } = true;
+    public bool DocumentLinks { get; set; } = true;
+    public bool SemanticTokens { get; set; } = true;
+    public string DiagnosticsLevel { get; set; } = "warning";
+    public Dictionary<string, string> DiagnosticRules { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     public static int NormalizeTabSize(int value) => value switch
     {
@@ -120,8 +129,26 @@ public sealed class EditorSettings
         WordWrap = WordWrap,
         ShowLineNumbers = ShowLineNumbers,
         ShowWhitespace = ShowWhitespace,
-        FormatOnSave = FormatOnSave
+        FormatOnSave = FormatOnSave,
+        ParameterHints = ParameterHints,
+        InferredTypeHints = InferredTypeHints,
+        CodeLensReferences = CodeLensReferences,
+        DocumentHighlights = DocumentHighlights,
+        Folding = Folding,
+        DocumentLinks = DocumentLinks,
+        SemanticTokens = SemanticTokens,
+        DiagnosticsLevel = NormalizeDiagnosticsLevel(DiagnosticsLevel),
+        DiagnosticRules = new Dictionary<string, string>(
+            (DiagnosticRules ?? []).Where(pair => !string.IsNullOrWhiteSpace(pair.Key)),
+            StringComparer.OrdinalIgnoreCase)
     };
+
+    public static string NormalizeDiagnosticsLevel(string? level) =>
+        (level ?? "").Trim().ToLowerInvariant() switch
+        {
+            "error" or "warning" or "information" or "hint" => level!.Trim().ToLowerInvariant(),
+            _ => "warning"
+        };
 }
 
 public sealed class NavigationSettings

@@ -144,6 +144,42 @@
           "description": "客户端显示诊断的最高严重级别",
           "scope": "resource"
         },
+        "old8lang.mode": {
+          "type": "string",
+          "enum": [
+            "",
+            "interpreter",
+            "il",
+            "vm"
+          ],
+          "default": "",
+          "description": "按项目根推送给 Language Server 的检查模式；留空时使用 o8package.json 的 old8lang.runtime",
+          "scope": "resource"
+        },
+        "old8lang.editor.parameterHints": {
+          "type": "boolean",
+          "default": true,
+          "description": "是否显示调用参数名内联提示",
+          "scope": "resource"
+        },
+        "old8lang.editor.inferredTypes": {
+          "type": "boolean",
+          "default": false,
+          "description": "是否显示推断类型内联提示",
+          "scope": "resource"
+        },
+        "old8lang.editor.codeLensReferences": {
+          "type": "boolean",
+          "default": true,
+          "description": "是否显示引用数量代码镜头",
+          "scope": "resource"
+        },
+        "old8lang.diagnostics.rules": {
+          "type": "object",
+          "default": {},
+          "description": "按诊断编号覆盖严重级别，例如 { \"O8-MODE-001\": \"off\" }",
+          "scope": "resource"
+        },
         "old8lang.trace.server": {
           "type": "string",
           "enum": [
@@ -193,6 +229,10 @@
         "title": "Old8Lang: 显示引用"
       },
       {
+        "command": "old8lang.showSignatureImpact",
+        "title": "Old8Lang: 查看签名影响与参数改名预览"
+      },
+      {
         "command": "old8lang.profileFile",
         "title": "Old8Lang: 性能与内存分析当前文件"
       },
@@ -215,6 +255,14 @@
       {
         "command": "old8lang.rebuildIndex",
         "title": "Old8Lang: 重建工作区索引"
+      },
+      {
+        "command": "old8lang.inspectProject",
+        "title": "Old8Lang: 检查项目"
+      },
+      {
+        "command": "old8lang.cancelProjectInspection",
+        "title": "Old8Lang: 取消项目检查"
       },
       {
         "command": "old8lang.showTestGuide",
@@ -433,6 +481,11 @@
           "command": "old8lang.checkFile",
           "when": "editorLangId == old8lang",
           "group": "navigation@3"
+        },
+        {
+          "command": "old8lang.showSignatureImpact",
+          "when": "editorLangId == old8lang",
+          "group": "old8lang@4"
         }
       ]
     },

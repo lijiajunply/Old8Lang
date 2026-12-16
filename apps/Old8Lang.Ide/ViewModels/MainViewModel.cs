@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Security.Cryptography;
 using System.Text;
 using Avalonia;
@@ -37,7 +37,11 @@ public sealed record ReferenceItemViewModel(
     string FileName,
     int Line,
     int Column,
-    string Label);
+    string Label,
+    bool IsDeclaration = false,
+    int EndLine = 0,
+    int EndColumn = 0,
+    string? ContextSnippet = null);
 
 public sealed partial class TestCaseRowViewModel : ObservableObject
 {
@@ -80,6 +84,24 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     private readonly WorkspaceService _workspaceService = new();
     private readonly IdeSettingsStore _settingsStore;
     private readonly LspClient _lspClient;
+    internal Func<string, int, bool, CancellationToken, Task<IReadOnlyList<LspTextEdit>>>? FormattingRequestOverride { get; set; }
+    internal Func<string, LspRange, IReadOnlyList<LspDiagnostic>, IReadOnlyList<string>?, CancellationToken, Task<IReadOnlyList<LspCodeAction>>>? CodeActionRequestOverride { get; set; }
+    internal Func<string, int, int, string?, string?, CancellationToken, Task<LspChangeSignatureImpactResult?>>? ChangeSignatureImpactOverride { get; set; }
+    internal Func<string, int, int, CancellationToken, Task<IReadOnlyList<LspHierarchyItem>>>? CallHierarchyPrepareOverride { get; set; }
+    internal Func<LspHierarchyItem, CancellationToken, Task<IReadOnlyList<LspCallHierarchyEdge>>>? IncomingHierarchyOverride { get; set; }
+    internal Func<LspHierarchyItem, CancellationToken, Task<IReadOnlyList<LspCallHierarchyEdge>>>? OutgoingHierarchyOverride { get; set; }
+    internal Func<string, int, int, CancellationToken, Task<IReadOnlyList<LspHierarchyItem>>>? TypeHierarchyPrepareOverride { get; set; }
+    internal Func<LspHierarchyItem, CancellationToken, Task<IReadOnlyList<LspHierarchyItem>>>? SupertypesOverride { get; set; }
+    internal Func<LspHierarchyItem, CancellationToken, Task<IReadOnlyList<LspHierarchyItem>>>? SubtypesOverride { get; set; }
+    internal TimeSpan FormattingRequestTimeout { get; set; } = TimeSpan.FromSeconds(10);
+    internal bool IsLspRequestAvailable =>
+        _lspClient.IsRunning || FormattingRequestOverride is not null || CodeActionRequestOverride is not null ||
+        ChangeSignatureImpactOverride is not null ||
+        CallHierarchyPrepareOverride is not null || TypeHierarchyPrepareOverride is not null;
+    public bool IsLspStillChecking =>
+        _workspaceIndexIncomplete || _projectInspectionCts is { IsCancellationRequested: false };
+    public event Action<DocumentTabViewModel>? FormattingStarted;
+    public event Action<DocumentTabViewModel>? FormattingApplied;
     private readonly ProcessRunnerService _runnerService;
     private readonly ToolingWorkerClient _workerClient;
     private readonly DapClient _dapClient;
@@ -106,6 +128,10 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     private readonly ExecutionSessionController _runSession = new();
     private readonly DebugSessionController _debugSession = new();
     private long _activeDebugSessionId;
+    private int _debugPauseGeneration;
+    private string _debugSessionToken = "";
+    private readonly HashSet<string> _debugSnapshotFiles = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, List<(int Offset, string Label)>> _debugInlineHintsByFile = new(StringComparer.OrdinalIgnoreCase);
     private string? _lastScriptName;
     private string? _activeShortcutHint;
     private int _diagnosticNavIndex = -1;
@@ -247,6 +273,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     private string? _sessionKey;
     private string? _sessionRoot;
     private string _workspaceIndexDetailText = "";
+    private bool _workspaceIndexIncomplete;
     private readonly StringBuilder _sessionBuffer = new();
 
     [ObservableProperty]
@@ -593,6 +620,18 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         set { if (value) BottomTabIndex = 5; }
     }
 
+    public bool IsBottomReferencesSelected
+    {
+        get => BottomTabIndex == 6;
+        set { if (value) BottomTabIndex = 6; }
+    }
+
+    public bool IsBottomHierarchySelected
+    {
+        get => BottomTabIndex == 7;
+        set { if (value) BottomTabIndex = 7; }
+    }
+
     partial void OnThemePreferenceChanged(UiThemePreference value)
     {
         IdeAppearance.ApplyTheme(Application.Current, value);
@@ -659,6 +698,8 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         OnPropertyChanged(nameof(IsBottomProfilerSelected));
         OnPropertyChanged(nameof(IsBottomTestsSelected));
         OnPropertyChanged(nameof(IsBottomSessionSelected));
+        OnPropertyChanged(nameof(IsBottomReferencesSelected));
+        OnPropertyChanged(nameof(IsBottomHierarchySelected));
     }
 
     [RelayCommand]
@@ -891,6 +932,15 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
         UnifiedSearch.RefreshShortcutContext();
         SettingsApplied?.Invoke(normalized);
+        if (_lspClient.IsRunning)
+        {
+            _ = PushProjectConfigurationAsync();
+            _ = RefreshDocumentDecorationsAsync();
+        }
+        else
+        {
+            EditorDecorationsChanged?.Invoke();
+        }
     }
 
     private void SyncPropertyToGlobalSettings()
@@ -995,7 +1045,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         ActiveDocumentIsFormMode = ActiveTab is { IsFormMode: true },
         HasWorkspace = _workspaceService.Current.Kind != WorkspaceKind.None,
         IsProjectWorkspace = _workspaceService.Current.Kind == WorkspaceKind.Project,
-        IsLspRunning = _lspClient.IsRunning,
+        IsLspRunning = IsLspRequestAvailable,
         IsRunning = IsRunning,
         IsBuilding = IsBuilding,
         IsDebugging = Debug.IsDebugging,
@@ -1117,6 +1167,67 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         CommandRegistry.BindHandler(IdeCommandRegistry.SearchCommands, OpenCommandPalette);
         CommandRegistry.BindHandler(IdeCommandRegistry.SearchInProject, ShowProjectSearch);
         CommandRegistry.BindHandler(IdeCommandRegistry.EditContextActions, () => ContextActionsRequested?.Invoke());
+        CommandRegistry.BindHandler(IdeCommandRegistry.EditNavigateBack, NavigateBackAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.EditNavigateForward, NavigateForwardAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.EditGoToLastEdit, GoToLastEditAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.EditRecentLocations, OpenRecentLocationsAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.EditCallHierarchy, ShowCallHierarchyAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.EditTypeHierarchy, ShowTypeHierarchyAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.ProjectInspect, InspectCurrentProjectAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.ProjectCancelInspection, () =>
+        {
+            CancelProjectInspection();
+            return Task.CompletedTask;
+        });
+        CommandRegistry.BindHandler(IdeCommandRegistry.EditExpandSelection, () =>
+        {
+            if (ActiveTab is DocumentTabViewModel stillTab)
+            {
+                var snapshot = GetDecorationsForFile(stillTab.FilePath);
+                var parent = GetParentSelectionRange(
+                    Math.Max(0, stillTab.CaretLine - 1),
+                    Math.Max(0, stillTab.CaretColumn - 1),
+                    Math.Max(0, stillTab.CaretLine - 1),
+                    Math.Max(0, stillTab.CaretColumn - 1), "expand");
+                if (parent is not null)
+                {
+                    NavigateToLocationRequested?.Invoke(
+                        stillTab.FilePath,
+                        parent.Start.Line + 1,
+                        parent.Start.Character + 1);
+                }
+                else if (snapshot is null)
+                {
+                    StatusBarMessage = "语言服务未提供选择范围";
+                }
+            }
+
+            return Task.CompletedTask;
+        });
+        CommandRegistry.BindHandler(IdeCommandRegistry.EditShrinkSelection, () =>
+        {
+            if (ActiveTab is DocumentTabViewModel stillTab)
+            {
+                var parent = GetParentSelectionRange(
+                    Math.Max(0, stillTab.CaretLine - 1),
+                    Math.Max(0, stillTab.CaretColumn - 1),
+                    Math.Max(0, stillTab.CaretLine - 1),
+                    Math.Max(0, stillTab.CaretColumn - 1), "shrink");
+                if (parent is not null)
+                {
+                    NavigateToLocationRequested?.Invoke(
+                        stillTab.FilePath,
+                        parent.Start.Line + 1,
+                        parent.Start.Character + 1);
+                }
+                else
+                {
+                    StatusBarMessage = "语言服务未提供选择范围";
+                }
+            }
+
+            return Task.CompletedTask;
+        });
 
         CommandRegistry.BindHandler(IdeCommandRegistry.FileOpen, () => OpenFileDialogRequested?.Invoke());
         CommandRegistry.BindHandler(IdeCommandRegistry.FileNewProject, OpenNewProject);
@@ -1140,6 +1251,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         CommandRegistry.BindHandler(IdeCommandRegistry.EditFindReferences, () =>
             ActiveTab is not null ? FindReferencesAsync(Math.Max(0, ActiveTab.CaretLine - 1), Math.Max(0, ActiveTab.CaretColumn - 1)) : Task.CompletedTask);
         CommandRegistry.BindHandler(IdeCommandRegistry.EditRename, () => RenameSymbolRequested?.Invoke());
+        CommandRegistry.BindHandler(IdeCommandRegistry.EditChangeSignatureImpact, () => ChangeSignatureImpactRequested?.Invoke());
         CommandRegistry.BindHandler(IdeCommandRegistry.EditToggleFormMode, ToggleFormMode);
 
         CommandRegistry.BindHandler(IdeCommandRegistry.ViewToggleLeftSidebar, ToggleLeftSidebar);
@@ -1344,6 +1456,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     public event Action? CompleteRequested;
     public event Action? RunSelectionInSessionRequested;
     public event Action? RenameSymbolRequested;
+    public event Action? ChangeSignatureImpactRequested;
     public event Action? ContextActionsRequested;
     public event Action? FindRequested;
     public event Action? ReplaceRequested;
@@ -1362,6 +1475,15 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         OnPropertyChanged(nameof(DebugStartTooltip));
         OnPropertyChanged(nameof(ActiveContextSummary));
         UpdateStaleState();
+        if (!_isSwitchingProjectContext)
+        {
+            OnProjectRootOrModeInvalidated();
+            if (_lspClient.IsRunning)
+            {
+                _ = PushProjectConfigurationAsync();
+                _ = RefreshDocumentDecorationsAsync();
+            }
+        }
     }
 
     partial void OnSelectedEnvironmentChanged(string value)
@@ -1439,7 +1561,14 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         UpdateCaretContext(value.CaretLine, value.CaretColumn);
         _ = RefreshActiveDocumentIntelligenceAsync(value);
         Profiler.CheckSourceHash(ComputeTextHash(value.Document.Text));
-        EditorDecorationsChanged?.Invoke();
+        if (value.IsOld8File && !value.IsReadOnly)
+        {
+            _ = RefreshDocumentDecorationsAsync(value);
+        }
+        else
+        {
+            EditorDecorationsChanged?.Invoke();
+        }
     }
 
     public async Task InitializeAsync()
@@ -1576,6 +1705,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     {
         CloseInterpreterSession("项目/工作区已切换，解释会话已关闭。");
         var state = _workspaceService.OpenFolderOrProject(folderPath);
+        OnProjectRootOrModeInvalidated();
         ClearRunDiagnostic();
         FileTree.Clear();
         foreach (var node in _workspaceService.BuildFileTree())
@@ -1639,6 +1769,14 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         if (tab.IsReadOnly) return;
         tab.IsDirty = true;
         tab.DocumentVersion++;
+        _lspRequests.InvalidateDocument(LspClient.ToDocumentUri(tab.FilePath));
+        _decorationsByFile.Remove(tab.FilePath);
+        RecordNavigationEdit(
+            tab.FilePath,
+            Math.Max(1, tab.CaretLine),
+            Math.Max(1, tab.CaretColumn),
+            CaptureTabSelection(tab));
+        _debugInlineHintsByFile.Remove(tab.FilePath);
         if (_runDiagnostic?.FilePath == tab.FilePath) ClearRunDiagnostic();
         if (tab.IsOld8File && tab.Diagnostics.Count > 0)
         {
@@ -1734,21 +1872,23 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
         try
         {
-            if (CurrentSettings.Editor.FormatOnSave && tab.IsOld8File && _lspClient.IsRunning)
+            var formatOutcome = await PrepareSaveFormattingAsync(tab);
+            if (formatOutcome.Abort)
             {
-                try
-                {
-                    await FormatActiveDocumentAsync();
-                }
-                catch (Exception formatEx)
-                {
-                    AppendBuildLog($"[FormatOnSave] 自动格式化失败，已继续保存：{formatEx.Message}");
-                }
+                var abortMessage = formatOutcome.AbortMessage ?? "保存已中止；请重新保存。";
+                tab.LocalStatusMessage = $"{abortMessage}（草稿保留在缓冲区）";
+                StatusBarMessage = abortMessage;
+                return;
             }
 
             await SaveTabAsync(tab);
-            tab.LocalStatusMessage = "已保存到磁盘。";
-            StatusBarMessage = $"已保存：{tab.Title}";
+            var skipReason = formatOutcome.SkipReason;
+            tab.LocalStatusMessage = skipReason is null
+                ? "已保存到磁盘。"
+                : $"已保存到磁盘（已跳过格式化：{skipReason}）。";
+            StatusBarMessage = skipReason is null
+                ? $"已保存：{tab.Title}"
+                : $"{tab.Title}：已保存（已跳过格式化：{skipReason}）";
         }
         catch (Exception ex)
         {
@@ -1772,6 +1912,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         }
 
         var savedTitles = new List<string>();
+        var formatSkips = new List<string>();
         string? failureTitle = null;
         string? failureKind = null;
         string? failureDetail = null;
@@ -1802,8 +1943,28 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
             try
             {
+                var formatOutcome = await PrepareSaveFormattingAsync(tab);
+                if (formatOutcome.Abort)
+                {
+                    tab.LocalStatusMessage = $"{formatOutcome.AbortMessage}（草稿保留在缓冲区）";
+                    failureTitle = tab.Title;
+                    failureKind = "保存中止";
+                    failureDetail = formatOutcome.AbortMessage;
+                    unprocessed.AddRange(dirtyTabs.Skip(i + 1).Select(t => t.Title));
+                    break;
+                }
+
                 await SaveTabAsync(tab);
-                tab.LocalStatusMessage = "已保存到磁盘。";
+                if (formatOutcome.SkipReason is { } skipReason)
+                {
+                    tab.LocalStatusMessage = $"已保存到磁盘（已跳过格式化：{skipReason}）。";
+                    formatSkips.Add($"{tab.Title}（{skipReason}）");
+                }
+                else
+                {
+                    tab.LocalStatusMessage = "已保存到磁盘。";
+                }
+
                 savedTitles.Add(tab.Title);
             }
             catch (Exception ex)
@@ -1817,7 +1978,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             }
         }
 
-        StatusBarMessage = FormatSaveAllStatus(savedTitles, failureTitle, failureKind, failureDetail, unprocessed);
+        StatusBarMessage = FormatSaveAllStatus(savedTitles, failureTitle, failureKind, failureDetail, unprocessed, formatSkips);
     }
 
     private static string FormatSaveAllStatus(
@@ -1825,20 +1986,24 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         string? failureTitle,
         string? failureKind,
         string? failureDetail,
-        IReadOnlyList<string> unprocessed)
+        IReadOnlyList<string> unprocessed,
+        IReadOnlyList<string>? formatSkips = null)
     {
         var savedPart = savedTitles.Count > 0
             ? $"已保存 {savedTitles.Count} 个文档（{string.Join("、", savedTitles)}）"
             : "";
+        var skipPart = formatSkips is { Count: > 0 }
+            ? $"；跳过格式化：{string.Join("、", formatSkips)}"
+            : "";
         if (failureTitle is null)
         {
-            return savedPart.Length == 0 ? "没有未保存的文档" : $"全部保存完成：{savedPart}";
+            return savedPart.Length == 0 ? "没有未保存的文档" : $"全部保存完成：{savedPart}{skipPart}";
         }
 
         var prefix = savedPart.Length == 0 ? "" : $"{savedPart}；";
         var detail = string.IsNullOrWhiteSpace(failureDetail) ? "" : $"：{failureDetail}";
         var pending = unprocessed.Count == 0 ? "无其他未处理文档" : $"未处理：{string.Join("、", unprocessed)}";
-        return $"全部保存已停止：{prefix}{failureTitle} {failureKind}{detail}；{pending}";
+        return $"全部保存已停止：{prefix}{failureTitle} {failureKind}{detail}；{pending}{skipPart}";
     }
 
     /// <summary>放弃本地缓冲区，改用磁盘内容；Ctrl+Z 仍可恢复刚才的本地草稿。</summary>
@@ -1986,12 +2151,16 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             tab.IsLspOpened = false;
         }
 
+        InvalidateDocumentDecorations(tab.FilePath);
         var idx = OpenTabs.IndexOf(tab);
         OpenTabs.Remove(tab);
         if (ActiveTab == tab)
         {
             ActiveTab = OpenTabs.Count > 0 ? OpenTabs[Math.Clamp(idx - 1, 0, OpenTabs.Count - 1)] : null;
         }
+
+        RebuildProblemsList();
+        _ = RefreshProjectInspectionAfterBufferClosedAsync(tab);
     }
 
     [RelayCommand]
@@ -2539,6 +2708,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         var sessionId = _debugSession.TryBeginStart($"DAP ({debugMode})");
         if (sessionId is null) return;
         var sid = sessionId.Value;
+        await ResetDebugSessionTokenAsync($"dap-{sid}");
         _activeDebugSessionId = sid;
 
         try
@@ -2615,6 +2785,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         var sessionId = _debugSession.TryBeginStart($"远程 {Debug.RemoteHost}:{Debug.RemotePort}");
         if (sessionId is null) return;
         var sid = sessionId.Value;
+        await ResetDebugSessionTokenAsync($"dap-{sid}");
         _activeDebugSessionId = sid;
 
         try
@@ -2791,13 +2962,6 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 Debug.ScopesAndVariables.Add(scopeNode);
             }
 
-            // D08：将当前暂停帧变量同步到 LSP InlineValues
-            if (_lspClient.IsRunning && frame.SourcePath is { } sourcePath &&
-                DocumentClassifier.IsOld8Source(sourcePath))
-            {
-                await _lspClient.UpdateDebugSnapshotAsync(sourcePath, frame.Id, frame.Line, inlineSnapshot, clear: false);
-            }
-
             // D06：如果支持反汇编且存在指令指针，拉取反汇编
             Debug.Disassembly.Clear();
             if (Debug.SupportsDisassemble && !string.IsNullOrWhiteSpace(frame.InstructionPointerReference))
@@ -2829,6 +2993,13 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 }
             }
 
+            // D08：帧源码打开并定位后再推送快照与读取行内值，保证文档版本和目标文件一致。
+            if (_lspClient.IsRunning && frame.SourcePath is { } inlineSourcePath &&
+                DocumentClassifier.IsOld8Source(inlineSourcePath) && File.Exists(inlineSourcePath))
+            {
+                await UpdateDebugInlineSnapshotForFrameAsync(frame, inlineSnapshot);
+            }
+
             EditorDecorationsChanged?.Invoke();
         }
         catch (Exception ex)
@@ -2837,25 +3008,292 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         }
     }
 
+    public IReadOnlyList<(int Offset, string Label)> GetDebugInlineHintsForFile(string? filePath)
+        => filePath is not null && _debugInlineHintsByFile.TryGetValue(filePath, out var hints)
+            ? hints
+            : [];
+
+    public void InvalidateDebugInlineHintsForFile(string filePath)
+    {
+        if (_debugInlineHintsByFile.Remove(filePath))
+        {
+            EditorDecorationsChanged?.Invoke();
+        }
+    }
+
     // ==================== 语言服务命令 (E01-E12) ====================
+
+    private sealed record FormatTarget(
+        DocumentTabViewModel Tab,
+        string FilePath,
+        TextDocument Document,
+        int Version,
+        string Text,
+        int TabSize,
+        bool InsertSpaces);
+
+    private sealed record FormatRequestResult(
+        bool Failed,
+        bool HasEdits,
+        string? UpdatedText,
+        string? Error);
+
+    private sealed record SaveFormatOutcome(bool Abort, string? SkipReason = null, string? AbortMessage = null)
+    {
+        public static SaveFormatOutcome Proceed(string? skipReason = null) => new(false, skipReason);
+        public static SaveFormatOutcome Stop(string message) => new(true, null, message);
+    }
+
+    private FormatTarget CaptureFormatTarget(DocumentTabViewModel tab)
+    {
+        var editor = CurrentSettings.Editor;
+        return new FormatTarget(
+            tab,
+            tab.FilePath,
+            tab.Document,
+            tab.DocumentVersion,
+            tab.Document.Text,
+            editor.TabSize,
+            editor.ConvertTabsToSpaces);
+    }
+
+    private bool IsFormatTargetCurrent(FormatTarget target, bool requireActive)
+    {
+        if (!OpenTabs.Contains(target.Tab)) return false;
+        if (!ReferenceEquals(target.Tab.Document, target.Document)) return false;
+        if (target.Tab.DocumentVersion != target.Version) return false;
+        if (!string.Equals(target.Document.Text, target.Text, StringComparison.Ordinal)) return false;
+        if (target.Tab.IsReadOnly) return false;
+        if (requireActive && !ReferenceEquals(ActiveTab, target.Tab)) return false;
+        return true;
+    }
+
+    private async Task<FormatRequestResult> RequestFormatEditsAsync(FormatTarget target, CancellationToken ct)
+    {
+        using var timeoutCts = new CancellationTokenSource(FormattingRequestTimeout);
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct, timeoutCts.Token);
+        try
+        {
+            IReadOnlyList<LspTextEdit> edits;
+            var requester = FormattingRequestOverride;
+            if (requester is not null)
+            {
+                edits = await requester(target.FilePath, target.TabSize, target.InsertSpaces, linkedCts.Token);
+            }
+            else
+            {
+                edits = await _lspClient.RequestFormattingAsync(
+                    target.FilePath,
+                    target.TabSize,
+                    target.InsertSpaces,
+                    linkedCts.Token);
+            }
+
+            if (edits.Count == 0)
+            {
+                return new FormatRequestResult(false, false, target.Text, null);
+            }
+
+            if (!TextEditApplier.TryApplyEdits(target.Text, edits, out var updated, out var error))
+            {
+                return new FormatRequestResult(true, false, null, error ?? "格式化编辑无效。");
+            }
+
+            return new FormatRequestResult(false, true, updated, null);
+        }
+        catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !ct.IsCancellationRequested)
+        {
+            return new FormatRequestResult(true, false, null, "格式化请求超时");
+        }
+        catch (OperationCanceledException ex)
+        {
+            return new FormatRequestResult(true, false, null,
+                string.IsNullOrWhiteSpace(ex.Message) ? "格式化请求已取消" : ex.Message);
+        }
+        catch (Exception ex)
+        {
+            return new FormatRequestResult(true, false, null, ex.Message);
+        }
+    }
+
+    private bool TryApplyFormattedTarget(FormatTarget target, string updated, out string? error)
+    {
+        error = null;
+        if (!OpenTabs.Contains(target.Tab) || !ReferenceEquals(target.Tab.Document, target.Document))
+        {
+            error = "目标文档已关闭或更换。";
+            return false;
+        }
+
+        if (target.Tab.DocumentVersion != target.Version ||
+            !string.Equals(target.Document.Text, target.Text, StringComparison.Ordinal))
+        {
+            error = "目标文档内容已变化。";
+            return false;
+        }
+
+        if (target.Tab.IsReadOnly)
+        {
+            error = "目标文档为只读。";
+            return false;
+        }
+
+        if (string.Equals(updated, target.Text, StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        var versionBefore = target.Tab.DocumentVersion;
+        target.Document.UndoStack.StartUndoGroup();
+        try
+        {
+            target.Document.Replace(0, target.Document.TextLength, updated);
+        }
+        finally
+        {
+            target.Document.UndoStack.EndUndoGroup();
+        }
+
+        if (target.Tab.DocumentVersion == versionBefore)
+        {
+            OnActiveDocumentTextChanged(target.Tab);
+        }
+
+        RefreshLocalDocumentState(target.Tab);
+        return true;
+    }
+
+    private async Task<SaveFormatOutcome> PrepareSaveFormattingAsync(DocumentTabViewModel tab)
+    {
+        if (!CurrentSettings.Editor.FormatOnSave || !tab.IsOld8File)
+        {
+            return SaveFormatOutcome.Proceed();
+        }
+
+        if (!IsLspRequestAvailable)
+        {
+            return SaveFormatOutcome.Proceed("语言服务器未连接");
+        }
+
+        if (!OpenTabs.Contains(tab) || tab.IsReadOnly)
+        {
+            return SaveFormatOutcome.Stop("文档已关闭或只读，已停止本次保存；请重新保存。");
+        }
+
+        var target = CaptureFormatTarget(tab);
+        if (ReferenceEquals(ActiveTab, tab))
+        {
+            FormattingStarted?.Invoke(tab);
+        }
+
+        var result = await RequestFormatEditsAsync(target, CancellationToken.None);
+        if (result.Failed)
+        {
+            if (!IsFormatTargetCurrent(target, requireActive: false))
+            {
+                return SaveFormatOutcome.Stop("文档在格式化等待期间已更改、关闭或另存，已停止本次保存；请重新保存。");
+            }
+
+            if (tab.CheckExternalModification())
+            {
+                return SaveFormatOutcome.Stop("磁盘文件已被外部修改，已暂停保存；草稿保留在缓冲区。");
+            }
+
+            AppendBuildLog($"[FormatOnSave] 自动格式化失败，已继续保存：{result.Error}");
+            return SaveFormatOutcome.Proceed(result.Error ?? "格式化失败");
+        }
+
+        if (!IsFormatTargetCurrent(target, requireActive: false))
+        {
+            return SaveFormatOutcome.Stop("文档在格式化等待期间已更改、关闭或另存，已停止本次保存；请重新保存。");
+        }
+
+        if (tab.CheckExternalModification())
+        {
+            return SaveFormatOutcome.Stop("磁盘文件已被外部修改，已暂停保存；草稿保留在缓冲区。");
+        }
+
+        if (!result.HasEdits || string.Equals(result.UpdatedText, target.Text, StringComparison.Ordinal))
+        {
+            return SaveFormatOutcome.Proceed();
+        }
+
+        if (!TryApplyFormattedTarget(target, result.UpdatedText!, out var applyError))
+        {
+            return SaveFormatOutcome.Proceed(applyError ?? "格式化结果无法应用");
+        }
+
+        if (tab.IsReadOnly)
+        {
+            return SaveFormatOutcome.Stop("文档已变为只读，已停止本次保存；请重新保存。");
+        }
+
+        if (!OpenTabs.Contains(tab) ||
+            !ReferenceEquals(tab.Document, target.Document) ||
+            !string.Equals(tab.Document.Text, result.UpdatedText, StringComparison.Ordinal))
+        {
+            return SaveFormatOutcome.Stop("文档在应用格式化后发生变化，已停止本次保存；请重新保存。");
+        }
+
+        if (tab.CheckExternalModification())
+        {
+            return SaveFormatOutcome.Stop("磁盘文件已被外部修改，已暂停保存；草稿保留在缓冲区。");
+        }
+
+        if (ReferenceEquals(ActiveTab, tab))
+        {
+            FormattingApplied?.Invoke(tab);
+        }
+
+        return SaveFormatOutcome.Proceed();
+    }
 
     [RelayCommand]
     public async Task FormatActiveDocumentAsync()
     {
-        if (ActiveTab is not { IsOld8File: true, IsReadOnly: false } || !_lspClient.IsRunning) return;
-        try
+        if (ActiveTab is not { IsOld8File: true, IsReadOnly: false } tab) return;
+        if (!IsLspRequestAvailable)
         {
-            var edits = await _lspClient.RequestFormattingAsync(ActiveTab.FilePath);
-            if (edits.Count == 0) return;
+            StatusBarMessage = "格式化失败：语言服务器未连接";
+            return;
+        }
 
-            var updated = TextEditApplier.ApplyEdits(ActiveTab.Document.Text, edits);
-            ActiveTab.Document.Text = updated;
-            StatusBarMessage = "已格式化文档";
-        }
-        catch (Exception ex)
+        var target = CaptureFormatTarget(tab);
+        FormattingStarted?.Invoke(tab);
+        var result = await RequestFormatEditsAsync(target, CancellationToken.None);
+        if (result.Failed)
         {
-            StatusBarMessage = $"格式化失败：{ex.Message}";
+            StatusBarMessage = $"格式化失败：{result.Error}";
+            return;
         }
+
+        if (!IsFormatTargetCurrent(target, requireActive: true))
+        {
+            StatusBarMessage = "已丢弃过期的格式化结果。";
+            return;
+        }
+
+        if (tab.CheckExternalModification())
+        {
+            tab.LocalStatusMessage = "磁盘文件已被外部修改，已暂停格式化；草稿保留在缓冲区。";
+            StatusBarMessage = "磁盘文件已被外部修改，未应用格式化结果。";
+            return;
+        }
+
+        if (!result.HasEdits || string.Equals(result.UpdatedText, target.Text, StringComparison.Ordinal))
+        {
+            StatusBarMessage = "文档无需格式化";
+            return;
+        }
+
+        if (!TryApplyFormattedTarget(target, result.UpdatedText!, out var applyError))
+        {
+            StatusBarMessage = $"格式化失败：{applyError}";
+            return;
+        }
+
+        FormattingApplied?.Invoke(tab);
+        StatusBarMessage = "已格式化文档";
     }
 
     [RelayCommand]
@@ -2884,6 +3322,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         {
             WorkspaceIndexStatusText = "索引: 未连接";
             _workspaceIndexDetailText = "";
+            _workspaceIndexIncomplete = false;
             Settings.RefreshWorkspaceIndexStatusText();
             return;
         }
@@ -2893,6 +3332,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             var status = await _lspClient.RequestWorkspaceIndexStatusAsync();
             WorkspaceIndexStatusText = WorkspaceIndexStatusFormatter.FormatBadge(status);
             _workspaceIndexDetailText = WorkspaceIndexStatusFormatter.FormatTooltip(status);
+            _workspaceIndexIncomplete = !status.IsComplete;
             RefreshSettingsIndexStatusTooltip();
             Settings.RefreshWorkspaceIndexStatusText();
         }
@@ -2918,8 +3358,10 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         try
         {
             var status = await _lspClient.RequestWorkspaceIndexStatusAsync();
+            WorkspaceIndexStatusText = WorkspaceIndexStatusFormatter.FormatBadge(status);
             StatusBarMessage = WorkspaceIndexStatusFormatter.FormatBadge(status);
             _workspaceIndexDetailText = WorkspaceIndexStatusFormatter.FormatTooltip(status);
+            _workspaceIndexIncomplete = !status.IsComplete;
             RefreshSettingsIndexStatusTooltip();
             AppendBuildLog(WorkspaceIndexStatusFormatter.FormatTooltip(status).Replace("\n", " | "));
         }
@@ -2943,6 +3385,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             var status = await _lspClient.ContinueWorkspaceIndexingAsync();
             WorkspaceIndexStatusText = WorkspaceIndexStatusFormatter.FormatBadge(status);
             _workspaceIndexDetailText = WorkspaceIndexStatusFormatter.FormatTooltip(status);
+            _workspaceIndexIncomplete = !status.IsComplete;
             RefreshSettingsIndexStatusTooltip();
             StatusBarMessage = $"索引预算已扩展到 {status.FileBudget}，当前已索引 {status.IndexedFileCount} 个文件";
             AppendBuildLog($"[LSP] 继续索引：{WorkspaceIndexStatusFormatter.FormatTooltip(status).Replace("\n", " | ")}");
@@ -2971,6 +3414,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             var status = await _lspClient.RebuildWorkspaceIndexAsync();
             WorkspaceIndexStatusText = WorkspaceIndexStatusFormatter.FormatBadge(status);
             _workspaceIndexDetailText = WorkspaceIndexStatusFormatter.FormatTooltip(status);
+            _workspaceIndexIncomplete = !status.IsComplete;
             RefreshSettingsIndexStatusTooltip();
             StatusBarMessage = $"工作区索引已重建，共 {status.IndexedFileCount} 个文件";
             AppendBuildLog($"[LSP] 重建索引：{WorkspaceIndexStatusFormatter.FormatTooltip(status).Replace("\n", " | ")}");
@@ -3005,6 +3449,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             tab.IsLspOpened = false;
         }
 
+        OnLspStopped();
         await EnsureLspStartedAsync(_workspaceService.Current.RootDirectory, forceRestart: true);
         if (!_lspClient.IsRunning)
         {
@@ -3017,9 +3462,11 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             tab.IsLspOpened = true;
         }
 
+        await PushProjectConfigurationAsync();
         if (ActiveTab is not null)
         {
             await RefreshActiveDocumentIntelligenceAsync(ActiveTab);
+            await RefreshDocumentDecorationsAsync(ActiveTab);
         }
     }
 
@@ -3110,38 +3557,196 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     public async Task GoToDefinitionAsync(int line, int character)
     {
-        if (ActiveTab is not { IsOld8File: true } || !_lspClient.IsRunning) return;
-        var locs = await _lspClient.RequestDefinitionAsync(ActiveTab.FilePath, line, character);
-        var first = locs.FirstOrDefault();
-        if (first is null)
+        if (ActiveTab is not { IsOld8File: true } tab || !_lspClient.IsRunning) return;
+        var requestPath = tab.FilePath;
+        var requestVersion = tab.DocumentVersion;
+        var (ticket, token) = BeginLspRequest("definition", requestPath, requestVersion);
+        IReadOnlyList<LspLocation> locs;
+        try
+        {
+            locs = await _lspClient.RequestDefinitionAsync(requestPath, line, character, token);
+            if (!IsLspRequestCurrent(ticket, requestPath, requestVersion)) return;
+        }
+        catch
+        {
+            return;
+        }
+        finally
+        {
+            CompleteLspRequest(ticket);
+        }
+
+        var candidates = GetDefinitionLocations(locs);
+            // 定义去重并排除空白路径，保持服务端顺序。
+        candidates = candidates
+            .Where(item => !string.IsNullOrWhiteSpace(item.FilePath))
+            .GroupBy(item => $"{item.FilePath.ToUpperInvariant()}|{item.Line}|{item.Column}")
+            .Select(group => group.First())
+            .ToList();
+        if (candidates.Count == 0)
         {
             StatusBarMessage = "未找到符号定义";
             return;
         }
 
-        var path = LspClient.FromDocumentUri(first.Uri);
-        await OpenFileAsync(path);
-        NavigateToLocationRequested?.Invoke(path, first.Range.Start.Line + 1, first.Range.Start.Character + 1);
+        var chosen = candidates[0];
+        if (candidates.Count > 1 && ChooseNavigationLocationAsync is not null)
+        {
+            var selected = await ChooseNavigationLocationAsync(candidates);
+            if (selected is null)
+            {
+                StatusBarMessage = "已取消选择定义";
+                return;
+            }
+
+            chosen = selected;
+        }
+
+        await NavigateToHistoryLocationAsync(chosen);
+        if (candidates.Count > 1)
+        {
+            StatusBarMessage = $"找到 {candidates.Count} 处定义，已跳转到 {Path.GetFileName(chosen.FilePath)}:{chosen.Line}";
+        }
     }
+
+    public LspLocation? SymbolDeclaration { get; private set; }
+    [ObservableProperty]
+    private string _referenceSummaryText = "";
+    [ObservableProperty]
+    private bool _referencesIndexIncomplete;
+    [ObservableProperty]
+    private int _referenceTotalCount;
 
     public async Task FindReferencesAsync(int line, int character)
     {
-        if (ActiveTab is not { IsOld8File: true } || !_lspClient.IsRunning) return;
+        if (ActiveTab is not { IsOld8File: true } tab || !_lspClient.IsRunning) return;
+        var requestPath = tab.FilePath;
+        var requestVersion = tab.DocumentVersion;
         References.Clear();
-        var locs = await _lspClient.RequestReferencesAsync(ActiveTab.FilePath, line, character);
-        foreach (var l in locs)
+        ReferenceSummaryText = "";
+        ReferencesIndexIncomplete = false;
+        ReferenceTotalCount = 0;
+        SymbolDeclaration = null;
+
+        IReadOnlyList<LspLocation> references;
+        IReadOnlyList<LspLocation> definitions = [];
+        var (ticket, token) = BeginLspRequest("references", requestPath, requestVersion);
+        var (defTicket, defToken) = BeginLspRequest("definition", requestPath, requestVersion);
+        try
         {
-            var path = LspClient.FromDocumentUri(l.Uri);
+            definitions = await _lspClient.RequestDefinitionAsync(requestPath, line, character, defToken);
+            references = await _lspClient.RequestReferencesAsync(
+                requestPath, line, character, includeDeclaration: false, token);
+            if (!IsLspRequestCurrent(ticket, requestPath, requestVersion)) return;
+        }
+        catch
+        {
+            return;
+        }
+        finally
+        {
+            CompleteLspRequest(ticket);
+            CompleteLspRequest(defTicket);
+        }
+
+        var declarationLocation = definitions.FirstOrDefault();
+        if (declarationLocation is not null)
+        {
+            SymbolDeclaration = declarationLocation;
+        }
+
+        static string Key(LspLocation loc) =>
+            $"{loc.Uri}|{loc.Range.Start.Line}|{loc.Range.Start.Character}|{loc.Range.End.Line}|{loc.Range.End.Character}";
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var declarationKey = declarationLocation is null ? null : Key(declarationLocation);
+        var openDocument = OpenTabs.FirstOrDefault(t =>
+            string.Equals(t.FilePath, requestPath, StringComparison.OrdinalIgnoreCase));
+        foreach (var location in references)
+        {
+            var key = Key(location);
+            if (!seen.Add(key)) continue;
+            if (declarationKey is not null && string.Equals(key, declarationKey, StringComparison.Ordinal)) continue;
+            var path = LspClient.FromDocumentUri(location.Uri);
+            var snippet = ReadReferenceSnippet(path, location.Range.Start.Line);
             References.Add(new ReferenceItemViewModel(
                 path,
                 Path.GetFileName(path),
-                l.Range.Start.Line + 1,
-                l.Range.Start.Character + 1,
-                $"{Path.GetFileName(path)}:{l.Range.Start.Line + 1}:{l.Range.Start.Character + 1}"));
+                location.Range.Start.Line + 1,
+                location.Range.Start.Character + 1,
+                $"{Path.GetFileName(path)}:{location.Range.Start.Line + 1}:{location.Range.Start.Character + 1}",
+                IsDeclaration: false,
+                EndLine: location.Range.End.Line + 1,
+                EndColumn: location.Range.End.Character + 1,
+                ContextSnippet: snippet));
         }
 
-        StatusBarMessage = $"找到 {References.Count} 处引用";
+        ReferenceTotalCount = References.Count;
+        ReferencesIndexIncomplete = WorkspaceIndexStatusText.Contains("未完成", StringComparison.Ordinal) ||
+                                    WorkspaceIndexStatusText.Contains("预算", StringComparison.Ordinal) ||
+                                    WorkspaceIndexStatusText.Contains("截断", StringComparison.Ordinal);
+        ReferenceSummaryText = ReferencesIndexIncomplete
+            ? $"已找到 {References.Count} 处引用，仍有文件未检查"
+            : References.Count == 0 && declarationLocation is null
+                ? "未找到符号定义或引用"
+                : $"找到 {References.Count} 处引用" + (declarationLocation is null ? "" : "（声明另设跳转入口）");
+        StatusBarMessage = ReferenceSummaryText;
+        OnPropertyChanged(nameof(SymbolDeclaration));
+        IsBottomDebugAreaVisible = true;
+        BottomTabIndex = 6;
     }
+
+    [RelayCommand]
+    public async Task JumpToDeclarationAsync()
+    {
+        if (SymbolDeclaration is not { } declaration)
+        {
+            StatusBarMessage = "请先查找引用以确定声明位置";
+            return;
+        }
+
+        var path = LspClient.FromDocumentUri(declaration.Uri);
+        var selection = new NavigationSelection(
+            declaration.Range.Start.Line + 1,
+            declaration.Range.Start.Character + 1,
+            declaration.Range.End.Line + 1,
+            declaration.Range.End.Character + 1);
+        await NavigateToHistoryLocationAsync(new NavigationLocation(
+            path,
+            declaration.Range.Start.Line + 1,
+            declaration.Range.Start.Character + 1,
+            selection));
+    }
+
+    public async Task OpenReferenceAsync(ReferenceItemViewModel item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (item.Line <= 0) return;
+        var selection = item.EndLine > 0
+            ? new NavigationSelection(item.Line, item.Column, item.EndLine, Math.Max(1, item.EndColumn))
+            : null;
+        await NavigateToHistoryLocationAsync(new NavigationLocation(item.FilePath, item.Line, Math.Max(1, item.Column), selection));
+    }
+
+    private static string? ReadReferenceSnippet(string filePath, int zeroBasedLine)
+    {
+        try
+        {
+            if (!File.Exists(filePath)) return null;
+            var lines = File.ReadLines(filePath).Skip(Math.Max(0, zeroBasedLine)).Take(1).ToList();
+            if (lines.Count == 0) return null;
+            var text = lines[0].Trim();
+            return text.Length <= 120 ? text : text[..120] + "…";
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static NavigationSelection? CaptureTabSelection(DocumentTabViewModel tab)
+        => tab.CaretLine > 0 && tab.CaretColumn > 0
+            ? new NavigationSelection(tab.CaretLine, tab.CaretColumn, tab.CaretLine, tab.CaretColumn)
+            : null;
 
     /// <summary>最近一次 ApplyWorkspaceEditSafelyAsync 的结构化结果，供状态展示与测试断言。</summary>
     public WorkspaceEditApplyResult? LastWorkspaceEditResult { get; private set; }
@@ -3174,19 +3779,32 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     public async Task<IReadOnlyList<LspCodeAction>> RequestCodeActionsAsync(
         LspRange range,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IReadOnlyList<string>? only = null)
     {
-        if (ActiveTab is not { IsOld8File: true } || !_lspClient.IsRunning)
+        var tab = ActiveTab;
+        if (tab is not { IsOld8File: true } || !IsLspRequestAvailable)
         {
             return [];
         }
 
-        var diagnostics = ActiveTab.Diagnostics
+        var diagnostics = tab.Diagnostics
             .Where(diagnostic => Overlaps(diagnostic.Range, range))
             .ToList();
         try
         {
-            return await _lspClient.RequestCodeActionsAsync(ActiveTab.FilePath, range, diagnostics, cancellationToken);
+            var requester = CodeActionRequestOverride;
+            if (requester is not null)
+            {
+                return await requester(tab.FilePath, range, diagnostics, only, cancellationToken);
+            }
+
+            return await _lspClient.RequestCodeActionsAsync(
+                tab.FilePath,
+                range,
+                diagnostics,
+                cancellationToken,
+                only);
         }
         catch (Exception ex)
         {
@@ -3384,10 +4002,18 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         if (!string.IsNullOrWhiteSpace(filePath) && File.Exists(filePath))
         {
             await OpenFileAsync(filePath);
+            if (!_suppressNavigationRecording)
+            {
+                RecordNavigationVisit(filePath, line, Math.Max(1, column));
+            }
             NavigateToLocationRequested?.Invoke(filePath, line, Math.Max(1, column));
         }
         else if (ActiveTab is not null)
         {
+            if (!_suppressNavigationRecording)
+            {
+                RecordNavigationVisit(ActiveTab.FilePath, line, Math.Max(1, column));
+            }
             NavigateToLocationRequested?.Invoke(ActiveTab.FilePath, line, Math.Max(1, column));
         }
     }
@@ -5011,12 +5637,13 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             EditorDecorationsChanged?.Invoke();
         });
         _dapClient.Stopped += ev => Dispatcher.UIThread.Post(() => _ = HandleDapStoppedAsync(ev));
-        _dapClient.Continued += _ => Dispatcher.UIThread.Post(() =>
+        _dapClient.Continued += _ev => Dispatcher.UIThread.Post(() =>
         {
             var sid = _activeDebugSessionId;
             if (sid > 0 && _debugSession.TryMarkRunning(sid))
             {
                 Debug.ClearRuntimeState();
+                _ = ClearDebugInlineSnapshotAsync();
                 EditorDecorationsChanged?.Invoke();
             }
         });
@@ -5041,6 +5668,8 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             return;
         }
 
+        await ClearDebugInlineSnapshotAsync();
+        _debugPauseGeneration++;
         Debug.ActiveThreadId = ev.ThreadId;
 
         try
@@ -5118,16 +5747,122 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         EditorDecorationsChanged?.Invoke();
     }
 
+    private async Task ResetDebugSessionTokenAsync(string token)
+    {
+        await ClearDebugInlineSnapshotAsync();
+        _debugSessionToken = token;
+        _debugPauseGeneration = 0;
+        _debugSnapshotFiles.Clear();
+    }
+
     private async Task ClearDebugInlineSnapshotAsync()
     {
-        if (!_lspClient.IsRunning || ActiveTab is not { IsOld8File: true }) return;
+        _debugInlineHintsByFile.Clear();
+        var files = _debugSnapshotFiles.ToArray();
+        _debugSnapshotFiles.Clear();
+        var token = string.IsNullOrWhiteSpace(_debugSessionToken) ? null : _debugSessionToken;
+        var generation = _debugPauseGeneration;
+        if (!_lspClient.IsRunning || files.Length == 0)
+        {
+            return;
+        }
+
+        foreach (var file in files)
+        {
+            try
+            {
+                await _lspClient.UpdateDebugSnapshotAsync(
+                    file, 0, 0, null, clear: true,
+                    sessionId: token, pauseGeneration: generation);
+            }
+            catch
+            {
+            }
+        }
+    }
+
+    private async Task UpdateDebugInlineSnapshotForFrameAsync(
+        DapStackFrame frame,
+        IReadOnlyDictionary<string, string> variables)
+    {
+        if (frame.SourcePath is not { } sourcePath || !DocumentClassifier.IsOld8Source(sourcePath))
+        {
+            return;
+        }
+
+        var tab = FindOpenTabByPath(sourcePath);
+        if (tab is null)
+        {
+            return;
+        }
+
+        var token = _debugSessionToken;
+        var generation = _debugPauseGeneration;
+        var version = tab.DocumentVersion;
+        var stoppedLine = Math.Max(0, frame.Line - 1);
+        var updated = await _lspClient.UpdateDebugSnapshotAsync(
+            sourcePath, frame.Id, stoppedLine, variables, clear: false,
+            sessionId: token, pauseGeneration: generation, documentVersion: version);
+        if (!updated)
+        {
+            return;
+        }
+
+        _debugSnapshotFiles.Add(sourcePath);
+        if (token != _debugSessionToken || generation != _debugPauseGeneration || !_dapClient.IsConnected)
+        {
+            return;
+        }
+
+        var lineNumber = Math.Clamp(stoppedLine + 1, 1, tab.Document.LineCount);
+        var line = tab.Document.GetLineByNumber(lineNumber);
+        var stoppedRange = new LspRange(
+            new LspPosition(stoppedLine, 0),
+            new LspPosition(stoppedLine, line.Length));
+        IReadOnlyList<LspInlineValue> values;
         try
         {
-            await _lspClient.UpdateDebugSnapshotAsync(ActiveTab.FilePath, 0, 0, null, clear: true);
+            values = await _lspClient.RequestInlineValuesAsync(
+                sourcePath,
+                new LspRange(new LspPosition(0, 0), new LspPosition(stoppedLine, line.Length)),
+                stoppedRange,
+                frame.Id);
         }
         catch
         {
+            return;
         }
+
+        // 迟到响应或期间发生的编辑一律丢弃，避免把旧帧的值画到当前缓冲。
+        if (token != _debugSessionToken || generation != _debugPauseGeneration ||
+            tab.DocumentVersion != version || !ReferenceEquals(FindOpenTabByPath(sourcePath), tab))
+        {
+            return;
+        }
+
+        var hints = new List<(int Offset, string Label)>();
+        foreach (var value in values.Where(v => v.IsRuntimeValue))
+        {
+            var offset = GetDocumentOffset(tab.Document, value.Range.Start);
+            hints.Add((offset, value.Text));
+        }
+
+        if (hints.Count == 0)
+        {
+            _debugInlineHintsByFile.Remove(sourcePath);
+        }
+        else
+        {
+            _debugInlineHintsByFile[sourcePath] = hints;
+        }
+    }
+
+    private static int GetDocumentOffset(TextDocument document, LspPosition position)
+    {
+        var lineNumber = Math.Clamp(position.Line + 1, 1, document.LineCount);
+        var line = document.GetLineByNumber(lineNumber);
+        var column = Math.Clamp(position.Character, 0, line.Length);
+        return line.Offset + column;
     }
 
     private async Task EnsureLspStartedAsync(string? rootDir, bool forceRestart = false)
@@ -5139,6 +5874,8 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             await _lspClient.StartAsync(rootDir);
             LspStatusText = "LSP: 已连接";
             AppendBuildLog($"[LSP] 已启动语言服务器 (root={rootDir ?? "<single-file>"})");
+            OnLspStarted();
+            await PushProjectConfigurationAsync();
             await RefreshWorkspaceIndexStatusAsync();
         }
         catch (Exception ex)
@@ -5376,8 +6113,19 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         Problems.Clear();
         int errors = 0;
         int warnings = 0;
+        var sourceFilter = ProblemSourceFilter;
+        string NormalizeSourceBucket(string? source, bool projectInspection = false)
+        {
+            if (projectInspection) return "项目检查";
+            if (source is not null && source.Contains("CLI", StringComparison.OrdinalIgnoreCase)) return "CLI 运行";
+            return "语言服务";
+        }
+
+        bool SourceMatches(string bucket) => sourceFilter == "全部" || sourceFilter == bucket;
+
         foreach (var tab in OpenTabs)
         {
+            var projectRoot = _activeProjectContext.RootDirectory;
             foreach (var d in tab.Diagnostics)
             {
                 if (d.Severity == 1) errors++;
@@ -5392,6 +6140,13 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 };
 
                 if (ProblemSeverityFilter != "全部" && sev != ProblemSeverityFilter) continue;
+                var source = string.IsNullOrWhiteSpace(d.Source) ? "Old8Lang LSP" : d.Source;
+                if (!SourceMatches(NormalizeSourceBucket(source))) continue;
+                if (!ProjectInspectionStore.MatchesProblemFilter(
+                        sev, source, tab.FilePath, "全部", "全部", ProblemProjectFilter, projectRoot))
+                {
+                    continue;
+                }
 
                 Problems.Add(new ProblemItemViewModel(
                     sev,
@@ -5400,16 +6155,51 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                     d.Range.Start.Line + 1,
                     d.Range.Start.Character + 1,
                     d.Message,
-                    d.Source));
+                    source));
             }
+        }
+
+        var openPaths = OpenTabs.Select(t => t.FilePath).ToList();
+        foreach (var issue in _projectInspectionStore.GetEffectiveIssues(openPaths))
+        {
+            var sev = issue.Severity switch
+            {
+                1 => "错误",
+                2 => "警告",
+                3 => "信息",
+                _ => "提示"
+            };
+            if (issue.Severity == 1) errors++;
+            else if (issue.Severity == 2) warnings++;
+            if (ProblemSeverityFilter != "全部" && sev != ProblemSeverityFilter) continue;
+            var source = string.IsNullOrWhiteSpace(issue.Source) ? "Old8Lang Project Inspection" : issue.Source;
+            if (!SourceMatches("项目检查")) continue;
+            if (!ProjectInspectionStore.MatchesProblemFilter(
+                    sev, "项目检查", issue.FilePath, "全部", "全部", ProblemProjectFilter, issue.RootDirectory))
+            {
+                continue;
+            }
+
+            Problems.Add(new ProblemItemViewModel(
+                sev,
+                issue.FilePath,
+                Path.GetFileName(issue.FilePath),
+                issue.Line,
+                issue.Column,
+                issue.Message,
+                issue.Code is { Length: > 0 } ? $"{source} [{issue.Code}]" : source));
         }
 
         if (_runDiagnostic is { } error)
         {
             errors++;
-            if (ProblemSeverityFilter is "全部" or "错误")
+            if ((ProblemSeverityFilter is "全部" or "错误") && SourceMatches("CLI 运行") &&
+                ProjectInspectionStore.MatchesProblemFilter(
+                    "错误", "CLI 运行", error.FilePath, "全部", "全部", ProblemProjectFilter, _activeProjectContext.RootDirectory))
+            {
                 Problems.Insert(0, new ProblemItemViewModel("错误", error.FilePath, Path.GetFileName(error.FilePath),
                     error.Line, error.Column, error.Message, "Old8Lang CLI"));
+            }
         }
 
         ErrorCount = errors;

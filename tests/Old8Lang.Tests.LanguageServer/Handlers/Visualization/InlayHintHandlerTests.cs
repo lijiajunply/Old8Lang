@@ -152,4 +152,84 @@ public class InlayHintHandlerTests : IDisposable
 
         Assert.Empty(result!);
     }
+
+    [Fact]
+    public async Task Handle_SuppressesSameNameAndNamedArguments()
+    {
+        _documentManager.UpdateDocument(_uri, """
+                                                 func add(a: int, b: int) -> int {
+                                                     return a + b
+                                                 }
+
+                                                 add(1, 2)
+                                                 add(y: 2, x: 1)
+                                                 """);
+
+        var handler = new InlayHintHandler(_documentManager);
+        var hints = (await RequestAsync(handler, _uri))!.ToList();
+
+        Assert.Equal(2, hints.Count);
+        Assert.Equal("a:", LabelOf(hints[0]));
+        Assert.Equal("b:", LabelOf(hints[1]));
+
+        _documentManager.UpdateDocument(_uri, """
+                                                 func add(a: int, b: int) -> int {
+                                                     return a + b
+                                                 }
+
+                                                 a <- 1
+                                                 add(a, 2)
+                                                 """);
+        var suppressed = (await RequestAsync(handler, _uri))!.ToList();
+        var onlySecond = Assert.Single(suppressed);
+        Assert.Equal("b:", LabelOf(onlySecond));
+    }
+
+    [Fact]
+    public async Task Handle_AnnotatesMemberCallFromKnownReceiverAndSkipsUnknownReceiver()
+    {
+        _documentManager.UpdateDocument(_uri, """
+                                                 class Counter {
+                                                     func run(value: int, count: int) {
+                                                         PrintLine(value)
+                                                     }
+                                                 }
+
+                                                 c <- Counter()
+                                                 c.run(value, 2)
+                                                 unknownReceiver.run(1, 2)
+                                                 """);
+
+        var handler = new InlayHintHandler(_documentManager);
+        var hints = (await RequestAsync(handler, _uri))!.ToList();
+
+        var countHint = Assert.Single(hints);
+        Assert.Equal("count:", LabelOf(countHint));
+        Assert.Equal(new Position(7, 13), countHint.Position);
+        Assert.All(hints, hint => Assert.Equal(InlayHintKind.Parameter, hint.Kind));
+    }
+
+    [Fact]
+    public async Task Handle_AnnotatesOptionalArgumentsAndAllowsOmittedDefaults()
+    {
+        _documentManager.UpdateDocument(_uri, """
+                                                 func greet(name: string, title: "Dr") -> string {
+                                                     return title + name
+                                                 }
+
+                                                 greet("Ada")
+                                                 greet("Ada", "Ms")
+                                                 """);
+
+        var handler = new InlayHintHandler(_documentManager);
+        var hints = (await RequestAsync(handler, _uri))!.ToList();
+
+        Assert.Equal(3, hints.Count);
+        Assert.Equal("name:", LabelOf(hints[0]));
+        Assert.Equal(new Position(4, 6), hints[0].Position);
+        Assert.Equal("name:", LabelOf(hints[1]));
+        Assert.Equal(new Position(5, 6), hints[1].Position);
+        Assert.Equal("title:", LabelOf(hints[2]));
+        Assert.Equal(new Position(5, 13), hints[2].Position);
+    }
 }

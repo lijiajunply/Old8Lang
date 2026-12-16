@@ -1,4 +1,4 @@
-import * as fs from 'fs';
+﻿import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { LanguageClient } from 'vscode-languageclient/node';
@@ -399,15 +399,30 @@ export class Old8LangDebugAdapterTrackerFactory implements vscode.DebugAdapterTr
             return undefined;
         }
 
+        const sessionKey = typeof session.id === 'string' && session.id.length > 0
+            ? `vscode-${session.id}`
+            : `vscode-${Date.now()}-${Math.random().toString(36).slice(2)}`;
         let lastProgramUri = toDocumentUri(session.configuration?.program);
         let activeFrameId = 1;
         let activeStoppedLine = 0;
-        const pendingScopeRequests = new Map<number, number>(); // request_seq -> frameId
-        const refToFrame = new Map<number, number>(); // variablesReference -> frameId
-        const pendingVarRequests = new Map<number, number>(); // request_seq -> frameId
+        let pauseGeneration = 0;
+        let paused = false;
+        const snapshotUris = new Set<string>();
+        const frameInfo = new Map<number, { uri?: string; stoppedLine: number }>();
         const frameVariables = new Map<number, Record<string, string>>();
+        const refToFrame = new Map<number, number>(); // variablesReference -> frameId
+        const pendingStackTraces = new Map<number, number>(); // request_seq -> generation
+        const pendingScopeRequests = new Map<number, { frameId: number; generation: number }>();
+        const pendingVarRequests = new Map<number, { frameId: number; generation: number }>();
 
-        const pushSnapshot = (uri: string | undefined, frameId: number, stoppedLine: number, vars: Record<string, string>, clear: boolean): void => {
+        const pushSnapshot = (
+            uri: string | undefined,
+            frameId: number,
+            stoppedLine: number,
+            vars: Record<string, string>,
+            clear: boolean,
+            generation: number
+        ): void => {
             const client = this.getClient();
             if (!client || !uri) {
                 return;
@@ -418,10 +433,28 @@ export class Old8LangDebugAdapterTrackerFactory implements vscode.DebugAdapterTr
                 frameId,
                 stoppedLine,
                 variables: vars,
-                clear
+                clear,
+                sessionId: sessionKey,
+                pauseGeneration: generation
             }).catch(() => {
                 // 忽略 LSP 未就绪或关闭时的竞态错误
             });
+        };
+
+        const clearTrackedSnapshots = (): void => {
+            for (const uri of snapshotUris) {
+                pushSnapshot(uri, activeFrameId, 0, {}, true, pauseGeneration);
+            }
+            snapshotUris.clear();
+        };
+
+        const resetPauseState = (): void => {
+            frameInfo.clear();
+            frameVariables.clear();
+            refToFrame.clear();
+            pendingStackTraces.clear();
+            pendingScopeRequests.clear();
+            pendingVarRequests.clear();
         };
 
         return {
@@ -434,12 +467,14 @@ export class Old8LangDebugAdapterTrackerFactory implements vscode.DebugAdapterTr
                 const command = message.command as string | undefined;
                 const args = (message.arguments ?? {}) as Record<string, unknown>;
 
-                if (command === 'scopes' && typeof args.frameId === 'number') {
-                    pendingScopeRequests.set(seq, args.frameId);
+                if (command === 'stackTrace') {
+                    pendingStackTraces.set(seq, pauseGeneration);
+                } else if (command === 'scopes' && typeof args.frameId === 'number') {
+                    pendingScopeRequests.set(seq, { frameId: args.frameId, generation: pauseGeneration });
                 } else if (command === 'variables' && typeof args.variablesReference === 'number') {
                     const frameId = refToFrame.get(args.variablesReference);
                     if (frameId !== undefined) {
-                        pendingVarRequests.set(seq, frameId);
+                        pendingVarRequests.set(seq, { frameId, generation: pauseGeneration });
                     }
                 }
             },
@@ -447,10 +482,23 @@ export class Old8LangDebugAdapterTrackerFactory implements vscode.DebugAdapterTr
             onDidSendMessage: (message: Record<string, unknown>) => {
                 if (message?.type === 'event') {
                     const eventName = message.event as string | undefined;
+                    if (eventName === 'stopped') {
+                        // 先按旧代次清空上一次暂停的快照，再进入新的代次，避免旧值残留。
+                        if (paused || snapshotUris.size > 0) {
+                            clearTrackedSnapshots();
+                        }
+                        resetPauseState();
+                        pauseGeneration++;
+                        paused = true;
+                        return;
+                    }
+
                     if (eventName === 'continued' || eventName === 'terminated' || eventName === 'exited') {
-                        refToFrame.clear();
-                        frameVariables.clear();
-                        pushSnapshot(lastProgramUri, activeFrameId, 0, {}, true);
+                        if (paused || snapshotUris.size > 0) {
+                            clearTrackedSnapshots();
+                        }
+                        resetPauseState();
+                        paused = false;
                     }
                     return;
                 }
@@ -463,7 +511,31 @@ export class Old8LangDebugAdapterTrackerFactory implements vscode.DebugAdapterTr
                 const command = message.command as string | undefined;
                 const body = (message.body ?? {}) as Record<string, unknown>;
 
-                if (command === 'stackTrace' && Array.isArray(body.stackFrames) && body.stackFrames.length > 0) {
+                if (command === 'stackTrace') {
+                    const generation = pendingStackTraces.get(reqSeq);
+                    pendingStackTraces.delete(reqSeq);
+                    if (generation === undefined || generation !== pauseGeneration || !paused) {
+                        return;
+                    }
+                    if (!Array.isArray(body.stackFrames) || body.stackFrames.length === 0) {
+                        return;
+                    }
+
+                    frameInfo.clear();
+                    for (const rawFrame of body.stackFrames as Array<Record<string, unknown>>) {
+                        if (typeof rawFrame.id !== 'number') {
+                            continue;
+                        }
+                        const source = rawFrame.source as Record<string, unknown> | undefined;
+                        const uri = typeof source?.path === 'string' && source.path.length > 0
+                            ? toDocumentUri(source.path)
+                            : undefined;
+                        const stoppedLine = typeof rawFrame.line === 'number'
+                            ? Math.max(0, rawFrame.line - 1)
+                            : 0;
+                        frameInfo.set(rawFrame.id, { uri, stoppedLine });
+                    }
+
                     const top = body.stackFrames[0] as Record<string, unknown>;
                     if (typeof top.id === 'number') {
                         activeFrameId = top.id;
@@ -471,38 +543,51 @@ export class Old8LangDebugAdapterTrackerFactory implements vscode.DebugAdapterTr
                     if (typeof top.line === 'number') {
                         activeStoppedLine = Math.max(0, top.line - 1);
                     }
-                    const source = top.source as Record<string, unknown> | undefined;
-                    if (typeof source?.path === 'string' && source.path.length > 0) {
-                        lastProgramUri = toDocumentUri(source.path);
+                    const topInfo = frameInfo.get(activeFrameId);
+                    if (topInfo?.uri) {
+                        lastProgramUri = topInfo.uri;
                     }
                 } else if (command === 'scopes' && Array.isArray(body.scopes)) {
-                    const frameId = pendingScopeRequests.get(reqSeq) ?? activeFrameId;
+                    const pending = pendingScopeRequests.get(reqSeq);
                     pendingScopeRequests.delete(reqSeq);
+                    if (!pending || pending.generation !== pauseGeneration || !paused) {
+                        return;
+                    }
                     for (const scope of body.scopes as Array<Record<string, unknown>>) {
                         if (typeof scope.variablesReference === 'number' && scope.variablesReference > 0) {
-                            refToFrame.set(scope.variablesReference, frameId);
+                            refToFrame.set(scope.variablesReference, pending.frameId);
                         }
                     }
                 } else if (command === 'variables' && Array.isArray(body.variables)) {
-                    const frameId = pendingVarRequests.get(reqSeq);
+                    const pending = pendingVarRequests.get(reqSeq);
                     pendingVarRequests.delete(reqSeq);
-                    if (frameId === undefined) {
+                    if (!pending || pending.generation !== pauseGeneration || !paused) {
                         return;
                     }
 
-                    const merged = { ...(frameVariables.get(frameId) ?? {}) };
+                    const merged = { ...(frameVariables.get(pending.frameId) ?? {}) };
                     for (const variable of body.variables as Array<Record<string, unknown>>) {
                         if (typeof variable.name === 'string' && typeof variable.value === 'string') {
                             merged[variable.name] = variable.value;
                         }
                     }
-                    frameVariables.set(frameId, merged);
-                    pushSnapshot(lastProgramUri, frameId, activeStoppedLine, merged, false);
+                    frameVariables.set(pending.frameId, merged);
+                    const info = frameInfo.get(pending.frameId);
+                    const uri = info?.uri ?? (pending.frameId === activeFrameId ? lastProgramUri : undefined);
+                    if (!uri) {
+                        return;
+                    }
+                    const stoppedLine = info?.stoppedLine ??
+                        (pending.frameId === activeFrameId ? activeStoppedLine : 0);
+                    snapshotUris.add(uri);
+                    pushSnapshot(uri, pending.frameId, stoppedLine, merged, false, pauseGeneration);
                 }
             },
 
             onWillStopSession: () => {
-                pushSnapshot(lastProgramUri, activeFrameId, 0, {}, true);
+                clearTrackedSnapshots();
+                resetPauseState();
+                paused = false;
             }
         };
     }

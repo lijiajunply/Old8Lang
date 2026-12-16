@@ -62,6 +62,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private HashSet<string> _matchedEntryIds = new(StringComparer.Ordinal);
     private bool _suppressApply;
     private ShortcutPreset _appliedShortcutPreset = ShortcutPreset.Old8Lang;
+    private Dictionary<string, string> _diagnosticRules = new(StringComparer.OrdinalIgnoreCase);
 
     public SettingsViewModel(
         IdeCommandRegistry commandRegistry,
@@ -131,6 +132,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     ];
 
     public IReadOnlyList<int> TabSizeChoices { get; } = [2, 4, 8];
+    public IReadOnlyList<string> DiagnosticLevelChoices { get; } = ["error", "warning", "information", "hint"];
 
     public IReadOnlyList<ExecutionMode> ExecutionModeChoices { get; } =
         [ExecutionMode.Interpreter, ExecutionMode.Vm, ExecutionMode.Il];
@@ -196,6 +198,30 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty]
     private bool _formatOnSave;
+
+    [ObservableProperty]
+    private bool _parameterHints = true;
+
+    [ObservableProperty]
+    private bool _inferredTypeHints;
+
+    [ObservableProperty]
+    private bool _codeLensReferences = true;
+
+    [ObservableProperty]
+    private bool _documentHighlights = true;
+
+    [ObservableProperty]
+    private bool _folding = true;
+
+    [ObservableProperty]
+    private bool _documentLinks = true;
+
+    [ObservableProperty]
+    private bool _semanticTokens = true;
+
+    [ObservableProperty]
+    private string _diagnosticsLevel = "warning";
 
     // 导航与快捷键
     [ObservableProperty]
@@ -297,6 +323,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public bool ShowEditorWhitespace => IsEntryVisible("editor.showWhitespace");
     public bool ShowEditorFormatOnSave => IsEntryVisible("editor.formatOnSave");
     public bool ShowEditorBehaviorCard => ShowEditorWordWrap || ShowEditorLineNumbers || ShowEditorWhitespace || ShowEditorFormatOnSave;
+    public bool ShowEditorIntelligenceCard => true;
 
     public bool ShowNavDoubleShift => IsEntryVisible("navigation.doubleShiftEnabled");
     public bool ShowNavDoubleShiftWindow => IsEntryVisible("navigation.doubleShiftWindowMs");
@@ -358,6 +385,16 @@ public sealed partial class SettingsViewModel : ViewModelBase
             ShowLineNumbers = normalized.Editor.ShowLineNumbers;
             ShowWhitespace = normalized.Editor.ShowWhitespace;
             FormatOnSave = normalized.Editor.FormatOnSave;
+            ParameterHints = normalized.Editor.ParameterHints;
+            InferredTypeHints = normalized.Editor.InferredTypeHints;
+            CodeLensReferences = normalized.Editor.CodeLensReferences;
+            DocumentHighlights = normalized.Editor.DocumentHighlights;
+            Folding = normalized.Editor.Folding;
+            DocumentLinks = normalized.Editor.DocumentLinks;
+            SemanticTokens = normalized.Editor.SemanticTokens;
+            DiagnosticsLevel = normalized.Editor.DiagnosticsLevel;
+            _diagnosticRules = new Dictionary<string, string>(
+                normalized.Editor.DiagnosticRules, StringComparer.OrdinalIgnoreCase);
 
             DoubleShiftSearchEnabled = normalized.Navigation.DoubleShiftSearchEnabled;
             DoubleShiftWindowMs = normalized.Navigation.DoubleShiftWindowMs;
@@ -407,7 +444,16 @@ public sealed partial class SettingsViewModel : ViewModelBase
             WordWrap = WordWrap,
             ShowLineNumbers = ShowLineNumbers,
             ShowWhitespace = ShowWhitespace,
-            FormatOnSave = FormatOnSave
+            FormatOnSave = FormatOnSave,
+            ParameterHints = ParameterHints,
+            InferredTypeHints = InferredTypeHints,
+            CodeLensReferences = CodeLensReferences,
+            DocumentHighlights = DocumentHighlights,
+            Folding = Folding,
+            DocumentLinks = DocumentLinks,
+            SemanticTokens = SemanticTokens,
+            DiagnosticsLevel = DiagnosticsLevel,
+            DiagnosticRules = new Dictionary<string, string>(_diagnosticRules, StringComparer.OrdinalIgnoreCase)
         },
         Navigation = new NavigationSettings
         {
@@ -662,6 +708,14 @@ public sealed partial class SettingsViewModel : ViewModelBase
     partial void OnShowLineNumbersChanged(bool value) => ApplyCurrentSettings();
     partial void OnShowWhitespaceChanged(bool value) => ApplyCurrentSettings();
     partial void OnFormatOnSaveChanged(bool value) => ApplyCurrentSettings();
+    partial void OnParameterHintsChanged(bool value) => ApplyCurrentSettings();
+    partial void OnInferredTypeHintsChanged(bool value) => ApplyCurrentSettings();
+    partial void OnCodeLensReferencesChanged(bool value) => ApplyCurrentSettings();
+    partial void OnDocumentHighlightsChanged(bool value) => ApplyCurrentSettings();
+    partial void OnFoldingChanged(bool value) => ApplyCurrentSettings();
+    partial void OnDocumentLinksChanged(bool value) => ApplyCurrentSettings();
+    partial void OnSemanticTokensChanged(bool value) => ApplyCurrentSettings();
+    partial void OnDiagnosticsLevelChanged(string value) => ApplyCurrentSettings();
     partial void OnDoubleShiftSearchEnabledChanged(bool value) => ApplyCurrentSettings();
     partial void OnDoubleShiftWindowMsChanged(int value) => ApplyCurrentSettings();
     partial void OnDefaultExecutionModeChanged(ExecutionMode value) => ApplyCurrentSettings();

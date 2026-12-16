@@ -49,8 +49,8 @@ public class CodeLensHandlerTests
         var lenses = result!.ToList();
 
         Assert.Equal(3, lenses.Count);
-        Assert.Single(lenses, lens => lens.Command!.Title == "3 处引用");
-        Assert.Equal(2, lenses.Count(lens => lens.Command!.Title == "2 处引用"));
+        Assert.Single(lenses, lens => lens.Command!.Title == "2 处引用");
+        Assert.Equal(2, lenses.Count(lens => lens.Command!.Title == "1 处引用"));
     }
 
     [Fact]
@@ -63,7 +63,7 @@ public class CodeLensHandlerTests
             TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) }
         }, CancellationToken.None);
 
-        var lens = Assert.Single(result!, candidate => candidate.Command?.Title == "3 处引用");
+        var lens = Assert.Single(result!, candidate => candidate.Command?.Title == "2 处引用");
         var arguments = lens.Command!.Arguments;
 
         Assert.NotNull(arguments);
@@ -74,8 +74,14 @@ public class CodeLensHandlerTests
         Assert.Equal(0, (int)position["line"]!);
 
         var locations = (Newtonsoft.Json.Linq.JArray)arguments[2]!;
-        Assert.Equal(3, locations.Count);
+        Assert.Equal(2, locations.Count);
         Assert.All(locations, location => Assert.Equal(uri, location["uri"]!.ToString()));
+        Assert.DoesNotContain(locations, location => (int)location["range"]!["start"]!["line"]! == 0);
+
+        var metadata = (Newtonsoft.Json.Linq.JObject)arguments[3]!;
+        Assert.Equal(2, (int)metadata["total"]!);
+        Assert.False((bool)metadata["truncated"]!);
+        Assert.False((bool)metadata["indexIncomplete"]!);
     }
 
     [Fact]
@@ -91,6 +97,73 @@ public class CodeLensHandlerTests
         // 三个声明：greet 函数、Greeter 类、hello 方法
         Assert.Equal(3, result!.Count());
         Assert.All(result!, lens => Assert.True(lens.Range.Start.Line >= 0));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(199)]
+    [InlineData(200)]
+    [InlineData(205)]
+    public async Task Handle_ReferenceBoundaries_CountTitlePositionsAndDeclarationToggleStayConsistent(int callCount)
+    {
+        const string uri = "file:///boundary.old8";
+        var source = "func target() -> int {\n    return 1\n}\n" +
+                     string.Concat(Enumerable.Repeat("target()\n", callCount));
+        var documentManager = new DocumentManager();
+        documentManager.UpdateDocument(uri, source);
+        var handler = new CodeLensHandler(documentManager);
+        var referencesHandler = new ReferencesHandler(documentManager);
+
+        var lenses = (await handler.Handle(new CodeLensParams
+        {
+            TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) }
+        }, CancellationToken.None))!.ToList();
+
+        var lens = Assert.Single(lenses);
+        Assert.Equal($"{callCount} 处引用", lens.Command!.Title);
+
+        var arguments = lens.Command.Arguments!;
+        var locations = (Newtonsoft.Json.Linq.JArray)arguments[2]!;
+        Assert.Equal(Math.Min(callCount, 200), locations.Count);
+        var keys = locations
+            .Select(location => $"{location["uri"]}|{location["range"]!["start"]!["line"]}:{location["range"]!["start"]!["character"]}")
+            .ToList();
+        Assert.Equal(keys.Count, keys.Distinct(StringComparer.Ordinal).Count());
+        Assert.DoesNotContain(locations, location => (int)location["range"]!["start"]!["line"]! == 0);
+
+        var metadata = (Newtonsoft.Json.Linq.JObject)arguments[3]!;
+        Assert.Equal(callCount, (int)metadata["total"]!);
+        Assert.Equal(callCount > 200, (bool)metadata["truncated"]!);
+        Assert.False((bool)metadata["indexIncomplete"]!);
+        if (callCount > 0)
+        {
+            var lastExpectedLine = callCount > 200 ? 202 : callCount + 2;
+            Assert.Equal(lastExpectedLine, (int)locations[locations.Count - 1]!["range"]!["start"]!["line"]!);
+        }
+
+        ReferenceParams Request(bool includeDeclaration) => new()
+        {
+            TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) },
+            Position = new Position(0, 6),
+            Context = new ReferenceContext { IncludeDeclaration = includeDeclaration }
+        };
+
+        var withDeclaration = (await referencesHandler.Handle(Request(true), CancellationToken.None))!.ToList();
+        var withoutDeclaration = (await referencesHandler.Handle(Request(false), CancellationToken.None))!.ToList();
+        Assert.Equal(callCount + 1, withDeclaration.Count);
+        Assert.Equal(callCount, withoutDeclaration.Count);
+        Assert.Contains(withDeclaration, location => location.Range.Start.Line == 0);
+        Assert.DoesNotContain(withoutDeclaration, location => location.Range.Start.Line == 0);
+        if (callCount > 0)
+        {
+            Assert.Equal(callCount + 2, withoutDeclaration[^1].Range.Start.Line);
+        }
+        var fullKeys = withoutDeclaration
+            .Select(location => $"{location.Uri}|{location.Range.Start.Line}:{location.Range.Start.Character}")
+            .Take(200)
+            .ToList();
+        Assert.Equal(fullKeys, keys);
     }
 
     [Fact]

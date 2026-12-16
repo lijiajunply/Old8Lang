@@ -163,4 +163,79 @@ public class CallHierarchyHandlerTests
         Assert.Contains(runOutgoing!, o => o.To.Name == "helper" && o.To.Uri.ToString() == libUri);
         Assert.Contains(runOutgoing!, o => o.To.Name == "process" && o.To.Uri.ToString() == libUri);
     }
+
+    [Fact]
+    public async Task MultiRoot_SameNamedFunction_DoesNotLeakAcrossProjects()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "old8lang-call-hierarchy-roots-" + Guid.NewGuid().ToString("N"));
+        var rootA = Path.Combine(root, "a");
+        var rootB = Path.Combine(root, "b");
+        Directory.CreateDirectory(rootA);
+        Directory.CreateDirectory(rootB);
+        try
+        {
+            var libA = Path.Combine(rootA, "lib.old8");
+            var mainA = Path.Combine(rootA, "main.old8");
+            var libB = Path.Combine(rootB, "lib.old8");
+            var mainB = Path.Combine(rootB, "main.old8");
+            const string libSource = "func target() -> int {\n    return 1\n}\n";
+            File.WriteAllText(libA, libSource);
+            File.WriteAllText(mainA, "func callA() -> int {\n    return target()\n}\n");
+            File.WriteAllText(libB, libSource);
+            File.WriteAllText(mainB, "func callB() -> int {\n    return target()\n}\n");
+
+            var documentManager = new DocumentManager();
+            var workspaceIndex = new WorkspaceIndex(documentManager);
+            documentManager.AttachWorkspaceIndex(workspaceIndex);
+            workspaceIndex.SetRoots([rootA, rootB]);
+            documentManager.UpdateDocument(DocumentUri.FromFileSystemPath(libA).ToString(), libSource);
+            documentManager.UpdateDocument(DocumentUri.FromFileSystemPath(mainA).ToString(), File.ReadAllText(mainA));
+            documentManager.UpdateDocument(DocumentUri.FromFileSystemPath(libB).ToString(), libSource);
+            documentManager.UpdateDocument(DocumentUri.FromFileSystemPath(mainB).ToString(), File.ReadAllText(mainB));
+            var uriA = DocumentUri.FromFileSystemPath(libA).ToString();
+            var uriMainA = DocumentUri.FromFileSystemPath(mainA).ToString();
+            var uriMainB = DocumentUri.FromFileSystemPath(mainB).ToString();
+
+            var handler = new CallHierarchyHandler(documentManager, workspaceIndex);
+            var prepared = await handler.Handle(new CallHierarchyPrepareParams
+            {
+                TextDocument = new TextDocumentIdentifier(DocumentUri.From(uriA)),
+                Position = new Position(0, 6)
+            }, CancellationToken.None);
+            var targetItem = Assert.Single(prepared!);
+
+            var incoming = (await handler.Handle(new CallHierarchyIncomingCallsParams
+            {
+                Item = targetItem
+            }, CancellationToken.None))!.ToList();
+            var caller = Assert.Single(incoming);
+            Assert.Equal("callA", caller.From.Name);
+            Assert.Equal(uriMainA, caller.From.Uri.ToString());
+            Assert.DoesNotContain(incoming, call => call.From.Uri.ToString() == uriMainB);
+
+            var callAPrepared = await handler.Handle(new CallHierarchyPrepareParams
+            {
+                TextDocument = new TextDocumentIdentifier(DocumentUri.From(uriMainA)),
+                Position = new Position(0, 6)
+            }, CancellationToken.None);
+            var outgoing = (await handler.Handle(new CallHierarchyOutgoingCallsParams
+            {
+                Item = Assert.Single(callAPrepared!)
+            }, CancellationToken.None))!.ToList();
+            var callee = Assert.Single(outgoing);
+            Assert.Equal("target", callee.To.Name);
+            Assert.Equal(uriA, callee.To.Uri.ToString());
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(root, recursive: true);
+            }
+            catch
+            {
+                // 忽略临时目录清理失败
+            }
+        }
+    }
 }

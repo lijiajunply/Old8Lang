@@ -56,29 +56,29 @@ public class ExtractVariableTests
     [Fact]
     public async Task SimpleAssignmentRhs_ExtractsVariableBeforeStatement()
     {
-        var code = "func demo() -> int {\n    result <- alpha + beta\n    return result\n}\n";
+        var code = "func demo() -> int {\n    alpha <- 1\n    beta <- 2\n    result <- alpha + beta\n    return result\n}\n";
         var line = "    result <- alpha + beta";
         var start = line.IndexOf("alpha", StringComparison.Ordinal);
         var action = await RequestAsync(code, new Range(
-            new Position(1, start),
-            new Position(1, start + "alpha + beta".Length)));
+            new Position(3, start),
+            new Position(3, start + "alpha + beta".Length)));
 
         Assert.NotNull(action);
         Assert.Contains("extractedValue", action!.Title);
         var edits = action.Edit!.Changes![new Uri("file:///extract-variable.old8")].ToList();
         Assert.Equal(2, edits.Count);
         var applied = Apply(code, edits);
-        Assert.Contains("    extractedValue <- alpha + beta\n    result <- extractedValue\n", applied);
+        Assert.Contains("    alpha <- 1\n    beta <- 2\n    extractedValue <- alpha + beta\n    result <- extractedValue\n", applied);
     }
 
     [Fact]
     public async Task ConflictingName_IsSuffixed()
     {
-        var code = "    extractedValue <- 1\n    result <- alpha + beta\n";
+        var code = "    extractedValue <- 1\n    alpha <- 1\n    beta <- 2\n    result <- alpha + beta\n";
         var line = "    result <- alpha + beta";
         var start = line.IndexOf("alpha", StringComparison.Ordinal);
         var action = await RequestAsync(code, new Range(
-            new Position(1, start), new Position(1, start + "alpha + beta".Length)));
+            new Position(3, start), new Position(3, start + "alpha + beta".Length)));
 
         Assert.NotNull(action);
         Assert.Contains("extractedValue2", action!.Title);

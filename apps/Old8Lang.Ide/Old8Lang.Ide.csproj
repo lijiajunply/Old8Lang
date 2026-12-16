@@ -37,6 +37,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Old8Lang.Tests.Integration" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Compile Update="Views\Shell\UnifiedSearchOverlay.axaml.cs">
       <DependentUpon>UnifiedSearchOverlay.axaml</DependentUpon>
     </Compile>

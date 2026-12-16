@@ -149,3 +149,51 @@ finally
 | J1-01 | 让目标函数通过变量传递，再打开签名影响列表 | 动态候选可查看，应用被阻止 |
 
 记录格式建议为“用例编号、提交、平台、宿主版本、服务版本、工作区、前置设置、结果、证据、失败原因”。按端分别标记通过、失败、未执行或不适用。协议测试与 GUI 测试不能互相代签。
+
+## 实施后自动化验证（2026-12-16）
+
+以下只记录当前工作区实际跑过的命令与结果；上面的「后续验收矩阵（均未执行）」和「交互验收脚本」仍指真实宿主与人工交互，整节未执行项不因本节自动化通过而代签。
+
+### 最终默认档门禁
+
+在 `dotnet build-server shutdown` 后执行：
+
+```bash
+python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr
+```
+
+- 结果：通过。运行号 `20261215T180221Z-4c67de4c`，`profile=default`，`gate=pr`，`platform=darwin-arm64`，构建 0 警告、0 错误。
+- 分项目：Parser 1102/1102，Conformance 1071/1071，Runtime 287/287，Backends 2522/2524（2 skipped），Libraries 170/170，LanguageServer 684/684，Integration 456/456；无登记失败或基础设施错误。
+
+### 定向回归与实现期修正
+
+- 共享调用解析的可选参数回归：`dotnet test tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj -c Release --filter "FullyQualifiedName~InlayHintHandlerTests|FullyQualifiedName~SignatureHelpHandlerTests"` → 21/21 通过（含 `Handle_AnnotatesOptionalArgumentsAndAllowsOmittedDefaults`、`TestDefaultParameterSignature_ShowsDefaultMarkerAndKeepsOptionalCallable`）。
+  - 实测发现 `SymbolTableBuilder` 未把 `LangId.DefaultValue` / `IsParams` 写入参数符号的 `HasDefaultValue` / `IsParams`，导致可选参数被当成必填、签名不显示 `= ...`，`CallResolutionService` 的共享映射无法生效。已对函数、方法、lambda 与 extern 参数统一补全元数据，并通过门禁全量回归。
+- 保存格式化状态机回归：`dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj -c Release --filter "FullyQualifiedName~IdeFormattingAndCodeActionTests"` → 8/8 通过。其中 `MainViewModel_SaveWithFormat_StopsWhenTargetClosedOrSavedAsDuringWait` 覆盖等待格式化期间关闭标签与另存为；该用例和同类的 3 个 `MainViewModel` 用例统一置于单线程 `SynchronizationContext` 中运行，避免全量运行时 xUnit 切换线程触发 `AvaloniaEdit.Document.TextDocument` 所有线程校验（`Call from invalid thread`）的偶发失败。此前一次全量门禁曾分别暴露新增用例及既有两个保存用例的该线程亲和性问题，修正后连续定向与全量均通过。
+- 场景六（J1/J2）：`IdeChangeSignatureImpactTests` 在最终门禁中通过，包含 `SignatureImpactPresenter_ScenarioSixCountsFirstAndBlocksApplyWithReason`（计数优先、禁用应用并显示“仍有 1 个调用无法确认”、无可提交编辑）、`SignatureImpactPresenter_AllowedPreviewBuildsVersionedMultiFileWorkspaceEdit`（多文件版本化预览与可写性重校验）、`MainViewModel_ChangeSignatureImpact_*`（打开文件与磁盘文件应用、预览后目标变化整组失效并说明冲突文件、阻塞结果零写入）。
+- 其他已落地的自动化证据见 `task.md` 各项括号内的测试类名；本次门禁中 LanguageServer、Integration、扩展无头测试均覆盖对应协议、Core 与桌面 ViewModel 路径。
+
+### 性能档（仅 LanguageServer）
+
+```bash
+python3 tests/Tools/run_tests.py --profile performance --configuration Release --gate pr --project LanguageServer --no-build
+```
+
+- 结果：通过。运行号 `20261215T180519Z-0776e6ea`，LanguageServer 4/4（`LspPerformanceBaselineTests` 的 `Performance` 与 `PerformanceSmoke` 用例），无失败/跳过。
+- 未执行：其他后端性能档、真实桌面/扩展 UI 延迟采样、50 次热路径 p50/p95、双根 100/1000 文件与峰值内存/取消后过期结果计数。
+
+### VS Code 扩展无头测试
+
+```bash
+cd vscode-old8lang && npm test
+```
+
+- 结果：通过。`tsc -p ./ && node test/run-tests.js` 全部通过，包含语法高亮校验、设置/信任范围、测试发现协议、签名影响与受限参数改名预览协议、工作区索引状态协议、Language Client ↔ Language Server stdio E2E、服务重启与重复关闭、DAP `Old8Lang.App --dap` E2E。
+- 未执行：干净已安装 VSIX 宿主中的命令菜单、webview 视觉与键鼠操作。
+
+### 仍未执行的宿主/人工项
+
+- 真实 Avalonia 桌面发布版的键盘/鼠标/焦点/输入法/高对比主题与 D1/D2 编辑器交互，macOS/Windows/Linux 平台矩阵。
+- 干净已安装 VS Code 扩展宿主、实际测试树运行/调试命中/取消与多根设置隔离（协议与 ViewModel 自动化已覆盖，不等同真实宿主验收）。
+- 首轮 B/D/E/G 真实宿主复核、H1/H2 各模式平台实测、I/J 人工落盘失败回滚演练。
+- 性能采样与基线校准、真实 UI 延迟与峰值内存数据。

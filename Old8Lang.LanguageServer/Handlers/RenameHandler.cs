@@ -51,6 +51,29 @@ public class RenameHandler(DocumentManager documentManager, WorkspaceIndex? work
         var column = (int)request.Position.Character;
         var effectiveWorkspace = workspaceIndex ?? _documentManager.WorkspaceIndex;
 
+        // 受限参数改名：仅当目标为非导出、无逃逸的顶层函数参数时允许；
+        // 任一不确定/未解析绑定或冲突整组拒绝并保持零编辑，不回退到宽泛重命名。
+        var parameterPlan = ChangeSignatureAnalyzer.PlanParameterRenameAtCursor(
+            document, line, column, request.NewName, effectiveWorkspace);
+        if (parameterPlan.IsApplicable)
+        {
+            if (!parameterPlan.IsAllowed || parameterPlan.Locations.Count == 0)
+            {
+                return Task.FromResult<WorkspaceEdit?>(null);
+            }
+
+            var parameterLocations = parameterPlan.Locations
+                .GroupBy(location => location.Uri, StringComparer.Ordinal)
+                .ToDictionary(
+                    group => group.Key,
+                    group => group.OrderBy(location => location.Line)
+                        .ThenBy(location => location.Column)
+                        .ToList(),
+                    StringComparer.Ordinal);
+            return Task.FromResult<WorkspaceEdit?>(BuildVersionedWorkspaceEdit(
+                parameterLocations, request.NewName, document, uri));
+        }
+
         var symbol = SymbolFinder.FindSymbolAtPosition(document, line, column, effectiveWorkspace);
         var symbolName = symbol?.Name ?? SymbolFinder.FindIdentifierNameAtPosition(document, line, column);
 

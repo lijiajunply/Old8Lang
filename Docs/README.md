@@ -57,6 +57,9 @@
 
 ### 📊 项目待办
 
+- [方案一 · 管道退役、链式 API 与第一阶段开发体验](../changes/2026-12-16-管道退役与第一阶段开发体验/spec.md)（规划中，含逐项迁移表和退役条件）。
+- [方案二 · 第二至第四阶段语言演进](../changes/2026-12-16-第二至第四阶段语言演进/spec.md)（规划中，含业务建模、静态检查、IDE 和高级语言能力）。
+
 - **[Old8Lang.Ide 编辑与项目运行增强](../changes/2026-12-14-IDE编辑与项目运行增强/plan.md)** - 文件分流、补全与悬浮、断点、项目脚本、项目配置与 .env 表单（P0–P5 已实现，验收记录见 [test.md](../changes/2026-12-14-IDE编辑与项目运行增强/test.md)；使用与限制见 [DEVELOPER_TOOLS](./DEVELOPER_TOOLS.md#old8langide-桌面编辑器)）。
 - **[Avalonia Old8Lang IDE 方案](../changes/2026-12-12-Avalonia-IDE方案/plan.md)** - 单文件与项目、实时 AST、VM/IL 构建分析、现有 VS Code 功能对齐；[需求与验收矩阵](../changes/2026-12-12-Avalonia-IDE方案/spec.md)、[设计](../changes/2026-12-12-Avalonia-IDE方案/design.md)、[任务](../changes/2026-12-12-Avalonia-IDE方案/task.md)、[验证](../changes/2026-12-12-Avalonia-IDE方案/test.md)（仅规划，未实施）。
 

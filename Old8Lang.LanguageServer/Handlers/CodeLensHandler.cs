@@ -16,7 +16,10 @@ namespace Old8Lang.LanguageServer.Handlers;
 /// 点击镜头执行 <c>old8lang.showReferences</c>，由 VS Code 扩展转发到内置的
 /// <c>editor.action.showReferences</c>。
 /// </summary>
-public class CodeLensHandler(DocumentManager documentManager, WorkspaceIndex? workspaceIndex = null) : ICodeLensHandler
+public class CodeLensHandler(
+    DocumentManager documentManager,
+    WorkspaceIndex? workspaceIndex = null,
+    WorkspaceConfigurationStore? configurationStore = null) : ICodeLensHandler
 {
     /// <summary>客户端执行的命令名，需与 vscode-old8lang/src/extension.ts 保持一致</summary>
     public const string ShowReferencesCommand = "old8lang.showReferences";
@@ -26,11 +29,26 @@ public class CodeLensHandler(DocumentManager documentManager, WorkspaceIndex? wo
         var uri = request.TextDocument.Uri.ToString();
         var document = documentManager.GetDocument(uri);
 
-        if (document?.SymbolTable == null)
+        if (document?.SymbolTable == null || document.Tokens == null)
         {
             return Task.FromResult<CodeLensContainer?>(new CodeLensContainer());
         }
 
+        var effectiveWorkspace = workspaceIndex ?? documentManager.WorkspaceIndex;
+        var config = (configurationStore ?? documentManager.ConfigurationStore)
+            ?.GetForUri(uri, effectiveWorkspace?.Roots);
+        if (config is { CodeLensReferencesEnabled: false })
+        {
+            return Task.FromResult<CodeLensContainer?>(new CodeLensContainer());
+        }
+        var resolver = BindingResolver.ForDocument(document, effectiveWorkspace);
+        var currentFile = resolver.FindFileByUri(uri);
+        if (currentFile == null)
+        {
+            return Task.FromResult<CodeLensContainer?>(new CodeLensContainer());
+        }
+
+        var indexComplete = effectiveWorkspace == null || effectiveWorkspace.TryGetIndexCompleteness(out _);
         var lenses = new List<CodeLens>();
 
         foreach (var (_, symbol) in document.SymbolTable)
@@ -40,8 +58,11 @@ public class CodeLensHandler(DocumentManager documentManager, WorkspaceIndex? wo
                 case SymbolKind.Function:
                 case SymbolKind.Class:
                 {
-                    var references = GetTopLevelReferences(document, symbol);
-                    AddLens(lenses, symbol, references);
+                    var references = GetReferences(resolver, currentFile, symbol);
+                    if (references != null)
+                    {
+                        AddLens(lenses, document, symbol, references, indexComplete);
+                    }
                     break;
                 }
             }
@@ -58,8 +79,11 @@ public class CodeLensHandler(DocumentManager documentManager, WorkspaceIndex? wo
                     continue;
                 }
 
-                var references = GetLocalReferences(document, member);
-                AddLens(lenses, member, references);
+                var references = GetReferences(resolver, currentFile, member);
+                if (references != null)
+                {
+                    AddLens(lenses, document, member, references, indexComplete);
+                }
             }
         }
 
@@ -77,36 +101,27 @@ public class CodeLensHandler(DocumentManager documentManager, WorkspaceIndex? wo
         };
     }
 
-    private List<SourceLocation> GetTopLevelReferences(DocumentParseResult document, SymbolInfo symbol)
+    private static List<SourceLocation>? GetReferences(
+        BindingResolver resolver,
+        IndexedFile currentFile,
+        SymbolInfo symbol)
     {
-        if (workspaceIndex != null)
+        var binding = resolver.ResolveAt(currentFile, symbol.Location.Line, symbol.Location.Column);
+        // 未知成员绑定不显示确定计数；索引未完成时标题会标明下界。
+        if (binding == null)
         {
-            return workspaceIndex.FindReferences(symbol.Name, symbol.Location.Uri);
+            return null;
         }
 
-        return SymbolFinder.FindReferences(document, symbol.Name);
+        return resolver.FindReferences(binding, includeDeclaration: false);
     }
 
-    private static List<SourceLocation> GetLocalReferences(DocumentParseResult document, SymbolInfo symbol)
-    {
-        // 方法的作用域是文件：先找 token 再排除成员访问造成的误报
-        if (document.Tokens == null)
-        {
-            return [];
-        }
-
-        var file = new IndexedFile
-        {
-            Uri = document.Uri,
-            Text = document.Text,
-            Tokens = document.Tokens,
-            Symbols = document.SymbolTable ?? new Dictionary<string, SymbolInfo>()
-        };
-
-        return WorkspaceIndex.CollectIdentifierOccurrences(file, symbol.Name, includeMemberAccess: true);
-    }
-
-    private static void AddLens(List<CodeLens> lenses, SymbolInfo symbol, List<SourceLocation> references)
+    private static void AddLens(
+        List<CodeLens> lenses,
+        DocumentParseResult document,
+        SymbolInfo symbol,
+        List<SourceLocation> references,
+        bool indexComplete)
     {
         if (symbol.Location.EndLine < symbol.Location.Line)
         {
@@ -114,8 +129,13 @@ public class CodeLensHandler(DocumentManager documentManager, WorkspaceIndex? wo
         }
 
         var count = references.Count;
+        var truncated = count > 200;
+        var title = indexComplete
+            ? (count == 1 ? "1 处引用" : $"{count} 处引用")
+            : $"≥{count} 处引用（索引未完成）";
 
-        // 镜头参数只带前若干条，避免大工作区里单个符号几千条引用撑爆消息体
+        // 镜头参数只带前若干条，避免大工作区里单个符号几千条引用撑爆消息体；
+        // 末尾追加元数据，旧客户端忽略第四个参数仍可工作。
         var positions = new JArray(
             references.Take(200).Select(location => (object)new JObject
             {
@@ -135,9 +155,17 @@ public class CodeLensHandler(DocumentManager documentManager, WorkspaceIndex? wo
                 }
             }));
 
+        var metadata = new JObject
+        {
+            ["total"] = count,
+            ["truncated"] = truncated,
+            ["documentVersion"] = document.DocumentVersion,
+            ["indexIncomplete"] = !indexComplete
+        };
+
         var command = new Command
         {
-            Title = count == 1 ? "1 处引用" : $"{count} 处引用",
+            Title = title,
             Name = ShowReferencesCommand,
             Arguments = new JArray(
                 symbol.Location.Uri,
@@ -146,7 +174,8 @@ public class CodeLensHandler(DocumentManager documentManager, WorkspaceIndex? wo
                     ["line"] = symbol.Location.Line,
                     ["character"] = symbol.Location.Column
                 },
-                positions)
+                positions,
+                metadata)
         };
 
         lenses.Add(new CodeLens

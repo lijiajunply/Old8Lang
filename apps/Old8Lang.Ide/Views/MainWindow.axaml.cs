@@ -1,8 +1,9 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
@@ -16,6 +17,7 @@ using AvaloniaEdit;
 using AvaloniaEdit.CodeCompletion;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Editing;
+using AvaloniaEdit.Folding;
 using AvaloniaEdit.Rendering;
 using AvaloniaEdit.TextMate;
 using Old8Lang.Ide.Core.Dap;
@@ -42,6 +44,11 @@ public partial class MainWindow : Window
     private readonly IReadOnlyList<Old8Snippet> _snippets = Old8SnippetLoader.LoadSnippets();
     private readonly IdeMargin _ideMargin = new();
     private readonly EnvLineColorizer _envColorizer = new();
+    private readonly SemanticTokenColorizer _semanticTokenColorizer = new();
+    private readonly DispatcherTimer _decorationRefreshTimer = new() { Interval = TimeSpan.FromMilliseconds(140) };
+    private FoldingManager? _foldingManager;
+    private IReadOnlyList<LspDocumentLink> _documentLinks = [];
+    private string _foldingSignature = "";
     private readonly DispatcherTimer _completionTimer = new() { Interval = TimeSpan.FromMilliseconds(100) };
     private TextMate.Installation? _textMateInstallation;
     private CompletionWindow? _completionWindow;
@@ -76,9 +83,38 @@ public partial class MainWindow : Window
         int SelectionActive,
         bool HasSelection);
 
+    private sealed record FormattingViewSnapshot(
+        DocumentTabViewModel Tab,
+        TextDocument Document,
+        int Anchor,
+        int Active,
+        bool HasSelection,
+        int CaretLine,
+        int CaretColumn);
+
+    private sealed record CodeActionChoice(LspCodeAction? Action, string? Header = null)
+    {
+        public bool IsHeader => Action is null;
+        public bool IsExecutable => Action?.IsExecutable == true;
+
+        public string DisplayTitle => Header ?? (Action!.IsDisabled
+            ? $"{Action.Title}（不可用）"
+            : Action.Edit is null
+                ? $"{Action.Title}（无可应用编辑）"
+                : Action.Title);
+
+        public string UnavailableReason => Action is null
+            ? ""
+            : Action.DisabledReason
+              ?? (Action.Edit is null ? "该操作没有可应用的编辑，当前客户端未注册对应的命令执行入口。" : "");
+    }
+
+    private FormattingViewSnapshot? _formattingViewSnapshot;
+
     public MainWindow()
     {
         InitializeComponent();
+        HierarchyTree.AddHandler(TreeViewItem.ExpandedEvent, OnHierarchyNodeExpanded);
 
         _shortcutDispatcher = new ShortcutDispatcher(ShortcutBindingTable.Default, ResolveShortcutTitle);
         _shortcutSequenceTimer.Interval = TimeSpan.FromMilliseconds(_shortcutDispatcher.SequenceTimeoutMs);
@@ -127,6 +163,9 @@ public partial class MainWindow : Window
         CodeEditor.TextArea.TextView.PointerExited += OnEditorPointerExited;
         CodeEditor.TextArea.TextView.PointerPressed += (_, _) => HideHover();
         _completionTimer.Tick += OnCompletionTimerTick;
+        _decorationRefreshTimer.Tick += OnDecorationRefreshTimerTick;
+        CodeEditor.TextArea.TextView.LineTransformers.Add(_semanticTokenColorizer);
+        CodeEditor.TextArea.TextView.PointerPressed += OnEditorPointerPressed;
         ConfigureMargin();
 
         Deactivated += (_, _) => _vm?.MaskSensitiveForms();
@@ -171,6 +210,8 @@ public partial class MainWindow : Window
         _vm = vm;
         vm.PropertyChanged += OnViewModelPropertyChanged;
         vm.NavigateToLocationRequested += OnNavigateToLocation;
+        vm.NavigationRestoreRequested += OnNavigationRestore;
+        vm.ChooseNavigationLocationAsync = ChooseNavigationLocationAsync;
         vm.EditorDecorationsChanged += RefreshEditorDecorations;
         vm.ConfirmSaveAndRunAsync = ConfirmSaveAndRunAsync;
         vm.ConfirmSaveDirtyFilesAsync = ConfirmSaveDirtyFilesAsync;
@@ -187,7 +228,10 @@ public partial class MainWindow : Window
         vm.CompleteRequested += OnCompleteRequested;
         vm.RunSelectionInSessionRequested += OnRunSelectionInSessionRequested;
         vm.RenameSymbolRequested += OnRenameSymbolRequested;
+        vm.ChangeSignatureImpactRequested += OnChangeSignatureImpactRequested;
         vm.ContextActionsRequested += OnContextActionsRequested;
+        vm.FormattingStarted += OnFormattingStarted;
+        vm.FormattingApplied += OnFormattingApplied;
         vm.FindRequested += ShowFindPanel;
         vm.ReplaceRequested += ShowReplacePanel;
         vm.GoToLineRequested += OnGoToLineRequested;
@@ -917,15 +961,28 @@ public partial class MainWindow : Window
 
     private void RefreshEditorDecorations()
     {
-        if (_vm is null || _vm.ActiveTab is null)
+        if (_vm is null || _vm.ActiveTab is not { } tab || CodeEditor.Document is not { } document)
         {
             _overlayRenderer.Diagnostics = [];
             _overlayRenderer.BreakpointLines = [];
             _overlayRenderer.DebugStoppedLine = null;
+            _overlayRenderer.Highlights = [];
+            _inlineHintGenerator.Hints = [];
+            _documentLinks = [];
+            _semanticTokenColorizer.Enabled = false;
+            _semanticTokenColorizer.Tokens = [];
+            UpdateFoldings([]);
         }
         else
         {
-            var tab = _vm.ActiveTab;
+            var settings = _vm.CurrentSettings.Editor;
+            var caps = _vm.LspCapabilities;
+            var snapshot = _vm.GetDecorationsForFile(tab.FilePath);
+            if (snapshot is not null && !snapshot.Matches(tab.FilePath, tab.DocumentVersion))
+            {
+                snapshot = null;
+            }
+
             _overlayRenderer.Diagnostics = tab.Diagnostics.ToArray();
             _overlayRenderer.BreakpointLines = _vm.Debug.Breakpoints
                 .Where(b => b.Enabled && string.Equals(b.FilePath, tab.FilePath, StringComparison.OrdinalIgnoreCase))
@@ -938,11 +995,162 @@ public partial class MainWindow : Window
                 string.Equals(frame.SourcePath, tab.FilePath, StringComparison.OrdinalIgnoreCase)
                     ? frame.Line
                     : null;
+            _overlayRenderer.Highlights = snapshot is not null && settings.DocumentHighlights && caps.DocumentHighlights
+                ? snapshot.Highlights
+                : [];
+
+            var entries = new List<InlayLabelEntry>();
+            if (snapshot is not null && settings.ParameterHints || snapshot is not null && settings.InferredTypeHints)
+            {
+                foreach (var hint in snapshot.InlayHints)
+                {
+                    if (hint.Kind == 1 && !settings.ParameterHints) continue;
+                    if (hint.Kind != 1 && !settings.InferredTypeHints) continue;
+                    entries.Add(new InlayLabelEntry(
+                        OffsetOfPosition(document, hint.Position),
+                        hint.Label,
+                        false,
+                        hint.Kind == 1 ? 10 : 5));
+                }
+            }
+
+            if (_vm.Debug.IsPaused)
+            {
+                entries.AddRange(_vm.GetDebugInlineHintsForFile(tab.FilePath)
+                    .Select(hint => new InlayLabelEntry(hint.Offset, hint.Label, true, 100)));
+            }
+
+            _inlineHintGenerator.Hints = InlayHintComposer.Compose(entries, document.TextLength);
+
+            var semanticEnabled = snapshot is not null && settings.SemanticTokens && caps.SemanticTokens;
+            _semanticTokenColorizer.Enabled = semanticEnabled;
+            _semanticTokenColorizer.HighContrast = _vm.HighContrastEnabled;
+            _semanticTokenColorizer.Tokens = semanticEnabled ? snapshot!.SemanticTokens : [];
+
+            _documentLinks = snapshot is not null && settings.DocumentLinks && caps.DocumentLinks
+                ? snapshot.Links
+                : [];
+
+            UpdateFoldings(snapshot is not null && settings.Folding && caps.FoldingRanges
+                ? snapshot.FoldingRanges
+                : []);
         }
 
         CodeEditor.TextArea.TextView.InvalidateLayer(AvaloniaEdit.Rendering.KnownLayer.Selection);
         CodeEditor.TextArea.TextView.Redraw();
         _ideMargin.InvalidateVisual();
+    }
+
+    private static int OffsetOfPosition(TextDocument document, LspPosition position)
+    {
+        if (document.LineCount <= 0) return 0;
+        var lineNumber = Math.Clamp(position.Line + 1, 1, document.LineCount);
+        var line = document.GetLineByNumber(lineNumber);
+        return Math.Clamp(line.Offset + Math.Max(0, position.Character), line.Offset, line.EndOffset);
+    }
+
+    private void UpdateFoldings(IReadOnlyList<LspFoldingRange> ranges)
+    {
+        var document = CodeEditor.Document;
+        if (document is null || ranges.Count == 0)
+        {
+            if (_foldingManager is not null)
+            {
+                FoldingManager.Uninstall(_foldingManager);
+                _foldingManager = null;
+                _foldingSignature = "";
+            }
+
+            return;
+        }
+
+        var signature = string.Join(";", ranges.Select(r => $"{r.StartLine}:{r.EndLine}"));
+        if (signature == _foldingSignature) return;
+        _foldingSignature = signature;
+        _foldingManager ??= FoldingManager.Install(CodeEditor.TextArea);
+        var foldings = new List<NewFolding>();
+        foreach (var range in ranges)
+        {
+            var startLine = Math.Clamp(range.StartLine + 1, 1, document.LineCount);
+            var endLine = Math.Clamp(range.EndLine + 1, 1, document.LineCount);
+            if (endLine <= startLine) continue;
+            var start = document.GetLineByNumber(startLine).Offset;
+            var end = document.GetLineByNumber(endLine).EndOffset;
+            if (end > start)
+            {
+                foldings.Add(new NewFolding(start, end) { Name = $"… {endLine - startLine + 1} 行" });
+            }
+        }
+
+        _foldingManager.UpdateFoldings(foldings, -1);
+    }
+
+    private void OnEditorPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        HideHover();
+        if (_vm?.ActiveTab is null || _documentLinks.Count == 0 || CodeEditor.Document is not { } document) return;
+        var modifiers = e.KeyModifiers;
+        if (!modifiers.HasFlag(KeyModifiers.Control) && !modifiers.HasFlag(KeyModifiers.Meta)) return;
+        var textView = CodeEditor.TextArea.TextView;
+        var position = textView.GetPosition(e.GetPosition(textView) + textView.ScrollOffset);
+        if (position is null) return;
+        var offset = OffsetOfPosition(document, new LspPosition(position.Value.Line - 1, position.Value.Column - 1));
+        foreach (var link in _documentLinks)
+        {
+            if (string.IsNullOrWhiteSpace(link.Target)) continue;
+            var start = OffsetOfPosition(document, link.Range.Start);
+            var end = OffsetOfPosition(document, link.Range.End);
+            if (offset < start || offset > Math.Max(start, end)) continue;
+            e.Handled = true;
+            _ = OpenDocumentLinkAsync(link.Target);
+            return;
+        }
+    }
+
+    private async Task OpenDocumentLinkAsync(string target)
+    {
+        try
+        {
+            if (Uri.TryCreate(target, UriKind.Absolute, out var uri) && uri.IsFile)
+            {
+                if (_vm is not null && File.Exists(uri.LocalPath))
+                {
+                    await _vm.OpenFileAsync(uri.LocalPath);
+                    return;
+                }
+            }
+
+            Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            if (_vm is not null) _vm.StatusBarMessage = $"无法打开链接：{ex.Message}";
+        }
+    }
+
+    private void ScheduleDecorationRefresh()
+    {
+        if (_vm?.ActiveTab is not { IsOld8File: true } || !_vm.LspCapabilities.HasAny) return;
+        _decorationRefreshTimer.Stop();
+        _decorationRefreshTimer.Start();
+    }
+
+    private void OnDecorationRefreshTimerTick(object? sender, EventArgs e)
+    {
+        _decorationRefreshTimer.Stop();
+        if (_vm?.ActiveTab is not { IsOld8File: true } tab) return;
+        var range = GetVisibleRange();
+        _ = _vm.RefreshDocumentDecorationsAsync(tab, range);
+    }
+
+    private VisibleRange? GetVisibleRange()
+    {
+        if (CodeEditor.Document is not { } document) return null;
+        var textView = CodeEditor.TextArea.TextView;
+        if (!textView.VisualLinesValid || textView.VisualLines.Count == 0) return null;
+        var first = textView.VisualLines[0].FirstDocumentLine.LineNumber - 1;
+        var last = textView.VisualLines[^1].LastDocumentLine.LineNumber - 1;
+        return LspVisibleRange.FromViewport(first, last, document.LineCount);
     }
 
     private void OnEditorTextChanged(object? sender, EventArgs e)
@@ -1263,13 +1471,18 @@ public partial class MainWindow : Window
         ConfigureCompletionWindowGlass(window);
         var data = window.CompletionList.CompletionData;
 
-        foreach (var item in items)
+        foreach (var item in CompletionItemOrdering.Order(items))
         {
             var insertText = item.TextEdit?.NewText ?? item.InsertText ?? item.Label;
+            var labelDetails = CompletionItemOrdering.ReadLabelDetails(item);
+            var detailParts = new List<string>();
+            if (!string.IsNullOrWhiteSpace(item.Detail)) detailParts.Add(item.Detail);
+            if (!labelDetails.IsEmpty) detailParts.Add(labelDetails.DisplayText);
+            if (item.InsertTextFormat == 2) detailParts.Add("片段");
             data.Add(new Old8CompletionData(
                 item.Label,
                 insertText,
-                item.Detail ?? "",
+                string.Join(" · ", detailParts),
                 item.TextEdit,
                 item.InsertTextFormat == 2,
                 additionalTextEdits: item.AdditionalTextEdits,
@@ -1319,12 +1532,14 @@ public partial class MainWindow : Window
         _vm.ActiveTab.CaretLine = loc.Line;
         _vm.ActiveTab.CaretColumn = loc.Column;
         _vm.UpdateCaretContext(loc.Line, loc.Column);
+        ScheduleDecorationRefresh();
     }
 
     private void OnEditorScrollOffsetChanged(object? sender, EventArgs e)
     {
         HideHover();
         _ideMargin.InvalidateVisual();
+        ScheduleDecorationRefresh();
     }
 
     private void OnEditorPointerExited(object? sender, PointerEventArgs e) => ScheduleHoverClose();
@@ -1759,7 +1974,8 @@ public partial class MainWindow : Window
             IdeCommandRegistry.EditFind, IdeCommandRegistry.EditReplace, IdeCommandRegistry.EditGoToLine, null,
             IdeCommandRegistry.EditCommentLines, IdeCommandRegistry.EditUncommentLines,
             IdeCommandRegistry.EditToggleComment, IdeCommandRegistry.EditFormat, null,
-            IdeCommandRegistry.EditGoToDefinition, IdeCommandRegistry.EditFindReferences, IdeCommandRegistry.EditRename, null,
+            IdeCommandRegistry.EditGoToDefinition, IdeCommandRegistry.EditFindReferences, IdeCommandRegistry.EditRename,
+            IdeCommandRegistry.EditChangeSignatureImpact, null,
             IdeCommandRegistry.EditContextActions, IdeCommandRegistry.EditComplete
         ]),
         ("视图",
@@ -1898,32 +2114,118 @@ public partial class MainWindow : Window
 
     private async Task ShowCodeActionsAsync(LspRange range, bool fixesOnly = false)
     {
-        if (_vm?.ActiveTab is not { } tab) return;
+        if (_vm is null || _vm.ActiveTab is not { IsOld8File: true } tab || CodeEditor.Document is not { } document) return;
+        if (!_vm.IsLspRequestAvailable)
+        {
+            _vm.StatusBarMessage = CodeActionMenuBuilder.DescribeEmptyState(lspAvailable: false, stillChecking: false);
+            return;
+        }
+
         var version = tab.DocumentVersion;
-        var actions = await _vm.RequestCodeActionsAsync(range);
-        if (_vm.ActiveTab != tab || tab.DocumentVersion != version) return;
-        if (fixesOnly)
-            actions = actions.Where(a => a.Kind == "quickfix" && a.Edit is not null).ToArray();
-        if (actions.Count == 0)
+        var requestRange = fixesOnly ? range : CaptureLspSelectionRange();
+        IReadOnlyList<string>? only = fixesOnly ? ["quickfix"] : null;
+        for (var attempt = 0; attempt < 3; attempt++)
         {
-            _vm.StatusBarMessage = "当前位置没有可用的 LSP 代码操作。";
+            _vm.StatusBarMessage = "正在获取代码操作…";
+            var actions = await _vm.RequestCodeActionsAsync(requestRange, only: only);
+            if (_vm.ActiveTab != tab || tab.DocumentVersion != version || CodeEditor.Document != document)
+            {
+                return;
+            }
+
+            if (!fixesOnly)
+            {
+                var liveRange = CaptureLspSelectionRange();
+                if (!RangesEqual(liveRange, requestRange))
+                {
+                    requestRange = liveRange;
+                    continue;
+                }
+            }
+
+            if (fixesOnly)
+            {
+                actions = actions.Where(action => action.Kind == "quickfix").ToArray();
+            }
+
+            if (actions.Count == 0)
+            {
+                _vm.StatusBarMessage = CodeActionMenuBuilder.DescribeEmptyState(
+                    lspAvailable: true,
+                    stillChecking: _vm.IsLspStillChecking);
+                return;
+            }
+
+            var dialogSelection = CaptureSelection();
+            var sentRange = requestRange;
+            var chosen = await ShowContextActionsDialogAsync(actions);
+            if (chosen is null)
+            {
+                if (_vm.ActiveTab == tab && tab.DocumentVersion == version && CodeEditor.Document == document)
+                {
+                    RestoreSelection(dialogSelection.Anchor, dialogSelection.Active, dialogSelection.HasSelection);
+                    FocusCodeEditor();
+                }
+
+                return;
+            }
+
+            if (_vm.ActiveTab != tab || tab.DocumentVersion != version || CodeEditor.Document != document)
+            {
+                _vm.StatusBarMessage = "文档已变化，已取消应用代码操作。";
+                return;
+            }
+
+            if (!fixesOnly && !RangesEqual(CaptureLspSelectionRange(), sentRange))
+            {
+                requestRange = CaptureLspSelectionRange();
+                continue;
+            }
+
+            if (chosen.IsDisabled)
+            {
+                _vm.StatusBarMessage = $"代码操作「{chosen.Title}」不可用：{chosen.DisabledReason}";
+                return;
+            }
+
+            if (chosen.Edit is null)
+            {
+                _vm.StatusBarMessage = $"代码操作「{chosen.Title}」没有可应用的编辑或已注册的命令执行入口。";
+                return;
+            }
+
+            await _vm.ApplyWorkspaceEditSafelyAsync(chosen.Edit);
             return;
         }
 
-        var chosen = await ShowContextActionsDialogAsync(actions);
-        if (chosen is null || _vm.ActiveTab != tab || tab.DocumentVersion != version)
-        {
-            return;
-        }
-
-        if (chosen.Edit is null)
-        {
-            _vm.StatusBarMessage = $"代码操作「{chosen.Title}」没有可应用的编辑。";
-            return;
-        }
-
-        await _vm.ApplyWorkspaceEditSafelyAsync(chosen.Edit);
+        _vm.StatusBarMessage = "选区持续变化，已取消代码操作。";
     }
+
+    private LspRange CaptureLspSelectionRange()
+    {
+        var document = CodeEditor.Document;
+        var (anchor, active, hasSelection) = CaptureSelection();
+        var start = hasSelection ? Math.Min(anchor, active) : CodeEditor.CaretOffset;
+        var end = hasSelection ? Math.Max(anchor, active) : CodeEditor.CaretOffset;
+        if (document is not null)
+        {
+            start = ClampDocumentOffset(document, start);
+            end = ClampDocumentOffset(document, end);
+            var startLine = document.GetLineByOffset(start);
+            var endLine = document.GetLineByOffset(end);
+            return new LspRange(
+                new LspPosition(startLine.LineNumber - 1, start - startLine.Offset),
+                new LspPosition(endLine.LineNumber - 1, end - endLine.Offset));
+        }
+
+        return new LspRange(new LspPosition(0, 0), new LspPosition(0, 0));
+    }
+
+    private static bool RangesEqual(LspRange left, LspRange right)
+        => left.Start.Line == right.Start.Line &&
+           left.Start.Character == right.Start.Character &&
+           left.End.Line == right.End.Line &&
+           left.End.Character == right.End.Character;
 
     private async Task<LspCodeAction?> ShowContextActionsDialogAsync(IReadOnlyList<LspCodeAction> actions)
     {
@@ -1937,27 +2239,113 @@ public partial class MainWindow : Window
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Background = Background
         };
-        var titles = actions.Select(action => action.Title).ToList();
+        var choices = new List<CodeActionChoice>();
+        foreach (var group in CodeActionMenuBuilder.Group(actions))
+        {
+            choices.Add(new CodeActionChoice(null, group.Title));
+            choices.AddRange(group.Actions.Select(action => new CodeActionChoice(action)));
+        }
+
         var list = new ListBox
         {
-            ItemsSource = titles,
-            SelectedIndex = 0,
-            MaxHeight = 280
+            ItemsSource = choices,
+            MaxHeight = 300,
+            ItemTemplate = new FuncDataTemplate<CodeActionChoice>((choice, _) =>
+            {
+                var text = new TextBlock
+                {
+                    Text = choice?.DisplayTitle ?? "",
+                    FontSize = 13
+                };
+                if (choice?.IsHeader == true)
+                {
+                    text.FontWeight = FontWeight.SemiBold;
+                    text.Margin = new Thickness(0, 6, 0, 2);
+                }
+
+                return text;
+            })
+        };
+        var reasonText = new TextBlock
+        {
+            TextWrapping = TextWrapping.Wrap,
+            IsVisible = false
         };
         var applyButton = new Button { Content = "应用", IsDefault = true, MinWidth = 84 };
         var cancelButton = new Button { Content = "取消", IsCancel = true, MinWidth = 72, Margin = new Thickness(8, 0, 0, 0) };
-        void Accept()
+
+        CodeActionChoice? CurrentChoice()
+            => list.SelectedIndex >= 0 && list.SelectedIndex < choices.Count
+                ? choices[list.SelectedIndex]
+                : null;
+
+        void RefreshSelectionState()
         {
-            if (list.SelectedIndex >= 0 && list.SelectedIndex < actions.Count)
-            {
-                dialog.Close(actions[list.SelectedIndex]);
-            }
+            var choice = CurrentChoice();
+            var executable = choice?.IsExecutable == true;
+            applyButton.IsEnabled = executable;
+            reasonText.Text = choice is null
+                ? ""
+                : executable
+                    ? ""
+                    : $"不可用：{choice.UnavailableReason}";
+            reasonText.IsVisible = !string.IsNullOrWhiteSpace(reasonText.Text);
         }
 
+        void Accept()
+        {
+            var choice = CurrentChoice();
+            if (choice is null || choice.IsHeader) return;
+            if (!choice.IsExecutable)
+            {
+                RefreshSelectionState();
+                return;
+            }
+
+            dialog.Close(choice.Action);
+        }
+
+        var skippingHeader = false;
         applyButton.Click += (_, _) => Accept();
         cancelButton.Click += (_, _) => dialog.Close((LspCodeAction?)null);
+        list.SelectionChanged += (_, _) =>
+        {
+            if (skippingHeader) return;
+            var choice = CurrentChoice();
+            if (choice is { IsHeader: true })
+            {
+                var index = list.SelectedIndex;
+                var target = -1;
+                for (var i = index + 1; i < choices.Count; i++)
+                {
+                    if (choices[i].IsHeader) continue;
+                    target = i;
+                    break;
+                }
+
+                if (target < 0)
+                {
+                    for (var i = index - 1; i >= 0; i--)
+                    {
+                        if (choices[i].IsHeader) continue;
+                        target = i;
+                        break;
+                    }
+                }
+
+                if (target >= 0)
+                {
+                    skippingHeader = true;
+                    list.SelectedIndex = target;
+                    skippingHeader = false;
+                    return;
+                }
+            }
+
+            RefreshSelectionState();
+        };
         list.DoubleTapped += (_, _) => Accept();
-        list.KeyDown += (_, args) =>
+        void HandleKey(KeyEventArgs args)
         {
             if (args.Key == Key.Enter)
             {
@@ -1969,7 +2357,11 @@ public partial class MainWindow : Window
                 args.Handled = true;
                 dialog.Close((LspCodeAction?)null);
             }
-        };
+        }
+
+        list.KeyDown += (_, args) => HandleKey(args);
+        dialog.KeyDown += (_, args) => HandleKey(args);
+
         dialog.Content = new StackPanel
         {
             Margin = new Thickness(18),
@@ -1978,6 +2370,7 @@ public partial class MainWindow : Window
             {
                 new TextBlock { Text = "选择要应用的 LSP 代码操作：", TextWrapping = TextWrapping.Wrap },
                 list,
+                reasonText,
                 new StackPanel
                 {
                     Orientation = Avalonia.Layout.Orientation.Horizontal,
@@ -1986,8 +2379,63 @@ public partial class MainWindow : Window
                 }
             }
         };
-        dialog.Opened += (_, _) => list.Focus();
+
+        var preferredIndex = choices.FindIndex(choice => !choice.IsHeader && choice.IsExecutable);
+        if (preferredIndex < 0) preferredIndex = choices.FindIndex(choice => !choice.IsHeader);
+        list.SelectedIndex = preferredIndex;
+        RefreshSelectionState();
+        dialog.Opened += (_, _) =>
+        {
+            list.Focus();
+            RefreshSelectionState();
+        };
         return await dialog.ShowDialog<LspCodeAction?>(this);
+    }
+
+    private void OnFormattingStarted(DocumentTabViewModel tab)
+    {
+        if (_vm?.ActiveTab != tab || CodeEditor.Document != tab.Document) return;
+        var (anchor, active, hasSelection) = CaptureSelection();
+        var caret = CodeEditor.TextArea.Caret.Location;
+        _formattingViewSnapshot = new FormattingViewSnapshot(
+            tab,
+            tab.Document,
+            anchor,
+            active,
+            hasSelection,
+            caret.Line,
+            caret.Column);
+    }
+
+    private void OnFormattingApplied(DocumentTabViewModel tab)
+    {
+        var snapshot = _formattingViewSnapshot;
+        if (snapshot is null || !ReferenceEquals(snapshot.Tab, tab) || !ReferenceEquals(snapshot.Document, tab.Document))
+        {
+            return;
+        }
+
+        _formattingViewSnapshot = null;
+        if (_vm?.ActiveTab != tab || CodeEditor.Document != tab.Document)
+        {
+            return;
+        }
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_vm?.ActiveTab != tab || CodeEditor.Document != snapshot.Document)
+            {
+                return;
+            }
+
+            var maxOffset = snapshot.Document.TextLength;
+            var anchor = Math.Clamp(snapshot.Anchor, 0, maxOffset);
+            var active = Math.Clamp(snapshot.Active, 0, maxOffset);
+            RestoreSelection(anchor, active, snapshot.HasSelection && anchor != active);
+            var line = Math.Clamp(snapshot.CaretLine, 1, Math.Max(1, snapshot.Document.LineCount));
+            var column = Math.Max(1, snapshot.CaretColumn);
+            CodeEditor.ScrollTo(line, column);
+        });
     }
 
     private async void OnRenameSymbolRequested()
@@ -2108,6 +2556,491 @@ public partial class MainWindow : Window
         };
         return await dialog.ShowDialog<string?>(this);
     }
+
+    private async void OnChangeSignatureImpactRequested()
+    {
+        if (_vm is null || CodeEditor.Document is null) return;
+        if (_vm.ActiveTab is not { IsOld8File: true, IsFormMode: false } tab)
+        {
+            _vm.StatusBarMessage = "查看签名影响仅支持 .old8 源码文档。";
+            return;
+        }
+
+        if (!_vm.IsLspRequestAvailable)
+        {
+            _vm.StatusBarMessage = "语言服务未启动，无法查看签名影响。";
+            return;
+        }
+
+        var line = Math.Max(0, CodeEditor.TextArea.Caret.Line - 1);
+        var column = Math.Max(0, CodeEditor.TextArea.Caret.Column - 1);
+        var version = tab.DocumentVersion;
+        var initial = await _vm.RequestChangeSignatureImpactAsync(line, column, filePath: tab.FilePath);
+        if (initial is null)
+        {
+            if (string.IsNullOrWhiteSpace(_vm.StatusBarMessage) ||
+                !_vm.StatusBarMessage.StartsWith("获取签名影响失败", StringComparison.Ordinal))
+            {
+                _vm.StatusBarMessage = "当前位置没有可分析的函数或参数签名。";
+            }
+
+            return;
+        }
+
+        if (!_vm.OpenTabs.Contains(tab) || tab.DocumentVersion != version)
+        {
+            _vm.StatusBarMessage = "文档已变化，已取消查看签名影响。";
+            return;
+        }
+
+        await ShowChangeSignatureImpactDialogAsync(_vm, tab, version, line, column, initial);
+    }
+
+    private async Task ShowChangeSignatureImpactDialogAsync(
+        MainViewModel vm,
+        DocumentTabViewModel targetTab,
+        int targetVersion,
+        int line,
+        int column,
+        LspChangeSignatureImpactResult initial)
+    {
+        var dialog = new Window
+        {
+            Title = "签名影响与参数改名预览",
+            Width = 980,
+            Height = 680,
+            MinWidth = 760,
+            MinHeight = 480,
+            CanResize = true,
+            ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Background = Background
+        };
+        using var cts = new CancellationTokenSource();
+        var closed = false;
+        dialog.Closed += (_, _) =>
+        {
+            closed = true;
+            cts.Cancel();
+        };
+
+        var view = SignatureImpactPresenter.Present(initial);
+        string? invalidationReason = null;
+        var busy = false;
+        var targetFilePath = targetTab.FilePath;
+
+        var titleText = new TextBlock { FontSize = 15, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap };
+        var subtitleText = new TextBlock { FontSize = 12, Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap };
+        var summaryText = new TextBlock { FontSize = 13, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap };
+        var indexText = new TextBlock { FontSize = 12, Foreground = Brushes.OrangeRed, TextWrapping = TextWrapping.Wrap };
+        var errorText = new TextBlock { FontSize = 12, Foreground = Brushes.OrangeRed, TextWrapping = TextWrapping.Wrap, IsVisible = false };
+
+        var entriesPanel = new StackPanel { Spacing = 4 };
+        var filesPanel = new StackPanel { Spacing = 10 };
+        var newNameInput = new TextBox
+        {
+            Width = 210,
+            FontSize = 13,
+            PlaceholderText = "新参数名（仅预览与受限改名）"
+        };
+        var previewButton = new Button { Content = "重新计算预览", MinWidth = 104 };
+        var applyButton = new Button { Content = "应用参数改名", IsDefault = true, MinWidth = 112 };
+        var closeButton = new Button { Content = "关闭", IsCancel = true, MinWidth = 72 };
+        var reasonText = new TextBlock { FontSize = 12, Foreground = Brushes.OrangeRed, TextWrapping = TextWrapping.Wrap };
+
+        string? DisabledReason()
+        {
+            if (busy) return "正在分析签名影响…";
+            if (!string.IsNullOrWhiteSpace(invalidationReason)) return invalidationReason;
+            if (!vm.OpenTabs.Contains(targetTab) || targetTab.DocumentVersion != targetVersion)
+            {
+                return "目标文档版本已变化，预览已失效，请点击“重新计算预览”。";
+            }
+
+            if (!view.CanApply)
+            {
+                return string.IsNullOrWhiteSpace(view.ApplyDisabledReason)
+                    ? "当前签名变更无法应用。"
+                    : view.ApplyDisabledReason;
+            }
+
+            var inputName = newNameInput.Text?.Trim() ?? "";
+            if (!string.Equals(view.NewName, inputName, StringComparison.Ordinal))
+            {
+                return "参数名已修改，请点击“重新计算预览”。";
+            }
+
+            return null;
+        }
+
+        void RefreshUi()
+        {
+            titleText.Text = view.Title;
+            subtitleText.Text = view.Subtitle;
+            summaryText.Text = view.Summary;
+            indexText.IsVisible = !view.IsIndexComplete;
+            indexText.Text = view.IsIndexComplete
+                ? ""
+                : $"工作区索引不完整：{view.IndexIncompleteReason ?? "调用点可能未穷举"}";
+
+            entriesPanel.Children.Clear();
+            if (!view.HasEntries)
+            {
+                entriesPanel.Children.Add(new TextBlock
+                {
+                    Text = "未发现声明、调用或候选位置。",
+                    Foreground = Brushes.Gray,
+                    TextWrapping = TextWrapping.Wrap
+                });
+            }
+
+            foreach (var category in Enum.GetValues<SignatureImpactCategory>())
+            {
+                var items = view.Entries.Where(entry => entry.Category == category).ToList();
+                if (items.Count == 0) continue;
+                entriesPanel.Children.Add(new TextBlock
+                {
+                    Text = $"{CategoryLabel(category)}（{items.Count}）",
+                    FontWeight = FontWeight.SemiBold,
+                    Margin = new Thickness(0, 8, 0, 2)
+                });
+                foreach (var entry in items)
+                {
+                    var button = new Button
+                    {
+                        HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+                        HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Left,
+                        Padding = new Thickness(6, 4, 6, 4),
+                        Content = new TextBlock
+                        {
+                            Text = entry.DisplayText,
+                            FontSize = 12,
+                            TextWrapping = TextWrapping.Wrap
+                        }
+                    };
+                    var captured = entry;
+                    button.Click += async (_, _) =>
+                    {
+                        if (closed) return;
+                        await vm.JumpToSourceAsync(captured.FilePath, captured.Line, captured.Column);
+                    };
+                    entriesPanel.Children.Add(button);
+                }
+            }
+
+            filesPanel.Children.Clear();
+            if (!view.HasPreview)
+            {
+                filesPanel.Children.Add(new TextBlock
+                {
+                    Text = "输入新参数名并点击“重新计算预览”后，这里显示逐文件差异。",
+                    Foreground = Brushes.Gray,
+                    TextWrapping = TextWrapping.Wrap
+                });
+            }
+            else
+            {
+                if (!view.CanApply && !string.IsNullOrWhiteSpace(view.ApplyDisabledReason))
+                {
+                    filesPanel.Children.Add(new Border
+                    {
+                        BorderBrush = Brushes.OrangeRed,
+                        BorderThickness = new Thickness(1),
+                        CornerRadius = new CornerRadius(4),
+                        Padding = new Thickness(8),
+                        Child = new TextBlock
+                        {
+                            Text = $"无法应用：{view.ApplyDisabledReason}",
+                            Foreground = Brushes.OrangeRed,
+                            FontWeight = FontWeight.SemiBold,
+                            TextWrapping = TextWrapping.Wrap
+                        }
+                    });
+                }
+
+                if (view.Files.Count == 0)
+                {
+                    filesPanel.Children.Add(new TextBlock
+                    {
+                        Text = "没有可预览的目标文件。",
+                        Foreground = Brushes.Gray,
+                        TextWrapping = TextWrapping.Wrap
+                    });
+                }
+
+                foreach (var group in view.Files)
+                {
+                    var content = new StackPanel { Spacing = 6 };
+                    content.Children.Add(new TextBlock
+                    {
+                        Text = string.IsNullOrWhiteSpace(group.FilePath) ? group.Uri : group.FilePath,
+                        FontWeight = FontWeight.SemiBold,
+                        TextWrapping = TextWrapping.Wrap
+                    });
+                    content.Children.Add(new TextBlock
+                    {
+                        Text = $"{group.Entries.Count} 处影响 · {group.Edits.Count} 处拟修改" +
+                               (group.DocumentVersion is { } docVersion ? $" · 文档版本 {docVersion}" : ""),
+                        FontSize = 12,
+                        Foreground = Brushes.Gray,
+                        TextWrapping = TextWrapping.Wrap
+                    });
+                    if (group.HasDiff)
+                    {
+                        content.Children.Add(new TextBox
+                        {
+                            IsReadOnly = true,
+                            AcceptsReturn = true,
+                            TextWrapping = TextWrapping.NoWrap,
+                            FontFamily = new Avalonia.Media.FontFamily("Menlo, Consolas, monospace"),
+                            FontSize = 12,
+                            MinHeight = 90,
+                            MaxHeight = 220,
+                            Text = group.Diff
+                        });
+                    }
+                    else if (group.HasEdits)
+                    {
+                        content.Children.Add(new TextBlock
+                        {
+                            Text = "（服务未返回文本差异，仅包含拟修改位置）",
+                            FontSize = 12,
+                            Foreground = Brushes.Gray,
+                            TextWrapping = TextWrapping.Wrap
+                        });
+                    }
+
+                    filesPanel.Children.Add(new Border
+                    {
+                        BorderBrush = BorderBrush,
+                        BorderThickness = new Thickness(1),
+                        CornerRadius = new CornerRadius(4),
+                        Padding = new Thickness(10),
+                        Child = content
+                    });
+                }
+            }
+
+            var disabledReason = DisabledReason();
+            reasonText.Text = disabledReason ?? "";
+            reasonText.IsVisible = !string.IsNullOrWhiteSpace(disabledReason);
+            applyButton.IsEnabled = disabledReason is null;
+            previewButton.IsEnabled = !busy;
+            newNameInput.IsEnabled = !busy;
+            errorText.IsVisible = !string.IsNullOrWhiteSpace(errorText.Text);
+        }
+
+        async Task RecomputeAsync()
+        {
+            if (busy || closed) return;
+            if (!vm.OpenTabs.Contains(targetTab))
+            {
+                invalidationReason = "目标文档已关闭，签名影响预览已失效。";
+                RefreshUi();
+                return;
+            }
+
+            targetVersion = targetTab.DocumentVersion;
+            var requestedName = newNameInput.Text?.Trim();
+            busy = true;
+            invalidationReason = null;
+            errorText.Text = "";
+            RefreshUi();
+            try
+            {
+                var result = await vm.RequestChangeSignatureImpactAsync(
+                    line,
+                    column,
+                    newName: string.IsNullOrWhiteSpace(requestedName) ? null : requestedName,
+                    cancellationToken: cts.Token,
+                    filePath: targetFilePath);
+                if (closed) return;
+                if (result is null)
+                {
+                    invalidationReason = string.IsNullOrWhiteSpace(vm.StatusBarMessage)
+                        ? "无法获取签名影响，请稍后重试。"
+                        : vm.StatusBarMessage;
+                    return;
+                }
+
+                if (!vm.OpenTabs.Contains(targetTab))
+                {
+                    invalidationReason = "目标文档已关闭，签名影响预览已失效。";
+                    return;
+                }
+
+                view = SignatureImpactPresenter.Present(
+                    result,
+                    string.IsNullOrWhiteSpace(requestedName) ? null : requestedName);
+                targetVersion = targetTab.DocumentVersion;
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            finally
+            {
+                if (!closed)
+                {
+                    busy = false;
+                    RefreshUi();
+                }
+            }
+        }
+
+        async Task ApplyAsync()
+        {
+            if (busy || closed) return;
+            var disabledReason = DisabledReason();
+            if (disabledReason is not null)
+            {
+                RefreshUi();
+                return;
+            }
+
+            busy = true;
+            errorText.Text = "";
+            RefreshUi();
+            try
+            {
+                var ok = await vm.ApplyChangeSignatureImpactAsync(view.Result);
+                if (closed) return;
+                if (!ok)
+                {
+                    invalidationReason = vm.LastWorkspaceEditResult?.Message
+                                         ?? (string.IsNullOrWhiteSpace(vm.StatusBarMessage)
+                                             ? "应用签名变更失败，未写入任何文件。"
+                                             : vm.StatusBarMessage);
+                    errorText.Text = invalidationReason;
+                    return;
+                }
+
+                dialog.Close(true);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception ex)
+            {
+                invalidationReason = $"应用签名变更异常：{ex.Message}。已中止，请检查相关文件。";
+                errorText.Text = invalidationReason;
+            }
+            finally
+            {
+                if (!closed)
+                {
+                    busy = false;
+                    RefreshUi();
+                }
+            }
+        }
+
+        previewButton.Click += async (_, _) => await RecomputeAsync();
+        applyButton.Click += async (_, _) => await ApplyAsync();
+        closeButton.Click += (_, _) => dialog.Close(false);
+        newNameInput.KeyDown += async (_, args) =>
+        {
+            if (args.Key == Key.Enter)
+            {
+                args.Handled = true;
+                await RecomputeAsync();
+            }
+        };
+        newNameInput.TextChanged += (_, _) =>
+        {
+            if (!closed && !busy) RefreshUi();
+        };
+
+        var header = new StackPanel { Spacing = 4 };
+        header.Children.Add(titleText);
+        header.Children.Add(subtitleText);
+        header.Children.Add(summaryText);
+        header.Children.Add(indexText);
+        header.Children.Add(errorText);
+
+        var footerButtons = new StackPanel
+        {
+            Orientation = Avalonia.Layout.Orientation.Horizontal,
+            Spacing = 8,
+            Children =
+            {
+                new TextBlock
+                {
+                    Text = "新参数名",
+                    VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
+                },
+                newNameInput,
+                previewButton,
+                applyButton,
+                closeButton
+            }
+        };
+        var footer = new StackPanel
+        {
+            Spacing = 6,
+            [DockPanel.DockProperty] = Dock.Bottom,
+            Margin = new Thickness(0, 10, 0, 0),
+            Children = { footerButtons, reasonText }
+        };
+
+        var entriesScroll = new ScrollViewer
+        {
+            Content = entriesPanel,
+            VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto
+        };
+        var filesScroll = new ScrollViewer
+        {
+            Content = filesPanel,
+            VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto
+        };
+        var leftBorder = new Border
+        {
+            BorderBrush = BorderBrush,
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(4),
+            Padding = new Thickness(8),
+            Child = entriesScroll
+        };
+        var rightBorder = new Border
+        {
+            BorderBrush = BorderBrush,
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(4),
+            Padding = new Thickness(8),
+            Child = filesScroll
+        };
+        var mainGrid = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("360,*")
+        };
+        Grid.SetColumn(leftBorder, 0);
+        Grid.SetColumn(rightBorder, 1);
+        rightBorder.Margin = new Thickness(8, 0, 0, 0);
+        mainGrid.Children.Add(leftBorder);
+        mainGrid.Children.Add(rightBorder);
+
+        var root = new DockPanel { Margin = new Thickness(16) };
+        DockPanel.SetDock(header, Dock.Top);
+        header.Margin = new Thickness(0, 0, 0, 10);
+        root.Children.Add(header);
+        root.Children.Add(footer);
+        root.Children.Add(mainGrid);
+        dialog.Content = root;
+        RefreshUi();
+        dialog.Opened += (_, _) =>
+        {
+            newNameInput.Focus();
+            newNameInput.SelectAll();
+        };
+        await dialog.ShowDialog<bool>(this);
+    }
+
+    private static string CategoryLabel(SignatureImpactCategory category) => category switch
+    {
+        SignatureImpactCategory.Declaration => "声明",
+        SignatureImpactCategory.DirectCall => "直接调用",
+        SignatureImpactCategory.UncertainCandidate => "无法确认",
+        _ => "不可写"
+    };
 
     private async void OnRunSelectionInSessionRequested()
     {
@@ -2370,6 +3303,29 @@ public partial class MainWindow : Window
                 await _vm.RunProjectScriptAsync(script);
             }
         };
+
+        _ideMargin.TestLookup = line =>
+            _vm?.ActiveTab is { IsOld8File: true } tab
+                ? _vm.GetTestsForFileLine(tab.FilePath, line)
+                : [];
+        _ideMargin.RunTestCaseAsync = async row =>
+        {
+            if (_vm is null) return;
+            await _vm.RunTestCaseAsync(row);
+            _ideMargin.InvalidateVisual();
+        };
+        _ideMargin.DebugTestCaseAsync = async row =>
+        {
+            if (_vm is null) return;
+            await _vm.DebugTestCaseAsync(row);
+            _ideMargin.InvalidateVisual();
+        };
+        _ideMargin.JumpToTestCaseAsync = async row =>
+        {
+            if (_vm is null) return;
+            await _vm.JumpToTestCaseAsync(row);
+            _ideMargin.InvalidateVisual();
+        };
     }
 
     private async Task<bool> ConfirmSaveAndRunAsync(string scriptLabel)
@@ -2479,23 +3435,80 @@ public partial class MainWindow : Window
         var confirmed = false;
         var dialog = new Window
         {
-            Title = "确认多文件编辑",
-            Width = 620,
-            SizeToContent = SizeToContent.Height,
-            CanResize = false,
+            Title = $"确认多文件编辑（{previews.Count} 个文件）",
+            Width = 780,
+            Height = 580,
+            MinWidth = 560,
+            MinHeight = 360,
+            CanResize = true,
             ShowInTaskbar = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Background = Background
         };
 
-        var details = string.Join("\n\n", previews.Take(8).Select(item =>
-            $"• {item.FilePath}（{item.EditCount} 处编辑）\n  {item.Summary}"));
-        if (previews.Count > 8) details += $"\n\n… 另有 {previews.Count - 8} 个文件";
-        var message = new TextBlock
+        var filesPanel = new StackPanel { Spacing = 10 };
+        for (var index = 0; index < previews.Count; index++)
         {
-            Text = $"以下文件将被修改，请确认后再应用：\n\n{details}",
-            TextWrapping = TextWrapping.Wrap
+            var item = previews[index];
+            var conflict = string.IsNullOrWhiteSpace(item.Conflict) ? null : $"冲突：{item.Conflict}";
+            var status = (item.IsOpen ? "打开文档" : "磁盘文件") + (item.IsDirty ? "（未保存）" : "");
+            var header = new StackPanel { Spacing = 2 };
+            header.Children.Add(new TextBlock
+            {
+                Text = $"{index + 1}. {item.FilePath}（{item.EditCount} 处编辑 · {status}）",
+                FontWeight = FontWeight.SemiBold,
+                TextWrapping = TextWrapping.Wrap
+            });
+            if (conflict is not null)
+            {
+                header.Children.Add(new TextBlock
+                {
+                    Text = conflict,
+                    Foreground = Brushes.OrangeRed,
+                    FontWeight = FontWeight.SemiBold
+                });
+            }
+
+            header.Children.Add(new TextBlock
+            {
+                Text = item.Summary,
+                Foreground = Brushes.Gray,
+                TextWrapping = TextWrapping.Wrap
+            });
+
+            var diff = new TextBox
+            {
+                IsReadOnly = true,
+                AcceptsReturn = true,
+                TextWrapping = TextWrapping.NoWrap,
+                FontFamily = new Avalonia.Media.FontFamily("Menlo, Consolas, monospace"),
+                FontSize = 12,
+                MaxHeight = 220,
+                Text = item.DiffText
+            };
+            filesPanel.Children.Add(new Border
+            {
+                BorderBrush = BorderBrush,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(4),
+                Padding = new Thickness(10),
+                Child = new StackPanel
+                {
+                    Spacing = 6,
+                    Children = { header, diff }
+                }
+            });
+        }
+
+        var summary = new TextBlock
+        {
+            Text = previews.Any(item => !string.IsNullOrWhiteSpace(item.Conflict))
+                ? $"共 {previews.Count} 个文件将被修改，其中包含冲突；确认前会重新核对全部目标快照。"
+                : $"以下 {previews.Count} 个文件将被一并修改；提交前会重新核对全部目标快照，任一目标变化即整组中止，请确认：",
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 8)
         };
+
         var applyButton = new Button { Content = "应用更改", IsDefault = true, MinWidth = 92 };
         var cancelButton = new Button { Content = "取消", IsCancel = true, MinWidth = 72, Margin = new Thickness(8, 0, 0, 0) };
         applyButton.Click += (_, _) =>
@@ -2505,23 +3518,24 @@ public partial class MainWindow : Window
         };
         cancelButton.Click += (_, _) => dialog.Close();
 
-        dialog.Content = new StackPanel
+        dialog.Content = new DockPanel
         {
-            Margin = new Thickness(18),
-            Spacing = 4,
+            Margin = new Thickness(16),
             Children =
             {
-                new ScrollViewer
-                {
-                    Content = message,
-                    MaxHeight = 420,
-                    Margin = new Thickness(0, 0, 0, 14)
-                },
                 new StackPanel
                 {
+                    [DockPanel.DockProperty] = Dock.Bottom,
                     Orientation = Avalonia.Layout.Orientation.Horizontal,
                     HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+                    Margin = new Thickness(0, 10, 0, 0),
                     Children = { applyButton, cancelButton }
+                },
+                summary,
+                new ScrollViewer
+                {
+                    Content = filesPanel,
+                    VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto
                 }
             }
         };
@@ -2584,6 +3598,146 @@ public partial class MainWindow : Window
 
         await dialog.ShowDialog(this);
         return chosen;
+    }
+
+    private void OnNavigationRestore(NavigationLocation location)
+    {
+        if (_vm?.ActiveTab is not { } tab || CodeEditor.Document is not { } document) return;
+        if (!string.Equals(tab.FilePath, location.FilePath, StringComparison.OrdinalIgnoreCase)) return;
+        var selection = location.Selection;
+        if (selection is null) return;
+        var start = SelectionOffset(document, selection.StartLine, selection.StartColumn);
+        var end = SelectionOffset(document, selection.EndLine, selection.EndColumn);
+        if (end < start) (start, end) = (end, start);
+        if (end == start)
+        {
+            CodeEditor.CaretOffset = start;
+        }
+        else
+        {
+            CodeEditor.Select(start, end - start);
+        }
+
+        FocusCodeEditorCore();
+    }
+
+    private static int SelectionOffset(TextDocument document, int line, int column)
+    {
+        if (document.LineCount <= 0) return 0;
+        var lineNumber = Math.Clamp(line, 1, document.LineCount);
+        var docLine = document.GetLineByNumber(lineNumber);
+        return Math.Clamp(docLine.Offset + Math.Max(0, column - 1), docLine.Offset, docLine.EndOffset);
+    }
+
+    private async Task<NavigationLocation?> ChooseNavigationLocationAsync(IReadOnlyList<NavigationLocation> locations)
+    {
+        if (locations.Count == 0) return null;
+        NavigationLocation? chosen = null;
+        var list = new ListBox
+        {
+            ItemsSource = locations.Select((location, index) =>
+                $"{index + 1}. {Path.GetFileName(location.FilePath)}:{location.Line}:{location.Column}  {location.FilePath}").ToList(),
+            MaxHeight = 260,
+            MinHeight = 160
+        };
+        list.SelectedIndex = 0;
+
+        var dialog = new Window
+        {
+            Title = locations.Count == 2 ? "选择位置（2 处）" : $"选择位置（{locations.Count} 处）",
+            Width = 560,
+            Height = 380,
+            CanResize = false,
+            ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Background = Background,
+            Content = new DockPanel
+            {
+                Margin = new Thickness(16),
+                Children =
+                {
+                    new StackPanel
+                    {
+                        [DockPanel.DockProperty] = Dock.Bottom,
+                        Orientation = Avalonia.Layout.Orientation.Horizontal,
+                        HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+                        Spacing = 8,
+                        Margin = new Thickness(0, 10, 0, 0),
+                        Children =
+                        {
+                            new Button { Content = "跳转", IsDefault = true, MinWidth = 80 },
+                            new Button { Content = "取消", IsCancel = true, MinWidth = 72 }
+                        }
+                    },
+                    new TextBlock
+                    {
+                        [DockPanel.DockProperty] = Dock.Top,
+                        Text = $"找到 {locations.Count} 个候选位置，请选择后再跳转（Esc 取消）：",
+                        Margin = new Thickness(0, 0, 0, 8)
+                    },
+                    list
+                }
+            }
+        };
+        var buttons = ((StackPanel)((DockPanel)dialog.Content!).Children[0]).Children;
+        ((Button)buttons[0]).Click += (_, _) =>
+        {
+            if (list.SelectedIndex >= 0 && list.SelectedIndex < locations.Count)
+            {
+                chosen = locations[list.SelectedIndex];
+            }
+
+            dialog.Close();
+        };
+        ((Button)buttons[1]).Click += (_, _) => dialog.Close();
+        list.DoubleTapped += (_, _) =>
+        {
+            if (list.SelectedIndex >= 0 && list.SelectedIndex < locations.Count)
+            {
+                chosen = locations[list.SelectedIndex];
+            }
+
+            dialog.Close();
+        };
+        await dialog.ShowDialog(this);
+        return chosen;
+    }
+
+    private void OnReferenceSelected(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_vm is null || sender is not ListBox { SelectedItem: ReferenceItemViewModel item }) return;
+        _ = _vm.OpenReferenceAsync(item);
+    }
+
+    private void OnHierarchyNodeExpanded(object? sender, RoutedEventArgs e)
+    {
+        if (_vm is null) return;
+        var treeItem = e.Source as TreeViewItem
+            ?? (e.Source as Visual)?.FindAncestorOfType<TreeViewItem>(includeSelf: true);
+        if (treeItem?.DataContext is HierarchyNodeViewModel node)
+        {
+            _ = _vm.ExpandHierarchyNodeAsync(node);
+        }
+    }
+
+    private async void OnHierarchyTreeDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (_vm is null || sender is not TreeView tv) return;
+        if (tv.SelectedItem is HierarchyNodeViewModel { IsPlaceholder: false } node)
+        {
+            e.Handled = true;
+            await _vm.JumpToHierarchyNodeAsync(node);
+        }
+    }
+
+    private async void OnHierarchyTreeKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (_vm is null || sender is not TreeView tv || e.Key != Key.Enter) return;
+        if (tv.SelectedItem is HierarchyNodeViewModel { IsPlaceholder: false } node)
+        {
+            e.Handled = true;
+            await _vm.JumpToHierarchyNodeAsync(node);
+        }
     }
 
     private void OnNavigateToLocation(string filePath, int line, int column)

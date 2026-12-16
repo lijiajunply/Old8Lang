@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using OmniSharp.Extensions.JsonRpc;
 using Old8Lang.LanguageServer.Models;
 using Old8Lang.LanguageServer.Services;
@@ -422,16 +422,22 @@ public class UpdateDebugSnapshotHandler(DebugProfilerService service) : IUpdateD
 
         if (request.Clear)
         {
-            service.ClearVariableSnapshot(request.Uri);
+            service.ClearVariableSnapshot(
+                request.Uri,
+                string.IsNullOrWhiteSpace(request.SessionId) ? null : request.SessionId,
+                request.PauseGeneration > 0 ? request.PauseGeneration : null);
             return Task.FromResult(true);
         }
 
-        service.UpdateVariableSnapshot(
+        var accepted = service.UpdateVariableSnapshot(
             request.Uri,
             request.FrameId,
             request.StoppedLine,
-            request.Variables ?? new Dictionary<string, string>());
+            request.Variables ?? new Dictionary<string, string>(),
+            request.SessionId,
+            request.PauseGeneration,
+            request.DocumentVersion);
 
-        return Task.FromResult(true);
+        return Task.FromResult(accepted);
     }
 }

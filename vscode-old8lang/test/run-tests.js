@@ -326,6 +326,22 @@ async function testLspClientServerE2E() {
         assert.ok(discovery.cases[0].line > 0);
         console.log('  [PASS] test discovery protocol');
 
+        // 6d. 签名影响只读协议：分类计数 + 受限参数改名预览（不修改文档）
+        const signatureImpact = await request('old8lang/changeSignatureImpact', {
+            textDocument: { uri: mainUri },
+            position: { line: 13, character: 5 },
+            parameterName: 'times',
+            newName: 'count'
+        });
+        assert.strictEqual(signatureImpact.counts.declarations, 1);
+        assert.strictEqual(signatureImpact.counts.directCalls, 1);
+        assert.strictEqual(signatureImpact.counts.uncertainCandidates, 0);
+        assert.strictEqual(signatureImpact.canApply, true);
+        assert.strictEqual(signatureImpact.preview.isAllowed, true);
+        assert.ok(signatureImpact.preview.files.some(f => Array.isArray(f.edits) && f.edits.length >= 1));
+        assert.ok(signatureImpact.preview.files.some(f => typeof f.diff === 'string' && f.diff.includes('count')));
+        console.log('  [PASS] change signature impact & restricted parameter rename preview protocol');
+
         console.log('  [PASS] workspace index status / continue / rebuild protocol');
 
         // 实时错误应有可点击范围，修正后必须清空同一文档的诊断。
@@ -1167,8 +1183,15 @@ async function testExtensionContracts() {
     assert.strictEqual(sessionPlan.cwd, '/workspace/a');
     const { summarizeIndexStatus, isWorkspaceIndexStatus } = require(path.join(extRoot, 'out', 'indexStatus.js'));
     const {
-        extractTestScriptPath, buildTestRunArgs, parseTestEvents, summarizeTestRun, stripAnsi
+        extractTestScriptPath, buildTestRunArgs, parseTestEvents, summarizeTestRun, stripAnsi,
+        resolveCaseFailureLocation, findCaseResultEvent
     } = require(path.join(extRoot, 'out', 'testProtocol.js'));
+    const {
+        dedupeLocations, shouldRefetchReferences, presentReferences, describeReferenceStatus, buildReferencesRequest,
+        normalizeProjectMode, buildProjectConfiguration, ProjectInspectionStore,
+        buildChangeSignatureImpactRequest, presentSignatureImpact, buildSignatureImpactApplyPlan,
+        renderSignatureImpactHtml
+    } = require(path.join(extRoot, 'out', 'ideSupport.js'));
 
     // 测试协议纯逻辑：脚本入口解析、CLI 参数、事件解析与未完成判定
     assert.strictEqual(extractTestScriptPath('run tests/test_main.old8'), 'tests/test_main.old8');
@@ -1193,6 +1216,213 @@ async function testExtensionContracts() {
     assert.strictEqual(incompleteRunSummary.complete, false);
     assert.strictEqual(incompleteRunSummary.status, 'incomplete');
     assert.strictEqual(stripAnsi('\u001b[31m失败\u001b[0m'), '失败');
+
+    // H1 失败位置：断言坐标（1-based 行转 0-based）与用例定义回退显式区分
+    const failedEvent = {
+        protocolVersion: 1, runId: 'r', kind: 'case', caseId: 'tests/test_main.old8:1:2:s/c',
+        line: 12, column: 4, status: 'failed', error: 'boom'
+    };
+    const assertionLocation = resolveCaseFailureLocation(failedEvent, undefined);
+    assert.strictEqual(assertionLocation.startLine, 11);
+    assert.strictEqual(assertionLocation.startCharacter, 4);
+    assert.strictEqual(assertionLocation.fromDefinition, false);
+    const definitionLocation = resolveCaseFailureLocation(
+        { protocolVersion: 1, runId: 'r', kind: 'case', caseId: 'x', status: 'failed' },
+        { uri: 'file:///w/a.old8', startLine: 3, startCharacter: 2, endLine: 3, endCharacter: 9 });
+    assert.strictEqual(definitionLocation.startLine, 3);
+    assert.strictEqual(definitionLocation.fromDefinition, true);
+    assert.strictEqual(definitionLocation.label, '用例定义');
+    const duplicateEvents = [
+        { protocolVersion: 1, runId: 'r', kind: 'case', caseId: 'a', status: 'passed' },
+        { protocolVersion: 1, runId: 'r', kind: 'case', caseId: 'b', status: 'failed', error: 'bad' }
+    ];
+    assert.strictEqual(findCaseResultEvent(duplicateEvents, 'b').status, 'failed');
+    assert.strictEqual(findCaseResultEvent(duplicateEvents, 'missing'), undefined);
+
+    // E1 引用重取与去重：旧版缺元数据、截断或索引未完成都会重新请求
+    const sampleLocations = [
+        { uri: 'file:///a.old8', range: { start: { line: 1, character: 0 }, end: { line: 1, character: 3 } } },
+        { uri: 'file:///a.old8', range: { start: { line: 1, character: 0 }, end: { line: 1, character: 3 } } },
+        { uri: 'file:///b.old8', range: { start: { line: 2, character: 1 }, end: { line: 2, character: 4 } } }
+    ];
+    assert.strictEqual(dedupeLocations(sampleLocations).length, 2);
+    assert.strictEqual(shouldRefetchReferences(undefined), true);
+    assert.strictEqual(shouldRefetchReferences({ total: 2, truncated: false, indexIncomplete: false }), false);
+    assert.strictEqual(shouldRefetchReferences({ total: 201, truncated: true, indexIncomplete: false }), true);
+    assert.strictEqual(shouldRefetchReferences({ total: 2, truncated: false, indexIncomplete: true }), true);
+    assert.deepStrictEqual(buildReferencesRequest('file:///a.old8', { line: 0, character: 5 }), {
+        textDocument: { uri: 'file:///a.old8' },
+        position: { line: 0, character: 5 },
+        context: { includeDeclaration: false }
+    });
+    const fetched = presentReferences(sampleLocations, [
+        ...sampleLocations,
+        { uri: 'file:///c.old8', range: { start: { line: 4, character: 0 }, end: { line: 4, character: 2 } } }
+    ], { total: 3, truncated: false, indexIncomplete: false });
+    assert.strictEqual(fetched.locations.length, 3);
+    assert.strictEqual(fetched.truncated, false);
+    assert.strictEqual(describeReferenceStatus(fetched), undefined);
+    const truncatedBeforeFetch = presentReferences(sampleLocations, undefined,
+        { total: 205, truncated: true, indexIncomplete: false });
+    assert.strictEqual(truncatedBeforeFetch.truncated, true);
+    assert.ok(describeReferenceStatus(truncatedBeforeFetch).includes('205'));
+    const incompletePresentation = presentReferences(sampleLocations, sampleLocations,
+        { total: 2, truncated: false, indexIncomplete: true });
+    assert.ok(describeReferenceStatus(incompletePresentation).includes('未检查'));
+    const refetchedComplete = presentReferences(sampleLocations, [...sampleLocations,
+        { uri: 'file:///c.old8', range: { start: { line: 4, character: 0 }, end: { line: 4, character: 2 } } }],
+        { total: 205, truncated: true, indexIncomplete: false });
+    assert.strictEqual(refetchedComplete.locations.length, 3);
+    assert.strictEqual(refetchedComplete.total, 3);
+    assert.strictEqual(refetchedComplete.truncated, false);
+
+    // J1/J2 签名影响：先计数分类、逐文件差异、禁用原因与整组版本冲突
+    const signatureRange = { start: { line: 13, character: 5 }, end: { line: 13, character: 8 } };
+    const signatureImpactItem = (line, extra = {}) => ({
+        uri: 'file:///w/main.old8',
+        range: { start: { line, character: 2 }, end: { line, character: 6 } },
+        ...extra
+    });
+    const blockedSignature = {
+        target: { uri: 'file:///w/main.old8', name: 'run', kind: 'Function', range: signatureRange },
+        declarations: [signatureImpactItem(13, { kind: 'declaration', name: 'run' })],
+        directCalls: [
+            signatureImpactItem(14, { kind: 'directCall', name: 'run', callTarget: 'run' }),
+            signatureImpactItem(15, { kind: 'directCall', name: 'run', callTarget: 'run' }),
+            signatureImpactItem(16, { kind: 'directCall', name: 'run', callTarget: 'run' })
+        ],
+        uncertainCandidates: [
+            signatureImpactItem(17, { kind: 'uncertain', name: 'alias', reason: '通过变量动态调用', callTarget: 'run' })
+        ],
+        unwritableTargets: [],
+        counts: { declarations: 1, directCalls: 3, uncertainCandidates: 1, unwritableTargets: 0, total: 5 },
+        canApply: false,
+        applyDisabledReason: '仍有 1 个调用无法确认',
+        isIndexComplete: true,
+        files: [{
+            uri: 'file:///w/main.old8', documentVersion: 4, isOpen: true,
+            declarations: [signatureImpactItem(13, { name: 'run' })],
+            directCalls: [], uncertainCandidates: [], unwritableTargets: [], edits: []
+        }]
+    };
+    const blockedPresentation = presentSignatureImpact(blockedSignature, 'count');
+    assert.strictEqual(blockedPresentation.summary, '1 个声明 · 3 个确定调用 · 1 个无法确认 · 0 个不可写');
+    assert.strictEqual(blockedPresentation.applyDisabledReason, '仍有 1 个调用无法确认');
+    assert.strictEqual(blockedPresentation.canApply, false);
+    assert.strictEqual(blockedPresentation.entries.length, 5);
+    assert.strictEqual(blockedPresentation.entries[0].categoryLabel, '声明');
+    assert.strictEqual(blockedPresentation.entries.filter(e => e.category === 'directCall').length, 3);
+    assert.strictEqual(blockedPresentation.entries.find(e => e.category === 'uncertain').line, 18);
+    assert.strictEqual(blockedPresentation.entries.find(e => e.category === 'directCall').line, 15);
+    const blockedHtml = renderSignatureImpactHtml(blockedSignature, 'count', 'nonce1');
+    assert.ok(blockedHtml.includes('1 个声明 · 3 个确定调用 · 1 个无法确认 · 0 个不可写'));
+    assert.ok(blockedHtml.includes('声明（1）'));
+    assert.ok(blockedHtml.includes('直接调用（3）'));
+    assert.ok(blockedHtml.includes('无法确认（1）'));
+    assert.ok(blockedHtml.includes('仍有 1 个调用无法确认'));
+    assert.ok(/id="apply"[^>]*disabled/.test(blockedHtml));
+    assert.ok(blockedHtml.includes('data-action="navigate"'));
+    assert.deepStrictEqual(buildChangeSignatureImpactRequest('file:///w/main.old8', { line: 13, character: 5 }, 'times', 'count'), {
+        textDocument: { uri: 'file:///w/main.old8' },
+        position: { line: 13, character: 5 },
+        parameterName: 'times',
+        newName: 'count'
+    });
+    const allowedSignature = {
+        target: { uri: 'file:///w/main.old8', name: 'run', kind: 'Function' },
+        declarations: [signatureImpactItem(13, { name: 'run' })],
+        directCalls: [signatureImpactItem(18, { name: 'run' })],
+        uncertainCandidates: [],
+        unwritableTargets: [],
+        counts: { declarations: 1, directCalls: 1, uncertainCandidates: 0, unwritableTargets: 0, total: 2 },
+        canApply: true,
+        isIndexComplete: true,
+        parameter: 'times',
+        preview: {
+            parameter: 'times', newName: 'count', isAllowed: true,
+            files: [{
+                uri: 'file:///w/main.old8', documentVersion: 4, isOpen: true,
+                edits: [{ range: signatureRange, newText: 'count' }],
+                diff: '- func run(times: int)\n+ func run(count: int)'
+            }]
+        }
+    };
+    const allowedPresentation = presentSignatureImpact(allowedSignature, 'count');
+    assert.strictEqual(allowedPresentation.canApply, true);
+    assert.strictEqual(allowedPresentation.editableFiles.length, 1);
+    assert.ok(allowedPresentation.files[0].diff.includes('+ func run(count: int)'));
+    const allowedHtml = renderSignatureImpactHtml(allowedSignature, 'count', 'nonce2');
+    assert.ok(!/id="apply"[^>]*disabled/.test(allowedHtml));
+    assert.ok(allowedHtml.includes('+ func run(count: int)'));
+    assert.ok(allowedHtml.includes('$&lt;script&gt;') === false);
+    const changedInputPlan = buildSignatureImpactApplyPlan(
+        allowedSignature, 'renamed', [{ uri: 'file:///w/main.old8', isOpen: true, version: 4 }]);
+    assert.strictEqual(changedInputPlan.ok, false);
+    assert.ok(changedInputPlan.reason.includes('重新计算'));
+    const validPlan = buildSignatureImpactApplyPlan(
+        allowedSignature, 'count', [{ uri: 'file:///w/main.old8', isOpen: true, version: 4 }]);
+    assert.strictEqual(validPlan.ok, true);
+    assert.strictEqual(validPlan.files.length, 1);
+    const conflictPlan = buildSignatureImpactApplyPlan(
+        allowedSignature, 'count', [{ uri: 'file:///w/main.old8', isOpen: true, version: 5 }]);
+    assert.strictEqual(conflictPlan.ok, false);
+    assert.ok(conflictPlan.reason.includes('版本冲突'));
+    assert.ok(conflictPlan.reason.includes('main.old8'));
+    assert.ok(conflictPlan.reason.includes('未写入任何文件'));
+    const closedPlan = buildSignatureImpactApplyPlan(allowedSignature, 'count', []);
+    assert.strictEqual(closedPlan.ok, false);
+    assert.ok(closedPlan.reason.includes('main.old8'));
+    const escapedHtml = renderSignatureImpactHtml({
+        ...blockedSignature,
+        uncertainCandidates: [
+            { uri: 'file:///w/main.old8', name: '<img src=x onerror=1>', reason: '<script>bad</script>' }
+        ]
+    }, '', 'nonce3');
+    assert.ok(escapedHtml.includes('&lt;img src=x onerror=1&gt;'));
+    assert.ok(escapedHtml.includes('&lt;script&gt;bad&lt;/script&gt;'));
+    assert.ok(!escapedHtml.includes('<script>bad</script>'));
+
+    // G1 按根配置：只发送项目字段，不携带环境值；模式归一化
+    assert.strictEqual(normalizeProjectMode('auto'), undefined);
+    assert.strictEqual(normalizeProjectMode(''), undefined);
+    assert.strictEqual(normalizeProjectMode('VM'), 'vm');
+    const configPayload = buildProjectConfiguration([
+        {
+            rootUri: 'file:///w/a',
+            settings: { mode: 'il', parameterHints: false, inferredTypes: true, codeLensReferences: false,
+                rules: { 'O8-MODE-001': 'off' }, diagnosticsLevel: 'error' }
+        },
+        { rootUri: 'file:///w/b', settings: { mode: 'auto', parameterHints: true } }
+    ]);
+    assert.deepStrictEqual(configPayload.projects[0], {
+        rootUri: 'file:///w/a', mode: 'il', parameterHints: false, inferredTypes: true,
+        codeLensReferences: false, rules: { 'O8-MODE-001': 'off' }, diagnosticsLevel: 'error'
+    });
+    assert.strictEqual(configPayload.projects[1].mode, undefined);
+    assert.strictEqual(JSON.stringify(configPayload).includes('environment'), false);
+    assert.strictEqual(JSON.stringify(configPayload).includes('auth'), false);
+
+    // G2 项目检查整根替换、删除文件清理，不留幽灵问题
+    const store = new ProjectInspectionStore();
+    const inspectionResult = {
+        rootUri: 'file:///w/a', snapshotId: 's1', configRevision: 1, fileBudget: 100,
+        scanned: 2, analyzed: 2, skipped: 0, failed: 0, pending: 0, total: 2,
+        isPartial: false, isCancelled: false,
+        issues: [{
+            uri: 'file:///w/a/bad.old8', fromOpenBuffer: false,
+            diagnostics: [{ range: { start: { line: 0, character: 0 }, end: { line: 0, character: 2 } },
+                severity: 1, code: 'O8-SEM-001', source: 'Old8Lang Semantic', message: 'bad' }]
+        }],
+        skippedFiles: [], failedFiles: []
+    };
+    store.replaceRoot('file:///w/a', inspectionResult);
+    assert.strictEqual(store.entries().length, 1);
+    store.replaceRoot('file:///w/a', { ...inspectionResult, snapshotId: 's2', issues: [] });
+    assert.strictEqual(store.entries().length, 0);
+    store.replaceRoot('file:///w/a', inspectionResult);
+    store.removeFile('file:///w/a/bad.old8');
+    assert.strictEqual(store.entries().length, 0);
+
 
     const baseIndexStatus = {
         roots: ['/workspace/项目 A'], fileBudget: 1000, diskFileCount: 3, openDocumentCount: 1,
@@ -1225,7 +1455,9 @@ async function testExtensionContracts() {
     // package.json 资源作用域与未信任工作区能力声明
     const pkg = JSON.parse(fs.readFileSync(path.join(extRoot, 'package.json'), 'utf8'));
     const props = pkg.contributes.configuration.properties;
-    for (const key of ['old8lang.environment', 'old8lang.compiler.mode']) {
+    for (const key of ['old8lang.environment', 'old8lang.compiler.mode', 'old8lang.mode',
+        'old8lang.editor.parameterHints', 'old8lang.editor.inferredTypes',
+        'old8lang.editor.codeLensReferences', 'old8lang.diagnostics.rules']) {
         assert.strictEqual(props[key].scope, 'resource', `${key} must declare resource scope`);
     }
     const untrusted = pkg.capabilities && pkg.capabilities.untrustedWorkspaces;
@@ -1356,6 +1588,24 @@ async function testExtensionContracts() {
     assert.ok(extensionSource.includes('vscode.TestRunProfileKind.Debug'));
     assert.ok(extensionSource.includes('testFilter'));
     assert.ok(extensionSource.includes('testEvents'));
+    assert.ok(extensionSource.includes('workspace/didChangeConfiguration'));
+    assert.ok(extensionSource.includes("old8lang/inspectProject"));
+    assert.ok(extensionSource.includes('old8lang.inspectProject'));
+    assert.ok(extensionSource.includes('old8lang.cancelProjectInspection'));
+    assert.ok(extensionSource.includes('shouldRefetchReferences'));
+    assert.ok(extensionSource.includes('describeReferenceStatus'));
+    assert.ok(extensionSource.includes('old8lang.continueIndexing'));
+    assert.ok(extensionSource.includes('collectExcludedKeys'));
+    assert.ok(extensionSource.includes('resolveCaseFailureLocation'));
+    assert.ok(extensionSource.includes('old8lang/inspectProject/progress'));
+    assert.ok(extensionSource.includes('old8lang/changeSignatureImpact'));
+    assert.ok(extensionSource.includes('old8lang.showSignatureImpact'));
+    assert.ok(extensionSource.includes('renderSignatureImpactHtml'));
+    assert.ok(extensionSource.includes('buildSignatureImpactApplyPlan'));
+    assert.ok(pkg.contributes.commands.some(c => c.command === 'old8lang.showSignatureImpact'));
+    assert.ok(pkg.contributes.menus['editor/context'].some(item => item.command === 'old8lang.showSignatureImpact'));
+    assert.ok(pkg.contributes.commands.some(c => c.command === 'old8lang.inspectProject'));
+    assert.ok(pkg.contributes.commands.some(c => c.command === 'old8lang.cancelProjectInspection'));
     const testProtocolSource = fs.readFileSync(path.join(extRoot, 'src', 'testProtocol.ts'), 'utf8');
     assert.ok(testProtocolSource.includes('--test-filter'));
     assert.ok(testProtocolSource.includes('--test-events'));

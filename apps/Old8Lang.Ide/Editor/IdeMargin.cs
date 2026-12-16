@@ -18,17 +18,27 @@ public sealed class IdeMargin : AbstractMargin
     private static readonly IBrush BreakpointBrush = new SolidColorBrush(Color.Parse("#E04C4C"));
     private static readonly IBrush RejectedBrush = new SolidColorBrush(Color.Parse("#E0A03C"));
     private static readonly IBrush RunBrush = new SolidColorBrush(Color.Parse("#3FAE7A"));
+    private static readonly IBrush TestPassedBrush = new SolidColorBrush(Color.Parse("#3FAE7A"));
+    private static readonly IBrush TestFailedBrush = new SolidColorBrush(Color.Parse("#E04C4C"));
+    private static readonly IBrush TestPendingBrush = new SolidColorBrush(Color.Parse("#6C9FE8"));
     private static readonly Pen PendingPen = new(BreakpointBrush, 1.4);
     private static readonly Cursor HandCursor = new(StandardCursorType.Hand);
+    private const double BreakpointColumnWidth = 16;
+    private const double TestColumnWidth = 16;
     private int _lastTipLine = -1;
+    private ContextMenu? _testMenu;
 
     public Func<int, (BreakpointState State, string? Message)?>? BreakpointLookup { get; set; }
     public Func<int, bool>? CanToggleBreakpoint { get; set; }
     public Func<int, Task>? BreakpointToggleAsync { get; set; }
     public Func<int, ProjectScriptEntry?>? ScriptLookup { get; set; }
     public Func<ProjectScriptEntry, Task>? RunScriptAsync { get; set; }
+    public Func<int, IReadOnlyList<TestCaseRowViewModel>>? TestLookup { get; set; }
+    public Func<TestCaseRowViewModel, Task>? RunTestCaseAsync { get; set; }
+    public Func<TestCaseRowViewModel, Task>? DebugTestCaseAsync { get; set; }
+    public Func<TestCaseRowViewModel, Task>? JumpToTestCaseAsync { get; set; }
 
-    protected override Size MeasureOverride(Size availableSize) => new(16, 0);
+    protected override Size MeasureOverride(Size availableSize) => new(BreakpointColumnWidth + TestColumnWidth, 0);
 
     protected override void OnTextViewChanged(TextView oldTextView, TextView newTextView)
     {
@@ -55,13 +65,15 @@ public sealed class IdeMargin : AbstractMargin
             return;
         }
 
-        var centerX = Bounds.Width / 2;
+        var centerX = BreakpointColumnWidth / 2;
+        var testCenterX = BreakpointColumnWidth + TestColumnWidth / 2;
         foreach (var visualLine in textView.VisualLines)
         {
             var lineNumber = visualLine.FirstDocumentLine.LineNumber;
             var breakpoint = BreakpointLookup?.Invoke(lineNumber);
             var script = ScriptLookup?.Invoke(lineNumber);
-            if (breakpoint is null && script is null)
+            var tests = TestLookup?.Invoke(lineNumber) ?? [];
+            if (breakpoint is null && script is null && tests.Count == 0)
             {
                 continue;
             }
@@ -94,6 +106,34 @@ public sealed class IdeMargin : AbstractMargin
             {
                 DrawPlayGlyph(drawingContext, new Point(centerX, y));
             }
+
+            if (tests.Count > 0)
+            {
+                DrawTestMarker(drawingContext, new Point(testCenterX, y), tests);
+            }
+        }
+    }
+
+    private static void DrawTestMarker(DrawingContext drawingContext, Point center, IReadOnlyList<TestCaseRowViewModel> tests)
+    {
+        var status = tests.Any(t => string.Equals(t.Status, "failed", StringComparison.Ordinal) ||
+                                    string.Equals(t.Status, "未完成", StringComparison.Ordinal) ||
+                                    string.Equals(t.Status, "脚本失败", StringComparison.Ordinal))
+            ? "failed"
+            : tests.All(t => string.Equals(t.Status, "passed", StringComparison.Ordinal))
+                ? "passed"
+                : "pending";
+        var brush = status switch
+        {
+            "failed" => TestFailedBrush,
+            "passed" => TestPassedBrush,
+            _ => TestPendingBrush
+        };
+        drawingContext.DrawRectangle(brush, null, new Rect(center.X - 3.6, center.Y - 3.6, 7.2, 7.2));
+        if (tests.Count > 1)
+        {
+            drawingContext.DrawRectangle(null, new Pen(Brushes.White, 0.9),
+                new Rect(center.X - 4.8, center.Y - 4.8, 9.6, 9.6));
         }
     }
 
@@ -110,18 +150,22 @@ public sealed class IdeMargin : AbstractMargin
 
         var script = ScriptLookup?.Invoke(line.Value);
         var breakpoint = BreakpointLookup?.Invoke(line.Value);
+        var tests = TestLookup?.Invoke(line.Value) ?? [];
         var canToggle = CanToggleBreakpoint?.Invoke(line.Value) == true;
-        Cursor = script is not null || canToggle ? HandCursor : Cursor.Default;
+        Cursor = script is not null || canToggle || tests.Count > 0 ? HandCursor : Cursor.Default;
 
         string? tip = script is not null
             ? $"{script.DisplayLabel}\n{script.MaskedCommand}" +
               (script.IsEnvironmentScript ? "\n当前 CLI 不合并执行环境内脚本" : "\n点击运行 old8lang run " + script.Name)
-            : breakpoint is not null
-                ? $"断点：第 {line.Value} 行（{DescribeState(breakpoint.Value.State)}）" +
-                  (string.IsNullOrWhiteSpace(breakpoint.Value.Message) ? "" : $"\n{breakpoint.Value.Message}")
-                : canToggle
-                    ? $"第 {line.Value} 行：点击设置断点（F9）"
-                    : null;
+            : tests.Count > 0
+                ? string.Join("\n", tests.Select(t => $"用例：{t.Suite} › {t.Name}（{t.Status}）")) +
+                  "\n点击运行；右键选择运行/调试/定位"
+                : breakpoint is not null
+                    ? $"断点：第 {line.Value} 行（{DescribeState(breakpoint.Value.State)}）" +
+                      (string.IsNullOrWhiteSpace(breakpoint.Value.Message) ? "" : $"\n{breakpoint.Value.Message}")
+                    : canToggle
+                        ? $"第 {line.Value} 行：点击设置断点（F9）"
+                        : null;
 
         UpdateTip(tip, line.Value);
     }
@@ -137,7 +181,7 @@ public sealed class IdeMargin : AbstractMargin
     {
         base.OnPointerPressed(e);
         var point = e.GetCurrentPoint(this);
-        if (!point.Properties.IsLeftButtonPressed)
+        if (!point.Properties.IsLeftButtonPressed && !point.Properties.IsRightButtonPressed)
         {
             return;
         }
@@ -145,6 +189,22 @@ public sealed class IdeMargin : AbstractMargin
         var line = GetLine(e);
         if (line is null)
         {
+            return;
+        }
+
+        var tests = TestLookup?.Invoke(line.Value) ?? [];
+        if (tests.Count > 0 && e.GetPosition(this).X >= BreakpointColumnWidth)
+        {
+            e.Handled = true;
+            if (point.Properties.IsRightButtonPressed)
+            {
+                ShowTestMenu(tests);
+            }
+            else
+            {
+                _ = RunTestCaseAsync?.Invoke(tests[0]);
+            }
+
             return;
         }
 
@@ -184,6 +244,31 @@ public sealed class IdeMargin : AbstractMargin
 
         _lastTipLine = line;
         ToolTip.SetTip(this, tip);
+    }
+
+    private void ShowTestMenu(IReadOnlyList<TestCaseRowViewModel> tests)
+    {
+        _testMenu?.Close();
+        var menu = new ContextMenu();
+        foreach (var test in tests)
+        {
+            var item = new MenuItem { Header = $"运行 {test.Suite} › {test.Name}（{test.Status}）" };
+            item.Click += (_, _) => _ = RunTestCaseAsync?.Invoke(test);
+            menu.Items.Add(item);
+            var debug = new MenuItem { Header = $"调试 {test.Suite} › {test.Name}" };
+            debug.Click += (_, _) => _ = DebugTestCaseAsync?.Invoke(test);
+            menu.Items.Add(debug);
+            var jump = new MenuItem { Header = $"定位 {test.Suite} › {test.Name}" };
+            jump.Click += (_, _) => _ = JumpToTestCaseAsync?.Invoke(test);
+            menu.Items.Add(jump);
+            if (!ReferenceEquals(test, tests[^1]))
+            {
+                menu.Items.Add(new Separator());
+            }
+        }
+
+        _testMenu = menu;
+        menu.Open(this);
     }
 
     private static string DescribeState(BreakpointState state) => state switch

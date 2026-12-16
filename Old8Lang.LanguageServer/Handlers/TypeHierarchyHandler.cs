@@ -131,11 +131,11 @@ public class TypeHierarchyHandler(DocumentManager documentManager, WorkspaceInde
         var items = new List<TypeHierarchyItem>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
 
-        foreach (var file in CollectAllFiles())
+        foreach (var file in CollectProjectFiles(target.Location.Uri))
         {
             foreach (var sym in file.Symbols.Values)
             {
-                if (!TypeResolver.IsTypeDeclaration(sym) || sym.Name == targetName)
+                if (!TypeResolver.IsTypeDeclaration(sym) || SymbolFinder.IsSameSymbol(sym, target))
                 {
                     continue;
                 }
@@ -169,15 +169,37 @@ public class TypeHierarchyHandler(DocumentManager documentManager, WorkspaceInde
     {
         var uri = item.Uri.ToString();
         var name = item.Name;
+        int? line = null;
+        int? column = null;
 
         if (item.Data is JObject data)
         {
             uri = data["uri"]?.Value<string>() ?? uri;
             name = data["name"]?.Value<string>() ?? name;
+            if (data["line"]?.Type == JTokenType.Integer)
+            {
+                line = data["line"]!.Value<int>();
+            }
+            if (data["column"]?.Type == JTokenType.Integer)
+            {
+                column = data["column"]!.Value<int>();
+            }
         }
 
         var files = CollectAllFiles();
         ownerFile = files.FirstOrDefault(f => f.Uri == uri);
+        if (ownerFile != null && line.HasValue && column.HasValue)
+        {
+            var exact = ownerFile.Symbols.Values.FirstOrDefault(sym =>
+                sym.Location.Line == line.Value &&
+                sym.Location.Column == column.Value &&
+                TypeResolver.IsTypeDeclaration(sym));
+            if (exact != null)
+            {
+                return exact;
+            }
+        }
+
         if (ownerFile != null && ownerFile.Symbols.TryGetValue(name, out var localSym) &&
             TypeResolver.IsTypeDeclaration(localSym))
         {
@@ -209,6 +231,29 @@ public class TypeHierarchyHandler(DocumentManager documentManager, WorkspaceInde
         }
 
         return null;
+    }
+
+    private List<IndexedFile> CollectProjectFiles(string contextUri)
+    {
+        var files = CollectAllFiles();
+        if (EffectiveWorkspace == null || files.Count == 0)
+        {
+            return files;
+        }
+
+        var roots = EffectiveWorkspace.Roots;
+        var project = ProjectContextResolver.ResolveForUri(contextUri, roots);
+        if (string.IsNullOrEmpty(project.Key))
+        {
+            return files;
+        }
+
+        return files
+            .Where(file => string.Equals(
+                ProjectContextResolver.Resolve(file.FilePath, roots).Key,
+                project.Key,
+                StringComparison.OrdinalIgnoreCase))
+            .ToList();
     }
 
     private List<IndexedFile> CollectAllFiles()

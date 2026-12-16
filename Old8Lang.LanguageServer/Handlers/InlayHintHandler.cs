@@ -9,16 +9,18 @@ using SymbolKind = Old8Lang.LanguageServer.Models.SymbolKind;
 namespace Old8Lang.LanguageServer.Handlers;
 
 /// <summary>
-/// 参数名内联提示处理器 - 在调用点把位置参数标注成 <c>a:</c>、<c>b:</c>。
-///
-/// 只对能解析到唯一函数的调用生效：形参与实参数量不一致、构造函数没有 <c>init</c>、
-/// 或者调用名无法解析时都不产生提示，避免误导。
+/// 参数名内联提示处理器：使用共享调用解析，仅在目标与实参映射确定时标注。
+/// 命名实参、实参与形参同名、未知接收者和映射不唯一的参数一律省略。
 /// </summary>
-public class InlayHintHandler(DocumentManager documentManager, WorkspaceIndex? workspaceIndex = null)
+public class InlayHintHandler(
+    DocumentManager documentManager,
+    WorkspaceIndex? workspaceIndex = null,
+    WorkspaceConfigurationStore? configurationStore = null)
     : IInlayHintsHandler
 {
     public Task<InlayHintContainer?> Handle(InlayHintParams request, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var uri = request.TextDocument.Uri.ToString();
         var document = documentManager.GetDocument(uri);
         var hints = new List<InlayHint>();
@@ -29,76 +31,95 @@ public class InlayHintHandler(DocumentManager documentManager, WorkspaceIndex? w
         }
 
         var tokens = document.Tokens;
-        var resolved = new Dictionary<string, List<SymbolInfo>?>(StringComparer.Ordinal);
-
-        // 使用按行索引仅扫描请求范围附近行（向前预留少量行以覆盖跨行调用名）
+        var effectiveWorkspace = workspaceIndex ?? documentManager.WorkspaceIndex;
+        var config = (configurationStore ?? documentManager.ConfigurationStore)
+            ?.GetForUri(uri, effectiveWorkspace?.Roots);
         var startLine = Math.Max(0, (int)request.Range.Start.Line - 8);
         var endLine = (int)request.Range.End.Line;
         var (startIdx, endIdx) = document.TokenIndex.GetTokenRangeForLines(startLine, endLine);
 
+        if (config?.ParameterHintsEnabled != false)
+        {
+            CollectParameterHints(request, document, tokens, effectiveWorkspace, startIdx, endIdx, hints);
+        }
+
+        if (config?.InferredTypeHintsEnabled == true)
+        {
+            CollectInferredTypeHints(request, tokens, startIdx, endIdx, hints);
+        }
+
+        return Task.FromResult<InlayHintContainer?>(new InlayHintContainer(hints));
+    }
+
+    private static void CollectParameterHints(
+        InlayHintParams request,
+        DocumentParseResult document,
+        List<LangToken> tokens,
+        WorkspaceIndex? effectiveWorkspace,
+        int startIdx,
+        int endIdx,
+        List<InlayHint> hints)
+    {
         for (var i = startIdx; i < endIdx; i++)
         {
             var token = tokens[i];
             if (token.Type != LangTokenType.Identifier ||
                 i + 1 >= tokens.Count ||
-                tokens[i + 1].Type != LangTokenType.LeftParen)
+                tokens[i + 1].Type != LangTokenType.LeftParen ||
+                CallResolutionService.IsDeclarationParen(tokens, i))
             {
                 continue;
             }
 
-            // 跳过声明本身（func foo(...)、class Foo(...)）
-            if (i > 0 && tokens[i - 1].Type is LangTokenType.Func or LangTokenType.Class)
+            var resolution = CallResolutionService.ResolveCallToken(document, i, effectiveWorkspace);
+            if (resolution?.Target == null)
             {
                 continue;
             }
 
-            // 只为普通调用生成提示；成员调用需要类型推断，暂不处理
-            if (i > 0 && tokens[i - 1].Type is LangTokenType.Dot or LangTokenType.QuestionDot)
+            var parameters = resolution.Target.Parameters;
+            if (parameters.Count == 0 || !IsArityCompatible(resolution, parameters))
             {
                 continue;
             }
 
-            if (!resolved.TryGetValue(token.Value, out var parameters))
+            for (var argumentIndex = 0; argumentIndex < resolution.Arguments.Count; argumentIndex++)
             {
-                parameters = ResolveParameters(document, token.Value);
-                resolved[token.Value] = parameters;
-            }
+                var argument = resolution.Arguments[argumentIndex];
+                if (argument.IsNamed)
+                {
+                    continue;
+                }
 
-            if (parameters is not { Count: > 0 })
-            {
-                continue;
-            }
+                var parameterIndex = resolution.ParameterForArgument(argumentIndex);
+                if (parameterIndex is not int mapped || mapped < 0 || mapped >= parameters.Count)
+                {
+                    continue;
+                }
 
-            var openIndex = i + 1;
-            var closeIndex = FindMatchingParen(tokens, openIndex);
-            if (closeIndex < 0)
-            {
-                continue;
-            }
+                // 实参与形参同名时标注没有信息量。
+                if (IsSameNameArgument(tokens, argument, parameters[mapped].Name))
+                {
+                    continue;
+                }
 
-            var argumentStarts = SplitArguments(tokens, openIndex, closeIndex);
-            if (argumentStarts.Count != parameters.Count)
-            {
-                continue;
-            }
+                if (resolution.MappingUncertain && argumentIndex >= parameters.Count)
+                {
+                    continue;
+                }
 
-            for (var argumentIndex = 0; argumentIndex < argumentStarts.Count; argumentIndex++)
-            {
-                var argumentToken = tokens[argumentStarts[argumentIndex]];
+                var argumentToken = tokens[argument.StartIndex];
                 var position = new Position(argumentToken.Line - 1, argumentToken.Column);
-
                 if (!IsInRequestedRange(position, request.Range))
                 {
                     continue;
                 }
 
-                var parameter = parameters[argumentIndex];
-                var label = $"{parameter.Name}:";
-
+                var parameter = parameters[mapped];
                 hints.Add(new InlayHint
                 {
                     Position = position,
-                    Label = new StringOrInlayHintLabelParts(label),
+                    Label = new StringOrInlayHintLabelParts($"{parameter.Name}:"),
                     Kind = InlayHintKind.Parameter,
                     PaddingRight = true,
                     Tooltip = string.IsNullOrEmpty(parameter.Type)
@@ -107,8 +128,69 @@ public class InlayHintHandler(DocumentManager documentManager, WorkspaceIndex? w
                 });
             }
         }
+    }
 
-        return Task.FromResult<InlayHintContainer?>(new InlayHintContainer(hints));
+    private static void CollectInferredTypeHints(
+        InlayHintParams request,
+        List<LangToken> tokens,
+        int startIdx,
+        int endIdx,
+        List<InlayHint> hints)
+    {
+        for (var i = startIdx; i + 2 < endIdx && i + 2 < tokens.Count; i++)
+        {
+            var identifier = tokens[i];
+            if (identifier.Type != LangTokenType.Identifier ||
+                tokens[i + 1].Type != LangTokenType.Assignment)
+            {
+                continue;
+            }
+
+            if (i > 0 && tokens[i - 1].Type is LangTokenType.Dot or LangTokenType.QuestionDot or LangTokenType.Colon)
+            {
+                continue;
+            }
+
+            var literal = tokens[i + 2];
+            string? inferred = literal.Type switch
+            {
+                LangTokenType.Number => literal.Value.Contains('.') || literal.Value.Contains('e', StringComparison.OrdinalIgnoreCase)
+                    ? "double"
+                    : "int",
+                LangTokenType.String => "string",
+                LangTokenType.Char => "char",
+                LangTokenType.True or LangTokenType.False => "bool",
+                _ => null
+            };
+            if (inferred == null)
+            {
+                continue;
+            }
+
+            // 只看简单字面量初始化，后续 token 仍属于同一语句时可能不是声明初始值。
+            if (i + 3 < tokens.Count && tokens[i + 3].Line == literal.Line)
+            {
+                var next = tokens[i + 3].Type;
+                if (next is not (LangTokenType.Semicolon or LangTokenType.RightBrace or LangTokenType.RightParen))
+                {
+                    continue;
+                }
+            }
+
+            var position = new Position(identifier.Line - 1, identifier.Column + identifier.Value.Length);
+            if (!IsInRequestedRange(position, request.Range))
+            {
+                continue;
+            }
+
+            hints.Add(new InlayHint
+            {
+                Position = position,
+                Label = new StringOrInlayHintLabelParts($": {inferred}"),
+                Kind = InlayHintKind.Type,
+                PaddingLeft = true
+            });
+        }
     }
 
     public InlayHintRegistrationOptions GetRegistrationOptions(
@@ -122,114 +204,48 @@ public class InlayHintHandler(DocumentManager documentManager, WorkspaceIndex? w
         };
     }
 
-    private List<SymbolInfo>? ResolveParameters(DocumentParseResult document, string name)
+    private static bool IsArityCompatible(CallResolution resolution, IReadOnlyList<SymbolInfo> parameters)
     {
-        if (document.SymbolTable != null && document.SymbolTable.TryGetValue(name, out var local))
+        var hasParams = parameters.Any(p => p.IsParams);
+        var required = parameters.Count(p => !p.HasDefaultValue && !p.IsParams);
+        if (resolution.Arguments.Count > parameters.Count && !hasParams)
         {
-            var parameters = GetParameters(local);
-            if (parameters != null)
+            return false;
+        }
+
+        if (resolution.Arguments.Count < required)
+        {
+            // 命名实参可能补上非顺序参数，由映射结果判断是否满足必需参数。
+            var provided = resolution.ArgumentToParameter
+                .Where(p => p.HasValue)
+                .Select(p => p!.Value)
+                .ToHashSet();
+            var missingRequired = false;
+            for (var i = 0; i < parameters.Count; i++)
             {
-                return parameters;
+                if (!parameters[i].HasDefaultValue && !parameters[i].IsParams && !provided.Contains(i))
+                {
+                    missingRequired = true;
+                    break;
+                }
             }
+
+            return !missingRequired;
         }
 
-        if (workspaceIndex != null &&
-            workspaceIndex.TryResolveSymbol(name, document.Uri, out var workspaceSymbol, out _) &&
-            workspaceSymbol != null)
-        {
-            return GetParameters(workspaceSymbol);
-        }
-
-        return null;
+        return true;
     }
 
-    private static List<SymbolInfo>? GetParameters(SymbolInfo symbol)
+    private static bool IsSameNameArgument(List<LangToken> tokens, CallArgumentInfo argument, string parameterName)
     {
-        if (symbol.Kind is SymbolKind.Function or SymbolKind.Method)
+        if (argument.EndIndex - argument.StartIndex != 1)
         {
-            return symbol.Parameters;
+            return false;
         }
 
-        if (symbol.Kind == SymbolKind.Class &&
-            symbol.Members.TryGetValue("init", out var initializer))
-        {
-            return initializer.Parameters;
-        }
-
-        return null;
-    }
-
-    private static int FindMatchingParen(List<LangToken> tokens, int openIndex)
-    {
-        var depth = 0;
-
-        for (var i = openIndex; i < tokens.Count; i++)
-        {
-            switch (tokens[i].Type)
-            {
-                case LangTokenType.LeftParen:
-                    depth++;
-                    break;
-                case LangTokenType.RightParen:
-                    depth--;
-                    if (depth == 0)
-                    {
-                        return i;
-                    }
-
-                    break;
-            }
-        }
-
-        return -1;
-    }
-
-    /// <summary>按顶层逗号切分实参，返回每个实参的起始 token 下标</summary>
-    private static List<int> SplitArguments(List<LangToken> tokens, int openIndex, int closeIndex)
-    {
-        var starts = new List<int>();
-        var parenDepth = 0;
-        var bracketDepth = 0;
-        var braceDepth = 0;
-        var expectArgument = true;
-
-        for (var i = openIndex + 1; i < closeIndex; i++)
-        {
-            var token = tokens[i];
-
-            if (expectArgument && token.Type != LangTokenType.Comma)
-            {
-                starts.Add(i);
-                expectArgument = false;
-            }
-
-            switch (token.Type)
-            {
-                case LangTokenType.LeftParen:
-                    parenDepth++;
-                    break;
-                case LangTokenType.RightParen:
-                    parenDepth--;
-                    break;
-                case LangTokenType.LeftBracket:
-                    bracketDepth++;
-                    break;
-                case LangTokenType.RightBracket:
-                    bracketDepth--;
-                    break;
-                case LangTokenType.LeftBrace:
-                    braceDepth++;
-                    break;
-                case LangTokenType.RightBrace:
-                    braceDepth--;
-                    break;
-                case LangTokenType.Comma when parenDepth == 0 && bracketDepth == 0 && braceDepth == 0:
-                    expectArgument = true;
-                    break;
-            }
-        }
-
-        return starts;
+        var token = tokens[argument.StartIndex];
+        return token.Type == LangTokenType.Identifier &&
+               string.Equals(token.Value, parameterName, StringComparison.Ordinal);
     }
 
     private static bool IsInRequestedRange(Position position, OmniSharp.Extensions.LanguageServer.Protocol.Models.Range range)

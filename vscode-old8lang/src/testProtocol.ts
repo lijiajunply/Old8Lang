@@ -135,3 +135,56 @@ export function stripAnsi(text: string | undefined): string {
 export function isCaseResultEvent(event: TestRunEvent): boolean {
     return event.kind === 'case' && (event.status === 'passed' || event.status === 'failed');
 }
+
+export interface FailureLocationInput {
+    uri: string;
+    startLine: number;
+    startCharacter: number;
+    endLine: number;
+    endCharacter: number;
+}
+
+export interface FailureLocation {
+    uri: string;
+    startLine: number;
+    startCharacter: number;
+    endLine: number;
+    endCharacter: number;
+    fromDefinition: boolean;
+    label: string;
+}
+
+/**
+ * case 事件的行号来自 Runtime（1-based），发现协议和 VS Code 使用 0-based。
+ * 缺少断言位置时退回用例定义，并明确标记来源，避免把定义位置当作断言行。
+ */
+export function resolveCaseFailureLocation(
+    event: TestRunEvent,
+    fallback: FailureLocationInput | undefined): FailureLocation | undefined {
+    if (typeof event.line === 'number' && event.line > 0) {
+        const line = event.line - 1;
+        const character = Math.max(0, event.column ?? 0);
+        return {
+            uri: fallback?.uri ?? '',
+            startLine: line,
+            startCharacter: character,
+            endLine: line,
+            endCharacter: character,
+            fromDefinition: false,
+            label: '断言位置'
+        };
+    }
+    if (!fallback) {
+        return undefined;
+    }
+    return {
+        ...fallback,
+        fromDefinition: true,
+        label: '用例定义'
+    };
+}
+
+/** 同名用例按 CaseId 精确匹配，避免重复名称命中错误事件。 */
+export function findCaseResultEvent(events: readonly TestRunEvent[], caseId: string): TestRunEvent | undefined {
+    return events.find(event => isCaseResultEvent(event) && event.caseId === caseId);
+}

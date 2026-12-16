@@ -1,4 +1,4 @@
-using Old8Lang.Debugger;
+﻿using Old8Lang.Debugger;
 using Old8Lang.Profiler;
 using Old8Lang.Interpreter;
 using Old8Lang.AST.Statement;
@@ -13,7 +13,9 @@ public class DebugProfilerService
 {
     private readonly ConcurrentDictionary<string, DebugSession> _debugSessions = new();
     private readonly ConcurrentDictionary<string, ProfilerSession> _profilerSessions = new();
-    private readonly ConcurrentDictionary<string, DebugVariableSnapshot> _variableSnapshots = new(StringComparer.Ordinal);
+    private readonly Dictionary<SnapshotKey, DebugVariableSnapshot> _variableSnapshots = new();
+    private readonly Dictionary<(string Uri, string SessionId), SnapshotSessionState> _snapshotStates = new();
+    private readonly Lock _snapshotLock = new();
     private readonly Lock _lockObject = new();
 
     /// <summary>
@@ -176,41 +178,223 @@ public class DebugProfilerService
 
     /// <summary>
     /// 更新指定文档的暂停态调试变量快照（供 Inline Values 读取）。
+    /// 按会话、暂停代次和栈帧隔离；低代次或已清除代次的迟到更新会被拒绝。
     /// </summary>
-    public void UpdateVariableSnapshot(
+    public bool UpdateVariableSnapshot(
         string uri,
         int frameId,
         int stoppedLine,
-        IReadOnlyDictionary<string, string> variables)
+        IReadOnlyDictionary<string, string> variables,
+        string? sessionId = null,
+        int pauseGeneration = 0,
+        int? documentVersion = null)
     {
+        var sessionKey = sessionId?.Trim() ?? "";
+        var generationAware = sessionKey.Length > 0 || pauseGeneration > 0;
         var copy = new Dictionary<string, string>(variables, StringComparer.Ordinal);
-        _variableSnapshots[uri] = new DebugVariableSnapshot
-        {
-            Uri = uri,
-            FrameId = frameId,
-            StoppedLine = stoppedLine,
-            Variables = copy,
-            UpdatedAtUtc = DateTime.UtcNow
-        };
-    }
 
-    /// <summary>清除指定文档的调试变量快照</summary>
-    public void ClearVariableSnapshot(string uri)
-    {
-        _variableSnapshots.TryRemove(uri, out _);
+        lock (_snapshotLock)
+        {
+            var stateKey = (uri, sessionKey);
+            if (generationAware && _snapshotStates.TryGetValue(stateKey, out var state))
+            {
+                if (pauseGeneration < state.LatestGeneration)
+                {
+                    return false;
+                }
+
+                if (pauseGeneration == state.LatestGeneration && !state.Active)
+                {
+                    return false;
+                }
+
+                if (pauseGeneration > state.LatestGeneration)
+                {
+                    RemoveSessionSnapshots(uri, sessionKey);
+                    state.LatestGeneration = pauseGeneration;
+                    state.Active = true;
+                }
+            }
+            else if (generationAware)
+            {
+                RemoveSessionSnapshots(uri, sessionKey);
+                _snapshotStates[stateKey] = new SnapshotSessionState
+                {
+                    LatestGeneration = pauseGeneration,
+                    Active = true
+                };
+            }
+            else if (_snapshotStates.TryGetValue(stateKey, out var legacyState) && !legacyState.Active)
+            {
+                // 旧客户端不带代次：清除后再次推送新暂停仍应生效。
+                legacyState.Active = true;
+            }
+            else if (!_snapshotStates.ContainsKey(stateKey))
+            {
+                _snapshotStates[stateKey] = new SnapshotSessionState
+                {
+                    LatestGeneration = 0,
+                    Active = true
+                };
+            }
+
+            _variableSnapshots[new SnapshotKey(uri, sessionKey, frameId)] = new DebugVariableSnapshot
+            {
+                Uri = uri,
+                SessionId = sessionKey,
+                PauseGeneration = pauseGeneration,
+                DocumentVersion = documentVersion,
+                FrameId = frameId,
+                StoppedLine = stoppedLine,
+                Variables = copy,
+                UpdatedAtUtc = DateTime.UtcNow
+            };
+            return true;
+        }
     }
 
     /// <summary>
-    /// 获取指定文档的调试变量快照；优先返回外部 DAP 推送的快照，否则尝试从 LSP 调试会话当前栈帧读取。
+    /// 清除调试变量快照。带会话标识时只清除该会话；不带会话的旧请求清除整个文档。
     /// </summary>
-    public DebugVariableSnapshot? GetVariableSnapshot(string uri, int? frameId = null)
+    public void ClearVariableSnapshot(string uri, string? sessionId = null, int? pauseGeneration = null)
     {
-        if (_variableSnapshots.TryGetValue(uri, out var snapshot))
+        var sessionKey = sessionId?.Trim() ?? "";
+        lock (_snapshotLock)
         {
-            if (frameId == null || frameId <= 0 || snapshot.FrameId == frameId)
+            if (sessionKey.Length == 0 && sessionId == null && pauseGeneration == null)
             {
-                return snapshot;
+                foreach (var key in _variableSnapshots.Keys.Where(k => k.Uri == uri).ToList())
+                {
+                    _variableSnapshots.Remove(key);
+                }
+
+                foreach (var key in _snapshotStates.Keys.Where(k => k.Uri == uri).ToList())
+                {
+                    _snapshotStates.Remove(key);
+                }
+
+                return;
             }
+
+            var stateKey = (uri, sessionKey);
+            if (pauseGeneration.HasValue)
+            {
+                if (_snapshotStates.TryGetValue(stateKey, out var state))
+                {
+                    if (pauseGeneration.Value < state.LatestGeneration)
+                    {
+                        // 旧代次的继续事件不能清除新暂停的快照。
+                        return;
+                    }
+
+                    RemoveSessionSnapshots(uri, sessionKey);
+                    state.LatestGeneration = pauseGeneration.Value;
+                    state.Active = false;
+                }
+                else
+                {
+                    RemoveSessionSnapshots(uri, sessionKey);
+                    _snapshotStates[stateKey] = new SnapshotSessionState
+                    {
+                        LatestGeneration = pauseGeneration.Value,
+                        Active = false
+                    };
+                }
+            }
+            else if (_snapshotStates.TryGetValue(stateKey, out var state))
+            {
+                RemoveSessionSnapshots(uri, sessionKey);
+                // 未带代次的继续请求：使当前代次失效，并抬高代次阻止旧响应回流。
+                state.LatestGeneration++;
+                state.Active = false;
+            }
+            else
+            {
+                RemoveSessionSnapshots(uri, sessionKey);
+                _snapshotStates[stateKey] = new SnapshotSessionState
+                {
+                    LatestGeneration = 1,
+                    Active = false
+                };
+            }
+        }
+    }
+
+    /// <summary>
+    /// 获取指定文档的调试变量快照；仅在会话、暂停代次、栈帧和文档版本可唯一确定时返回，
+    /// 否则返回 null（上层据此隐藏行内值）。无外部快照时回退到 LSP 调试会话当前栈帧。
+    /// </summary>
+    public DebugVariableSnapshot? GetVariableSnapshot(
+        string uri,
+        int? frameId = null,
+        string? sessionId = null,
+        int? pauseGeneration = null,
+        int? documentVersion = null)
+    {
+        lock (_snapshotLock)
+        {
+            var activeSnapshots = new List<DebugVariableSnapshot>();
+            foreach (var snapshot in _variableSnapshots.Values)
+            {
+                if (!string.Equals(snapshot.Uri, uri, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                if (!_snapshotStates.TryGetValue((uri, snapshot.SessionId), out var state) ||
+                    !state.Active ||
+                    (snapshot.SessionId.Length > 0 || snapshot.PauseGeneration > 0) &&
+                    snapshot.PauseGeneration != state.LatestGeneration)
+                {
+                    continue;
+                }
+
+                activeSnapshots.Add(snapshot);
+            }
+
+            if (activeSnapshots.Count > 0)
+            {
+                var filtered = activeSnapshots.Where(snapshot =>
+                {
+                    if (!string.IsNullOrWhiteSpace(sessionId) &&
+                        !string.Equals(snapshot.SessionId, sessionId.Trim(), StringComparison.Ordinal))
+                    {
+                        return false;
+                    }
+
+                    if (pauseGeneration.HasValue && snapshot.PauseGeneration != pauseGeneration.Value)
+                    {
+                        return false;
+                    }
+
+                    if (documentVersion.HasValue &&
+                        snapshot.DocumentVersion.HasValue &&
+                        snapshot.DocumentVersion.Value != documentVersion.Value)
+                    {
+                        return false;
+                    }
+
+                    return true;
+                }).ToList();
+
+                if (frameId is > 0)
+                {
+                    filtered = filtered.Where(snapshot => snapshot.FrameId == frameId.Value).ToList();
+                }
+                else if (filtered.Select(snapshot => snapshot.FrameId).Distinct().Count() > 1)
+                {
+                    // 未指定帧且存在多个帧快照时无法唯一确定，隐藏行内值。
+                    return null;
+                }
+
+                return filtered.Count == 1 ? filtered[0] : null;
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(sessionId))
+        {
+            // 指定会话但没有可用外部快照时，不混用服务端调试会话的变量。
+            return null;
         }
 
         if (_debugSessions.TryGetValue(uri, out var session))
@@ -221,7 +405,9 @@ public class DebugProfilerService
                 return new DebugVariableSnapshot
                 {
                     Uri = uri,
-                    FrameId = frameId ?? 1,
+                    SessionId = "",
+                    PauseGeneration = 0,
+                    FrameId = frameId is > 0 ? frameId.Value : 1,
                     StoppedLine = Math.Max(0, frame.Line - 1),
                     Variables = new Dictionary<string, string>(frame.LocalVariables, StringComparer.Ordinal),
                     UpdatedAtUtc = DateTime.UtcNow
@@ -230,6 +416,24 @@ public class DebugProfilerService
         }
 
         return null;
+    }
+
+    private void RemoveSessionSnapshots(string uri, string sessionKey)
+    {
+        foreach (var key in _variableSnapshots.Keys
+                     .Where(k => k.Uri == uri && string.Equals(k.SessionId, sessionKey, StringComparison.Ordinal))
+                     .ToList())
+        {
+            _variableSnapshots.Remove(key);
+        }
+    }
+
+    private readonly record struct SnapshotKey(string Uri, string SessionId, int FrameId);
+
+    private sealed class SnapshotSessionState
+    {
+        public int LatestGeneration { get; set; }
+        public bool Active { get; set; }
     }
 
     /// <summary>
@@ -249,7 +453,11 @@ public class DebugProfilerService
                 StopProfilingSession(uri);
             }
 
-            _variableSnapshots.Clear();
+            lock (_snapshotLock)
+            {
+                _variableSnapshots.Clear();
+                _snapshotStates.Clear();
+            }
         }
     }
 }
@@ -260,6 +468,9 @@ public class DebugProfilerService
 public sealed class DebugVariableSnapshot
 {
     public required string Uri { get; init; }
+    public string SessionId { get; init; } = "";
+    public int PauseGeneration { get; init; }
+    public int? DocumentVersion { get; init; }
     public required int FrameId { get; init; }
     public required int StoppedLine { get; init; }
     public required IReadOnlyDictionary<string, string> Variables { get; init; }

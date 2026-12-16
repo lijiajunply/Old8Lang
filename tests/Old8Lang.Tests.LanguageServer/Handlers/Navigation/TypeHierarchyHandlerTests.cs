@@ -104,4 +104,75 @@ public class TypeHierarchyHandlerTests
         }, CancellationToken.None);
         Assert.Equal("Dog", Assert.Single(petPrepared!).Name);
     }
+
+    [Fact]
+    public async Task MultiRoot_SameNamedType_DoesNotLeakAcrossProjects()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "old8lang-type-hierarchy-roots-" + Guid.NewGuid().ToString("N"));
+        var rootA = Path.Combine(root, "a");
+        var rootB = Path.Combine(root, "b");
+        Directory.CreateDirectory(rootA);
+        Directory.CreateDirectory(rootB);
+        try
+        {
+            var baseA = Path.Combine(rootA, "base.old8");
+            var derivedA = Path.Combine(rootA, "derived.old8");
+            var baseB = Path.Combine(rootB, "base.old8");
+            var derivedB = Path.Combine(rootB, "derived.old8");
+            File.WriteAllText(baseA, "class Base {\n}\n");
+            File.WriteAllText(derivedA, "class DerivedA extends Base {\n}\n");
+            File.WriteAllText(baseB, "class Base {\n}\n");
+            File.WriteAllText(derivedB, "class DerivedB extends Base {\n}\n");
+
+            var documentManager = new DocumentManager();
+            var workspaceIndex = new WorkspaceIndex(documentManager);
+            documentManager.AttachWorkspaceIndex(workspaceIndex);
+            workspaceIndex.SetRoots([rootA, rootB]);
+            foreach (var file in new[] { baseA, derivedA, baseB, derivedB })
+            {
+                documentManager.UpdateDocument(
+                    DocumentUri.FromFileSystemPath(file).ToString(),
+                    File.ReadAllText(file));
+            }
+            var baseAUri = DocumentUri.FromFileSystemPath(baseA).ToString();
+            var derivedAUri = DocumentUri.FromFileSystemPath(derivedA).ToString();
+            var derivedBUri = DocumentUri.FromFileSystemPath(derivedB).ToString();
+
+            var handler = new TypeHierarchyHandler(documentManager, workspaceIndex);
+            var prepared = await handler.Handle(new TypeHierarchyPrepareParams
+            {
+                TextDocument = new TextDocumentIdentifier(DocumentUri.From(derivedAUri)),
+                Position = new Position(0, 7)
+            }, CancellationToken.None);
+            var derivedItem = Assert.Single(prepared!);
+
+            var supers = (await handler.Handle(new TypeHierarchySupertypesParams
+            {
+                Item = derivedItem
+            }, CancellationToken.None))!.ToList();
+            var baseItem = Assert.Single(supers);
+            Assert.Equal("Base", baseItem.Name);
+            Assert.Equal(baseAUri, baseItem.Uri.ToString());
+
+            var subtypes = (await handler.Handle(new TypeHierarchySubtypesParams
+            {
+                Item = baseItem
+            }, CancellationToken.None))!.ToList();
+            var derivedSubtype = Assert.Single(subtypes);
+            Assert.Equal("DerivedA", derivedSubtype.Name);
+            Assert.Equal(derivedAUri, derivedSubtype.Uri.ToString());
+            Assert.DoesNotContain(subtypes, item => item.Uri.ToString() == derivedBUri);
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(root, recursive: true);
+            }
+            catch
+            {
+                // 忽略临时目录清理失败
+            }
+        }
+    }
 }

@@ -80,7 +80,7 @@ public class CallHierarchyHandler(DocumentManager documentManager, WorkspaceInde
         }
 
         var incoming = new List<CallHierarchyIncomingCall>();
-        var files = CollectAllFiles();
+        var files = CollectProjectFiles(target.Location.Uri);
 
         foreach (var file in files)
         {
@@ -157,8 +157,8 @@ public class CallHierarchyHandler(DocumentManager documentManager, WorkspaceInde
         CallHierarchyOutgoingCallsParams request,
         CancellationToken cancellationToken)
     {
-        var files = CollectAllFiles();
         var itemUri = request.Item.Uri.ToString();
+        var files = CollectProjectFiles(itemUri);
         var file = files.FirstOrDefault(f => f.Uri == itemUri);
 
         if (file == null)
@@ -405,12 +405,22 @@ public class CallHierarchyHandler(DocumentManager documentManager, WorkspaceInde
         var uri = item.Uri.ToString();
         var name = item.Name;
         string? parentClass = null;
+        int? line = null;
+        int? column = null;
 
         if (item.Data is JObject data)
         {
             uri = data["uri"]?.Value<string>() ?? uri;
             name = data["name"]?.Value<string>() ?? name;
             parentClass = data["parentClass"]?.Value<string>();
+            if (data["line"]?.Type == JTokenType.Integer)
+            {
+                line = data["line"]!.Value<int>();
+            }
+            if (data["column"]?.Type == JTokenType.Integer)
+            {
+                column = data["column"]!.Value<int>();
+            }
         }
 
         var files = CollectAllFiles();
@@ -418,6 +428,24 @@ public class CallHierarchyHandler(DocumentManager documentManager, WorkspaceInde
         if (file == null)
         {
             return null;
+        }
+
+        if (line.HasValue && column.HasValue)
+        {
+            var exact = EnumerateCallableSymbols(file).FirstOrDefault(s =>
+                s.Location.Line == line.Value &&
+                s.Location.Column == column.Value &&
+                s.Name == name &&
+                s.Kind != ModelSymbolKind.Class)
+                ?? file.Symbols.Values.FirstOrDefault(s =>
+                    s.Location.Line == line.Value &&
+                    s.Location.Column == column.Value &&
+                    s.Name == name &&
+                    s.Kind is ModelSymbolKind.Function or ModelSymbolKind.Class);
+            if (exact != null)
+            {
+                return exact;
+            }
         }
 
         if (!string.IsNullOrEmpty(parentClass) &&
@@ -435,6 +463,29 @@ public class CallHierarchyHandler(DocumentManager documentManager, WorkspaceInde
         return EnumerateCallableSymbols(file).FirstOrDefault(s =>
             s.Name == name &&
             (string.IsNullOrEmpty(parentClass) || s.Parent?.Name == parentClass));
+    }
+
+    private List<IndexedFile> CollectProjectFiles(string contextUri)
+    {
+        var files = CollectAllFiles();
+        if (EffectiveWorkspace == null || files.Count == 0)
+        {
+            return files;
+        }
+
+        var roots = EffectiveWorkspace.Roots;
+        var project = ProjectContextResolver.ResolveForUri(contextUri, roots);
+        if (string.IsNullOrEmpty(project.Key))
+        {
+            return files;
+        }
+
+        return files
+            .Where(file => string.Equals(
+                ProjectContextResolver.Resolve(file.FilePath, roots).Key,
+                project.Key,
+                StringComparison.OrdinalIgnoreCase))
+            .ToList();
     }
 
     private List<IndexedFile> CollectAllFiles()

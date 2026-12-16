@@ -99,6 +99,9 @@ public class DiagnosticInfo
     public required int Line { get; set; }
     public required int Column { get; set; }
     public required string Source { get; set; }
+
+    /// <summary>稳定规则编号（例如 O8-SEM-001），与语言运行时异常码分开维护。</summary>
+    public string? Code { get; set; }
 }
 
 /// <summary>

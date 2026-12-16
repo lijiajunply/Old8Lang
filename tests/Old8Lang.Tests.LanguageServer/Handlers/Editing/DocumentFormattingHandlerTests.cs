@@ -48,14 +48,19 @@ b <- 20
 
         foreach (var edit in edits)
         {
-            testOutputHelper.WriteLine($"Edit at {edit.Range}: '{edit.NewText}'");
+            testOutputHelper.WriteLine($"Edit at {edit.Range}:'{edit.NewText}'");
         }
 
-        // 应该有格式化编辑
-        if (edits.Count > 0)
+        Assert.Equal(2, edits.Count);
+        Assert.All(edits, edit =>
         {
-            Assert.NotEmpty(edits);
-        }
+            Assert.Equal(edit.Range.Start.Line, edit.Range.End.Line);
+            Assert.Equal(0, edit.Range.Start.Character);
+            Assert.Equal(0, edit.Range.End.Character);
+            Assert.Equal("    ", edit.NewText);
+        });
+        Assert.Equal(new[] { 2, 3 }, edits.Select(edit => (int)edit.Range.Start.Line).ToArray());
+        Assert.All(edits, edit => Assert.True(edit.Range.End.Line <= code.Split('\n').Length - 1));
     }
 
     [Fact]
@@ -100,8 +105,12 @@ c <- 30
 
         foreach (var edit in edits)
         {
-            testOutputHelper.WriteLine($"Edit at {edit.Range}: '{edit.NewText}'");
+            testOutputHelper.WriteLine($"Edit at {edit.Range}:'{edit.NewText}'");
         }
+
+        Assert.Equal(2, edits.Count);
+        Assert.Equal(new[] { 2, 3 }, edits.Select(edit => (int)edit.Range.Start.Line).ToArray());
+        Assert.All(edits, edit => Assert.Equal("    ", edit.NewText));
     }
 
     [Fact]
@@ -137,6 +146,8 @@ a <- 10
         var edits = result.ToList();
 
         testOutputHelper.WriteLine($"Found {edits.Count} edits with tabs");
+        var edit = Assert.Single(edits);
+        Assert.Equal("\t", edit.NewText);
     }
 
     [Fact]
@@ -163,16 +174,9 @@ a <- 10
         // Act
         var result = await handler.Handle(request, CancellationToken.None);
 
-        // Assert - 空文档可能返回 null 或空编辑列表
-        if (result is not null)
-        {
-            var edits = result.ToList();
-            testOutputHelper.WriteLine($"Empty document: {edits.Count} edits");
-        }
-        else
-        {
-            testOutputHelper.WriteLine("Empty document returns null");
-        }
+        // Assert - 空文档返回空编辑列表
+        Assert.NotNull(result);
+        Assert.Empty(result.ToList());
     }
 
     [Fact]
@@ -217,6 +221,15 @@ a <- 10
         {
             testOutputHelper.WriteLine($"Edit: {edit.NewText.Replace("\n", "\\n")}");
         }
+
+        var byLine = edits.ToDictionary(edit => (int)edit.Range.Start.Line, edit => edit.NewText);
+        Assert.Equal(4, byLine[2].Length);
+        Assert.Equal(8, byLine[3].Length);
+        Assert.Equal(12, byLine[4].Length);
+        Assert.Equal(8, byLine[5].Length);
+        Assert.Equal(4, byLine[6].Length);
+        Assert.False(byLine.ContainsKey(7));
+        Assert.All(edits, edit => Assert.True(edit.Range.End.Line <= 7));
     }
 
     [Fact]
@@ -290,17 +303,17 @@ return a + b
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        if (result is not null)
-        {
-            var edits = result.ToList();
+        Assert.NotNull(result);
+        var edits = result.ToList();
 
-            testOutputHelper.WriteLine($"Found {edits.Count} edits");
+        testOutputHelper.WriteLine($"Found {edits.Count} edits");
 
-            // 应用编辑后的代码应该仍然包含原始内容
-            foreach (var edit in edits)
-            {
-                testOutputHelper.WriteLine($"Edit text length: {edit.NewText.Length}");
-            }
-        }
+        Assert.Equal(1, edits.Count);
+        Assert.All(edits, edit => Assert.True(string.IsNullOrWhiteSpace(edit.NewText)
+            ? true
+            : edit.NewText.All(c => c == ' ' || c == '\t')));
+        Assert.Equal("    ", edits[0].NewText);
+        Assert.Equal(new Position(2, 0), edits[0].Range.Start);
+        Assert.Equal(new Position(2, 0), edits[0].Range.End);
     }
 }

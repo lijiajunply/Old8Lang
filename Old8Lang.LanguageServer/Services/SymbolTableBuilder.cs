@@ -258,7 +258,9 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
                 Type = string.IsNullOrEmpty(param.AssumptionType) ? "var" : param.AssumptionType,
                 Location = paramLocation,
                 Parent = funcSymbol,
-                HasExplicitTypeAnnotation = !string.IsNullOrEmpty(param.AssumptionType)
+                HasExplicitTypeAnnotation = !string.IsNullOrEmpty(param.AssumptionType),
+                HasDefaultValue = param.DefaultValue != null,
+                IsParams = param.IsParams
             };
 
             funcSymbol.Parameters.Add(paramSymbol);
@@ -474,7 +476,9 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
                     Type = string.IsNullOrEmpty(param.AssumptionType) ? "var" : param.AssumptionType,
                     Location = paramLocation,
                     Parent = methodSymbol,
-                    HasExplicitTypeAnnotation = !string.IsNullOrEmpty(param.AssumptionType)
+                    HasExplicitTypeAnnotation = !string.IsNullOrEmpty(param.AssumptionType),
+                    HasDefaultValue = param.DefaultValue != null,
+                    IsParams = param.IsParams
                 };
 
                 methodSymbol.Parameters.Add(paramSymbol);
@@ -946,7 +950,9 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
                         Kind = SymbolKind.Parameter,
                         Type = string.IsNullOrEmpty(param.AssumptionType) ? "var" : param.AssumptionType,
                         Location = CreateLocation(param.Position, param.IdName.Length, lambda.Position),
-                        HasExplicitTypeAnnotation = !string.IsNullOrEmpty(param.AssumptionType)
+                        HasExplicitTypeAnnotation = !string.IsNullOrEmpty(param.AssumptionType),
+                        HasDefaultValue = param.DefaultValue != null,
+                        IsParams = param.IsParams
                     });
                 }
 
@@ -1468,7 +1474,9 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
                         Kind = SymbolKind.Parameter,
                         Type = string.IsNullOrEmpty(p.AssumptionType) ? "var" : p.AssumptionType,
                         Location = CreateLocation(p.Position, p.IdName.Length, externStatement.Position),
-                        HasExplicitTypeAnnotation = !string.IsNullOrEmpty(p.AssumptionType)
+                        HasExplicitTypeAnnotation = !string.IsNullOrEmpty(p.AssumptionType),
+                        HasDefaultValue = p.DefaultValue != null,
+                        IsParams = p.IsParams
                     });
                 }
             }

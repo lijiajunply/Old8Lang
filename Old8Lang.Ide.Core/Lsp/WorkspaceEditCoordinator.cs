@@ -27,7 +27,73 @@ public interface IWorkspaceEditBackend
 public sealed record WorkspaceEditPreviewItem(
     string FilePath,
     int EditCount,
-    string Summary);
+    string Summary,
+    string? OriginalText = null,
+    string? UpdatedText = null,
+    bool IsOpen = false,
+    bool IsDirty = false,
+    string? Conflict = null)
+{
+    public string DiffText => OriginalText is null || UpdatedText is null
+        ? Summary
+        : WorkspaceEditDiff.Build(OriginalText, UpdatedText);
+}
+
+/// <summary>按行生成可读的修改前后差异；用于多文件编辑预览的完整滚动审阅。</summary>
+public static class WorkspaceEditDiff
+{
+    public static string Build(string original, string updated)
+    {
+        if (string.Equals(original, updated, StringComparison.Ordinal)) return "（无文本变化）";
+        var oldLines = SplitLines(original);
+        var newLines = SplitLines(updated);
+        var prefix = 0;
+        while (prefix < oldLines.Length && prefix < newLines.Length &&
+               string.Equals(oldLines[prefix], newLines[prefix], StringComparison.Ordinal))
+        {
+            prefix++;
+        }
+
+        var oldEnd = oldLines.Length - 1;
+        var newEnd = newLines.Length - 1;
+        while (oldEnd >= prefix && newEnd >= prefix &&
+               string.Equals(oldLines[oldEnd], newLines[newEnd], StringComparison.Ordinal))
+        {
+            oldEnd--;
+            newEnd--;
+        }
+
+        var builder = new System.Text.StringBuilder();
+        var contextStart = Math.Max(0, prefix - 2);
+        for (var i = contextStart; i < prefix; i++)
+        {
+            builder.Append("  ").Append(oldLines[i]).Append('\n');
+        }
+
+        for (var i = prefix; i <= oldEnd; i++)
+        {
+            builder.Append("- ").Append(oldLines[i]).Append('\n');
+        }
+
+        for (var i = prefix; i <= newEnd; i++)
+        {
+            builder.Append("+ ").Append(newLines[i]).Append('\n');
+        }
+
+        var tailEnd = Math.Min(oldLines.Length - 1, oldEnd + 2);
+        for (var i = Math.Max(oldEnd + 1, prefix); i <= tailEnd; i++)
+        {
+            builder.Append("  ").Append(oldLines[i]).Append('\n');
+        }
+
+        return builder.ToString().TrimEnd('\n');
+    }
+
+    private static string[] SplitLines(string text)
+        => text.Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Replace('\r', '\n')
+            .Split('\n');
+}
 
 public sealed record WorkspaceEditFailure(
     string FilePath,
@@ -196,7 +262,11 @@ public sealed class WorkspaceEditCoordinator(IWorkspaceEditBackend backend)
                 .Select(plan => new WorkspaceEditPreviewItem(
                     plan.FilePath,
                     plan.Edits.Count,
-                    BuildPreviewSummary(plan.OriginalText, plan.Edits)))
+                    BuildPreviewSummary(plan.OriginalText, plan.Edits),
+                    plan.OriginalText,
+                    plan.UpdatedText,
+                    plan.IsOpen,
+                    plan.WasDirty))
                 .ToList();
 
             bool approved;

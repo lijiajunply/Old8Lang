@@ -64,6 +64,7 @@ public class CodeActionHandlerTests(ITestOutputHelper testOutputHelper)
             ca.Title.Contains("unknownVar") &&
             ca.Kind == CodeActionKind.QuickFix
         );
+        Assert.DoesNotContain(codeActions, ca => ca.Title.Contains("定义函数"));
     }
 
     [Fact]
@@ -111,16 +112,17 @@ public class CodeActionHandlerTests(ITestOutputHelper testOutputHelper)
             testOutputHelper.WriteLine($"Action: {action.Title} ({action.Kind})");
         }
 
-        // 应该有定义函数的快速修复
+        // 应该有定义函数的快速修复，值读取上下文不应同时提供定义变量
         Assert.Contains(codeActions, ca =>
             ca.Title.Contains("定义函数") &&
             ca.Title.Contains("calculate") &&
             ca.Kind == CodeActionKind.QuickFix
         );
+        Assert.DoesNotContain(codeActions, ca => ca.Title.Contains("定义变量"));
     }
 
     [Fact]
-    public async Task TestQuickFix_BothVariableAndFunction()
+    public async Task TestQuickFix_ValueReadOnlyDefinesVariable()
     {
         // Arrange
         var code = "x <- mySymbol";
@@ -158,13 +160,14 @@ public class CodeActionHandlerTests(ITestOutputHelper testOutputHelper)
         var codeActions = result.Where(ca => ca.IsCodeAction).Select(ca => ca.CodeAction!).ToList();
 
         testOutputHelper.WriteLine($"Found {codeActions.Count} code actions");
+        foreach (var action in codeActions)
+        {
+            testOutputHelper.WriteLine($"Action: {action.Title} ({action.Kind})");
+        }
 
-        // 应该同时包含定义变量和定义函数的选项
-        Assert.Contains(codeActions, ca => ca.Title.Contains("定义变量"));
-        Assert.Contains(codeActions, ca => ca.Title.Contains("定义函数"));
-
-        // 至少应该有 2 个快速修复
-        Assert.True(codeActions.Count >= 2);
+        // 值读取位置只能提供定义变量，不能无条件生成无参 void 函数
+        Assert.Contains(codeActions, ca => ca.Title.Contains("定义变量") && ca.Title.Contains("mySymbol"));
+        Assert.DoesNotContain(codeActions, ca => ca.Title.Contains("定义函数"));
     }
 
     [Fact]

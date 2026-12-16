@@ -41,6 +41,14 @@ public class DocumentManager
     /// <summary>当前绑定的工作区索引（未绑定时为 null）</summary>
     public WorkspaceIndex? WorkspaceIndex => _workspaceIndex;
 
+    /// <summary>按项目根保存的编辑器配置；未绑定时不做模式相关检查。</summary>
+    public WorkspaceConfigurationStore? ConfigurationStore { get; private set; }
+
+    public void AttachConfigurationStore(WorkspaceConfigurationStore? store)
+    {
+        ConfigurationStore = store;
+    }
+
     /// <summary>
     /// 是否启用调试模式
     /// </summary>
@@ -371,7 +379,8 @@ public class DocumentManager
                 Message = ex.Message,
                 Line = ex.Position.Line,
                 Column = ex.Position.Column,
-                Source = "Old8Lang"
+                Source = "Old8Lang",
+                Code = DiagnosticCodes.SyntaxError
             });
 
             // 容错恢复：输入 `obj.` / `this.` / `a.b().` 等未完成成员访问时，用占位标识符恢复符号表与作用域树，
@@ -386,11 +395,145 @@ public class DocumentManager
                 Message = $"解析错误: {ex.Message}",
                 Line = 0,
                 Column = 0,
-                Source = "Old8Lang"
+                Source = "Old8Lang",
+                Code = DiagnosticCodes.ParseError
             });
         }
 
+        ApplyConfigurationDiagnostics(uri, result);
         return result;
+    }
+
+    /// <summary>
+    /// 按当前项目配置补充模式相关诊断并应用规则严重度覆盖。
+    /// 仅对已绑定的官方 Gui 导入在目标模式为 IL/VM 时报告不兼容，解释模式和未知模式不报。
+    /// </summary>
+    private void ApplyConfigurationDiagnostics(string uri, DocumentParseResult result)
+    {
+        var config = ConfigurationStore?.GetForUri(uri, _workspaceIndex?.Roots);
+        if (config == null)
+        {
+            return;
+        }
+
+        if (config.Mode is "il" or "vm" && TryFindGuiImport(result.Tokens, out var guiToken))
+        {
+            var modeLabel = config.Mode == "il" ? "IL" : "VM";
+            result.Diagnostics.Add(new DiagnosticInfo
+            {
+                Severity = DiagnosticSeverity.Warning,
+                Message = $"{modeLabel} 模式不支持 Gui 模块（仅解释模式可用）；请显式切换到解释模式（-f）。",
+                Line = guiToken!.Value.Line,
+                Column = guiToken.Value.Column,
+                Source = "Old8Lang Mode",
+                Code = DiagnosticCodes.UnsupportedModeFeature
+            });
+        }
+
+        if (config.RuleSeverities.Count == 0)
+        {
+            return;
+        }
+
+        for (var i = result.Diagnostics.Count - 1; i >= 0; i--)
+        {
+            var diagnostic = result.Diagnostics[i];
+            if (string.IsNullOrEmpty(diagnostic.Code) ||
+                !config.RuleSeverities.TryGetValue(diagnostic.Code, out var severityText))
+            {
+                continue;
+            }
+
+            switch (severityText.Trim().ToLowerInvariant())
+            {
+                case "off":
+                case "none":
+                    result.Diagnostics.RemoveAt(i);
+                    break;
+                case "error":
+                    diagnostic.Severity = DiagnosticSeverity.Error;
+                    break;
+                case "warning":
+                case "warn":
+                    diagnostic.Severity = DiagnosticSeverity.Warning;
+                    break;
+                case "information":
+                case "info":
+                    diagnostic.Severity = DiagnosticSeverity.Information;
+                    break;
+                case "hint":
+                    diagnostic.Severity = DiagnosticSeverity.Hint;
+                    break;
+            }
+        }
+    }
+
+    private static bool TryFindGuiImport(List<LangToken>? tokens, out LangToken? guiToken)
+    {
+        guiToken = null;
+        if (tokens == null)
+        {
+            return false;
+        }
+
+        for (var i = 0; i + 1 < tokens.Count; i++)
+        {
+            if (tokens[i].Type == LangTokenType.Import &&
+                tokens[i + 1].Type == LangTokenType.String &&
+                string.Equals(tokens[i + 1].Value, "Gui", StringComparison.Ordinal))
+            {
+                guiToken = tokens[i + 1];
+                return true;
+            }
+
+            if (tokens[i].Type == LangTokenType.From &&
+                tokens[i + 1].Type == LangTokenType.String &&
+                string.Equals(tokens[i + 1].Value, "Gui", StringComparison.Ordinal))
+            {
+                guiToken = tokens[i + 1];
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 解析一段文本但不提交到文档缓存，供项目检查读取未打开的文件或临时快照。
+    /// 会应用与打开文档相同的词法、语法、语义和项目配置诊断。
+    /// </summary>
+    public DocumentParseResult ParseForInspection(string uri, string text, CancellationToken cancellationToken = default)
+    {
+        return ParseDocument(uri, text, 0, null, cancellationToken);
+    }
+
+    /// <summary>重新解析当前所有打开文档（用于配置/模式变化后的诊断刷新）。</summary>
+    public List<DocumentParseResult> ReanalyzeOpenDocuments(CancellationToken cancellationToken = default)
+    {
+        var results = new List<DocumentParseResult>();
+        foreach (var uri in Documents.Keys.ToArray())
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!Documents.TryGetValue(uri, out var current))
+            {
+                continue;
+            }
+
+            var dropped = StageDocumentText(uri, current.Text, current.DocumentVersion);
+            if (dropped < 0)
+            {
+                continue;
+            }
+
+            var parseLock = _parseLocks.GetOrAdd(uri, _ => new object());
+            lock (parseLock)
+            {
+                var parsed = ParseAndCommitLocked(uri, current.Text, dropped, current.DocumentVersion, cancellationToken);
+                results.Add(parsed);
+            }
+        }
+
+        return results;
     }
 
     private static readonly Regex DanglingDotPattern = new(

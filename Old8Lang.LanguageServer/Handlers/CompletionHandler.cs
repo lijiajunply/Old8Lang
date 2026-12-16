@@ -40,6 +40,7 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
             var memberCompletions = GetMemberCompletions(document, request.Position, effectiveWorkspace);
             if (memberCompletions != null)
             {
+                ApplySmartSorting(memberCompletions);
                 // 确认处于成员访问位置时，即便因可见性过滤没有可访问成员也不回退到全局关键字补全
                 return Task.FromResult(new CompletionList(memberCompletions, isIncomplete: false));
             }
@@ -60,6 +61,7 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
         // 添加符号补全（使用词法作用域链感知）
         BindingResolver? bindingResolver = null;
         IndexedFile? currentFile = null;
+        HashSet<string>? explicitImportLabels = null;
         if (document?.SymbolTable != null && document.Ast != null)
         {
             bindingResolver = BindingResolver.ForDocument(document, effectiveWorkspace);
@@ -67,6 +69,7 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
             var importedSymbols = currentFile == null
                 ? new List<Models.SymbolInfo>()
                 : bindingResolver.GetVisibleImportedSymbols(currentFile);
+            explicitImportLabels = importedSymbols.Select(symbol => symbol.Name).ToHashSet(StringComparer.Ordinal);
 
             var scopeAnalyzer = new ScopeAnalyzer(
                 document.Ast,
@@ -90,7 +93,7 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
         }
 
         // 智能排序：设置排序优先级
-        ApplySmartSorting(completionItems);
+        ApplySmartSorting(completionItems, explicitImportLabels);
 
         return Task.FromResult(new CompletionList(completionItems, isIncomplete: false));
     }
@@ -461,28 +464,26 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
     /// <summary>
     /// 应用智能排序
     /// </summary>
-    private static void ApplySmartSorting(List<CompletionItem> items)
+    private static void ApplySmartSorting(List<CompletionItem> items, HashSet<string>? explicitImportLabels = null)
     {
-        // 为每个补全项创建新的对象，设置排序文本
         for (int i = 0; i < items.Count; i++)
         {
             var item = items[i];
             var priority = GetCompletionPriority(item.Kind);
-
-            // 创建新的 CompletionItem，保留原有属性并添加 SortText
-            items[i] = new CompletionItem
+            var group = 0;
+            var sourceDescription = item.LabelDetails?.Description;
+            if (sourceDescription is not null &&
+                (sourceDescription.Contains("自动导入", StringComparison.Ordinal) ||
+                 sourceDescription.Contains("复用模块别名", StringComparison.Ordinal)))
             {
-                Label = item.Label,
-                Kind = item.Kind,
-                Detail = item.Detail,
-                Documentation = item.Documentation,
-                InsertText = item.InsertText,
-                InsertTextFormat = item.InsertTextFormat,
-                LabelDetails = item.LabelDetails,
-                AdditionalTextEdits = item.AdditionalTextEdits,
-                // 使用两位数字前缀确保正确排序
-                SortText = $"{priority:D2}_{item.Label}"
-            };
+                group = 2;
+            }
+            else if (explicitImportLabels is not null && explicitImportLabels.Contains(item.Label))
+            {
+                group = 1;
+            }
+
+            items[i] = item with { SortText = $"{priority + group * 100:D3}_{item.Label}" };
         }
     }
 

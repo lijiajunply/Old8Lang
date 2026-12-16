@@ -1,4 +1,4 @@
-using Old8Lang.LangParser;
+﻿using Old8Lang.LangParser;
 using Old8Lang.LanguageServer.Services;
 using OmniSharp.Extensions.LanguageServer.Protocol.Client.Capabilities;
 using OmniSharp.Extensions.LanguageServer.Protocol.Document;
@@ -60,7 +60,10 @@ public class InlineValuesHandler(
             return Task.FromResult<Container<InlineValueBase>?>(new Container<InlineValueBase>());
         }
 
-        var snapshot = debugProfilerService?.GetVariableSnapshot(uri, request.Context?.FrameId);
+        var snapshot = debugProfilerService?.GetVariableSnapshot(
+            uri,
+            request.Context?.FrameId,
+            documentVersion: document.DocumentVersion);
         var effectiveWorkspace = workspaceIndex ?? documentManager.WorkspaceIndex;
         var tokens = document.Tokens;
         var (startIdx, endIdx) = document.TokenIndex.GetTokenRangeForLines(startLine, endLine);

@@ -4,6 +4,7 @@ using Avalonia.Media;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Rendering;
 using Old8Lang.Ide.Core.Lsp;
+using Old8Lang.Ide.Core.Ui;
 
 namespace Old8Lang.Ide.Editor;
 
@@ -158,12 +159,15 @@ public sealed class InlineHintElementGenerator : VisualLineElementGenerator
 
     public override VisualLineElement? ConstructElement(int offset)
     {
-        var match = Hints.FirstOrDefault(h => h.Offset == offset);
-        if (string.IsNullOrEmpty(match.Label)) return null;
+        var matches = Hints.Where(h => h.Offset == offset && !string.IsNullOrWhiteSpace(h.Label)).ToList();
+        if (matches.Count == 0) return null;
+        var debug = matches.FirstOrDefault(h => h.IsDebugValue);
+        var label = debug.Label ?? string.Join(" · ", matches.Select(h => h.Label).Distinct(StringComparer.Ordinal));
+        var isDebug = debug.Label is not null;
 
         var badge = new Border
         {
-            Background = match.IsDebugValue
+            Background = isDebug
                 ? new SolidColorBrush(Color.Parse("#33CCA700"))
                 : new SolidColorBrush(Color.Parse("#22888888")),
             CornerRadius = new CornerRadius(3),
@@ -171,14 +175,47 @@ public sealed class InlineHintElementGenerator : VisualLineElementGenerator
             Margin = new Thickness(4, 0, 2, 0),
             Child = new TextBlock
             {
-                Text = match.Label,
+                Text = label,
                 FontSize = 11,
-                Foreground = match.IsDebugValue
+                Foreground = isDebug
                     ? new SolidColorBrush(Color.Parse("#E5C07B"))
                     : new SolidColorBrush(Color.Parse("#8A8A8A"))
             }
         };
 
         return new InlineObjectElement(0, badge);
+    }
+}
+
+
+/// <summary>按语义令牌调色板为可见文本着色；开关关闭或能力缺失时不接入，回落到 TextMate 语法着色。</summary>
+public sealed class SemanticTokenColorizer : AvaloniaEdit.Rendering.DocumentColorizingTransformer
+{
+    public IReadOnlyList<LspSemanticToken> Tokens { get; set; } = [];
+    public bool Enabled { get; set; }
+    public bool HighContrast { get; set; }
+    public Dictionary<string, IBrush> Brushes { get; set; } = new Dictionary<string, IBrush>(StringComparer.OrdinalIgnoreCase);
+
+    protected override void ColorizeLine(DocumentLine line)
+    {
+        if (!Enabled || Tokens.Count == 0) return;
+        var lineIndex = line.LineNumber - 1;
+        foreach (var token in Tokens)
+        {
+            if (token.Line != lineIndex) continue;
+            var start = Math.Clamp(line.Offset + token.Character, line.Offset, line.EndOffset);
+            var end = Math.Clamp(start + token.Length, start, line.EndOffset);
+            if (end <= start) continue;
+            var color = SemanticTokenPalette.ResolveColor(token, Enabled, HighContrast);
+            if (color is null) continue;
+            if (!Brushes.TryGetValue(color, out var brush))
+            {
+                brush = new SolidColorBrush(Color.Parse(color));
+                Brushes[color] = brush;
+            }
+
+            var resolved = brush;
+            ChangeLinePart(start, end, element => element.TextRunProperties.SetForegroundBrush(resolved));
+        }
     }
 }

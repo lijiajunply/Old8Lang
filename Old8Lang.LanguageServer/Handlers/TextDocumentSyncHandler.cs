@@ -174,9 +174,10 @@ public class TextDocumentSyncHandler(
         var diagnostics = result.Diagnostics.Select(d => new Diagnostic
         {
             Severity = ConvertSeverity(d.Severity),
-            Range = DiagnosticRange(lines, d),
+            Range = DiagnosticRangeMapper.GetRange(lines, d),
             Message = d.Message,
-            Source = d.Source
+            Source = d.Source,
+            Code = string.IsNullOrEmpty(d.Code) ? (DiagnosticCode?)null : new DiagnosticCode(d.Code)
         }).ToArray();
 
         languageServer.TextDocument.PublishDiagnostics(new PublishDiagnosticsParams

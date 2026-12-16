@@ -94,7 +94,7 @@ public class IdeLayoutPreferencesTests
         Assert.Equal(LayoutRules.MinBottomHeight, prefs.BottomPaneHeight);
         Assert.Equal(3, prefs.LeftTabIndex);
         Assert.Equal(0, prefs.RightTabIndex);
-        Assert.Equal(5, prefs.BottomTabIndex);
+        Assert.Equal(7, prefs.BottomTabIndex);
     }
 
     [Fact]

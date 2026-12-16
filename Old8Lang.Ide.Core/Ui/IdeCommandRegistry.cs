@@ -89,8 +89,19 @@ public sealed class IdeCommandRegistry
     public const string EditGoToDefinition = "edit.goToDefinition";
     public const string EditFindReferences = "edit.findReferences";
     public const string EditRename = "edit.rename";
+    public const string EditChangeSignatureImpact = "edit.changeSignatureImpact";
     public const string EditToggleFormMode = "edit.toggleFormMode";
     public const string EditContextActions = "edit.contextActions";
+    public const string EditNavigateBack = "edit.navigateBack";
+    public const string EditNavigateForward = "edit.navigateForward";
+    public const string EditGoToLastEdit = "edit.goToLastEdit";
+    public const string EditRecentLocations = "edit.recentLocations";
+    public const string EditCallHierarchy = "edit.callHierarchy";
+    public const string EditTypeHierarchy = "edit.typeHierarchy";
+    public const string EditExpandSelection = "edit.expandSelection";
+    public const string EditShrinkSelection = "edit.shrinkSelection";
+    public const string ProjectInspect = "project.inspect";
+    public const string ProjectCancelInspection = "project.cancelInspection";
 
     public const string SearchEverywhere = "search.everywhere";
     public const string SearchCommands = "search.commands";
@@ -267,6 +278,13 @@ public sealed class IdeCommandRegistry
             IsContextAction: true));
 
         registry.Register(new IdeCommandDescriptor(
+            EditChangeSignatureImpact, "查看签名影响", "编辑",
+            null, null,
+            ["signature", "impact", "parameter", "签名", "参数", "影响", "重构"],
+            ctx => EvaluateOld8LspAction(ctx, "查看签名影响"),
+            IsContextAction: true));
+
+        registry.Register(new IdeCommandDescriptor(
             EditFormat, "格式化当前文档", "编辑",
             null, null,
             ["format", "pretty", "格式化"],
@@ -352,6 +370,82 @@ public sealed class IdeCommandRegistry
                 return CommandAvailability.Enabled;
             },
             IsContextAction: true));
+
+        registry.Register(new IdeCommandDescriptor(
+            EditNavigateBack, "后退到上一个位置", "导航",
+            "Cmd+Alt+Left", "Ctrl+Alt+Left",
+            ["back", "navigate", "history", "后退", "返回", "位置"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            EditNavigateForward, "前进到下一个位置", "导航",
+            "Cmd+Alt+Right", "Ctrl+Alt+Right",
+            ["forward", "navigate", "history", "前进", "位置"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            EditGoToLastEdit, "回到最后编辑位置", "导航",
+            "Cmd+Shift+Backspace", "Ctrl+Shift+Backspace",
+            ["last", "edit", "location", "最后编辑", "最近修改"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            EditRecentLocations, "最近位置...", "导航",
+            "Cmd+E", "Ctrl+E",
+            ["recent", "locations", "history", "最近位置", "历史"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            EditCallHierarchy, "调用层次（调用者 / 被调用者）", "导航",
+            "Cmd+Alt+H", "Ctrl+Alt+H",
+            ["call", "hierarchy", "callers", "callees", "调用", "层次", "调用者", "被调用者"],
+            ctx =>
+            {
+                if (!ctx.HasActiveDocument) return CommandAvailability.Disabled("未打开文档");
+                if (!ctx.ActiveDocumentIsOld8) return CommandAvailability.Disabled("仅支持 .old8 源码文档");
+                if (!ctx.IsLspRunning) return CommandAvailability.Disabled("LSP 未连接");
+                return CommandAvailability.Enabled;
+            }));
+
+        registry.Register(new IdeCommandDescriptor(
+            EditTypeHierarchy, "类型层次（父类型 / 子类型）", "导航",
+            "Cmd+Alt+T", "Ctrl+Alt+T",
+            ["type", "hierarchy", "supertypes", "subtypes", "类型", "层次", "父类型", "子类型"],
+            ctx =>
+            {
+                if (!ctx.HasActiveDocument) return CommandAvailability.Disabled("未打开文档");
+                if (!ctx.ActiveDocumentIsOld8) return CommandAvailability.Disabled("仅支持 .old8 源码文档");
+                if (!ctx.IsLspRunning) return CommandAvailability.Disabled("LSP 未连接");
+                return CommandAvailability.Enabled;
+            }));
+
+        registry.Register(new IdeCommandDescriptor(
+            EditExpandSelection, "扩展选区（语法范围）", "编辑",
+            "Alt+Up", "Alt+Up",
+            ["expand", "selection", "range", "扩展", "选区"],
+            ctx => EvaluateOld8LspAction(ctx, "扩展选区")));
+
+        registry.Register(new IdeCommandDescriptor(
+            EditShrinkSelection, "缩小选区（语法范围）", "编辑",
+            "Alt+Down", "Alt+Down",
+            ["shrink", "selection", "range", "缩小", "选区"],
+            ctx => EvaluateOld8LspAction(ctx, "缩小选区")));
+
+        registry.Register(new IdeCommandDescriptor(
+            ProjectInspect, "检查当前项目（含未打开文件）", "项目",
+            null, null,
+            ["inspect", "project", "analyze", "check", "检查", "项目", "全项目"],
+            ctx => !ctx.IsLspRunning
+                ? CommandAvailability.Disabled("LSP 未连接")
+                : ctx.HasWorkspace
+                    ? CommandAvailability.Enabled
+                    : CommandAvailability.Disabled("未打开项目")));
+
+        registry.Register(new IdeCommandDescriptor(
+            ProjectCancelInspection, "取消项目检查", "项目",
+            null, null,
+            ["cancel", "inspection", "中断", "取消", "检查"],
+            _ => CommandAvailability.Enabled));
 
         registry.Register(new IdeCommandDescriptor(
             EditToggleFormMode, "切换源码 / 表单视图", "编辑",

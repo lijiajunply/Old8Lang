@@ -1489,7 +1489,8 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
                     AddDiagnostic(
                         DiagnosticSeverity.Information,
                         $"未找到显式 import；'{name}' 按同项目唯一同名声明推测（{binding.Symbol.Location.Uri}）。可使用快速修复自动导入以明确绑定。",
-                        id.Position);
+                        id.Position,
+                        DiagnosticCodes.SpeculativeBinding);
                 }
 
                 return binding.Symbol;
@@ -1499,7 +1500,8 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
         AddDiagnostic(
             DiagnosticSeverity.Error,
             $"未定义的符号 '{name}'",
-            id.Position);
+            id.Position,
+            DiagnosticCodes.UndefinedSymbol);
 
         return null;
     }
@@ -2001,7 +2003,11 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
         _ => true,
     };
 
-    private void AddDiagnostic(DiagnosticSeverity severity, string message, SourcePosition position)
+    private void AddDiagnostic(
+        DiagnosticSeverity severity,
+        string message,
+        SourcePosition position,
+        string? code = null)
     {
         _diagnostics.Add(new DiagnosticInfo
         {
@@ -2009,7 +2015,8 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
             Message = message,
             Line = Math.Max(1, position.Line),
             Column = Math.Max(0, position.Column),
-            Source = DiagnosticSource
+            Source = DiagnosticSource,
+            Code = code
         });
     }
 }

@@ -341,6 +341,33 @@ result <- add()
     }
 
     [Fact]
+    public async Task TestDefaultParameterSignature_ShowsDefaultMarkerAndKeepsOptionalCallable()
+    {
+        const string code = "func greet(name: string, title: \"Dr\") -> string {\n    return title + name\n}\n\ngreet(\"Ada\")";
+        var documentManager = new DocumentManager();
+        var uri = "file:///default-param.old8";
+        documentManager.UpdateDocument(uri, code);
+
+        var handler = new SignatureHelpHandler(documentManager);
+        var result = await handler.Handle(new SignatureHelpParams
+        {
+            TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) },
+            Position = new Position(4, 11)
+        }, CancellationToken.None);
+
+        Assert.NotNull(result);
+        var signature = Assert.Single(result.Signatures);
+        Assert.Equal(0, result.ActiveParameter);
+        Assert.Contains("name:string", signature.Label);
+        var parameters = signature.Parameters!.ToList();
+        Assert.Equal(2, parameters.Count);
+        var titleLabel = parameters[1].Label?.ToString() ?? string.Empty;
+        Assert.Contains("title", titleLabel);
+        Assert.Contains("= ...", titleLabel);
+        Assert.Contains("title:var = ...", signature.Label);
+    }
+
+    [Fact]
     public async Task TestRegistrationOptions()
     {
         // Arrange
