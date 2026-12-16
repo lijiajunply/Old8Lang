@@ -52,10 +52,46 @@ internal static class LiteralCollectionRuntimeFactory
     internal static RangeLangValue CreateRange(RangeLiteralExpression node) =>
         new(node.Start, node.End, node.Position, node.IncludeStart, node.IncludeEnd, node.Step);
 
-    internal static TupleLangValue CreateTuple(TupleLiteralExpression node) =>
-        new(node.Elements.ToList(), node.FieldNames?.ToList(), node.Position);
+    internal static TupleLangValue CreateTuple(TupleLiteralExpression node)
+    {
+        var elements = new List<LangExpression>(node.Elements.Count);
+        foreach (var element in node.Elements)
+        {
+            elements.Add(element);
+        }
 
-    internal static DictionaryLangValue CreateDictionary(DictionaryLiteralExpression node) =>
-        new(node.Entries.Select(entry => new TupleLangValue(entry.Key, entry.Value, node.Position)).ToList(),
-            position: node.Position);
+        List<string?>? fieldNames = null;
+        if (node.FieldNames is not null)
+        {
+            fieldNames = new List<string?>(node.FieldNames.Count);
+            foreach (var fieldName in node.FieldNames)
+            {
+                fieldNames.Add(fieldName);
+            }
+        }
+
+        return new TupleLangValue(elements, fieldNames, node.Position);
+    }
+
+    internal static DictionaryLangValue CreateDictionary(DictionaryLiteralExpression node)
+    {
+        var entries = new List<TupleLangValue>(node.Entries.Count);
+        foreach (var entry in node.Entries)
+        {
+            entries.Add(new TupleLangValue(entry.Key, entry.Value, node.Position));
+        }
+
+        return new DictionaryLangValue(entries, position: node.Position);
+    }
+
+    internal static ListLangValue CreateList(ListLiteralExpression node)
+    {
+        var elements = new List<LangExpression>(node.Elements.Count);
+        foreach (var element in node.Elements)
+        {
+            elements.Add(element);
+        }
+
+        return new ListLangValue(elements, position: node.Position);
+    }
 }

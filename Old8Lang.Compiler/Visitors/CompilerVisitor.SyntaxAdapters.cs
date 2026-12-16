@@ -37,7 +37,7 @@ public partial class CompilerVisitor
 
     /// <summary>生成列表字面量的 IL。</summary>
     public object? VisitListLiteralExpression(ListLiteralExpression node) =>
-        VisitListLangValue(new ListLangValue(node.Elements.ToList(), position: node.Position));
+        VisitListLangValue(LiteralCollectionRuntimeFactory.CreateList(node));
 
     /// <summary>生成数组字面量的 IL。</summary>
     public object? VisitArrayLiteralExpression(ArrayLiteralExpression node) =>

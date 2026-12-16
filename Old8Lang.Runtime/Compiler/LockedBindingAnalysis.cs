@@ -26,6 +26,14 @@ public static class LockedBindingAnalysis
     {
         var names = new HashSet<string>(StringComparer.Ordinal);
 
+        // 解析器已扫过全部标记且确认没有 lock 调用：结果必为空。
+        var hints = program.GetSyntaxHints();
+        if (hints.HasFlag(SyntaxFeatureHints.Scanned) &&
+            !hints.HasFlag(SyntaxFeatureHints.LockCall))
+        {
+            return names;
+        }
+
         WalkSkippingNestedUnits(program, node =>
         {
             // 源码里的 lock(x) 解析为 CallExpression，Instance 只在编译期由

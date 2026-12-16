@@ -119,16 +119,24 @@ public static partial class ClassInitRuntimeExtensions
             }
         }
 
-        foreach (var variate in node.GetTypeTemplate().Variates.Concat(node.GetTypeTemplate().StaticVariates))
+        CollectFieldDeclarations(node.GetTypeTemplate().Variates, fields);
+        CollectFieldDeclarations(node.GetTypeTemplate().StaticVariates, fields);
+
+        static void CollectFieldDeclarations(
+            Dictionary<ClassMemberId, LangExpression> variates,
+            List<(ClassMemberId, LangExpression)> target)
         {
-            // 嵌套类在类模板里也是 TypeTemplate 成员，但不是字段：生成器会在外层类之前
-            // 递归把它编译成独立类型（见 CompilerVisitor.CompileNestedClasses），
-            // 这里跳过，避免被当成字段初值再由构造函数求值。
-            if (variate.Value is not FuncLangValue &&
-                variate.Value is not MethodOverloadList &&
-                variate.Value is not TypeTemplate)
+            foreach (var variate in variates)
             {
-                fields.Add((variate.Key, variate.Value));
+                // 嵌套类在类模板里也是 TypeTemplate 成员，但不是字段：生成器会在外层类之前
+                // 递归把它编译成独立类型（见 CompilerVisitor.CompileNestedClasses），
+                // 这里跳过，避免被当成字段初值再由构造函数求值。
+                if (variate.Value is not FuncLangValue &&
+                    variate.Value is not MethodOverloadList &&
+                    variate.Value is not TypeTemplate)
+                {
+                    target.Add((variate.Key, variate.Value));
+                }
             }
         }
 
@@ -220,13 +228,19 @@ public static partial class ClassInitRuntimeExtensions
     /// </remarks>
     internal static void DefineStaticFieldInitializer(this ClassInit node, TypeBuilder typeBuilder, LocalManager local)
     {
-        var initializers = node.GetTypeTemplate().StaticVariates
-            .Where(pair => pair.Value is not FuncLangValue
-                           && pair.Value is not MethodOverloadList
-                           && pair.Value is not TypeTemplate
-                           && local.FieldVar.TryGetValue(pair.Key.IdName, out var field)
-                           && field.IsStatic)
-            .ToList();
+        var initializers = new List<(ClassMemberId, LangExpression)>();
+        foreach (var pair in node.GetTypeTemplate().StaticVariates)
+        {
+            if (pair.Value is FuncLangValue or MethodOverloadList or TypeTemplate)
+            {
+                continue;
+            }
+
+            if (local.FieldVar.TryGetValue(pair.Key.IdName, out var field) && field.IsStatic)
+            {
+                initializers.Add((pair.Key, pair.Value));
+            }
+        }
         if (initializers.Count == 0)
         {
             return;
@@ -311,9 +325,24 @@ public static partial class ClassInitRuntimeExtensions
 
         // Pass 1：先声明有显式返回注解的方法，再声明无显式注解的方法，保证相互调用的方法都能拿到精确返回类型。
         var declared = new List<DeclaredClassMethod>(methodEntries.Count);
-        var orderedEntries = methodEntries
-            .OrderBy(e => string.IsNullOrWhiteSpace(e.FuncValue.Id?.AssumptionType) ? 1 : 0)
-            .ToList();
+        // 等价于按「有无显式返回注解」稳定排序：先带注解的，再不带注解的，
+        // 保持源码顺序并避免编译路径上首次 LINQ OrderBy 泛型实例化的 JIT。
+        var orderedEntries = new List<(ClassMemberId, FuncLangValue, MethodAttributes)>(methodEntries.Count);
+        foreach (var entry in methodEntries)
+        {
+            if (!string.IsNullOrWhiteSpace(entry.FuncValue.Id?.AssumptionType))
+            {
+                orderedEntries.Add(entry);
+            }
+        }
+
+        foreach (var entry in methodEntries)
+        {
+            if (string.IsNullOrWhiteSpace(entry.FuncValue.Id?.AssumptionType))
+            {
+                orderedEntries.Add(entry);
+            }
+        }
 
         foreach (var (memberId, funcValue, attributes) in orderedEntries)
         {
@@ -659,9 +688,18 @@ public static partial class ClassInitRuntimeExtensions
         var isStatic = (attributes & MethodAttributes.Static) != 0;
 
         // 登记默认值表达式，供 IL 调用点省略带默认值的实参时补全。
+        var defaults = new LangExpression?[funcValue.Ids?.Count ?? 0];
+        if (funcValue.Ids is not null)
+        {
+            for (var i = 0; i < funcValue.Ids.Count; i++)
+            {
+                defaults[i] = funcValue.Ids[i].DefaultValue;
+            }
+        }
+
         local.RegisterClassMethodDefaults(typeBuilder, new ClassMethodDefaults(
             methodName,
-            funcValue.Ids?.Select(param => param.DefaultValue).ToArray() ?? [],
+            defaults,
             isStatic));
 
         local.RegisterBuildingClassMethod(typeBuilder, new PendingClassMethod(
@@ -834,21 +872,43 @@ public static partial class ClassInitRuntimeExtensions
         FuncLangValue funcValue,
         LocalManager local)
     {
-        if (funcValue.Ids is null || funcValue.Ids.Count == 0 ||
-            !funcValue.Ids.Any(static id => id.DefaultValue is not null))
+        if (funcValue.Ids is null || funcValue.Ids.Count == 0)
         {
             return;
         }
 
-        var requiredCount = funcValue.Ids.Count(static id => id.DefaultValue is null);
+        var hasDefault = false;
+        var requiredCount = 0;
+        foreach (var id in funcValue.Ids)
+        {
+            if (id.DefaultValue is null)
+            {
+                requiredCount++;
+            }
+            else
+            {
+                hasDefault = true;
+            }
+        }
+
+        if (!hasDefault)
+        {
+            return;
+        }
 
         for (var supplied = requiredCount; supplied < funcValue.Ids.Count; supplied++)
         {
+            var suppliedParameterTypes = new Type[supplied];
+            for (var i = 0; i < supplied; i++)
+            {
+                suppliedParameterTypes[i] = parameterTypes[i];
+            }
+
             var overload = typeBuilder.DefineMethod(
                 fullMethod.Name,
                 attributes & ~MethodAttributes.NewSlot | MethodAttributes.HideBySig,
                 returnType,
-                parameterTypes.Take(supplied).ToArray());
+                suppliedParameterTypes);
 
             var il = overload.GetILGenerator();
             il.Emit(OpCodes.Ldarg_0);

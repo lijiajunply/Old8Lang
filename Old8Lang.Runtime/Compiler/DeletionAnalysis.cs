@@ -42,6 +42,15 @@ public static class DeletionAnalysis
 
     public static DeletionScope Analyze(BlockStatement program)
     {
+        // 解析器已扫过全部标记且确认没有 `del`/`const`：结果必为空，跳过硬编全 AST 扫描。
+        var hints = program.GetSyntaxHints();
+        if (hints.HasFlag(SyntaxFeatureHints.Scanned) &&
+            !hints.HasFlag(SyntaxFeatureHints.DeleteStatement) &&
+            !hints.HasFlag(SyntaxFeatureHints.ConstDeclaration))
+        {
+            return DeletionScope.Empty;
+        }
+
         var deleted = new HashSet<string>(StringComparer.Ordinal);
         var readOnly = new HashSet<string>(StringComparer.Ordinal);
 

@@ -38,7 +38,7 @@ public partial class BytecodeVisitor
 
     /// <summary>生成列表字面量的字节码。</summary>
     public Instruction? VisitListLiteralExpression(ListLiteralExpression node) =>
-        VisitListLangValue(new ListLangValue(node.Elements.ToList(), position: node.Position));
+        VisitListLangValue(LiteralCollectionRuntimeFactory.CreateList(node));
 
     /// <summary>生成数组字面量的字节码。</summary>
     public Instruction? VisitArrayLiteralExpression(ArrayLiteralExpression node) =>

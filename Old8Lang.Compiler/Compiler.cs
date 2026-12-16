@@ -168,50 +168,6 @@ public static class Compiler
     }
 
     /// <summary>
-    /// 检测语句块是否包含 await 表达式
-    /// </summary>
-    /// <param name="statement">要检测的语句</param>
-    /// <returns>如果包含 await 表达式则返回 true，否则返回 false</returns>
-    private static bool ContainsAwait(OldStatement statement)
-    {
-        // 使用 AsyncStateMachineGenerator 的识别逻辑
-        // 创建一个临时的生成器来识别 await
-        if (statement is not BlockStatement block)
-        {
-            // 如果不是块语句，包装成块语句
-            block = new BlockStatement([statement]);
-        }
-
-        try
-        {
-            // 创建临时的 IL 生成器和 LocalManager
-            var tempMethod = new DynamicMethod("TempAwaitCheck", null, null, true);
-            var tempIl = tempMethod.GetILGenerator();
-            var tempLocal = new LocalManager();
-
-            // 创建 AsyncStateMachineGenerator 并检查是否识别到 await
-            var generator = new AsyncGeneration.AsyncStateMachineGenerator(tempIl, tempLocal, block);
-
-            // 通过反射访问 AwaitInfos 字段
-            var awaitInfosField = typeof(AsyncGeneration.AsyncStateMachineGenerator)
-                .GetField("AwaitInfos", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-
-            if (awaitInfosField != null)
-            {
-                var awaitInfos = awaitInfosField.GetValue(generator) as System.Collections.IList;
-                return awaitInfos is { Count: > 0 };
-            }
-
-            return false;
-        }
-        catch
-        {
-            // 如果检测失败，假设不包含 await
-            return false;
-        }
-    }
-
-    /// <summary>
     /// 生成“把顶层变量写回解释器管理器”的 IL。
     /// 这段代码放在返回标签之后，因此顶层 <c>return</c> 也会经过它。
     /// </summary>
@@ -354,26 +310,6 @@ public static class Compiler
     {
         LogFormat("开始编译: {0}", LogLevel.Debug, path);
         LogFormat("语句类型: {0}", LogLevel.Debug, statement.GetType().Name);
-
-        // 检测顶层代码是否包含 await 表达式
-        bool containsAwait = ContainsAwait(statement);
-        if (containsAwait)
-        {
-            // 顶层 await 暂不支持，抛出友好的错误消息
-            throw new CompilerException(
-                "IL 模式暂不支持顶层 await 表达式。\n" +
-                "请将 await 表达式放在函数内部使用。\n\n" +
-                "示例：\n" +
-                "  // 不支持（顶层 await）\n" +
-                "  result <- await asyncFunc()\n\n" +
-                "  // 支持（函数内 await）\n" +
-                "  func main() -> void {\n" +
-                "      result <- await asyncFunc()\n" +
-                "      PrintLine(result)\n" +
-                "  }\n" +
-                "  main()",
-                new SourcePosition(0, 0));
-        }
 
         // 分析哪些顶层变量会被函数体访问，需要作为运行期全局槽位共享。
         var globals = GlobalVariableAnalysis.Analyze(statement, path, i);

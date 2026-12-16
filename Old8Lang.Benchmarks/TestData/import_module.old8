@@ -1,0 +1,302 @@
+// generated workload: import module
+func modFunc0(a:int, b:int) -> int {
+    return a + b + 0
+}
+func modFunc1(a:int, b:int) -> int {
+    return a + b + 1
+}
+func modFunc2(a:int, b:int) -> int {
+    return a + b + 2
+}
+func modFunc3(a:int, b:int) -> int {
+    return a + b + 3
+}
+func modFunc4(a:int, b:int) -> int {
+    return a + b + 4
+}
+func modFunc5(a:int, b:int) -> int {
+    return a + b + 5
+}
+func modFunc6(a:int, b:int) -> int {
+    return a + b + 6
+}
+func modFunc7(a:int, b:int) -> int {
+    return a + b + 7
+}
+func modFunc8(a:int, b:int) -> int {
+    return a + b + 8
+}
+func modFunc9(a:int, b:int) -> int {
+    return a + b + 9
+}
+func modFunc10(a:int, b:int) -> int {
+    return a + b + 10
+}
+func modFunc11(a:int, b:int) -> int {
+    return a + b + 11
+}
+func modFunc12(a:int, b:int) -> int {
+    return a + b + 12
+}
+func modFunc13(a:int, b:int) -> int {
+    return a + b + 13
+}
+func modFunc14(a:int, b:int) -> int {
+    return a + b + 14
+}
+func modFunc15(a:int, b:int) -> int {
+    return a + b + 15
+}
+func modFunc16(a:int, b:int) -> int {
+    return a + b + 16
+}
+func modFunc17(a:int, b:int) -> int {
+    return a + b + 17
+}
+func modFunc18(a:int, b:int) -> int {
+    return a + b + 18
+}
+func modFunc19(a:int, b:int) -> int {
+    return a + b + 19
+}
+func modFunc20(a:int, b:int) -> int {
+    return a + b + 20
+}
+func modFunc21(a:int, b:int) -> int {
+    return a + b + 21
+}
+func modFunc22(a:int, b:int) -> int {
+    return a + b + 22
+}
+func modFunc23(a:int, b:int) -> int {
+    return a + b + 23
+}
+func modFunc24(a:int, b:int) -> int {
+    return a + b + 24
+}
+func modFunc25(a:int, b:int) -> int {
+    return a + b + 25
+}
+func modFunc26(a:int, b:int) -> int {
+    return a + b + 26
+}
+func modFunc27(a:int, b:int) -> int {
+    return a + b + 27
+}
+func modFunc28(a:int, b:int) -> int {
+    return a + b + 28
+}
+func modFunc29(a:int, b:int) -> int {
+    return a + b + 29
+}
+func modFunc30(a:int, b:int) -> int {
+    return a + b + 30
+}
+func modFunc31(a:int, b:int) -> int {
+    return a + b + 31
+}
+func modFunc32(a:int, b:int) -> int {
+    return a + b + 32
+}
+func modFunc33(a:int, b:int) -> int {
+    return a + b + 33
+}
+func modFunc34(a:int, b:int) -> int {
+    return a + b + 34
+}
+func modFunc35(a:int, b:int) -> int {
+    return a + b + 35
+}
+func modFunc36(a:int, b:int) -> int {
+    return a + b + 36
+}
+func modFunc37(a:int, b:int) -> int {
+    return a + b + 37
+}
+func modFunc38(a:int, b:int) -> int {
+    return a + b + 38
+}
+func modFunc39(a:int, b:int) -> int {
+    return a + b + 39
+}
+func modFunc40(a:int, b:int) -> int {
+    return a + b + 40
+}
+func modFunc41(a:int, b:int) -> int {
+    return a + b + 41
+}
+func modFunc42(a:int, b:int) -> int {
+    return a + b + 42
+}
+func modFunc43(a:int, b:int) -> int {
+    return a + b + 43
+}
+func modFunc44(a:int, b:int) -> int {
+    return a + b + 44
+}
+func modFunc45(a:int, b:int) -> int {
+    return a + b + 45
+}
+func modFunc46(a:int, b:int) -> int {
+    return a + b + 46
+}
+func modFunc47(a:int, b:int) -> int {
+    return a + b + 47
+}
+func modFunc48(a:int, b:int) -> int {
+    return a + b + 48
+}
+func modFunc49(a:int, b:int) -> int {
+    return a + b + 49
+}
+func modFunc50(a:int, b:int) -> int {
+    return a + b + 50
+}
+func modFunc51(a:int, b:int) -> int {
+    return a + b + 51
+}
+func modFunc52(a:int, b:int) -> int {
+    return a + b + 52
+}
+func modFunc53(a:int, b:int) -> int {
+    return a + b + 53
+}
+func modFunc54(a:int, b:int) -> int {
+    return a + b + 54
+}
+func modFunc55(a:int, b:int) -> int {
+    return a + b + 55
+}
+func modFunc56(a:int, b:int) -> int {
+    return a + b + 56
+}
+func modFunc57(a:int, b:int) -> int {
+    return a + b + 57
+}
+func modFunc58(a:int, b:int) -> int {
+    return a + b + 58
+}
+func modFunc59(a:int, b:int) -> int {
+    return a + b + 59
+}
+func modFunc60(a:int, b:int) -> int {
+    return a + b + 60
+}
+func modFunc61(a:int, b:int) -> int {
+    return a + b + 61
+}
+func modFunc62(a:int, b:int) -> int {
+    return a + b + 62
+}
+func modFunc63(a:int, b:int) -> int {
+    return a + b + 63
+}
+func modFunc64(a:int, b:int) -> int {
+    return a + b + 64
+}
+func modFunc65(a:int, b:int) -> int {
+    return a + b + 65
+}
+func modFunc66(a:int, b:int) -> int {
+    return a + b + 66
+}
+func modFunc67(a:int, b:int) -> int {
+    return a + b + 67
+}
+func modFunc68(a:int, b:int) -> int {
+    return a + b + 68
+}
+func modFunc69(a:int, b:int) -> int {
+    return a + b + 69
+}
+func modFunc70(a:int, b:int) -> int {
+    return a + b + 70
+}
+func modFunc71(a:int, b:int) -> int {
+    return a + b + 71
+}
+func modFunc72(a:int, b:int) -> int {
+    return a + b + 72
+}
+func modFunc73(a:int, b:int) -> int {
+    return a + b + 73
+}
+func modFunc74(a:int, b:int) -> int {
+    return a + b + 74
+}
+func modFunc75(a:int, b:int) -> int {
+    return a + b + 75
+}
+func modFunc76(a:int, b:int) -> int {
+    return a + b + 76
+}
+func modFunc77(a:int, b:int) -> int {
+    return a + b + 77
+}
+func modFunc78(a:int, b:int) -> int {
+    return a + b + 78
+}
+func modFunc79(a:int, b:int) -> int {
+    return a + b + 79
+}
+func modFunc80(a:int, b:int) -> int {
+    return a + b + 80
+}
+func modFunc81(a:int, b:int) -> int {
+    return a + b + 81
+}
+func modFunc82(a:int, b:int) -> int {
+    return a + b + 82
+}
+func modFunc83(a:int, b:int) -> int {
+    return a + b + 83
+}
+func modFunc84(a:int, b:int) -> int {
+    return a + b + 84
+}
+func modFunc85(a:int, b:int) -> int {
+    return a + b + 85
+}
+func modFunc86(a:int, b:int) -> int {
+    return a + b + 86
+}
+func modFunc87(a:int, b:int) -> int {
+    return a + b + 87
+}
+func modFunc88(a:int, b:int) -> int {
+    return a + b + 88
+}
+func modFunc89(a:int, b:int) -> int {
+    return a + b + 89
+}
+func modFunc90(a:int, b:int) -> int {
+    return a + b + 90
+}
+func modFunc91(a:int, b:int) -> int {
+    return a + b + 91
+}
+func modFunc92(a:int, b:int) -> int {
+    return a + b + 92
+}
+func modFunc93(a:int, b:int) -> int {
+    return a + b + 93
+}
+func modFunc94(a:int, b:int) -> int {
+    return a + b + 94
+}
+func modFunc95(a:int, b:int) -> int {
+    return a + b + 95
+}
+func modFunc96(a:int, b:int) -> int {
+    return a + b + 96
+}
+func modFunc97(a:int, b:int) -> int {
+    return a + b + 97
+}
+func modFunc98(a:int, b:int) -> int {
+    return a + b + 98
+}
+func modFunc99(a:int, b:int) -> int {
+    return a + b + 99
+}
+modVar0 <- 42

@@ -105,14 +105,34 @@ public partial class Instance
     internal bool HasUserBinding(LocalManager local)
     {
         var name = Id.IdName;
-        return local.DelegateVar.ContainsKey(name) ||
-               local.DelegateVar.Keys.Any(key => key.StartsWith($"{name}$", StringComparison.Ordinal)) ||
-               local.LocalDelegateTypes.ContainsKey(name) ||
-               local.FuncParameters.ContainsKey(name) ||
-               local.FuncParameters.Keys.Any(key => key.StartsWith($"{name}$", StringComparison.Ordinal)) ||
-               local.HasLocalBinding(name) ||
-               local.ClassVar.ContainsKey(name) ||
-               local.GenericFunctions.ContainsKey(name);
+        if (local.DelegateVar.ContainsKey(name) ||
+            local.LocalDelegateTypes.ContainsKey(name) ||
+            local.FuncParameters.ContainsKey(name) ||
+            local.HasLocalBinding(name) ||
+            local.ClassVar.ContainsKey(name) ||
+            local.GenericFunctions.ContainsKey(name))
+        {
+            return true;
+        }
+
+        var prefix = $"{name}$";
+        foreach (var key in local.DelegateVar.Keys)
+        {
+            if (key.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        foreach (var key in local.FuncParameters.Keys)
+        {
+            if (key.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

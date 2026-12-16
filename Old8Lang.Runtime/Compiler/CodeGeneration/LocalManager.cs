@@ -1688,9 +1688,14 @@ public class LocalManager
         {
             if (BuildingClassMethods.TryGetValue(currentTb, out var methods))
             {
-                var candidates = methods
-                    .Where(m => m.Name == methodName && m.ParameterTypes.Length == totalArgs)
-                    .ToList();
+                var candidates = new List<PendingClassMethod>();
+                foreach (var method in methods)
+                {
+                    if (method.Name == methodName && method.ParameterTypes.Length == totalArgs)
+                    {
+                        candidates.Add(method);
+                    }
+                }
 
                 if (candidates.Count > 0)
                 {
@@ -1710,11 +1715,16 @@ public class LocalManager
         {
             const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic |
                                        BindingFlags.Instance | BindingFlags.Static;
-            var baseCandidates = current.GetMethods(flags)
-                .Where(m => m.Name == methodName &&
-                            (m.IsPublic || m.IsFamily || m.IsFamilyOrAssembly) &&
-                            m.GetParameters().Length == totalArgs)
-                .ToList();
+            var baseCandidates = new List<MethodInfo>();
+            foreach (var candidate in current.GetMethods(flags))
+            {
+                if (candidate.Name == methodName &&
+                    (candidate.IsPublic || candidate.IsFamily || candidate.IsFamilyOrAssembly) &&
+                    candidate.GetParameters().Length == totalArgs)
+                {
+                    baseCandidates.Add(candidate);
+                }
+            }
 
             if (baseCandidates.Count > 0)
             {
@@ -1796,21 +1806,54 @@ public class LocalManager
     {
         if (hasNamed)
         {
-            return candidates.FirstOrDefault(m =>
-                       namedArgNames!.All(name => Array.IndexOf(m.ParameterNames, name) >= 0))
-                   ?? candidates[0];
+            foreach (var candidate in candidates)
+            {
+                var allMatch = true;
+                foreach (var name in namedArgNames!)
+                {
+                    if (Array.IndexOf(candidate.ParameterNames, name) < 0)
+                    {
+                        allMatch = false;
+                        break;
+                    }
+                }
+
+                if (allMatch)
+                {
+                    return candidate;
+                }
+            }
+
+            return candidates[0];
         }
 
         if (positionalArgTypes is { Count: > 0 })
         {
-            var exact = candidates.FirstOrDefault(m => TypesMatchExactly(m.ParameterTypes, positionalArgTypes));
+            var exact = FindPendingCandidate(candidates,
+                candidate => TypesMatchExactly(candidate.ParameterTypes, positionalArgTypes));
             if (exact is not null) return exact;
 
-            var compatible = candidates.FirstOrDefault(m => TypesMatchCompatibly(m.ParameterTypes, positionalArgTypes));
+            var compatible = FindPendingCandidate(candidates,
+                candidate => TypesMatchCompatibly(candidate.ParameterTypes, positionalArgTypes));
             if (compatible is not null) return compatible;
         }
 
         return candidates[0];
+    }
+
+    private static PendingClassMethod? FindPendingCandidate(
+        List<PendingClassMethod> candidates,
+        Func<PendingClassMethod, bool> predicate)
+    {
+        foreach (var candidate in candidates)
+        {
+            if (predicate(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
     }
 
     private static MethodInfo? SelectBestCompletedCandidate(
@@ -1821,23 +1864,69 @@ public class LocalManager
     {
         if (hasNamed)
         {
-            return candidates.FirstOrDefault(m =>
-                   {
-                       var ps = m.GetParameters();
-                       return namedArgNames!.All(name => ps.Any(p => p.Name == name));
-                   })
-                   ?? candidates[0];
+            foreach (var candidate in candidates)
+            {
+                var parameters = candidate.GetParameters();
+                var allMatch = true;
+                foreach (var name in namedArgNames!)
+                {
+                    var found = false;
+                    foreach (var parameter in parameters)
+                    {
+                        if (parameter.Name == name)
+                        {
+                            found = true;
+                            break;
+                        }
+                    }
+
+                    if (!found)
+                    {
+                        allMatch = false;
+                        break;
+                    }
+                }
+
+                if (allMatch)
+                {
+                    return candidate;
+                }
+            }
+
+            return candidates[0];
         }
 
         if (positionalArgTypes is { Count: > 0 })
         {
-            var exact = candidates.FirstOrDefault(m =>
-                TypesMatchExactly(m.GetParameters().Select(p => p.ParameterType).ToArray(), positionalArgTypes));
-            if (exact is not null) return exact;
+            foreach (var candidate in candidates)
+            {
+                var parameterTypes = candidate.GetParameters();
+                var types = new Type[parameterTypes.Length];
+                for (var i = 0; i < parameterTypes.Length; i++)
+                {
+                    types[i] = parameterTypes[i].ParameterType;
+                }
 
-            var compatible = candidates.FirstOrDefault(m =>
-                TypesMatchCompatibly(m.GetParameters().Select(p => p.ParameterType).ToArray(), positionalArgTypes));
-            if (compatible is not null) return compatible;
+                if (TypesMatchExactly(types, positionalArgTypes))
+                {
+                    return candidate;
+                }
+            }
+
+            foreach (var candidate in candidates)
+            {
+                var parameterTypes = candidate.GetParameters();
+                var types = new Type[parameterTypes.Length];
+                for (var i = 0; i < parameterTypes.Length; i++)
+                {
+                    types[i] = parameterTypes[i].ParameterType;
+                }
+
+                if (TypesMatchCompatibly(types, positionalArgTypes))
+                {
+                    return candidate;
+                }
+            }
         }
 
         return candidates[0];

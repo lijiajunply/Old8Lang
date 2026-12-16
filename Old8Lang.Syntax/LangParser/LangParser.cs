@@ -168,7 +168,9 @@ public class LangParser
                 startPos = new SourcePosition(first.Line, first.Column, _context.FileName, first.Value);
                 endPos = new SourcePosition(last.Line, last.Column + Math.Max(1, last.Value.Length), _context.FileName, last.Value);
             }
-            return new BlockStatement(statements, startPos, endPos);
+            var program = new BlockStatement(statements, startPos, endPos);
+            program.SetSyntaxHints(ScanSyntaxFeatureHints(_context.Tokens));
+            return program;
         }
         catch (SyntaxError)
         {
@@ -302,4 +304,62 @@ public class LangParser
             _context.CurrentIndex++;
         }
     }
+
+    /// <summary>
+    /// 保守扫描标记流，记录源码是否可能出现影响编译前分析的语法特征。
+    /// 只做字符串匹配，误报仅导致多执行一次分析，不会漏报。
+    /// </summary>
+    private static SyntaxFeatureHints ScanSyntaxFeatureHints(List<LangToken> tokens)
+    {
+        const SyntaxFeatureHints all =
+            SyntaxFeatureHints.DeleteStatement |
+            SyntaxFeatureHints.ConstDeclaration |
+            SyntaxFeatureHints.LockCall |
+            SyntaxFeatureHints.FunctionLikeDeclaration;
+        var hints = SyntaxFeatureHints.Scanned;
+        for (var i = 0; i < tokens.Count; i++)
+        {
+            var token = tokens[i];
+            if (token.Type == LangTokenType.Del)
+            {
+                hints |= SyntaxFeatureHints.DeleteStatement;
+            }
+            else if (token.Type is LangTokenType.Func or LangTokenType.Class or LangTokenType.Mixin
+                         or LangTokenType.Interface or LangTokenType.Async or LangTokenType.Arrow
+                         or LangTokenType.Extension)
+            {
+                hints |= SyntaxFeatureHints.FunctionLikeDeclaration;
+            }
+            else if (token.Type == LangTokenType.Identifier && token.Value.Length > 0)
+            {
+                // const 是类型注解标识符、lock 是普通调用标识符，二者都不是关键字；
+                // 只检查标识符，避免文档注释/字符串里的同名子串带来大量误报。
+                if (token.Value.Equals("lock", StringComparison.OrdinalIgnoreCase))
+                {
+                    hints |= SyntaxFeatureHints.LockCall;
+                }
+
+                if (token.Value.Contains("const", StringComparison.OrdinalIgnoreCase))
+                {
+                    hints |= SyntaxFeatureHints.ConstDeclaration;
+                }
+            }
+
+            // 省略 func 关键字且无 -> 返回类型注解的函数声明形如 `name(params) { ... }`：
+            // 参数列表结束后紧跟块起始（或 `if (...) {` 之类的误报，仅多扫一遍，无副作用）。
+            if (token.Type == LangTokenType.LeftBrace &&
+                i > 0 && tokens[i - 1].Type == LangTokenType.RightParen)
+            {
+                hints |= SyntaxFeatureHints.FunctionLikeDeclaration;
+            }
+
+            if ((hints & all) == all)
+            {
+                break;
+            }
+        }
+
+        return hints;
+    }
+
 }

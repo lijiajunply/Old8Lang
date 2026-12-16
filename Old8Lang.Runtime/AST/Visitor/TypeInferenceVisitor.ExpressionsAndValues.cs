@@ -706,6 +706,18 @@ public partial class TypeInferenceVisitor
                 return builtInReturnType;
             }
 
+            // 正在创建的类自身登记了同名方法时，直接按它推断返回类型（与发射端把类自身方法
+            // 置于实例方法注册表之前的顺序一致），避免触发内置实例方法表的全量初始化。
+            // 基类方法 / GetType 等特殊方法仍走原有顺序，保证与发射端的语言特判一致。
+            if (leftType is TypeBuilder buildingTypeForInference)
+            {
+                var pendingReturnType = TryInferPendingClassMethodReturnType(buildingTypeForInference, instance, local, node.Left);
+                if (pendingReturnType is not null)
+                {
+                    return pendingReturnType;
+                }
+            }
+
             // 物理槽位是 object 的接收者（如 for-in 循环里装箱的字符、动态值）在 IL 发射端
             // 一律走 DotOperatorILHelper.GenerateDynamicObjectMethodCall，运行期经实例方法注册表
             // 分派后把结果按 object 压栈；这里若再按注册表推出 int/string 等精确类型，调用点会
@@ -729,12 +741,24 @@ public partial class TypeInferenceVisitor
                     local.AsyncStateMachineGenerator is null &&
                     local.InClassEnv is TypeBuilder)
                 {
-                    var namedNames = instance.NamedArgs is { Count: > 0 }
-                        ? instance.NamedArgs.Select(na => na.Name).ToArray()
-                        : null;
-                    var positionalTypes = instance.NamedArgs is { Count: > 0 }
-                        ? null
-                        : instance.Ids.Select(id => id.Accept(this) ?? typeof(object)).ToArray();
+                    string[]? namedNames = null;
+                    Type[]? positionalTypes = null;
+                    if (instance.NamedArgs is { Count: > 0 })
+                    {
+                        namedNames = new string[instance.NamedArgs.Count];
+                        for (var i = 0; i < instance.NamedArgs.Count; i++)
+                        {
+                            namedNames[i] = instance.NamedArgs[i].Name;
+                        }
+                    }
+                    else
+                    {
+                        positionalTypes = new Type[instance.Ids.Count];
+                        for (var i = 0; i < instance.Ids.Count; i++)
+                        {
+                            positionalTypes[i] = instance.Ids[i].Accept(this) ?? typeof(object);
+                        }
+                    }
 
                     if (local.TryResolveBuildingMethod(
                             buildingType,
@@ -772,17 +796,60 @@ public partial class TypeInferenceVisitor
                 if (instance.NamedArgs is { Count: > 0 })
                 {
                     var totalArgCount = instance.Ids.Count + instance.NamedArgs.Count;
-                    method = leftType.GetMethods().FirstOrDefault(m =>
-                                 m.Name == instance.Id.IdName &&
-                                 m.GetParameters().Length == totalArgCount &&
-                                 instance.NamedArgs.All(na => m.GetParameters().Any(p => p.Name == na.Name)))
-                             ?? leftType.GetMethods().FirstOrDefault(m =>
-                                 m.Name == instance.Id.IdName &&
-                                 m.GetParameters().Length == totalArgCount);
+                    var methods = leftType.GetMethods();
+                    MethodInfo? fallback = null;
+                    method = null;
+                    foreach (var candidate in methods)
+                    {
+                        if (candidate.Name != instance.Id.IdName)
+                        {
+                            continue;
+                        }
+
+                        var parameters = candidate.GetParameters();
+                        if (parameters.Length != totalArgCount)
+                        {
+                            continue;
+                        }
+
+                        fallback ??= candidate;
+                        var allNamed = true;
+                        foreach (var namedArgument in instance.NamedArgs)
+                        {
+                            var found = false;
+                            foreach (var parameter in parameters)
+                            {
+                                if (parameter.Name == namedArgument.Name)
+                                {
+                                    found = true;
+                                    break;
+                                }
+                            }
+
+                            if (!found)
+                            {
+                                allNamed = false;
+                                break;
+                            }
+                        }
+
+                        if (allNamed)
+                        {
+                            method = candidate;
+                            break;
+                        }
+                    }
+
+                    method ??= fallback;
                 }
                 else
                 {
-                    var paramTypes = instance.Ids.Select(id => id.Accept(this) ?? typeof(object)).ToArray();
+                    var paramTypes = new Type[instance.Ids.Count];
+                    for (var i = 0; i < instance.Ids.Count; i++)
+                    {
+                        paramTypes[i] = instance.Ids[i].Accept(this) ?? typeof(object);
+                    }
+
                     method = leftType.GetMethod(instance.Id.IdName, paramTypes);
                 }
 
@@ -1854,4 +1921,58 @@ return node.Value.GetType();
     {
         return typeof(object);
     }
+
+    /// <summary>
+    /// 推断正在构建类（TypeBuilder）**自身已登记**方法调用的返回类型；解析不到返回 null。
+    /// 仅处理待编译的类自身方法，不处理基类方法（调用方保留原有回退顺序）。
+    /// </summary>
+    private Type? TryInferPendingClassMethodReturnType(TypeBuilder buildingType, Instance instance,
+        LocalManager local, LangExpression? left)
+    {
+        if (local.IsInDynamicMethod || local.AsyncStateMachineGenerator is not null ||
+            local.InClassEnv is not TypeBuilder)
+        {
+            return null;
+        }
+
+        string[]? namedNames = null;
+        Type[]? positionalTypes = null;
+        if (instance.NamedArgs is { Count: > 0 })
+        {
+            namedNames = new string[instance.NamedArgs.Count];
+            for (var i = 0; i < instance.NamedArgs.Count; i++)
+            {
+                namedNames[i] = instance.NamedArgs[i].Name;
+            }
+        }
+        else
+        {
+            positionalTypes = new Type[instance.Ids.Count];
+            for (var i = 0; i < instance.Ids.Count; i++)
+            {
+                positionalTypes[i] = instance.Ids[i].Accept(this) ?? typeof(object);
+            }
+        }
+
+        if (!local.TryResolveBuildingMethod(
+                buildingType,
+                instance.Id.IdName,
+                instance.Ids.Count,
+                namedNames,
+                positionalTypes,
+                out var pendingMethod,
+                out var completedBaseMethod))
+        {
+            return null;
+        }
+
+        if (pendingMethod is null)
+        {
+            return null;
+        }
+
+        var canEmitDirect = !pendingMethod.IsStatic || left is ThisExpression or LangId;
+        return canEmitDirect ? pendingMethod.ReturnType : null;
+    }
+
 }
