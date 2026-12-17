@@ -21,13 +21,8 @@ public class FunctionParser(
     /// </summary>
     public FuncInit ParseFuncDeclaration(List<FunctionDecorator>? decorators = null)
     {
-        // 如果没有提供装饰器，则解析装饰器
         decorators ??= ParseDecorators();
-
-        // 收集前置的文档注释
         var docComment = CollectPrecedingDocComments();
-
-        // 保存起始位置（装饰器或 func 关键字）
         var startPosition = decorators?.Count > 0
             ? decorators[0].Position
             : CreateSourcePosition(CurrentToken);
@@ -38,55 +33,123 @@ public class FunctionParser(
             Expect(LangTokenType.Func);
         }
 
-        var (funcName, parameters, genericParameters, returnType) = ParseFunctionSignature();
+        var (funcName, parameters, genericParameters, returnType, hasPostfixReturnType) =
+            ParseFunctionSignature();
 
-        // 检查是否有箭头语法用于返回类型注解或函数体
-        if (CurrentToken.Type == LangTokenType.Arrow)
+        var isExpressionBody = false;
+        SourcePosition? arrowPosition = null;
+        SourcePosition? expressionBodyPosition = null;
+        SourcePosition? expressionBodyEndPosition = null;
+
+        if (hasPostfixReturnType)
         {
-            Expect(LangTokenType.Arrow);
-            // 解析返回类型标识符（如果有）
-            // 注意：返回类型注解与 func 关键字无关，省略 func 的声明同样可以写 -> returnType
-            // （例如 "public greet() -> string { ... }"），因此这里不能以 isUseFunc 作为前提
-            if (CurrentToken.Type == LangTokenType.Identifier)
+            if (CurrentToken.Type == LangTokenType.Where)
+            {
+                ParseWhereClause(ref genericParameters);
+            }
+
+            if (CurrentToken.Type == LangTokenType.Arrow)
+            {
+                if (!isUseFunc)
+                {
+                    throw CreateSyntaxError("表达式函数体只能用于显式 func 声明");
+                }
+
+                if (funcName.IdName is "init" or "constructor")
+                {
+                    throw CreateSyntaxError("构造函数不支持表达式函数体，请改用块体 { ... }");
+                }
+
+                var arrowPos = CreateSourcePosition(CurrentToken);
+                Expect(LangTokenType.Arrow);
+                var (exprBlock, bodyArrow, bodyStart, bodyEnd) =
+                    ParseExpressionFunctionBody(arrowPos);
+                arrowPosition = bodyArrow;
+                expressionBodyPosition = bodyStart;
+                expressionBodyEndPosition = bodyEnd;
+                isExpressionBody = true;
+                return BuildFuncInit(exprBlock, true, arrowPosition, expressionBodyPosition,
+                    expressionBodyEndPosition);
+            }
+        }
+        else if (CurrentToken.Type == LangTokenType.Arrow)
+        {
+            var arrowToken = CurrentToken;
+            var arrowPos = CreateSourcePosition(arrowToken);
+
+            // 旧写法：func f(...) -> ReturnType { ... } / where / 接口声明。
+            // 无返回注解的表达式体（如 func Identity(x) -> x）与缺少块体的旧返回注解
+            // 仅在箭头后是类型样式标识符时按旧注解处理，确保缺失函数体仍报语法错误。
+            if (Peek().Type == LangTokenType.LeftBrace)
+            {
+                Expect(LangTokenType.Arrow);
+                arrowPosition = arrowPos;
+            }
+            else if (TryParseLegacyArrowReturnType(arrowPos, ref returnType))
+            {
+                arrowPosition = arrowPos;
+            }
+            else if (IsLegacyReturnTypeWithoutBlock(parameters))
             {
                 if (!string.IsNullOrEmpty(returnType))
                 {
                     throw CreateSyntaxError("函数返回类型重复声明");
                 }
 
-                // 使用 ParseComplexTypeAnnotation 处理复杂类型注解（包括联合类型和交叉类型）
+                Expect(LangTokenType.Arrow);
                 returnType = ParseComplexTypeAnnotation();
+                arrowPosition = arrowPos;
+            }
+            else
+            {
+                if (!isUseFunc)
+                {
+                    throw CreateSyntaxError("表达式函数体只能用于显式 func 声明");
+                }
+
+                if (funcName.IdName is "init" or "constructor")
+                {
+                    throw CreateSyntaxError("构造函数不支持表达式函数体，请改用块体 { ... }");
+                }
+
+                Expect(LangTokenType.Arrow);
+                var (exprBlock, bodyArrow, bodyStart, bodyEnd) =
+                    ParseExpressionFunctionBody(arrowPos);
+                arrowPosition = bodyArrow;
+                expressionBodyPosition = bodyStart;
+                expressionBodyEndPosition = bodyEnd;
+                isExpressionBody = true;
+                return BuildFuncInit(exprBlock, true, arrowPosition, expressionBodyPosition,
+                    expressionBodyEndPosition);
             }
         }
 
         var updatedFuncName = ParseFunctionSignatureTail(funcName, ref genericParameters, returnType);
 
         BlockStatement block;
-        
-        // 检查是否在接口中，接口方法只有签名，没有实现体
-        // 如果下一个token是右大括号，说明是接口方法，不需要解析函数体
         var isDeclarationOnly = CurrentToken.Type == LangTokenType.RightBrace;
         if (isDeclarationOnly)
         {
-            // 接口方法，创建空的BlockStatement
             block = new BlockStatement(new List<IOldLangTree>());
         }
         else
         {
-            // 普通函数，解析函数体（函数体内部不允许跨边界 break / continue）
             var stmtParser = statementParserFactory();
             var savedFunctionScope = Context.EnterFunctionBody();
+            Context.EnterDeclaredScope();
+            foreach (var parameter in parameters)
+                Context.RecordDeclaredName(parameter.IdName);
             try
             {
                 block = ParseFunctionScopeBody(() => stmtParser.ParseBlock());
             }
             finally
             {
+                Context.ExitDeclaredScope();
                 Context.ExitFunctionBody(savedFunctionScope);
             }
         }
 
-        // 普通函数声明：只产出语法模型，运行时函数值由 Runtime 工厂按需创建
         var syntax = new FunctionSyntax(
             updatedFuncName,
             parameters,
@@ -96,9 +159,31 @@ public class FunctionParser(
             docComment,
             isAsync: false,
             startPosition,
-            isDeclarationOnly: isDeclarationOnly);
+            isDeclarationOnly: isDeclarationOnly,
+            isExpressionBody: isExpressionBody,
+            arrowPosition: arrowPosition);
 
         return new FuncInit(syntax, startPosition);
+
+        FuncInit BuildFuncInit(BlockStatement exprBlock, bool expressionBody,
+            SourcePosition? arrow, SourcePosition? bodyStart, SourcePosition? bodyEnd)
+        {
+            var updated = ParseFunctionSignatureTail(funcName, ref genericParameters, returnType);
+            var exprSyntax = new FunctionSyntax(
+                updated,
+                parameters,
+                exprBlock,
+                genericParameters,
+                decorators,
+                docComment,
+                isAsync: false,
+                startPosition,
+                isExpressionBody: expressionBody,
+                arrowPosition: arrow,
+                expressionBodyPosition: bodyStart,
+                expressionBodyEndPosition: bodyEnd);
+            return new FuncInit(exprSyntax, startPosition);
+        }
     }
 
     /// <summary>
@@ -122,22 +207,35 @@ public class FunctionParser(
             : asyncKeywordPosition ?? CreateSourcePosition(CurrentToken);
 
         // 这里假设 async 和 func 关键字已经被消费了
-        var (funcName, parameters, genericParameters, returnType) = ParseFunctionSignature();
+        var (funcName, parameters, genericParameters, returnType, hasPostfixReturnType) =
+            ParseFunctionSignature();
 
-        // 检查是否有箭头语法用于返回类型注解或函数体
+        if (CurrentToken.Type == LangTokenType.Where)
+        {
+            ParseWhereClause(ref genericParameters);
+        }
+
+        // 检查是否有箭头语法用于返回类型注解；异步函数只支持块体，不接受表达式函数体
         if (CurrentToken.Type == LangTokenType.Arrow)
         {
-            Expect(LangTokenType.Arrow);
-            // 解析返回类型标识符（如果有）
-            if (CurrentToken.Type == LangTokenType.Identifier)
+            var arrowPos = CreateSourcePosition(CurrentToken);
+            if (hasPostfixReturnType)
             {
-                if (!string.IsNullOrEmpty(returnType))
+                if (Peek().Type == LangTokenType.LeftBrace)
                 {
-                    throw CreateSyntaxError("函数返回类型重复声明");
+                    throw CreateSyntaxError(arrowPos, "->", "函数返回类型重复声明");
                 }
 
-                returnType = CurrentToken.Value;
-                Expect(LangTokenType.Identifier);
+                throw CreateSyntaxError(arrowPos, "->", "异步函数不支持表达式函数体，请改用块体 { ... }");
+            }
+
+            if (Peek().Type == LangTokenType.LeftBrace)
+            {
+                Expect(LangTokenType.Arrow);
+            }
+            else if (!TryParseLegacyArrowReturnType(arrowPos, ref returnType))
+            {
+                throw CreateSyntaxError(arrowPos, "->", "异步函数不支持表达式函数体，请改用块体 { ... }");
             }
         }
 
@@ -145,6 +243,9 @@ public class FunctionParser(
 
         var stmtParser = statementParserFactory();
         var savedAsyncFunctionScope = Context.EnterFunctionBody();
+        Context.EnterDeclaredScope();
+        foreach (var parameter in parameters)
+            Context.RecordDeclaredName(parameter.IdName);
         BlockStatement block;
         try
         {
@@ -152,6 +253,7 @@ public class FunctionParser(
         }
         finally
         {
+            Context.ExitDeclaredScope();
             Context.ExitFunctionBody(savedAsyncFunctionScope);
         }
 
@@ -173,7 +275,7 @@ public class FunctionParser(
     /// 解析 func 与 async func 共用的签名前缀：函数名、泛型参数、冒号返回类型、形参列表与形参校验。
     /// </summary>
     /// <remarks>箭头返回类型的解析方式两者不同，由各调用方自行处理。</remarks>
-    private (LangId FuncName, List<LangId> Parameters, List<GenericParameter>? GenericParameters, string ReturnType)
+    private (LangId FuncName, List<LangId> Parameters, List<GenericParameter>? GenericParameters, string ReturnType, bool HasPostfixReturnType)
         ParseFunctionSignature()
     {
         var funcName = ParseIdentifier();
@@ -208,10 +310,215 @@ public class FunctionParser(
         var parameters = ParseIdList();
         Expect(LangTokenType.RightParen);
 
+        // 参数列表后的返回注解：func name(params):ReturnType
+        var hasPostfixReturnType = false;
+        if (CurrentToken.Type == LangTokenType.Colon)
+        {
+            var colonPosition = CreateSourcePosition(CurrentToken);
+            Expect(LangTokenType.Colon);
+            if (!string.IsNullOrEmpty(returnType))
+            {
+                throw CreateSyntaxError(colonPosition, ":", "函数返回类型重复声明");
+            }
+
+            if (CurrentToken.Type is not (LangTokenType.Identifier or LangTokenType.Null))
+            {
+                throw CreateSyntaxError(colonPosition, ":", "请返回类型标识符");
+            }
+
+            returnType = ParseComplexTypeAnnotation();
+            if (string.IsNullOrEmpty(returnType))
+            {
+                throw CreateSyntaxError(colonPosition, ":", "请返回类型标识符");
+            }
+
+            hasPostfixReturnType = true;
+        }
+
         // 形参列表规则（重复形参名、params 位置 / 类型）在解析期统一校验，三模式同码
         ParameterListValidator.Validate(funcName.IdName, parameters);
 
-        return (funcName, parameters, genericParameters, returnType);
+        return (funcName, parameters, genericParameters, returnType, hasPostfixReturnType);
+    }
+
+    /// <summary>
+    /// 判断箭头后的类型注解是否只是缺失了函数体的旧写法（如 <c>func f(x:int) -&gt; int</c>）。
+    /// 需先试解析完整类型注解并确认其后到达语句/文件边界；表达式续接（调用、成员、运算等）
+    /// 以及裸大写标识符（函数/构造/常量表达式）留给无返回注解的表达式体。
+    /// </summary>
+    private bool IsLegacyReturnTypeWithoutBlock(List<LangId> parameters)
+    {
+        if (CurrentToken.Type != LangTokenType.Arrow)
+        {
+            return false;
+        }
+
+        var savedIndex = CurrentIndex;
+        try
+        {
+            Expect(LangTokenType.Arrow);
+            if (CurrentToken.Type is not (LangTokenType.Identifier or LangTokenType.Null))
+            {
+                return false;
+            }
+
+            var firstToken = CurrentToken;
+            if (parameters.Any(p => p.IdName == firstToken.Value))
+            {
+                return false;
+            }
+
+            string parsed;
+            try
+            {
+                parsed = ParseComplexTypeAnnotation();
+            }
+            catch (Old8Exception)
+            {
+                return false;
+            }
+
+            if (string.IsNullOrEmpty(parsed))
+            {
+                return false;
+            }
+
+            var next = CurrentToken;
+            var endToken = CurrentIndex > 0 ? Tokens[CurrentIndex - 1] : firstToken;
+            var isBoundary = next.Type is LangTokenType.EndOfFile or LangTokenType.RightBrace
+                or LangTokenType.Semicolon or LangTokenType.Where
+                or LangTokenType.Func or LangTokenType.Async or LangTokenType.Class
+                or LangTokenType.Interface or LangTokenType.Enum or LangTokenType.Mixin
+                or LangTokenType.Extension or LangTokenType.Extern or LangTokenType.At
+                or LangTokenType.DocComment or LangTokenType.Public or LangTokenType.Private
+                or LangTokenType.Protected or LangTokenType.Abstract or LangTokenType.Static
+                || next.Line > endToken.Line
+                || (next.Type == LangTokenType.Identifier &&
+                    Peek().Type is LangTokenType.Assignment or LangTokenType.Colon);
+            var isUnambiguousType = IsBuiltInTypeName(firstToken.Value)
+                || parsed.Contains('<') || parsed.Contains('?')
+                || parsed.Contains('|') || parsed.Contains('&');
+            return isUnambiguousType && isBoundary;
+        }
+        finally
+        {
+            CurrentIndex = savedIndex;
+        }
+    }
+
+    private static bool IsBuiltInTypeName(string name) =>
+        name is "int" or "double" or "float" or "string" or "bool" or "char" or "void"
+            or "list" or "array" or "dict" or "dictionary" or "object" or "any"
+            or "function" or "tuple" or "range" or "dynamic";
+
+    /// <summary>
+    /// 兼容旧写法 <c>func f(...) -&gt; ReturnType { ... }</c>：仅当箭头后的类型注解一直延伸到
+    /// 块体、where 或接口声明结尾时按旧返回类型处理；否则留给表达式函数体。
+    /// </summary>
+    private bool TryParseLegacyArrowReturnType(SourcePosition arrowPosition, ref string returnType)
+    {
+        var savedIndex = CurrentIndex;
+        Expect(LangTokenType.Arrow);
+
+        if (CurrentToken.Type is not (LangTokenType.Identifier or LangTokenType.Null))
+        {
+            CurrentIndex = savedIndex;
+            return false;
+        }
+
+        string parsed;
+        try
+        {
+            parsed = ParseComplexTypeAnnotation();
+        }
+        catch (Old8Exception)
+        {
+            CurrentIndex = savedIndex;
+            return false;
+        }
+
+        var nextType = CurrentToken.Type;
+        var isLegacyTerminator = nextType is LangTokenType.LeftBrace or LangTokenType.Where;
+        var isInterfaceBoundary = Context.IsInsideInterfaceBody &&
+                                  (nextType is LangTokenType.RightBrace or LangTokenType.Func
+                                      or LangTokenType.Static or LangTokenType.Async
+                                      or LangTokenType.Public or LangTokenType.Private or LangTokenType.Protected
+                                      or LangTokenType.Abstract or LangTokenType.Class or LangTokenType.Interface
+                                      or LangTokenType.Enum or LangTokenType.Mixin or LangTokenType.Extension
+                                      or LangTokenType.Extern or LangTokenType.At or LangTokenType.DocComment
+                                      || (nextType == LangTokenType.Identifier &&
+                                          Peek().Type is LangTokenType.Assignment or LangTokenType.Colon));
+        if (string.IsNullOrEmpty(parsed) || !(isLegacyTerminator || isInterfaceBoundary))
+        {
+            CurrentIndex = savedIndex;
+            return false;
+        }
+
+        if (!string.IsNullOrEmpty(returnType))
+        {
+            throw CreateSyntaxError(arrowPosition, "->", "函数返回类型重复声明");
+        }
+
+        returnType = parsed;
+        return true;
+    }
+
+    private (BlockStatement Block, SourcePosition ArrowPosition, SourcePosition BodyStart, SourcePosition BodyEnd)
+        ParseExpressionFunctionBody(SourcePosition arrowPosition)
+    {
+        if (CurrentToken.Line > arrowPosition.Line ||
+            CurrentToken.Type is LangTokenType.EndOfFile or LangTokenType.RightBrace
+                or LangTokenType.Semicolon or LangTokenType.Comma or LangTokenType.LeftBrace)
+        {
+            throw CreateSyntaxError(arrowPosition, "->", "函数表达式体不能为空，'->' 后需要一个表达式");
+        }
+
+        var savedFunctionScope = Context.EnterFunctionBody();
+        var throwTracking = Context.EnterThrowExpressionScope(functionScope: true);
+        BlockStatement block;
+        try
+        {
+            var exprStartToken = CurrentToken;
+            var bodyStart = CreateSourcePosition(exprStartToken);
+            var expr = expressionParserFactory().ParseExpression();
+            var endIndex = CurrentIndex - 1;
+            var endToken = endIndex >= 0 ? Tokens[endIndex] : exprStartToken;
+            var bodyEnd = new SourcePosition(endToken.Line,
+                endToken.Column + Math.Max(1, endToken.Value.Length), Context.FileName, endToken.Value);
+
+            if (CurrentToken.Line == endToken.Line &&
+                CurrentToken.Type is not (LangTokenType.RightBrace or LangTokenType.EndOfFile
+                    or LangTokenType.Semicolon))
+            {
+                throw CreateSyntaxError(CreateSourcePosition(CurrentToken), CurrentToken.Value,
+                    "函数表达式体只能包含单个表达式，不能包含额外语句");
+            }
+
+            if (CurrentToken.Type == LangTokenType.Semicolon && CurrentIndex + 1 < Tokens.Count)
+            {
+                var next = Tokens[CurrentIndex + 1];
+                if (next.Line == endToken.Line && next.Type is not (LangTokenType.RightBrace or LangTokenType.EndOfFile))
+                {
+                    throw CreateSyntaxError(CreateSourcePosition(next), next.Value,
+                        "函数表达式体只能包含单个表达式，不能包含额外语句");
+                }
+            }
+
+            var returnStmt = new ReturnStatement(
+                ScalarLiteralExpression.RewriteBareVoidBody(expr, expr.Position), expr.Position);
+            block = new BlockStatement([returnStmt], arrowPosition, bodyEnd)
+            {
+                HasThrowExpression = throwTracking.HasThrowExpression,
+                HasExplicitCauseThrowExpression = throwTracking.HasExplicitCauseThrowExpression
+            };
+
+            return (block, arrowPosition, bodyStart, bodyEnd);
+        }
+        finally
+        {
+            Context.ExitThrowExpressionScope();
+            Context.ExitFunctionBody(savedFunctionScope);
+        }
     }
 
     /// <summary>

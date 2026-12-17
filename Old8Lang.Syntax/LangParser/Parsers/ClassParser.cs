@@ -334,7 +334,16 @@ public class ClassParser(
         }
 
         // 解析接口块
-        var interfaceBlock = ParseClassBlock();
+        Context.EnterInterfaceBody();
+        BlockStatement interfaceBlock;
+        try
+        {
+            interfaceBlock = ParseClassBlock();
+        }
+        finally
+        {
+            Context.ExitInterfaceBody();
+        }
 
         // 接口作为特殊的类处理，isInterface 标志为 true
         // 接口的父接口通过 implementsNames 参数传递（复用 implements 机制）
@@ -739,10 +748,31 @@ public class ClassParser(
 
         Expect(LangTokenType.RightParen);
 
-        // 解析返回类型
+        // 解析返回类型：新推荐写法在参数列表后写 :ReturnType，旧写法 -> ReturnType 继续兼容
         string returnType = "";
+        if (CurrentToken.Type == LangTokenType.Colon)
+        {
+            var colonPosition = CreateSourcePosition(CurrentToken);
+            Expect(LangTokenType.Colon);
+            if (CurrentToken.Type != LangTokenType.Identifier)
+            {
+                throw CreateSyntaxError(colonPosition, ":", "期望返回类型，但得到 " + CurrentToken.Type);
+            }
+
+            returnType = functionParserFactory().ParseComplexTypeAnnotation();
+            if (string.IsNullOrEmpty(returnType))
+            {
+                throw CreateSyntaxError(colonPosition, ":", "期望返回类型，但得到 " + CurrentToken.Type);
+            }
+        }
+
         if (CurrentToken.Type == LangTokenType.Arrow)
         {
+            if (!string.IsNullOrEmpty(returnType))
+            {
+                throw CreateSyntaxError("抽象方法不支持表达式函数体，且函数返回类型不能重复声明");
+            }
+
             Expect(LangTokenType.Arrow);
             if (CurrentToken.Type == LangTokenType.Identifier)
             {

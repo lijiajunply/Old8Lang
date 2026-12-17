@@ -1,0 +1,58 @@
+// A6/D4 返回注解与表达式函数体：推荐形式、块体、void、递归、扩展、旧写法兼容
+import Math
+
+func Square(x:int):int -> x * x
+func PrintId(id:int):void -> PrintLine(id)
+func SquareBlock(x:int):int {
+    return x * x
+}
+func Fact(n:int):int -> n <= 1 ? 1 : n * Fact(n - 1)
+func AddDefault(x:int, y:2):int -> x + y
+func OldPrefix:int(x:int) { return x + 1 }
+func OldArrow(x:int) -> int { return x + 2 }
+func OldBare(x:int) { return x + 3 }
+
+DEFAULT_VALUE <- 5
+func UpperDouble(x:int):int -> x * 2
+func CallUpper(x:int) -> UpperDouble(x)
+func AbsUpper(x:double) -> Math.Abs(x)
+func DefaultUpper() -> DEFAULT_VALUE
+
+class Box {
+    base
+    init(v) { this.base <- v }
+    func Add(x:int):int -> this.base + x
+    func Block(x:int):int { return this.base + x }
+}
+
+func MakeBox(v) -> Box(v)
+
+extension int {
+    func PlusOne():int -> this + 1
+}
+
+async func AsyncSquare(x:int):int {
+    return x * x
+}
+
+double <- (x:int):int -> x * 2
+
+Assert.Equal(9, Square(3))
+Assert.Equal(16, SquareBlock(4))
+Assert.Equal(120, Fact(5))
+Assert.Equal(7, AddDefault(5))
+Assert.Equal(2, OldPrefix(1))
+Assert.Equal(3, OldArrow(1))
+Assert.Equal(4, OldBare(1))
+box <- Box(10)
+Assert.Equal(15, box.Add(5))
+Assert.Equal(12, box.Block(2))
+Assert.Equal(6, 5.PlusOne())
+Assert.Equal(16, await AsyncSquare(4))
+Assert.Equal(14, double(7))
+Assert.Equal(14, CallUpper(7))
+Assert.Equal(5, MakeBox(3).Add(2))
+Assert.Equal(4.0, AbsUpper(-4.0))
+Assert.Equal(5, DefaultUpper())
+PrintId(9)
+PrintLine("A6_D4_OK")

@@ -1,0 +1,3 @@
+func Ignore(x:int):int -> x
+r <- nameof(_)
+error

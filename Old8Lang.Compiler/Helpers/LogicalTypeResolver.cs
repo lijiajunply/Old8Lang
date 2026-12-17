@@ -33,6 +33,7 @@ internal static class LogicalTypeResolver
                     LiteralKind.Int => new PrimitiveTypeInfo("int"),
                     LiteralKind.Double => new PrimitiveTypeInfo("double"),
                     LiteralKind.String => new PrimitiveTypeInfo("string"),
+                    LiteralKind.RawString => new PrimitiveTypeInfo("string"),
                     LiteralKind.Bool => new PrimitiveTypeInfo("bool"),
                     LiteralKind.Char => new PrimitiveTypeInfo("char"),
                     LiteralKind.Null => NullTypeInfo.Instance,

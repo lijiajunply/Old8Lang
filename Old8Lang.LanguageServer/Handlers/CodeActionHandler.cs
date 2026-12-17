@@ -394,7 +394,7 @@ public class CodeActionHandler : ICodeActionHandler
         var body = call.ValueUsed
             ? $"\treturn null"
             : "\t// TODO: 实现";
-        var functionText = $"func {name}({parameters}) -> {returnType} {{{eol}{body}{eol}}}{eol}";
+        var functionText = $"func {name}({parameters}):{returnType} {{{eol}{body}{eol}}}{eol}";
         var separator = document.Text.Length == 0
             ? ""
             : document.Text.EndsWith('\n') || document.Text.EndsWith('\r')
@@ -409,7 +409,7 @@ public class CodeActionHandler : ICodeActionHandler
 
         actions.Add(new CodeAction
         {
-            Title = $"定义函数 '{name}({parameters}) -> {returnType}'（追加到文件末尾）",
+            Title = $"定义函数 '{name}({parameters}):{returnType}'（追加到文件末尾）",
             Kind = CodeActionKind.QuickFix,
             Diagnostics = new Container<Diagnostic>(incoming),
             Edit = CreateWorkspaceEdit(document, edit)

@@ -1,0 +1,78 @@
+// A6/D7 nameof：只输出末段源码名称，解析声明与点链，不执行 getter/函数/构造逻辑
+class User {
+    name
+    age
+    init() {
+        this.name <- "Ada"
+        this.age <- 20
+    }
+    get Name() {
+        PrintLine("GETTER_CALLED")
+        return this.name
+    }
+}
+
+class Child extends User {
+    role
+    init() {
+        super.init()
+        this.role <- "dev"
+    }
+}
+
+class Address {
+    city
+    init() { this.city <- "Paris" }
+}
+
+class Profile {
+    address:Address <- Address()
+    get Name() {
+        PrintLine("PROFILE_GETTER")
+        return "P"
+    }
+}
+
+func SideEffect() -> int {
+    PrintLine("CALLED")
+    return 1
+}
+
+func Over(a:int):int -> a
+func Over(a:int, b:int):int -> a + b
+
+localValue <- 42
+nullValue <- null
+
+Assert.Equal("User", nameof(User))
+Assert.Equal("name", nameof(User.name))
+Assert.Equal("age", nameof(User.age))
+Assert.Equal("name", nameof(Child.name))
+Assert.Equal("role", nameof(Child.role))
+Assert.Equal("localValue", nameof(localValue))
+Assert.Equal("nullValue", nameof(nullValue))
+Assert.Equal("SideEffect", nameof(SideEffect))
+Assert.Equal("Over", nameof(Over))
+
+u <- User()
+Assert.Equal("name", nameof(u.name))
+Assert.Equal("age", nameof(u.age))
+Assert.Equal("Name", nameof(User.Name))
+Assert.Equal("Name", nameof(u.Name))
+
+Assert.Equal("city", nameof(Address.city))
+Assert.Equal("city", nameof(Profile.address.city))
+p <- Profile()
+Assert.Equal("city", nameof(p.address.city))
+Assert.Equal("Name", nameof(Profile.Name))
+Assert.Equal("Name", nameof(p.Name))
+typedP:Profile <- p
+Assert.Equal("city", nameof(typedP.address.city))
+
+func CityOf(profile:Profile):string -> nameof(profile.address.city)
+Assert.Equal("city", CityOf(p))
+
+Assert.Equal(4, Over(4))
+Assert.Equal(9, Over(4, 5))
+Assert.Equal(42, localValue)
+PrintLine("A6_D7_OK")

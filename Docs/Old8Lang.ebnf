@@ -54,10 +54,15 @@ declarationStatement = identifier ( ":" type )? "<-" expression ;
 (* 目标位置写 "_" 时：按弃元求值一次并忽略；带类型注解的 "_ : T <- ..." 声明不合法
    对象解构只在别名位置允许 "_"（如 {name: _}），属性键不能写 "_" *)
 assignmentStatement = expression ( ":" type )? "<-" expression
+                   | compoundAssignment
                    | tupleAssignment
                    | restDestructuringAssignment
                    | indexAssignment
                    | classMemberAssignment ;
+
+(* 复合赋值：??< 仅左值为 null 时求值右侧；其余复用二元运算。目标限变量/普通成员/单项索引 *)
+compoundAssignment = assignableTarget ( "??<" | "+<" | "-<" | "*<" | "/<" | "%<" ) expression ;
+assignableTarget = identifier | expression "." identifier | identifier "[" expression "]" ;
 
 (* 剩余解构：[head, ..tail] <- 来源；剩余捕获必须在末尾，目标只能是简单标识符或 "_"，
    同一模式内不得重复绑定；来源必须是数组或列表 *)
@@ -79,6 +84,8 @@ expressionStatement = expression ;
 ifStatement = "if" expression blockStatement 
               ( "elif" expression blockStatement )* 
               ( "else" blockStatement )? ;
+(* 条件允许在 and 左侧/后续项中用类型、对象、列表模式绑定（PatternConditionExpression），
+   绑定仅在成功路径可见；or/xor/否定、重复绑定与成功前读取为解析期错误 *)
 
 forStatement = "for" declarationStatement "," expression "," statement blockStatement ;
 
@@ -118,8 +125,13 @@ functionDeclaration = decorators
                      ( "func" identifier | identifier )
                      genericTypeParameters?
                      "(" parameterList? ")"
-                     ( "->" type )?
-                     blockStatement ;
+                     functionTail ;
+
+(* 返回注解推荐写在参数列表后 :type；旧 -> type 块体写法保持兼容。
+   显式 func 普通/对象/扩展方法支持 -> expression 表达式体（隐式返回），
+   异步/生成器/构造函数/接口声明不支持；重复返回注解为解析期错误 *)
+functionTail = ( "->" type )? blockStatement
+             | ":" type ( "->" expression | blockStatement ) ;
 
 asyncFunctionDeclaration = decorators
                           accessModifier*
@@ -284,13 +296,7 @@ decrementStatement = identifier "--" ;
 
 (* ============== Expressions ============== *)
 
-expression = pipelineExpression ;
-
-(* 管道：最低优先级（高于语句级赋值），左结合；左侧值作为右侧调用的首个实参 *)
-pipelineExpression = ternaryExpression ( "|>" pipelineTarget )* ;
-
-(* 解析器校验：右侧只能是函数引用（标识符/点链）或调用表达式 *)
-pipelineTarget = memberAccessExpression ( "(" argumentList? ")" )? ;
+expression = ternaryExpression ;
 
 (* 下面这条链与 ExpressionParser 的实际解析层次一致（越靠后结合越松） *)
 ternaryExpression = nullishCoalescingExpression ( "?" throwOrExpression ":" throwOrExpression )? ;
@@ -342,6 +348,7 @@ primaryExpression = literal
                   | rangeLiteral
                   | sliceLiteral
                   | stringTemplate
+                  | nameofExpression
                   | lambdaExpression
                   | matchExpression
                   | dslExpression
@@ -368,6 +375,7 @@ quoteRun    = '"""' '"'* ;
 literal = integerLiteral
         | doubleLiteral
         | stringLiteral
+        | rawStringLiteral
         | charLiteral
         | booleanLiteral
         | nullLiteral ;
@@ -377,6 +385,10 @@ integerLiteral = INT ;
 doubleLiteral = DOUBLE ;
 
 stringLiteral = STRING ;
+
+(* 多行原始字符串：开启/结束定界符各占独立一行，按结束行缩进去除公共前缀，
+   反斜杠字面保留，CRLF/CR 规范化为 LF；定界符布局错误、缺少共同缩进或未闭合报 SYNTAX_ERROR *)
+rawStringLiteral = '"""' NEWLINE rawStringBody NEWLINE WS* '"""' ;
 
 charLiteral = CHAR ;
 
@@ -413,11 +425,21 @@ rangeLiteral = "[" expression ( "~" | "~<" | ">~" | ">~<" ) expression [ ":" exp
 
 sliceLiteral = identifier "[" expression ":" expression "]" ;
 
-stringTemplate = "$\"" templateContent "\"" ;
+(* 普通模板 $"..." 与原始模板 $"""..."""（先去缩进与换行规范化，再按模板解析）；
+   插值可选 :格式（F/P/D/X 与 0-99 精度）和 ,列宽（±4096），格式先于对齐且不截断；
+   {{ / }} 为字面花括号；格式非法在解析期报 SYNTAX_ERROR，运行时类型不匹配报 TYPE_ERROR *)
+stringTemplate = "$\"" templateContent "\""
+               | "$" rawStringLiteral ;
 
-templateContent = ( templatePart | "{" expression "}" )* ;
+templateContent = ( templatePart | templateInterpolation )* ;
 
-templatePart = ~("{" | "}" | "\\")* | "\\\\" | "\\\{" | "\\\}" ;
+templateInterpolation = "{" expression ( "," [ "-" ] INT )? ( ":" formatSpec )? "}" ;
+
+formatSpec = ( "F" | "P" | "D" | "X" ) INT? ;
+
+templatePart = ~("{" | "}")* | "{{" | "}}" ;
+
+nameofExpression = "nameof" "(" ( identifier ( "." identifier )* ) ")" ;
 
 (* 形参写 "_" 时一律是弃元（含具名函数与单个 "_"）；不能带类型注解 *)
 lambdaExpression = "(" parameterList? ")" "->" ( expression | blockStatement ) ;
@@ -460,7 +482,8 @@ awaitExpression = "await" expression ;
 
 spawnExpression = "spawn" "(" expression ( "," argumentList )? ")" ;
 
-indexAccess = identifier "[" expression "]" ;
+indexAccess = identifier "[" expression "]"
+            | identifier "?[" expression "]" ; (* 安全索引：空接收者短路且不求值键 *)
 
 (* ============== Helpers ============== *)
 

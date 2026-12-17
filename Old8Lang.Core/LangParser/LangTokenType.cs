@@ -43,9 +43,9 @@ public enum LangTokenType
     Pipe,
 
     /// <summary>
-    /// |&gt; 管道运算符
+    /// 占位：保留既有枚举序号，避免遗留字节码/缓存中的 token 编号漂移；不可用于语法
     /// </summary>
-    Pipeline,
+    ReservedToken,
 
     /// <summary>
     /// "~"
@@ -495,7 +495,47 @@ public enum LangTokenType
     /// <summary>
     /// 内部运算符：按语言 null 身份判定（仅由异步 await 降级器生成，源码不产生该 token）
     /// </summary>
-    NullIdentityCheck
+    NullIdentityCheck,
+
+    /// <summary>
+    /// 多行原始字符串字面量（"""..."""），末尾追加以保持既有 token 编号稳定
+    /// </summary>
+    RawString,
+
+    /// <summary>
+    /// ?[（安全索引，仅相邻 ASCII 字符）
+    /// </summary>
+    QuestionLeftBracket,
+
+    /// <summary>
+    /// ??&lt;（空值合并赋值）
+    /// </summary>
+    NullishCoalescingAssignment,
+
+    /// <summary>
+    /// +&lt;（复合加法赋值）
+    /// </summary>
+    PlusAssignment,
+
+    /// <summary>
+    /// -&lt;（复合减法赋值）
+    /// </summary>
+    MinusAssignment,
+
+    /// <summary>
+    /// *&lt;（复合乘法赋值）
+    /// </summary>
+    StarAssignment,
+
+    /// <summary>
+    /// /&lt;（复合除法赋值）
+    /// </summary>
+    SlashAssignment,
+
+    /// <summary>
+    /// %&lt;（复合取模赋值）
+    /// </summary>
+    PercentAssignment
 }
 
 public enum KeywordType

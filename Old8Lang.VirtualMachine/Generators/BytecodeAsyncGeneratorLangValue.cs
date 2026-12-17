@@ -1,8 +1,10 @@
 using System.Collections;
 using Old8Lang.AST.Expression;
 using Old8Lang.Bytecode.VM;
+using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime;
 
 namespace Old8Lang.Bytecode.Generators;
 
@@ -12,7 +14,8 @@ namespace Old8Lang.Bytecode.Generators;
 /// 类似于 C# 的 IAsyncEnumerable&lt;T&gt;
 /// </summary>
 public class BytecodeAsyncGeneratorLangValue(int asyncGeneratorId, VirtualMachine vm, SourcePosition position = default)
-    : LangValueType(position), IAsyncEnumerable<LangValueType>, IEnumerable<LangValueType>, IEnumerator
+    : LangValueType(position), IAsyncEnumerable<LangValueType>, IEnumerable<LangValueType>, IEnumerator,
+        IAsyncSequenceProvider
 {
     /// <summary>异步生成器ID</summary>
     public int AsyncGeneratorId { get; } = asyncGeneratorId;
@@ -167,6 +170,30 @@ public class BytecodeAsyncGeneratorLangValue(int asyncGeneratorId, VirtualMachin
     }
 
     public override object GetValue() => this;
+
+    public IAsyncEnumerable<object?> EnumerateAsync(CancellationToken cancellationToken) =>
+        LazySequenceRuntime.GuardSingleShotAsync<object?>(
+            this,
+            () => EnumerateUnwrappedAsync(cancellationToken),
+            Position);
+
+    private async IAsyncEnumerable<object?> EnumerateUnwrappedAsync(
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var enumerator = GetAsyncEnumerator(cancellationToken);
+        try
+        {
+            while (await enumerator.MoveNextAsync())
+            {
+                yield return VirtualMachine.UnwrapToVmValue(enumerator.Current);
+            }
+        }
+        finally
+        {
+            await enumerator.DisposeAsync();
+        }
+    }
+
     // IAsyncEnumerable实现，支持异步for-in循环
     public async IAsyncEnumerator<LangValueType> GetAsyncEnumerator(CancellationToken cancellationToken = default)
     {

@@ -200,6 +200,94 @@ public class ParserContext
     /// <summary>
     /// 当前是否处于不能直接挂起的 catch 过滤条件内；嵌套函数/lambda 体有自己的挂起点。
     /// </summary>
+    /// <summary>是否正在解析 if / elif 条件（用于启用条件模式语法）。</summary>
+    public int IfConditionDepth { get; private set; }
+
+    private int _interfaceBodyDepth;
+
+    public void EnterInterfaceBody() => _interfaceBodyDepth++;
+
+    public void ExitInterfaceBody() => _interfaceBodyDepth = Math.Max(0, _interfaceBodyDepth - 1);
+
+    public bool IsInsideInterfaceBody => _interfaceBodyDepth > 0;
+
+    private readonly List<HashSet<string>> _ifConditionAllowed = [];
+
+    public void EnterIfCondition()
+    {
+        IfConditionDepth++;
+        _ifConditionAllowed.Add(new HashSet<string>(StringComparer.Ordinal));
+    }
+
+    public void ExitIfCondition()
+    {
+        IfConditionDepth = Math.Max(0, IfConditionDepth - 1);
+        if (_ifConditionAllowed.Count > 0)
+            _ifConditionAllowed.RemoveAt(_ifConditionAllowed.Count - 1);
+    }
+
+    public bool IsInsideIfCondition => IfConditionDepth > 0;
+
+    public void AllowIfConditionBinding(string name)
+    {
+        if (_ifConditionAllowed.Count > 0 && !string.IsNullOrEmpty(name) && name != "_")
+            _ifConditionAllowed[^1].Add(name);
+    }
+
+    public bool IsAllowedInCurrentIfCondition(string name) =>
+        _ifConditionAllowed.Count > 0 && _ifConditionAllowed[^1].Contains(name);
+
+    /// <summary>解析期块作用域已声明名字（供条件模式绑定冲突诊断）。</summary>
+    private sealed class DeclaredScope
+    {
+        public HashSet<string> Declared { get; } = new(StringComparer.Ordinal);
+        public HashSet<string> Blocked { get; } = new(StringComparer.Ordinal);
+    }
+
+    private readonly List<DeclaredScope> _declaredScopes = [];
+
+    public void EnterDeclaredScope() => _declaredScopes.Add(new DeclaredScope());
+    public void ExitDeclaredScope()
+    {
+        if (_declaredScopes.Count > 0)
+            _declaredScopes.RemoveAt(_declaredScopes.Count - 1);
+    }
+
+    public void RecordDeclaredName(string name)
+    {
+        if (_declaredScopes.Count > 0 && !string.IsNullOrEmpty(name))
+            _declaredScopes[^1].Declared.Add(name);
+    }
+
+    public bool IsNameDeclaredInVisibleScopes(string name)
+    {
+        for (var i = _declaredScopes.Count - 1; i >= 0; i--)
+            if (_declaredScopes[i].Declared.Contains(name))
+                return true;
+        return false;
+    }
+
+    /// <summary>把当前 if/elif 条件模式绑定记为分支外不可读；只作用于当前块作用域。</summary>
+    public void BlockDeclaredNames(IEnumerable<string> names)
+    {
+        if (_declaredScopes.Count == 0) return;
+        foreach (var name in names)
+            if (!string.IsNullOrEmpty(name))
+                _declaredScopes[^1].Blocked.Add(name);
+    }
+
+    public bool IsNameBlockedOutsideBranch(string name)
+    {
+        for (var i = _declaredScopes.Count - 1; i >= 0; i--)
+        {
+            if (_declaredScopes[i].Declared.Contains(name))
+                return false;
+            if (_declaredScopes[i].Blocked.Contains(name))
+                return true;
+        }
+        return false;
+    }
+
     public bool IsInsideCatchFilter =>
         CatchFilterScopeDepth >= 0 && FunctionScopeDepth == CatchFilterScopeDepth;
 
@@ -269,6 +357,46 @@ public class ParserContext
     /// </summary>
     public string[] SourceLines => _sourceLines ??=
         string.IsNullOrEmpty(SourceCode) ? Array.Empty<string>() : SourceCode.Split('\n');
+
+    private int[]? _containerDepthBefore;
+
+    /// <summary>
+    /// 获取指定令牌位置之前未闭合的容器（括号/方括号/花括号）嵌套深度。
+    /// 深度表按令牌列表一次性预计算，避免解析大文件集合字面量时的二次扫描。
+    /// </summary>
+    public int GetContainerDepthBefore(int tokenIndex)
+    {
+        var count = _tokens.Count;
+        var depths = _containerDepthBefore;
+        if (depths is null || depths.Length != count + 1)
+        {
+            depths = new int[count + 1];
+            var depth = 0;
+            for (var i = 0; i < count; i++)
+            {
+                depths[i] = depth;
+                switch (_tokens[i].Type)
+                {
+                    case LangTokenType.LeftParen:
+                    case LangTokenType.LeftBracket:
+                    case LangTokenType.LeftBrace:
+                    case LangTokenType.QuestionLeftBracket:
+                        depth++;
+                        break;
+                    case LangTokenType.RightParen:
+                    case LangTokenType.RightBracket:
+                    case LangTokenType.RightBrace:
+                        if (depth > 0) depth--;
+                        break;
+                }
+            }
+            depths[count] = depth;
+            _containerDepthBefore = depths;
+        }
+
+        var index = Math.Clamp(tokenIndex, 0, count);
+        return depths[index];
+    }
 
     /// <summary>
     /// 获取令牌列表

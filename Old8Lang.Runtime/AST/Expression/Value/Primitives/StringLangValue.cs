@@ -246,8 +246,16 @@ public partial class StringLangValue(string context = "", SourcePosition positio
     public static StringLangValue Create(string value, SourcePosition position = default)
     {
         var instance = ObjectPoolManager.Instance.StringPool.Get();
-        instance.Value = value.Replace("\\n", "\n").Replace("\\t", "\t").Replace("\\r", "\r")
-            .Replace(@"\\", "\\");
+        instance.Value = value;
+        instance.Position = position;
+        return instance;
+    }
+
+    /// <summary>创建保留原始文本（不处理转义序列）的字符串值。</summary>
+    public static StringLangValue CreateRaw(string value, SourcePosition position = default)
+    {
+        var instance = ObjectPoolManager.Instance.StringPool.Get();
+        instance.Value = value;
         instance.Position = position;
         return instance;
     }

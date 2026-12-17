@@ -1,0 +1,7 @@
+v <- "a"
+if v is a:string {
+    PrintLine(a)
+} else {
+    PrintLine(a)
+}
+error

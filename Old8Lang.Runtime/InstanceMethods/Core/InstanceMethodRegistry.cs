@@ -1,5 +1,8 @@
 using Old8Lang.AST;
+using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Compiler.CodeGeneration;
+using Old8Lang.Error;
 
 namespace Old8Lang.InstanceMethods.Core;
 
@@ -265,6 +268,67 @@ public sealed class InstanceMethodRegistry
                 }
             }
 
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// 解析带命名参数的实例方法调用，并返回按声明形参顺序重排后的实参列表。
+    /// 只对声明了 <see cref="IInstanceMethod.ParameterNames"/> 的方法开放；
+    /// 未知名称、重复提供或缺少必需参数按参数错误上报。
+    /// </summary>
+    public IInstanceMethod? ResolveMethodWithNamedArguments(
+        IReadOnlyList<Type> instanceTypes,
+        string methodName,
+        List<LangExpression> positional,
+        List<NamedArgument> named,
+        LocalManager? local,
+        SourcePosition position,
+        out List<LangExpression> orderedParameters)
+    {
+        if (named.Count == 0)
+        {
+            orderedParameters = positional;
+            return ResolveMethod(instanceTypes, methodName, positional, local);
+        }
+
+        lock (_registerLock)
+        {
+            var groups = CollectOverloadGroupsUnlocked(instanceTypes, methodName);
+            Exception? firstNamedError = null;
+
+            for (var pass = 0; pass < 2; pass++)
+            {
+                var extensions = pass == 1;
+                foreach (var group in groups)
+                {
+                    foreach (var method in group.GetAllOverloads())
+                    {
+                        if (method.IsExtensionMethod != extensions) continue;
+                        if (method.ParameterNames is not { Length: > 0 }) continue;
+
+                        List<LangExpression> ordered;
+                        try
+                        {
+                            ordered = InstanceMethodArgumentBinder.Reorder(method, positional, named, position);
+                        }
+                        catch (Old8Exception ex)
+                        {
+                            firstNamedError ??= ex;
+                            continue;
+                        }
+
+                        if (method.CanAccept(ordered, local))
+                        {
+                            orderedParameters = ordered;
+                            return method;
+                        }
+                    }
+                }
+            }
+
+            if (firstNamedError is not null) throw firstNamedError;
+            orderedParameters = positional;
             return null;
         }
     }

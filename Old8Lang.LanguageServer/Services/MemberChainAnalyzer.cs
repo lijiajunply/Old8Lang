@@ -340,7 +340,7 @@ public class MemberChainAnalyzer(
                 else if (rootSymbol.Kind is SymbolKind.Function or SymbolKind.Method)
                 {
                     var retType = TypeResolver.ExtractRawReturnType(rootSymbol.Type);
-                    currentType = TypeResolver.ResolveTypeSymbol(retType, symbolTable, workspaceIndex, documentUri);
+                    currentType = ResolveTypeSymbolOrSequence(retType);
                     isStaticAccess = false;
                 }
                 else
@@ -356,7 +356,7 @@ public class MemberChainAnalyzer(
             }
             else
             {
-                currentType = GetSymbolType(rootSymbol);
+                currentType = GetSymbolType(rootSymbol) ?? ResolveSequenceType(rootSymbol.Type);
                 isStaticAccess = false;
             }
 
@@ -404,7 +404,7 @@ public class MemberChainAnalyzer(
                         return null;
                     }
 
-                    currentType = TypeResolver.ResolveTypeSymbol(returnType, symbolTable, workspaceIndex, documentUri);
+                    currentType = ResolveTypeSymbolOrSequence(returnType);
                     if (currentType == null)
                     {
                         return null;
@@ -421,7 +421,7 @@ public class MemberChainAnalyzer(
                         return null;
                     }
 
-                    currentType = TypeResolver.ResolveTypeSymbol(propertyType, symbolTable, workspaceIndex, documentUri);
+                    currentType = ResolveTypeSymbolOrSequence(propertyType);
                     if (currentType == null)
                     {
                         return null;
@@ -512,9 +512,26 @@ public class MemberChainAnalyzer(
 
         if (!string.IsNullOrEmpty(symbol.Type))
         {
-            return TypeResolver.ResolveTypeSymbol(symbol.Type, symbolTable, workspaceIndex, documentUri);
+            return ResolveTypeSymbolOrSequence(symbol.Type);
         }
 
         return null;
+    }
+
+    /// <summary>解析类型名；若为编辑器支持的序列接收者类型则回退到共享签名目录生成的合成类型。</summary>
+    private SymbolInfo? ResolveTypeSymbolOrSequence(string? typeName)
+    {
+        if (string.IsNullOrWhiteSpace(typeName))
+        {
+            return null;
+        }
+
+        return TypeResolver.ResolveTypeSymbol(typeName, symbolTable, workspaceIndex, documentUri)
+               ?? ResolveSequenceType(typeName);
+    }
+
+    private static SymbolInfo? ResolveSequenceType(string? typeName)
+    {
+        return SequenceEditorSupport.TryResolveTypeSymbol(typeName, out var symbol) ? symbol : null;
     }
 }

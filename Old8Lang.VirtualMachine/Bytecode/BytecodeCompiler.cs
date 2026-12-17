@@ -2246,6 +2246,226 @@ public class BytecodeCompiler : IBytecodeCompiler
         return _bytecodeFile.GlobalVariables.Contains(name);
     }
 
+    /// <summary>nameof 编译期可见名字：局部/全局、函数、导入、类与枚举声明。</summary>
+    public bool HasVisibleBinding(string name)
+    {
+        return IsLocalVariable(name) || IsGlobalVariable(name) || HasFunction(name) || IsImportedName(name) ||
+               IsKnownClassTypeName(name) || _currentClass?.Name == name;
+    }
+
+    /// <summary>当前编译上下文是否把指定名字声明为类型。</summary>
+    public bool IsKnownClassTypeName(string name)
+    {
+        return GetClassMetadata(name) is not null || _pendingClassSyntaxes.ContainsKey(name) ||
+               _importedClassSyntaxes.ContainsKey(name) || GenericClasses.ContainsKey(name);
+    }
+
+    /// <summary>nameof 点链首段对应的声明类型名；无法证明时返回 null。</summary>
+    public string? ResolveVisibleTypeName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return null;
+        if (IsKnownClassTypeName(name) || _currentClass?.Name == name)
+            return name;
+
+        if (IsLocalVariable(name))
+        {
+            var declared = NormalizeNameOfTypeName(GetLocalType(name));
+            if (declared is not null)
+                return declared;
+
+            var parameter = NormalizeNameOfTypeName(GetParameterType(name));
+            if (parameter is not null)
+                return parameter;
+
+            var hint = NormalizeNameOfTypeName(GetNameOfTypeHint(name));
+            if (hint is not null)
+                return hint;
+        }
+
+        if (IsGlobalVariable(name))
+        {
+            var declared = NormalizeNameOfTypeName(GetGlobalVariableType(name));
+            if (declared is not null)
+                return declared;
+            var hint = NormalizeNameOfTypeName(GetNameOfTypeHint(name));
+            if (hint is not null)
+                return hint;
+        }
+
+        return null;
+    }
+
+    /// <summary>按声明查找类型的成员，并返回该成员的声明类型（无法证明具体类型时为 null）。</summary>
+    public bool TryGetDeclaredMemberType(string? typeName, string memberName, out string? memberType)
+    {
+        memberType = null;
+        var normalized = NormalizeNameOfTypeName(typeName);
+        if (normalized is null)
+            return false;
+        var visited = new HashSet<string>(StringComparer.Ordinal);
+        return TryGetDeclaredMemberTypeCore(normalized, memberName, visited, out memberType);
+    }
+
+    private bool TryGetDeclaredMemberTypeCore(string typeName, string memberName, HashSet<string> visited,
+        out string? memberType)
+    {
+        memberType = null;
+        if (!visited.Add(typeName))
+            return false;
+
+        var metadata = GetClassMetadata(typeName);
+        if (metadata is not null)
+        {
+            var fields = metadata.Fields.Concat(metadata.StaticFields)
+                .Where(f => f.Name == memberName).ToList();
+            if (fields.Count > 0)
+            {
+                memberType = SingleNormalizedTypeName(fields.Select(f => f.TypeName));
+                return true;
+            }
+
+            var methods = metadata.Methods.Concat(metadata.StaticMethods)
+                .Where(m => m.Name == memberName).ToList();
+            if (methods.Count > 0)
+            {
+                memberType = SingleNormalizedTypeName(methods.Select(m => m.Function.ReturnType));
+                return true;
+            }
+
+            if (metadata.DeclaredMemberPositions.ContainsKey(memberName))
+            {
+                var nestedName = typeName + "." + memberName;
+                memberType = GetClassMetadata(nestedName) is not null ? nestedName : null;
+                return true;
+            }
+
+            if (metadata.BaseClassName is not null &&
+                TryGetDeclaredMemberTypeCore(metadata.BaseClassName, memberName, visited, out memberType))
+                return true;
+            foreach (var iface in metadata.InterfaceNames.Concat(metadata.ImplementsInterfaces).Concat(metadata.Mixins))
+                if (TryGetDeclaredMemberTypeCore(iface, memberName, visited, out memberType))
+                    return true;
+        }
+
+        if (_pendingClassSyntaxes.TryGetValue(typeName, out var pending))
+            return TryGetTemplateMemberType(typeName, ClassSyntaxRuntimeFactory.Create(pending), memberName, visited, out memberType);
+        if (_importedClassSyntaxes.TryGetValue(typeName, out var imported))
+            return TryGetTemplateMemberType(typeName, ClassSyntaxRuntimeFactory.Create(imported), memberName, visited, out memberType);
+        if (GenericClasses.TryGetValue(typeName, out var template))
+            return TryGetTemplateMemberType(typeName, template, memberName, visited, out memberType);
+        return false;
+    }
+
+    private bool TryGetTemplateMemberType(string typeName, TypeTemplate template, string memberName,
+        HashSet<string> visited, out string? memberType)
+    {
+        memberType = null;
+        foreach (var pair in template.Variates)
+        {
+            if (pair.Key.IdName != memberName)
+                continue;
+            memberType = ResolveTemplateMemberType(typeName, pair.Key, pair.Value);
+            return true;
+        }
+
+        foreach (var pair in template.StaticVariates)
+        {
+            if (pair.Key.IdName != memberName)
+                continue;
+            memberType = ResolveTemplateMemberType(typeName, pair.Key, pair.Value);
+            return true;
+        }
+
+        if (template.ParentClassName is not null &&
+            TryGetDeclaredMemberTypeCore(template.ParentClassName, memberName, visited, out memberType))
+            return true;
+        foreach (var mixin in template.MixinNames)
+            if (TryGetDeclaredMemberTypeCore(mixin, memberName, visited, out memberType))
+                return true;
+        foreach (var iface in template.ImplementsNames)
+            if (TryGetDeclaredMemberTypeCore(iface, memberName, visited, out memberType))
+                return true;
+        return false;
+    }
+
+    private static string? ResolveTemplateMemberType(string ownerTypeName, ClassMemberId memberId,
+        LangExpression value)
+    {
+        switch (value)
+        {
+            case TypeTemplate nested:
+                return nested.ClassName.Contains('.') || string.IsNullOrEmpty(ownerTypeName)
+                    ? nested.ClassName
+                    : ownerTypeName + "." + nested.ClassName;
+            case FuncLangValue function:
+                return NormalizeNameOfTypeName(function.Id?.AssumptionType);
+            case MethodOverloadList overloads:
+                return SingleNormalizedTypeName(overloads.Overloads.Select(o => o.Id?.AssumptionType));
+        }
+
+        return NormalizeNameOfTypeName(memberId.AssumptionType);
+    }
+
+    private static string? SingleNormalizedTypeName(IEnumerable<string?> annotations)
+    {
+        string? single = null;
+        foreach (var annotation in annotations)
+        {
+            var normalized = NormalizeNameOfTypeName(annotation);
+            if (normalized is null)
+                return null;
+            if (single is not null && single != normalized)
+                return null;
+            single = normalized;
+        }
+
+        return single;
+    }
+
+    private static string? NormalizeNameOfTypeName(string? annotation)
+    {
+        if (string.IsNullOrWhiteSpace(annotation))
+            return null;
+        var normalized = annotation.Trim();
+        if (normalized.StartsWith("const", StringComparison.Ordinal) && normalized.Length > 5 &&
+            char.IsWhiteSpace(normalized[5]))
+            normalized = normalized[5..].Trim();
+        if (normalized.EndsWith('?'))
+            normalized = normalized[..^1].Trim();
+        if (normalized.Length == 0)
+            return null;
+        foreach (var ch in normalized)
+            if (!(char.IsLetterOrDigit(ch) || ch is '_' or '.' or '$'))
+                return null;
+        return normalized;
+    }
+
+    public void RecordNameOfTypeHint(string name, string? typeName)
+    {
+        var normalized = NormalizeNameOfTypeName(typeName);
+        if (IsGlobalVariable(name) && !IsLocalVariable(name))
+        {
+            if (normalized is null)
+                _globalNameOfTypeHints.Remove(name);
+            else
+                _globalNameOfTypeHints[name] = normalized;
+            return;
+        }
+
+        _scopes.Peek().SetNameOfTypeHint(name, normalized);
+    }
+
+    private string GetNameOfTypeHint(string name)
+    {
+        var local = _scopes.Peek().GetNameOfTypeHint(name);
+        if (!string.IsNullOrEmpty(local))
+            return local;
+        return _globalNameOfTypeHints.GetValueOrDefault(name, "");
+    }
+
+    private readonly Dictionary<string, string> _globalNameOfTypeHints = new(StringComparer.Ordinal);
+
     /// <summary>
     /// 检查变量是否在当前函数的捕获变量列表中
     /// </summary>
@@ -2444,7 +2664,8 @@ public class BytecodeCompiler : IBytecodeCompiler
         var methodBodies = new List<(MethodMetadata Method, FuncLangValue Body)>(methods.Count);
         foreach (var (methodName, funcValue, isStatic, accessModifier) in methods)
         {
-            var methodMetadata = CreateClassMethodMetadata(methodName, isStatic, accessModifier);
+            var methodMetadata = CreateClassMethodMetadata(methodName, isStatic, accessModifier,
+                funcValue.Id?.AssumptionType ?? "");
             if (isStatic)
             {
                 classMetadata.StaticMethods.Add(methodMetadata);
@@ -2493,11 +2714,12 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// 创建类方法元数据占位（只含签名，方法体编译后回填）。
     /// </summary>
     private static MethodMetadata CreateClassMethodMetadata(string methodName, bool isStatic,
-        AccessModifier accessModifier) => new()
+        AccessModifier accessModifier, string returnType = "") => new()
     {
         Name = methodName,
         IsStatic = isStatic,
-        AccessModifier = accessModifier
+        AccessModifier = accessModifier,
+        Function = new FunctionMetadata { Name = methodName, ReturnType = returnType }
     };
 
     /// <summary>
@@ -2557,7 +2779,8 @@ public class BytecodeCompiler : IBytecodeCompiler
                 continue;
             }
 
-            var methodMetadata = CreateClassMethodMetadata(methodName, isStatic: false, AccessModifier.Public);
+            var methodMetadata = CreateClassMethodMetadata(methodName, isStatic: false, AccessModifier.Public,
+                funcValue.Id?.AssumptionType ?? "");
             classMetadata.Methods.Add(methodMetadata);
             pendingBodies.Add((methodMetadata, funcValue));
         }
@@ -2990,6 +3213,7 @@ public class BytecodeCompiler : IBytecodeCompiler
     {
         private readonly Dictionary<string, int> _locals = new();
         private readonly Dictionary<string, string> _localTypes = new();
+        private readonly Dictionary<string, string> _nameOfTypeHints = new(StringComparer.Ordinal);
         private readonly HashSet<string> _lockedNames = new(StringComparer.Ordinal);
         private readonly HashSet<string> _readonlyNames = new(StringComparer.Ordinal);
         private readonly Dictionary<string, Stack<BindingShadowState>> _bindingShadows =
@@ -2998,7 +3222,8 @@ public class BytecodeCompiler : IBytecodeCompiler
         private readonly Scope? _parent;
 
         private readonly record struct BindingShadowState(
-            bool HadLocal, int Index, bool HadType, string? Type, bool WasReadonly, bool WasLocked);
+            bool HadLocal, int Index, bool HadType, string? Type,
+            bool HadNameOfHint, string? NameOfHint, bool WasReadonly, bool WasLocked);
 
         public Scope(Scope? parent)
         {
@@ -3087,8 +3312,10 @@ public class BytecodeCompiler : IBytecodeCompiler
         {
             var hadLocal = _locals.TryGetValue(name, out var oldIndex);
             var hadType = _localTypes.TryGetValue(name, out var oldType);
+            var hadNameOfHint = _nameOfTypeHints.TryGetValue(name, out var oldNameOfHint);
             var state = new BindingShadowState(
                 hadLocal, oldIndex, hadType, oldType,
+                hadNameOfHint, oldNameOfHint,
                 _readonlyNames.Contains(name), _lockedNames.Contains(name));
             if (!_bindingShadows.TryGetValue(name, out var stack))
             {
@@ -3099,6 +3326,7 @@ public class BytecodeCompiler : IBytecodeCompiler
             stack.Push(state);
             _readonlyNames.Remove(name);
             _lockedNames.Remove(name);
+            _nameOfTypeHints.Remove(name);
             var index = _allocator.Next++;
             _locals[name] = index;
             _localTypes.Remove(name);
@@ -3129,6 +3357,15 @@ public class BytecodeCompiler : IBytecodeCompiler
             else
             {
                 _localTypes.Remove(name);
+            }
+
+            if (state.HadNameOfHint)
+            {
+                _nameOfTypeHints[name] = state.NameOfHint!;
+            }
+            else
+            {
+                _nameOfTypeHints.Remove(name);
             }
 
             if (state.WasReadonly)
@@ -3162,6 +3399,21 @@ public class BytecodeCompiler : IBytecodeCompiler
             if (_localTypes.TryGetValue(name, out string? type))
                 return type;
             return _parent?.GetLocalType(name) ?? "";
+        }
+
+        public void SetNameOfTypeHint(string name, string? typeName)
+        {
+            if (string.IsNullOrEmpty(typeName))
+                _nameOfTypeHints.Remove(name);
+            else
+                _nameOfTypeHints[name] = typeName;
+        }
+
+        public string GetNameOfTypeHint(string name)
+        {
+            if (_nameOfTypeHints.TryGetValue(name, out var hint))
+                return hint;
+            return _parent?.GetNameOfTypeHint(name) ?? "";
         }
 
         public int LocalCount => _allocator.Next;

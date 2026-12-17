@@ -122,6 +122,9 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
         // 5. 检查未使用的局部变量
         CheckUnusedLocalVariables(_rootScope);
 
+        // 6. 与内置 nameof 上下文语法重名的用户函数给出迁移提示
+        ReportNameOfFunctionConflict();
+
         return _diagnostics;
     }
 
@@ -134,6 +137,28 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
         if (added.Count > 0)
         {
             document.Diagnostics.AddRange(added);
+        }
+    }
+
+    private void ReportNameOfFunctionConflict()
+    {
+        if (_rootScope is null)
+            return;
+
+        foreach (var symbol in _rootScope.Symbols.Values)
+        {
+            if (symbol.Kind != SymbolKind.Function ||
+                !string.Equals(symbol.Name, "nameof", StringComparison.Ordinal))
+                continue;
+
+            _diagnostics.Add(new DiagnosticInfo
+            {
+                Severity = DiagnosticSeverity.Warning,
+                Message = "存在用户函数 'nameof'：nameof(...) 会继续调用旧函数；重命名该函数后可使用内置 nameof 名称语法",
+                Line = symbol.Location.Line,
+                Column = symbol.Location.Column,
+                Source = DiagnosticSource
+            });
         }
     }
 
@@ -463,8 +488,10 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
             case IfStatement ifStmt:
                 foreach (var child in ifStmt.Children)
                 {
-                    AnalyzeExpression(child.Condition, currentScope, activeGenerics);
-                    var branchScope = FindChildScopeAt(currentScope, child.Block.Position);
+                    var branchScope = FindChildScopeAt(currentScope, child.Condition.Position);
+                    if (ReferenceEquals(branchScope, currentScope))
+                        branchScope = FindChildScopeAt(currentScope, child.Block.Position);
+                    AnalyzeExpression(child.Condition, branchScope, activeGenerics);
                     AnalyzeBlock(child.Block, branchScope, enclosingCallable, activeGenerics);
                 }
 
@@ -859,6 +886,10 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
 
             case LangId id:
                 AnalyzeIdentifierRead(id, scope);
+                break;
+
+            case PatternConditionExpression patternCondition:
+                AnalyzeExpression(patternCondition.MatchedValue, scope, activeGenerics);
                 break;
 
             case Operation { Opera: LangTokenType.Dot or LangTokenType.QuestionDot } dotOp:

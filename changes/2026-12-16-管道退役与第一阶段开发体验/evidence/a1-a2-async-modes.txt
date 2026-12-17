@@ -1,0 +1,139 @@
+== resource index ==
+{
+  "files": 1295,
+  "entries": 1108,
+  "migrated": 1049,
+  "new": 246,
+  "removedTargets": []
+}
+== -s ==
+------------------
+Syntax Test Result
+Parser Build Time : 26.2645ms
+------------------
+Old8Lang.AST.Statement.AsyncFuncInit
+Old8Lang.AST.Statement.AsyncFuncInit
+Old8Lang.AST.Statement.AsyncFuncInit
+func wrapAsync(v)
+{ return workAsync(v)
+ }
+
+Old8Lang.AST.Statement.AsyncFuncInit
+func gen3()
+{ yield 1
+yield 2
+yield 3
+ }
+
+Old8Lang.AST.Statement.AsyncFuncInit
+func singleGen()
+{ yield 1
+yield 2
+ }
+
+func tracedSource()
+{ Old8Lang.AST.Statement.TryStatement
+ }
+
+Old8Lang.AST.Expression.AwaitExpression
+arr <- [1, 2, 3]
+l <- arr.AsLazy()
+Assert.Equal(3, Old8Lang.AST.Expression.AwaitExpression.Count())
+Assert.Equal(3, Old8Lang.AST.Expression.AwaitExpression.Count())
+rng <- [1~3]
+Assert.Equal(3, Old8Lang.AST.Expression.AwaitExpression.Count())
+comp <- (x*2 for x in [1, 2, 3])
+Assert.Equal(6, Old8Lang.AST.Expression.AwaitExpression[2])
+Assert.Equal(3, Old8Lang.AST.Expression.AwaitExpression.Count())
+asyncSeq <- arr.AsAsync()
+Assert.Equal(3, Old8Lang.AST.Expression.AwaitExpression.Count())
+Assert.Equal(3, Old8Lang.AST.Expression.AwaitExpression.Count())
+pm <- arr.AsAsync().ParallelMap(async (x) -> return x*10
+, 2, 2, true)
+Assert.Equal(30, Old8Lang.AST.Expression.AwaitExpression[2])
+unordered <- Old8Lang.AST.Expression.AwaitExpression
+Assert.Equal(3, unordered.Count())
+sum <- 0
+Old8Lang.AST.Statement.ForInStatement
+Assert.Equal(18, sum)
+named <- Old8Lang.AST.Expression.AwaitExpression
+Assert.Equal(2, named[0])
+Assert.Equal(4, named[2])
+buf <- Old8Lang.AST.Expression.AwaitExpression
+Assert.Equal(30, buf[2])
+cts <- CreateCancellationTokenSource()
+guarded <- Old8Lang.AST.Expression.AwaitExpression
+Assert.Equal(3, guarded.Count())
+DisposeCancellationTokenSource(cts)
+visited <- {}
+Old8Lang.AST.Expression.AwaitExpression
+Assert.Equal(3, visited.Count())
+Assert.Equal(30, visited[2])
+created <- 0
+lazyChain <- arr.AsAsync().ParallelMap(async (x) -> created <- created+1
+return x
+, 1, 2, true)
+Assert.Equal(0, created)
+first <- Old8Lang.AST.Expression.AwaitExpression
+second <- Old8Lang.AST.Expression.AwaitExpression
+Assert.Equal(6, created)
+Assert.Equal(3, first.Count())
+Assert.Equal(3, second.Count())
+emptySeen <- 0
+Old8Lang.AST.Expression.AwaitExpression
+Assert.Equal(0, emptySeen)
+wrapped <- Old8Lang.AST.Expression.AwaitExpression
+Assert.Equal(30, wrapped[2])
+Old8Lang.AST.Statement.TryStatement
+asyncGen <- agen()
+Assert.Equal(2, Old8Lang.AST.Expression.AwaitExpression.Count())
+asyncSecondError <- false
+Old8Lang.AST.Statement.TryStatement
+Assert.True(asyncSecondError)
+pmChain <- arr.AsAsync().ParallelMap(async (x) -> return x*2
+, 2, 2, true)
+Assert.Equal(3, Old8Lang.AST.Expression.AwaitExpression.Count())
+single <- singleGen().AsAsync()
+Assert.Equal(2, Old8Lang.AST.Expression.AwaitExpression.Count())
+secondError <- false
+Old8Lang.AST.Statement.TryStatement
+Assert.True(secondError)
+cleanupCount <- 0
+trace2 <- {}
+seen2 <- 0
+Old8Lang.AST.Statement.AsyncForInStatement
+Assert.Equal(1, seen2)
+Assert.Equal(1, cleanupCount)
+Assert.True(trace2.Count()<=2)
+invalidCount <- 0
+Old8Lang.AST.Statement.TryStatement
+Old8Lang.AST.Statement.TryStatement
+Old8Lang.AST.Statement.TryStatement
+Old8Lang.AST.Statement.TryStatement
+Assert.Equal(4, invalidCount)
+cbNotTask <- false
+Old8Lang.AST.Statement.TryStatement
+Assert.True(cbNotTask)
+PrintLine("A2_FULL_OK")
+
+exit=0
+== -f ==
+A2_FULL_OK
+exit=0
+== -il ==
+[编译信息] 编译成功
+A2_FULL_OK
+------------------
+Parser Build Time : 25.8512ms
+IL Compile Time : 115.835ms
+Process Run Time : 45.2003ms
+Total : 186.88649999999998ms
+exit=0
+== -vm ==
+A2_FULL_OK
+------------------
+Parser Build Time : 26.3947ms
+Bytecode Compile Time : 26.825ms
+VM Execution Time : 75.8117ms
+Total : 129.03140000000002ms
+exit=0

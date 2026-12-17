@@ -197,7 +197,7 @@ public static class ExtractFunctionAnalyzer
         }
 
         // 验证选区能作为函数体语句解析（顶层声明、return 等会被这里或上面的上下文检查拦截）。
-        var probeText = $"func __old8_extract_probe() -> void {{\n{selectedText}\n}}";
+        var probeText = $"func __old8_extract_probe():void {{\n{selectedText}\n}}";
         try
         {
             var probeTokens = LangTokenizer.Tokenize(probeText);
@@ -368,7 +368,7 @@ public static class ExtractFunctionAnalyzer
 
         var eol = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
         var body = string.Join(eol, selectedLines.Select(line => line.Length == 0 ? "" : "\t" + line));
-        var functionText = $"func {functionName}() -> void {{{eol}{body}{eol}}}{eol}";
+        var functionText = $"func {functionName}():void {{{eol}{body}{eol}}}{eol}";
 
         var separator = text.Length == 0
             ? ""

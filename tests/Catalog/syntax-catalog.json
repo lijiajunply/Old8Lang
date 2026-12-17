@@ -9,10 +9,10 @@
   "changes/Todo.md"
  ],
  "summary": {
-  "totalFeatures": 63,
+  "totalFeatures": 62,
   "byFamily": {
    "LexicalAndPreprocessor": 8,
-   "OperatorsAndAccess": 9,
+   "OperatorsAndAccess": 8,
    "CollectionsAndDestructuring": 7,
    "ScopeAndControlFlow": 7,
    "FunctionsAndGenerics": 6,
@@ -21,9 +21,9 @@
    "ExceptionsResourcesAndAsync": 6,
    "ModulesExternAndTypes": 7
   },
-  "docConflictCount": 16,
+  "docConflictCount": 15,
   "knownDefectLinkedCount": 20,
-  "mappedFeatures": 63,
+  "mappedFeatures": 62,
   "coverageStatus": "P2_Syntax_Mapped"
  },
  "entries": [
@@ -564,41 +564,6 @@
    "mappedCases": [
     "SYN-OP-008-E1",
     "SYN-OP-008-N1"
-   ],
-   "status": "Mapped"
-  },
-  {
-   "id": "SYN-OP-009",
-   "family": "OperatorsAndAccess",
-   "name": "管道运算符 (|>)",
-   "ebnfRules": [
-    "pipelineExpression",
-    "pipelineTarget"
-   ],
-   "grammarAnchor": "Docs/Old8Lang_Grammar.md#411-管道运算符-",
-   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#2-运算符",
-   "modeExpectation": {
-    "interpreter": "supported",
-    "il": "supported",
-    "vm": "supported"
-   },
-   "applicableDimensions": [
-    "normal",
-    "single_eval_lhs_first",
-    "chained_left_assoc",
-    "func_ref_and_call_and_dot_chain",
-    "named_default_args",
-    "error_short_circuit_args",
-    "invalid_target_negative_syntax"
-   ],
-   "excludedDimensions": {},
-   "knownDifferences": [],
-   "knownDefects": [],
-   "docConflicts": [
-    "Old8Lang.ebnf OPERATORS 列表未列出 |>"
-   ],
-   "mappedCases": [
-    "SYN-OP-009-N1"
    ],
    "status": "Mapped"
   },
@@ -2214,7 +2179,7 @@
     "dslExpression",
     "rawDslBlock"
    ],
-   "grammarAnchor": "Docs/Old8Lang_Grammar.md#412-原文嵌入-dsl-块",
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#411-原文嵌入-dsl-块",
    "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
    "modeExpectation": {
     "interpreter": "supported",

@@ -49,6 +49,59 @@ public partial class VirtualMachine
             [objectType, equivalentType], methodName, argCount, includeExtensions: false);
     }
 
+    private static object?[] ReorderVmNamedArguments(
+        IInstanceMethod instanceMethod,
+        object?[] positionalArgs,
+        string[] namedArgNames,
+        object?[]? namedArgValues,
+        SourcePosition position)
+    {
+        var parameterNames = instanceMethod.ParameterNames;
+        if (parameterNames is null || parameterNames.Length == 0)
+            throw new ArgumentError(position, $"方法 '{instanceMethod.Names[0]}' 不支持命名参数");
+
+        if (positionalArgs.Length > parameterNames.Length)
+            throw new ArgumentError(position, $"方法 '{instanceMethod.Names[0]}' 的位置参数过多");
+
+        var slots = new object?[parameterNames.Length];
+        var filled = new bool[parameterNames.Length];
+        for (var i = 0; i < positionalArgs.Length; i++)
+        {
+            slots[i] = positionalArgs[i];
+            filled[i] = true;
+        }
+
+        for (var i = 0; i < namedArgNames.Length; i++)
+        {
+            var parameterIndex = Array.IndexOf(parameterNames, namedArgNames[i]);
+            if (parameterIndex == -1)
+                throw new ArgumentError(position,
+                    $"方法 '{instanceMethod.Names[0]}' 没有名为 '{namedArgNames[i]}' 的参数");
+            if (filled[parameterIndex])
+                throw new ArgumentError(position,
+                    $"参数 '{namedArgNames[i]}' 已经通过位置参数提供");
+            slots[parameterIndex] = namedArgValues is not null && i < namedArgValues.Length
+                ? namedArgValues[i]
+                : null;
+            filled[parameterIndex] = true;
+        }
+
+        for (var i = 0; i < instanceMethod.MinParameterCount; i++)
+        {
+            if (!filled[i])
+                throw new ArgumentError(position,
+                    $"方法 '{instanceMethod.Names[0]}' 的必需参数 '{parameterNames[i]}' 未提供");
+        }
+
+        var ordered = new List<object?>(parameterNames.Length);
+        for (var i = 0; i < slots.Length; i++)
+        {
+            if (filled[i]) ordered.Add(slots[i]);
+        }
+
+        return ordered.ToArray();
+    }
+
     private object? InvokeTypeMethod(object obj, string methodName, object?[] args,
         string[]? namedArgNames = null, object?[]? namedArgValues = null, SourcePosition callPosition = default)
     {
@@ -213,14 +266,56 @@ public partial class VirtualMachine
         // 零参方法时才退回属性访问。
         var registry = InstanceMethodRegistry.Instance;
 
-        var instanceMethod = ResolveVmInstanceMethod(registry, obj.GetType(), methodName, args.Length);
+        if (namedArgNames is { Length: > 0 } &&
+            AsyncSequenceCatalog.TryGet(methodName, out _))
+        {
+            var orderedArgs = AsyncSequenceInstanceRuntime.ReorderNamedArguments(
+                methodName, args, namedArgNames, namedArgValues);
+            var namedMethod = ResolveVmInstanceMethod(registry, obj.GetType(), methodName, orderedArgs.Length);
+            if (namedMethod is not null)
+            {
+                try
+                {
+                    return namedMethod.ExecuteInVM(obj, orderedArgs);
+                }
+                catch (NotSupportedException)
+                {
+                    // 回落到后续通用 CLR 分派
+                }
+            }
+        }
+
+        if (namedArgNames is { Length: > 0 } &&
+            LazySequenceCatalog.TryGet(methodName, out _))
+        {
+            var orderedArgs = LazySequenceInstanceRuntime.ReorderNamedArguments(
+                methodName, args, namedArgNames, namedArgValues);
+            var namedMethod = ResolveVmInstanceMethod(registry, obj.GetType(), methodName, orderedArgs.Length);
+            if (namedMethod is not null)
+            {
+                try
+                {
+                    return namedMethod.ExecuteInVM(obj, orderedArgs);
+                }
+                catch (NotSupportedException)
+                {
+                    // 回落到后续通用 CLR 分派
+                }
+            }
+        }
+
+        var namedCount = namedArgNames?.Length ?? 0;
+        var instanceMethod = ResolveVmInstanceMethod(registry, obj.GetType(), methodName, args.Length + namedCount);
 
         if (instanceMethod != null)
         {
+            var effectiveArgs = namedArgNames is { Length: > 0 }
+                ? ReorderVmNamedArguments(instanceMethod, args, namedArgNames, namedArgValues, callPosition)
+                : args;
             try
             {
                 // 使用实例方法系统执行
-                var result = instanceMethod.ExecuteInVM(obj, args);
+                var result = instanceMethod.ExecuteInVM(obj, effectiveArgs);
                 return result;
             }
             catch (NotSupportedException)

@@ -44,10 +44,14 @@ public partial class TypeInferenceVisitor
         LiteralKind.Int => typeof(int),
         LiteralKind.Double => typeof(double),
         LiteralKind.String => typeof(string),
+        LiteralKind.RawString => typeof(string),
         LiteralKind.Bool => typeof(bool),
         LiteralKind.Char => typeof(char),
         LiteralKind.Null => typeof(object),
         LiteralKind.Void => typeof(void),
         _ => throw new ArgumentOutOfRangeException(nameof(node))
     };
+
+    /// <summary>nameof 总是产生字符串。</summary>
+    public Type? VisitNameOfExpression(NameOfExpression node) => typeof(string);
 }

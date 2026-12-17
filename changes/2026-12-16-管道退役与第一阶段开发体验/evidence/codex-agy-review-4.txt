@@ -1,0 +1,75 @@
+方案一独立只读复审报告（第三轮）
+  • 审阅基线：master HEAD 5bff7562 + 当前工作区全部未提交差异（含未跟踪文件）
+  • 对照基线：上轮报告 evidence/codex-agy-review-3.txt（N1、N2）及
+  changes/2026-12-16-管道退役与第一阶段开发体验/test.md:138-148 第三轮证据
+  • 约束遵守：仅只读核验；未修改任何文件、未提交、未启动其他 agent、未执行写入仓库的命令。
+  • 明确结论：通过（可放行）。N1 与 N2
+  均已妥善修复，未发现新引入的高/中严重度回归，源码与测试修改时间均早于最终第三轮全量门禁，证据链完整一致。
+  ──────
+  一、上轮问题（N1、N2）逐项核验
+  1. N1（D4 无返回注解表达式体大写开头误判）—— 已修复
+
+  • 核验路径：Old8Lang.Syntax/LangParser/Parsers/FunctionParser.cs:92-102、#L349-L413
+  • 依据：
+      • IsLegacyReturnTypeWithoutBlock 先保存位置并试解析
+      ParseComplexTypeAnnotation()，同时要求满足两个条件才按「缺失块体的旧返回注解」处理：
+          1. isBoundary（后接 EOF/}/;/where/声明关键字/换行/赋值起首，排除了 (、.、[、运算符、三元等表达式续接）；
+          2. isUnambiguousType（首 token 为内置类型名，或解析结果含 </?/|/& 结构化类型标记）。
+      • 逐例核对：func PrintId(id:int) -> PrintLine(id)、func MakeBox(v) -> Box(v)、func AbsUpper(x:double) -> Math.
+      Abs(x)、func DefaultUpper() -> DEFAULT_VALUE、func Ternary() -> OK ? 1 : 2、func CompareGlobals() -> X < Y
+      均正确落入表达式体；旧 func OldArrow(x:int) -> int { ... }、func f() -> { ... } 仍由前面分支兼容；func
+      MissingInt(x:int) -> int、-> string?、-> Box<int> 仍按缺体报 SYNTAX_ERROR。
+  • 测试覆盖：tests/Old8Lang.Tests.Parser/Statements/ExpressionFunctionBodyTests.cs:100-115
+  覆盖大写调用/构造/成员/常量与缺体拒绝；tests/TestFiles/Conformance/expression_functions.old8:15-28、#L53-L56
+  覆盖三模式执行。
+  2. N2（IL 异步 and 右侧含 await 的条件模式绑定作用域与短路）—— 已修复
+  • 核验路径：Old8Lang.Compiler/AsyncGeneration/AsyncExpressionAwaitLowerer.cs:492-632
+  • 依据：
+      • LowerIfStatementInto 在任意分支条件同时含 await 与模式绑定时转入 LowerPatternAwaitIfStatement；
+      • 用独立 matchedId 布尔临时变量串接 if / elif / else 分支，保证首分支命中后跳过后续 elif/else；
+      • BuildPatternAwaitBranchBody 用 SplitAndTerms 将顶层 and 拆项并逐层嵌套 IfStatement，使前项
+      PatternConditionExpression 绑定的变量作用域完整覆盖后续 and 项及最终分支体，离开分支即随
+      PushBlockScope/PopBlockScope 释放且不向 elif/else/外层泄漏；
+      • 短路与异常顺序：前项为 false 时不求值后续项的 await；await 或分支体抛异常时直接向上传播，不会落入后续
+      elif/else；分支内嵌套 await 经 LowerBlock 递归降级。
+  • 测试覆盖：tests/TestFiles/Conformance/if_patterns.old8:117-148 覆盖 ok and (await FetchCounted()) is n:int and n
+  == 7 真/假短路计数，以及 if/elif/else 三路径命中与计数断言，并在 -s/-f/-il/-vm 四入口通过（evidence/review3-
+  targeted-regressions.txt）。
+  ──────
+  二、门禁证据与时间戳核验
+  • 时间戳一致性：本轮改动文件均在门禁前落盘（FunctionParser.cs 13:39、AsyncExpressionAwaitLowerer.cs
+  13:40、ExpressionFunctionBodyTests.cs 13:40、expression_functions.old8 13:41、if_patterns.old8 与 resource-index.
+  json 13:53）。
+  • 最终门禁结果：
+      • 构建（review3-build.txt，13:43）：0 warning / 0 error。
+      • Conformance（review3-conformance-release.txt，13:54）：1207/1207 通过，跳过 0。
+      • 布局检查（review3-layout.txt，13:54）：布局检查通过。
+      • 默认 PR 门禁（review3-default-gate.txt，13:57，run 20261217T055403Z-e2427120）：7 项目全部 Completed、失败
+      0（Parser 1254/1254、Conformance 1207/1207、Runtime 323/323、Backends 2710/2712 跳 2
+      项既有栈溢出基线用例、Libraries 170/170、LanguageServer 720/720、Integration 459/459）。
+      • 性能 strict 门禁（review3-performance-gate.txt，13:57，run 20261217T055710Z-d20b2928）：0 失败 / 0
+      跳过（Parser 4、Conformance 9、Runtime 34、Backends 165、Libraries 5、LanguageServer 4）。
+      • Architecture（review3-architecture.txt，13:57）：74/74 通过。
+
+  ──────
+  三、残留风险与低级备注（非阻断）
+
+  • [低 / 已知取舍] Old8Lang.Syntax/LangParser/Parsers/FunctionParser.cs:398-401：无返回注解的裸大写标识符（如 func
+  F() ->
+  DEFAULT_VALUE）按表达式体解析，无法与「缺失块体的自定义简单类型旧返回注解」区分；内置类型与结构化类型（</?/|/&）缺
+  体仍报错。该取舍已在 changes/2026-12-16-管道退役与第一阶段开发体验/test.md:136、#L148 明确记录。
+  • [低 / 杂项] 合入前可按仓库习惯将 Docs/README.md:60 的「已完成，待独立复审」更新为最终状态（不影响验收）。
+  ──────
+  四、未核实范围
+
+  1. 未执行任何构建与测试命令（严格遵守只读不写仓库约束）：所有测试结论来自源码核验与 evidence/review3-*.txt
+  实测日志交叉比对，未在本轮重新运行 dotnet build 或 run_tests.py。
+  2. 未逐行比对全部自动生成的差分快照与索引文件：tests/TestFiles/Parser/Differential/records/*.
+  txt、tests/TestFiles/resource-index.json、tests/Catalog/*.json 仅核对关键条目与刷新记录。
+  3. 未逐行审计 Old8Lang.LanguageServer/ 全部 12 个修改文件：仅在涉及 D4/D5/D7 与序列链契约处交叉核验，未做全量 LSP
+  源码逐行审计。
+
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+>
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+? for shortcuts                                                                           auto · Gemini 4 Neon · medium

@@ -1,0 +1,2 @@
+PrintLine("a:b".SubstringBefore(""))
+error

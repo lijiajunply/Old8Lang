@@ -32,6 +32,7 @@ public sealed class ScalarLiteralExpression(LiteralSyntax literal) : LangExpress
     public override string ToString() => Kind switch
     {
         LiteralKind.String => $"\"{((string)LiteralValue!).Replace("\\n", "\n").Replace("\\t", "\t").Replace("\\r", "\r").Replace(@"\\\\", @"\\")}\"",
+        LiteralKind.RawString => $"\"\"\"{LiteralValue}\"\"\"",
         LiteralKind.Bool => (bool)LiteralValue! ? "true" : "false",
         LiteralKind.Double => ((double)LiteralValue!).ToString(CultureInfo.InvariantCulture),
         LiteralKind.Null => "Null",

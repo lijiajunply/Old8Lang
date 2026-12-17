@@ -107,85 +107,102 @@ public partial class InterpreterVisitor
         // 保存原始的 IsFunc 状态
         var originalIsFunc = manager.IsFunc;
 
-        // 处理 if 块
-        manager.AddChildren();
-        // 在 if 语句块中，临时禁用函数上下文，允许修改外部变量
-        manager.IsFunc = false;
-
-        // 访问 ifChildBlock（直接调用其逻辑，因为 IfChild 不支持 Visitor）
-        var ifChild = node[0] as IfChild;
-        if (ifChild is not null && r)
+        try
         {
-            var predicate = ifChild.Condition.Accept(this);
-            if (predicate is not BoolLangValue conditionBool)
-            {
-                // if 条件必须是布尔值：与 while / for 条件一致，不做隐式真值转换
-                throw new TypeError(ifChild.Condition, "布尔类型", predicate.GetType().Name,
-                    "if 条件必须是布尔类型");
-            }
+            // 处理 if 块
+            manager.AddChildren();
+            // 在 if 语句块中，临时禁用函数上下文，允许修改外部变量
+            manager.IsFunc = false;
 
-            if (conditionBool.Value)
+            try
             {
-                ifChild.Block.Accept(this);
-                r = false;
-            }
-        }
-
-        manager.CaptureCurrentScopeForTryElse();
-        manager.RemoveChildren();
-
-        // 处理 elif 块
-        for (int i = 1; i < node.Count; i++)
-        {
-            var elifChild = node[i] as IfChild;
-            if (elifChild is not null)
-            {
-                manager.AddChildren();
-                // 在 elif 语句块中，临时禁用函数上下文，允许修改外部变量
-                manager.IsFunc = false;
-                if (r)
+                // 访问 ifChildBlock（直接调用其逻辑，因为 IfChild 不支持 Visitor）
+                var ifChild = node[0] as IfChild;
+                if (ifChild is not null && r)
                 {
-                    var predicate = elifChild.Condition.Accept(this);
-                    if (predicate is not BoolLangValue elifBool)
+                    var predicate = ifChild.Condition.Accept(this);
+                    if (predicate is not BoolLangValue conditionBool)
                     {
-                        throw new TypeError(elifChild.Condition, "布尔类型", predicate.GetType().Name,
-                            "elif 条件必须是布尔类型");
+                        // if 条件必须是布尔值：与 while / for 条件一致，不做隐式真值转换
+                        throw new TypeError(ifChild.Condition, "布尔类型", predicate.GetType().Name,
+                            "if 条件必须是布尔类型");
                     }
 
-                    if (elifBool.Value)
+                    if (conditionBool.Value)
                     {
-                        elifChild.Block.Accept(this);
+                        ifChild.Block.Accept(this);
                         r = false;
                     }
                 }
+
                 manager.CaptureCurrentScopeForTryElse();
+            }
+            finally
+            {
                 manager.RemoveChildren();
             }
-            else if (node[i] is BlockStatement elseBlock)
+
+            // 处理 elif 块
+            for (int i = 1; i < node.Count; i++)
             {
-                // else 块与 if/elif 分支一样是独立块作用域：
-                // 体内首次声明的变量在分支结束后不可见，对已有外层变量的赋值仍然写穿。
-                if (r)
+                var elifChild = node[i] as IfChild;
+                if (elifChild is not null)
                 {
                     manager.AddChildren();
+                    // 在 elif 语句块中，临时禁用函数上下文，允许修改外部变量
                     manager.IsFunc = false;
                     try
                     {
-                        elseBlock.Accept(this);
+                        if (r)
+                        {
+                            var predicate = elifChild.Condition.Accept(this);
+                            if (predicate is not BoolLangValue elifBool)
+                            {
+                                throw new TypeError(elifChild.Condition, "布尔类型", predicate.GetType().Name,
+                                    "elif 条件必须是布尔类型");
+                            }
+
+                            if (elifBool.Value)
+                            {
+                                elifChild.Block.Accept(this);
+                                r = false;
+                            }
+                        }
+                        manager.CaptureCurrentScopeForTryElse();
                     }
                     finally
                     {
-                        manager.CaptureCurrentScopeForTryElse();
                         manager.RemoveChildren();
                     }
                 }
+                else if (node[i] is BlockStatement elseBlock)
+                {
+                    // else 块与 if/elif 分支一样是独立块作用域：
+                    // 体内首次声明的变量在分支结束后不可见，对已有外层变量的赋值仍然写穿。
+                    if (r)
+                    {
+                        manager.AddChildren();
+                        manager.IsFunc = false;
+                        try
+                        {
+                            elseBlock.Accept(this);
+                        }
+                        finally
+                        {
+                            manager.CaptureCurrentScopeForTryElse();
+                            manager.RemoveChildren();
+                        }
+                    }
+                }
             }
+
+            return new VoidLangValue();
         }
-
-        // 恢复原始的 IsFunc 状态
-        manager.IsFunc = originalIsFunc;
-
-        return new VoidLangValue();
+        finally
+        {
+            // 恢复原始的 IsFunc 状态
+            manager.IsFunc = originalIsFunc;
+        }
     }
 
     /// <summary>

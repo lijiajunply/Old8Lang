@@ -24,46 +24,15 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
     //            | notBool
     //            | minusPrefix
     //            | primary ;
-    // 管道：最低优先级（高于赋值），左结合：pipeline = expression ("|>" pipelineTarget)* ;
     public LangExpression ParseExpression()
     {
-        return ParsePipelineContinuation(ParsePipelineOperand());
+        return ParseTernaryOperand();
     }
 
     /// <summary>
-    /// 在已解析的左侧表达式后继续解析 <c>|&gt;</c> 链条（语句形式复用）。
+    /// 解析三元及更高优先级的完整表达式。
     /// </summary>
-    public LangExpression ParsePipelineContinuation(LangExpression expr)
-    {
-        while (CurrentToken.Type == LangTokenType.Pipeline)
-        {
-            var operatorToken = CurrentToken;
-            var position = CreateSourcePosition(operatorToken);
-            Expect(LangTokenType.Pipeline);
-
-            // 管道右侧目标必须与 '|>' 在同一行；换行后的下一行是新语句，不能作为管道目标
-            if (CurrentToken.Line > operatorToken.Line)
-            {
-                throw CreateSyntaxError(
-                    new SourcePosition(operatorToken.Line, operatorToken.Column, Context.FileName,
-                        operatorToken.Value),
-                    operatorToken.Value,
-                    "语法错误：管道运算符 '|>' 的右侧目标必须与 '|>' 在同一行。" +
-                    "建议：把目标写到 '|>' 同一行，例如 x |> F 或 x |> obj.method(args)。");
-            }
-
-            var right = ParsePipelineOperand();
-            ValidatePipelineOperand(right);
-            expr = new PipelineExpression(expr, right, position);
-        }
-
-        return expr;
-    }
-
-    /// <summary>
-    /// 解析管道两侧的操作数（三元及更高优先级的完整表达式）。
-    /// </summary>
-    private LangExpression ParsePipelineOperand()
+    private LangExpression ParseTernaryOperand()
     {
         // 1. 解析逻辑表达式
         var expr = ParseBoolOpera();
@@ -73,43 +42,6 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
         expr = ParseTernaryExpression(expr);
         return expr;
     }
-
-    /// <summary>
-    /// 校验管道右侧只允许函数引用（标识符/点链）或调用表达式。
-    /// </summary>
-    private void ValidatePipelineOperand(LangExpression right)
-    {
-        switch (right)
-        {
-            case LangId:
-                return;
-            case CallExpression:
-                return;
-            case FunctionCallExpression call when IsPipelineCallTarget(call.FunctionExpression):
-                return;
-            case Operation { Opera: LangTokenType.Dot or LangTokenType.QuestionDot } member
-                when member.Right is LangId or CallExpression && IsMemberChain(member):
-                return;
-        }
-
-        throw CreateSyntaxError(
-            $"管道右侧必须是函数引用、点链或调用表达式，但得到 '{right}'。" +
-            "例如：x |> F、x |> F(args)、x |> obj.method(args)");
-    }
-
-    private static bool IsPipelineCallTarget(LangExpression target) => target switch
-    {
-        LangId => true,
-        Operation { Opera: LangTokenType.Dot or LangTokenType.QuestionDot } member => IsMemberChain(member),
-        _ => false
-    };
-
-    private static bool IsMemberChain(Operation member) => member.Left switch
-    {
-        LangId or ThisExpression or SuperExpression => true,
-        Operation { Opera: LangTokenType.Dot or LangTokenType.QuestionDot } inner => IsMemberChain(inner),
-        _ => false
-    };
 
     // 逻辑表达式
     public LangExpression ParseBoolOpera()
@@ -158,7 +90,7 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
     {
         return CurrentToken.Type == LangTokenType.Throw
             ? ParseThrowExpression()
-            : ParsePipelineOperand();
+            : ParseTernaryOperand();
     }
 
     /// <summary>
@@ -231,7 +163,8 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
 
     private void RejectUnparenthesizedThrowTail(bool expression)
     {
-        if (CurrentToken.Type is not (LangTokenType.NullishCoalescing or LangTokenType.Question))
+        if (CurrentToken.Type is not (LangTokenType.NullishCoalescing or LangTokenType.Question
+            or LangTokenType.QuestionLeftBracket))
             return;
 
         var position = CreateSourcePosition(CurrentToken);
@@ -259,19 +192,19 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
             Context.EnterRecursion();
             try
             {
+                var questionIndex = CurrentIndex;
                 var questionToken = CurrentToken;
                 Expect(LangTokenType.Question);
 
-                // 解析问号后的表达式（true分支）
-                // 管道优先级低于三元：分支内不吞 `|>`，`cond ? a : b |> F` 归约为 `(cond ? a : b) |> F`
-                var trueExpr = ParseTernaryBranch();
+                // 解析问号后的表达式（true分支），记录外层三元层级以便区分真分支内的安全索引与外层冒号
+                var trueExpr = ParseTernaryBranchWithPendingQuestion(questionIndex);
 
                 // 检查是否有 :，这是三元表达式的分支分隔符
                 if (CurrentToken.Type == LangTokenType.Colon)
                 {
                     Expect(LangTokenType.Colon);
 
-                    // 解析冒号后的表达式（false分支），同样不吞 `|>`
+                    // 解析冒号后的表达式（false分支）
                     var falseExpr = ParseTernaryBranch();
 
                     // 创建三元表达式节点
@@ -292,8 +225,155 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
             }
         }
 
+        // 旧写法 flag?[1]:[2] 的 '?[' 在同一表达式层构成完整三元时优先保留旧义。
+        if (CurrentToken.Type == LangTokenType.QuestionLeftBracket &&
+            ClassifyQuestionLeftBracket() == QuestionLeftBracketRole.FullTernary)
+        {
+            Context.EnterRecursion();
+            try
+            {
+                var questionIndex = CurrentIndex;
+                var questionToken = CurrentToken;
+                var position = new SourcePosition(questionToken.Line, questionToken.Column, tokenValue: questionToken.Value);
+                Expect(LangTokenType.QuestionLeftBracket);
+                var trueExpr = ParseArrayOrRangeWithPendingQuestion(questionToken, position, questionIndex);
+
+                if (CurrentToken.Type == LangTokenType.Colon)
+                {
+                    Expect(LangTokenType.Colon);
+                    var falseExpr = ParseTernaryBranch();
+                    return new TernaryExpression(condition, trueExpr, falseExpr,
+                        new SourcePosition(questionToken.Line, questionToken.Column));
+                }
+
+                throw CreateSyntaxError("语法错误：三元表达式不完整，缺少 ':' 和假值分支。建议：使用完整的三元表达式格式 'condition ? trueValue : falseValue'。");
+            }
+            finally
+            {
+                Context.ExitRecursion();
+            }
+        }
+
         // 不是三元表达式，返回原始条件表达式
         return condition;
+    }
+
+    private readonly List<int> _pendingTernaryQuestionDepths = [];
+    private readonly List<int> _collectionElementDepths = [];
+
+    internal LangExpression ParseCollectionElementExpression()
+    {
+        _collectionElementDepths.Add(GetContainerDepthBefore(CurrentIndex));
+        try
+        {
+            return ParseExpression();
+        }
+        finally
+        {
+            _collectionElementDepths.RemoveAt(_collectionElementDepths.Count - 1);
+        }
+    }
+
+    private LangExpression ParseTernaryBranchWithPendingQuestion(int questionIndex)
+    {
+        _pendingTernaryQuestionDepths.Add(GetContainerDepthBefore(questionIndex));
+        try
+        {
+            return ParseTernaryBranch();
+        }
+        finally
+        {
+            _pendingTernaryQuestionDepths.RemoveAt(_pendingTernaryQuestionDepths.Count - 1);
+        }
+    }
+
+    private LangExpression ParseArrayOrRangeWithPendingQuestion(LangToken questionToken, SourcePosition position,
+        int questionIndex)
+    {
+        _pendingTernaryQuestionDepths.Add(GetContainerDepthBefore(questionIndex));
+        try
+        {
+            return primaryParser.ParseArrayOrRangeAfterLeftBracket(questionToken, position);
+        }
+        finally
+        {
+            _pendingTernaryQuestionDepths.RemoveAt(_pendingTernaryQuestionDepths.Count - 1);
+        }
+    }
+
+    private int GetContainerDepthBefore(int tokenIndex) =>
+        Context.GetContainerDepthBefore(tokenIndex);
+
+    private enum QuestionLeftBracketRole
+    {
+        SafeIndex,
+        FullTernary,
+        SafeSlice
+    }
+
+    /// <summary>
+    /// 区分 '?['：同一表达式层完整三元 flag?[1]:[2] 保留旧义；括号内顶层冒号视为不支持的切片。
+    /// </summary>
+    private QuestionLeftBracketRole ClassifyQuestionLeftBracket()
+    {
+        var frames = new List<(char Kind, int PendingQuestions)> { ('[', 0) };
+        var index = CurrentIndex + 1;
+        while (index < Tokens.Count)
+        {
+            var type = Tokens[index].Type;
+            switch (type)
+            {
+                case LangTokenType.Question:
+                    var questionFrame = frames[^1];
+                    frames[^1] = (questionFrame.Kind, questionFrame.PendingQuestions + 1);
+                    break;
+                case LangTokenType.QuestionLeftBracket:
+                    var outerFrame = frames[^1];
+                    frames[^1] = (outerFrame.Kind, outerFrame.PendingQuestions + 1);
+                    frames.Add(('[', 0));
+                    break;
+                case LangTokenType.LeftBracket:
+                    frames.Add(('[', 0));
+                    break;
+                case LangTokenType.LeftParen:
+                    frames.Add(('(', 0));
+                    break;
+                case LangTokenType.LeftBrace:
+                    frames.Add(('{', 0));
+                    break;
+                case LangTokenType.RightBracket:
+                case LangTokenType.RightParen:
+                case LangTokenType.RightBrace:
+                    if (frames.Count == 1)
+                    {
+                        if (type != LangTokenType.RightBracket)
+                            return QuestionLeftBracketRole.SafeIndex;
+                        var nextType = index + 1 < Tokens.Count
+                            ? Tokens[index + 1].Type
+                            : LangTokenType.EndOfFile;
+                        var containerDepth = GetContainerDepthBefore(CurrentIndex);
+                        if (nextType == LangTokenType.Colon &&
+                            !_pendingTernaryQuestionDepths.Contains(containerDepth) &&
+                            !_collectionElementDepths.Contains(containerDepth))
+                            return QuestionLeftBracketRole.FullTernary;
+                        return QuestionLeftBracketRole.SafeIndex;
+                    }
+
+                    frames.RemoveAt(frames.Count - 1);
+                    break;
+                case LangTokenType.Colon:
+                    var colonFrame = frames[^1];
+                    if (colonFrame.PendingQuestions > 0)
+                        frames[^1] = (colonFrame.Kind, colonFrame.PendingQuestions - 1);
+                    else if (frames.Count == 1)
+                        return QuestionLeftBracketRole.SafeSlice;
+                    break;
+            }
+
+            index++;
+        }
+
+        return QuestionLeftBracketRole.SafeIndex;
     }
 
     // 比较表达式
@@ -308,6 +388,12 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
             var operatorToken = CurrentToken;
             var position = CreateSourcePosition(operatorToken);
             Expect(operatorToken.Type);
+            if (operatorToken.Type == LangTokenType.Is && Context.IsInsideIfCondition &&
+                primaryParser.TryParseIfPatternRhs(left, position, out var patternCondition))
+            {
+                left = patternCondition!;
+                continue;
+            }
             var right = ParseNumberOpera1();
             left = new Operation(left, operatorToken.Type, right, position);
         }
@@ -465,6 +551,31 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
                     right = primaryParser.ParsePrimary();
                 }
                 left = new Operation(left, dotKind, right, position);
+            }
+            else if (CurrentToken.Type == LangTokenType.QuestionLeftBracket)
+            {
+                if (CurrentIndex > 0 && CurrentToken.Line > Tokens[CurrentIndex - 1].Line)
+                    break;
+
+                var role = ClassifyQuestionLeftBracket();
+                if (role == QuestionLeftBracketRole.FullTernary)
+                    break;
+
+                var safeToken = CurrentToken;
+                var position = new SourcePosition(safeToken.Line, safeToken.Column, tokenValue: safeToken.Value);
+                if (role == QuestionLeftBracketRole.SafeSlice)
+                {
+                    throw CreateSyntaxError(position, safeToken.Value,
+                        "语法错误：安全索引 '?[' 不支持切片语法；请先做空值判断或使用普通切片。");
+                }
+
+                Expect(LangTokenType.QuestionLeftBracket);
+                var right = ParseExpression();
+                Expect(LangTokenType.RightBracket);
+
+                left = left is LangId leftId
+                    ? new IndexExpression(leftId, right, position, isSafe: true)
+                    : new NestedIndexExpression(left, right, position, isSafe: true);
             }
             else if (CurrentToken.Type == LangTokenType.LeftBracket)
             {

@@ -2192,6 +2192,15 @@ public static class DotOperatorILHelper
             return GenerateDynamicObjectMethodCall(left!, instance, ilGenerator, local);
         }
 
+        // 异步生成器/异步序列静态类型（IAsyncEnumerable 等）直接调用异步链方法时，
+        // 与解释器/VM 一样按真实接收者走共享原生分派。
+        if (leftType is not null &&
+            Runtime.AsyncSequenceInstanceRuntime.IsAsyncMethodName(instance.Id.IdName) &&
+            IsAsyncSequenceStaticReceiver(leftType))
+        {
+            return GenerateDynamicObjectMethodCall(left!, instance, ilGenerator, local);
+        }
+
         if (leftType is not null && IsBusinessClassType(leftType) &&
             BusinessErrorRuntime.IsReservedMember(instance.Id.IdName))
         {
@@ -2238,14 +2247,24 @@ public static class DotOperatorILHelper
         // 注意：IL 代码生成不经过解释器的实例方法分派，某些程序（例如只用到 Thread 的
         // 原生 Dot 分派、从没触发过解释器实例方法查找的程序）不会初始化注册表，
         // 这里必须显式确保初始化，否则会查不到任何实例方法。
-        var instanceMethod = InstanceMethodTypeResolver.ResolveInstanceMethod(leftType!, instance, local, out var mappedType);
+        var instanceMethod = InstanceMethodTypeResolver.ResolveInstanceMethod(
+            leftType!, instance, local, out var mappedType, out var orderedInstanceArgs);
 
         if (instanceMethod != null)
         {
-            // 使用实例方法系统生成 IL
-            instanceMethod.GenerateIl(left!, instance.Ids, ilGenerator, local, operation.Position);
+            // 使用实例方法系统生成 IL；命名参数由声明支持的实现保持源码求值顺序
+            if (instance.NamedArgs.Count > 0 &&
+                instanceMethod is IIlNamedArgumentSourceOrderInstanceMethod sourceOrderMethod)
+            {
+                sourceOrderMethod.GenerateIlWithNamedArguments(left!, instance, ilGenerator, local);
+            }
+            else
+            {
+                instanceMethod.GenerateIl(left!, orderedInstanceArgs, ilGenerator, local, operation.Position);
+            }
+
             var returnReceiverType = instanceMethod is ExtensionMethodWrapper ? leftType! : mappedType;
-            return instanceMethod.GetReturnType(returnReceiverType, instance.Ids, local);
+            return instanceMethod.GetReturnType(returnReceiverType, orderedInstanceArgs, local);
         }
 
         // TaskFactory 值对象没有对应的 CLR 类型可反射：除 StartNew 与 LangValueType 通用实例方法
@@ -3151,6 +3170,29 @@ public static class DotOperatorILHelper
                                                      type == typeof(float) || type == typeof(long) ||
                                                      type == typeof(short) || type == typeof(byte);
 
+    private static bool IsAsyncSequenceStaticReceiver(Type type)
+    {
+        if (type == typeof(NativeAsyncSequenceValue) ||
+            type == typeof(AsyncSequenceLangValue) ||
+            type == typeof(IAsyncSequenceProvider) ||
+            type == typeof(IlAsyncGeneratorStream) ||
+            typeof(IAsyncSequenceProvider).IsAssignableFrom(type) ||
+            typeof(IlAsyncGeneratorStream).IsAssignableFrom(type))
+        {
+            return true;
+        }
+
+        if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IAsyncEnumerable<>))
+        {
+            return true;
+        }
+
+        return typeof(IEnumerable<Type>).IsAssignableFrom(type) &&
+               type.GetInterfaces().Any(candidate =>
+                   candidate.IsGenericType &&
+                   candidate.GetGenericTypeDefinition() == typeof(IAsyncEnumerable<>));
+    }
+
     /// <summary>
     /// 为静态类型未知的接收者生成运行期实例方法调用。
     /// </summary>
@@ -3302,6 +3344,20 @@ public static class DotOperatorILHelper
             }
         }
 
+        if (Runtime.AsyncSequenceInstanceRuntime.IsAsyncMethodName(methodName) &&
+            (Runtime.AsyncSequenceInstanceRuntime.IsAsyncReceiver(receiver) ||
+             (methodName == "AsAsync" && Runtime.AsyncSequenceInstanceRuntime.CanHandleAsAsync(receiver))))
+        {
+            return Runtime.AsyncSequenceInstanceRuntime.InvokeDynamicNamed(
+                receiver, methodName, arguments, namedNames, namedValues);
+        }
+
+        if (Runtime.LazySequenceInstanceRuntime.IsLazyReceiver(receiver))
+        {
+            return Runtime.LazySequenceInstanceRuntime.InvokeDynamicNamed(
+                receiver, methodName, arguments, namedNames, namedValues);
+        }
+
         return InvokeDynamicObjectMethod(receiver, methodName, arguments);
     }
 
@@ -3342,6 +3398,18 @@ public static class DotOperatorILHelper
         if (methodName == "ToStr" && arguments.Length == 0)
         {
             return Runtime.VMValueFormatter.ToDisplayString(receiver);
+        }
+
+        if (Runtime.AsyncSequenceInstanceRuntime.IsAsyncMethodName(methodName) &&
+            (Runtime.AsyncSequenceInstanceRuntime.IsAsyncReceiver(receiver) ||
+             (methodName == "AsAsync" && Runtime.AsyncSequenceInstanceRuntime.CanHandleAsAsync(receiver))))
+        {
+            return Runtime.AsyncSequenceInstanceRuntime.InvokeDynamic(receiver, methodName, arguments);
+        }
+
+        if (Runtime.LazySequenceInstanceRuntime.IsLazyReceiver(receiver))
+        {
+            return Runtime.LazySequenceInstanceRuntime.InvokeDynamic(receiver, methodName, arguments);
         }
 
         // 用户类实例（LangObject 子类）自身没有同名方法时，回退到按类名登记的扩展方法。

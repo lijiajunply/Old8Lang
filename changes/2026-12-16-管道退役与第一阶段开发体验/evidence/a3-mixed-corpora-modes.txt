@@ -1,0 +1,47 @@
+=== tests/TestFiles/Backends/Interpreter/t16_builtin_shadow.old8 ===
+[项目模式] 环境: development
+[项目模式] 运行时: interpreter
+direct:10
+again:8
+named:12
+builtin:3.5
+annotation:6.25
+EXIT=0
+=== tests/TestFiles/Backends/Compiler/t16_builtin_shadow.old8 ===
+[编译信息] 编译成功
+direct:10
+again:8
+named:12
+builtin:3.5
+annotation:6.25
+------------------
+Parser Build Time : 22.744ms
+IL Compile Time : 72.1563ms
+Process Run Time : 18.0601ms
+Total : 112.96039999999999ms
+EXIT=0
+=== tests/TestFiles/Backends/VirtualMachine/t16_builtin_shadow.old8 ===
+direct:10
+again:8
+named:12
+builtin:3.5
+annotation:6.25
+------------------
+Parser Build Time : 24.1224ms
+Bytecode Compile Time : 21ms
+VM Execution Time : 46.3309ms
+Total : 91.4533ms
+EXIT=0
+=== tests/TestFiles/Backends/Interpreter/lazy_late_binding_r2.old8 ===
+[项目模式] 环境: development
+[项目模式] 运行时: interpreter
+lazy_late_binding_r2_ok r0=10 r1=20
+EXIT=0
+=== tests/TestFiles/Backends/VirtualMachine/lazy_late_binding_r2.old8 ===
+lazy_late_binding_r2_ok r0=10 r1=20
+------------------
+Parser Build Time : 21.4873ms
+Bytecode Compile Time : 20.2591ms
+VM Execution Time : 47.0084ms
+Total : 88.7548ms
+EXIT=0

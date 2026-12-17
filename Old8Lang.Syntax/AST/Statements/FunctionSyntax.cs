@@ -18,7 +18,11 @@ public sealed class FunctionSyntax(
     DocCommentInfo? docComment,
     bool isAsync,
     SourcePosition position = default,
-    bool isDeclarationOnly = false) : IOldLangTree
+    bool isDeclarationOnly = false,
+    bool isExpressionBody = false,
+    SourcePosition? arrowPosition = null,
+    SourcePosition? expressionBodyPosition = null,
+    SourcePosition? expressionBodyEndPosition = null) : IOldLangTree
 {
     /// <summary>函数名与返回类型注解。</summary>
     public LangId? Id { get; } = id;
@@ -45,6 +49,18 @@ public sealed class FunctionSyntax(
     /// 是否为接口中只有签名、没有实现体的方法声明（解析时用空函数体占位）。
     /// </summary>
     public bool IsDeclarationOnly { get; } = isDeclarationOnly;
+
+    /// <summary>函数体是否为 <c>-> 表达式</c> 形式（AST 中已降为单 return 块）。</summary>
+    public bool IsExpressionBody { get; } = isExpressionBody;
+
+    /// <summary>表达式体箭头位置，供断点与格式化映射。</summary>
+    public SourcePosition? ArrowPosition { get; } = arrowPosition;
+
+    /// <summary>表达式体起始位置（表达式首个记号）。</summary>
+    public SourcePosition? ExpressionBodyPosition { get; } = expressionBodyPosition;
+
+    /// <summary>表达式体结束位置（表达式最后一个记号）。</summary>
+    public SourcePosition? ExpressionBodyEndPosition { get; } = expressionBodyEndPosition;
 
     public SourcePosition Position { get; } = position;
 

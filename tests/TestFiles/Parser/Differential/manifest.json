@@ -2,10 +2,10 @@
   "format": "parser-differential-manifest v1",
   "baseline": "670bab13",
   "corpus": "Parser/Syntax",
-  "fileCount": 134,
-  "successCount": 109,
-  "successTokenCount": 19843,
-  "failureCount": 25,
+  "fileCount": 132,
+  "successCount": 108,
+  "successTokenCount": 19701,
+  "failureCount": 24,
   "files": [
     {
       "name": "12_in_expression.old8",
@@ -438,18 +438,6 @@
       "sha256": "887cb32e0e09921642fa3ca9a3da2afb0baf62688c45da848a97ec7661d1b471",
       "expectedFailure": false,
       "tokens": 1211
-    },
-    {
-      "name": "pipeline_invalid_target.old8",
-      "sha256": "a86bc799eface2eb6cae3e10eab77bc96a7c60abfd7e80e7571ba654bd6678f9",
-      "expectedFailure": true,
-      "tokens": 3
-    },
-    {
-      "name": "pipeline_syntax.old8",
-      "sha256": "4799b31d4d53261b52dfc25151b2ebbfe2e1ecd029afe9f9e215622e3736c092",
-      "expectedFailure": false,
-      "tokens": 142
     },
     {
       "name": "reflection_test.old8",

@@ -1,0 +1,4 @@
+date: 2026-12-17T04:26:43Z
+command: python3 tests/Tools/check_layout.py
+布局检查通过。
+exit: 0

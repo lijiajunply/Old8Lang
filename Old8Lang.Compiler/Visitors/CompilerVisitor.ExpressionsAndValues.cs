@@ -352,6 +352,8 @@ public partial class CompilerVisitor
 
     public object? VisitOperation(Operation node)
     {
+        if (node is PatternConditionExpression patternCondition)
+            return EmitPatternCondition(patternCondition);
 
         // 调用带有ILGenerator参数的OutputType方法，该方法会生成实际的IL指令
         OperationTypeCache.Set(local, node, EmitOperationOutputType(node));
@@ -2266,6 +2268,18 @@ public partial class CompilerVisitor
 
     public object? VisitLangListItem(LangListItem node)
     {
+        if (node.IsSafe)
+        {
+            EmitSafeListItem(node);
+            return null;
+        }
+
+        EmitLangListItemCore(node);
+        return null;
+    }
+
+    private Type EmitLangListItemCore(LangListItem node)
+    {
 
         var listType = node.ListId.Accept(new TypeInferenceVisitor(local));
 
@@ -2275,6 +2289,7 @@ public partial class CompilerVisitor
             node.ListId.Accept(this); // 加载字符串
             node.EmitIntIndex(ilGenerator, local); // 加载索引
             ilGenerator.Emit(OpCodes.Call, typeof(IlIndexHelper).GetMethod(nameof(IlIndexHelper.GetStringChar))!);
+            return typeof(char);
         }
         else if (listType!.IsGenericType && listType.GetGenericTypeDefinition() == typeof(Dictionary<,>))
         {
@@ -2307,7 +2322,10 @@ public partial class CompilerVisitor
             if (dictValueType.IsValueType)
             {
                 ilGenerator.Emit(OpCodes.Unbox_Any, dictValueType);
+                return dictValueType;
             }
+
+            return typeof(object);
         }
         else if (listType == typeof(Dictionary<string, object>))
         {
@@ -2335,6 +2353,7 @@ public partial class CompilerVisitor
             // 原生字典读取：缺失键统一抛语言 KEY_ERROR。
             ilGenerator.Emit(OpCodes.Call,
                 typeof(IlIndexHelper).GetMethod(nameof(IlIndexHelper.GetDictionaryItem))!);
+            return typeof(object);
         }
         else if (listType.IsArray)
         {
@@ -2351,6 +2370,8 @@ public partial class CompilerVisitor
             {
                 ilGenerator.Emit(OpCodes.Castclass, arrayElementType);
             }
+
+            return arrayElementType;
         }
         else if (listType.IsGenericType && listType.GetGenericTypeDefinition() == typeof(List<>))
         {
@@ -2369,6 +2390,8 @@ public partial class CompilerVisitor
             {
                 ilGenerator.Emit(OpCodes.Castclass, elementType);
             }
+
+            return elementType;
         }
         else if (listType.FullName?.StartsWith("System.ValueTuple") == true)
         {
@@ -2386,6 +2409,7 @@ public partial class CompilerVisitor
                 {
                     Old8Lang.AST.Expression.OperationHelpers.DotOperatorILHelper.GenerateValueTupleItemAccess(
                         ilGenerator, listType, normalized);
+                    return node.GetValueTupleElementType(listType, normalized) ?? typeof(object);
                 }
                 else
                 {
@@ -2394,6 +2418,7 @@ public partial class CompilerVisitor
                     ilGenerator.Emit(OpCodes.Call,
                         typeof(Old8Lang.Compiler.CodeGeneration.IlIndexHelper).GetMethod(
                             nameof(Old8Lang.Compiler.CodeGeneration.IlIndexHelper.GetTupleItem))!);
+                    return typeof(object);
                 }
             }
             else
@@ -2402,6 +2427,7 @@ public partial class CompilerVisitor
                 ilGenerator.Emit(OpCodes.Box, listType);
                 node.EmitIntIndex(ilGenerator, local);
                 ilGenerator.Emit(OpCodes.Call, typeof(IlIndexHelper).GetMethod(nameof(IlIndexHelper.GetTupleItem))!);
+                return typeof(object);
             }
         }
         else if (typeof(ILangList).IsAssignableFrom(listType) && listType != typeof(DictionaryLangValue))
@@ -2409,6 +2435,7 @@ public partial class CompilerVisitor
             node.ListId.Accept(this);
             node.EmitIntIndex(ilGenerator, local);
             ilGenerator.Emit(OpCodes.Call, typeof(IlIndexHelper).GetMethod(nameof(IlIndexHelper.GetObjectItem))!);
+            return typeof(object);
         }
         else if (listType is not null && typeof(Old8Lang.Runtime.LangObject).IsAssignableFrom(listType))
         {
@@ -2428,6 +2455,8 @@ public partial class CompilerVisitor
             {
                 ilGenerator.Emit(itemReturnType.IsValueType ? OpCodes.Unbox_Any : OpCodes.Castclass, itemReturnType);
             }
+
+            return itemReturnType;
         }
         else if (listType == typeof(object) || listType == typeof(LangValueType))
         {
@@ -2441,6 +2470,7 @@ public partial class CompilerVisitor
             }
             ilGenerator.Emit(OpCodes.Call,
                 typeof(IlIndexHelper).GetMethod(nameof(IlIndexHelper.GetDynamicObjectItem))!);
+            return typeof(object);
         }
         else if (listType == typeof(DictionaryLangValue))
         {
@@ -2454,13 +2484,14 @@ public partial class CompilerVisitor
                 typeof(DictionaryLangValue).GetMethod(nameof(DictionaryLangValue.Get))!);
             ilGenerator.Emit(OpCodes.Call,
                 typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.Unwrap))!);
+            return typeof(object);
         }
         else
         {
             throw new InvalidOperationError(node, "不支持的集合类型: " + (listType?.Name ?? "null"));
         }
 
-        return null;
+        return typeof(object);
     
     }
 
@@ -2724,6 +2755,18 @@ public partial class CompilerVisitor
 
     public object? VisitNestedIndexAccess(NestedIndexAccess node)
     {
+        if (node.IsSafe)
+        {
+            EmitSafeNestedIndex(node);
+            return null;
+        }
+
+        EmitNestedIndexCore(node);
+        return null;
+    }
+
+    private Type EmitNestedIndexCore(NestedIndexAccess node)
+    {
 
         // 根据基础表达式的输出类型选择适当的索引访问方法
         var baseType = node.BaseExpression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
@@ -2742,6 +2785,7 @@ public partial class CompilerVisitor
             {
                 // 使用递归方法加载字段（支持超过 7 个元素）
                 node.LoadValueTupleField(ilGenerator, baseType, normalized);
+                return node.GetValueTupleElementType(baseType, normalized) ?? typeof(object);
             }
             else
             {
@@ -2751,9 +2795,8 @@ public partial class CompilerVisitor
                 ilGenerator.Emit(OpCodes.Call,
                     typeof(Old8Lang.Compiler.CodeGeneration.IlIndexHelper).GetMethod(
                         nameof(Old8Lang.Compiler.CodeGeneration.IlIndexHelper.GetTupleItem))!);
+                return typeof(object);
             }
-
-            return null;
         }
 
         // 对于其他情况，先加载基础表达式的结果和索引值
@@ -2765,6 +2808,7 @@ public partial class CompilerVisitor
             // 字符串索引访问
             var getCharMethod = typeof(string).GetMethod("get_Chars", [typeof(int)])!;
             ilGenerator.Emit(OpCodes.Callvirt, getCharMethod);
+            return typeof(char);
         }
         else if (baseType.IsArray)
         {
@@ -2778,12 +2822,14 @@ public partial class CompilerVisitor
             {
                 ilGenerator.Emit(OpCodes.Ldelem_Ref);
             }
+            return elementType;
         }
         else if (baseType.IsGenericType && baseType.GetGenericTypeDefinition() == typeof(List<>))
         {
             // List<T> 索引访问
             var getItemMethod = baseType.GetMethod("get_Item", [typeof(int)])!;
             ilGenerator.Emit(OpCodes.Callvirt, getItemMethod);
+            return baseType.GetGenericArguments()[0];
         }
         else if (baseType.IsGenericType && baseType.GetGenericTypeDefinition() == typeof(Dictionary<,>))
         {
@@ -2791,6 +2837,7 @@ public partial class CompilerVisitor
             var keyType = baseType.GetGenericArguments()[0];
             var getItemMethod = baseType.GetMethod("get_Item", [keyType])!;
             ilGenerator.Emit(OpCodes.Callvirt, getItemMethod);
+            return baseType.GetGenericArguments()[1];
         }
         else if (baseType.FullName?.StartsWith("System.ValueTuple") == true)
         {
@@ -2813,6 +2860,7 @@ public partial class CompilerVisitor
 
             var indexer = typeof(System.Runtime.CompilerServices.ITuple).GetProperty("Item")!;
             ilGenerator.Emit(OpCodes.Callvirt, indexer.GetGetMethod()!);
+            return typeof(object);
         }
         else if (baseType == typeof(object))
         {
@@ -2830,14 +2878,12 @@ public partial class CompilerVisitor
                     indexType
                 );
             }
+            return typeof(object);
         }
         else
         {
             throw new InvalidOperationError(node, "不支持的嵌套索引访问类型: " + baseType.Name);
         }
-    
-    
-        return null;
     }
 
     public object? VisitNestedSliceAccess(NestedSliceAccess node)
@@ -3065,7 +3111,21 @@ public partial class CompilerVisitor
 
             // 非字符串按语言显示规则转换：string.Concat 会把 null 变成空串，
             // 而语言口径是 "null"；同时统一 bool/list 等显示形式。
-            if (itemType != typeof(string))
+            var formatSpec = i < node.FormatSpecs.Count ? node.FormatSpecs[i] : null;
+            if (formatSpec is { HasFormatting: true })
+            {
+                if (formatSpec.Format is not null)
+                    ilGenerator.Emit(OpCodes.Ldstr, formatSpec.Format);
+                else
+                    ilGenerator.Emit(OpCodes.Ldnull);
+                ilGenerator.Emit(OpCodes.Ldc_I4, formatSpec.Alignment ?? int.MinValue);
+                ilGenerator.Emit(OpCodes.Ldc_I4, formatSpec.Position.Line);
+                ilGenerator.Emit(OpCodes.Ldc_I4, formatSpec.Position.Column);
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(Old8Lang.Runtime.CommonTextRuntime).GetMethod(
+                        nameof(Old8Lang.Runtime.CommonTextRuntime.FormatTemplatePart))!);
+            }
+            else if (itemType != typeof(string))
             {
                 ilGenerator.Emit(OpCodes.Call,
                     typeof(Old8Lang.Runtime.VMValueFormatter).GetMethod(
@@ -3335,7 +3395,12 @@ public partial class CompilerVisitor
             return errorStaticType;
 
         var leftType = operation.Left?.Accept(new TypeInferenceVisitor(local));
-        var rightType = right?.Accept(new TypeInferenceVisitor(local));
+        // 点成员的右侧是成员名或调用式，不是独立表达式；不要单独推断调用式，
+        // 否则带命名实参的 `Take(count: 2)` 会被当成裸全局函数调用而报缺 source。
+        var rightType = operation.Opera is LangTokenType.Dot or LangTokenType.QuestionDot &&
+                        right is LangId or Instance
+            ? null
+            : right?.Accept(new TypeInferenceVisitor(local));
 
         // 如果leftType是TypeBuilder，需要查找对应的已完成的类型
         if (leftType is TypeBuilder typeBuilder && typeBuilder != local.InClassEnv)
@@ -3556,6 +3621,64 @@ public partial class CompilerVisitor
     /// <summary>
     /// &amp;&amp;/|| 的右操作数无正常出口：左值可决定结果时正常退出，只有求值右侧的路径抛出。
     /// </summary>
+    private object? EmitPatternCondition(PatternConditionExpression node)
+    {
+        var valueType = node.MatchedValue.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+        node.MatchedValue.Accept(this);
+        var valueLocal = ilGenerator.DeclareLocal(typeof(object));
+        if (valueType.IsValueType)
+            ilGenerator.Emit(OpCodes.Box, valueType);
+        ilGenerator.Emit(OpCodes.Stloc, valueLocal);
+
+        var bindingsLocal = ilGenerator.DeclareLocal(typeof(object[]));
+        var id = IfPatternRegistry.Register(node);
+        ilGenerator.Emit(OpCodes.Ldc_I4, id);
+        ilGenerator.Emit(OpCodes.Ldloc, valueLocal);
+        ilGenerator.Emit(OpCodes.Ldloca, bindingsLocal);
+        ilGenerator.Emit(OpCodes.Call, typeof(IfPatternRegistry).GetMethod(nameof(IfPatternRegistry.TryMatch))!);
+
+        var failLabel = ilGenerator.DefineLabel();
+        ilGenerator.Emit(OpCodes.Brfalse, failLabel);
+
+        var names = node.BindingNames;
+        for (var index = 0; index < names.Count; index++)
+        {
+            var bindingType = PatternBindingType(node, names[index]);
+            var bindingLocal = ilGenerator.DeclareLocal(bindingType);
+            ilGenerator.Emit(OpCodes.Ldloc, bindingsLocal);
+            ilGenerator.Emit(OpCodes.Ldc_I4, index);
+            ilGenerator.Emit(OpCodes.Ldelem_Ref);
+            Old8Lang.Compiler.Helpers.IlTypeCoercion.Emit(ilGenerator, typeof(object), bindingType);
+            ilGenerator.Emit(OpCodes.Stloc, bindingLocal);
+            local.AddLocalVar(names[index], bindingLocal);
+            local.LocalVarTypes[names[index]] = bindingType;
+            local.NarrowedVarTypes.Remove(names[index]);
+        }
+
+        ilGenerator.Emit(OpCodes.Ldc_I4_1);
+        var endLabel = ilGenerator.DefineLabel();
+        ilGenerator.Emit(OpCodes.Br, endLabel);
+        ilGenerator.MarkLabel(failLabel);
+        ilGenerator.Emit(OpCodes.Ldc_I4_0);
+        ilGenerator.MarkLabel(endLabel);
+        return typeof(bool);
+    }
+
+    private static Type PatternBindingType(PatternConditionExpression node, string bindingName)
+    {
+        if (node.Structure is not null || node.TypeName is null)
+            return typeof(object);
+        return node.TypeName.ToLowerInvariant() switch
+        {
+            "int" => typeof(int),
+            "double" => typeof(double),
+            "string" => typeof(string),
+            "bool" => typeof(bool),
+            "char" => typeof(char),
+            _ => typeof(object)
+        };
+    }
+
     private Type EmitShortCircuitWithThrowingRight(Operation operation)
     {
         var shortCircuitLabel = ilGenerator.DefineLabel();

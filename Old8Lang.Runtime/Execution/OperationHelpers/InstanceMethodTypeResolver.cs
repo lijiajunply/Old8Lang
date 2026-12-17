@@ -36,14 +36,14 @@ internal static class InstanceMethodTypeResolver
             }
         }
 
-        var method = ResolveInstanceMethod(receiverType, instance, local, out var mappedType);
+        var method = ResolveInstanceMethod(receiverType, instance, local, out var mappedType, out var orderedArguments);
         if (method is null)
         {
             return InferIlBridgeReturnType(receiverType, instance, local);
         }
 
         var returnReceiverType = method is ExtensionMethodWrapper ? receiverType : mappedType;
-        return method?.GetReturnType(returnReceiverType, instance.Ids, local);
+        return method?.GetReturnType(returnReceiverType, orderedArguments, local);
     }
 
     /// <summary>
@@ -150,7 +150,12 @@ internal static class InstanceMethodTypeResolver
     /// </summary>
     internal static IInstanceMethod? ResolveInstanceMethod(Type receiverType, Instance instance,
         LocalManager local, out Type mappedType)
+        => ResolveInstanceMethod(receiverType, instance, local, out mappedType, out _);
+
+    internal static IInstanceMethod? ResolveInstanceMethod(Type receiverType, Instance instance,
+        LocalManager local, out Type mappedType, out List<LangExpression> orderedArguments)
     {
+        orderedArguments = instance.Ids;
         // 用户类自带的同名方法优先于内置实例方法（例如类里定义的 toString/equals）：
         // 返回 null 让调用方走 CLR 方法解析，避免被 registry 里的 ToString 别名截走。
         // 仅限 Old8Lang 自定义类（LangObject 子类）；string/native 集合等框架类型
@@ -182,14 +187,15 @@ internal static class InstanceMethodTypeResolver
         InstanceMethodInitializer.EnsureInitialized();
         var registry = InstanceMethodRegistry.Instance;
         mappedType = MapToLangValueType(receiverType);
-        var method = registry.ResolveMethod(mappedType, instance.Id.IdName, instance.Ids, local);
+        var method = ResolveForReceiverType(registry, mappedType, instance, local, out orderedArguments);
         if (method is null && TryGetEquivalentLangValueType(receiverType, out var equivalentType))
         {
-            var candidate = registry.ResolveMethod(equivalentType, instance.Id.IdName, instance.Ids, local);
+            var candidate = ResolveForReceiverType(registry, equivalentType, instance, local, out var candidateOrdered);
             if (candidate is IIlNativeValueInstanceMethod)
             {
                 method = candidate;
                 mappedType = equivalentType;
+                orderedArguments = candidateOrdered;
             }
         }
 
@@ -207,6 +213,24 @@ internal static class InstanceMethodTypeResolver
         }
 
         return method;
+    }
+
+    private static IInstanceMethod? ResolveForReceiverType(
+        InstanceMethodRegistry registry,
+        Type candidateType,
+        Instance instance,
+        LocalManager local,
+        out List<LangExpression> orderedArguments)
+    {
+        if (instance.NamedArgs is { Count: > 0 })
+        {
+            return registry.ResolveMethodWithNamedArguments(
+                [candidateType], instance.Id.IdName, instance.Ids, instance.NamedArgs,
+                local, instance.Position, out orderedArguments);
+        }
+
+        orderedArguments = instance.Ids;
+        return registry.ResolveMethod(candidateType, instance.Id.IdName, instance.Ids, local);
     }
 
     /// <summary>
@@ -264,6 +288,30 @@ internal static class InstanceMethodTypeResolver
     /// </remarks>
     internal static bool TryGetEquivalentLangValueType(Type nativeType, out Type equivalentType)
     {
+        if (nativeType == typeof(NativeLazySequenceValue))
+        {
+            equivalentType = typeof(NativeLazySequenceValue);
+            return true;
+        }
+
+        if (nativeType == typeof(Old8Lang.Runtime.NativeAsyncSequenceValue))
+        {
+            equivalentType = typeof(Old8Lang.Runtime.NativeAsyncSequenceValue);
+            return true;
+        }
+
+        if (nativeType == typeof(Old8Lang.Compiler.Helpers.IlAsyncGeneratorStream))
+        {
+            equivalentType = typeof(Old8Lang.Compiler.Helpers.IlAsyncGeneratorStream);
+            return true;
+        }
+
+        if (nativeType == typeof(Old8Lang.Compiler.Helpers.IlSyncGenerator))
+        {
+            equivalentType = typeof(Old8Lang.Compiler.Helpers.IlSyncGenerator);
+            return true;
+        }
+
         if (nativeType.IsArray)
         {
             equivalentType = typeof(ArrayLangValue);

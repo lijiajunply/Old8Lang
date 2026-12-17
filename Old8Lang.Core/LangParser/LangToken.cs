@@ -153,6 +153,13 @@ public static class LangTokenizer
 
             if (code[i] == '+')
             {
+                if (i + 1 < code.Length && code[i + 1] == '<')
+                {
+                    tokens.Add(new LangToken("+<", LangTokenType.PlusAssignment, line, i - column));
+                    i++;
+                    continue;
+                }
+
                 if (i + 1 < code.Length && code[i + 1] == '+')
                 {
                     tokens.Add(new LangToken("++", LangTokenType.PlusPlus, line, i - column));
@@ -166,6 +173,13 @@ public static class LangTokenizer
 
             if (code[i] == '-')
             {
+                if (i + 1 < code.Length && code[i + 1] == '<')
+                {
+                    tokens.Add(new LangToken("-<", LangTokenType.MinusAssignment, line, i - column));
+                    i++;
+                    continue;
+                }
+
                 if (i + 1 < code.Length && code[i + 1] == '-')
                 {
                     tokens.Add(new LangToken("--", LangTokenType.MinusMinus, line, i - column));
@@ -236,18 +250,39 @@ public static class LangTokenizer
 
             if (code[i] == '*')
             {
+                if (i + 1 < code.Length && code[i + 1] == '<')
+                {
+                    tokens.Add(new LangToken("*<", LangTokenType.StarAssignment, line, i - column));
+                    i++;
+                    continue;
+                }
+
                 tokens.Add(new LangToken("*", LangTokenType.Star, line, i - column));
                 continue;
             }
 
             if (code[i] == '/')
             {
+                if (i + 1 < code.Length && code[i + 1] == '<')
+                {
+                    tokens.Add(new LangToken("/<", LangTokenType.SlashAssignment, line, i - column));
+                    i++;
+                    continue;
+                }
+
                 tokens.Add(new LangToken("/", LangTokenType.Slash, line, i - column));
                 continue;
             }
 
             if (code[i] == '%')
             {
+                if (i + 1 < code.Length && code[i + 1] == '<')
+                {
+                    tokens.Add(new LangToken("%<", LangTokenType.PercentAssignment, line, i - column));
+                    i++;
+                    continue;
+                }
+
                 tokens.Add(new LangToken("%", LangTokenType.Percent, line, i - column));
                 continue;
             }
@@ -260,13 +295,6 @@ public static class LangTokenizer
 
             if (code[i] == '|')
             {
-                if (i + 1 < code.Length && code[i + 1] == '>')
-                {
-                    tokens.Add(new LangToken("|>", LangTokenType.Pipeline, line, i - column));
-                    i++;
-                    continue;
-                }
-
                 if (i + 1 < code.Length && code[i + 1] == '|')
                 {
                     tokens.Add(new LangToken("||", LangTokenType.Or, line, i - column));
@@ -312,6 +340,63 @@ public static class LangTokenizer
                     case RawDslScanKind.Unterminated:
                         throw new SyntaxError("dsl", line, i - column, dslScan.ErrorMessage!);
                 }
+            }
+
+            if (code[i] == '"' && i + 2 < code.Length && code[i + 1] == '"' && code[i + 2] == '"')
+            {
+                var rawLine = line;
+                var rawColumn = i - column;
+                var bodyStart = i + 3;
+                var closingIndex = code.IndexOf("\"\"\"", bodyStart, StringComparison.Ordinal);
+                if (closingIndex < 0)
+                {
+                    throw new SyntaxError(
+                        "\"\"\"",
+                        rawLine,
+                        rawColumn,
+                        "语法错误：未闭合的原始字符串字面量，缺少结束的三引号");
+                }
+
+                var rawBody = code.Substring(bodyStart, closingIndex - bodyStart);
+                var rawEnd = closingIndex + 3;
+                var closingLine = rawLine;
+                var closingLineStart = i - rawColumn;
+                for (var k = bodyStart; k < closingIndex; k++)
+                {
+                    if (code[k] == '\n')
+                    {
+                        closingLine++;
+                        closingLineStart = k + 1;
+                    }
+                }
+
+                var closingLineEnd = code.IndexOf('\n', rawEnd);
+                if (closingLineEnd < 0) closingLineEnd = code.Length;
+                if (closingLineEnd > rawEnd && code[closingLineEnd - 1] == '\r') closingLineEnd--;
+                for (var k = rawEnd; k < closingLineEnd; k++)
+                {
+                    if (code[k] is not (' ' or '\t'))
+                    {
+                        throw new SyntaxError(
+                            "\"\"\"",
+                            closingLine,
+                            closingIndex - closingLineStart,
+                            "语法错误：多行原始字符串的结束定界符必须独立一行");
+                    }
+                }
+
+                tokens.Add(new LangToken(rawBody, LangTokenType.RawString, rawLine, rawColumn));
+                for (var k = i; k < rawEnd; k++)
+                {
+                    if (code[k] == '\n')
+                    {
+                        line++;
+                        column = k + 1;
+                    }
+                }
+
+                i = rawEnd - 1;
+                continue;
             }
 
             if (code[i] == '"')
@@ -610,6 +695,13 @@ public static class LangTokenizer
 
             if (code[i] == '?')
             {
+                if (i + 2 < code.Length && code[i + 1] == '?' && code[i + 2] == '<')
+                {
+                    tokens.Add(new LangToken("??<", LangTokenType.NullishCoalescingAssignment, line, i - column));
+                    i += 2;
+                    continue;
+                }
+
                 if (i + 1 < code.Length && code[i + 1] == '?')
                 {
                     tokens.Add(new LangToken("??", LangTokenType.NullishCoalescing, line, i - column));
@@ -620,6 +712,13 @@ public static class LangTokenizer
                 if (i + 1 < code.Length && code[i + 1] == '.')
                 {
                     tokens.Add(new LangToken("?.", LangTokenType.QuestionDot, line, i - column));
+                    i++;
+                    continue;
+                }
+
+                if (i + 1 < code.Length && code[i + 1] == '[')
+                {
+                    tokens.Add(new LangToken("?[", LangTokenType.QuestionLeftBracket, line, i - column));
                     i++;
                     continue;
                 }
@@ -711,13 +810,6 @@ public static class LangTokenizer
 
             if (code[i] == '|')
             {
-                if (i + 1 < code.Length && code[i + 1] == '>')
-                {
-                    tokens.Add(new LangToken("|>", LangTokenType.Pipeline, line, i - column));
-                    i++;
-                    continue;
-                }
-
                 if (i + 1 < code.Length && code[i + 1] == '|')
                 {
                     tokens.Add(new LangToken("||", LangTokenType.Or, line, i - column));
@@ -1247,6 +1339,27 @@ public struct FilteringCommentsTokenizer(string input)
                     _currentIndex = input.Length;
                     continue;
                 }
+            }
+
+            // 多行原始字符串整体复制，块内注释、引号、反斜杠与换行不参与宿主规则。
+            if (!inDoubleQuoteString && !inSingleQuoteString &&
+                currentChar == '"' && _currentIndex + 2 < input.Length &&
+                input[_currentIndex + 1] == '"' && input[_currentIndex + 2] == '"')
+            {
+                var closingIndex = input.IndexOf("\"\"\"", _currentIndex + 3, StringComparison.Ordinal);
+                var rawEnd = closingIndex < 0 ? input.Length : closingIndex + 3;
+                result.Append(input, _currentIndex, rawEnd - _currentIndex);
+                for (var k = _currentIndex; k < rawEnd; k++)
+                {
+                    if (input[k] == '\n')
+                    {
+                        line++;
+                        lineStartIndex = k + 1;
+                    }
+                }
+
+                _currentIndex = rawEnd;
+                continue;
             }
 
             // 处理转义字符

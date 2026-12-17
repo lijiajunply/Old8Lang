@@ -1,0 +1,3 @@
+box <- {"x": 1}
+box?.x +< 1
+error

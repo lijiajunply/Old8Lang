@@ -614,21 +614,9 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
             return;
         }
 
-        // 管道与惰性推导式中的 await 由 AsyncExpressionAwaitLowerer 在分析前提升到栈空位置
+        // 惰性推导式中的 await 由 AsyncExpressionAwaitLowerer 在分析前提升到栈空位置
         // （临时变量赋值）。若此处仍遇到，说明所在位置无法从 MoveNext 入口恢复，
         // 给出明确错误而不是让代码生成阶段报「分析阶段未登记该节点」。
-        if (expression is PipelineExpression remainingPipeline)
-        {
-            if (AsyncExpressionAwaitLowerer.ContainsAwait(remainingPipeline))
-            {
-                throw new CompilerException(
-                    "IL 模式暂不支持该位置的管道表达式内部的 await：请先把 await 结果赋给变量再使用管道",
-                    remainingPipeline.Position);
-            }
-
-            return;
-        }
-
         if (expression is AST.Expression.Intermediates.LazyComprehension remainingLazy)
         {
             if (AsyncExpressionAwaitLowerer.ContainsAwait(remainingLazy))

@@ -2,6 +2,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.Bytecode.VM;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime;
 
 namespace Old8Lang.Bytecode.Generators;
 
@@ -10,7 +11,7 @@ namespace Old8Lang.Bytecode.Generators;
 /// 表示一个异步流，是 BytecodeAsyncGeneratorLangValue 的包装类
 /// </summary>
 public class BytecodeAsyncStreamLangValue(int asyncGeneratorId, VirtualMachine vm, SourcePosition position = default)
-    : LangValueType(position), IAsyncEnumerable<LangValueType>
+    : LangValueType(position), IAsyncEnumerable<LangValueType>, IAsyncSequenceProvider
 {
     /// <summary>内部的异步生成器</summary>
     private readonly BytecodeAsyncGeneratorLangValue _asyncGenerator = new(asyncGeneratorId, vm, position);
@@ -71,6 +72,10 @@ public class BytecodeAsyncStreamLangValue(int asyncGeneratorId, VirtualMachine v
     }
 
     public override object GetValue() => this;
+
+    public IAsyncEnumerable<object?> EnumerateAsync(CancellationToken cancellationToken) =>
+        _asyncGenerator.EnumerateAsync(cancellationToken);
+
     // IAsyncEnumerable实现
     public async IAsyncEnumerator<LangValueType> GetAsyncEnumerator(CancellationToken cancellationToken = default)
     {

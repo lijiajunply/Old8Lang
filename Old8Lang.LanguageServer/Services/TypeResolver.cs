@@ -64,11 +64,11 @@ public static class TypeResolver
             trimmed = trimmed.Substring("static ".Length).Trim();
         }
 
-        // 如果传入的是函数/方法签名，先提取返回类型
-        var arrowIndex = trimmed.LastIndexOf("->", StringComparison.Ordinal);
-        if (arrowIndex >= 0)
+        // 如果传入的是函数/方法签名，先提取返回类型（推荐 :Type 与旧式 -> Type 均支持）
+        var extractedReturnType = ExtractSignatureReturnType(trimmed);
+        if (extractedReturnType != null)
         {
-            trimmed = trimmed.Substring(arrowIndex + 2).Trim();
+            trimmed = extractedReturnType.Trim();
         }
 
         // 剥离尾部可空标记
@@ -97,10 +97,10 @@ public static class TypeResolver
             return null;
         }
 
-        var arrowIndex = signature.LastIndexOf("->", StringComparison.Ordinal);
-        if (arrowIndex >= 0)
+        var extractedReturnType = ExtractSignatureReturnType(signature);
+        if (extractedReturnType != null)
         {
-            return signature.Substring(arrowIndex + 2).Trim();
+            return extractedReturnType.Trim();
         }
 
         var trimmed = signature.Trim();
@@ -110,6 +110,29 @@ public static class TypeResolver
         }
 
         return trimmed;
+    }
+
+    private static string? ExtractSignatureReturnType(string signature)
+    {
+        var arrowIndex = signature.LastIndexOf("->", StringComparison.Ordinal);
+        if (arrowIndex >= 0)
+        {
+            return signature.Substring(arrowIndex + 2);
+        }
+
+        if (!signature.Contains("func ", StringComparison.Ordinal) &&
+            !signature.Contains("func(", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var rightParen = signature.LastIndexOf(')');
+        if (rightParen >= 0 && rightParen + 1 < signature.Length && signature[rightParen + 1] == ':')
+        {
+            return signature.Substring(rightParen + 2);
+        }
+
+        return null;
     }
 
     /// <summary>提取返回类型（与 <see cref="ExtractRawReturnType"/> 等价）</summary>
@@ -169,6 +192,13 @@ public static class TypeResolver
         if (unionSymbol != null)
         {
             return unionSymbol;
+        }
+
+        if (SequenceEditorSupport.IsSequenceTypeName(normalized))
+        {
+            return SequenceEditorSupport.TryResolveTypeSymbol(typeName, out var sequenceSymbol)
+                ? sequenceSymbol
+                : null;
         }
 
         return BuiltInErrorSupport.TryGetTypeSymbol(normalized);
@@ -486,6 +516,7 @@ public static class TypeResolver
                     LiteralKind.Int => "int",
                     LiteralKind.Double => "double",
                     LiteralKind.String => "string",
+                    LiteralKind.RawString => "string",
                     LiteralKind.Char => "char",
                     LiteralKind.Bool => "bool",
                     LiteralKind.Null => "null",
@@ -537,7 +568,8 @@ public static class TypeResolver
                 return scope?.FindEnclosingClass()?.BaseClassName;
 
             case AwaitExpression awaitExpr:
-                return InferExpressionType(awaitExpr.Expression, scope, localSymbols, workspaceIndex, preferredUri);
+                return SequenceEditorSupport.AwaitResultType(
+                    InferExpressionType(awaitExpr.Expression, scope, localSymbols, workspaceIndex, preferredUri));
 
             case TernaryExpression ternary:
             {
@@ -645,6 +677,12 @@ public static class TypeResolver
         if (string.IsNullOrEmpty(memberName))
         {
             return null;
+        }
+
+        var sequenceMemberType = SequenceEditorSupport.InferMemberType(leftType, memberName);
+        if (sequenceMemberType != null)
+        {
+            return sequenceMemberType;
         }
 
         var classSymbol = ResolveTypeSymbol(leftType, localSymbols, workspaceIndex, preferredUri);

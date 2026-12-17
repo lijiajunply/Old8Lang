@@ -343,6 +343,7 @@ public partial class BytecodeVisitor
 
             // `const` 是绑定级标记：写入完成后登记到最近绑定所在作用域，
             // 只影响该绑定的后续写入，不随变量名跨函数泄漏。
+            _compiler.RecordNameOfTypeHint(varName, ResolveNameOfAssignedType(node.Value));
             if (isConstDeclaration)
             {
                 _compiler.MarkReadonly(varName);

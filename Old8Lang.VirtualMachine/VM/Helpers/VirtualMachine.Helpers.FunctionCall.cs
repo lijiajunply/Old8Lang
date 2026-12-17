@@ -81,6 +81,16 @@ public partial class VirtualMachine
             }
         }
 
+        if (funcName == "__template_format")
+        {
+            var value = args.Length > 0 ? args[0] : null;
+            var format = args.Length > 1 ? args[1] as string : null;
+            var alignment = args.Length > 2 ? Convert.ToInt32(args[2]) : int.MinValue;
+            var line = args.Length > 3 ? Convert.ToInt32(args[3]) : 0;
+            var column = args.Length > 4 ? Convert.ToInt32(args[4]) : 0;
+            return CommonTextRuntime.FormatTemplatePart(value, format, alignment, line, column);
+        }
+
         // 处理特殊的辅助函数（不在全局函数注册表中）
         switch (funcName)
         {
@@ -265,6 +275,13 @@ public partial class VirtualMachine
 
                 return Old8Lang.Execution.ObjectDestructuringRuntime.GetField(
                     args[0], args[1] as string ?? args[1]?.ToString() ?? string.Empty);
+            }
+
+            case "__if_pattern_match":
+            {
+                if (args.Length < 2 || args[1] is not object?[] ifPatternDescriptor)
+                    throw new ArgumentError(new SourcePosition(), "条件模式匹配缺少可解码的模式描述");
+                return IfPatternRuntime.TryMatchDescriptor(ifPatternDescriptor, args[0]);
             }
 
             case "__structural_match":

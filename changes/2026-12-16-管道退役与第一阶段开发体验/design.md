@@ -198,9 +198,9 @@ if xs is [head, ..tail] {
 | `s.ToIntOrNull()`、`s.ToDoubleOrNull()`、`s.ToBoolOrNull()` | 分别为 int?、double?、bool?。先 Trim，空串或格式错误返回 null。十进制整数可带符号，拒绝分组符及越界；浮点允许小数点和指数，拒绝非有限结果；布尔只接受忽略大小写的 true、false |
 | `s.TryToInt()`、`s.TryToDouble()`、`s.TryToBool()` | 与上一行共用解析器，成功 `(true, value)`，失败 `(false, null)`。不得吞掉调用者异常。null 接收者请用安全访问 |
 | `IsNullOrEmpty(value)`、`IsNullOrWhiteSpace(value)` | 只接受 string 或 null，null 均返回 true。空格对前者为 false，对后者为 true |
-| `s.IsBlank()`、`s.EqualsIgnoreCase(other)`、`s.ContainsIgnoreCase(part)` | 空串也算空白。比较采用不依赖区域设置的序号忽略大小写规则 |
+| `s.IsBlank()`、`s.EqualsIgnoreCase(other)`、`s.ContainsIgnoreCase(other)` | 空串也算空白。比较采用不依赖区域设置的序号忽略大小写规则 |
 | `s.RemovePrefix(prefix)`、`s.RemoveSuffix(suffix)` | 精确匹配仅移除一次，未匹配或空前后缀返回原串 |
-| `s.SubstringBefore(separator)`、`s.SubstringAfter(separator)` | 按首次匹配切分，分隔符不存在返回原串，空分隔符报 `ARGUMENT_ERROR` |
+| `s.SubstringBefore(sep)`、`s.SubstringAfter(sep)` | 按首次匹配切分，分隔符不存在返回原串，空分隔符报 `ARGUMENT_ERROR` |
 | `s.Lines()`、`s.Indent(count)` | 识别 CRLF、LF、CR，Lines 保留末尾空项，空串得到一个空项。Indent 给每个非空行加空格并保留原换行，负数报错 |
 | `s.Truncate(maxLength)` | 非负上限，0 返回空串，不额外加省略号。按 Unicode 文本元素截断，测试组合字符和表情 |
 

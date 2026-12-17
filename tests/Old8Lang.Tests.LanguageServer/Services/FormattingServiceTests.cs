@@ -304,6 +304,50 @@ public class FormattingServiceTests(ITestOutputHelper testOutputHelper)
         testOutputHelper.WriteLine($"Proxy-covered document length={code.Length}");
     }
 
+    [Fact]
+    public void MultilineDotChain_ContinuationLinesIndentOneLevelAndAreIdempotent()
+    {
+        const string code =
+            "func main() -> void {\n" +
+            "x <- values\n" +
+            ".AsLazy()\n" +
+            ".Where(f)\n" +
+            "// note\n" +
+            ".Select(g)\n" +
+            ".ToList()\n" +
+            "}\n";
+        var service = new FormattingService();
+        var formatted = Format(code);
+        const string expected =
+            "func main() -> void {\n" +
+            "    x <- values\n" +
+            "        .AsLazy()\n" +
+            "        .Where(f)\n" +
+            "    // note\n" +
+            "        .Select(g)\n" +
+            "        .ToList()\n" +
+            "}\n";
+        Assert.Equal(expected, formatted);
+        Assert.Empty(service.FormatDocument(formatted, Spaces4));
+    }
+
+    [Fact]
+    public void ChainContinuation_DoesNotCatchNumericOrNonChainLines()
+    {
+        const string code =
+            "func main() -> void {\n" +
+            "x <- .5\n" +
+            "y <- 1\n" +
+            "}\n";
+        var formatted = Format(code);
+        const string expected =
+            "func main() -> void {\n" +
+            "    x <- .5\n" +
+            "    y <- 1\n" +
+            "}\n";
+        Assert.Equal(expected, formatted);
+    }
+
     private static int CountOccurrences(string text, string value)
     {
         var count = 0;

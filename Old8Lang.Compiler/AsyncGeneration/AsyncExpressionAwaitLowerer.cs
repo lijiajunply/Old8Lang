@@ -223,7 +223,7 @@ internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
             case SliceExpression slice:
                 return ContainsAwait(slice.Start) || ContainsAwait(slice.End) || ContainsAwait(slice.Step);
             case IndexExpression idx:
-                return ContainsAwait(idx.Key);
+                return ContainsAwait(idx.Target) || ContainsAwait(idx.Key);
             case NestedIndexExpression nestedIdx:
                 return ContainsAwait(nestedIdx.Target) || ContainsAwait(nestedIdx.Index);
             case NestedSliceExpression nestedSlice:
@@ -235,8 +235,6 @@ internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
                 return arrVal.Values.Any(ContainsAwait);
             case SpreadElementExpression spread:
                 return ContainsAwait(spread.Expression);
-            case PipelineExpression pipeline:
-                return ContainsAwait(pipeline.Left) || ContainsAwait(pipeline.Right);
             case LazyComprehension lazy:
                 // 外层来源在创建时立即求值；筛选/投影/内层来源延迟执行。
                 // 任一位置含 await 都需要进入降级器：能提升的按栈空位置提升，延迟部分报明确错误。
@@ -491,6 +489,12 @@ internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
     private void LowerIfStatementInto(IfStatement ifStmt, List<IOldLangTree> output)
     {
         var children = ifStmt.Children.ToList();
+        if (children.Any(c => ContainsAwait(c.Condition) && ContainsPatternBinding(c.Condition)))
+        {
+            LowerPatternAwaitIfStatement(ifStmt, children, output);
+            return;
+        }
+
         var loweredElse = ifStmt.ElseBlock is not null ? LowerBlock(ifStmt.ElseBlock) : null;
 
         // 若任意 elif 条件含 await，从右往左折叠为 nested else { <hoisted>; if ... }，保证短路求值语义。
@@ -528,6 +532,103 @@ internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
             .Select(c => (IfChild?)new IfChild(c.Condition, LowerBlock(c.Block), c.Position))
             .ToList();
         output.Add(new IfStatement(loweredHead, loweredElifs, loweredElse, ifStmt.Position));
+    }
+
+    private static bool ContainsPatternBinding(LangExpression? expression)
+    {
+        switch (expression)
+        {
+            case null:
+                return false;
+            case PatternConditionExpression pattern:
+                return pattern.BindingNames.Count > 0 || ContainsPatternBinding(pattern.MatchedValue);
+            case Operation op:
+                return ContainsPatternBinding(op.Left) || ContainsPatternBinding(op.Right);
+            default:
+                return false;
+        }
+    }
+
+    private static List<LangExpression> SplitAndTerms(LangExpression expression)
+    {
+        var terms = new List<LangExpression>();
+        Collect(expression, terms);
+        return terms;
+
+        static void Collect(LangExpression current, List<LangExpression> result)
+        {
+            if (current is Operation { Opera: LangTokenType.And, Left: not null, Right: not null } op)
+            {
+                Collect(op.Left, result);
+                Collect(op.Right, result);
+                return;
+            }
+
+            result.Add(current);
+        }
+    }
+
+    private void LowerPatternAwaitIfStatement(IfStatement ifStmt, List<IfChild> children,
+        List<IOldLangTree> output)
+    {
+        // and 右侧的 await 若含条件模式，不能让模式绑定留在临时短路 if 的块作用域内；
+        // 改为按分支求值并逐项嵌套 if，使绑定作用域覆盖后续项与真实分支体。
+        var matchedId = CreateTempId(ifStmt.Position);
+        var falseValue = new ScalarLiteralExpression(LiteralSyntax.Bool(false, ifStmt.Position));
+        output.Add(new SetStatement(matchedId, falseValue, ifStmt.Position));
+
+        foreach (var branch in children)
+        {
+            var branchBody = BuildPatternAwaitBranchBody(branch.Condition, LowerBlock(branch.Block),
+                matchedId, branch.Position);
+            var notMatched = new Operation(null, LangTokenType.Exclamation, matchedId, branch.Position);
+            output.Add(new IfStatement(
+                new IfChild(notMatched, branchBody, branch.Position),
+                [],
+                null,
+                ifStmt.Position));
+        }
+
+        if (ifStmt.ElseBlock is not null)
+        {
+            var notMatched = new Operation(null, LangTokenType.Exclamation, matchedId, ifStmt.Position);
+            output.Add(new IfStatement(
+                new IfChild(notMatched, LowerBlock(ifStmt.ElseBlock), ifStmt.Position),
+                [],
+                null,
+                ifStmt.Position));
+        }
+    }
+
+    private BlockStatement BuildPatternAwaitBranchBody(LangExpression condition, BlockStatement loweredBody,
+        LangId matchedId, SourcePosition position)
+    {
+        var terms = SplitAndTerms(condition);
+
+        BlockStatement BuildTerm(int index)
+        {
+            if (index >= terms.Count)
+            {
+                var trueValue = new ScalarLiteralExpression(LiteralSyntax.Bool(true, position));
+                return new BlockStatement(
+                    [new SetStatement(matchedId, trueValue, position), loweredBody], position);
+            }
+
+            var term = terms[index];
+            var prefix = new List<IOldLangTree>();
+            var loweredTerm = LowerExpression(term, prefix, hoistDirectAwait: true);
+            var nested = BuildTerm(index + 1);
+            var statements = new List<IOldLangTree>(prefix.Count + 1);
+            statements.AddRange(prefix);
+            statements.Add(new IfStatement(
+                new IfChild(loweredTerm, nested, term.Position),
+                [],
+                null,
+                term.Position));
+            return new BlockStatement(statements, position);
+        }
+
+        return BuildTerm(0);
     }
 
     private void LowerWhileStatementInto(WhileStatement whileStmt, List<IOldLangTree> output)
@@ -578,21 +679,6 @@ internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
                 return HoistToTemp(targetAwait, prefix);
             }
 
-            // 管道：左值先求值并只求值一次，右侧显式参数随后按序求值。
-            // 右侧含 await 时，非纯左值必须提前快照，恢复后不能重求值。
-            case PipelineExpression pipeline:
-            {
-                var rightHasAwait = ContainsAwait(pipeline.Right);
-                var loweredLeft = LowerExpression(pipeline.Left, prefix, hoistDirectAwait: true);
-                if (rightHasAwait && !IsPureIdentifier(loweredLeft))
-                {
-                    loweredLeft = HoistToTemp(loweredLeft, prefix);
-                }
-
-                var loweredRight = LowerExpression(pipeline.Right, prefix, hoistDirectAwait: true);
-                return new PipelineExpression(loweredLeft, loweredRight, pipeline.Position);
-            }
-
             // 惰性推导式：外层来源在创建时立即求值，其中的 await 可以提升到栈空位置；
             // 筛选/投影/内层来源由延迟回调执行，await 无法从 MoveNext 入口恢复。
             case LazyComprehension lazy:
@@ -624,6 +710,13 @@ internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
                 var loweredIterable = LowerExpression(lazy.Iterable, prefix, hoistDirectAwait: true);
                 return new LazyComprehension(lazy.Expression, lazy.Variable, loweredIterable,
                     lazy.Condition, lazy.NestedLoops, lazy.Position);
+            }
+
+            case PatternConditionExpression pattern:
+            {
+                var loweredMatchedValue = LowerExpression(pattern.MatchedValue, prefix, hoistDirectAwait: true);
+                return new PatternConditionExpression(loweredMatchedValue, pattern.TypeName, pattern.BindingName,
+                    pattern.Structure, pattern.Position);
             }
 
             case Operation op:
@@ -741,7 +834,7 @@ internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
             case StringTemplateValue template:
             {
                 var parts = LowerSequence(template.ExpressionList, prefix, forceHoistAllAwaits: true);
-                return new StringTemplateValue(parts, template.Position);
+                return new StringTemplateValue(parts, template.Position, template.IsRaw, template.FormatSpecs);
             }
 
             case ListLiteralExpression list:
@@ -811,14 +904,29 @@ internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
 
             case IndexExpression indexExpr:
             {
+                if (indexExpr.IsSafe && ContainsAwait(indexExpr.Key))
+                    return LowerSafeIndexAwait(indexExpr.Target, indexExpr.Key, indexExpr.Position, prefix);
+
+                var keyHasAwait = ContainsAwait(indexExpr.Key);
+                var target = LowerExpression(indexExpr.Target, prefix, hoistDirectAwait: true);
+                var targetId = target as LangId ?? HoistToTemp(target, prefix);
+                if (keyHasAwait)
+                    targetId = HoistToTemp(targetId, prefix);
                 var key = LowerExpression(indexExpr.Key, prefix, hoistDirectAwait: true);
-                return new IndexExpression(indexExpr.Target, key, indexExpr.Position);
+                return new IndexExpression(targetId, key, indexExpr.Position, indexExpr.IsSafe);
             }
 
             case NestedIndexExpression nestedIdx:
             {
-                var parts = LowerSequence([nestedIdx.Target, nestedIdx.Index], prefix, forceHoistAllAwaits: true);
-                return new NestedIndexExpression(parts[0], parts[1], nestedIdx.Position);
+                if (nestedIdx.IsSafe && ContainsAwait(nestedIdx.Index))
+                    return LowerSafeIndexAwait(nestedIdx.Target, nestedIdx.Index, nestedIdx.Position, prefix);
+
+                var indexHasAwait = ContainsAwait(nestedIdx.Index);
+                var target = LowerExpression(nestedIdx.Target, prefix, hoistDirectAwait: true);
+                if (indexHasAwait)
+                    target = HoistToTemp(target, prefix);
+                var index = LowerExpression(nestedIdx.Index, prefix, hoistDirectAwait: true);
+                return new NestedIndexExpression(target, index, nestedIdx.Position, nestedIdx.IsSafe);
             }
 
             case NestedSliceExpression nestedSlice:
@@ -854,6 +962,30 @@ internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
             default:
                 return expr;
         }
+    }
+
+    private LangExpression LowerSafeIndexAwait(LangExpression targetExpr, LangExpression keyExpr,
+        SourcePosition position, List<IOldLangTree> prefix)
+    {
+        var loweredTarget = LowerExpression(targetExpr, prefix, hoistDirectAwait: true);
+        var targetTemp = HoistToTemp(loweredTarget, prefix);
+        var resultId = CreateTempId(position);
+
+        var keyStmts = new List<IOldLangTree>();
+        var loweredKey = LowerExpression(keyExpr, keyStmts, hoistDirectAwait: true);
+        keyStmts.Add(new SetStatement(resultId,
+            new IndexExpression(targetTemp, loweredKey, position, isSafe: false), position));
+
+        var nullValue = new ScalarLiteralExpression(LiteralSyntax.Null(position));
+        var isNull = new Operation(null, LangTokenType.NullIdentityCheck, targetTemp, position);
+        prefix.Add(new IfStatement(
+            new IfChild(isNull,
+                new BlockStatement([new SetStatement(resultId, nullValue, position)], position),
+                position),
+            [],
+            new BlockStatement(keyStmts, position),
+            position));
+        return resultId;
     }
 
     private LangExpression LowerOperation(Operation op, List<IOldLangTree> prefix)

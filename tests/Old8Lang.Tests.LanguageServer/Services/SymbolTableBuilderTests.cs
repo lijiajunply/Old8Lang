@@ -30,7 +30,7 @@ func testFunction(a:int, b:int) -> int {
         var symbol = symbolTable["testFunction"];
         Assert.Equal("testFunction", symbol.Name);
         Assert.Equal(SymbolKind.Function, symbol.Kind);
-        Assert.Contains("-> int", symbol.Type);
+        Assert.Contains(":int", symbol.Type);
         Assert.NotNull(symbol.Location);
     }
 

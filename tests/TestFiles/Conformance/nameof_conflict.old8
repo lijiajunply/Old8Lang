@@ -1,0 +1,4 @@
+// 用户定义同名函数时保留旧绑定，nameof(...) 继续走普通函数调用
+func nameof(x:int):int -> x + 1
+Assert.Equal(8, nameof(7))
+PrintLine("A6_D7_CONFLICT_OK")

@@ -21,74 +21,29 @@ namespace Old8Lang.GlobalFunctions.Implementations;
 /// </summary>
 public abstract class LazySequenceFunctionBase : BaseGlobalFunction
 {
+    protected virtual LazySequenceOperationDescriptor? Operation => null;
+
+    public override string[]? ParameterNames => Operation is { } operation ? ["source", .. operation.ParameterNames] : null;
+    public override int MinParameterCount => Operation is { } operation ? operation.MinParameterCount + 1 : 0;
+    public override int MaxParameterCount => Operation is { } operation ? operation.MaxParameterCount + 1 : -1;
+    public override string? Documentation => Operation?.Documentation;
+
     protected static FuncLangValue RequireFunction(LangValueType value, SourcePosition position, string name) =>
-        value as FuncLangValue
-        ?? throw new TypeError(position, $"类型不匹配: {name} 的回调必须是函数，但得到 {value.GetType().Name}");
+        LazySequenceLanguageRuntime.RequireFunction(value, position, name);
 
     protected static int RequireCount(LangValueType value, SourcePosition position, string name) =>
-        value is IntLangValue intValue
-            ? intValue.Value
-            : throw new TypeError(position, $"类型不匹配: {name} 的计数必须是整数，但得到 {value.GetType().Name}");
+        LazySequenceLanguageRuntime.RequireCount(value, position, name);
 
     protected static bool RequireBool(LangValueType value, SourcePosition position, string name) =>
-        value is BoolLangValue boolValue
-            ? boolValue.Value
-            : throw new TypeError(position, $"类型不匹配: {name} 的回调必须返回布尔值，但得到 {value.GetType().Name}");
+        LazySequenceLanguageRuntime.RequireBool(value, position, name);
 
     protected static int ToIntCount(object? value, string name) =>
-        value is int intValue
-            ? intValue
-            : throw new TypeError(new SourcePosition(),
-                $"类型不匹配: {name} 的计数必须是整数，但得到 {value?.GetType().Name ?? "null"}");
+        LazySequenceLanguageRuntime.ToIntCount(value, name);
 
-    /// <summary>
-    /// 解释器侧来源枚举：惰性序列与普通列表走 Runtime 默认规则，
-    /// 生成器与范围由当前作用域后端钩子处理。
-    /// </summary>
     protected static IEnumerable<LangValueType> EnumerateSource(LangValueType source, VariateManager manager) =>
-        LazySequenceRuntime.EnumerateSource(source, s => EnumerateInterpreterSource(s, manager));
+        LazySequenceLanguageRuntime.EnumerateSource(source, manager);
 
-    private static IEnumerable<LangValueType>? EnumerateInterpreterSource(
-        LangValueType source,
-        VariateManager manager)
-    {
-        if (source is GeneratorLangValue generator)
-        {
-            return LazySequenceRuntime.GuardSingleShot(
-                generator,
-                () => EnumerateGenerator(generator, manager),
-                generator.Position);
-        }
-
-        if (source is RangeLangValue range)
-        {
-            var value = range.Accept(RuntimeVisitors.CreateInterpreter(manager));
-            return value is ArrayLangValue array
-                ? array.GetItems()
-                : throw new TypeError(range, $"类型不匹配: 范围必须展开为数组，但得到 {value.GetType().Name}");
-        }
-
-        return null;
-    }
-
-    private static IEnumerable<LangValueType> EnumerateGenerator(
-        GeneratorLangValue generator,
-        VariateManager manager)
-    {
-        var visitor = RuntimeVisitors.CreateInterpreter(manager);
-        while (generator.State != GeneratorLangValue.GeneratorState.Completed)
-        {
-            var value = generator.Accept(visitor);
-            if (generator.State == GeneratorLangValue.GeneratorState.Completed)
-            {
-                yield break;
-            }
-
-            yield return value;
-        }
-    }
-
-    /// <summary>按源码顺序求值实参并装箱，供 IL 调用原生实现。</summary>
+/// <summary>按源码顺序求值实参并装箱，供 IL 调用原生实现。</summary>
     protected static void EmitRawParameters(
         List<LangExpression> parameters,
         ILGenerator ilGenerator,
@@ -124,10 +79,7 @@ public abstract class LazySequenceFunctionBase : BaseGlobalFunction
 public sealed class LazyWhereFunction : LazySequenceFunctionBase
 {
     public override string[] Names => ["Where"];
-    public override string[]? ParameterNames => ["source", "predicate"];
-    public override int MinParameterCount => 2;
-    public override int MaxParameterCount => 2;
-    public override string? Documentation => "惰性筛选序列，返回新的惰性序列";
+    protected override LazySequenceOperationDescriptor Operation => LazySequenceCatalog.Where;
 
     protected override LangValueType ExecuteInternal(
         List<LangExpression> parameters,
@@ -167,10 +119,7 @@ public sealed class LazyWhereFunction : LazySequenceFunctionBase
 public sealed class LazySelectFunction : LazySequenceFunctionBase
 {
     public override string[] Names => ["Select"];
-    public override string[]? ParameterNames => ["source", "selector"];
-    public override int MinParameterCount => 2;
-    public override int MaxParameterCount => 2;
-    public override string? Documentation => "惰性投影序列，返回新的惰性序列";
+    protected override LazySequenceOperationDescriptor Operation => LazySequenceCatalog.Select;
 
     protected override LangValueType ExecuteInternal(
         List<LangExpression> parameters,
@@ -210,10 +159,7 @@ public sealed class LazySelectFunction : LazySequenceFunctionBase
 public sealed class LazySelectManyFunction : LazySequenceFunctionBase
 {
     public override string[] Names => ["SelectMany"];
-    public override string[]? ParameterNames => ["source", "selector"];
-    public override int MinParameterCount => 2;
-    public override int MaxParameterCount => 2;
-    public override string? Documentation => "惰性展开内层来源，返回新的惰性序列";
+    protected override LazySequenceOperationDescriptor Operation => LazySequenceCatalog.SelectMany;
 
     protected override LangValueType ExecuteInternal(
         List<LangExpression> parameters,
@@ -253,10 +199,7 @@ public sealed class LazySelectManyFunction : LazySequenceFunctionBase
 public sealed class LazyTakeFunction : LazySequenceFunctionBase
 {
     public override string[] Names => ["Take"];
-    public override string[]? ParameterNames => ["source", "count"];
-    public override int MinParameterCount => 2;
-    public override int MaxParameterCount => 2;
-    public override string? Documentation => "惰性取前 count 项，返回新的惰性序列";
+    protected override LazySequenceOperationDescriptor Operation => LazySequenceCatalog.Take;
 
     protected override LangValueType ExecuteInternal(
         List<LangExpression> parameters,
@@ -299,10 +242,7 @@ public sealed class LazyTakeFunction : LazySequenceFunctionBase
 public sealed class LazySkipFunction : LazySequenceFunctionBase
 {
     public override string[] Names => ["Skip"];
-    public override string[]? ParameterNames => ["source", "count"];
-    public override int MinParameterCount => 2;
-    public override int MaxParameterCount => 2;
-    public override string? Documentation => "惰性跳过前 count 项，返回新的惰性序列";
+    protected override LazySequenceOperationDescriptor Operation => LazySequenceCatalog.Skip;
 
     protected override LangValueType ExecuteInternal(
         List<LangExpression> parameters,
@@ -345,10 +285,7 @@ public sealed class LazySkipFunction : LazySequenceFunctionBase
 public sealed class LazyToListFunction : LazySequenceFunctionBase
 {
     public override string[] Names => ["ToList"];
-    public override string[]? ParameterNames => ["source"];
-    public override int MinParameterCount => 1;
-    public override int MaxParameterCount => 1;
-    public override string? Documentation => "立即消费惰性序列并返回列表";
+    protected override LazySequenceOperationDescriptor Operation => LazySequenceCatalog.ToList;
 
     protected override LangValueType ExecuteInternal(
         List<LangExpression> parameters,
@@ -383,10 +320,7 @@ public sealed class LazyToListFunction : LazySequenceFunctionBase
 public sealed class LazyAnyFunction : LazySequenceFunctionBase
 {
     public override string[] Names => ["Any"];
-    public override string[]? ParameterNames => ["source", "predicate"];
-    public override int MinParameterCount => 1;
-    public override int MaxParameterCount => 2;
-    public override string? Documentation => "判断序列是否存在元素或匹配谓词的元素";
+    protected override LazySequenceOperationDescriptor Operation => LazySequenceCatalog.Any;
 
     protected override LangValueType ExecuteInternal(
         List<LangExpression> parameters,
@@ -410,36 +344,50 @@ public sealed class LazyAnyFunction : LazySequenceFunctionBase
         SourcePosition position)
     {
         EmitRawParameters(parameters, ilGenerator, local);
-        if (parameters.Count == 1)
-        {
-            ilGenerator.Emit(OpCodes.Ldnull);
-        }
-
-        ilGenerator.Emit(OpCodes.Call, typeof(LazyAnyFunction).GetMethod(nameof(Build))!);
+        ilGenerator.Emit(OpCodes.Call, typeof(LazyAnyFunction).GetMethod(
+            parameters.Count == 1 ? nameof(BuildNoPredicate) : nameof(BuildWithPredicate))!);
     }
 
     public static bool Build(object? source, object? predicate) =>
         NativeLazySequenceRuntime.Any(source, predicate);
 
+    public static bool BuildNoPredicate(object? source) =>
+        NativeLazySequenceRuntime.Any(source, null);
+
+    public static bool BuildWithPredicate(object? source, object? predicate)
+    {
+        if (predicate is null)
+        {
+            throw new TypeError(new SourcePosition(), "类型不匹配: Any 的回调必须是函数，但得到 null");
+        }
+
+        return NativeLazySequenceRuntime.Any(source, predicate);
+    }
+
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
         typeof(bool);
 
-    protected override object? ExecuteInVMInternal(object?[] arguments) =>
-        NativeLazySequenceRuntime.Any(
-            arguments[0],
-            arguments.Length > 1 ? arguments[1] : null,
-            VmInvoker(),
-            VmSourceEnumerator());
+    protected override object? ExecuteInVMInternal(object?[] arguments)
+    {
+        if (arguments.Length == 1)
+        {
+            return NativeLazySequenceRuntime.Any(arguments[0], null, VmInvoker(), VmSourceEnumerator());
+        }
+
+        if (arguments[1] is null)
+        {
+            throw new TypeError(new SourcePosition(), "类型不匹配: Any 的回调必须是函数，但得到 null");
+        }
+
+        return NativeLazySequenceRuntime.Any(arguments[0], arguments[1], VmInvoker(), VmSourceEnumerator());
+    }
 }
 
 /// <summary>Fold(source, accumulator)：按输入顺序聚合，空序列报错。</summary>
 public sealed class LazyFoldFunction : LazySequenceFunctionBase
 {
     public override string[] Names => ["Fold"];
-    public override string[]? ParameterNames => ["source", "accumulator"];
-    public override int MinParameterCount => 2;
-    public override int MaxParameterCount => 2;
-    public override string? Documentation => "按输入顺序聚合序列，空序列报错";
+    protected override LazySequenceOperationDescriptor Operation => LazySequenceCatalog.Fold;
 
     protected override LangValueType ExecuteInternal(
         List<LangExpression> parameters,
@@ -479,10 +427,7 @@ public sealed class LazyFoldFunction : LazySequenceFunctionBase
 public sealed class LazyForEachFunction : LazySequenceFunctionBase
 {
     public override string[] Names => ["ForEach"];
-    public override string[]? ParameterNames => ["source", "action"];
-    public override int MinParameterCount => 2;
-    public override int MaxParameterCount => 2;
-    public override string? Documentation => "立即按顺序消费序列并执行动作，返回 void";
+    protected override LazySequenceOperationDescriptor Operation => LazySequenceCatalog.ForEach;
 
     protected override LangValueType ExecuteInternal(
         List<LangExpression> parameters,

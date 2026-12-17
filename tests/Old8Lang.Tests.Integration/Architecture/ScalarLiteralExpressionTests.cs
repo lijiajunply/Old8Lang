@@ -365,7 +365,6 @@ public class ScalarLiteralExpressionTests
         public string VisitAsyncForInStatement(AST.Statement.AsyncForInStatement node) => "asyncforin";
         public string VisitListComprehension(AST.Expression.Intermediates.ListComprehension node) => "comp";
         public string VisitLazyComprehension(AST.Expression.Intermediates.LazyComprehension node) => "lazycomp";
-        public string VisitPipelineExpression(PipelineExpression node) => node.ToString();
         public string VisitMatchExpression(AST.Expression.Intermediates.MatchExpression node) => "match";
         public string VisitGenericInstanceExpression(GenericInstanceExpression node) => "generic";
         public string VisitStringTemplateValue(AST.Expression.Intermediates.StringTemplateValue node) => "template";
@@ -386,6 +385,7 @@ public class ScalarLiteralExpressionTests
         public string VisitPostfixUpdateExpression(PostfixUpdateExpression node) => node.ToString();
         public string VisitThisExpression(ThisExpression node) => "this";
         public string VisitDslExpression(DslExpression node) => "dsl";
+        public string VisitNameOfExpression(NameOfExpression node) => node.ToString();
         public string VisitSuperExpression(SuperExpression node) => "super";
         public string VisitTernaryExpression(TernaryExpression node) => $"{node.Condition.Accept(this)}?{node.TrueExpression.Accept(this)}:{node.FalseExpression.Accept(this)}";
     }

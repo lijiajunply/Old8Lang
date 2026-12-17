@@ -13,6 +13,17 @@ public partial class StatementParser
 {
     public SetStatement ParseSet()
     {
+        // 平凡赋值目标（x <- expr）是声明/写入，不是读取被阻止的模式绑定名。
+        if (CurrentToken.Type == LangTokenType.Identifier && Peek().Type == LangTokenType.Assignment)
+        {
+            var targetToken = CurrentToken;
+            CurrentIndex++;
+            Expect(LangTokenType.Assignment);
+            var assigned = expressionParser.ParseExpression();
+            var targetPosition = CreateSourcePosition(targetToken);
+            return new SetStatement(new LangId(targetToken.Value, position: targetPosition), assigned, targetPosition);
+        }
+
         // 特殊处理带有类型注解的赋值语句：a:int <- value 或 a:int (只有类型注解)
         if (CurrentToken.Type == LangTokenType.Identifier && Peek().Type == LangTokenType.Colon)
         {
@@ -47,6 +58,13 @@ public partial class StatementParser
         if (safeAccessInTarget is not null)
         {
             throw CreateQuestionDotAssignmentTargetError(safeAccessInTarget);
+        }
+
+        var safeIndexInTarget = FindSafeIndexInAssignmentTarget(leftExpr);
+        if (safeIndexInTarget is not null)
+        {
+            throw CreateSyntaxError(safeIndexInTarget.Position, "?[",
+                "安全索引 '?[' 不能作为赋值目标；它只用于读取，写入请使用普通索引 '['");
         }
 
         // 检查是否有类型注解
@@ -107,6 +125,22 @@ public partial class StatementParser
     private SyntaxError CreateQuestionDotAssignmentTargetError(Operation questionDot) =>
         CreateSyntaxError(questionDot.Position, "?.",
             "安全成员访问 '?.' 不能作为赋值目标；它只用于读取，赋值请使用普通成员访问 '.'");
+
+    /// <summary>
+    /// 沿赋值目标链查找安全索引；安全索引只用于读取，不能作为写入目标。
+    /// </summary>
+    private static LangExpression? FindSafeIndexInAssignmentTarget(LangExpression target) => target switch
+    {
+        IndexExpression { IsSafe: true } index => index,
+        NestedIndexExpression { IsSafe: true } index => index,
+        NestedIndexExpression index => FindSafeIndexInAssignmentTarget(index.Target),
+        Operation { Opera: LangTokenType.Dot or LangTokenType.QuestionDot, Left: { } chained } =>
+            FindSafeIndexInAssignmentTarget(chained),
+        FunctionCallExpression call => FindSafeIndexInAssignmentTarget(call.FunctionExpression),
+        NestedSliceExpression slice => FindSafeIndexInAssignmentTarget(slice.Target),
+        GenericInstanceExpression generic => FindSafeIndexInAssignmentTarget(generic.BaseExpression),
+        _ => null
+    };
 
     /// <summary>
     /// 解析数组解构赋值：[a, b] &lt;- [1, 2] 或 [head, ..tail] &lt;- values

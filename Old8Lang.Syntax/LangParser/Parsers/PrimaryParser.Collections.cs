@@ -23,7 +23,7 @@ public partial class PrimaryParser
         }
 
         // 解析第一个表达式（数组/列表字面量允许展开元素）
-        var firstExpr = ParseCollectionElement();
+        var firstExpr = ParseFirstCollectionElement();
 
         // 检查是否是字典（有冒号）
         if (CurrentToken.Type == LangTokenType.Colon)
@@ -52,7 +52,7 @@ public partial class PrimaryParser
                 if (CurrentToken.Type == LangTokenType.Ellipsis)
                     throw CreateSyntaxError("字典字面量不支持展开语法 '...'");
 
-                var key = expressionParserFactory().ParseExpression();
+                var key = expressionParserFactory().ParseCollectionElementExpression();
                 Expect(LangTokenType.Colon);
                 var value = expressionParserFactory().ParseExpression();
                 elements.Add(new KeyValuePair<LangExpression, LangExpression>(key, value));
@@ -88,6 +88,14 @@ public partial class PrimaryParser
     /// <summary>
     /// 解析数组/列表字面量中的一个元素，支持前缀展开 <c>...expr</c>。
     /// </summary>
+    private LangExpression ParseFirstCollectionElement()
+    {
+        if (CurrentToken.Type == LangTokenType.Ellipsis)
+            return ParseCollectionElement();
+        var parser = expressionParserFactory();
+        return parser.ParseCollectionElementExpression();
+    }
+
     private LangExpression ParseCollectionElement()
     {
         if (CurrentToken.Type != LangTokenType.Ellipsis)
@@ -113,6 +121,14 @@ public partial class PrimaryParser
         var position = new SourcePosition(leftBracketToken.Line, leftBracketToken.Column,
             tokenValue: leftBracketToken.Value);
         Expect(LangTokenType.LeftBracket);
+        return ParseArrayOrRangeAfterLeftBracket(leftBracketToken, position);
+    }
+
+    /// <summary>
+    /// 解析已消费 '[' 的数组/范围/列表推导式（供三元分支复用 '?[' 中的 '['）。
+    /// </summary>
+    internal LangExpression ParseArrayOrRangeAfterLeftBracket(LangToken leftBracketToken, SourcePosition position)
+    {
         var elements = new List<LangExpression>();
 
         if (CurrentToken.Type == LangTokenType.RightBracket)

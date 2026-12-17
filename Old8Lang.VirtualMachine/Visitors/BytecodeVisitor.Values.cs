@@ -569,9 +569,38 @@ public partial class BytecodeVisitor
 
         return null;
     }
+    /// <summary>
+    /// 安全索引：接收者只求值一次，null 时跳过索引求值并返回 null；
+    /// 非 null 时沿用 GetIndex 的负索引/缺键/越界/_getitem 行为。
+    /// </summary>
+    private void EmitSafeIndexAccess(LangExpression receiver, LangExpression key)
+    {
+        receiver.Accept(this);
+        Emit(OpCode.Dup);
+        Emit(OpCode.IsNull);
+        int nonNullJump = GetCurrentPosition();
+        Emit(OpCode.JumpIfFalse, -1);
+
+        Emit(OpCode.Pop);
+        Emit(OpCode.LoadNull);
+        int endJump = GetCurrentPosition();
+        Emit(OpCode.Jump, -1);
+
+        PatchJump(nonNullJump, GetCurrentPosition());
+        key.Accept(this);
+        Emit(OpCode.GetIndex);
+        PatchJump(endJump, GetCurrentPosition());
+    }
+
     public Instruction? VisitLangListItem(LangListItem node)
     {
         MarkPosition(node);
+        if (node.IsSafe)
+        {
+            EmitSafeIndexAccess(node.ListId, node.Key);
+            return null;
+        }
+
         // 访问列表/数组/字典变量
         node.ListId.Accept(this);
 
@@ -774,6 +803,12 @@ public partial class BytecodeVisitor
     public Instruction? VisitNestedIndexAccess(NestedIndexAccess node)
     {
         MarkPosition(node);
+        if (node.IsSafe)
+        {
+            EmitSafeIndexAccess(node.BaseExpression, node.NestedIndex);
+            return null;
+        }
+
         // 访问基础表达式 (例如 array[index1] 或更深的嵌套)
         node.BaseExpression.Accept(this);
 
@@ -905,10 +940,20 @@ public partial class BytecodeVisitor
             return null;
         }
 
-        // 1. 遍历所有表达式,将结果压入栈
-        foreach (var expr in expressionList)
+        // 1. 遍历所有表达式,将结果压入栈；带 D6 格式/对齐的片段先经共享格式器转为字符串
+        for (var i = 0; i < expressionList.Count; i++)
         {
+            var expr = expressionList[i];
             expr.Accept(this);
+            var spec = i < node.FormatSpecs.Count ? node.FormatSpecs[i] : null;
+            if (spec is { HasFormatting: true })
+            {
+                Emit(OpCode.LoadConst, _compiler.ConstantPool.AddConstant(spec.Format ?? string.Empty));
+                Emit(OpCode.LoadConst, _compiler.ConstantPool.AddConstant(spec.Alignment ?? int.MinValue));
+                Emit(OpCode.LoadConst, _compiler.ConstantPool.AddConstant(spec.Position.Line));
+                Emit(OpCode.LoadConst, _compiler.ConstantPool.AddConstant(spec.Position.Column));
+                Emit(OpCode.CallNative, new object[] { 5, "__template_format" });
+            }
         }
 
         // 2. 创建对象数组: NewArray指令 (会从栈中弹出 expressionList.Count 个元素)

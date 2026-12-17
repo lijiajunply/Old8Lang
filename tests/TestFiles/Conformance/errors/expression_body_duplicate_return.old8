@@ -1,0 +1,2 @@
+func Dup:int(x:int):int -> x
+error

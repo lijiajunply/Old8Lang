@@ -15,6 +15,7 @@ internal static class ScalarLiteralRuntimeValueFactory
         LiteralKind.Int when literal.LiteralValue is int value => new IntLangValue(value, literal.Position),
         LiteralKind.Double when literal.LiteralValue is double value => new DoubleLangValue(value, literal.Position),
         LiteralKind.String when literal.LiteralValue is string value => new StringLangValue(value, literal.Position),
+        LiteralKind.RawString when literal.LiteralValue is string value => StringLangValue.CreateRaw(value, literal.Position),
         LiteralKind.Bool when literal.LiteralValue is bool value => new BoolLangValue(value, literal.Position),
         LiteralKind.Char when literal.LiteralValue is char value => new CharLangValue(value, literal.Position),
         LiteralKind.Null => new NullLangValue(literal.Position),

@@ -327,8 +327,8 @@
           "match": "<-|\\+=|-=|\\*=|/=|%="
         },
         {
-          "name": "keyword.operator.pipeline.old8lang",
-          "match": "\\|>|\\?\\?|\\?\\."
+          "name": "keyword.operator.nullish-optional.old8lang",
+          "match": "\\?\\?|\\?\\."
         },
         {
           "name": "keyword.operator.range.old8lang",

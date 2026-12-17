@@ -167,18 +167,26 @@ public partial class CompilerVisitor
         var ifNarrowing = FlowTypeNarrowing.Analyze(ifChild?.Condition, local);
         if (ifChild is not null)
         {
-            ConditionIlHelper.EmitStrictConditionOperand(ifChild.Condition, ilGenerator, local);
-            ilGenerator.Emit(OpCodes.Brfalse, labelElse);
-
-            // if 部分
-            if (ifNarrowing is { } narrowing)
+            var branchScope = local.PushBlockScope();
+            try
             {
-                PushNarrowing(narrowing.Variable, narrowing.IfType);
-            }
+                ConditionIlHelper.EmitStrictConditionOperand(ifChild.Condition, ilGenerator, local);
+                ilGenerator.Emit(OpCodes.Brfalse, labelElse);
 
-            VisitIsolatedBody(ifChild.Block);
-            RestoreNarrowings();
-            ilGenerator.Emit(OpCodes.Br, labelEnd);
+                // if 部分
+                if (ifNarrowing is { } narrowing)
+                {
+                    PushNarrowing(narrowing.Variable, narrowing.IfType);
+                }
+
+                VisitIsolatedBody(ifChild.Block);
+                RestoreNarrowings();
+                ilGenerator.Emit(OpCodes.Br, labelEnd);
+            }
+            finally
+            {
+                local.PopBlockScope(branchScope);
+            }
         }
         // 处理 elif 块
         ilGenerator.MarkLabel(labelElse);
@@ -188,19 +196,27 @@ public partial class CompilerVisitor
             if (elifChild is not null)
             {
                 var nextElif = ilGenerator.DefineLabel();
-                ConditionIlHelper.EmitStrictConditionOperand(elifChild.Condition, ilGenerator, local);
-                ilGenerator.Emit(OpCodes.Brfalse, nextElif);
-
-                // elif 部分
-                var elifNarrowing = FlowTypeNarrowing.Analyze(elifChild.Condition, local);
-                if (elifNarrowing is { } narrowing)
+                var branchScope = local.PushBlockScope();
+                try
                 {
-                    PushNarrowing(narrowing.Variable, narrowing.IfType);
-                }
+                    ConditionIlHelper.EmitStrictConditionOperand(elifChild.Condition, ilGenerator, local);
+                    ilGenerator.Emit(OpCodes.Brfalse, nextElif);
 
-                VisitIsolatedBody(elifChild.Block);
-                RestoreNarrowings();
-                ilGenerator.Emit(OpCodes.Br, labelEnd);
+                    // elif 部分
+                    var elifNarrowing = FlowTypeNarrowing.Analyze(elifChild.Condition, local);
+                    if (elifNarrowing is { } narrowing)
+                    {
+                        PushNarrowing(narrowing.Variable, narrowing.IfType);
+                    }
+
+                    VisitIsolatedBody(elifChild.Block);
+                    RestoreNarrowings();
+                    ilGenerator.Emit(OpCodes.Br, labelEnd);
+                }
+                finally
+                {
+                    local.PopBlockScope(branchScope);
+                }
 
                 ilGenerator.MarkLabel(nextElif);
             }

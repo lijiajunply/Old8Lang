@@ -369,7 +369,9 @@
         "errorCode": "SYNTAX_ERROR",
         "exceptionType": "SyntaxError",
         "line": 2,
-        "messageContains": ["裸 throw"]
+        "messageContains": [
+          "裸 throw"
+        ]
       }
     },
     {
@@ -386,6 +388,1295 @@
       "expectation": {
         "kind": "success",
         "stdout": "zero:0\nfive:5\ncaught:missing\nok\nternary:off\nchain:all-null\n"
+      }
+    },
+    {
+      "id": "LAZY-CHAIN-001",
+      "file": "lazy_chain_api.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "A1_FULL_OK\n"
+      }
+    },
+    {
+      "id": "LAZY-ERROR-TAKE-NEG",
+      "file": "lazy_errors/take_negative.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "ARGUMENT_ERROR"
+      }
+    },
+    {
+      "id": "LAZY-ERROR-SKIP-NEG",
+      "file": "lazy_errors/skip_negative.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "ARGUMENT_ERROR"
+      }
+    },
+    {
+      "id": "LAZY-ERROR-TAKE-FLOAT",
+      "file": "lazy_errors/take_non_integer.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "TYPE_ERROR"
+      }
+    },
+    {
+      "id": "LAZY-ERROR-PRED",
+      "file": "lazy_errors/bad_predicate.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "TYPE_ERROR"
+      }
+    },
+    {
+      "id": "LAZY-ERROR-EMPTY-FOLD",
+      "file": "lazy_errors/empty_fold.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "INVALID_OPERATION_ERROR"
+      }
+    },
+    {
+      "id": "LAZY-ERROR-NULL-ANY",
+      "file": "lazy_errors/null_any.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "TYPE_ERROR"
+      }
+    },
+    {
+      "id": "LAZY-ERROR-SOURCE-ARG",
+      "file": "lazy_errors/instance_source_argument.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "ARGUMENT_ERROR"
+      },
+      "modeOverrides": {
+        "Il": {
+          "kind": "error",
+          "stage": "Compile",
+          "errorCode": "ARGUMENT_ERROR",
+          "differenceDocAnchor": "Docs/MODE_SUPPORT.md#已知限制"
+        }
+      }
+    },
+    {
+      "id": "ASYNC-CHAIN-001",
+      "file": "async_chain_api.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "A2_FULL_OK\n"
+      }
+    },
+    {
+      "id": "ASYNC-ERROR-BUFFER-ZERO",
+      "file": "async_errors/buffer_zero.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "ARGUMENT_ERROR"
+      }
+    },
+    {
+      "id": "ASYNC-ERROR-CONCURRENCY-ZERO",
+      "file": "async_errors/parallel_concurrency_zero.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "ARGUMENT_ERROR"
+      }
+    },
+    {
+      "id": "ASYNC-ERROR-ORDERED-TYPE",
+      "file": "async_errors/parallel_ordered_type.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "TYPE_ERROR"
+      }
+    },
+    {
+      "id": "ASYNC-ERROR-CALLBACK-TASK",
+      "file": "async_errors/callback_not_task.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "TYPE_ERROR"
+      }
+    },
+    {
+      "id": "ASYNC-ERROR-SINGLE-SHOT",
+      "file": "async_errors/single_shot.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "INVALID_OPERATION_ERROR"
+      }
+    },
+    {
+      "id": "ASYNC-ERROR-SOURCE-ARG",
+      "file": "async_errors/instance_source_argument.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "ARGUMENT_ERROR"
+      },
+      "modeOverrides": {
+        "Il": {
+          "kind": "error",
+          "stage": "Compile",
+          "errorCode": "ARGUMENT_ERROR",
+          "differenceDocAnchor": "Docs/MODE_SUPPORT.md#已知限制"
+        }
+      }
+    },
+    {
+      "id": "ASYNC-ERROR-MISSING-ARG",
+      "file": "async_errors/parallel_missing_argument.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "ARGUMENT_ERROR"
+      },
+      "modeOverrides": {
+        "Il": {
+          "kind": "error",
+          "stage": "Compile",
+          "errorCode": "ARGUMENT_ERROR",
+          "differenceDocAnchor": "Docs/MODE_SUPPORT.md#已知限制"
+        }
+      }
+    },
+    {
+      "id": "A5-SAFE-INDEX-001",
+      "file": "safe_index.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "A5_D2_OK\n"
+      }
+    },
+    {
+      "id": "A5-COMPOUND-ASSIGN-001",
+      "file": "compound_assignment.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "A5_D1_D3_OK\n"
+      }
+    },
+    {
+      "id": "A5-COMPOUND-DISCARD-TARGET",
+      "file": "errors/compound_discard_target.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError"
+      }
+    },
+    {
+      "id": "A5-COMPOUND-SLICE-TARGET",
+      "file": "errors/compound_slice_target.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError"
+      }
+    },
+    {
+      "id": "A5-COMPOUND-SAFE-MEMBER-TARGET",
+      "file": "errors/compound_safe_member_target.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError"
+      }
+    },
+    {
+      "id": "A5-SAFE-INDEX-ASSIGN-TARGET",
+      "file": "errors/safe_index_assignment_target.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError"
+      }
+    },
+    {
+      "id": "A5-SAFE-INDEX-SLICE-TARGET",
+      "file": "errors/safe_index_slice_target.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError"
+      }
+    },
+    {
+      "id": "A6-EXPR-FUNC-001",
+      "file": "expression_functions.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "9\nA6_D4_OK\n"
+      }
+    },
+    {
+      "id": "A6-EXPR-FUNC-EMPTY",
+      "file": "errors/expression_body_empty.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError"
+      },
+      "lastLineErrorMarker": true
+    },
+    {
+      "id": "A6-EXPR-FUNC-EXTRA",
+      "file": "errors/expression_body_extra_statement.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError"
+      },
+      "lastLineErrorMarker": true
+    },
+    {
+      "id": "A6-EXPR-FUNC-DUPLICATE",
+      "file": "errors/expression_body_duplicate_return.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError"
+      },
+      "lastLineErrorMarker": true
+    },
+    {
+      "id": "A6-D7-NAMEOF-001",
+      "file": "nameof.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "A6_D7_OK\n"
+      }
+    },
+    {
+      "id": "A6-D7-NAMEOF-CONFLICT",
+      "file": "nameof_conflict.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "A6_D7_CONFLICT_OK\n"
+      }
+    },
+    {
+      "id": "A6-D7-NAMEOF-CALL",
+      "file": "errors/nameof_call.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError"
+      },
+      "lastLineErrorMarker": true
+    },
+    {
+      "id": "A6-D7-NAMEOF-LITERAL",
+      "file": "errors/nameof_literal.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError"
+      },
+      "lastLineErrorMarker": true
+    },
+    {
+      "id": "A6-D7-NAMEOF-INDEX",
+      "file": "errors/nameof_index.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError"
+      },
+      "lastLineErrorMarker": true
+    },
+    {
+      "id": "A6-D7-NAMEOF-DISCARD",
+      "file": "errors/nameof_discard.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError"
+      },
+      "lastLineErrorMarker": true
+    },
+    {
+      "id": "A6-D7-NAMEOF-UNKNOWN",
+      "file": "errors/nameof_unknown.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "NAME_ERROR"
+      },
+      "modeOverrides": {
+        "Il": {
+          "kind": "error",
+          "stage": "Compile",
+          "errorCode": "NAME_ERROR",
+          "differenceDocAnchor": "Docs/MODE_SUPPORT.md#已知限制"
+        },
+        "Vm": {
+          "kind": "error",
+          "stage": "Compile",
+          "errorCode": "NAME_ERROR",
+          "differenceDocAnchor": "Docs/MODE_SUPPORT.md#已知限制"
+        }
+      }
+    },
+    {
+      "id": "A6-D7-NAMEOF-UNKNOWN-MEMBER",
+      "file": "errors/nameof_unknown_member.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "NAME_ERROR"
+      },
+      "modeOverrides": {
+        "Il": {
+          "kind": "error",
+          "stage": "Compile",
+          "errorCode": "NAME_ERROR",
+          "differenceDocAnchor": "Docs/MODE_SUPPORT.md#已知限制"
+        },
+        "Vm": {
+          "kind": "error",
+          "stage": "Compile",
+          "errorCode": "NAME_ERROR",
+          "differenceDocAnchor": "Docs/MODE_SUPPORT.md#已知限制"
+        }
+      }
+    },
+    {
+      "id": "A6-D5-IF-PATTERNS-001",
+      "file": "if_patterns.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "type:abc\nelif:7\nobject-mismatch\nempty-ok\nlist:4,5\nshort-and\nlegacy-null\nlegacy-not-null\nlegacy-type\nlegacy-isnot\nagain:10\nA6_D5_OK\n"
+      }
+    },
+    {
+      "id": "A6-D5-IF-PATTERN-DUPLICATE",
+      "file": "errors/if_pattern_duplicate.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError"
+      }
+    },
+    {
+      "id": "A6-D5-IF-PATTERN-SHADOW",
+      "file": "errors/if_pattern_shadow.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError"
+      }
+    },
+    {
+      "id": "A6-D5-IF-PATTERN-OR",
+      "file": "errors/if_pattern_or.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError"
+      }
+    },
+    {
+      "id": "A6-D5-IF-PATTERN-NEGATED",
+      "file": "errors/if_pattern_negated.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError"
+      }
+    },
+    {
+      "id": "A6-D5-IF-PATTERN-OUTSIDE",
+      "file": "errors/if_pattern_outside_branch.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError"
+      }
+    },
+    {
+      "id": "A6-D5-IF-PATTERN-BEFORE",
+      "file": "errors/if_pattern_before_match.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError"
+      }
+    },
+    {
+      "id": "A6-D5-IF-PATTERN-AFTER",
+      "file": "errors/if_pattern_after_if.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError"
+      }
+    },
+    {
+      "id": "A6-D5-IF-PATTERN-DISCARD-BEFORE",
+      "file": "errors/if_pattern_discard_before.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError"
+      }
+    },
+    {
+      "id": "A7-D6-FORMAT",
+      "file": "format_templates.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "19.90\n12.5%\n000042|2A|42|002A\n[ab  ]\n[  ab]\n[ab]\n[     19.90]\n[19.90     ]\n12.50%|19.90|42.0\n5\n5.0\n1-02-3\n3\n5 9\n[20, 30]\n3\n3|3\n{x}|}|  05|5.0 | 5.0|\nA7_D6_OK\n"
+      }
+    },
+    {
+      "id": "A9-D11-RAW",
+      "file": "raw_strings.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "[hello\n  world\n\nc:\\temp\\new\nquote \" two]\n[value=7.00\nbrace={ok}\nraw=c:\\temp\\new]\n[]\nA9_D11_OK\n"
+      }
+    },
+    {
+      "id": "A8-D8-CONVERT",
+      "file": "safe_conversions.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "42\n-7\n8\nnull\nnull\nnull\nnull\nnull\ntrue\ntrue\nnull\nnull\nnull\nnull\nnull\ntrue\nfalse\nnull\nnull\n(true, 42)\n(false, null)\n(true, 1.5)\n(false, null)\n(true, true)\n(false, null)\npropagated\ntrue\ntrue\nfalse\ntrue\ntrue\ntrue\ntrue\nA8_D8_OK\n"
+      }
+    },
+    {
+      "id": "A8-D9-TEXT",
+      "file": "string_text_methods.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "true\ntrue\nfalse\ntrue\nfalse\ntrue\ntrue\ndata\nprefix-data\nprefix-data\nprefix-data\ndata\ndata-suffix\ndata-suffix\na\nb:c\nabc\nabc\n5\na|b|c|d|\n1\ntrue\n2\ntrue\ntrue\ntrue\n😀\ntrue\ntrue\nabc\n😀a\nA8_D9_OK\n"
+      }
+    },
+    {
+      "id": "A8-D10-DICT",
+      "file": "dict_safe_ops.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "1\nnull\nnull\n(true, 1)\n(true, null)\n(false, null)\ntrue\nfalse\nfalse\n1\nnull\n2\n(true, 1)\n(true, null)\n(false, null)\n7\n7\n1\nnull\n1\ncaught\n(false, null)\n99\n99\n2\n7\nnull\nnull\n7\n7\nnull\n4\nA8_D10_OK\n"
+      }
+    },
+    {
+      "id": "A7-D6-ERR-SPEC",
+      "file": "errors/format_invalid_specifier.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError",
+        "line": 2
+      }
+    },
+    {
+      "id": "A7-D6-ERR-PRECISION",
+      "file": "errors/format_precision_out_of_range.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError",
+        "line": 2
+      }
+    },
+    {
+      "id": "A7-D6-ERR-ALIGN",
+      "file": "errors/format_alignment_out_of_range.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError",
+        "line": 2
+      }
+    },
+    {
+      "id": "A7-D6-ERR-TYPE",
+      "file": "errors/format_type_mismatch.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "TYPE_ERROR",
+        "exceptionType": "TypeError",
+        "line": 2
+      }
+    },
+    {
+      "id": "A9-D11-ERR-INDENT",
+      "file": "errors/raw_indent_missing.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError",
+        "line": 3
+      }
+    },
+    {
+      "id": "A9-D11-ERR-UNTERM",
+      "file": "errors/raw_unterminated.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError",
+        "line": 1
+      }
+    },
+    {
+      "id": "A9-D11-ERR-START",
+      "file": "errors/raw_start_not_standalone.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError",
+        "line": 1
+      }
+    },
+    {
+      "id": "A9-D11-ERR-END",
+      "file": "errors/raw_end_not_standalone.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError",
+        "line": 3
+      }
+    },
+    {
+      "id": "A9-D11-ERR-FORMAT",
+      "file": "errors/raw_template_invalid_format.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError",
+        "line": 4
+      }
+    },
+    {
+      "id": "A8-D9-ERR-BEFORE",
+      "file": "errors/string_substring_before_empty.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "ARGUMENT_ERROR",
+        "exceptionType": "ArgumentError"
+      }
+    },
+    {
+      "id": "A8-D9-ERR-AFTER",
+      "file": "errors/string_substring_after_empty.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "ARGUMENT_ERROR",
+        "exceptionType": "ArgumentError"
+      }
+    },
+    {
+      "id": "A8-D9-ERR-INDENT",
+      "file": "errors/string_indent_negative.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "ARGUMENT_ERROR",
+        "exceptionType": "ArgumentError"
+      }
+    },
+    {
+      "id": "A8-D9-ERR-TRUNC",
+      "file": "errors/string_truncate_negative.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "ARGUMENT_ERROR",
+        "exceptionType": "ArgumentError"
+      }
+    },
+    {
+      "id": "A8-D8-ERR-NULLCHECK",
+      "file": "errors/string_null_check_type.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "TYPE_ERROR",
+        "exceptionType": "TypeError",
+        "messageContains": [
+          "只接受 string 或 null"
+        ]
+      }
+    },
+    {
+      "id": "A8-D10-ERR-FACTORY",
+      "file": "errors/dict_get_or_add_bad_factory.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "INVALID_OPERATION_ERROR",
+        "exceptionType": "InvalidOperationError"
+      }
+    },
+    {
+      "id": "A6-D7-NAMEOF-DYNAMIC-MEMBER",
+      "file": "errors/nameof_dynamic_member.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "NAME_ERROR"
+      },
+      "modeOverrides": {
+        "Il": {
+          "kind": "error",
+          "stage": "Compile",
+          "errorCode": "NAME_ERROR",
+          "differenceDocAnchor": "Docs/MODE_SUPPORT.md#已知限制"
+        },
+        "Vm": {
+          "kind": "error",
+          "stage": "Compile",
+          "errorCode": "NAME_ERROR",
+          "differenceDocAnchor": "Docs/MODE_SUPPORT.md#已知限制"
+        }
+      }
+    },
+    {
+      "id": "FILE-WEBAPI-PORT-001",
+      "file": "webapi/port_config.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "WEBAPI_PORT_OK\n"
+      }
+    },
+    {
+      "id": "A9-D11-RAW-CRLF",
+      "file": "raw_strings_crlf.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "[v=3.0\npath=c:\\new]\nA9_D11_CRLF_OK\n"
       }
     }
   ],

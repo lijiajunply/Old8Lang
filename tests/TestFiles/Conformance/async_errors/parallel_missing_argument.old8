@@ -1,0 +1,5 @@
+// ParallelMap 四个显式参数均必填
+arr <- [1, 2]
+seq <- arr.AsAsync().ParallelMap(callback: async (x) -> x, concurrency: 2, capacity: 2)
+PrintLine(await seq.ToListAsync())
+// error

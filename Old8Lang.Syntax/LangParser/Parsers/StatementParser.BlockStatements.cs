@@ -10,7 +10,7 @@ namespace Old8Lang.LangParser.Parsers;
 /// </summary>
 public partial class StatementParser
 {
-    public BlockStatement ParseBlock()
+    public BlockStatement ParseBlock(IEnumerable<string>? predeclaredNames = null)
     {
         // 块级跟踪：记录本块内解析到的 throw 表达式，构建完成后写入 BlockStatement 标志，
         // 供 ErrorSyntaxScanner 在编译期决定异常捕获信息开关（语句遍历无法到达表达式）。
@@ -18,7 +18,7 @@ public partial class StatementParser
         BlockStatement result;
         try
         {
-            result = ParseBlockCore();
+            result = ParseBlockCore(predeclaredNames);
         }
         finally
         {
@@ -30,7 +30,7 @@ public partial class StatementParser
         return result;
     }
 
-    private BlockStatement ParseBlockCore()
+    private BlockStatement ParseBlockCore(IEnumerable<string>? predeclaredNames = null)
     {
         // 处理大括号包围的块
         if (CurrentToken.Type == LangTokenType.LeftBrace)
@@ -38,6 +38,12 @@ public partial class StatementParser
             var openBracePos = CreateSourcePosition(CurrentToken);
             Expect(LangTokenType.LeftBrace);
             var statements = new List<IOldLangTree>();
+            Context.EnterDeclaredScope();
+            if (predeclaredNames is not null)
+            {
+                foreach (var name in predeclaredNames)
+                    Context.RecordDeclaredName(name);
+            }
 
             try
             {
@@ -59,6 +65,8 @@ public partial class StatementParser
                     if (!(statement is SetStatement { Id.IdName: "", Value: LangId { IdName: "" } }))
                     {
                         statements.Add(statement);
+                        if (statement is SetStatement assigned && !string.IsNullOrEmpty(assigned.Id?.IdName))
+                            Context.RecordDeclaredName(assigned.Id!.IdName);
                     }
 
                     SkipOptionalSemicolons(); // 跳过可选的分号分隔符
@@ -75,6 +83,10 @@ public partial class StatementParser
                 {
                     throw;
                 }
+            }
+            finally
+            {
+                Context.ExitDeclaredScope();
             }
 
             var closeBracePos = CreateSourcePosition(CurrentToken);

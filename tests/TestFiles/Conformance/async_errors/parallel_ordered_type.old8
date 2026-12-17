@@ -1,0 +1,5 @@
+// ParallelMap ordered 参数必须是 bool
+arr <- [1, 2]
+seq <- arr.AsAsync().ParallelMap(async (x) -> x, 2, 2, 1)
+PrintLine(await seq.ToListAsync())
+// error

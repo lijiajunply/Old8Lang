@@ -1,0 +1,150 @@
+// A6/D5 条件模式绑定：类型、对象、列表、空源、嵌套、弃元与旧 is 写法
+class User {
+    name <- ""
+    age <- 0
+    func init(name, age) {
+        this.name <- name
+        this.age <- age
+    }
+}
+
+func IsAdult(user) -> bool {
+    if user is {name: n, age: a} and a >= 18 {
+        return n.Length > 0
+    }
+    return false
+}
+
+raw <- "abc"
+if raw is text:string and text.Length == 3 {
+    PrintLine("type:" + text)
+} else {
+    PrintLine("type-miss")
+}
+
+number <- 7
+if number is text:string {
+    PrintLine("bad-type")
+} elif number is n:int and n > 5 {
+    PrintLine("elif:" + n.ToStr())
+} else {
+    PrintLine("none")
+}
+
+u <- User("Ada", 21)
+if u is {name: n, age: a} and a >= 18 {
+    Assert.Equal("Ada", n)
+    Assert.Equal(21, a)
+}
+Assert.True(IsAdult(u))
+Assert.False(IsAdult(User("", 30)))
+if u is {name: {x: y}} {
+    PrintLine("bad-nested")
+} else {
+    PrintLine("object-mismatch")
+}
+
+data <- {"a": [1, 2, 3]}
+if data is {a: [head, ..rest]} {
+    Assert.Equal(1, head)
+    Assert.Equal(2, rest.Count)
+}
+
+empty <- []
+if empty is [head, ..tail] {
+    PrintLine("bad-empty")
+}
+if empty is [] {
+    PrintLine("empty-ok")
+}
+
+xs <- [4, 5]
+if xs is [first, second] and first + second == 9 {
+    PrintLine("list:" + first.ToStr() + "," + second.ToStr())
+}
+
+pairs <- [[10, 20]]
+if pairs is [[_, second]] {
+    Assert.Equal(20, second)
+}
+
+v <- 5
+if v is n:int and n > 10 {
+    PrintLine("bad-and")
+} else {
+    PrintLine("short-and")
+}
+if v is n:int and n > 2 {
+    Assert.Equal(5, n)
+}
+
+nilv <- null
+if nilv is null { PrintLine("legacy-null") }
+if v is not null { PrintLine("legacy-not-null") }
+if v is int { PrintLine("legacy-type") }
+if v isnot string { PrintLine("legacy-isnot") }
+
+x <- 10
+if x is value:int and value == 10 {
+    PrintLine("again:" + value.ToStr())
+}
+x <- 10
+
+xsTyped:list<int> <- {4, 5}
+if xsTyped is typedList:list {
+    Assert.True(typedList != null)
+} else {
+    PrintLine("bad-typed-list")
+}
+arrTyped:array<int> <- [6]
+if arrTyped is typedArr:array {
+    Assert.True(typedArr != null)
+} else {
+    PrintLine("bad-typed-array")
+}
+
+async func FetchSeven() -> int {
+    return 7
+}
+async func CheckAwaitPattern() -> bool {
+    if (await FetchSeven()) is n:int and n == 7 {
+        return true
+    }
+    return false
+}
+Assert.True(await CheckAwaitPattern())
+
+fetchCalls <- 0
+async func FetchCounted() -> int {
+    fetchCalls <- fetchCalls + 1
+    return 7
+}
+async func CheckAwaitRightPattern(ok:bool) -> bool {
+    if ok and (await FetchCounted()) is n:int and n == 7 {
+        Assert.Equal(7, n)
+        return true
+    }
+    return false
+}
+Assert.True(await CheckAwaitRightPattern(true))
+Assert.Equal(1, fetchCalls)
+Assert.False(await CheckAwaitRightPattern(false))
+Assert.Equal(1, fetchCalls)
+
+async func CheckAwaitRightBranches(ok:bool, second:bool) -> int {
+    if ok and (await FetchCounted()) is n:int and n == 7 {
+        return n
+    } elif second and (await FetchCounted()) is m:int and m == 7 {
+        return m + 10
+    } else {
+        return 0
+    }
+}
+Assert.Equal(7, await CheckAwaitRightBranches(true, true))
+Assert.Equal(2, fetchCalls)
+Assert.Equal(17, await CheckAwaitRightBranches(false, true))
+Assert.Equal(3, fetchCalls)
+Assert.Equal(0, await CheckAwaitRightBranches(false, false))
+Assert.Equal(3, fetchCalls)
+
+PrintLine("A6_D5_OK")

@@ -1,0 +1,13 @@
+date: 2026-12-17T04:26:41Z
+command: dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj -c Release --no-build --filter "FullyQualifiedName~IfPatternParserTests|FullyQualifiedName~CompoundAssignmentAndSafeIndexParserTests|FullyQualifiedName~ExpressionFunctionBodyTests|FullyQualifiedName~NameOfExpressionTests|FullyQualifiedName~StringTemplateAndRawStringParserTests"
+Test run for /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Parser/bin/Release/net10.0/Old8Lang.Tests.Parser.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    76, Skipped:     0, Total:    76, Duration: 52 ms - Old8Lang.Tests.Parser.dll (net10.0)
+exit: 0
+command: dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj -c Release --no-build --filter FullyQualifiedName~ReviewFixRegressionTests
+Test run for /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Backends/bin/Release/net10.0/Old8Lang.Tests.Backends.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 125 ms - Old8Lang.Tests.Backends.dll (net10.0)
+exit: 0

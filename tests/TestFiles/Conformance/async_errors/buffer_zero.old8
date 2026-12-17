@@ -1,0 +1,5 @@
+// Buffer 容量必须为正整数
+arr <- [1, 2]
+seq <- arr.AsAsync().Buffer(0)
+PrintLine(await seq.ToListAsync())
+// error

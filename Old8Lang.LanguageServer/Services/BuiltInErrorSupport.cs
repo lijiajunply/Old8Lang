@@ -190,7 +190,7 @@ public static class BuiltInErrorSupport
         {
             Name = name,
             Kind = SymbolKind.Method,
-            Type = $"func({string.Join(", ", parameters.Select(p => p.Name))}) -> {returnType}",
+            Type = $"func({string.Join(", ", parameters.Select(p => p.Name))}):{returnType}",
             Location = SyntheticLocation,
             Documentation = documentation,
             Parent = type,

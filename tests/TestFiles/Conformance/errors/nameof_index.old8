@@ -1,0 +1,3 @@
+xs <- [1, 2]
+r <- nameof(xs[0])
+error

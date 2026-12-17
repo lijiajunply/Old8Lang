@@ -41,7 +41,7 @@ result <- add(1, 2) // 光标在 add 上
         Assert.Equal(MarkupKind.Markdown, markupContent.Kind);
         Assert.Contains("add", markupContent.Value);
         // For now, accept that the type info might not be complete
-        // Assert.Contains("-> int", markupContent.Value);
+        // Assert.Contains(":int", markupContent.Value);
     }
 
     [Fact]
@@ -209,7 +209,7 @@ result <- calculate(1, 2) // 光标在 calculate 上
         // Should contain both function signature and documentation
         Assert.Contains("calculate", markupContent.Value);
         Assert.Contains("加法函数", markupContent.Value);
-        Assert.Contains("-> int", markupContent.Value);
+        Assert.Contains(":int", markupContent.Value);
     }
 
     [Fact]
@@ -401,4 +401,30 @@ func testFunction() -> int {
         Assert.Contains(uri, markupContent.Value); // Should contain URI
         Assert.Contains("2", markupContent.Value); // Should contain line number (0-based + 1)
     }
+    [Fact]
+    public async Task TestHover_ExpressionBodyFunction_ShowsPostfixReturnType()
+    {
+        var code = @"
+func Square(x:int):int -> x * x
+
+result <- Square(3)
+";
+        var uri = "file:///expr-hover.old8";
+        var documentManager = new DocumentManager();
+        documentManager.UpdateDocument(uri, code);
+
+        var handler = new HoverHandler(documentManager);
+        var result = await handler.Handle(new HoverParams
+        {
+            TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) },
+            Position = new Position(3, 11)
+        }, CancellationToken.None);
+
+        Assert.NotNull(result);
+        var markup = result.Contents.MarkupContent;
+        Assert.NotNull(markup);
+        Assert.Contains("Square", markup.Value);
+        Assert.Contains(":int", markup.Value);
+    }
+
 }

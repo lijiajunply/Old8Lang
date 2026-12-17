@@ -11,6 +11,9 @@ public sealed record LiteralSyntax(LiteralKind Kind, object? LiteralValue, Sourc
 {
     public static LiteralSyntax String(string value, SourcePosition position) => new(LiteralKind.String, value, position);
 
+    public static LiteralSyntax RawString(string value, SourcePosition position) =>
+        new(LiteralKind.RawString, value, position);
+
     public static LiteralSyntax Char(string value, SourcePosition position) => new(LiteralKind.Char, ParseChar(value), position);
 
     public static LiteralSyntax Bool(bool value, SourcePosition position) => new(LiteralKind.Bool, value, position);

@@ -1,0 +1,9 @@
+写入 /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Catalog/scenario-catalog.json: {'entries': 860, 'declarationEntries': 82, 'executableCases': 658, 'applicableScenarios': 3044, 'coveredScenarios': 2752, 'declaredScenarios': 292, 'excludedDimensions': 465, 'uncoveredScenarios': 0, 'extraScenarios': 267, 'mappingRate': 0.9041}
+{
+  "files": 1343,
+  "entries": 1156,
+  "migrated": 1049,
+  "new": 294,
+  "removedTargets": []
+}
+布局检查通过。

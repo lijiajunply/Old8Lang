@@ -417,12 +417,84 @@ public class FormattingService
                               !line.IsBlank;
         }
 
+        ApplyChainContinuationIndent(lines);
+
         if (inBlockComment || inString || inChar)
         {
             analysis.Unreliable = true;
         }
 
         return analysis;
+    }
+
+    private static void ApplyChainContinuationIndent(List<LineInfo> lines)
+    {
+        for (var lineIndex = 0; lineIndex < lines.Count; lineIndex++)
+        {
+            var line = lines[lineIndex];
+            if (line.StartsProtected || line.IsRawDslLine || !IsChainContinuationLine(line.Text))
+            {
+                continue;
+            }
+
+            var previousIndex = lineIndex - 1;
+            while (previousIndex >= 0 && IsSkippableChainGap(lines[previousIndex]))
+            {
+                previousIndex--;
+            }
+
+            if (previousIndex < 0)
+            {
+                continue;
+            }
+
+            var previous = lines[previousIndex];
+            var baseDepth = previous.IsChainContinuation ? previous.ChainBaseDepth : previous.EffectiveDepth;
+            line.ChainBaseDepth = baseDepth;
+            line.IsChainContinuation = true;
+            line.EffectiveDepth = baseDepth + 1;
+        }
+    }
+
+    private static bool IsSkippableChainGap(LineInfo line)
+    {
+        if (line.IsBlank)
+        {
+            return true;
+        }
+
+        var trimmed = line.Text.TrimStart(' ', '\t');
+        return trimmed.StartsWith("//", StringComparison.Ordinal);
+    }
+
+    private static bool IsChainContinuationLine(string lineText)
+    {
+        var position = 0;
+        while (position < lineText.Length && (lineText[position] == ' ' || lineText[position] == '\t'))
+        {
+            position++;
+        }
+
+        if (position >= lineText.Length || lineText[position] != '.')
+        {
+            if (position + 1 < lineText.Length &&
+                lineText[position] == '?' &&
+                lineText[position + 1] == '.')
+            {
+                position += 2;
+            }
+            else
+            {
+                return false;
+            }
+        }
+        else
+        {
+            position++;
+        }
+
+        return position < lineText.Length &&
+               (char.IsLetter(lineText[position]) || lineText[position] == '_');
     }
 
     private static List<LineInfo> SplitLines(string content)
@@ -557,6 +629,8 @@ public class FormattingService
         public int EffectiveDepth { get; set; }
         public int LeadingCloseCount { get; set; }
         public int NetBraceDelta { get; set; }
+        public bool IsChainContinuation { get; set; }
+        public int ChainBaseDepth { get; set; }
     }
 
     private sealed class FormattingAnalysis(FormattingOptions options, List<LineInfo> lines)

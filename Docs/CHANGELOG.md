@@ -9,6 +9,25 @@
 
 ---
 
+## 2026-12-17（第一阶段开发体验）
+
+**语法**
+
+- 新增语句级复合赋值 `??<`、`+<`、`-<`、`*<`、`/<`、`%<` 与安全索引 `?[`；`??<` 仅在左值为语言 `null` 时写回右侧，安全索引在接收者为空时短路得到 `null`（不计算索引表达式），接收者非空时缺键/越界仍按普通索引报错。
+- 函数声明支持 `func name(params):ReturnType -> expr` 表达式体写法（复用既有 `->`，原 `-> ReturnType { ... }` 保留）；新增 `nameof(expr)`；`if` 条件支持 `is` 模式绑定，绑定仅在成功匹配后的条件/分支可见。
+- 字符串模板 `$"..."` 支持格式说明与对齐 `{expr:format}`、`{expr,width}`、`{expr,width:format}`、`{{`/`}}` 转义，以及顶层表达式的三元、切片、命名参数调用；新增原始字符串 `"""..."""` 与原始模板 `$"""..."""`，按结束行定界符缩进统一去缩进、反斜杠按字面保留、CRLF/CR 归一为 LF；`dsl` 原始块不做去缩进、归一或插值。
+
+**API**
+
+- 新增惰性序列链式入口 `.AsLazy()`（列表/数组/范围/同步生成器，幂等）及 `.Where/.Select/.SelectMany/.Take/.Skip/.ToList/.Any/.Fold/.ForEach` 实例方法；异步入口 `.AsAsync()` 及 `.ParallelMap/.Buffer/.WithCancellation/.ToListAsync/.ForEachAsync` 链式方法；原全局函数保留。
+- 新增全局 `IsNullOrEmpty` / `IsNullOrWhiteSpace`；字符串新增 `ToIntOrNull` / `ToDoubleOrNull` / `ToBoolOrNull`、`TryToInt` / `TryToDouble` / `TryToBool`、`IsBlank`、`EqualsIgnoreCase`、`ContainsIgnoreCase`、`RemovePrefix`、`RemoveSuffix`、`SubstringBefore`、`SubstringAfter`、`Lines`、`Indent`、`Truncate`；字典新增 `GetOrNull`、`TryGetValue`、`TryAdd`、`TryRemove`、`GetOrAdd`（旧 `TryGet`/`GetOrElse` 语义不变）。
+
+## 2026-12-17（管道预览语法退役）
+
+**语法**
+
+- 移除预览管道运算符 `|>`；原先的管道链请改用普通嵌套调用或分步赋值，其余全局函数与参数形式不变。
+
 ## 2026-12-16（异常语法与 API 增强）
 
 **语法**

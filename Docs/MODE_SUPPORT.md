@@ -1,6 +1,6 @@
 # Old8Lang 三种模式支持矩阵
 
-**最后更新**: 2026-12-13
+**最后更新**: 2026-12-17
 
 本文档是 Old8Lang 三种执行模式下**各特性可用性的唯一权威说明**。
 原先分散在 `MODE_COMPLETION_STATUS.md` 与 `Mode_Support_Summary.md` 两份文档里，
@@ -50,12 +50,13 @@
 | `in` 运算符 | ✅ | ✅ | ✅ | 2026-11-15 新增 `OpCode.In`：数组/列表按值、字典按键、字符串按字符/子串，语义与解释器一致 |
 | 逻辑 (`and` `or` `xor` `not`) | ✅ | ✅ | ✅ | |
 | 赋值 (`<-`) | ✅ | ✅ | ✅ | |
+| 复合赋值 (`??<` `+<` `-<` `*<` `/<` `%<`) | ✅ | ✅ | ✅ | 语句级写回；`??<` 左侧只求值一次、仅语言 null 触发右侧；安全索引 `?[` 见下 |
 | 后置自增/自减 (`++` `--`) | ✅ | ✅ | ✅ | 2026-12-13 起作为表达式返回旧值并写回变量，优先级高于 `*`（`k++ * 2` = `(k++) * 2`）；目标限标识符，非变量目标（`true++`/`[1,2]++`）三模式统一 `INVALID_OPERATION_ERROR` |
 | 成员访问 (`.`) / 索引 (`[]`) | ✅ | ✅ | ✅ | 安全成员访问 `?.` 见下一行 |
+| 安全索引 (`?[`) | ✅ | ✅ | ✅ | 接收者为 null 时直接返回 null 且索引表达式不求值；接收者非空时按普通索引取值，缺键/越界沿用原索引报错；接收者求值一次 |
 | 安全成员访问 (`?.`) | ✅ | ✅ | ✅ | 接收者为 null 时结果为 null，参数不求值；只保护紧随的一次访问（`a?.b.c` = `(a?.b).c`），其后普通 `.` 遇空接收者三模式统一抛 `NULL_REFERENCE_ERROR`；成员缺失/方法异常照常传播。IL 值类型成员结果装箱为 `object`；IL 对缺失成员在编译期报错（与 `.` 一致） |
 | 空值合并 (`??`) | ✅ | ✅ | ✅ | 左侧只求值一次，仅语言 null 触发右侧；`false`/`0`/`""` 不触发；左结合；`void` 左侧按非 null 透传，右侧不求值（2026-12-13 三模式统一）。IL 中 `int?` 等可空值类型左侧按物理槽类型处理 |
 | 三元 (`? :`) | ✅ | ✅ | ✅ | |
-| 管道 (`\|>`) | ✅ | ✅ | ✅ | 左侧值作为右侧调用首个实参，左侧只求值一次且先于显式参数；左结合；右侧限函数引用/调用/点链，解析期校验；右侧目标必须与 `\|>` 同一行，跨行在解析期报 `SYNTAX_ERROR`（2026-12-13）。IL 用带类型的局部槽保存左值，VM 用局部槽，均未走解释回退 |
 | **用户定义的运算符重载** | ✅ | ✅ | ✅ | Python 风格（`_add`/`_sub`/`_mul`/`_div`/`_mod`/`_pow`、`_eq`/自动 `!=`/`_lt`/`_gt`/`_le`/`_ge`、一元 `_neg`/`_not`、索引 `_getitem`/`_setitem`），普通类与泛型类三端语义一致 |
 
 ### 3. 数据类型
@@ -81,7 +82,9 @@
 | 切片 `arr[1:3]` | ✅ | ✅ | ✅ | |
 | 类型转换 `as` | ✅ | ✅ | ✅ | VM 支持将字典转换为本地或导入类的实例。 |
 | 三元表达式 | ✅ | ✅ | ✅ | |
-| 字符串模板 `$"..."` | ✅ | ✅ | ✅ | |
+| 字符串模板 `$"..."` | ✅ | ✅ | ✅ | 支持 `{expr[,width][:format]}` 格式说明（F/P/D/X、精度 0–99、宽度 ±4096、固定文化、先格式化后填充不截断）、`{{`/`}}` 转义、顶层分隔解析（三元/切片/命名参数）、每处插值按从左到右求值一次；静态非法说明符/越界报 `SYNTAX_ERROR`，运行期类型不匹配报 `TYPE_ERROR`（2026-12-17） |
+| 原始字符串 `"""..."""` / 原始模板 `$"""..."""` | ✅ | ✅ | ✅ | 起止定界符独占行；按结束行缩进去除公共前缀，缺少公共缩进按原始行报 `SYNTAX_ERROR`；反斜杠按字面保留；CRLF/CR 归一为 LF；原始模板去缩进后解析插值与转义并把错误映射回原始行（2026-12-17） |
+| `nameof(expr)` | ✅ | ✅ | ✅ | 解析期取名字文本；支持标识符、成员、类型、变量等名称形态，不求值操作数（2026-12-17） |
 | Switch / Match 表达式 | ✅ | ✅ | ✅ | 推荐写法 `x <- switch v { case p -> e ... default -> e }`，`match` 保留为等价别名；语句位置独立丢弃结果可用 `(switch v { ... })`；禁止同一结构混写箭头分支与块分支；三种模式均支持值、绑定、范围、类型、多元素元组解构、列表模式、对象模式与 `guard`（2026-12-13 补齐 `switch` 表达式入口与括号表达式语句） |
 | 列表/对象结构模式（match） | ✅ | ✅ | ✅ | 列表模式 `case []/[only]/[head, ..tail]` 按元素个数与前缀匹配，`..tail` 捕获剩余元素；对象模式 `case {name: n, age: a}` 成员存在且子模式匹配才算命中；支持嵌套与 `_`，`[1~3]` 仍按范围解析 |
 | 列表推导式 | ✅ | ✅ | ✅ | 立即求值，三模式一致：单层/多层/带过滤/空源/副作用顺序相同，结果为立即物化的列表；IL 自 2026-12-08 起为原生枚举循环实现（此前只生成空列表的缺口已修复） |
@@ -96,6 +99,7 @@
 | 块语句 / 变量声明 / 类型注解 | ✅ | ✅ | ✅ | `{ }`、`<-`、`:type` |
 | 控制流体内变量作用域 | ✅ | ✅ | ✅ | `if/elif/else`、`while`、C 风格 `for`、`for-in` 体内首次声明的变量在语句之后不可见，对已有外层绑定赋值写穿（2026-12-13 三模式统一，以解释器为准） |
 | `if`-`elif`-`else` | ✅ | ✅ | ✅ | 条件必须为 `bool`：非布尔值不做隐式真值转换，三模式统一报 `TYPE_ERROR`（2026-12-12） |
+| `if` 条件模式绑定 | ✅ | ✅ | ✅ | `if x is Pattern and ...` 在条件/分支内绑定变量；仅允许 `and` 左侧起始路径，绑定重复或覆盖已有变量、在 `or`/`xor`/否定中读取、成功前读取均在解析期报 `SYNTAX_ERROR`（2026-12-17） |
 | `for` / `while` / `for-in` | ✅ | ✅ | ✅ | 范围写法是 `for i in [0~10]`；解释器对 `for i in [范围字面量]` 走计数循环快路径（2026-12-08，端点/步长/包含语义与物化路径共用同一校验公式，空范围、字符范围、溢出上限行为一致）；`for a, b in pairs` 逐元素解构三模式可用（IL 于 2026-12-13 补齐） |
 | `switch-case` | ✅ | ✅ | ✅ | `case [1~3]` 范围字面量三模式均按「值在范围内」匹配（VM 于 2026-12-12 修复） |
 | `break` / `continue` / `return` | ✅ | ✅ | ✅ | `break`/`continue` 在循环外（含函数体内但无外层循环）由解析期统一报 `SYNTAX_ERROR`（2026-12-12，三模式一致） |
@@ -113,6 +117,7 @@
 | 特性 | 解释器 | IL | 虚拟机 | 备注 |
 |------|--------|-----|--------|------|
 | 基本函数声明 | ✅ | ✅ | ✅ | `func name() { }`；`function` 不是关键字 |
+| 表达式体函数 `func name(params):ReturnType -> expr` | ✅ | ✅ | ✅ | 复用既有 `->` 箭头；省略尾随表达式的大括号，按函数体返回值规则求值并转换/校验返回类型；无返回注解时按既有推断规则处理；旧写法 `func name(...) -> ReturnType { ... }` 完整保留（2026-12-17） |
 | 参数 / 默认参数 / 可变参数 | ✅ | ✅ | ✅ | 形参名重复、`params` 非末位/非数组类型/带默认值在解析期报 `SYNTAX_ERROR`（2026-12-12，三模式一致）；实参数量不匹配三模式均报 `ARGUMENT_ERROR`，IL 为编译期（见 §已知限制）。 |
 | 返回类型注解 | ✅ | ✅ | ✅ | IL 模式必需；元组返回写 `tuple<int,int>`（三模式按项校验），裸 `(int,int)` 三模式均为解析期 `SYNTAX_ERROR`（2026-12-13）；未声明名字的报错阶段见 §已知限制 |
 | Lambda 表达式 | ✅ | ✅ | ✅ | 参数类型注解要求见 §已知限制；返回注解可写 `void`（`() -> void {}`，2026-12-13 三模式一致） |
@@ -150,7 +155,7 @@
 | `async for-in` | ✅ | ✅ | ✅ | 三模式均支持 `async for k, v in ...` 多标识符解构，并兼容异步流与普通可枚举集合；迭代同步生成器时提前 `break` 三模式都释放枚举器并执行生成器 `finally`（2026-12-13） |
 | Task API | ✅ | ✅ | ✅ | 实例方法 `Then` / `Catch` / `Finally` / `ContinueWith` 自 2026-10-10 起三种模式都可用（IL 用原生 `Task` 表示，VM 用 `TaskLangValue`）；静态方法见「已知限制」第 3 条 |
 | `Task.WhenAll` 聚合 | ✅ | ✅ | ✅ | 等待全部结束、按输入槽位收集；单失败传播原记录与载荷，多失败抛 `AggregateError`（`Errors` 仅含失败槽位），纯取消保持组合取消并在 `await` 抛 `OperationCancelledError`；重复任务按多个槽位，回调终态一致且只触发一次（2026-12-16） |
-| 异步数据流 `ParallelMap` / `Buffer` / `WithCancellation` / `ToListAsync` / `ForEachAsync` | ✅ | ✅ | ✅ | 有界并发与容量背压、有序/无序交付、首故障优先、外部取消、清理错误原样上报；`concurrency`/`capacity` 必须大于 0，回调必须返回任务；构造期校验、创建期零回调。IL/VM 为原生流水线值（VM 的 `async for` 经同步桥接），无解释回退；外部 `CancellationTokenSource` 以资源 id 传入 |
+| 异步数据流 `ParallelMap` / `Buffer` / `WithCancellation` / `ToListAsync` / `ForEachAsync` | ✅ | ✅ | ✅ | 有界并发与容量背压、有序/无序交付、首故障优先、外部取消、清理错误原样上报；`concurrency`/`capacity` 必须大于 0，回调必须返回任务；构造期校验、创建期零回调。IL/VM 为原生流水线值（VM 的 `async for` 经同步桥接），无解释回退；外部 `CancellationTokenSource` 以资源 id 传入。链式入口 `src.AsAsync()` 支持 `.ParallelMap/.Buffer/.WithCancellation/.ToListAsync/.ForEachAsync`（2026-12-17） |
 
 ### 9. 并发编程
 
@@ -226,9 +231,12 @@
 | `ToStr` / `ToInt` / `ToDouble` / `ToBool` | ✅ | ✅ | ✅ | |
 | 集合方法（`Add` `Remove` `Count` 等） | ✅ | ✅ | ✅ | 元组 `.Count()` 自 2026-10-10 起可用 |
 | 字符串方法（`Length` `ToUpper` `Split` 等） | ✅ | ✅ | ✅ | |
+| 字符串安全转换与文本方法（`ToIntOrNull`/`ToDoubleOrNull`/`ToBoolOrNull`/`TryTo*`、`IsBlank`/`EqualsIgnoreCase`/`ContainsIgnoreCase`/`RemovePrefix`/`RemoveSuffix`/`SubstringBefore`/`SubstringAfter`/`Lines`/`Indent`/`Truncate`）与全局 `IsNullOrEmpty`/`IsNullOrWhiteSpace` | ✅ | ✅ | ✅ | 安全转换固定文化、失败返回 null/元组不抛错；空分隔符、负缩进、负截断报 `ARGUMENT_ERROR`；文本操作保持字面反斜杠（2026-12-17） |
+| 字典安全读写（`GetOrNull`/`TryGetValue`/`TryAdd`/`TryRemove`/`GetOrAdd`） | ✅ | ✅ | ✅ | 缺失键返回 null/false；`TryAdd` 不覆盖已存在键（含值为 null）；`GetOrAdd` 工厂零参仅在缺失时调用一次，异常不插入，重入保留先写入值；旧 `TryGet`/`GetOrElse` 双参立即求值兼容（2026-12-17） |
 | `JsonSerialize` / `json` | ✅ | ✅ | ✅ | 三模式均支持类实例字段、嵌套字典、列表、数组和标量；`JsonDeserialize("{}")` 三模式 `Count=0`（2026-12-13） |
 | 反射函数与 `TypeLangValue` 实例方法 | ✅ | ✅ | ✅ | 虚拟机下 9 个类型值方法自 2026-10-10 起可用；IL 的 `CreateInstance` / `GetField` / `SetField` / `InvokeMethod` 自 2026-11-15 起对原生对象可用；`TypeOf` / `GetType` 见 [API_REFERENCE.md](./API_REFERENCE.md#24-反射) |
-| 惰性序列函数 `Where` / `Select` / `SelectMany` / `Take` / `Skip` / `ToList` / `Any` / `Fold` / `ForEach` | ✅ | ✅ | ✅ | 返回惰性序列或立即消费；回调按需执行、单次来源语义与圆括号惰性推导式一致；`Take`/`Skip` 负数在调用时报 `ARGUMENT_ERROR` |
+| 惰性序列函数 `Where` / `Select` / `SelectMany` / `Take` / `Skip` / `ToList` / `Any` / `Fold` / `ForEach` | ✅ | ✅ | ✅ | 返回惰性序列或立即消费；回调按需执行、单次来源语义与圆括号惰性推导式一致；`Take`/`Skip` 负数在调用时报 `ARGUMENT_ERROR`；链式入口 `src.AsLazy()`（列表/数组/范围/同步生成器，幂等）及其同名实例方法三模式一致（2026-12-17） |
+| 异步序列链式入口 `AsAsync` | ✅ | ✅ | ✅ | 同步/异步序列可 `.AsAsync()` 后链式调用 `ParallelMap`/`Buffer`/`WithCancellation`/`ToListAsync`/`ForEachAsync`；旧全局函数保留（2026-12-17） |
 | 列表容量函数 `ListWithCapacity` / `ListWithCapacityHint` | ✅ | ✅ | ✅ | `ListWithCapacity(n)` 立即预留、不缩容；`ListWithCapacityHint(expected, min: 4)` 空列表零元素数组、首次按 `min`、渐进增长；负数/非整数报 `ARGUMENT_ERROR`；命名参数在 IL/VM 经原生重排分发 |
 
 ### 15. 类型系统

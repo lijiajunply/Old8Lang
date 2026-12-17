@@ -428,15 +428,35 @@ public partial class StatementParser
         var parameters = functionParser.ParseIdList();
         Expect(LangTokenType.RightParen);
 
-        // 解析返回类型（必须有 -> returnType）
-        Expect(LangTokenType.Arrow);
+        // 解析返回类型：支持参数列表后的 :ReturnType 与旧写法 -> returnType
         var returnType = string.Empty;
-        if (CurrentToken.Type == LangTokenType.Identifier)
+        if (CurrentToken.Type == LangTokenType.Colon)
         {
-            // Extern 函数的返回类型应该是简单标识符，不支持复杂类型注解
-            // 使用简单的 token 读取，避免 ParseComplexTypeAnnotation 跨行读取导致的解析问题
+            var colonPosition = CreateSourcePosition(CurrentToken);
+            Expect(LangTokenType.Colon);
+            if (CurrentToken.Type != LangTokenType.Identifier)
+            {
+                throw CreateSyntaxError(colonPosition, ":", "请返回类型标识符");
+            }
+
+            // Extern 函数的返回类型保持简单标识符，避免跨行读取
             returnType = CurrentToken.Value;
             Expect(LangTokenType.Identifier);
+        }
+
+        if (CurrentToken.Type == LangTokenType.Arrow)
+        {
+            if (!string.IsNullOrEmpty(returnType))
+            {
+                throw CreateSyntaxError("extern 函数返回类型不能重复声明");
+            }
+
+            Expect(LangTokenType.Arrow);
+            if (CurrentToken.Type == LangTokenType.Identifier)
+            {
+                returnType = CurrentToken.Value;
+                Expect(LangTokenType.Identifier);
+            }
         }
 
         // 创建函数签名（使用 FuncInit 来存储签名信息）

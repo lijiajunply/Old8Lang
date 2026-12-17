@@ -336,6 +336,32 @@ public class ClosureCaptureAnalyzer
             return;
         }
 
+        // 惰性推导式的投影、筛选和内层来源在消费时通过闭包执行；
+        // 漏掉这里会让异步状态机把外层变量按值快照进闭包，而不是共享单元。
+        if (node is LazyComprehension lazyComprehension)
+        {
+            var loops = lazyComprehension.Flatten();
+            AnalyzeNode(loops[0].Iterable);
+
+            var boundParameters = new List<string>();
+            for (var i = 0; i < loops.Count; i++)
+            {
+                if (i > 0)
+                {
+                    RecordExpressionCaptureNeeds(loops[i].Iterable, boundParameters);
+                }
+
+                boundParameters.Add(loops[i].Variable.IdName);
+                if (loops[i].Condition is not null)
+                {
+                    RecordExpressionCaptureNeeds(loops[i].Condition!, boundParameters);
+                }
+            }
+
+            RecordExpressionCaptureNeeds(lazyComprehension.Expression, boundParameters);
+            return;
+        }
+
         // 处理 FuncLangValue（运行时可调用值，作为函数声明/原生函数的载体）
         if (node is FuncLangValue funcValue)
         {
@@ -417,7 +443,6 @@ public class ClosureCaptureAnalyzer
     {
         // 记录本层需要为它准备的名字（本层局部变量若在其中就要按引用捕获）
         RecordNestedClosureNeeds(body, nestedParameters);
-
         // 嵌套闭包内部的赋值属于嵌套闭包自身，不应算作当前闭包的赋值，
         // 否则会把 "只有内层闭包才写回外层变量" 的情况误判到当前层。
         // 嵌套闭包在编译到它自己时会被单独分析，因此这里做快照隔离。
@@ -443,5 +468,21 @@ public class ClosureCaptureAnalyzer
         // 恢复赋值集合：嵌套闭包的赋值不回传给当前闭包
         _localVariables.Clear();
         _localVariables.UnionWith(outerAssignedSnapshot);
+    }
+
+    private void RecordExpressionCaptureNeeds(LangExpression expression, List<string> boundParameters)
+    {
+        var nested = new ClosureCaptureAnalyzer();
+        var body = new BlockStatement([new ReturnStatement(expression, expression.Position)]);
+        var freeVariables = nested.AnalyzeCaptures(body, new List<string>(boundParameters));
+
+        _namesNeededByNestedClosures.UnionWith(freeVariables);
+        _namesNeededByNestedClosures.UnionWith(nested.AssignedVariables);
+        _namesNeededByNestedClosures.UnionWith(nested.NamesNeededByNestedClosures);
+
+        if (nested.ReferencesThis)
+        {
+            _namesNeededByNestedClosures.Add("this");
+        }
     }
 }

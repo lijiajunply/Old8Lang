@@ -2,6 +2,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Runtime;
+using Old8Lang.Error;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -54,4 +55,40 @@ public partial class BytecodeVisitor
     /// <summary>访问 lambda 表达式。</summary>
     public Instruction? VisitLambdaExpression(LambdaExpression node) =>
         LambdaExpressionRuntimeFactory.Create(node).Accept(this);
+
+    /// <summary>nameof 在编译期只解析名字与声明成员，并生成常量字符串。</summary>
+    public Instruction? VisitNameOfExpression(NameOfExpression node)
+    {
+        var segments = node.Segments;
+        var first = segments[0].IdName;
+        if (!_compiler.HasVisibleBinding(first))
+            throw new NameError(node, first);
+
+        if (segments.Count > 1)
+        {
+            var dotted = first;
+            var ownerTypeName = _compiler.ResolveVisibleTypeName(first);
+            foreach (var segment in segments.Skip(1))
+            {
+                dotted += "." + segment.IdName;
+                if (ownerTypeName is null ||
+                    !_compiler.TryGetDeclaredMemberType(ownerTypeName, segment.IdName, out var memberType))
+                    throw new NameError(node, dotted);
+                ownerTypeName = memberType;
+            }
+        }
+
+        Emit(OpCode.LoadConst, _compiler.AddConstant(node.LastName));
+        return null;
+    }
+
+    private string? ResolveNameOfAssignedType(LangExpression value)
+    {
+        return value switch
+        {
+            CallExpression call when _compiler.IsKnownClassTypeName(call.Id.IdName) => call.Id.IdName,
+            Instance instance when _compiler.IsKnownClassTypeName(instance.Id.IdName) => instance.Id.IdName,
+            _ => null
+        };
+    }
 }

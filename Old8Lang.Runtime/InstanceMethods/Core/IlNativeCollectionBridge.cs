@@ -38,7 +38,7 @@ public static class IlNativeCollectionBridge
     /// <summary>会原地修改字典的方法名（大小写不敏感）。</summary>
     private static readonly HashSet<string> DictionaryMutators = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Add", "Remove", "Clear", "Update"
+        "Add", "Remove", "Clear", "Update", "TryAdd", "TryRemove", "GetOrAdd"
     };
 
     /// <summary>会原地修改数组的方法名（大小写不敏感）。</summary>

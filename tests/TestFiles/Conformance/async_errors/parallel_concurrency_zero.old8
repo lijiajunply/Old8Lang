@@ -1,0 +1,5 @@
+// ParallelMap 并发上限必须为正整数
+arr <- [1, 2]
+seq <- arr.AsAsync().ParallelMap(async (x) -> x, 0, 2, true)
+PrintLine(await seq.ToListAsync())
+// error

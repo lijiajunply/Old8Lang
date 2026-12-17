@@ -1,0 +1,3 @@
+d <- {"a": 1}
+d.GetOrAdd("b", 123)
+error

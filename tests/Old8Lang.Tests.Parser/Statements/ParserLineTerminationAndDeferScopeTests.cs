@@ -10,8 +10,7 @@ namespace Old8Lang.Tests.Parser.Statement;
 /// <summary>
 /// 行终止与作用域相关的解析契约：
 /// 1. 换行开头的 '[' 是新语句（数组字面量/数组解构），不是上一行的索引访问；
-/// 2. '|>' 的右侧目标必须与它同行；
-/// 3. defer 只能出现在函数/方法/lambda 的函数体内。
+/// 2. defer 只能出现在函数/方法/lambda 的函数体内。
 /// </summary>
 [Collection("Sequential")]
 public class ParserLineTerminationAndDeferScopeTests
@@ -119,33 +118,6 @@ public class ParserLineTerminationAndDeferScopeTests
         var second = Assert.IsType<TupleLiteralExpression>(target.Elements[1]);
         Assert.Equal(2, second.Elements.Count);
         Assert.IsType<TupleLiteralExpression>(second.Elements[1]);
-    }
-
-    #endregion
-
-    #region 悬空管道
-
-    [Fact]
-    public void DanglingPipeline_TargetOnNextLine_ThrowsSyntaxError()
-    {
-        var code = "r <- 5 |>\nPrintLine(\"x\")";
-
-        var error = Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse(code));
-        Assert.Contains("同一行", error.Message);
-    }
-
-    [Fact]
-    public void Pipeline_TargetOnSameLine_StillParses()
-    {
-        var code = """
-            func twice(x:int) -> int {
-                return x * 2
-            }
-            r <- 5 |> twice
-            """;
-
-        var result = ParserTestHost.Parse(code);
-        Assert.Equal(2, result.Total);
     }
 
     #endregion

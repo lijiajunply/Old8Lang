@@ -37,7 +37,16 @@ public sealed class NativeLazySequenceValue(Func<IEnumerable<object?>> enumerate
 /// 元素与循环变量保持后端原生表示。
 /// </summary>
 public static class NativeLazySequenceRuntime
-{    /// <summary>
+{
+    /// <summary>AsLazy：已是惰性序列时保持同一实例，否则包装为惰性枚举；不预读、不缓存。</summary>
+    public static NativeLazySequenceValue AsLazy(
+        object? source,
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator = null)
+    {
+        if (source is NativeLazySequenceValue lazy) return lazy;
+        return new NativeLazySequenceValue(() => EnumerateSource(source, sourceEnumerator));
+    }
+    /// <summary>
     /// 创建惰性推导式：外层来源已求值，其余回调在消费时执行。
     /// </summary>
     /// <param name="outerSource">已求值的外层来源</param>

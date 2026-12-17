@@ -398,8 +398,23 @@ public class ErrorHandlingRetainedTests
         ";
         var interpreter = new LangInterpreter();
 
-        // Act & Assert - IL 模式要求函数参数有类型注解
-        Assert.ThrowsAny<Old8Exception>(() => interpreter.Build(code));
+        // 临时禁用类型推断，以测试 IL 模式的严格类型检查
+        var previousInferenceEnabled = Old8Lang.TypeSystem.TypeInferenceConfig.Instance.EnableTypeInference;
+        var previousInferReturnTypes = Old8Lang.TypeSystem.TypeInferenceConfig.Instance.InferReturnTypesFromBody;
+        try
+        {
+            Old8Lang.TypeSystem.TypeInferenceConfig.Instance.EnableTypeInference = false;
+            Old8Lang.TypeSystem.TypeInferenceConfig.Instance.InferReturnTypesFromBody = false;
+
+            // Act & Assert - IL 模式要求函数参数有类型注解
+            var ast = interpreter.Build(code);
+            Assert.Throws<CompilerException>(() => Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter));
+        }
+        finally
+        {
+            Old8Lang.TypeSystem.TypeInferenceConfig.Instance.EnableTypeInference = previousInferenceEnabled;
+            Old8Lang.TypeSystem.TypeInferenceConfig.Instance.InferReturnTypesFromBody = previousInferReturnTypes;
+        }
     }
 
     [Fact]

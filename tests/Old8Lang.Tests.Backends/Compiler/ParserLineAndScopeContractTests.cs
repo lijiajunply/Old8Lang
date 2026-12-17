@@ -8,8 +8,7 @@ namespace Old8Lang.Tests.Compiler;
 /// <summary>
 /// 解析期行终止与作用域契约的跨模式回归：
 /// 1. 换行开头的 '[' 开启新语句，上一行表达式必须终止，同一行的索引访问保持可用；
-/// 2. '|>' 的右侧目标必须与 '|>' 同行，否则三模式在解析期报 SYNTAX_ERROR；
-/// 3. 顶层 defer 在三模式解析期被拒绝，函数体内的 defer 仍正常执行。
+/// 2. 顶层 defer 在三模式解析期被拒绝，函数体内的 defer 仍正常执行。
 /// </summary>
 [Collection("Sequential")]
 public class ParserLineAndScopeContractTests
@@ -113,27 +112,18 @@ public class ParserLineAndScopeContractTests
     }
 
     [Fact]
-    public void DanglingPipelineTargetOnNextLine_RejectedAtParse_AllModes()
+    public void PipelineOperator_RejectedAtParse_AllModes()
     {
-        const string code = "r <- 5 |>\nPrintLine(\"x\")";
+        const string code = "r <- 5 |> twice";
 
-        AssertAllModesRejectAtParse(code, "同一行");
-    }
+        Assert.ThrowsAny<SyntaxError>(() => new LangInterpreter().Build(code));
 
-    [Fact]
-    public void PipelineTargetOnSameLine_StillWorks_AllModes()
-    {
-        const string code = """
-            func twice(x:int) -> int {
-                return x * 2
-            }
-            r <- 5 |> twice
-            PrintLine(r.ToStr())
-            """;
+        var ilInterpreter = new LangInterpreter();
+        Assert.ThrowsAny<SyntaxError>(() =>
+            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter));
 
-        var outputs = RunAllThreeModes(code);
-
-        Assert.All(outputs, output => Assert.Equal("10", output));
+        Assert.ThrowsAny<SyntaxError>(() =>
+            new BytecodeCompiler().Compile(new LangInterpreter().Build(code)));
     }
 
     [Fact]

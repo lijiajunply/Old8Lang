@@ -1,6 +1,7 @@
 using Old8Lang.AST;
 using Old8Lang.AST.Statement;
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.LanguageServer.Models;
@@ -223,7 +224,7 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
             syntax.Parameters.Select(p =>
                 $"{p.IdName}{(string.IsNullOrEmpty(p.AssumptionType) ? "" : ":" + p.AssumptionType)}"));
         var returnType = string.IsNullOrEmpty(syntax.Id.AssumptionType) ? "void" : syntax.Id.AssumptionType;
-        var funcSignature = $"{(isAsync ? "async " : "")}func {funcName}({paramList}) -> {returnType}";
+        var funcSignature = $"{(isAsync ? "async " : "")}func {funcName}({paramList}):{returnType}";
 
         var documentation = syntax.DocComment != null ? FormatDocComment(syntax.DocComment) : null;
 
@@ -427,7 +428,7 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
             : "";
         var returnType = string.IsNullOrEmpty(funcValue.Id?.AssumptionType) ? "void" : funcValue.Id!.AssumptionType;
         var staticKeyword = isStatic ? "static " : "";
-        var methodSignature = $"{staticKeyword}func {methodName}({paramList}) -> {returnType}";
+        var methodSignature = $"{staticKeyword}func {methodName}({paramList}):{returnType}";
 
         string? documentation = null;
         if (funcValue.DocComment != null)
@@ -689,14 +690,18 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
     {
         foreach (var child in ifStatement.Children)
         {
-            VisitExpressionForNestedScopes(child.Condition, scope);
             if (child.Block is BlockStatement childBlock)
             {
-                var blockScope = CreateChildScope(ScopeKind.Block, scope, CreateBlockRange(childBlock, child.Position));
+                var branchStart = child.Condition.Position.Line > 0 ? child.Condition.Position : child.Position;
+                var blockScope = CreateChildScope(ScopeKind.Block, scope,
+                    CreateDeclarationBlockRange(branchStart, childBlock));
+                DeclareIfPatternBindings(child.Condition, blockScope);
+                VisitExpressionForNestedScopes(child.Condition, blockScope);
                 VisitBlockStatement(childBlock, blockScope);
             }
             else
             {
+                VisitExpressionForNestedScopes(child.Condition, scope);
                 VisitStatement(child.Block, scope);
             }
         }
@@ -706,6 +711,83 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
             var elseScope = CreateChildScope(ScopeKind.Block, scope, CreateBlockRange(ifStatement.ElseBlock, ifStatement.Position));
             VisitBlockStatement(ifStatement.ElseBlock, elseScope);
         }
+    }
+
+    private void DeclareIfPatternBindings(LangExpression? expression, SymbolScope scope)
+    {
+        switch (expression)
+        {
+            case PatternConditionExpression pattern:
+                if (pattern.Structure is not null)
+                {
+                    DeclareIfStructuralBindings(pattern.Structure, scope);
+                }
+                else if (!string.IsNullOrEmpty(pattern.BindingName) && pattern.BindingName != "_" &&
+                         !string.IsNullOrEmpty(pattern.TypeName))
+                {
+                    DeclareIfTypeBinding(pattern, pattern.BindingName, pattern.TypeName, scope);
+                }
+                DeclareIfPatternBindings(pattern.MatchedValue, scope);
+                break;
+            case Operation operation:
+                DeclareIfPatternBindings(operation.Left, scope);
+                DeclareIfPatternBindings(operation.Right, scope);
+                break;
+        }
+    }
+
+    private void DeclareIfStructuralBindings(StructuralPattern? pattern, SymbolScope scope)
+    {
+        switch (pattern)
+        {
+            case StructuralBindingPattern binding
+                when !string.IsNullOrEmpty(binding.Name) && binding.Name != "_":
+                DeclareIfPatternBinding(binding.Name, "any", binding.Position, scope);
+                break;
+            case StructuralObjectPattern objectPattern:
+                foreach (var field in objectPattern.Fields)
+                    DeclareIfStructuralBindings(field.Target, scope);
+                break;
+            case StructuralListPattern listPattern:
+                foreach (var element in listPattern.Elements)
+                    DeclareIfStructuralBindings(element, scope);
+                if (listPattern.Rest is { IsDiscard: false, Name: { Length: > 0 } restName })
+                    DeclareIfPatternBinding(restName, "any", listPattern.Rest.Position, scope);
+                break;
+        }
+    }
+
+    private void DeclareIfTypeBinding(PatternConditionExpression pattern, string name, string typeName, SymbolScope scope)
+    {
+        var position = FindIfBindingPosition(pattern, name);
+        DeclareIfPatternBinding(name, typeName, position, scope);
+    }
+
+    private SourcePosition FindIfBindingPosition(PatternConditionExpression pattern, string name)
+    {
+        if (_tokens != null)
+        {
+            foreach (var token in _tokens)
+            {
+                if (token.Type == LangTokenType.Identifier && token.Value == name &&
+                    token.Line == pattern.Position.Line && token.Column >= pattern.Position.Column)
+                    return new SourcePosition(token.Line, token.Column);
+            }
+        }
+        return pattern.Position;
+    }
+
+    private void DeclareIfPatternBinding(string name, string typeName, SourcePosition position, SymbolScope scope)
+    {
+        if (string.IsNullOrEmpty(name) || name == "_" || scope.Symbols.ContainsKey(name))
+            return;
+        scope.Declare(new SymbolInfo
+        {
+            Name = name,
+            Kind = SymbolKind.Variable,
+            Type = string.IsNullOrEmpty(typeName) ? "any" : typeName,
+            Location = CreateLocation(position, name.Length, position)
+        }, recordDuplicateCheck: false);
     }
 
     private void VisitWhileStatement(WhileStatement whileStatement, SymbolScope scope)
@@ -1437,7 +1519,7 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
                             $"{p.IdName}{(string.IsNullOrEmpty(p.AssumptionType) ? "" : ":" + p.AssumptionType)}"))
                     : "";
                 var returnType = string.IsNullOrEmpty(funcSyntax.Id.AssumptionType) ? "void" : funcSyntax.Id.AssumptionType;
-                funcSignature = $"native func {functionName}({paramList}) -> {returnType}";
+                funcSignature = $"native func {functionName}({paramList}):{returnType}";
             }
             else
             {
@@ -1492,7 +1574,7 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
                             $"{p.IdName}{(string.IsNullOrEmpty(p.AssumptionType) ? "" : ":" + p.AssumptionType)}"))
                     : "";
                 var returnType = string.IsNullOrEmpty(funcSyntax.Id?.AssumptionType) ? "void" : funcSyntax.Id!.AssumptionType;
-                funcSignature = $"extern func {functionName}({paramList}) -> {returnType}";
+                funcSignature = $"extern func {functionName}({paramList}):{returnType}";
 
                 foreach (var p in funcSyntax.Parameters)
                 {

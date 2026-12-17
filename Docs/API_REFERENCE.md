@@ -1,6 +1,6 @@
 # Old8Lang API 参考
 
-**最后更新**: 2026-12-15
+**最后更新**: 2026-12-17
 
 > **本文档已按源码与实测重建。**
 > 此前版本中大量内容与实现不符，最典型的两类错误是：
@@ -19,7 +19,7 @@
 ## 目录
 
 - [1. 三种调用形式](#1-三种调用形式)
-- [2. 全局函数（115 个）](#2-全局函数115-个)
+- [2. 全局函数（117 个）](#2-全局函数117-个)
 - [3. 实例方法](#3-实例方法)
 - [4. 标准库模块](#4-标准库模块)
 - [5. 资源管理](#5-资源管理)
@@ -90,7 +90,7 @@ Regex.RegexIsMatch("a1", "\\d+", false)   // true
 
 ---
 
-## 2. 全局函数（115 个）
+## 2. 全局函数（117 个）
 
 ### 2.1 输出与输入
 
@@ -118,9 +118,10 @@ Regex.RegexIsMatch("a1", "\\d+", false)   // true
 | `Dict` / `dict` | — | 创建空字典 |
 | `Tuple` / `tuple` | — | 创建空元组 |
 | `Range` / `range` | `start, end, step` | 构造范围值 |
+| `IsNullOrEmpty` / `IsNullOrWhiteSpace` | `value` | `string` 或 `null` 判空；其他类型报 `TYPE_ERROR` |
 
 > 单个值的转换还可以用**实例方法**：`"123".ToInt()`、`x.ToStr()`、`x.ToDouble()`。
-> 见 [3.1 通用实例方法](#31-通用valuetype)。
+> 字符串安全转换（失败返回 `null` 或有标记元组）见 [3.2 字符串](#32-字符串string)；通用方法见 [3.1 通用实例方法](#31-通用valuetype)。
 
 ### 2.3 JSON
 
@@ -299,6 +300,8 @@ IL 模式在编译期拒绝未知成员和错误的实参数量（`InvalidOperat
 | `Fold` | `source, accumulator` | 按输入顺序以 `accumulator(acc, item)` 聚合；空序列报错 |
 | `ForEach` | `source, action` | 立即按顺序消费并执行动作，返回 void |
 
+同样的操作也可作为实例链式方法调用：`source.AsLazy()` 把列表、数组、范围或同步生成器转为惰性序列（惰性序列上幂等），随后支持 `.Where(predicate)`、`.Select(selector)`、`.SelectMany(selector)`、`.Take(count)`、`.Skip(count)`、`.ToList()`、`.Any(predicate?)`、`.Fold(accumulator)`、`.ForEach(action)`；旧全局函数签名保持不变。
+
 - 创建不执行回调；过滤、投影与展开在消费时按需执行。
 - 可重复来源每次消费重新执行；单次来源（生成器等）第二次遍历报 `INVALID_OPERATION_ERROR`。
 - 均支持命名参数，三种模式语义一致。
@@ -322,6 +325,8 @@ IL 模式在编译期拒绝未知成员和错误的实参数量（`InvalidOperat
 | `ToListAsync` | `source` | 立即异步消费为列表，返回任务 |
 | `ForEachAsync` | `source, action` | 按顺序等待每个异步动作，返回任务 |
 
+实例链式入口：`source.AsAsync()` 把同步序列或异步来源转为异步序列，随后支持 `.ParallelMap(callback, concurrency, capacity, ordered)`、`.Buffer(capacity)`、`.WithCancellation(token)`、`.ToListAsync()`、`.ForEachAsync(action)`；同步链可用 `.AsAsync()` 衔接，均支持显式 `await`。旧全局函数签名保持不变。
+
 - `concurrency` / `capacity` 必须大于 0；回调必须返回任务，否则报 `TYPE_ERROR`。
 - 创建只建立流水线、不执行回调；每个序列每次消费建立独立会话。
 - 首个回调故障取消整条流水线并保留原异常；外部取消单独上报；清理异常不覆盖原故障。
@@ -338,7 +343,7 @@ IL 模式在编译期拒绝未知成员和错误的实参数量（`InvalidOperat
 | 方法 | 说明 |
 |------|------|
 | `.ToStr()` | 转字符串 |
-| `.ToInt()` / `.ToDouble()` / `.ToBool()` / `.ToChar()` | 数值与字符转换 |
+| `.ToInt()` / `.ToDouble()` / `.ToBool()` / `.ToChar()` | 数值与字符转换（字符串另有 `ToIntOrNull` / `ToDoubleOrNull` / `ToBoolOrNull` 与 `TryTo*`，见 [3.2](#32-字符串string)） |
 | `.ToType(type)` | 转换为指定类型 |
 | `.ToHash()` | 哈希值 |
 | `.Equal(other)` | 相等比较 |
@@ -371,9 +376,12 @@ IL 模式在编译期拒绝未知成员和错误的实参数量（`InvalidOperat
 ### 3.2 字符串（`String`）
 
 ```
-Contains  Count  EndsWith  FromBase64  IndexOf  PadLeft  PadRight  Repeat
-Replace  Reverse  Split  StartsWith  Substring  ToBase64  ToCharArray
-ToLower  ToUpper  Trim  TrimEnd  TrimStart
+Contains  ContainsIgnoreCase  Count  EndsWith  EqualsIgnoreCase  FromBase64
+Indent  IndexOf  IsBlank  Lines  PadLeft  PadRight  RemovePrefix  RemoveSuffix
+Repeat  Replace  Reverse  Split  StartsWith  Substring  SubstringAfter
+SubstringBefore  ToBase64  ToBoolOrNull  ToCharArray  ToDoubleOrNull  ToIntOrNull
+ToLower  ToUpper  Trim  TrimEnd  TrimStart  Truncate  TryToBool  TryToDouble
+TryToInt
 ```
 
 ```old8
@@ -386,6 +394,20 @@ s.Split(",")             // ["Hello"]
 ```
 
 **注意**：`.Length()` 是方法，需要带括号调用。解释模式下字符串、数组、列表也支持属性写法 `.Length`（返回整数）；跨模式代码建议统一用方法形式 `s.Length()`。
+
+**安全转换与文本方法（三模式一致）**：
+
+| 方法 | 说明 |
+|------|------|
+| `ToIntOrNull()` / `ToDoubleOrNull()` / `ToBoolOrNull()` | 去除首尾空白后按固定文化解析；整数要求十进制、32 位 int 范围且拒绝分组/下划线；浮点拒绝 NaN/Infinity 与非有限溢出；布尔接受大小写不敏感的 true/false；失败返回 `null`，不抛异常 |
+| `TryToInt()` / `TryToDouble()` / `TryToBool()` | 返回 `(成功: bool, 值或 null)` 二元组，解析规则同上 |
+| `IsBlank()` | 空串或仅含空白字符为 `true` |
+| `EqualsIgnoreCase(other)` / `ContainsIgnoreCase(other)` | 按 OrdinalIgnoreCase 比较或包含 |
+| `RemovePrefix(prefix)` / `RemoveSuffix(suffix)` | 仅在匹配时移除一次前缀/后缀；空前缀/后缀返回原串 |
+| `SubstringBefore(sep)` / `SubstringAfter(sep)` | 取首个分隔符之前/之后的文本；未找到返回原串；空分隔符报 `ARGUMENT_ERROR` |
+| `Lines()` | 按 CRLF/LF/CR 拆行；空串返回 `[""]`，末尾换行保留尾空行 |
+| `Indent(count)` | 每个非空行前加 `count` 个空格，保留原行尾；`count` 为负报 `ARGUMENT_ERROR` |
+| `Truncate(maxLength)` | 按字素簇截取前 `maxLength` 个（不拆分表情/组合字符）；`0` 得空串，不追加省略号；负数报 `ARGUMENT_ERROR` |
 
 ### 3.3 列表（`List`）
 
@@ -419,8 +441,8 @@ l.Flatten()              // 展平一层
 
 ```
 Add  Clear  Clone  ContainsKey  ContainsValue  Count  Filter  ForEach
-GetOrElse  GetValue  IsEmpty  Keys  Map  Merge  Remove  ToArray  ToDict
-ToList  ToTuple  Update  Values
+GetOrAdd  GetOrElse  GetOrNull  GetValue  IsEmpty  Keys  Map  Merge  Remove
+ToArray  ToDict  ToList  ToTuple  TryAdd  TryGetValue  TryRemove  Update  Values
 ```
 
 > 转换方法继承自通用集合实现：`ToDict()` 三模式都返回字典自身；`ToArray()` / `ToTuple()`
@@ -435,6 +457,18 @@ d.GetOrElse("z", 0)      // 0
 d.Merge({"c": 3})        // {"a": 1, "b": 2, "c": 3}（返回新字典，d 本身不变）
 d.Keys()                 // ["a", "b"]
 ```
+
+**安全读写（三模式一致）**：
+
+| 方法 | 说明 |
+|------|------|
+| `GetOrNull(key)` | 键不存在返回 `null`（已存在且值为 `null` 同样返回 `null`） |
+| `TryGetValue(key)` | 返回 `(found: bool, value 或 null)`；缺失时第二项为 `null` |
+| `TryAdd(key, value)` | 键不存在时插入并返回 `true`；已存在（含值为 `null`）不覆盖并返回 `false` |
+| `TryRemove(key)` | 存在则删除并返回 `(true, 旧值)`；缺失返回 `(false, null)` |
+| `GetOrAdd(key, factory)` | 键不存在时调用零参 `factory` 生成值并插入；键已存在（含值 `null`）不调用工厂；工厂抛异常不插入；同键重入保留先写入的值 |
+
+旧 `GetOrElse(key, default)` / `TryGet(key, default)` 保持双参立即求值默认值语义兼容。
 
 ### 3.5 高阶方法（`Generic`，适用于列表等集合）
 

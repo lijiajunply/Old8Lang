@@ -464,7 +464,17 @@ public partial class Instance : LangValueType
                 else
                 {
                     // 引用类型必须虚分派到运行期覆写；非虚 Call 会落到 object.ToString() 返回类型名（如 "System.String"）。
+                    // 空引用按 null 透传，避免可空 string 形参收到 null 时在 ToString 处抛空引用。
+                    var notNullLabel = ilGenerator.DefineLabel();
+                    var doneLabel = ilGenerator.DefineLabel();
+                    ilGenerator.Emit(OpCodes.Dup);
+                    ilGenerator.Emit(OpCodes.Brtrue, notNullLabel);
+                    ilGenerator.Emit(OpCodes.Pop);
+                    ilGenerator.Emit(OpCodes.Ldnull);
+                    ilGenerator.Emit(OpCodes.Br, doneLabel);
+                    ilGenerator.MarkLabel(notNullLabel);
                     ilGenerator.Emit(OpCodes.Callvirt, typeof(object).GetMethod("ToString", Type.EmptyTypes)!);
+                    ilGenerator.MarkLabel(doneLabel);
                 }
             }
         }

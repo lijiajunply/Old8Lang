@@ -147,7 +147,7 @@ x <- 123
         Assert.Contains(functions, item => item.Label == "testFunction");
 
         var funcItem = functions.First(item => item.Label == "testFunction");
-        Assert.Contains("->", funcItem.Detail); // 应该显示返回类型
+        Assert.Contains(":int", funcItem.Detail); // 应该显示返回类型
         Assert.Equal(InsertTextFormat.Snippet, funcItem.InsertTextFormat);
         Assert.Contains("($0)", funcItem.InsertText); // 应该有参数占位符
 
@@ -329,7 +329,7 @@ func add(a:int, b:int) -> int {
         var addFunc = result.Items.FirstOrDefault(item => item.Label == "add");
         Assert.NotNull(addFunc);
 
-        Assert.Equal("func add(a:int, b:int) -> int", addFunc.Detail);
+        Assert.Equal("func add(a:int, b:int):int", addFunc.Detail);
 
         // 验证文档注释被包含
         if (addFunc.Documentation != null)

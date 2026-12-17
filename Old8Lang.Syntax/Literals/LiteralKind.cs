@@ -11,5 +11,6 @@ public enum LiteralKind
     Bool,
     Char,
     Null,
-    Void
+    Void,
+    RawString
 }

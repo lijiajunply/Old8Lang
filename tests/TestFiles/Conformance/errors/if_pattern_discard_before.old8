@@ -1,0 +1,4 @@
+if x is x:int {
+    PrintLine(x)
+}
+error

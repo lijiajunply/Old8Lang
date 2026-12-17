@@ -395,4 +395,66 @@ PrintLine(""Hello"")
         // Assert
         Assert.Null(result); // 内置函数不在符号表中，无法重命名
     }
+
+    [Fact]
+    public async Task TestRename_NameOfSegment_UpdatesMemberReferenceButNotPlainString()
+    {
+        var code =
+            "class User {\n" +
+            "    name\n" +
+            "}\n" +
+            "r <- nameof(User.name)\n" +
+            "s <- \"User.name\"\n";
+        var uri = "file:///nameof-rename.old8";
+        var documentManager = new DocumentManager();
+        documentManager.UpdateDocument(uri, code);
+
+        var handler = new RenameHandler(documentManager);
+        var request = new RenameParams
+        {
+            TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) },
+            Position = new Position(3, 17),
+            NewName = "title"
+        };
+
+        var result = await handler.Handle(request, CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.NotNull(result.Changes);
+        var edits = result.Changes[new Uri(uri)].ToList();
+        Assert.Equal(2, edits.Count);
+        Assert.All(edits, edit => Assert.Equal("title", edit.NewText));
+        Assert.Contains(edits, edit => edit.Range.Start.Line == 1 && edit.Range.Start.Character == 4);
+        Assert.Contains(edits, edit => edit.Range.Start.Line == 3 && edit.Range.Start.Character == 17);
+        Assert.DoesNotContain(edits, edit => edit.Range.Start.Line == 4);
+    }
+
+    [Fact]
+    public async Task TestRename_NameOfLocalSegment_UpdatesLocalDeclarationAndReference()
+    {
+        var code =
+            "localValue <- 42\n" +
+            "r <- nameof(localValue)\n";
+        var uri = "file:///nameof-local-rename.old8";
+        var documentManager = new DocumentManager();
+        documentManager.UpdateDocument(uri, code);
+
+        var handler = new RenameHandler(documentManager);
+        var request = new RenameParams
+        {
+            TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) },
+            Position = new Position(1, 12),
+            NewName = "renamedValue"
+        };
+
+        var result = await handler.Handle(request, CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.NotNull(result.Changes);
+        var edits = result.Changes[new Uri(uri)].ToList();
+        Assert.Equal(2, edits.Count);
+        Assert.All(edits, edit => Assert.Equal("renamedValue", edit.NewText));
+        Assert.Contains(edits, edit => edit.Range.Start.Line == 0 && edit.Range.Start.Character == 0);
+        Assert.Contains(edits, edit => edit.Range.Start.Line == 1 && edit.Range.Start.Character == 12);
+    }
 }

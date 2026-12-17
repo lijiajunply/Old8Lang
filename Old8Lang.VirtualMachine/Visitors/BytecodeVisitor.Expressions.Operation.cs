@@ -15,6 +15,37 @@ public partial class BytecodeVisitor
     public Instruction? VisitOperation(Operation node)
     {
         MarkPosition(node);
+        if (node is PatternConditionExpression patternCondition)
+        {
+            if (patternCondition.MatchedValue != null)
+                patternCondition.MatchedValue.Accept(this);
+            int valueLocal = _compiler.AllocateLocal();
+            Emit(OpCode.StoreLocal, valueLocal);
+            Emit(OpCode.LoadLocal, valueLocal);
+            Emit(OpCode.LoadConst, _compiler.AddConstant(IfPatternRuntime.Encode(patternCondition)));
+            Emit(OpCode.CallNative, new object[] { 2, "__if_pattern_match" });
+            int resultLocal = _compiler.AllocateLocal();
+            Emit(OpCode.StoreLocal, resultLocal);
+            Emit(OpCode.LoadLocal, resultLocal);
+            Emit(OpCode.IsNull);
+            int notMatchedJump = GetCurrentPosition();
+            Emit(OpCode.JumpIfFalse, -1);
+            Emit(OpCode.LoadFalse);
+            int endJump = GetCurrentPosition();
+            Emit(OpCode.Jump, -1);
+            PatchJump(notMatchedJump, GetCurrentPosition());
+            var names = patternCondition.BindingNames;
+            for (int index = 0; index < names.Count; index++)
+            {
+                Emit(OpCode.LoadLocal, resultLocal);
+                Emit(OpCode.LoadConst, _compiler.AddConstant(index));
+                Emit(OpCode.GetIndex);
+                Emit(OpCode.StoreLocal, _compiler.AllocateLocal(names[index]));
+            }
+            Emit(OpCode.LoadTrue);
+            PatchJump(endJump, GetCurrentPosition());
+            return null;
+        }
         // 内部 null 身份判定（异步降级器生成，源码不产生）：按语言 null 身份判定
         if (node.Opera == LangTokenType.NullIdentityCheck)
         {
@@ -113,7 +144,7 @@ public partial class BytecodeVisitor
             {
                 typeName = typeValue.ToString();
             }
-            else if (node.Right is ILiteralSyntax { Kind: LiteralKind.String } stringValue)
+            else if (node.Right is ILiteralSyntax { Kind: LiteralKind.String or LiteralKind.RawString } stringValue)
             {
                 typeName = ((StringLangValue)ScalarLiteralRuntimeValueFactory.Create(stringValue)).Value;
             }
@@ -467,7 +498,7 @@ public partial class BytecodeVisitor
             TypeLangValue typeValue => typeValue.ToString(),
             NullLangValue => "null",
             ILiteralSyntax { Kind: LiteralKind.Null } => "null",
-            ILiteralSyntax { Kind: LiteralKind.String } stringLiteral =>
+            ILiteralSyntax { Kind: LiteralKind.String or LiteralKind.RawString } stringLiteral =>
                 ((StringLangValue)ScalarLiteralRuntimeValueFactory.Create(stringLiteral)).Value,
             _ => throw new Exception(
                 $"类型检查运算符的右操作数必须是类型名称，实际为: {right?.GetType().Name}")

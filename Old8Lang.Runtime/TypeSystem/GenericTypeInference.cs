@@ -187,6 +187,7 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
                         LiteralKind.Int => "int",
                         LiteralKind.Double => "double",
                         LiteralKind.String => "string",
+                        LiteralKind.RawString => "string",
                         LiteralKind.Bool => "bool",
                         LiteralKind.Char => "char",
                         _ => null

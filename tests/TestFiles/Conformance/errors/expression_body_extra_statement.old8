@@ -1,0 +1,2 @@
+func Extra(x:int):int -> x + 1; PrintLine(x)
+error

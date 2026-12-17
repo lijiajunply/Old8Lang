@@ -1,0 +1,7 @@
+x <- 3
+p <- $"""
+    v={x:F1}
+    path=c:\new
+    """
+PrintLine("[" + p + "]")
+PrintLine("A9_D11_CRLF_OK")

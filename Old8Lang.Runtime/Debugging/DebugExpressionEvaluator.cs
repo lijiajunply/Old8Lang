@@ -156,12 +156,16 @@ public sealed class DebugExpressionEvaluator
             case IndexExpression index:
             {
                 var target = Evaluate(index.Target, provider);
+                if (index.IsSafe && target is null)
+                    return null;
                 var key = Evaluate(index.Key, provider);
                 return GetIndex(provider, target, key);
             }
             case NestedIndexExpression nestedIndex:
             {
                 var target = Evaluate(nestedIndex.Target, provider);
+                if (nestedIndex.IsSafe && target is null)
+                    return null;
                 var key = Evaluate(nestedIndex.Index, provider);
                 return GetIndex(provider, target, key);
             }
@@ -410,6 +414,7 @@ public sealed class DebugExpressionEvaluator
         return scalar.Kind switch
         {
             LiteralKind.String => DebugValueAccess.UnescapeStringLiteral((string)value!),
+            LiteralKind.RawString => value,
             LiteralKind.Null => null,
             _ => value
         };

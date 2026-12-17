@@ -4,7 +4,7 @@ using Old8Lang.Interpreter;
 namespace Old8Lang.Tests.Language;
 
 /// <summary>
-/// T16 回归：词法用户绑定优先于同名内置函数；普通调用与管道共用名称解析顺序；
+/// T16 回归：词法用户绑定优先于同名内置函数；
 /// 未遮蔽的内置与类型注解中的内置类型名解析独立。
 /// </summary>
 [Collection("Sequential")]
@@ -34,13 +34,11 @@ public class BuiltinShadowingTests
         }
 
         a <- double(5)
-        b <- 5 |> double
         c <- double(4)
         d <- double(x: 6)
         e <- Double("3.5")
 
         Assert.Equal(10, a)
-        Assert.Equal(10, b)
         Assert.Equal(8, c)
         Assert.Equal(12, d)
         Assert.Equal(3.5, e)

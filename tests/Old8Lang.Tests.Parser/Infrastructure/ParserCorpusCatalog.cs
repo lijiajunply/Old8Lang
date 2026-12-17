@@ -18,10 +18,10 @@ internal static class ParserCorpusCatalog
     public const string DifferentialRelativeDirectory = "Parser/Differential";
     public const string RecordsRelativeDirectory = "Parser/Differential/records";
 
-    public const int ExpectedFileCount = 134;
-    public const int ExpectedSuccessCount = 109;
-    public const int ExpectedSuccessTokenCount = 19843;
-    public const int ExpectedFailureCount = 25;
+    public const int ExpectedFileCount = 132;
+    public const int ExpectedSuccessCount = 108;
+    public const int ExpectedSuccessTokenCount = 19701;
+    public const int ExpectedFailureCount = 24;
 
     public static string TestFilesRoot => Path.Combine(ResourceLocator.RepositoryRoot, "tests", "TestFiles");
 

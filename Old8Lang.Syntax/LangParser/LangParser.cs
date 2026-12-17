@@ -160,7 +160,7 @@ public class LangParser
     private BlockStatement ParseProgramCore()
     {
         var statements = new List<IOldLangTree>();
-
+        _context.EnterDeclaredScope();
         try
         {
             // 循环解析所有语句，直到到达标记流末尾
@@ -177,7 +177,10 @@ public class LangParser
                 }
 
                 // 解析一条语句并添加到语句列表中
-                statements.Add(_statementParser.ParseStatement());
+                var parsedStatement = _statementParser.ParseStatement();
+                statements.Add(parsedStatement);
+                if (parsedStatement is SetStatement assigned && !string.IsNullOrEmpty(assigned.Id?.IdName))
+                    _context.RecordDeclaredName(assigned.Id!.IdName);
             }
 
             if (_context.SyntaxErrors.Count > 0)
@@ -246,6 +249,10 @@ public class LangParser
                 _context.FileName,
                 $"解析时出现代码错误：{ex.Message}",
                 context);
+        }
+        finally
+        {
+            _context.ExitDeclaredScope();
         }
     }
 

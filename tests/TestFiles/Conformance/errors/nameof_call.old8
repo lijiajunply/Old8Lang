@@ -1,0 +1,3 @@
+func SideEffect():int -> 1
+r <- nameof(SideEffect())
+error

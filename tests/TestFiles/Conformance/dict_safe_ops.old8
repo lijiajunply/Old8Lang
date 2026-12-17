@@ -1,0 +1,59 @@
+d <- {"a": 1, "n": null}
+PrintLine(d.GetOrNull("a"))
+PrintLine(d.GetOrNull("n"))
+PrintLine(d.GetOrNull("missing"))
+PrintLine(d.TryGetValue("a"))
+PrintLine(d.TryGetValue("n"))
+PrintLine(d.TryGetValue("missing"))
+PrintLine(d.TryAdd("b", 2))
+PrintLine(d.TryAdd("a", 9))
+PrintLine(d.TryAdd("n", 5))
+PrintLine(d["a"])
+PrintLine(d["n"])
+PrintLine(d["b"])
+PrintLine(d.TryRemove("a"))
+PrintLine(d.TryRemove("n"))
+PrintLine(d.TryRemove("a"))
+calls <- 0
+func make() -> int {
+    calls <- calls + 1
+    return 7
+}
+PrintLine(d.GetOrAdd("c", make))
+PrintLine(d.GetOrAdd("c", make))
+PrintLine(calls)
+d2 <- {"x": null, "seed": 0}
+d2.TryRemove("seed")
+PrintLine(d2.GetOrAdd("x", make))
+PrintLine(calls)
+func boom() -> int {
+    throw "factory failed"
+}
+d3 <- {"seed": 0}
+d3.TryRemove("seed")
+try {
+    d3.GetOrAdd("k", boom)
+} catch {
+    PrintLine("caught")
+}
+PrintLine(d3.TryGetValue("k"))
+d4 <- {"seed": 0}
+d4.TryRemove("seed")
+func writeSame() -> int {
+    d4["k"] <- 99
+    calls <- calls + 1
+    return 5
+}
+PrintLine(d4.GetOrAdd("k", writeSame))
+PrintLine(d4["k"])
+PrintLine(calls)
+d5 <- {"a": null, "seed": 0}
+d5.TryRemove("seed")
+PrintLine(d5.GetOrElse("missing", 7))
+PrintLine(d5.GetOrElse("a", 7))
+PrintLine(d5.TryGet("a", 7))
+PrintLine(d5.TryGet("missing", 7))
+PrintLine(d5.GetOrElse("missing", make()))
+PrintLine(d5.GetOrElse("a", make()))
+PrintLine(calls)
+PrintLine("A8_D10_OK")

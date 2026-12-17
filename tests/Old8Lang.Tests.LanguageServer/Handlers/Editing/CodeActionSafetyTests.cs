@@ -394,7 +394,7 @@ public class CodeActionSafetyTests
         var (_, _, actions) = await QueryAsync(code, "quickfix");
         var action = Assert.Single(actions, a => a.Title.Contains("定义函数"));
         var edit = SingleEdit(action.Edit);
-        Assert.Contains("func calculate(p0: any, p1: any) -> void", edit.NewText);
+        Assert.Contains("func calculate(p0: any, p1: any):void", edit.NewText);
         Assert.Contains("// TODO: 实现", edit.NewText);
         Assert.DoesNotContain(actions, a => a.Title.Contains("定义变量"));
     }
@@ -406,7 +406,7 @@ public class CodeActionSafetyTests
         var (_, _, actions) = await QueryAsync(code, "quickfix");
         var action = Assert.Single(actions, a => a.Title.Contains("定义函数"));
         var edit = SingleEdit(action.Edit);
-        Assert.Contains("func calculate(p0: any, p1: any) -> any", edit.NewText);
+        Assert.Contains("func calculate(p0: any, p1: any):any", edit.NewText);
         Assert.Contains("return null", edit.NewText);
         Assert.DoesNotContain(actions, a => a.Title.Contains("定义变量"));
     }

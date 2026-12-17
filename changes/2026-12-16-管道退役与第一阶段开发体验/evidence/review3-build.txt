@@ -1,0 +1,44 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Old8Lang.Core -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Core/bin/Release/net10.0/Old8Lang.Core.dll
+  Old8Lang.Modules.Abstractions -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Modules.Abstractions/bin/Release/net10.0/Old8Lang.Modules.Abstractions.dll
+  Old8Lang.CodeGen -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.CodeGen/bin/Release/net10.0/Old8Lang.CodeGen.dll
+  Old8Lang.Concurrency -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Concurrency/bin/Release/net10.0/Old8Lang.Concurrency.dll
+  Old8Lang.Tooling.Protocol -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tooling.Protocol/bin/Release/net10.0/Old8Lang.Tooling.Protocol.dll
+  Old8Lang.ProjectSystem -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.ProjectSystem/bin/Release/net10.0/Old8Lang.ProjectSystem.dll
+  Old8Lang.GuiLib -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/libs/Old8Lang.GuiLib/bin/Release/net10.0/Old8Lang.GuiLib.dll
+  Old8Lang.Observability -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Observability/bin/Release/net10.0/Old8Lang.Observability.dll
+  Old8Lang.NetLib -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/libs/Old8Lang.NetLib/bin/Release/net10.0/Old8Lang.NetLib.dll
+  Old8Lang.SerializationLib -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/libs/Old8Lang.SerializationLib/bin/Release/net10.0/Old8Lang.SerializationLib.dll
+  Old8Lang.DatabaseLib -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/libs/Old8Lang.DatabaseLib/bin/Release/net10.0/Old8Lang.DatabaseLib.dll
+  Old8Lang.MachineLearningLib -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/libs/Old8Lang.MachineLearningLib/bin/Release/net10.0/Old8Lang.MachineLearningLib.dll
+  Old8Lang.Syntax -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/bin/Release/net10.0/Old8Lang.Syntax.dll
+  Old8Lang.Ide.Core -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Ide.Core/bin/Release/net10.0/Old8Lang.Ide.Core.dll
+  Old8Lang.GuiLib.Avalonia -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/libs/Old8Lang.GuiLib.Avalonia/bin/Release/net10.0/Old8Lang.GuiLib.Avalonia.dll
+  Old8LangLib -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/libs/Old8LangLib/bin/Release/net10.0/Old8LangLib.dll
+  Old8Lang.Ide -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/apps/Old8Lang.Ide/bin/Release/net10.0/Old8Lang.Ide.dll
+  Old8Lang.Runtime -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/bin/Release/net10.0/Old8Lang.Runtime.dll
+  Old8Lang.Interpreter -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/bin/Release/net10.0/Old8Lang.Interpreter.dll
+  Old8Lang.SonqelraDsl -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/libs/Old8Lang.SonqelraDsl/bin/Release/net10.0/Old8Lang.SonqelraDsl.dll
+  Old8Lang.Tests.Shared -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Shared/bin/Release/net10.0/Old8Lang.Tests.Shared.dll
+  Old8Lang.Compiler -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Compiler/bin/Release/net10.0/Old8Lang.Compiler.dll
+  Old8Lang.VirtualMachine -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.VirtualMachine/bin/Release/net10.0/Old8Lang.VirtualMachine.dll
+  Old8Lang.Modules.Official -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Modules.Official/bin/Release/net10.0/Old8Lang.Modules.Official.dll
+  Old8Lang.Tests.Parser -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Parser/bin/Release/net10.0/Old8Lang.Tests.Parser.dll
+  Old8Lang.Tests.Runtime -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Runtime/bin/Release/net10.0/Old8Lang.Tests.Runtime.dll
+  Old8Lang.Tests.Libraries -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Libraries/bin/Release/net10.0/Old8Lang.Tests.Libraries.dll
+  Old8Lang.Hosting -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Hosting/bin/Release/net10.0/Old8Lang.Hosting.dll
+  Old8Lang.Benchmarks -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll
+  Old8Lang.Tooling.Worker -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/apps/Old8Lang.Tooling.Worker/bin/Release/net10.0/Old8Lang.Tooling.Worker.dll
+  Old8Lang.LanguageServer -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.LanguageServer/bin/Release/net10.0/Old8Lang.LanguageServer.dll
+  Old8Lang.Tests.Backends -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Backends/bin/Release/net10.0/Old8Lang.Tests.Backends.dll
+  Old8Lang.Tests.Conformance -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Conformance/bin/Release/net10.0/Old8Lang.Tests.Conformance.dll
+  Old8Lang.Tests.LanguageServer -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.LanguageServer/bin/Release/net10.0/Old8Lang.Tests.LanguageServer.dll
+  Old8Lang.App -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/apps/Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll
+  Old8Lang.Tests.Integration -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Integration/bin/Release/net10.0/Old8Lang.Tests.Integration.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:02.29

@@ -778,12 +778,24 @@ public partial class InterpreterVisitor
     /// </summary>
     public LangValueType VisitStringTemplateValue(StringTemplateValue node)
     {
-        // 完整迁移自 StringTemplateValue.Run()
-        // 字符串模板插值 - 将所有部分拼接成字符串
-        var result = node.ExpressionList.Select(item => item.Accept(this)).Aggregate(string.Empty,
-            (current, exprResult) => current + exprResult.ToDisplayString());
+        var parts = new List<string>(node.ExpressionList.Count);
+        for (var i = 0; i < node.ExpressionList.Count; i++)
+        {
+            var value = node.ExpressionList[i].Accept(this);
+            var spec = i < node.FormatSpecs.Count ? node.FormatSpecs[i] : null;
+            if (spec is { HasFormatting: true })
+            {
+                parts.Add(Old8Lang.Runtime.CommonTextRuntime.FormatObject(
+                    value, spec.Format, spec.Alignment, spec.Position));
+            }
+            else
+            {
+                parts.Add(value.ToDisplayString());
+            }
+        }
 
-        return StringLangValue.Create(result);
+        var result = string.Concat(parts);
+        return node.IsRaw ? StringLangValue.CreateRaw(result) : StringLangValue.Create(result);
     }
 
     /// <summary>
@@ -1000,8 +1012,11 @@ public partial class InterpreterVisitor
     /// </summary>
     public LangValueType VisitNestedIndexAccess(NestedIndexAccess node)
     {
+        var baseValue = node.BaseExpression.Accept(this);
+        if (node.IsSafe && baseValue is null or NullLangValue)
+            return NullLangValue.Instance;
 
-        return GetCollectionItem(node.BaseExpression.Accept(this), node.NestedIndex.Accept(this), node);
+        return GetCollectionItem(baseValue, node.NestedIndex.Accept(this), node);
     }
 
 
@@ -1090,8 +1105,11 @@ public partial class InterpreterVisitor
     /// </summary>
     public LangValueType VisitLangListItem(LangListItem node)
     {
+        var collection = manager.GetValue(node.ListId);
+        if (node.IsSafe && collection is null or NullLangValue)
+            return NullLangValue.Instance;
 
-        return GetCollectionItem(manager.GetValue(node.ListId), node.Key.Accept(this), node);
+        return GetCollectionItem(collection, node.Key.Accept(this), node);
     }
 
     private LangValueType GetCollectionItem(LangValueType? collection, LangValueType key, LangExpression node)

@@ -49,7 +49,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/AsyncSequenceFunctions.cs",
       "minParams": 5,
       "maxParams": 5,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -84,7 +84,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/AsyncSequenceFunctions.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -119,7 +119,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/AsyncSequenceFunctions.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -154,7 +154,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/AsyncSequenceFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -189,7 +189,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/AsyncSequenceFunctions.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -224,7 +224,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/CapacityListFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -258,7 +258,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/CapacityListFunctions.cs",
       "minParams": 1,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -294,7 +294,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/CompilerFunction.cs",
       "minParams": 0,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -332,7 +332,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/AtomicIntFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -368,7 +368,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/AtomicIntFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -404,7 +404,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/AtomicIntFunctions.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -440,7 +440,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/AtomicIntFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -475,7 +475,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/AtomicIntFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -510,7 +510,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/AtomicIntFunctions.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -545,7 +545,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/AtomicIntFunctions.cs",
       "minParams": 3,
       "maxParams": 3,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -580,7 +580,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/AtomicIntFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -617,7 +617,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/CancellationFunctions.cs",
       "minParams": 0,
       "maxParams": 0,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -654,7 +654,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/CancellationFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -690,7 +690,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/CancellationFunctions.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -726,7 +726,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/CancellationFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -763,7 +763,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/ChannelFunctions.cs",
       "minParams": 0,
       "maxParams": 0,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -800,7 +800,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/ChannelFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -836,7 +836,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/ChannelFunctions.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -873,7 +873,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/ChannelFunctions.cs",
       "minParams": 3,
       "maxParams": 3,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -908,7 +908,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/ChannelFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -944,7 +944,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/ChannelFunctions.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -979,7 +979,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/ChannelFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1016,7 +1016,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/ChannelFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1053,7 +1053,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/ConcurrencyUtils.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1089,7 +1089,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/ConcurrencyUtils.cs",
       "minParams": 0,
       "maxParams": 0,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1124,7 +1124,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/ConcurrencyUtils.cs",
       "minParams": 0,
       "maxParams": 0,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1159,7 +1159,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/CountDownLatchFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1195,7 +1195,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/CountDownLatchFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1231,7 +1231,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/CountDownLatchFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1267,7 +1267,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/CountDownLatchFunctions.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1302,7 +1302,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/CountDownLatchFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1337,7 +1337,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/CountDownLatchFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1374,7 +1374,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/CyclicBarrierFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1410,7 +1410,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/CyclicBarrierFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1446,7 +1446,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/CyclicBarrierFunctions.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1481,7 +1481,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/CyclicBarrierFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1516,7 +1516,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/CyclicBarrierFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1551,7 +1551,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/CyclicBarrierFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1588,7 +1588,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/MutexFunctions.cs",
       "minParams": 0,
       "maxParams": 0,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1625,7 +1625,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/MutexFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1661,7 +1661,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/MutexFunctions.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1696,7 +1696,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/MutexFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1733,7 +1733,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/MutexFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1770,7 +1770,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/ReadWriteLockFunctions.cs",
       "minParams": 0,
       "maxParams": 0,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1807,7 +1807,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/ReadWriteLockFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1843,7 +1843,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/ReadWriteLockFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1880,7 +1880,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/ReadWriteLockFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1916,7 +1916,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/ReadWriteLockFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1953,7 +1953,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/ReadWriteLockFunctions.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -1988,7 +1988,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/ReadWriteLockFunctions.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2023,7 +2023,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/ReadWriteLockFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2060,7 +2060,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/SemaphoreFunctions.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2096,7 +2096,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/SemaphoreFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2132,7 +2132,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/SemaphoreFunctions.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2167,7 +2167,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/SemaphoreFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2204,7 +2204,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Concurrency/SemaphoreFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2243,7 +2243,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/DictFunction.cs",
       "minParams": 0,
       "maxParams": 0,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2280,7 +2280,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/ExecFunction.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2322,7 +2322,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/GetEnvFunction.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2361,7 +2361,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/IOFunctions.cs",
       "minParams": 0,
       "maxParams": -1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2399,7 +2399,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/IOFunctions.cs",
       "minParams": 0,
       "maxParams": 0,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2438,7 +2438,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/IOFunctions.cs",
       "minParams": 0,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2477,7 +2477,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/IOFunctions.cs",
       "minParams": 0,
       "maxParams": -1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2515,7 +2515,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/IOFunctions.cs",
       "minParams": 0,
       "maxParams": 0,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2556,7 +2556,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/JsonFunction.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2593,7 +2593,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/JsonFunction.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2630,7 +2630,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/JsonFunction.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2669,7 +2669,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/JsonFunction.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2709,7 +2709,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/JsonFunction.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2746,7 +2746,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/JsonFunction.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2782,7 +2782,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/JsonFunction.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2818,7 +2818,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/JsonFunction.cs",
       "minParams": 1,
       "maxParams": -1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2854,7 +2854,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/JsonFunction.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2891,7 +2891,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/JsonFunction.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2925,7 +2925,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/LazySequenceFunctions.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2959,7 +2959,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/LazySequenceFunctions.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -2993,7 +2993,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/LazySequenceFunctions.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3027,7 +3027,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/LazySequenceFunctions.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3061,7 +3061,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/LazySequenceFunctions.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3095,7 +3095,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/LazySequenceFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3130,7 +3130,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/LazySequenceFunctions.cs",
       "minParams": 1,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3164,7 +3164,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/LazySequenceFunctions.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3198,7 +3198,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/LazySequenceFunctions.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3236,7 +3236,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/LockFunction.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3273,7 +3273,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/PrintLineFunction.cs",
       "minParams": 0,
       "maxParams": -1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3309,7 +3309,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Reflection/GetAllTypesFunction.cs",
       "minParams": 0,
       "maxParams": 0,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3344,7 +3344,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Reflection/GetClassInfoFunction.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3379,7 +3379,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Reflection/GetFunctionInfoFunction.cs",
       "minParams": 1,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3416,7 +3416,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Reflection/GetMemberInfoFunction.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3451,7 +3451,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Reflection/GetTypeFunction.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3486,7 +3486,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Reflection/GetTypeInfoFunction.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3521,7 +3521,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Reflection/HasMemberFunction.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3556,7 +3556,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Reflection/InstanceFunctions.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3591,7 +3591,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Reflection/InstanceFunctions.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3626,7 +3626,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Reflection/ReflectionFieldFunctions.cs",
       "minParams": 2,
       "maxParams": 2,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3661,7 +3661,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Reflection/ReflectionFieldFunctions.cs",
       "minParams": 3,
       "maxParams": 3,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3697,7 +3697,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Reflection/ReflectionInvokeFunctions.cs",
       "minParams": 3,
       "maxParams": 3,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3732,7 +3732,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/Reflection/TypeOfFunction.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3769,7 +3769,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/SpawnFunction.cs",
       "minParams": 1,
       "maxParams": -1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3806,7 +3806,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/ToObjFunction.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3843,7 +3843,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/TupleFunction.cs",
       "minParams": 0,
       "maxParams": 0,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3879,7 +3879,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/TypeConversionFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3915,7 +3915,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/TypeConversionFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3951,7 +3951,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/TypeConversionFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -3988,7 +3988,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/TypeConversionFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -4024,7 +4024,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/UtilityFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -4061,7 +4061,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/UtilityFunctions.cs",
       "minParams": 3,
       "maxParams": 3,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -4097,7 +4097,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/UtilityFunctions.cs",
       "minParams": 1,
       "maxParams": 1,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
@@ -4172,7 +4172,7 @@
       "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/UtilityFunctions.cs",
       "minParams": 0,
       "maxParams": 0,
-      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数115-个",
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",

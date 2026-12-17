@@ -1,0 +1,147 @@
+// A1/M1 链式惰性 API 完整验收
+func isPositive(x:int) -> bool { return x > 0 }
+func square(x:int) -> int { return x * x }
+func add(a, b) -> int { return a + b }
+func isNotBool(x) { return 1 }
+
+// M1.1 多来源与操作
+arr <- [1, 2, 3, 4]
+Assert.Equal(4, arr.AsLazy().ToList().Count())
+Assert.Equal(4, arr.AsLazy().Where(isPositive).ToList().Count())
+Assert.Equal(4, arr.AsLazy().Select(square).ToList().Count())
+Assert.Equal(9, arr.AsLazy().Select(square).ToList()[2])
+Assert.Equal(4, arr.AsLazy().AsLazy().ToList().Count())
+rng <- [1~4]
+Assert.Equal(4, rng.AsLazy().ToList().Count())
+comp <- (x * 2 for x in [1, 2, 3])
+Assert.Equal(36, comp.Where(isPositive).Select(square).ToList()[2])
+Assert.Equal(3, comp.AsLazy().ToList().Count())
+
+func gen3() {
+    yield 1
+    yield 2
+    yield 3
+}
+Assert.Equal(3, gen3().AsLazy().Select(square).ToList().Count())
+Assert.Equal(3, gen3().AsLazy().Where(isPositive).Skip(1).Take(2).ToList()[1])
+Assert.Equal(0, arr.AsLazy().Take(0).ToList().Count())
+Assert.Equal(0, arr.AsLazy().Skip(10).ToList().Count())
+
+// 普通列表方法保持立即求值，与 AsLazy 区分
+immTrace <- {}
+immRes <- [1, 2, 3].Select((x) -> {
+    immTrace.Add(x)
+    return x
+})
+Assert.Equal(3, immTrace.Count())
+Assert.Equal(3, immRes.Count())
+Assert.Equal(2, [1, 2, 3].Take(2).Count())
+Assert.Equal(2, [1, 2, 3].Where((x) -> x > 1).Count())
+
+// M1.2 惰性计数与提前停止
+seen <- {}
+src <- [-1, 2, 3, 4]
+filtered <- src.AsLazy().Where(isPositive)
+Assert.Equal(0, seen.Count())
+after <- filtered.Select((x) -> {
+    seen.Add(x)
+    return x * x
+}).Take(2)
+Assert.Equal(0, seen.Count())
+res <- after.ToList()
+Assert.Equal(2, res.Count())
+Assert.Equal(4, res[0])
+Assert.Equal(9, res[1])
+Assert.Equal(2, seen.Count())
+touchTrace <- {}
+func touching() {
+    touchTrace.Add("t")
+    yield 1
+}
+zero <- touching().AsLazy().Take(0).ToList()
+Assert.Equal(0, zero.Count())
+Assert.Equal(0, touchTrace.Count())
+
+// M1.3 SelectMany 清理、Any 短路、单次来源
+clean <- {}
+func innerGen(x:int) {
+    try {
+        yield x
+        yield x + 100
+    } finally {
+        clean.Add("inner")
+    }
+}
+flat <- [1, 2].AsLazy().SelectMany((x) -> innerGen(x)).Take(1).ToList()
+Assert.Equal(1, flat.Count())
+Assert.Equal(1, flat[0])
+Assert.Equal(1, clean.Count())
+clean.Clear()
+allFlat <- [1, 2].AsLazy().SelectMany((x) -> innerGen(x)).ToList()
+Assert.Equal(4, allFlat.Count())
+Assert.Equal(1, allFlat[0])
+Assert.Equal(101, allFlat[1])
+Assert.Equal(2, allFlat[2])
+Assert.Equal(102, allFlat[3])
+Assert.Equal(2, clean.Count())
+
+anyCalls <- {}
+func firstTrue(x) {
+    anyCalls.Add(x)
+    if x > 1 { throw "Any 未短路" }
+    return true
+}
+Assert.True([1, 2, 3].AsLazy().Any(firstTrue))
+Assert.Equal(1, anyCalls.Count())
+
+single <- gen3().AsLazy()
+Assert.Equal(3, single.ToList().Count())
+secondError <- false
+try { single.ToList() } catch (e) { secondError <- true }
+Assert.True(secondError)
+
+repeat <- [1, 2].AsLazy().Select(square)
+Assert.Equal(2, repeat.ToList().Count())
+Assert.Equal(2, repeat.ToList().Count())
+
+// M1.4 校验与错误
+errCount <- 0
+one <- [1]
+try { bad <- one.AsLazy().Take(-1) } catch (e) { errCount <- errCount + 1 }
+try { bad <- one.AsLazy().Skip(-1) } catch (e) { errCount <- errCount + 1 }
+try { bad <- one.AsLazy().Take(1.5) } catch (e) { errCount <- errCount + 1 }
+Assert.Equal(3, errCount)
+badPred <- one.AsLazy().Where(isNotBool)
+badPredError <- false
+try { badPred.ToList() } catch (e) { badPredError <- true }
+Assert.True(badPredError)
+emptyFold <- false
+emptyList <- []
+try { emptyList.AsLazy().Fold(add) } catch (e) { emptyFold <- true }
+Assert.True(emptyFold)
+nullAny <- false
+try { one.AsLazy().Any(null) } catch (e) { nullAny <- true }
+Assert.True(nullAny)
+Assert.True([1].AsLazy().Any())
+Assert.False([].AsLazy().Any())
+nums4 <- [1, 2, 3, 4]
+Assert.Equal(10, nums4.AsLazy().Fold(add))
+five <- [5]
+Assert.Equal(5, five.AsLazy().Fold(add))
+
+// ForEach 顺序与失败停止
+visited <- {}
+stopFailed <- false
+try {
+    toVisit <- [1, 2, 3]
+    toVisit.AsLazy().ForEach((x) -> {
+        visited.Add(x)
+        if x == 2 { throw "stop" }
+    })
+} catch (e) {
+    stopFailed <- true
+}
+Assert.True(stopFailed)
+Assert.Equal(2, visited.Count())
+
+PrintLine("A1_FULL_OK")

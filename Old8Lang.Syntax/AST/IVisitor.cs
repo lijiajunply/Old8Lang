@@ -105,9 +105,6 @@ public interface IVisitor<out TResult>
     /// <summary>访问惰性推导式。</summary>
     TResult VisitLazyComprehension(LazyComprehension node);
 
-    /// <summary>访问管道表达式。</summary>
-    TResult VisitPipelineExpression(PipelineExpression node);
-
     /// <summary>访问 match 表达式。</summary>
     TResult VisitMatchExpression(MatchExpression node);
 
@@ -185,4 +182,7 @@ public interface IVisitor<out TResult>
 
     /// <summary>访问 DslExpression 节点。</summary>
     TResult VisitDslExpression(DslExpression node);
+
+    /// <summary>访问 nameof 名称查询表达式。</summary>
+    TResult VisitNameOfExpression(NameOfExpression node);
 }

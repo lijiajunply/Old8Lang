@@ -445,6 +445,13 @@ public partial class StatementParser(
             return ParseSet();
         }
 
+        // 复合赋值快速路径：identifier ??< / +< / -< / *< / /< / %< expression
+        if (CurrentToken.Type == LangTokenType.Identifier && IsCompoundAssignmentToken(Peek().Type))
+        {
+            var compoundTarget = primaryParser.ParsePrimary();
+            return ParseCompoundAssignment(compoundTarget);
+        }
+
         // 参数列表后不可能接左值或声明延续的调用直接按调用解析，避免左值推测重复构树；
         // `<-`、`:`、`.`、`?.`、`[`、`(`、`->`、`{` 是 ParseDotExpr 继续消费的后缀
         // 或声明延续，仍走原有推测/试探路径，保持既有分流与诊断。
@@ -455,6 +462,15 @@ public partial class StatementParser(
                 or LangTokenType.Arrow or LangTokenType.LeftBrace))
         {
             return ParseFuncRunStatement();
+        }
+
+        // 参数列表后直接接箭头、块体或返回注解（如省略 func 的 m():int { }）走函数声明探测
+        if (CurrentToken.Type == LangTokenType.Identifier && Peek().Type == LangTokenType.LeftParen &&
+            TryGetTokenAfterCall(CurrentIndex, out var afterCallDeclType) &&
+            (afterCallDeclType is LangTokenType.Arrow or LangTokenType.LeftBrace ||
+             (afterCallDeclType == LangTokenType.Colon && IsColonFunctionDeclaration(CurrentIndex))))
+        {
+            return ParseIdentifierLeftParen();
         }
 
         // 先尝试解析可能的左值表达式开头
@@ -470,7 +486,13 @@ public partial class StatementParser(
                 // 先解析主要表达式
                 var expr = primaryParser.ParsePrimary();
                 // 处理点访问和索引访问等复杂左值表达式
-                expressionParser.ParseDotExpr(expr);
+                expr = expressionParser.ParseDotExpr(expr);
+
+                // 复合赋值：可写目标之后直接接复合赋值运算符
+                if (IsCompoundAssignmentToken(CurrentToken.Type))
+                {
+                    return ParseCompoundAssignment(expr);
+                }
 
                 // 检查是否是类型注解
                 if (CurrentToken.Type == LangTokenType.Colon)
@@ -626,6 +648,11 @@ public partial class StatementParser(
                         CurrentIndex = savedIndex;
                         return ParseSet();
                     }
+
+                    if (IsCompoundAssignmentToken(CurrentToken.Type))
+                    {
+                        return ParseCompoundAssignment(superExpr);
+                    }
                 }
 
                 // 不是赋值语句，回退
@@ -692,12 +719,6 @@ public partial class StatementParser(
                 if (expr is GenericInstanceExpression { IsFunctionCall: true } genericExpr)
                 {
                     return new FuncRunStatement(genericExpr, expr.Position);
-                }
-
-                // 如果是管道表达式，允许作为独立语句（例如 xs |> ForEach(f)）
-                if (expr is PipelineExpression pipelineExpr)
-                {
-                    return new FuncRunStatement(pipelineExpr, expr.Position);
                 }
 
                 // 其他表达式（Operation、LangId 等）不能作为语句

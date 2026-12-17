@@ -129,7 +129,7 @@ public class SafetyGateTests : IDisposable
         Assert.Equal(2, edits.Count);
 
         var insert = edits.Single(e => !string.IsNullOrEmpty(e.NewText) && e.NewText!.Contains("func "));
-        Assert.Contains("func extractedFunction() -> void", insert.NewText);
+        Assert.Contains("func extractedFunction():void", insert.NewText);
         Assert.Contains("\tx <- 1", insert.NewText);
         Assert.Contains("\tPrintLine(x + y)", insert.NewText);
 
@@ -138,7 +138,7 @@ public class SafetyGateTests : IDisposable
 
         var applied = ApplyChanges(code, edits);
         Assert.StartsWith("extractedFunction()", applied);
-        Assert.Contains("func extractedFunction() -> void", applied);
+        Assert.Contains("func extractedFunction():void", applied);
 
         Assert.NotNull(edit.DocumentChanges);
         var documentChange = Assert.Single(edit.DocumentChanges!);
@@ -151,7 +151,7 @@ public class SafetyGateTests : IDisposable
     public async Task ExtractFunction_PreservesRegularCommentsAndAvoidsFunctionNameCollision()
     {
         var code =
-            "func extractedFunction() -> void {\n}\na <- 1 // 保留注释\nPrintLine(a)\n";
+            "func extractedFunction():void {\n}\na <- 1 // 保留注释\nPrintLine(a)\n";
         var uri = "file:///comments.old8";
         var manager = new DocumentManager();
         manager.UpdateDocument(uri, code);
@@ -162,7 +162,7 @@ public class SafetyGateTests : IDisposable
         Assert.Null(action!.Disabled);
         var edits = action.Edit!.Changes![new Uri(uri)].ToList();
         var insert = edits.Single(e => e.NewText!.Contains("func "));
-        Assert.Contains("func extractedFunction2() -> void", insert.NewText);
+        Assert.Contains("func extractedFunction2():void", insert.NewText);
         Assert.Contains("// 保留注释", insert.NewText);
         Assert.Contains(edits, e => e.NewText == "extractedFunction2()");
     }

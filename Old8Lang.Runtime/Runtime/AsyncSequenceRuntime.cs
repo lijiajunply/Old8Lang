@@ -45,6 +45,33 @@ public static class AsyncSequenceRuntime
             yield break;
         }
 
+        if (source is IAsyncEnumerable<object?> objectEnumerable)
+        {
+            var guarded = source is Old8Lang.Compiler.Helpers.IlAsyncGeneratorStream
+                ? LazySequenceRuntime.GuardSingleShotAsync<object?>(
+                    source, () => objectEnumerable, new SourcePosition())
+                : objectEnumerable;
+            await foreach (var item in guarded
+                             .WithCancellation(cancellationToken).ConfigureAwait(false))
+            {
+                yield return item;
+            }
+
+            yield break;
+        }
+
+        if (source is IAsyncEnumerable<LangValueType> typedEnumerable)
+        {
+            await foreach (var item in typedEnumerable
+                             .WithCancellation(cancellationToken).ConfigureAwait(false))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                yield return item;
+            }
+
+            yield break;
+        }
+
         var syncSource = sourceEnumerator?.Invoke(source)
                          ?? NativeLazySequenceRuntime.EnumerateSource(source);
         foreach (var item in syncSource)

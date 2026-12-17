@@ -1,0 +1,2 @@
+PrintLine(IsNullOrEmpty(123))
+error

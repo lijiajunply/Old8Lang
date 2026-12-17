@@ -1,0 +1,3 @@
+text <- "abc"
+PrintLine($"{text:F2}")
+error

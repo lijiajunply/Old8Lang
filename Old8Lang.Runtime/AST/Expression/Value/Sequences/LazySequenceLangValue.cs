@@ -115,6 +115,13 @@ public static class LazySequenceRuntime
         SourcePosition position = default) =>
         new SingleShotEnumerable<T>(sourceKey, factory, position);
 
+    /// <summary>异步单次来源守卫：第一次获取异步枚举器时原子标记占用，第二次抛错。</summary>
+    public static IAsyncEnumerable<T> GuardSingleShotAsync<T>(
+        object sourceKey,
+        Func<IAsyncEnumerable<T>> factory,
+        SourcePosition position = default) =>
+        new SingleShotAsyncEnumerable<T>(sourceKey, factory, position);
+
     private static IEnumerable<LangValueType> EnumeratePlan(LazyComprehensionPlan plan) =>
         EnumerateLevel(plan, 0, new LangValueType[plan.Levels.Length]);
 
@@ -179,5 +186,24 @@ public static class LazySequenceRuntime
         }
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
+    private sealed class SingleShotAsyncEnumerable<T>(
+        object sourceKey,
+        Func<IAsyncEnumerable<T>> factory,
+        SourcePosition position) : IAsyncEnumerable<T>
+    {
+        public IAsyncEnumerator<T> GetAsyncEnumerator(CancellationToken cancellationToken = default)
+        {
+            var usage = SingleShotUsage.GetOrCreateValue(sourceKey);
+            if (Interlocked.Exchange(ref usage.Value, 1) == 1)
+            {
+                throw new InvalidOperationError(position,
+                    "单次来源已被消费，不能再次遍历",
+                    "生成器、异步流等单次来源在同一对象上只允许取得一次遍历器");
+            }
+
+            return factory().GetAsyncEnumerator(cancellationToken);
+        }
     }
 }

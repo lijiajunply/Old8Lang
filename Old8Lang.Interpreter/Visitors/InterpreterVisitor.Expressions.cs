@@ -3,6 +3,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.ModuleObjects;
 using Old8Lang.Error;
+using Old8Lang.Runtime;
 using Old8Lang.Error.Enhanced;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Generators;
@@ -69,6 +70,20 @@ public partial class InterpreterVisitor
     /// </summary>
     public LangValueType VisitOperation(Operation node)
     {
+        if (node is PatternConditionExpression patternCondition)
+        {
+            var matchedValue = patternCondition.MatchedValue.Accept(this);
+            if (!IfPatternRuntime.TryMatch(patternCondition, matchedValue, manager, out var rawBindings))
+                return BoolLangValue.Create(false, node.Position);
+            var names = patternCondition.BindingNames;
+            for (var index = 0; index < names.Count; index++)
+            {
+                manager.Set(new LangId(names[index], position: patternCondition.Position),
+                    StructuralPatternRuntime.ToLangValue(rawBindings[index]));
+            }
+            return BoolLangValue.Create(true, node.Position);
+        }
+
         // 内部 null 身份判定（异步降级器生成）：按语言 null 表示判断，不经过相等重载
         if (node.Opera == LangTokenType.NullIdentityCheck)
         {

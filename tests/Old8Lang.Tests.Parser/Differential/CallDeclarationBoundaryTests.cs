@@ -19,12 +19,17 @@ public class CallDeclarationBoundaryTests
     [InlineData("PrintLine(42)")]
     [InlineData("PrintLine(x + 1)")]
     [InlineData("worker.Run()")]
-    [InlineData("foo(1) |> bar()")]
     public void CallStatements_RemainFuncRunStatements(string code)
     {
         var program = ParserTestHost.Parse(code);
 
         Assert.IsType<FuncRunStatement>(program.OtherStatements.Single());
+    }
+
+    [Fact]
+    public void PipelineOperator_IsRejectedAsSyntaxError()
+    {
+        Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse("r <- 5 |> twice"));
     }
 
     [Fact]
@@ -140,16 +145,5 @@ public class CallDeclarationBoundaryTests
 
         Assert.Equal(":", error.Position.TokenValue);
         Assert.Equal(6, error.Position.Column);
-    }
-
-    [Theory]
-    [InlineData("foo(1) |> bar() <- 2", 16)]
-    [InlineData("foo().x |> bar <- 2", 15)]
-    public void CallFollowedByPipelineAndAssignment_KeepsAssignmentDiagnostic(string code, int column)
-    {
-        var error = Assert.Throws<SyntaxError>(() => ParserTestHost.Parse(code));
-
-        Assert.Equal("<-", error.Position.TokenValue);
-        Assert.Equal(column, error.Position.Column);
     }
 }

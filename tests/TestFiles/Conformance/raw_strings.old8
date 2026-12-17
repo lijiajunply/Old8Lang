@@ -1,0 +1,19 @@
+plain <- """
+    hello
+      world
+
+    c:\temp\new
+    quote " two
+    """
+PrintLine("[" + plain + "]")
+x <- 7
+tpl <- $"""
+    value={x:F2}
+    brace={{ok}}
+    raw=c:\temp\new
+    """
+PrintLine("[" + tpl + "]")
+empty <- """
+    """
+PrintLine("[" + empty + "]")
+PrintLine("A9_D11_OK")

@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Runtime;
+using Old8Lang.Error;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -59,4 +60,10 @@ public partial class InterpreterVisitor
     /// <summary>访问 lambda 表达式。</summary>
     public LangValueType VisitLambdaExpression(LambdaExpression node) =>
         LambdaExpressionRuntimeFactory.Create(node).Accept(this);
+
+    /// <summary>求值 nameof：只做名称解析，不执行目标。</summary>
+    public LangValueType VisitNameOfExpression(NameOfExpression node) {
+        var name = NameOfResolver.Resolve(manager, node);
+        return new StringLangValue(name, position: node.Position);
+    }
 }

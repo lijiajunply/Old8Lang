@@ -210,7 +210,8 @@ public partial class StatementParser
             // 检查是否是函数定义：
             // - 箭头函数：标识符( params ) -> block
             // - 常规函数：标识符( params ) block（block必须是左大括号开始）
-            isFuncDeclaration = CurrentToken.Type is LangTokenType.Arrow or LangTokenType.LeftBrace;
+            isFuncDeclaration = CurrentToken.Type is LangTokenType.Arrow or LangTokenType.LeftBrace
+                || (CurrentToken.Type == LangTokenType.Colon && IsColonFunctionDeclaration(savedIndex));
 
             CurrentIndex = savedIndex;
         }
@@ -246,9 +247,6 @@ public partial class StatementParser
         // 处理链式调用：spawn(worker).Start() 或 func().method().property
         expr = expressionParser.ParseDotExpr(expr);
 
-        // 允许以调用开头的管道语句：boom() |> sink(arg)
-        expr = expressionParser.ParsePipelineContinuation(expr);
-
         return new FuncRunStatement(expr, position);
     }
 
@@ -258,7 +256,39 @@ public partial class StatementParser
     /// </summary>
     private bool CouldBeFunctionDeclaration(int identifierIndex) =>
         !TryGetTokenAfterCall(identifierIndex, out var nextType) ||
-        nextType is LangTokenType.Arrow or LangTokenType.LeftBrace;
+        nextType is LangTokenType.Arrow or LangTokenType.LeftBrace ||
+        (nextType == LangTokenType.Colon && IsColonFunctionDeclaration(identifierIndex));
+
+    private bool IsColonFunctionDeclaration(int identifierIndex)
+    {
+        if (!TryGetTokenAfterCall(identifierIndex, out var nextType) || nextType != LangTokenType.Colon)
+            return false;
+        var depth = 0;
+        for (var i = identifierIndex + 1; i < Tokens.Count; i++)
+        {
+            var type = Tokens[i].Type;
+            if (type == LangTokenType.LeftParen)
+            {
+                depth++;
+            }
+            else if (type == LangTokenType.RightParen)
+            {
+                depth--;
+                if (depth == 0)
+                {
+                    i++;
+                    continue;
+                }
+            }
+            if (depth != 0) continue;
+            var tokenType = Tokens[i].Type;
+            if (tokenType == LangTokenType.Assignment) return false;
+            if (tokenType is LangTokenType.LeftBrace or LangTokenType.Arrow or LangTokenType.Where
+                or LangTokenType.RightBrace or LangTokenType.Semicolon) return true;
+            if (tokenType == LangTokenType.EndOfFile) return false;
+        }
+        return false;
+    }
 
     /// <summary>
     /// 找到标识符后第一个参数列表的配对右括号，并返回其后的第一个 Token 类型；

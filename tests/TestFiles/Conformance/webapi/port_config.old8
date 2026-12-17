@@ -1,0 +1,26 @@
+// 共享文件契约 WEBAPI-PORT-001：端口配置缺失/空串走默认，非法值报错，无需启动网络服务。
+func Port(raw:string?) -> int {
+    if IsNullOrEmpty(raw) {
+        return 8080
+    }
+    if raw?.ToIntOrNull() is n:int and n >= 1 and n <= 65535 {
+        return n
+    }
+    throw $"无效端口 {raw}"
+}
+
+Assert.Equal(8080, Port(null))
+Assert.Equal(8080, Port(""))
+Assert.Equal(1, Port("1"))
+Assert.Equal(65535, Port("65535"))
+
+badPorts <- 0
+for bad in ["0", "65536", "abc"] {
+    try {
+        Port(bad)
+    } catch (e) {
+        badPorts <- badPorts + 1
+    }
+}
+Assert.Equal(3, badPorts)
+PrintLine("WEBAPI_PORT_OK")

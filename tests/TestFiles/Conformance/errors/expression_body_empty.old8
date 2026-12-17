@@ -1,0 +1,2 @@
+func Missing(x:int):int ->
+error

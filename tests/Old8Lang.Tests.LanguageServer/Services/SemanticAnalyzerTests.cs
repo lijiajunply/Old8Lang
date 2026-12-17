@@ -261,4 +261,24 @@ func foo() -> int {
             try { Directory.Delete(root, recursive: true); } catch { }
         }
     }
+
+    [Fact]
+    public void UserFunctionNamedNameOf_ReportsMigrationWarning()
+    {
+        var code =
+            "func nameof(x: int) -> int {\n" +
+            "    return x + 1\n" +
+            "}\n" +
+            "r <- nameof(7)\n" +
+            "PrintLine(r)\n";
+
+        var manager = new DocumentManager();
+        var doc = manager.UpdateDocument("file:///nameof-conflict.old8", code);
+
+        var warning = Assert.Single(doc.Diagnostics,
+            d => d.Severity == DiagnosticSeverity.Warning && d.Message.Contains("nameof"));
+        Assert.Contains("旧函数", warning.Message);
+        Assert.Equal(0, warning.Line);
+        Assert.Contains("nameof", warning.Message, StringComparison.Ordinal);
+    }
 }

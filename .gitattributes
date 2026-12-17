@@ -2,3 +2,4 @@
 tests/TestFiles/Parser/Syntax/** text eol=lf
 tests/TestFiles/Parser/Differential/** text eol=lf
 tests/TestFiles/Performance/Parser/** text eol=lf
+tests/TestFiles/Conformance/raw_strings_crlf.old8 -text whitespace=cr-at-eol

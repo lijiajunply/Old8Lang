@@ -1,0 +1,5 @@
+// ParallelMap 回调必须返回任务
+arr <- [1, 2]
+seq <- arr.AsAsync().ParallelMap((x) -> x * 2, 2, 2, true)
+PrintLine(await seq.ToListAsync())
+// error

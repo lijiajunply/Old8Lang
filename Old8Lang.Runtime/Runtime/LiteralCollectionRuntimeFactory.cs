@@ -9,7 +9,7 @@ namespace Old8Lang.Runtime;
 /// <summary>将集合语法构造成现有运行时值。</summary>
 internal static class LiteralCollectionRuntimeFactory
 {
-    internal static NestedIndexAccess CreateNestedIndex(NestedIndexExpression node) => new(node.Target, node.Index, node.Position);
+    internal static NestedIndexAccess CreateNestedIndex(NestedIndexExpression node) => new(node.Target, node.Index, node.Position, node.IsSafe);
     internal static NestedSliceAccess CreateNestedSlice(NestedSliceExpression node) => new(node.Target, node.Start, node.End, node.Step, node.Position);
 
     internal static bool TryCreateNestedIndex(LangExpression? expression, [NotNullWhen(true)] out NestedIndexAccess? item)
@@ -28,7 +28,7 @@ internal static class LiteralCollectionRuntimeFactory
         return false;
     }
 
-    internal static LangListItem CreateIndex(IndexExpression node) => new(node.Target, node.Key, node.Position);
+    internal static LangListItem CreateIndex(IndexExpression node) => new(node.Target, node.Key, node.Position, node.IsSafe);
 
     internal static bool TryCreateIndex(LangExpression? expression, [NotNullWhen(true)] out LangListItem? item)
     {

@@ -1,0 +1,199 @@
+# review3 targeted regressions (2026-12-17)
+## Parser ExpressionFunctionBodyTests + ParserErrorTests + IfPatternParserTests
+Test run for /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Parser/bin/Release/net10.0/Old8Lang.Tests.Parser.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    43, Skipped:     0, Total:    43, Duration: 45 ms - Old8Lang.Tests.Parser.dll (net10.0)
+
+## if_patterns.old8 N2 branch/short-circuit four-level CLI
+=== if_patterns -s ===
+------------------
+Syntax Test Result
+Parser Build Time : 28.4187ms
+------------------
+class User { ... }
+func IsAdult(user)
+{ if user is <pattern>&&a>=18
+ { return n.Length>0
+ }
+
+return false
+ }
+
+Old8Lang.AST.Statement.AsyncFuncInit
+Old8Lang.AST.Statement.AsyncFuncInit
+Old8Lang.AST.Statement.AsyncFuncInit
+Old8Lang.AST.Statement.AsyncFuncInit
+Old8Lang.AST.Statement.AsyncFuncInit
+raw <- "abc"
+if raw is text:string&&text.Length==3
+ { PrintLine("type:"+text)
+ }
+else PrintLine("type-miss")
+
+
+number <- 7
+if number is text:string
+ { PrintLine("bad-type")
+ }
+elif number is n:int&&n>5
+ { PrintLine("elif:"+n.ToStr())
+ }
+else PrintLine("none")
+
+
+u <- User("Ada", 21)
+if u is <pattern>&&a>=18
+ { Assert.Equal("Ada", n)
+Assert.Equal(21, a)
+ }
+
+Assert.True(IsAdult(u))
+Assert.False(IsAdult(User("", 30)))
+if u is <pattern>
+ { PrintLine("bad-nested")
+ }
+else PrintLine("object-mismatch")
+
+
+data <- {"a": [1, 2, 3]}
+if data is <pattern>
+ { Assert.Equal(1, head)
+Assert.Equal(2, rest.Count)
+ }
+
+empty <- []
+if empty is <pattern>
+ { PrintLine("bad-empty")
+ }
+
+if empty is <pattern>
+ { PrintLine("empty-ok")
+ }
+
+xs <- [4, 5]
+if xs is <pattern>&&first+second==9
+ { PrintLine("list:"+first.ToStr()+","+second.ToStr())
+ }
+
+pairs <- [[10, 20]]
+if pairs is <pattern>
+ { Assert.Equal(20, second)
+ }
+
+v <- 5
+if v is n:int&&n>10
+ { PrintLine("bad-and")
+ }
+else PrintLine("short-and")
+
+
+if v is n:int&&n>2
+ { Assert.Equal(5, n)
+ }
+
+nilv <- Null
+if nilvisNull
+ { PrintLine("legacy-null")
+ }
+
+if vis notNull
+ { PrintLine("legacy-not-null")
+ }
+
+if visint
+ { PrintLine("legacy-type")
+ }
+
+if vis notstring
+ { PrintLine("legacy-isnot")
+ }
+
+x <- 10
+if x is value:int&&value==10
+ { PrintLine("again:"+value.ToStr())
+ }
+
+x <- 10
+xsTyped <- {4, 5}
+if xsTyped is typedList:list
+ { Assert.True(typedList!=Null)
+ }
+else PrintLine("bad-typed-list")
+
+
+arrTyped <- [6]
+if arrTyped is typedArr:array
+ { Assert.True(typedArr!=Null)
+ }
+else PrintLine("bad-typed-array")
+
+
+Assert.True(Old8Lang.AST.Expression.AwaitExpression)
+fetchCalls <- 0
+Assert.True(Old8Lang.AST.Expression.AwaitExpression)
+Assert.Equal(1, fetchCalls)
+Assert.False(Old8Lang.AST.Expression.AwaitExpression)
+Assert.Equal(1, fetchCalls)
+Assert.Equal(7, Old8Lang.AST.Expression.AwaitExpression)
+Assert.Equal(2, fetchCalls)
+Assert.Equal(17, Old8Lang.AST.Expression.AwaitExpression)
+Assert.Equal(3, fetchCalls)
+Assert.Equal(0, Old8Lang.AST.Expression.AwaitExpression)
+Assert.Equal(3, fetchCalls)
+PrintLine("A6_D5_OK")
+
+exit=0
+=== if_patterns -f ===
+type:abc
+elif:7
+object-mismatch
+empty-ok
+list:4,5
+short-and
+legacy-null
+legacy-not-null
+legacy-type
+legacy-isnot
+again:10
+A6_D5_OK
+exit=0
+=== if_patterns -il ===
+[编译信息] 编译成功
+type:abc
+elif:7
+object-mismatch
+empty-ok
+list:4,5
+short-and
+legacy-null
+legacy-not-null
+legacy-type
+legacy-isnot
+again:10
+A6_D5_OK
+------------------
+Parser Build Time : 27.4017ms
+IL Compile Time : 92.2423ms
+Process Run Time : 14.0504ms
+Total : 133.6944ms
+exit=0
+=== if_patterns -vm ===
+type:abc
+elif:7
+object-mismatch
+empty-ok
+list:4,5
+short-and
+legacy-null
+legacy-not-null
+legacy-type
+legacy-isnot
+again:10
+A6_D5_OK
+------------------
+Parser Build Time : 28.1011ms
+Bytecode Compile Time : 28.0498ms
+VM Execution Time : 49.8539ms
+Total : 106.0048ms
+exit=0

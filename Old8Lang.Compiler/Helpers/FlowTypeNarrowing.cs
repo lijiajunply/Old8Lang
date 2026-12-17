@@ -123,7 +123,7 @@ internal static class FlowTypeNarrowing
         return expression switch
         {
             LangId typeId => typeId.IdName,
-            ScalarLiteralExpression { Kind: LiteralKind.String } literal => literal.LiteralValue as string,
+            ScalarLiteralExpression { Kind: LiteralKind.String or LiteralKind.RawString } literal => literal.LiteralValue as string,
             _ => null
         };
     }

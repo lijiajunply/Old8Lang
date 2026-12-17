@@ -1,0 +1,168 @@
+async func idAsync(v:int) -> int { return v }
+async func mul10(v) -> int { return v * 10 }
+async func workAsync(v:int) -> int { return v * 10 }
+func wrapAsync(v) { return workAsync(v) }
+
+// M2.1 mixed sync/async factor late binding
+async func run() -> void {
+    factor <- 2
+    seq <- (x * factor for x in [1, 2])
+    factor <- 10
+    res <- await (seq.AsAsync()
+        .ParallelMap(idAsync, concurrency: 2, capacity: 4, ordered: true)
+        .ToListAsync())
+    Assert.Equal(10, res[0])
+    Assert.Equal(20, res[1])
+}
+await run()
+
+// AsAsync on array/list/range/lazy comprehension/generator/lazy seq and idempotent
+arr <- [1, 2, 3]
+l <- arr.AsLazy()
+Assert.Equal(3, (await l.AsAsync().ToListAsync()).Count())
+Assert.Equal(3, (await arr.AsAsync().ToListAsync()).Count())
+rng <- [1~3]
+Assert.Equal(3, (await rng.AsAsync().ToListAsync()).Count())
+comp <- (x * 2 for x in [1, 2, 3])
+Assert.Equal(6, (await comp.AsAsync().ToListAsync())[2])
+func gen3() {
+    yield 1
+    yield 2
+    yield 3
+}
+Assert.Equal(3, (await gen3().AsAsync().ToListAsync()).Count())
+asyncSeq <- arr.AsAsync()
+Assert.Equal(3, (await asyncSeq.AsAsync().ToListAsync()).Count())
+Assert.Equal(3, (await asyncSeq.ToListAsync()).Count())
+
+// ParallelMap ordered/unordered, named out of order, all four required
+pm <- arr.AsAsync().ParallelMap(async (x) -> x * 10, 2, 2, true)
+Assert.Equal(30, (await pm.ToListAsync())[2])
+unordered <- await arr.AsAsync().ParallelMap(async (x) -> x * 3, concurrency: 3, capacity: 3, ordered: false).ToListAsync()
+Assert.Equal(3, unordered.Count())
+sum <- 0
+for v in unordered { sum <- sum + v }
+Assert.Equal(18, sum)
+named <- await arr.AsAsync().ParallelMap(ordered: true, capacity: 2, callback: async (x) -> x + 1, concurrency: 2).ToListAsync()
+Assert.Equal(2, named[0])
+Assert.Equal(4, named[2])
+
+// Buffer + WithCancellation + ForEachAsync
+buf <- await arr.AsAsync().ParallelMap(async (x) -> x * 10, 2, 2, true).Buffer(3).ToListAsync()
+Assert.Equal(30, buf[2])
+cts <- CreateCancellationTokenSource()
+guarded <- await arr.AsAsync().ParallelMap(async (x) -> x, 2, 2, true).WithCancellation(cts).ToListAsync()
+Assert.Equal(3, guarded.Count())
+DisposeCancellationTokenSource(cts)
+visited <- {}
+await arr.AsAsync().ForEachAsync(async (x) -> visited.Add(x * 10))
+Assert.Equal(3, visited.Count())
+Assert.Equal(30, visited[2])
+
+// creation is lazy; callbacks zero; each consumption independent
+created <- 0
+lazyChain <- arr.AsAsync().ParallelMap(async (x) -> {
+    created <- created + 1
+    return x
+}, 1, 2, true)
+Assert.Equal(0, created)
+first <- await lazyChain.ToListAsync()
+second <- await lazyChain.ToListAsync()
+Assert.Equal(6, created)
+Assert.Equal(3, first.Count())
+Assert.Equal(3, second.Count())
+
+// ForEachAsync empty source no callback
+emptySeen <- 0
+await [].AsAsync().ForEachAsync(async (x) -> { emptySeen <- emptySeen + 1 })
+Assert.Equal(0, emptySeen)
+
+// wrapped async func
+wrapped <- await arr.AsAsync().ParallelMap(wrapAsync, 2, 2, true).ToListAsync()
+Assert.Equal(30, wrapped[2])
+
+// fault catch
+try {
+    await arr.AsAsync().ParallelMap(async (x) -> {
+        if x == 2 { throw "BOOM" }
+        return x
+    }, 2, 2, true).ToListAsync()
+    Assert.True(false)
+} catch (e) {
+    Assert.True(e != null)
+}
+
+// single-shot async generator
+async func agen() {
+    yield 1
+    yield 2
+}
+asyncGen <- agen()
+Assert.Equal(2, (await asyncGen.ToListAsync()).Count())
+asyncSecondError <- false
+try {
+    await asyncGen.ToListAsync()
+} catch (e) {
+    asyncSecondError <- true
+}
+Assert.True(asyncSecondError)
+
+// AsAsync idempotent after chain
+pmChain <- arr.AsAsync().ParallelMap(async (x) -> x * 2, 2, 2, true)
+Assert.Equal(3, (await pmChain.AsAsync().ToListAsync()).Count())
+
+// single-shot sync generator via AsAsync
+func singleGen() {
+    yield 1
+    yield 2
+}
+single <- singleGen().AsAsync()
+Assert.Equal(2, (await single.ToListAsync()).Count())
+secondError <- false
+try {
+    await single.ToListAsync()
+} catch (e) {
+    secondError <- true
+}
+Assert.True(secondError)
+
+// early consumer termination cleans up producer and limits pulls
+cleanupCount <- 0
+trace2 <- {}
+func tracedSource() {
+    try {
+        for i in [1, 2, 3, 4, 5] {
+            trace2.Add(i)
+            yield i
+        }
+    } finally {
+        cleanupCount <- cleanupCount + 1
+    }
+}
+seen2 <- 0
+async for item in tracedSource().AsAsync().ParallelMap(async (x) -> x * 2, 1, 1, true) {
+    seen2 <- seen2 + 1
+    if seen2 == 1 {
+        break
+    }
+}
+Assert.Equal(1, seen2)
+Assert.Equal(1, cleanupCount)
+Assert.True(trace2.Count() <= 2)
+
+// validation at chain build and callback contract
+invalidCount <- 0
+try { bad1 <- arr.AsAsync().ParallelMap(async (x) -> x, 0, 2, true) } catch (e) { invalidCount <- invalidCount + 1 }
+try { bad2 <- arr.AsAsync().ParallelMap(async (x) -> x, 2, 0, true) } catch (e) { invalidCount <- invalidCount + 1 }
+try { bad3 <- arr.AsAsync().ParallelMap(async (x) -> x, 2, 2, 1) } catch (e) { invalidCount <- invalidCount + 1 }
+try { bad6 <- arr.AsAsync().Buffer(0) } catch (e) { invalidCount <- invalidCount + 1 }
+Assert.Equal(4, invalidCount)
+
+cbNotTask <- false
+try {
+    await arr.AsAsync().ParallelMap((x) -> x * 2, 2, 2, true).ToListAsync()
+} catch (e) {
+    cbNotTask <- true
+}
+Assert.True(cbNotTask)
+PrintLine("A2_FULL_OK")

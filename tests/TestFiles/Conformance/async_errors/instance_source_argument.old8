@@ -1,0 +1,5 @@
+// 链式方法不接受全局入口的 source 参数
+arr <- [1, 2]
+seq <- arr.AsAsync().ParallelMap(source: arr, callback: async (x) -> x, concurrency: 2, capacity: 2, ordered: true)
+PrintLine(await seq.ToListAsync())
+// error

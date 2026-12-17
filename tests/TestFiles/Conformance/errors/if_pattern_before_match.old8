@@ -1,0 +1,5 @@
+v <- "a"
+if a.Length > 0 and v is a:string {
+    PrintLine(a)
+}
+error

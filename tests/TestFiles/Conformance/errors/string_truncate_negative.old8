@@ -1,0 +1,2 @@
+PrintLine("x".Truncate(-1))
+error

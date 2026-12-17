@@ -439,7 +439,7 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
             CreateOperator("|", "联合类型操作符", "用于联合类型（union types）：int | string"),
             CreateOperator("&", "交叉类型操作符", "用于交叉类型（intersection types）：IComparable & ICloneable"),
             CreateOperator("<-", "赋值操作符", "Old8Lang 赋值操作符：a <- 123"),
-            CreateOperator("->", "箭头操作符", "用于函数返回类型或 lambda 表达式：func() -> int 或 (x) -> x * 2")
+            CreateOperator("->", "箭头操作符", "用于表达式函数体、lambda 或旧式返回类型注解：func() -> x * 2 或 (x) -> x * 2")
         ];
     }
 
@@ -480,7 +480,7 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
         if (symbol.Type?.Contains("func ", StringComparison.Ordinal) == true) return symbol.Type;
         var parameters = string.Join(", ", symbol.Parameters.Select(p =>
             string.IsNullOrEmpty(p.Type) ? p.Name : $"{p.Name}:{p.Type}"));
-        var result = string.IsNullOrEmpty(symbol.Type) ? "" : $" -> {symbol.Type}";
+        var result = string.IsNullOrEmpty(symbol.Type) ? "" : $":{symbol.Type}";
         return $"{symbol.Name}({parameters}){result}";
     }
 
@@ -551,12 +551,12 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
         return
         [
             CreateSnippet("func", "函数定义", "创建一个新函数",
-                "func ${1:functionName}(${2:params}) -> ${3:void} {\n\t$0\n}"),
+                "func ${1:functionName}(${2:params}):${3:void} {\n\t$0\n}"),
             CreateSnippet("async func", "异步函数定义", "创建一个新的异步函数",
-                "async func ${1:functionName}(${2:params}) -> ${3:void} {\n\t$0\n}"),
+                "async func ${1:functionName}(${2:params}):${3:void} {\n\t$0\n}"),
             CreateSnippet("class", "类定义", "创建一个新类", "class ${1:ClassName} {\n\t$0\n}"),
             CreateSnippet("interface", "接口定义", "创建一个新接口",
-                "interface ${1:InterfaceName} {\n\tfunc ${2:methodName}(${3:params}) -> ${4:void}\n}"),
+                "interface ${1:InterfaceName} {\n\tfunc ${2:methodName}(${3:params}):${4:void}\n}"),
             CreateSnippet("enum", "枚举定义", "创建一个新枚举",
                 "enum ${1:EnumName} {\n\t${2:Value1},\n\t${3:Value2}\n}"),
             CreateSnippet("if", "if 语句", "创建 if 条件语句", "if ${1:condition} {\n\t$0\n}"),

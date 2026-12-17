@@ -11,14 +11,15 @@ namespace Old8Lang.AST.Expression.Value;
 /// <param name="listId">列表 ID</param>
 /// <param name="key">关键词或索引</param>
 /// <param name="position">位置</param>
-public partial class LangListItem(LangId listId, LangExpression key, SourcePosition position = default)
+public partial class LangListItem(LangId listId, LangExpression key, SourcePosition position = default, bool isSafe = false)
     : LangValueType(position)
 {
 
     public readonly LangId ListId = listId;
     public readonly LangExpression Key = key;
+    public readonly bool IsSafe = isSafe;
 
-    public override string ToString() => $"{ListId}[{Key}]";
+    public override string ToString() => $"{ListId}{(IsSafe ? "?" : string.Empty)}[{Key}]";
 
     /// <summary>
     /// 加载索引表达式并保证栈上是 <see cref="int"/>（IlIndexHelper 的参数类型）。

@@ -1,0 +1,6 @@
+a <- "x"
+v <- "y"
+if v is a:string {
+    PrintLine(a)
+}
+error

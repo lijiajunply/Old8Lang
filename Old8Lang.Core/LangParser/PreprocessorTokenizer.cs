@@ -216,6 +216,35 @@ public class PreprocessorTokenizer
                 }
             }
 
+            // 原始字符串必须整体消费：内部反斜线、# 行与引号都不参与宿主字符串/指令/注释状态。
+            if (ch == '"' && !inString && !inChar && !inComment && !inMultiLineComment &&
+                _currentIndex + 2 < _input.Length &&
+                _input[_currentIndex + 1] == '"' && _input[_currentIndex + 2] == '"')
+            {
+                var closingIndex = _input.IndexOf("\"\"\"", _currentIndex + 3, StringComparison.Ordinal);
+                var rawEnd = closingIndex < 0 ? _input.Length : closingIndex + 3;
+                bool rawActive = conditionStack.Count == 0 || conditionStack.All(x => x.isActive);
+
+                if (rawActive)
+                {
+                    result.Append(_input, _currentIndex, rawEnd - _currentIndex);
+                }
+                else
+                {
+                    for (var k = _currentIndex; k < rawEnd; k++)
+                    {
+                        if (_input[k] == '\n')
+                        {
+                            result.Append('\n');
+                        }
+                    }
+                }
+
+                _line += RawDslRegionScanner.CountNewlines(_input, _currentIndex, rawEnd);
+                _currentIndex = rawEnd;
+                continue;
+            }
+
             // 检查是否是预编译指令（以 # 开头，且不在字符串/注释中，跳过 #! 文件头指令）
             if (ch == '#' && !inString && !inChar && !inComment && !inMultiLineComment && IsAtLineStart() &&
                 !(_currentIndex + 1 < _input.Length && _input[_currentIndex + 1] == '!'))

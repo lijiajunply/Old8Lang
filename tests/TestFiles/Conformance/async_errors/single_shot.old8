@@ -1,0 +1,8 @@
+// 单次生成器经 AsAsync 仍只能消费一次
+func gen() {
+    yield 1
+}
+s <- gen().AsAsync()
+PrintLine((await s.ToListAsync()).Count())
+PrintLine((await s.ToListAsync()).Count())
+// error

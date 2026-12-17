@@ -165,7 +165,12 @@ public static class IlIndexHelper
             return IlValueBridge.Unwrap(languageDictionary.Get(IlValueBridge.Wrap(key)));
         if (collection is IDictionary dictionary)
         {
-            return dictionary[key!];
+            // 非泛型 IDictionary 的索引器在键缺失时返回 null，不能当作语言 null；
+            // 与静态字典分支一致，缺失键抛语言 KEY_ERROR。
+            var actualKey = key ?? "null";
+            if (dictionary.Contains(actualKey))
+                return dictionary[actualKey];
+            throw new KeyError(new SourcePosition(), actualKey.ToString() ?? "null");
         }
 
         if (key is int index)

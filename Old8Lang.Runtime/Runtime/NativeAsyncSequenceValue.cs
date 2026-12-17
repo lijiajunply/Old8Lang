@@ -55,6 +55,19 @@ public sealed class NativeAsyncSequenceValue : IAsyncSequenceProvider, IAsyncEnu
 /// </summary>
 public static class NativeAsyncSequenceRuntime
 {
+    public static NativeAsyncSequenceValue AsAsync(
+        object? source,
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator = null)
+    {
+        if (source is NativeAsyncSequenceValue asyncSequence)
+        {
+            return asyncSequence;
+        }
+
+        return new NativeAsyncSequenceValue(
+            token => AsyncSequenceRuntime.EnumerateSourceAsync(source, sourceEnumerator, token));
+    }
+
     public static NativeAsyncSequenceValue ParallelMap(
         object? source,
         object? callback,

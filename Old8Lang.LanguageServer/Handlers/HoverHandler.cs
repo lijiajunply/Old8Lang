@@ -39,6 +39,20 @@ public class HoverHandler(DocumentManager documentManager, WorkspaceIndex? works
         var binding = currentFile == null ? null : resolver.ResolveAt(currentFile, line, column);
         if (binding == null)
         {
+            var sequenceSymbol = TryResolveSequenceMember(document, request.Position, effectiveWorkspace);
+            if (sequenceSymbol != null)
+            {
+                var sequenceHover = new Hover
+                {
+                    Contents = new MarkedStringsOrMarkupContent(new MarkupContent
+                    {
+                        Kind = MarkupKind.Markdown,
+                        Value = BuildHoverContent(sequenceSymbol, string.Empty)
+                    })
+                };
+                return Task.FromResult<Hover?>(sequenceHover);
+            }
+
             return Task.FromResult<Hover?>(null);
         }
 
@@ -55,6 +69,54 @@ public class HoverHandler(DocumentManager documentManager, WorkspaceIndex? works
         };
 
         return Task.FromResult<Hover?>(hover);
+    }
+
+    private static Models.SymbolInfo? TryResolveSequenceMember(
+        Models.DocumentParseResult document,
+        Position position,
+        WorkspaceIndex? workspaceIndex)
+    {
+        var tokens = document.Tokens;
+        if (tokens == null || tokens.Count == 0)
+        {
+            return null;
+        }
+
+        var tokenLine = (int)position.Line + 1;
+        var tokenColumn = (int)position.Character;
+        var cursorIndex = document.TokenIndex.FindLastTokenAtOrBefore(tokenLine - 1, tokenColumn);
+        if (cursorIndex < 0 || cursorIndex >= tokens.Count)
+        {
+            return null;
+        }
+
+        var token = tokens[cursorIndex];
+        if (token.Type != LangParser.LangTokenType.Identifier || token.Line != tokenLine)
+        {
+            return null;
+        }
+
+        var dotIndex = cursorIndex - 1;
+        if (dotIndex < 0 ||
+            tokens[dotIndex].Type is not (LangParser.LangTokenType.Dot or LangParser.LangTokenType.QuestionDot))
+        {
+            return null;
+        }
+
+        var analyzer = new MemberChainAnalyzer(document, new Position(0, 0), workspaceIndex);
+        var chain = analyzer.AnalyzeChainAtDotIndex(dotIndex);
+        if (chain == null)
+        {
+            return null;
+        }
+
+        var found = TypeResolver.FindMember(
+            chain.TargetType,
+            token.Value,
+            document.SymbolTable ?? new Dictionary<string, Models.SymbolInfo>(),
+            workspaceIndex,
+            document.Uri);
+        return found?.Member;
     }
 
     /// <summary>
@@ -103,7 +165,15 @@ public class HoverHandler(DocumentManager documentManager, WorkspaceIndex? works
 
         // 构建显示类型 - 优先使用符号类型信息
         string displayType;
-        if (!string.IsNullOrEmpty(symbol.Type))
+        if (symbol.Kind == Models.SymbolKind.Method && !string.IsNullOrEmpty(symbol.Name))
+        {
+            var parameters = string.Join(", ", symbol.Parameters.Select(p =>
+                string.IsNullOrEmpty(p.Type) ? p.Name : $"{p.Name}:{p.Type}"));
+            displayType = string.IsNullOrEmpty(symbol.Type)
+                ? $"{symbol.Name}({parameters})"
+                : $"{symbol.Name}({parameters}):{symbol.Type}";
+        }
+        else if (!string.IsNullOrEmpty(symbol.Type))
         {
             // 对于变量和参数，显示 "名称: 类型" 的格式
             displayType = symbol.Kind is Models.SymbolKind.Variable or Models.SymbolKind.Parameter

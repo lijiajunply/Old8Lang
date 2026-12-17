@@ -9,14 +9,16 @@ namespace Old8Lang.AST.Expression.Intermediates;
 public partial class NestedIndexAccess(
     LangExpression baseExpression,
     LangExpression nestedIndex,
-    SourcePosition position = default)
+    SourcePosition position = default,
+    bool isSafe = false)
     : LangValueType(position)
 {
 
     public readonly LangExpression BaseExpression = baseExpression;
     public readonly LangExpression NestedIndex = nestedIndex;
+    public readonly bool IsSafe = isSafe;
 
-    public override string ToString() => $"{BaseExpression}[{NestedIndex}]";
+    public override string ToString() => $"{BaseExpression}{(IsSafe ? "?" : string.Empty)}[{NestedIndex}]";
 
     /// <summary>
     /// 获取 ValueTuple 指定索引位置的元素类型

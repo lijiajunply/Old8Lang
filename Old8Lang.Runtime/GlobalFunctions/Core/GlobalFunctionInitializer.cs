@@ -188,6 +188,10 @@ public static class GlobalFunctionInitializer
             registry.Register(new ToListAsyncFunction());
             registry.Register(new ForEachAsyncFunction());
 
+            // D8 全局判空
+            registry.Register(new CommonStringNullCheckFunction("IsNullOrEmpty", false));
+            registry.Register(new CommonStringNullCheckFunction("IsNullOrWhiteSpace", true));
+
             _initialized = true;
         }
     }

@@ -4,7 +4,7 @@ async func run() -> void {
     factor <- 2
     seq <- (x * factor for x in [1, 2])
     factor <- 10
-    res <- await (seq |> ParallelMap(idAsync, concurrency: 2, capacity: 4, ordered: true) |> ToListAsync())
+    res <- await ToListAsync(ParallelMap(seq, idAsync, concurrency: 2, capacity: 4, ordered: true))
     Assert.Equal(10, res[0])
     Assert.Equal(20, res[1])
     PrintLine("lazy_late_binding_r2_ok r0=" + res[0].ToStr() + " r1=" + res[1].ToStr())

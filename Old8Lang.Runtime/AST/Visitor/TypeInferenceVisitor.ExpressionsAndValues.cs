@@ -432,6 +432,8 @@ public partial class TypeInferenceVisitor
 
     public Type? VisitOperation(Operation node)
     {
+        if (node is PatternConditionExpression)
+            return typeof(bool);
         // 内部 null 身份判定（异步降级器生成）：结果固定为 bool
         if (node.Opera == LangTokenType.NullIdentityCheck)
         {
@@ -487,7 +489,9 @@ public partial class TypeInferenceVisitor
             return typeof(TaskFactoryClassLangValue);
         // 直接返回类型信息，不创建临时方法
         var leftType = node.Left?.Accept(new TypeInferenceVisitor(local));
-        var rightType = right?.Accept(new TypeInferenceVisitor(local));
+        // 点成员的右侧可能是带命名实参的调用式；它不是独立表达式，不能按裸名全局函数推断，
+        // 否则 `seq.Take(count: 2)` 会触发全局 Take 缺 source 的参数错误。
+        var rightType = node.Opera == LangTokenType.Dot ? null : right?.Accept(new TypeInferenceVisitor(local));
 
         // 无正常出口操作数：运算不会产生正常结果。
         // 例外：?? 右侧与 &&/|| 右侧在左值决定结果时可以跳过求值。
@@ -1381,6 +1385,9 @@ return node.Value.GetType();
     public Type VisitLangListItem(LangListItem node)
     {
 
+        if (node.IsSafe)
+            return typeof(object);
+
         var listType = node.ListId.Accept(this);
 
         if (listType == typeof(string))
@@ -1525,6 +1532,9 @@ return node.Value.GetType();
 
     public Type VisitNestedIndexAccess(NestedIndexAccess node)
     {
+
+        if (node.IsSafe)
+            return typeof(object);
 
         var baseType = node.BaseExpression.Accept(this) ?? typeof(object);
 

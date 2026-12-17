@@ -1,0 +1,6 @@
+class Holder {
+    secret
+}
+x <- 1
+r <- nameof(x.secret)
+error

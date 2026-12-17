@@ -26,22 +26,21 @@ public partial class BytecodeVisitor
 
             if (expression != null && blockStatement != null)
             {
-                // 生成条件表达式代码
-                expression.Accept(this);
-
-                // 如果条件为false,跳转到下一个分支（条件必须是布尔值）
-                int jumpIfFalseIndex = GetCurrentPosition();
-                Emit(ConditionJumpOpCode(expression), -1);
-
-                // 生成if块代码（分支体是独立块作用域：体内首次声明的变量在分支结束后不可见）
-                CompileIsolatedBody(blockStatement);
-
-                // 跳转到结束
-                elseLabel.Add(GetCurrentPosition());
-                Emit(OpCode.Jump, -1);
-
-                // 修补跳转目标（跳到下一个分支）
-                PatchJump(jumpIfFalseIndex, GetCurrentPosition());
+                _compiler.EnterScope();
+                try
+                {
+                    expression.Accept(this);
+                    int jumpIfFalseIndex = GetCurrentPosition();
+                    Emit(ConditionJumpOpCode(expression), -1);
+                    CompileIsolatedBody(blockStatement);
+                    elseLabel.Add(GetCurrentPosition());
+                    Emit(OpCode.Jump, -1);
+                    PatchJump(jumpIfFalseIndex, GetCurrentPosition());
+                }
+                finally
+                {
+                    _compiler.LeaveScope();
+                }
             }
         }
 
@@ -55,22 +54,21 @@ public partial class BytecodeVisitor
 
             if (expression != null && blockStatement != null)
             {
-                // 生成条件表达式代码
-                expression.Accept(this);
-
-                // 如果条件为false,跳转到下一个分支（条件必须是布尔值）
-                int jumpIfFalseIndex = GetCurrentPosition();
-                Emit(ConditionJumpOpCode(expression), -1);
-
-                // 生成elif块代码（分支体是独立块作用域）
-                CompileIsolatedBody(blockStatement);
-
-                // 跳转到结束
-                elseLabel.Add(GetCurrentPosition());
-                Emit(OpCode.Jump, -1);
-
-                // 修补跳转目标（跳到下一个分支）
-                PatchJump(jumpIfFalseIndex, GetCurrentPosition());
+                _compiler.EnterScope();
+                try
+                {
+                    expression.Accept(this);
+                    int jumpIfFalseIndex = GetCurrentPosition();
+                    Emit(ConditionJumpOpCode(expression), -1);
+                    CompileIsolatedBody(blockStatement);
+                    elseLabel.Add(GetCurrentPosition());
+                    Emit(OpCode.Jump, -1);
+                    PatchJump(jumpIfFalseIndex, GetCurrentPosition());
+                }
+                finally
+                {
+                    _compiler.LeaveScope();
+                }
             }
         }
 

@@ -8,7 +8,15 @@ namespace Old8Lang.LangParser.Parsers;
 /// </summary>
 public partial class PrimaryParser
 {
-    public LangId ParseIdentifier() => ParseIdentifierToken();
+    public LangId ParseIdentifier()
+    {
+        if (CurrentToken.Type == LangTokenType.Identifier &&
+            Context.IsNameBlockedOutsideBranch(CurrentToken.Value) &&
+            !Context.IsAllowedInCurrentIfCondition(CurrentToken.Value))
+            throw CreateSyntaxError(
+                $"语法错误：条件模式绑定 '{CurrentToken.Value}' 只能在匹配成功的分支及其后续 and 项内读取");
+        return ParseIdentifierToken();
+    }
 
     /// <summary>
     /// 解析字符串字面量
@@ -22,6 +30,16 @@ public partial class PrimaryParser
         var value = stringToken.Value;
         Expect(LangTokenType.String);
         return new ScalarLiteralExpression(LiteralSyntax.String(value, position));
+    }
+
+    public ScalarLiteralExpression ParseRawStringLiteral()
+    {
+        var rawToken = CurrentToken;
+        var position = CreateSourcePosition(rawToken);
+        var body = rawToken.Value;
+        Expect(LangTokenType.RawString);
+        var decoded = DecodeRawStringBody(rawToken, body);
+        return new ScalarLiteralExpression(LiteralSyntax.RawString(decoded.Text, position));
     }
 
     /// <summary>

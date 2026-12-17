@@ -1,0 +1,58 @@
+PrintLine("".IsBlank())
+PrintLine(" \t\n".IsBlank())
+PrintLine(" a ".IsBlank())
+PrintLine("AbC".EqualsIgnoreCase("aBc"))
+PrintLine("abc".EqualsIgnoreCase("abc "))
+PrintLine("abc".ContainsIgnoreCase("BC"))
+PrintLine("abc".ContainsIgnoreCase(""))
+PrintLine("prefix-data".RemovePrefix("prefix-"))
+PrintLine("prefix-prefix-data".RemovePrefix("prefix-"))
+PrintLine("prefix-data".RemovePrefix(""))
+PrintLine("prefix-data".RemovePrefix("other"))
+PrintLine("data-suffix".RemoveSuffix("-suffix"))
+PrintLine("data-suffix-suffix".RemoveSuffix("-suffix"))
+PrintLine("data-suffix".RemoveSuffix(""))
+PrintLine("a:b:c".SubstringBefore(":"))
+PrintLine("a:b:c".SubstringAfter(":"))
+PrintLine("abc".SubstringBefore(":"))
+PrintLine("abc".SubstringAfter(":"))
+lines <- "a\r\nb\nc\rd\n".Lines()
+PrintLine(lines.Count())
+PrintLine(lines[0] + "|" + lines[1] + "|" + lines[2] + "|" + lines[3] + "|" + lines[4])
+PrintLine("".Lines().Count())
+emptyLines <- "".Lines()
+PrintLine(emptyLines[0] == "")
+PrintLine("\n".Lines().Count())
+PrintLine("a\r\n\r\nb\nc".Indent(2) == "  a\r\n\r\n  b\n  c")
+PrintLine("".Indent(3) == "")
+PrintLine("a\nb".Indent(0) == "a\nb")
+PrintLine("😀a".Truncate(1))
+PrintLine(("e" + "́" + "x").Truncate(1) == ("e" + "́"))
+PrintLine("abc".Truncate(0) == "")
+PrintLine("abc".Truncate(5))
+PrintLine("😀a".Truncate(2))
+
+// 文档命名参数三模式一致
+Assert.True("AbC".EqualsIgnoreCase(other: "aBc"))
+Assert.True("abc".ContainsIgnoreCase(other: "BC"))
+Assert.Equal("data", "prefix-data".RemovePrefix(prefix: "prefix-"))
+Assert.Equal("data", "data-suffix".RemoveSuffix(suffix: "-suffix"))
+Assert.Equal("a", "a:b".SubstringBefore(sep: ":"))
+Assert.Equal("b", "a:b".SubstringAfter(sep: ":"))
+Assert.Equal("  a\n  b", "a\nb".Indent(count: 2))
+Assert.Equal("ab", "abcd".Truncate(maxLength: 2))
+
+// VM 等三模式对非字符串参数报 TYPE_ERROR，不静默转字符串
+stringTypeErrors <- 0
+try { "abc".EqualsIgnoreCase([1, 2]) } catch (e) {
+    if e.ErrorCode == "TYPE_ERROR" { stringTypeErrors <- stringTypeErrors + 1 }
+}
+try { "abc".RemovePrefix({1, 2}) } catch (e) {
+    if e.ErrorCode == "TYPE_ERROR" { stringTypeErrors <- stringTypeErrors + 1 }
+}
+try { "abc".Indent("x") } catch (e) {
+    if e.ErrorCode == "TYPE_ERROR" { stringTypeErrors <- stringTypeErrors + 1 }
+}
+Assert.Equal(3, stringTypeErrors)
+
+PrintLine("A8_D9_OK")

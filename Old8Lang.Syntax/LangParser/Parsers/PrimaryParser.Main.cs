@@ -30,6 +30,13 @@ public partial class PrimaryParser(
             return ParseDslExpression();
         }
 
+        // nameof 是上下文语法：存在同名用户函数时保留旧函数绑定。
+        if (CurrentToken.Type == LangTokenType.Identifier && CurrentToken.Value == "nameof" &&
+            Peek().Type == LangTokenType.LeftParen && !HasUserDefinedNameOfFunction())
+        {
+            return ParseNameOfExpression();
+        }
+
         // 处理 LINQ 查询表达式（from ... select/group）
         if (CurrentToken.Type == LangTokenType.From)
         {
@@ -360,6 +367,7 @@ public partial class PrimaryParser(
         return CurrentToken.Type switch
         {
             LangTokenType.String => ParseStringLiteral(),
+            LangTokenType.RawString => ParseRawStringLiteral(),
             LangTokenType.Char => ParseCharLiteral(),
             LangTokenType.Number => CurrentToken.Value.Contains('.') || CurrentToken.Value.Contains('e') ||
                                     CurrentToken.Value.Contains('E')

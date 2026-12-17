@@ -1,0 +1,3 @@
+one <- [1]
+one.AsLazy().Where((x) -> 1).ToList()
+error

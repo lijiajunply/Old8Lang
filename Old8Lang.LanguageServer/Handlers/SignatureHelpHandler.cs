@@ -110,7 +110,7 @@ public class SignatureHelpHandler(DocumentManager documentManager, WorkspaceInde
         var returnType = ExtractReturnTypeFromSignature(functionSymbol.Type);
         if (!string.IsNullOrEmpty(returnType))
         {
-            signatureLabel += $" -> {returnType}";
+            signatureLabel += $":{returnType}";
         }
 
         return new SignatureInformation
@@ -127,7 +127,15 @@ public class SignatureHelpHandler(DocumentManager documentManager, WorkspaceInde
             return null;
 
         var arrowIndex = signature.IndexOf(" -> ", StringComparison.Ordinal);
-        return arrowIndex >= 0 ? signature[(arrowIndex + 4)..].Trim() : null;
+        if (arrowIndex >= 0) return signature[(arrowIndex + 4)..].Trim();
+
+        var rightParen = signature.LastIndexOf(')');
+        if (rightParen >= 0 && rightParen + 1 < signature.Length && signature[rightParen + 1] == ':')
+        {
+            return signature[(rightParen + 2)..].Trim();
+        }
+
+        return null;
     }
 
     private List<SignatureInformation> GetGlobalFunctionSignatures(string functionName)

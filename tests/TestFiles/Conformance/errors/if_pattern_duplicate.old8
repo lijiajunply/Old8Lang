@@ -1,0 +1,5 @@
+v <- "a"
+if v is a:string and v is a:int {
+    PrintLine(a)
+}
+error

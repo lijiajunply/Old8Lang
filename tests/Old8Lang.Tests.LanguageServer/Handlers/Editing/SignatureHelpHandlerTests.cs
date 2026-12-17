@@ -46,7 +46,7 @@ result <- add()
         Assert.Contains("add", signature.Label);
         Assert.Contains("a:int", signature.Label);
         Assert.Contains("b:int", signature.Label);
-        Assert.Contains("-> int", signature.Label);
+        Assert.Contains(":int", signature.Label);
         Assert.Equal(0, result.ActiveParameter);
     }
 
@@ -149,7 +149,7 @@ result <- calculate(10)
 
         Assert.Contains("Input", signature.Label);
         Assert.Contains("prompt:string", signature.Label);
-        Assert.Contains("-> string", signature.Label);
+        Assert.Contains(":string", signature.Label);
     }
 
     [Fact]
