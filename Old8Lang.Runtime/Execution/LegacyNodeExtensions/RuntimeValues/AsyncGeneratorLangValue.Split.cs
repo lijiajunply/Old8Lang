@@ -3,6 +3,7 @@ using System.Reflection.Emit;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.Interpreter;
 using Old8Lang.AST.Visitor;
 
@@ -167,6 +168,7 @@ public partial class AsyncGeneratorLangValue
         // 异步获取下一个值
         var task = Task.Run(async () =>
         {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
             if (await StateMachine.MoveNextAsync())
             {
                 // 还有更多值

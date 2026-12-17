@@ -6,6 +6,7 @@ using Old8Lang.AST.Expression.Linq;
 using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.Execution;
 using Old8Lang.AsyncGeneration;
 using Old8Lang.Interpreter;
@@ -267,6 +268,10 @@ public partial class InterpreterVisitor
     /// </summary>
     public LangValueType VisitInstance(Instance node)
     {
+        // 未解析的标识符回退到内置错误构造；已解析的变量/函数/类保持原优先级，
+        // 已解析但实参错误不会再次回退到这里。
+        if (LangErrorTypes.IsConstructible(node.Id.IdName) && IsUnresolvedName(node.Id.IdName))
+            return ConstructBuiltinError(node.Id.IdName, node.Ids, node.NamedArgs, node.Position);
 
         // 类方法体内的裸调用按隐式 this 解析，且优先于同名全局函数（与 IL/VM 一致，
         // Todo 1598）。此前依赖 ImportInfos 的登记顺序，同名顶层函数先声明时会抢先命中。
@@ -553,9 +558,10 @@ public partial class InterpreterVisitor
 
                     // 初始化实例，设置Interpreter
                     instance.Init(manager.Interpreter);
+                    AttachBusinessErrorState(instance, typeTemplate);
 
                     // 调用 init 构造函数
-                    instance.CallInit(node.Ids, manager);
+                    instance.CallInit(node.Ids, node.NamedArgs, manager);
 
                     result = instance;
                 }
@@ -644,9 +650,10 @@ public partial class InterpreterVisitor
 
                 // 初始化实例，设置Interpreter
                 instance.Init(manager.Interpreter);
+                AttachBusinessErrorState(instance, typeTemplate);
 
                 // 调用 init 构造函数
-                instance.CallInit(node.Ids, manager);
+                instance.CallInit(node.Ids, node.NamedArgs, manager);
 
                 result = instance;
             }
@@ -1802,5 +1809,15 @@ public partial class InterpreterVisitor
     {
         // VMThreadLangValue 是 VM 线程句柄，解释模式下按值返回自身
         return node;
+    }
+}
+
+
+public partial class InterpreterVisitor
+{
+    private static void AttachBusinessErrorState(AnyLangValue instance, TypeTemplate template)
+    {
+        if (BusinessErrorRuntime.TryGetInfo(template, out var info))
+            BusinessErrorRuntime.Attach(instance, info);
     }
 }

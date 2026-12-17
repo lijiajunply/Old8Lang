@@ -249,7 +249,6 @@ public static class StaticClassCompiler
             "Delay" => CompileTaskDelay(instance, ilGenerator, local, out returnType),
             "FromResult" => CompileTaskFromResult(instance, ilGenerator, local, out returnType),
             "Run" => CompileTaskRun(instance, ilGenerator, local, out returnType),
-            "WhenAll" => CompileTaskWhenAll(instance, ilGenerator, local, out returnType),
             "WhenAny" => CompileTaskWhenAny(instance, ilGenerator, local, out returnType),
             _ => false
         };
@@ -399,64 +398,6 @@ public static class StaticClassCompiler
             }
 
             return true;
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// 编译 Task.WhenAll(tasks)
-    /// </summary>
-    private static bool CompileTaskWhenAll(Instance instance, ILGenerator ilGenerator, LocalManager local, [NotNullWhen(true)] out Type? returnType)
-    {
-        returnType = typeof(Task<object[]>);
-
-        if (instance.Ids.Count != 1)
-        {
-            return false;
-        }
-
-        // 加载任务列表/数组参数
-        var listExpr = instance.Ids[0];
-        listExpr.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-        // 获取列表/数组类型
-        var listType = listExpr.Accept(new TypeInferenceVisitor(local));
-
-        if (listType == typeof(List<object>))
-        {
-            // 对于 List<object>，转换为数组
-            var toArrayMethod = typeof(List<object>).GetMethod("ToArray")!;
-            ilGenerator.Emit(OpCodes.Callvirt, toArrayMethod);
-
-            // 调用 Task.WhenAll，假设数组元素是 Task<object>
-            // 实际运行时需要转换，这里简化处理
-            var whenAllMethod = typeof(Task)
-                .GetMethods(BindingFlags.Public | BindingFlags.Static)
-                .FirstOrDefault(m => m.Name == "WhenAll" &&
-                                    m.GetParameters()[0].ParameterType == typeof(Task<object>[]));
-
-            if (whenAllMethod is not null)
-            {
-                ilGenerator.Emit(OpCodes.Call, whenAllMethod);
-                return true;
-            }
-        }
-        else if (listType == typeof(object[]))
-        {
-            // 对于 object[]，假设元素是 Task，调用 Task.WhenAll
-            var whenAllMethod = typeof(Task)
-                .GetMethods(BindingFlags.Public | BindingFlags.Static)
-                .FirstOrDefault(m => m.Name == "WhenAll" &&
-                                    m.GetParameters().Length == 1 &&
-                                    m.GetParameters()[0].ParameterType.IsArray);
-
-            if (whenAllMethod is not null)
-            {
-                ilGenerator.Emit(OpCodes.Call, whenAllMethod);
-                returnType = typeof(Task);
-                return true;
-            }
         }
 
         return false;

@@ -525,8 +525,26 @@ internal static class NumericBinaryOpHelper
             return typeof(double);
         }
 
+        EmitIntegralZeroDivisorGuard(ilGenerator, rightType);
         ilGenerator.Emit(OpCodes.Div);
         return typeof(int);
+    }
+
+    private static void EmitIntegralZeroDivisorGuard(ILGenerator ilGenerator, Type? rightType)
+    {
+        if (rightType is not null &&
+            rightType != typeof(int) && rightType != typeof(long) && rightType != typeof(short) &&
+            rightType != typeof(byte) && rightType != typeof(sbyte) && rightType != typeof(uint) &&
+            rightType != typeof(ulong) && rightType != typeof(ushort) && rightType != typeof(char))
+            return;
+
+        var nonZero = ilGenerator.DefineLabel();
+        ilGenerator.Emit(OpCodes.Dup);
+        ilGenerator.Emit(OpCodes.Brtrue, nonZero);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(Old8Lang.Compiler.Helpers.IlExecutionLocationTracker).GetMethod(
+                nameof(Old8Lang.Compiler.Helpers.IlExecutionLocationTracker.ThrowZeroDivision))!);
+        ilGenerator.MarkLabel(nonZero);
     }
 
     /// <summary>
@@ -573,6 +591,7 @@ internal static class NumericBinaryOpHelper
             return typeof(double);
         }
 
+        EmitIntegralZeroDivisorGuard(ilGenerator, rightType);
         ilGenerator.Emit(OpCodes.Rem);
         return typeof(int);
     }

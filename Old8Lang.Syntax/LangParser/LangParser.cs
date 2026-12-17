@@ -36,6 +36,11 @@ public class LangParser
     private readonly ExpressionParser _expressionParser;
 
     /// <summary>
+    /// 解析期间已记录并恢复的语法错误（按出现顺序）。
+    /// </summary>
+    public IReadOnlyList<SyntaxError> SyntaxErrors => _context.SyntaxErrors;
+
+    /// <summary>
     /// 构造函数，初始化所有解析器并解决它们之间的循环依赖
     /// </summary>
     /// <param name="tokens">词法分析生成的标记列表</param>
@@ -137,6 +142,23 @@ public class LangParser
     /// </remarks>
     public BlockStatement ParseProgram()
     {
+        // 程序根块是独立编译单元：表达式位置的 throw 在解析期标记，供捕获信息开关使用
+        var throwTracking = _context.EnterThrowExpressionScope(functionScope: true);
+        try
+        {
+            var program = ParseProgramCore();
+            program.HasThrowExpression = throwTracking.HasThrowExpression;
+            program.HasExplicitCauseThrowExpression = throwTracking.HasExplicitCauseThrowExpression;
+            return program;
+        }
+        finally
+        {
+            _context.ExitThrowExpressionScope();
+        }
+    }
+
+    private BlockStatement ParseProgramCore()
+    {
         var statements = new List<IOldLangTree>();
 
         try
@@ -156,6 +178,11 @@ public class LangParser
 
                 // 解析一条语句并添加到语句列表中
                 statements.Add(_statementParser.ParseStatement());
+            }
+
+            if (_context.SyntaxErrors.Count > 0)
+            {
+                throw _context.SyntaxErrors[0];
             }
 
             // 返回包含所有语句的块语句

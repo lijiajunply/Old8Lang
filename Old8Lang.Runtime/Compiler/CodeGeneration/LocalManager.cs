@@ -37,6 +37,12 @@ public class LocalManager
     public readonly HashSet<string> ModuleImportStack = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// 类声明跨语句编译共享的状态：IL 每个语句会新建 CompilerVisitor，
+    /// 同名类的模块归属与唯一类型序号必须挂在 LocalManager 上才能延续。
+    /// </summary>
+    public ClassDeclarationScope ClassDeclarations { get; set; } = new();
+
+    /// <summary>
     /// 局部变量字典，键为变量名，值为LocalBuilder实例
     /// </summary>
     public readonly Dictionary<string, LocalBuilder> LocalVar = [];
@@ -82,6 +88,11 @@ public class LocalManager
     /// </summary>
     public string GetEffectiveLocalAnnotation(string name)
     {
+        if (IsCatchShadowed(name))
+        {
+            return "";
+        }
+
         if (LocalVarAnnotations.TryGetValue(name, out var own))
         {
             return own;
@@ -152,12 +163,32 @@ public class LocalManager
     /// </summary>
     public DeletionScope DeletionScope { get; init; } = DeletionAnalysis.Current.Value ?? DeletionScope.Empty;
 
+    private readonly Dictionary<string, int> _catchShadowedNames = new(StringComparer.Ordinal);
+
+    public bool IsCatchShadowed(string name) =>
+        _catchShadowedNames.ContainsKey(name) ||
+        AsyncStateMachineGenerator?.HasVariableAlias(name) == true;
+
+    public void BeginCatchShadow(string name)
+    {
+        _catchShadowedNames.TryGetValue(name, out var depth);
+        _catchShadowedNames[name] = depth + 1;
+    }
+
+    public void EndCatchShadow(string name)
+    {
+        if (!_catchShadowedNames.TryGetValue(name, out var depth)) return;
+        if (depth <= 1) _catchShadowedNames.Remove(name);
+        else _catchShadowedNames[name] = depth - 1;
+    }
+
     /// <summary>指定名称是否可能被 `del` 删除。</summary>
     public bool MayBeDeleted(string name) =>
+        !IsCatchShadowed(name) &&
         DeletionScope.DeletedNames.Count > 0 && DeletionScope.DeletedNames.Contains(name);
 
     /// <summary>指定名称是否在当前编译单元里被 lock() 登记为锁定绑定（T10）。</summary>
-    public bool IsLockedName(string name) => LockedNames.Contains(name);
+    public bool IsLockedName(string name) => !IsCatchShadowed(name) && LockedNames.Contains(name);
 
     /// <summary>
     /// 当前函数（本 <see cref="LocalManager"/> 实例）里声明为 `const` 的局部/形参名。
@@ -191,6 +222,11 @@ public class LocalManager
     /// </remarks>
     public bool IsReadonlyName(string name)
     {
+        if (IsCatchShadowed(name))
+        {
+            return false;
+        }
+
         if (ReadonlyNames.Contains(name))
         {
             return true;
@@ -224,6 +260,7 @@ public class LocalManager
     /// 顶层全局槽位不计入：顶层的 `_ &lt;- ...` 本身就是弃元，不会被提升为绑定。
     /// </remarks>
     public bool HasLocalBinding(string name) =>
+        IsCatchShadowed(name) ||
         SharedCapturedLocals.ContainsKey(name) ||
         CapturedLocals.ContainsKey(name) ||
         LocalVar.ContainsKey(name) ||
@@ -248,8 +285,16 @@ public class LocalManager
     /// </remarks>
     public readonly Dictionary<string, LocalBuilder> AnnotationClearedFlags = [];
 
-    public bool TryGetAnnotationClearedFlag(string name, [NotNullWhen(true)] out LocalBuilder? flag) =>
-        AnnotationClearedFlags.TryGetValue(name, out flag) && flag is not null;
+    public bool TryGetAnnotationClearedFlag(string name, [NotNullWhen(true)] out LocalBuilder? flag)
+    {
+        if (IsCatchShadowed(name))
+        {
+            flag = null;
+            return false;
+        }
+
+        return AnnotationClearedFlags.TryGetValue(name, out flag) && flag is not null;
+    }
 
     public LocalBuilder GetOrCreateAnnotationClearedFlag(ILGenerator il, string name)
     {
@@ -514,6 +559,7 @@ public class LocalManager
         {
             foreach (var name in declarations)
             {
+                CaptureTryElseBinding(name);
                 RemoveBlockScopedBinding(name);
             }
         }
@@ -524,6 +570,8 @@ public class LocalManager
         {
             foreach (var name in stateMachine.RestoreVisibleVariables(visibleBefore))
             {
+                CaptureTryElseBinding(name);
+                CaptureTryElseAsyncBinding(name);
                 RemoveBlockScopedBinding(name);
             }
         }
@@ -537,6 +585,193 @@ public class LocalManager
         LogicalVarTypes.Remove(name);
         ReadonlyNames.Remove(name);
     }
+
+    #region try 成功分支（else）分支绑定捕获
+
+    private sealed class TryElseCaptureEntry(TryStatement node, IReadOnlySet<string>? allowed)
+    {
+        public TryStatement Node { get; } = node;
+        public IReadOnlySet<string>? Allowed { get; } = allowed;
+        public Dictionary<string, TryElseBinding> Bindings { get; } = new(StringComparer.Ordinal);
+        public Dictionary<string, TryElseAsyncBinding> AsyncBindings { get; } = new(StringComparer.Ordinal);
+
+        /// <summary>try 体已编译完：停止继续收集，但绑定保留到 else 编译结束。</summary>
+        public bool Sealed { get; set; }
+    }
+
+    public sealed record TryElseBinding(
+        LocalBuilder Slot,
+        Type? PhysicalType,
+        string? Annotation,
+        ITypeInfo? LogicalType,
+        bool IsReadonly);
+
+    /// <summary>
+    /// 异步状态机里被块作用域隐藏的提升字段：槽位在状态机内部，
+    /// 只能按名字重新暴露，不能像局部变量一样并回 LocalVar。
+    /// </summary>
+    public sealed record TryElseAsyncBinding(
+        Type? PhysicalType,
+        string? Annotation,
+        ITypeInfo? LogicalType,
+        bool IsReadonly);
+
+    private readonly List<TryElseCaptureEntry> _tryElseCaptures = [];
+
+    private static readonly IReadOnlyDictionary<string, TryElseBinding> EmptyTryElseBindings =
+        new Dictionary<string, TryElseBinding>(StringComparer.Ordinal);
+
+    private static readonly IReadOnlyDictionary<string, TryElseAsyncBinding> EmptyTryElseAsyncBindings =
+        new Dictionary<string, TryElseAsyncBinding>(StringComparer.Ordinal);
+
+    /// <summary>
+    /// 开始捕获 try 体内被块作用域移除的局部绑定。只收集确定赋值分析允许在 else 读取的名字；
+    /// 未经过分析的节点退回捕获全部移除项。
+    /// </summary>
+    public void BeginTryElseCapture(TryStatement node)
+    {
+        foreach (var existing in _tryElseCaptures)
+        {
+            if (ReferenceEquals(existing.Node, node))
+                return;
+        }
+
+        IReadOnlySet<string>? allowed = null;
+        if (TryElseDefiniteAssignmentValidator.TryGetElseVisibleNames(node, out var names))
+            allowed = names;
+
+        _tryElseCaptures.Add(new TryElseCaptureEntry(node, allowed));
+    }
+
+    public void EndTryElseCapture(TryStatement node)
+    {
+        for (var i = _tryElseCaptures.Count - 1; i >= 0; i--)
+        {
+            if (!ReferenceEquals(_tryElseCaptures[i].Node, node))
+                continue;
+            _tryElseCaptures[i].Sealed = true;
+            return;
+        }
+    }
+
+    public void RemoveTryElseCapture(TryStatement node)
+    {
+        for (var i = _tryElseCaptures.Count - 1; i >= 0; i--)
+        {
+            if (!ReferenceEquals(_tryElseCaptures[i].Node, node))
+                continue;
+            _tryElseCaptures.RemoveAt(i);
+            return;
+        }
+    }
+
+    public IReadOnlyDictionary<string, TryElseBinding> GetTryElseBindings(TryStatement node)
+    {
+        for (var i = _tryElseCaptures.Count - 1; i >= 0; i--)
+        {
+            if (ReferenceEquals(_tryElseCaptures[i].Node, node))
+                return _tryElseCaptures[i].Bindings;
+        }
+
+        return EmptyTryElseBindings;
+    }
+
+    public IReadOnlyDictionary<string, TryElseAsyncBinding> GetTryElseAsyncBindings(TryStatement node)
+    {
+        for (var i = _tryElseCaptures.Count - 1; i >= 0; i--)
+        {
+            if (ReferenceEquals(_tryElseCaptures[i].Node, node))
+                return _tryElseCaptures[i].AsyncBindings;
+        }
+
+        return EmptyTryElseAsyncBindings;
+    }
+
+    /// <summary>把捕获的绑定并回当前块作用域，供 else 读取；由调用方在 else 结束后弹出作用域。</summary>
+    public void BindTryElseBindings(TryStatement node)
+    {
+        foreach (var (name, binding) in GetTryElseBindings(node))
+        {
+            if (LocalVar.ContainsKey(name))
+                continue;
+
+            LocalVar[name] = binding.Slot;
+            if (binding.PhysicalType is not null)
+                LocalVarTypes[name] = binding.PhysicalType;
+            if (binding.Annotation is not null)
+                LocalVarAnnotations[name] = binding.Annotation;
+            if (binding.LogicalType is not null)
+                LogicalVarTypes[name] = binding.LogicalType;
+            if (binding.IsReadonly)
+                ReadonlyNames.Add(name);
+        }
+    }
+
+    private void CaptureTryElseBinding(string name)
+    {
+        if (_tryElseCaptures.Count == 0)
+            return;
+
+        var entry = _tryElseCaptures[^1];
+        if (entry.Sealed)
+            return;
+        if (entry.Allowed is { } allowed && !allowed.Contains(name))
+            return;
+        if (!LocalVar.TryGetValue(name, out var slot))
+            return;
+
+        entry.Bindings[name] = new TryElseBinding(
+            slot,
+            LocalVarTypes.GetValueOrDefault(name),
+            LocalVarAnnotations.GetValueOrDefault(name),
+            LogicalVarTypes.GetValueOrDefault(name),
+            ReadonlyNames.Contains(name));
+    }
+
+    /// <summary>
+    /// 捕获异步状态机里被块作用域隐藏的提升字段名（字段本身仍留在状态机上）。
+    /// </summary>
+    private void CaptureTryElseAsyncBinding(string name)
+    {
+        if (_tryElseCaptures.Count == 0)
+            return;
+
+        var entry = _tryElseCaptures[^1];
+        if (entry.Sealed)
+            return;
+        if (entry.Allowed is { } allowed && !allowed.Contains(name))
+            return;
+        if (AsyncStateMachineGenerator is null || LocalVar.ContainsKey(name))
+            return;
+
+        entry.AsyncBindings[name] = new TryElseAsyncBinding(
+            LocalVarTypes.GetValueOrDefault(name),
+            LocalVarAnnotations.GetValueOrDefault(name),
+            LogicalVarTypes.GetValueOrDefault(name),
+            ReadonlyNames.Contains(name));
+    }
+
+    /// <summary>
+    /// 在 else 作用域里重新暴露 try 体创建、已被块作用域隐藏的异步提升字段。
+    /// </summary>
+    public void BindTryElseAsyncBindings(ILGenerator il, TryStatement node)
+    {
+        if (AsyncStateMachineGenerator is null)
+            return;
+
+        foreach (var (name, binding) in GetTryElseAsyncBindings(node))
+        {
+            DefineVariable(il, name, binding.PhysicalType ?? typeof(object));
+            if (binding.Annotation is not null)
+                LocalVarAnnotations[name] = binding.Annotation;
+            if (binding.LogicalType is not null)
+                LogicalVarTypes[name] = binding.LogicalType;
+            if (binding.IsReadonly)
+                ReadonlyNames.Add(name);
+        }
+    }
+
+    #endregion
 
     /// <summary>
     /// 块作用域快照：进入语句体前已绑定的局部名集合。
@@ -1359,7 +1594,8 @@ public class LocalManager
             ClassMethodDefaults = ClassMethodDefaults,
             CapturedEnvironmentLocal = CapturedEnvironmentLocal,
             IsInDynamicMethod = IsInDynamicMethod,
-            DeletionScope = DeletionScope
+            DeletionScope = DeletionScope,
+            ClassDeclarations = ClassDeclarations
         };
 
         CopyEntries(LocalVar, cloned.LocalVar);
@@ -1985,6 +2221,18 @@ public sealed record PendingClassMethod(
 /// 已完成类方法的默认值表达式登记：<see cref="Defaults"/> 与形参一一对应，无默认值为 null。
 /// </summary>
 public sealed record ClassMethodDefaults(string Name, LangExpression?[] Defaults, bool IsStatic);
+
+/// <summary>
+/// 类声明跨语句编译共享的状态：IL 每个语句会新建 CompilerVisitor，
+/// 同名类的模块归属与唯一类型序号必须挂在 LocalManager 上才能延续。
+/// </summary>
+public sealed class ClassDeclarationScope
+{
+    public Dictionary<Type, string> TypeOrigins { get; } = new();
+    public Dictionary<string, HashSet<string>> DeclarationsByModule { get; } = new(StringComparer.Ordinal);
+    public HashSet<string> UsedTypeNames { get; } = new(StringComparer.Ordinal);
+    public int DuplicateTypeSerial { get; set; }
+}
 
 /// <summary>
 /// 文件模块首次内联后导出的符号：供重复导入时的选择性别名按该模块自己的定义绑定。

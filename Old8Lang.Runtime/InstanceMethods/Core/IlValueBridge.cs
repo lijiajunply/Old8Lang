@@ -10,6 +10,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.Interpreter;
 
 using Old8Lang.AST.Visitor;
@@ -367,20 +368,36 @@ public static class IlValueBridge
         {
             case Task<LangValueType> typedTask:
                 return new TaskLangValue(typedTask);
+            case Task<object[]> arrayTask:
+                var listTask = arrayTask.ContinueWith(
+                    t => t.IsFaulted
+                        ? throw (t.Exception.InnerException ?? t.Exception)
+                        : (LangValueType)new ListLangValue(t.Result.Select(Wrap).ToList()),
+                    CancellationToken.None,
+                    TaskContinuationOptions.ExecuteSynchronously | TaskContinuationOptions.NotOnCanceled,
+                    TaskScheduler.Default);
+                TaskWhenAllCollector.MarkDerivedWhenAllComposition(arrayTask, listTask);
+                return new TaskLangValue(listTask);
             case Task<object> objectTask:
-                return new TaskLangValue(objectTask.ContinueWith(
+                var wrappedTask = objectTask.ContinueWith(
                     t => t.IsFaulted
                         // 直接透传原始异常：否则 t.Result 抛出的 AggregateException 会被再包一层，
                         // Catch 拿到的消息会变成「One or more errors occurred. (真实消息)」。
-                        ? throw (t.Exception!.InnerException ?? t.Exception)
+                        ? throw (t.Exception.InnerException ?? t.Exception)
                         : Wrap(t.Result), CancellationToken.None,
-                    TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default));
+                    TaskContinuationOptions.ExecuteSynchronously | TaskContinuationOptions.NotOnCanceled,
+                    TaskScheduler.Default);
+                TaskWhenAllCollector.MarkDerivedWhenAllComposition(objectTask, wrappedTask);
+                return new TaskLangValue(wrappedTask);
             default:
-                return new TaskLangValue(task.ContinueWith(
+                var voidTask = task.ContinueWith(
                     t => t.IsFaulted
-                        ? throw (t.Exception!.InnerException ?? t.Exception)
+                        ? throw (t.Exception.InnerException ?? t.Exception)
                         : (LangValueType)new VoidLangValue(), CancellationToken.None,
-                    TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default));
+                    TaskContinuationOptions.ExecuteSynchronously | TaskContinuationOptions.NotOnCanceled,
+                    TaskScheduler.Default);
+                TaskWhenAllCollector.MarkDerivedWhenAllComposition(task, voidTask);
+                return new TaskLangValue(voidTask);
         }
     }
 
@@ -465,7 +482,11 @@ public static class IlValueBridge
     /// </summary>
     public static Task<object?> RunAsync(object? function, object?[] arguments)
     {
-        return Task.Run(async () => await AwaitResultAsync(InvokeFunctionValue(function, arguments)));
+        return Task.Run(async () =>
+        {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
+            return await AwaitResultAsync(InvokeFunctionValue(function, arguments));
+        });
     }
 
     private static async Task<object?> AwaitResultAsync(object? result)

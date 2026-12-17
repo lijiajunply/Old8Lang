@@ -1,8 +1,14 @@
+using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
+
 namespace Old8Lang.Compiler.Helpers;
 
 public static class ExceptionHelper
 {
-    public static bool IsMatch(Exception exception, string? exceptionType)
+    public static bool IsMatch(Exception exception, string? exceptionType) =>
+        IsMatchWithType(exception, exceptionType, null);
+
+    public static bool IsMatchWithType(Exception exception, string? exceptionType, Type? expectedIdentity)
     {
         if (string.IsNullOrEmpty(exceptionType) || exceptionType == "Exception" || exceptionType == "Old8Exception")
         {
@@ -16,10 +22,24 @@ public static class ExceptionHelper
             exception = innerException;
         }
 
-        // 语言层 throw 的值按自身类型名参与匹配（与解释器 IsMatch 一致）。
+        // 语言层 throw 的值按自身类型名参与匹配（与解释器 IsMatch 一致），并沿用共享父类关系。
         if (exception is LangThrownException thrown)
         {
-            return thrown.Value.TypeToString() == exceptionType;
+            var payload = thrown.GetNativePayload();
+            if (BusinessErrorRuntime.GetState(payload) is not null)
+                return BusinessErrorRuntime.MatchesExpectedName(payload, exceptionType, expectedIdentity);
+
+            var thrownType = thrown.Value.TypeToString();
+            return thrownType == exceptionType || LangErrorTypes.IsSameOrSubtype(thrownType, exceptionType);
+        }
+
+        if (exception is Old8Exception old8)
+        {
+            var languageType = LangErrorRuntime.GetOrCreateBody(old8).TypeName;
+            if (languageType == exceptionType || LangErrorTypes.IsSameOrSubtype(languageType, exceptionType))
+            {
+                return true;
+            }
         }
 
         // CLR 直接抛出的少数异常（如除零）先归一成语言错误，

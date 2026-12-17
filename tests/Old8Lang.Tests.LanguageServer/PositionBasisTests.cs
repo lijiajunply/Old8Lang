@@ -304,7 +304,7 @@ public class PositionBasisTests(ITestOutputHelper o)
         var tryStmt = ((AST.Statement.BlockStatement)forIn.Body).OtherStatements
             .OfType<AST.Statement.TryStatement>().Single();
         Assert.Equal(3, tryStmt.Position.Line);
-        var catchVar = tryStmt.CatchBlocks.Single().exceptionVar!;
+        var catchVar = tryStmt.CatchClauses.Single().Variable!;
         Assert.Equal(5, catchVar.Position.Line);
         Assert.Equal(lines[4].IndexOf("err", StringComparison.Ordinal), catchVar.Position.Column);
 

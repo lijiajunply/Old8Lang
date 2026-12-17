@@ -188,7 +188,7 @@ public partial class BytecodeVisitor
         }
 
         // 创建循环标签
-        var loopLabels = new LoopLabels();
+        var loopLabels = new LoopLabels { CatchDepth = _activeCatchHandlerCount };
         _loopLabels.Push(loopLabels);
 
         int loopStart = GetCurrentPosition();
@@ -253,7 +253,7 @@ public partial class BytecodeVisitor
         }
 
         // 创建循环标签
-        var loopLabels = new LoopLabels();
+        var loopLabels = new LoopLabels { CatchDepth = _activeCatchHandlerCount };
         _loopLabels.Push(loopLabels);
 
         // 初始化
@@ -361,11 +361,13 @@ public partial class BytecodeVisitor
             returnExpression is Old8Lang.AST.Expression.ScalarLiteralExpression
                 { Kind: Old8Lang.Syntax.LiteralKind.Void })
         {
+            EmitPopCatchHandlers(_activeCatchHandlerCount);
             Emit(OpCode.ReturnVoid);
         }
         else
         {
             returnExpression.Accept(this);
+            EmitPopCatchHandlers(_activeCatchHandlerCount);
             Emit(OpCode.Return);
         }
 
@@ -384,6 +386,7 @@ public partial class BytecodeVisitor
 
         // 记录需要修补的跳转位置
         var currentLoop = _loopLabels.Peek();
+        EmitPopCatchHandlers(_activeCatchHandlerCount - currentLoop.CatchDepth);
         currentLoop.BreakJumps.Add(GetCurrentPosition());
 
         // 发出跳转指令(目标位置稍后修补)
@@ -404,6 +407,7 @@ public partial class BytecodeVisitor
 
         // 记录需要修补的跳转位置
         var currentLoop = _loopLabels.Peek();
+        EmitPopCatchHandlers(_activeCatchHandlerCount - currentLoop.CatchDepth);
         currentLoop.ContinueJumps.Add(GetCurrentPosition());
 
         // 发出跳转指令(目标位置稍后修补)

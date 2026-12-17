@@ -1,33 +1,118 @@
 using System.Text;
+using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 
 namespace Old8Lang.AST.Expression.Intermediates;
 
 /// <summary>
 /// 错误类
 /// </summary>
-/// <param name="value"></param>
-public partial class ErrorLangValue(Old8Exception value) : LangValueType
+public partial class ErrorLangValue : LangValueType
 {
+    private readonly LangErrorBody _body;
+    private LangThrowRecord? _record;
+    private Old8Exception? _exception;
+    private CapturedLangError? _capture;
+
+    public ErrorLangValue(Old8Exception value) : base(value.Position)
+    {
+        _exception = value;
+        var captured = LangErrorRuntime.FromException(value);
+        _body = captured.Body;
+        _record = captured.Record;
+        _capture = captured;
+    }
+
+    public ErrorLangValue(LangErrorBody body, LangThrowRecord? record = null, Old8Exception? exception = null)
+        : base(record?.Position ?? exception?.Position ?? default)
+    {
+        _body = body;
+        _record = record;
+        _exception = exception;
+        _capture = new CapturedLangError(body, record);
+    }
+
+    private static void PopulateNativeRecord(Old8Exception value, LangThrowRecord record)
+    {
+        record.Position = value.Position;
+        record.Timestamp = value.Timestamp;
+        record.RequestId = value.RequestId.ToString();
+        record.SourceException = value;
+        foreach (var frame in value.CallStack)
+        {
+            if (frame.IsInternal)
+                continue;
+            record.Frames.Add(new LangErrorFrame
+            {
+                FunctionName = frame.FunctionName,
+                ClassName = frame.ClassName,
+                ModuleName = frame.ModuleName,
+                FileName = frame.Position.FileName,
+                Line = frame.Position.Line,
+                Column = frame.Position.Column + 1,
+                IsAsync = frame.IsAsync,
+            });
+        }
+        record.FramesCaptured = true;
+    }
+
+    public LangErrorBody Body => _body;
+
+    public CapturedLangError Capture => _capture!;
+
+    public LangThrowRecord? Record => _record;
+
+    public void AttachRecord(LangThrowRecord record)
+    {
+        _record = record;
+        _exception = null;
+        _capture = new CapturedLangError(_body, record);
+    }
+
+    public Old8Exception EnsureException(SourcePosition? position = null)
+    {
+        if (_exception is not null)
+            return _exception;
+        var exception = new LangErrorException(_body, position ?? _record?.Position ?? _exception?.Position ?? default);
+        if (_record is not null)
+        {
+            exception.ThrowRecord = _record;
+            exception.CallStack = _record.Frames.Select(frame =>
+                new CallStackFrame(frame.FunctionName ?? "<anonymous>",
+                    new SourcePosition(frame.Line, Math.Max(0, frame.Column - 1), frame.FileName))
+                {
+                    ClassName = frame.ClassName,
+                    ModuleName = frame.ModuleName,
+                    IsAsync = frame.IsAsync,
+                }).ToList();
+        }
+
+        _exception = exception;
+        return exception;
+    }
+
     /// <summary>
     /// 错误异常对象
     /// </summary>
-    public Old8Exception Exception => value;
+    public Old8Exception Exception => EnsureException();
 
     /// <summary>
     /// 获取异常的调用栈
     /// </summary>
-    public List<CallStackFrame> StackTrace => value.CallStack;
+    public List<CallStackFrame> StackTrace => _exception?.CallStack ?? [];
 
     /// <summary>
     /// 获取友好的错误信息
     /// </summary>
-    public string FriendlyMessage => value.FriendlyMessage;
+    public string FriendlyMessage => _body.Message;
 
     /// <summary>
-    /// 类型名用异常类名（如 <c>ZeroDivisionError</c>），供 <c>TypeOf(e)</c> 判断错误种类。
+    /// 类型名用语言层错误类型名（如 <c>ZeroDivisionError</c>），供 <c>TypeOf(e)</c> 判断错误种类。
     /// </summary>
-    public override string TypeToString() => value.GetType().Name;
+    public override string TypeToString() => _body.TypeName;
+
+    public override string ToDisplayString() => _body.Message;
 
     public override string ToString()
     {
@@ -39,81 +124,64 @@ public partial class ErrorLangValue(Old8Exception value) : LangValueType
         const string cyan = "\e[36m";
         StringBuilder sb = new();
 
-        // 错误标题和消息
-        sb.AppendLine($"{red}[{value.ErrorCode}]{reset} {value.Message.Split('\n')[0]}");
+        var exception = _exception;
+        var position = _record?.Position ?? exception?.Position ?? default;
+        var message = exception?.OriginalMessage ?? _body.FullMessage;
+        var code = exception?.ErrorCode ?? _body.ErrorCode;
 
-        // 错误位置
-        sb.AppendLine($"{yellow}位置:{reset} {value.Position}");
+        sb.AppendLine($"{red}[{code}]{reset} {LangErrorRuntime.FirstLine(message)}");
+        sb.AppendLine($"{yellow}位置:{reset} {position}");
 
-        // 源代码上下文
-        if (value.SourceContext is { Length: > 0 })
+        if (exception?.SourceContext is { Length: > 0 })
         {
             sb.AppendLine($"{blue}上下文:{reset}");
-            foreach (var line in value.SourceContext)
+            foreach (var line in exception.SourceContext)
             {
                 sb.AppendLine($"  {line}");
             }
         }
 
-        // 调用栈信息
-        if (value.CallStack.Count > 0)
+        var stackFrames = _record?.Frames;
+        if (exception is { CallStack.Count: > 0 })
         {
             sb.AppendLine($"{cyan}调用栈:{reset}");
-            for (int i = 0; i < value.CallStack.Count; i++)
+            for (int i = 0; i < exception.CallStack.Count; i++)
             {
-                var frame = value.CallStack[i];
+                var frame = exception.CallStack[i];
                 var indent = new string(' ', i * 2);
                 sb.AppendLine($"{indent}{frame.FunctionName} at {frame.Position}");
             }
         }
-
-        // 建议
-        if (!string.IsNullOrEmpty(value.Suggestion))
+        else if (stackFrames is { Count: > 0 })
         {
-            sb.AppendLine($"{green}建议:{reset} {value.Suggestion}");
+            sb.AppendLine($"{cyan}调用栈:{reset}");
+            for (int i = 0; i < stackFrames.Count; i++)
+            {
+                var frame = stackFrames[i];
+                var indent = new string(' ', i * 2);
+                sb.AppendLine($"{indent}{frame.FunctionName ?? "<anonymous>"} at {frame.FileName ?? string.Empty}:{frame.Line}:{frame.Column}");
+            }
         }
 
-        // 移除最后一个换行符
+        var suggestion = _body.Suggestion ?? exception?.Suggestion;
+        if (!string.IsNullOrEmpty(suggestion))
+        {
+            sb.AppendLine($"{green}建议:{reset} {suggestion}");
+        }
+
         if (sb.Length > 0)
-        {
             sb.Length--;
-        }
 
         return sb.ToString();
     }
 
-    /// <summary>
-    /// 获取异常类型名称
-    /// </summary>
-    public string Type => value.GetType().Name;
+    public string Type => _body.TypeName;
 
-    /// <summary>
-    /// 获取异常的位置信息
-    /// </summary>
-    public new string Position => value.Position.ToString();
+    public new string Position => LangErrorAccess.PositionText(_record);
 
-    /// <summary>
-    /// 获取异常的建议
-    /// </summary>
-    public string? Suggestion => value.Suggestion;
+    public string? Suggestion => _body.Suggestion;
 
-    /// <summary>
-    /// 获取异常的时间戳
-    /// </summary>
-    public DateTime Timestamp => value.Timestamp;
+    public DateTime Timestamp => _record?.Timestamp ?? default;
 
-    /// <summary>
-    /// 获取异常的请求ID
-    /// </summary>
-    public string RequestId => value.RequestId.ToString();
-
-    /// <summary>
-    /// 获取简短的字符串表示，用于字符串拼接和显示
-    /// </summary>
-    public override string ToDisplayString()
-    {
-        // 返回友好的错误消息，不包含格式化信息
-        return FriendlyMessage;
-    }
-
+    public string RequestId => _record?.RequestId ?? string.Empty;
 }

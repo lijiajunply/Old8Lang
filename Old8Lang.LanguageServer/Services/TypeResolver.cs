@@ -165,7 +165,77 @@ public static class TypeResolver
             return workspaceSymbol;
         }
 
-        return null;
+        var unionSymbol = TryResolveUnionTypeSymbol(normalized, localSymbols, workspaceIndex, preferredUri);
+        if (unionSymbol != null)
+        {
+            return unionSymbol;
+        }
+
+        return BuiltInErrorSupport.TryGetTypeSymbol(normalized);
+    }
+
+    /// <summary>
+    /// 联合类型 <c>A | B</c> 的成员是各分支可见成员的交集，供补全与成员诊断共用。
+    /// 任一分量无法解析为类型声明时返回 null。
+    /// </summary>
+    private static SymbolInfo? TryResolveUnionTypeSymbol(
+        string typeName,
+        Dictionary<string, SymbolInfo>? localSymbols,
+        WorkspaceIndex? workspaceIndex,
+        string? preferredUri)
+    {
+        if (!typeName.Contains('|', StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var branchNames = typeName.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (branchNames.Length < 2)
+        {
+            return null;
+        }
+
+        var branches = new List<SymbolInfo>(branchNames.Length);
+        foreach (var branchName in branchNames)
+        {
+            var branch = ResolveTypeSymbol(branchName, localSymbols, workspaceIndex, preferredUri);
+            if (branch == null)
+            {
+                return null;
+            }
+
+            branches.Add(branch);
+        }
+
+        var common = new Dictionary<string, SymbolInfo>(StringComparer.Ordinal);
+        foreach (var member in GetAllMembers(branches[0], localSymbols, workspaceIndex,
+                     accessLevel: MemberAccessLevel.External, preferredUri: preferredUri))
+        {
+            common[member.Name] = member;
+        }
+
+        foreach (var branch in branches.Skip(1))
+        {
+            var available = GetAllMembers(branch, localSymbols, workspaceIndex,
+                    accessLevel: MemberAccessLevel.External, preferredUri: preferredUri)
+                .Select(member => member.Name)
+                .ToHashSet(StringComparer.Ordinal);
+            foreach (var key in common.Keys.ToList())
+            {
+                if (!available.Contains(key))
+                {
+                    common.Remove(key);
+                }
+            }
+        }
+
+        return new SymbolInfo
+        {
+            Name = typeName,
+            Kind = SymbolKind.Class,
+            Location = new SourceLocation { Uri = BuiltInErrorSupport.SyntheticUri, Line = 0, Column = 0 },
+            Members = common
+        };
     }
 
     /// <summary>判断符号是否为类/接口/枚举类型声明</summary>
@@ -737,7 +807,7 @@ public static class TypeResolver
             return wsSymbol;
         }
 
-        return null;
+        return BuiltInErrorSupport.TryGetTypeSymbol(name);
     }
 
     private static void CollectMembersRecursive(

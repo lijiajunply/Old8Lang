@@ -318,6 +318,75 @@
         "stdout": "base-A:module\ndone\n",
         "completionMarker": "done"
       }
+    },
+    {
+      "id": "FILE-RETHROW-001",
+      "file": "errors/rethrow_origin.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "3\nfirst\n"
+      }
+    },
+    {
+      "id": "FILE-CATCH-001",
+      "file": "errors/catch_union_filter.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "union:ChildAlphaError:CHILD\nomitted:KeyError:KEY_ERROR\ndiscard\nhandler:first\nouter:body-boom\nfilter:ORIG:2\nwildcard:String:raw\n"
+      }
+    },
+    {
+      "id": "FILE-ERROR-002",
+      "file": "errors/throw_bare_no_handler.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError",
+        "line": 2,
+        "messageContains": ["裸 throw"]
+      }
+    },
+    {
+      "id": "FILE-THROWEXPR-001",
+      "file": "errors/throw_expression.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "zero:0\nfive:5\ncaught:missing\nok\nternary:off\nchain:all-null\n"
+      }
     }
   ],
   "resources": [

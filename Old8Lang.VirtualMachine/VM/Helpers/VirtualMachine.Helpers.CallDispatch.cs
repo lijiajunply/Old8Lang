@@ -8,6 +8,7 @@ using Old8Lang.Bytecode.Generators;
 using Old8Lang.Bytecode.Interop;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.Execution;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.InstanceMethods.Core;
@@ -314,19 +315,22 @@ public partial class VirtualMachine
                 Stack.PushObject(UnwrapToVmValue(holder));
                 return;
             }
-            if (TryResolveClassByName(funcName, out var classMetadata))
+            if (TryResolveClassByName(funcName, frame, out var classMetadata))
             {
+                EnsureVmBusinessRegistration(classMetadata);
                 if (frame.ClosureEnvironment is null or { IsEmpty: true } &&
                     !_globals.ContainsKey(funcName) &&
                     !classMetadata.IsAbstract &&
                     !classMetadata.IsInterface &&
                     !classMetadata.IsMixin)
                 {
-                    var layout = GetOrBuildClassLayout(classMetadata, _bytecodeFile);
+                    var layout = GetOrBuildClassLayout(classMetadata, ResolveClassFile(classMetadata));
                     var initMethod = SelectInheritedInitMethod(classMetadata, fallbackArgs);
-                    // 同名同元数的多个 init 重载不能只按类与元数缓存。
+                    // 同名同元数的多个 init 重载不能只按类与元数缓存；
+                    // 业务异常（含延迟判定）构造需要保证基部初始化与校验，不能走无校验的构造缓存。
                     var canCacheConstructor =
-                        CountAcceptingOverloads(classMetadata, "init", argCount, 1) <= 1;
+                        CountAcceptingOverloads(classMetadata, "init", argCount, 1) <= 1 &&
+                        classMetadata.IsBusinessExceptionClass == false;
                     if (canCacheConstructor && initMethod == null && argCount == 0)
                     {
                         instruction.InlineCache = new ClassConstructorInlineCache(
@@ -342,7 +346,7 @@ public partial class VirtualMachine
                     }
                 }
 
-                var obj = CreateObjectInstance(classMetadata, fallbackArgs);
+                var obj = CreateObjectInstance(classMetadata, fallbackArgs, position);
                 Stack.PushRef(obj);
                 return;
             }
@@ -425,7 +429,7 @@ public partial class VirtualMachine
         }
 
         var enclosingClassName = frameName[..separator];
-        if (!TryResolveClassByName(enclosingClassName, out var classMetadata))
+        if (!TryResolveClassByName(enclosingClassName, frame, out var classMetadata))
         {
             return false;
         }
@@ -687,6 +691,7 @@ public partial class VirtualMachine
 
         var executionThread = new Thread(() =>
         {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
             AsyncStartupContext.Active = startupSignal;
             try
             {
@@ -698,7 +703,7 @@ public partial class VirtualMachine
             }
             catch (System.Exception ex)
             {
-                completion.SetException(ex);
+                completion.SetException(NormalizeAsyncTaskException(ex));
             }
             finally
             {
@@ -716,6 +721,50 @@ public partial class VirtualMachine
         startupSignal.Dispose();
 
         Stack.PushRef(new TaskLangValue(completion.Task));
+    }
+
+    private System.Exception NormalizeAsyncTaskException(System.Exception ex)
+    {
+        NoteRawTaskPayload(ex);
+        if (ex is not VmException vmException)
+            return ex;
+
+        // 语言错误对象与业务异常按共享记录跨任务传播；原始载荷保持既有包装以兼容旧行为。
+        switch (vmException.Value)
+        {
+            case ErrorLangValue error:
+                // 快路径 throw 的发出点位置登记在本任务线程上，跨任务前先并入载荷
+                LangErrorBridge.FoldPendingVmThrowPosition(error);
+                return error.EnsureException();
+            case Old8Exception old8:
+                return old8;
+            case { } business when Old8Lang.Error.Enhanced.BusinessErrorRuntime.GetState(business) is not null:
+                var capture = LangErrorBridge.GetErrorCapture(business);
+                if (capture is not null)
+                    return new Old8Lang.Compiler.Helpers.LangThrownException(business,
+                        new ErrorLangValue(capture.Body, capture.Record), capture);
+                return ex;
+            default:
+                return ex;
+        }
+    }
+
+    private void NoteRawTaskPayload(System.Exception ex)
+    {
+        for (System.Exception? current = ex; current is not null; current = current.InnerException)
+        {
+            if (current is not VmException vmException)
+                continue;
+
+            var raw = vmException.Value;
+            var payload = ToStaticClassArgument(raw);
+            // 结构错误与业务异常已有自己的跨任务载体；只有原始载荷需要在这里保留抛出点。
+            var capture = raw is ErrorLangValue or Old8Exception ||
+                          (raw is not null && Old8Lang.Error.Enhanced.BusinessErrorRuntime.GetState(raw) is not null)
+                ? null
+                : LangErrorBridge.CaptureVmException(raw, new SourcePosition());
+            current.Data[TaskWhenAllCollector.TaskPayloadDataKey] = new TaskPayloadInfo(payload, capture);
+        }
     }
 
     private void PushGeneratorForFunction(FunctionMetadata function, object?[] args)
@@ -838,6 +887,40 @@ public partial class VirtualMachine
         }
 
         return false;
+    }
+
+    private bool TryResolveClassByName(string className, CallFrame? frame, [NotNullWhen(true)] out ClassMetadata? classMetadata)
+    {
+        var definingFile = frame is null ? null : ResolveFrameBytecodeFile(frame);
+        if (definingFile is not null && !ReferenceEquals(definingFile, _bytecodeFile))
+        {
+            // 模块内函数构造/引用类时先按声明文件自身及其导入依赖解析，
+            // 避免多个模块导出同名类时按已加载模块顺序串用身份。
+            var localClass = definingFile.Classes.FirstOrDefault(candidate => candidate.Name == className);
+            if (localClass is not null)
+            {
+                classMetadata = localClass;
+                return true;
+            }
+
+            if (definingFile.Dependencies.Count > 0)
+            {
+                var dependency = ResolveSymbolFromDependencies(className, definingFile);
+                if (dependency.Matched)
+                {
+                    if (dependency.Symbol is ClassMetadata dependencyClass && dependency.File is not null)
+                    {
+                        classMetadata = dependencyClass;
+                        return true;
+                    }
+
+                    classMetadata = null;
+                    return false;
+                }
+            }
+        }
+
+        return TryResolveClassByName(className, out classMetadata);
     }
 
     private bool TryResolveClassByName(string className, [NotNullWhen(true)] out ClassMetadata? classMetadata)

@@ -77,6 +77,11 @@ public static class VMReflectionHelper
     /// </remarks>
     public static string DescribeValueType(object? value)
     {
+        if (Old8Lang.Error.Enhanced.BusinessErrorRuntime.GetTypeName(value) is { } businessType)
+        {
+            return businessType;
+        }
+
         return value switch
         {
             null => "Null",
@@ -84,6 +89,7 @@ public static class VMReflectionHelper
             // IL 模式把运行期错误绑定成 ExceptionWrapper，类型名取被包装的语言错误名
             // （如 ZeroDivisionError），让 typeof(e) 与解释器/虚拟机一致。
             Old8Lang.Compiler.Helpers.ExceptionWrapper wrapper => wrapper.TypeName,
+            Old8Lang.Error.Old8Exception old8 => Old8Lang.Error.Enhanced.LangErrorTypes.DescribeException(old8).Name,
             LangValueType langValue => langValue.TypeToString(),
             // object[] 也实现 IList，必须排在集合分支之前
             object[] => "Array",
@@ -113,6 +119,11 @@ public static class VMReflectionHelper
         if (type is null)
         {
             return "Null";
+        }
+
+        if (Old8Lang.Error.Enhanced.BusinessErrorRuntime.TryGetInfo(type, out var businessInfo))
+        {
+            return businessInfo.ClassName;
         }
 
         if (type.IsEnum)

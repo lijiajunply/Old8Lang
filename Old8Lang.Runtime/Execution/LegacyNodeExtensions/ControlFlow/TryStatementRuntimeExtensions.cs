@@ -1,7 +1,9 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
+using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.Compiler.Helpers;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.Interpreter;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Visitor;
@@ -19,128 +21,111 @@ internal static class TryStatementRuntimeExtensions
     internal static void RunWithGeneratorContext(this TryStatement node, VariateManager manager)
     {
         var context = manager.GeneratorContext!;
-
-        // yield 挂起时不执行 finally；其余出口（正常完成、return/break/continue、
-        // 异常、Dispose 中止）都要执行语言 finally。
         var suspended = false;
-
-        // 异常穿越本语句时，finally 内的完成标志不能泄漏到外层（T20）。
         var exceptionInFlight = false;
+        var basePath = context.GetCurrentPath();
+        var resumingCatchIndex = GetResumingCatchIndex(context.ExecutionPath, basePath);
+        var resumingElse = IsResumingElse(context.ExecutionPath, basePath);
+        var captureElseBindings = node.ElseBlock is not null;
+        if (captureElseBindings)
+            manager.BeginTryElseCapture(node);
 
         try
         {
             try
             {
-
-        // 检查是否从 catch 块恢复
-        bool isResumingFromCatch = !string.IsNullOrEmpty(context.ExecutionPath) &&
-                                   context.ExecutionPath.Contains("/catch");
-
-        // 如果从 catch 块恢复，直接执行 catch 块，跳过 try 块
-        if (isResumingFromCatch)
-        {
-            // 执行第一个 catch 块（简化处理，假设只有一个 catch）
-            if (node.CatchBlocks.Count > 0)
-            {
-                var (_, _, _, catchBlock) = node.CatchBlocks[0];
-
-                // 压入 catch 路径
-                context.PathStack.Push("/catch");
-                try
+                if (resumingCatchIndex >= 0 && resumingCatchIndex < node.CatchClauses.Count)
                 {
-                    catchBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
-
-                    // 检查是否 yield
-                    if (context.HasYielded)
-                    {
-                        suspended = true;
-                        return;
-                    }
-
-                    // 检查是否 return
-                    if (manager.IsReturn)
-                    {
-                    }
+                    RunResumedGeneratorCatch(node, manager, context, resumingCatchIndex, ref suspended);
                 }
-                finally
+                else if (resumingElse)
                 {
-                    context.PathStack.Pop();
+                    RunGeneratorElse(node, manager, context, ref suspended);
                 }
-            }
-        }
-        else
-        {
-            // 正常运行 try 块
-            context.PathStack.Push("/try");
-            try
-            {
-                node.TryBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
-
-                // 检查是否 yield
-                if (context.HasYielded)
+                else
                 {
-                    suspended = true;
-                    return;
-                }
-
-                // 检查try块是否执行了return语句
-                if (manager.IsReturn)
-                {
-                }
-            }
-            catch (Exception ex) when (IsCatchable(ex))
-            {
-                // 弹出 try 路径，压入 catch 路径
-                context.PathStack.Pop();
-                context.PathStack.Push("/catch");
-
-                try
-                {
-                    var matchedCatch = FindMatchingCatchBlock(node.CatchBlocks, ex, manager);
-                    if (matchedCatch is null)
+                    context.PathStack.Push("/try");
+                    try
                     {
-                        // 如果没有匹配的catch块，则重新抛出异常
-                        throw;
+                        node.TryBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
+
+                        if (context.HasYielded)
+                        {
+                            suspended = true;
+                            return;
+                        }
+
+                        if (manager.IsReturn)
+                        {
+                        }
                     }
-
-                    // 执行catch块
-                    matchedCatch.Accept(RuntimeVisitors.CreateInterpreter(manager));
-
-                    // 检查是否 yield
-                    if (context.HasYielded)
-                    {
-                        suspended = true;
-                        return;
-                    }
-
-                    // 检查catch块是否执行了return语句
-                    if (manager.IsReturn)
-                    {
-                        return;
-                    }
-
-                    // 弹出 catch 路径
-                    context.PathStack.Pop();
-                    return; // 只执行第一个匹配的catch块
-                }
-                finally
-                {
-                    // 确保 catch 路径被弹出（如果还没有弹出）
-                    if (context.PathStack.Count > 0 && context.PathStack.Peek() == "/catch")
+                    catch (Exception ex) when (IsCatchable(ex))
                     {
                         context.PathStack.Pop();
+                        var matchedCatch = FindMatchingCatchBlock(node.CatchClauses, ex, manager);
+                        if (matchedCatch is null)
+                        {
+                            throw;
+                        }
+
+                        var catchPath = CatchPath(matchedCatch.Value.ClauseIndex);
+                        context.PathStack.Push(catchPath);
+                        var candidateActive = true;
+                        try
+                        {
+                            try
+                            {
+                                matchedCatch.Value.Block.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                                if (context.HasYielded)
+                                {
+                                    suspended = true;
+                                    SuspendGeneratorCandidate(manager, node, matchedCatch.Value.ClauseIndex,
+                                        matchedCatch.Value.BoundName);
+                                    candidateActive = false;
+                                    return;
+                                }
+
+                                if (manager.IsReturn)
+                                {
+                                }
+                            }
+                            finally
+                            {
+                                if (candidateActive)
+                                {
+                                    FinishGeneratorCandidate(manager, node, matchedCatch.Value.ClauseIndex,
+                                        matchedCatch.Value.BoundName);
+                                    candidateActive = false;
+                                }
+                            }
+                        }
+                        finally
+                        {
+                            if (matchedCatch.Value.HandlerPushed)
+                                LangErrorRuntime.PopHandler();
+                            if (context.PathStack.Count > 0 && context.PathStack.Peek() == catchPath)
+                                context.PathStack.Pop();
+                        }
+
+                        return;
+                    }
+                    finally
+                    {
+                        if (context.PathStack.Count > 0 && context.PathStack.Peek() == "/try")
+                        {
+                            context.PathStack.Pop();
+                        }
+                    }
+
+                    if (node.ElseBlock is not null &&
+                        !manager.IsReturn &&
+                        !manager.ControlFlowManager.BreakFlag &&
+                        !manager.ControlFlowManager.ContinueFlag)
+                    {
+                        manager.SealTryElseCapture(node);
+                        RunGeneratorElse(node, manager, context, ref suspended);
                     }
                 }
-            }
-            finally
-            {
-                // 确保 try 路径被弹出（如果还没有弹出）
-                if (context.PathStack.Count > 0 && context.PathStack.Peek() == "/try")
-                {
-                    context.PathStack.Pop();
-                }
-            }
-        }
             }
             catch
             {
@@ -150,6 +135,9 @@ internal static class TryStatementRuntimeExtensions
         }
         finally
         {
+            if (!suspended && captureElseBindings)
+                manager.EndTryElseCapture(node);
+
             // 语言 finally：yield 挂起时由恢复/中止路径在真正退出时执行。
             // 执行前临时清空恢复路径与中止标记，让 finally 语句完整执行而不是被恢复逻辑跳过。
             if (!suspended && node.FinallyBlock is not null)
@@ -182,6 +170,196 @@ internal static class TryStatementRuntimeExtensions
             }
         }
     }
+
+    private static void RunResumedGeneratorCatch(
+        TryStatement node,
+        VariateManager manager,
+        Old8Lang.AsyncGeneration.GeneratorExecutionContext context,
+        int catchIndex,
+        ref bool suspended)
+    {
+        var clause = node.CatchClauses[catchIndex];
+        var catchPath = CatchPath(catchIndex);
+        var boundName = clause.BoundName;
+        var hiddenBoundKey = GeneratorCatchBoundKey(node, catchIndex);
+        context.PathStack.Push(catchPath);
+        var restoredHandler = LangErrorRuntime.GetActiveHandlerCapture() is not null;
+        var restoredBoundValue = boundName is null ? null : manager.GetValue(new LangId(hiddenBoundKey));
+        if (boundName is not null && restoredBoundValue is null)
+        {
+            restoredBoundValue = manager.GetValue(new LangId(boundName));
+        }
+
+        manager.AddChildren();
+        var candidateActive = true;
+        try
+        {
+            if (boundName is not null)
+            {
+                manager.SetLocal(new LangId(boundName), restoredBoundValue ?? VoidLangValue.Instance);
+            }
+
+            try
+            {
+                clause.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                if (context.HasYielded)
+                {
+                    suspended = true;
+                    SuspendGeneratorCandidate(manager, node, catchIndex, boundName);
+                    candidateActive = false;
+                    return;
+                }
+
+                if (manager.IsReturn)
+                {
+                }
+            }
+            finally
+            {
+                if (candidateActive)
+                {
+                    FinishGeneratorCandidate(manager, node, catchIndex, boundName);
+                    candidateActive = false;
+                }
+            }
+        }
+        finally
+        {
+            if (restoredHandler)
+            {
+                LangErrorRuntime.PopHandler();
+            }
+
+            if (context.PathStack.Count > 0 && context.PathStack.Peek() == catchPath)
+            {
+                context.PathStack.Pop();
+            }
+        }
+    }
+
+    private static string CatchPath(int catchIndex) => $"/catch[{catchIndex}]";
+
+    private static bool IsResumingElse(string? executionPath, string basePath)
+    {
+        if (string.IsNullOrEmpty(executionPath))
+            return false;
+
+        var elsePath = basePath + "/else";
+        return executionPath == elsePath ||
+               executionPath.StartsWith(elsePath + "/", StringComparison.Ordinal);
+    }
+
+    private static void RunGeneratorElse(
+        TryStatement node,
+        VariateManager manager,
+        Old8Lang.AsyncGeneration.GeneratorExecutionContext context,
+        ref bool suspended)
+    {
+        if (node.ElseBlock is null)
+            return;
+
+        // 分支内首次声明的变量在独立作用域里交给 else；恢复执行时同名值
+        // 已由生成器状态机写回，不再重复播种。
+        manager.AddChildren();
+        try
+        {
+            var seedAll = !TryElseDefiniteAssignmentValidator.TryGetElseVisibleNames(node, out var allowedNames);
+            foreach (var (name, value) in manager.GetTryElseBindings(node))
+            {
+                if (!seedAll && !allowedNames.Contains(name))
+                    continue;
+                if (!manager.IsDefined(name))
+                    manager.SetLocal(new LangId(name), value);
+            }
+
+            context.PathStack.Push("/else");
+            try
+            {
+                node.ElseBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                if (context.HasYielded)
+                {
+                    suspended = true;
+                }
+            }
+            finally
+            {
+                if (context.PathStack.Count > 0 && context.PathStack.Peek() == "/else")
+                {
+                    context.PathStack.Pop();
+                }
+            }
+        }
+        finally
+        {
+            // 挂起时 else 作用域里的值要先提升，状态机随后才能保存；
+            // 正常完成则丢弃，让 else 局部不泄漏到后继代码。
+            if (suspended)
+                manager.PromoteCurrentScopeBindings();
+            else
+                manager.CaptureCurrentScopeForTryElse();
+            manager.RemoveChildren();
+        }
+    }
+
+    private static string GeneratorCatchBoundKey(TryStatement node, int catchIndex) =>
+        $"__catch__{node.Position.Line}_{node.Position.Column}_{catchIndex}_bound";
+
+    private static int GetResumingCatchIndex(string? executionPath, string basePath)
+    {
+        if (string.IsNullOrEmpty(executionPath))
+            return -1;
+
+        var prefix = basePath + "/catch[";
+        if (!executionPath.StartsWith(prefix, StringComparison.Ordinal))
+            return -1;
+
+        var end = executionPath.IndexOf(']', prefix.Length);
+        if (end < 0)
+            return -1;
+
+        return int.TryParse(executionPath.AsSpan(prefix.Length, end - prefix.Length), out var index)
+            ? index
+            : -1;
+    }
+
+    private static void SuspendGeneratorCandidate(
+        VariateManager manager,
+        TryStatement node,
+        int catchIndex,
+        string? boundName)
+    {
+        if (boundName is not null)
+        {
+            var boundValue = manager.GetValue(new LangId(boundName));
+            if (boundValue is not null)
+            {
+                manager.AddToParentScope(GeneratorCatchBoundKey(node, catchIndex), boundValue);
+            }
+
+            manager.PromoteCurrentScopeBindings(
+                new HashSet<string>(StringComparer.Ordinal) { boundName });
+        }
+        else
+        {
+            manager.PromoteCurrentScopeBindings();
+        }
+
+        manager.RemoveChildren();
+    }
+
+    private static void FinishGeneratorCandidate(
+        VariateManager manager,
+        TryStatement node,
+        int catchIndex,
+        string? boundName)
+    {
+        manager.PromoteCurrentScopeBindings(boundName is null
+            ? null
+            : new HashSet<string>(StringComparer.Ordinal) { boundName });
+        manager.RemoveChildren();
+        manager.RemoveCurrentScopeBinding(GeneratorCatchBoundKey(node, catchIndex));
+    }
+
     /// <summary>
     /// 标准模式执行（非生成器）
     /// </summary>
@@ -190,6 +368,9 @@ internal static class TryStatementRuntimeExtensions
         // 异常正在穿越本语句时，finally 里的 return/break/continue 只结束 finally 体，
         // 不能把控制标志留给外层 catch/try 后续语句（T20）。
         var exceptionInFlight = false;
+        var captureElseBindings = node.ElseBlock is not null;
+        if (captureElseBindings)
+            manager.BeginTryElseCapture(node);
 
         try
         {
@@ -199,17 +380,46 @@ internal static class TryStatementRuntimeExtensions
             }
             catch (Exception ex) when (IsCatchable(ex))
             {
-                var matchedCatch = FindMatchingCatchBlock(node.CatchBlocks, ex, manager);
+                var matchedCatch = FindMatchingCatchBlock(node.CatchClauses, ex, manager);
                 if (matchedCatch is null)
                 {
                     // 如果没有匹配的catch块，则重新抛出异常
                     throw;
                 }
 
-                // 执行catch块
-                matchedCatch.Accept(RuntimeVisitors.CreateInterpreter(manager));
-
+                ExecuteMatchedCatch(matchedCatch.Value, manager);
                 return; // 只执行第一个匹配的catch块
+            }
+
+            // 成功分支：仅当 try 正常落底且没有待完成的离开动作时执行一次。
+            if (node.ElseBlock is not null &&
+                !manager.IsReturn &&
+                !manager.ControlFlowManager.BreakFlag &&
+                !manager.ControlFlowManager.ContinueFlag)
+            {
+                manager.SealTryElseCapture(node);
+                var elseBindings = manager.GetTryElseBindings(node);
+                // 分支内首次声明的变量只对 else 可见：放进独立作用域，
+                // 不改写进入 try 前已存在的绑定，也不泄漏到 finally / 后继代码。
+                manager.AddChildren();
+                try
+                {
+                    var seedAll = !TryElseDefiniteAssignmentValidator.TryGetElseVisibleNames(node, out var allowedNames);
+                    foreach (var (name, value) in elseBindings)
+                    {
+                        if (!seedAll && !allowedNames.Contains(name))
+                            continue;
+                        if (!manager.IsDefined(name))
+                            manager.SetLocal(new LangId(name), value);
+                    }
+
+                    node.ElseBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                }
+                finally
+                {
+                    manager.CaptureCurrentScopeForTryElse();
+                    manager.RemoveChildren();
+                }
             }
         }
         catch
@@ -219,6 +429,9 @@ internal static class TryStatementRuntimeExtensions
         }
         finally
         {
+            if (captureElseBindings)
+                manager.EndTryElseCapture(node);
+
             if (node.FinallyBlock is not null)
             {
                 if (!exceptionInFlight)
@@ -285,44 +498,134 @@ internal static class TryStatementRuntimeExtensions
         }
     }
 
+    private static void ExecuteMatchedCatch(MatchedCatch matched, VariateManager manager)
+    {
+        try
+        {
+            matched.Block.Accept(RuntimeVisitors.CreateInterpreter(manager));
+        }
+        finally
+        {
+            try
+            {
+                if (matched.HandlerPushed)
+                    LangErrorRuntime.PopHandler();
+            }
+            finally
+            {
+                manager.PromoteCurrentScopeBindings(matched.BoundName is null
+                    ? null
+                    : new HashSet<string>(StringComparer.Ordinal) { matched.BoundName });
+                manager.RemoveChildren();
+            }
+        }
+    }
+
     /// <summary>
     /// 按声明顺序查找首个匹配的 catch 块，并把异常绑定到 catch 变量
     /// （未命名时绑定 <c>exception</c>）；过滤器求值为假时继续尝试后续块。
+    /// 进入候选时登记原值绑定与抛出记录，离开候选时恢复。
     /// </summary>
-    private static BlockStatement? FindMatchingCatchBlock(
-        List<(string? exceptionType, LangId? exceptionVar, LangExpression? filter, BlockStatement catchBlock)> catchBlocks,
+    private readonly record struct MatchedCatch(
+        int ClauseIndex,
+        BlockStatement Block,
+        string? BoundName,
+        bool HandlerPushed);
+
+    /// <summary>
+    /// 按声明顺序查找首个匹配的 catch 块，并把异常绑定到 catch 变量
+    /// （未命名时绑定 <c>exception</c>）；过滤器只接受布尔真，失败时恢复原异常并尝试后续候选。
+    /// </summary>
+    private static MatchedCatch? FindMatchingCatchBlock(
+        IReadOnlyList<CatchClause> catchClauses,
         Exception exception,
         VariateManager manager)
     {
-        foreach (var (exceptionType, exceptionVar, filter, catchBlock) in catchBlocks)
+        for (var clauseIndex = 0; clauseIndex < catchClauses.Count; clauseIndex++)
         {
-            // 异常类型为 null 表示匹配所有异常
-            if (exceptionType is not null && !IsMatch(exception, exceptionType))
+            var clause = catchClauses[clauseIndex];
+            if (!MatchesClauseTypes(exception, clause, manager))
             {
                 continue;
             }
 
-            if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName))
-            {
-                manager.Set(exceptionVar, BindExceptionValue(exception));
-            }
-            else
-            {
-                manager.Set(new LangId("exception"), BindExceptionValue(exception));
-            }
+            var boundValue = BindExceptionValue(exception);
+            var boundName = clause.BoundName;
+            var diagnostic = GetCatchDiagnostic(exception);
+            var handlerPushed = false;
 
-            if (filter is not null)
+            manager.AddChildren();
+            try
             {
-                var filterResult = filter.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                if (filterResult is not BoolLangValue { Value: true })
+                if (boundName is not null)
+                    manager.SetLocal(new LangId(boundName), boundValue);
+
+                if (diagnostic is not null)
                 {
+                    LangErrorRuntime.PushHandler(boundValue, diagnostic);
+                    handlerPushed = true;
+                }
+
+                var accepted = true;
+                if (clause.Filter is not null)
+                {
+                    try
+                    {
+                        var filterResult = clause.Filter.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                        accepted = filterResult is BoolLangValue { Value: true };
+                    }
+                    catch (Exception filterError) when (IsCatchable(filterError))
+                    {
+                        accepted = false;
+                    }
+                }
+
+                if (!accepted)
+                {
+                    if (handlerPushed)
+                    {
+                        LangErrorRuntime.PopHandler();
+                        handlerPushed = false;
+                    }
+
+                    manager.RemoveChildren();
                     continue;
                 }
-            }
 
-            return catchBlock;
+                return new MatchedCatch(clauseIndex, clause.Body, boundName, handlerPushed);
+            }
+            catch
+            {
+                if (handlerPushed)
+                    LangErrorRuntime.PopHandler();
+                manager.RemoveChildren();
+                throw;
+            }
         }
 
+        return null;
+    }
+
+    private static bool MatchesClauseTypes(Exception exception, CatchClause clause, VariateManager manager)
+    {
+        if (clause.Types.Count == 0)
+            return true;
+
+        foreach (var catchType in clause.Types)
+        {
+            if (IsMatch(exception, catchType.Name, manager))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static CapturedLangError? GetCatchDiagnostic(Exception exception)
+    {
+        if (exception is LangThrownException thrown)
+            return thrown.Diagnostic;
+        if (exception is Old8Exception old8)
+            return LangErrorRuntime.FromException(old8);
         return null;
     }
 
@@ -346,13 +649,18 @@ internal static class TryStatementRuntimeExtensions
             return thrown.Value;
         }
 
-        return new ErrorLangValue((Old8Exception)exception);
+        var old8 = (Old8Exception)exception;
+        var captured = LangErrorRuntime.FromException(old8);
+        return new ErrorLangValue(captured.Body, captured.Record, old8);
     }
 
     /// <summary>
     /// 判断异常类型名是否匹配捕获声明。
     /// </summary>
-    internal static bool IsMatch(Exception exception, string exceptionType)
+    internal static bool IsMatch(Exception exception, string exceptionType) =>
+        IsMatch(exception, exceptionType, null);
+
+    internal static bool IsMatch(Exception exception, string exceptionType, VariateManager? manager)
     {
         if (string.IsNullOrEmpty(exceptionType) || exceptionType == "Exception" || exceptionType == "Old8Exception")
         {
@@ -362,6 +670,12 @@ internal static class TryStatementRuntimeExtensions
         // 语言层 throw 的值按自身类型名参与匹配（如 throw 一个类实例后 catch (类名 e)）。
         if (exception is LangThrownException thrown)
         {
+            if (BusinessErrorRuntime.GetState(thrown.Value) is not null)
+            {
+                var expectedIdentity = manager?.ResolveTypeTemplate(exceptionType);
+                return BusinessErrorRuntime.MatchesExpectedName(thrown.Value, exceptionType, expectedIdentity);
+            }
+
             return thrown.Value.TypeToString() == exceptionType;
         }
 
@@ -369,6 +683,10 @@ internal static class TryStatementRuntimeExtensions
         {
             return false;
         }
+
+        var languageBody = LangErrorRuntime.GetOrCreateBody(old8Exception);
+        if (LangErrorTypes.IsSameOrSubtype(languageBody.TypeName, exceptionType))
+            return true;
 
         var currentType = old8Exception.GetType();
         while (currentType is not null)

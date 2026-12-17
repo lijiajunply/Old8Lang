@@ -159,13 +159,30 @@ public static class IlRuntimeFunctions
 
     private static async Task<object?> AwaitTaskLangValue(TaskLangValue taskLangValue)
     {
-        var result = await taskLangValue.Task.ConfigureAwait(false);
-        return IlValueBridge.Unwrap(result);
+        try
+        {
+            var result = await taskLangValue.Task.ConfigureAwait(false);
+            return IlValueBridge.Unwrap(result);
+        }
+        catch (OperationCanceledException) when (
+            taskLangValue.IsWhenAllComposition ||
+            TaskWhenAllCollector.IsWhenAllComposition(taskLangValue.Task))
+        {
+            throw TaskLangValue.CreateWhenAllCancelledError();
+        }
     }
 
     private static async Task<object?> AwaitGeneralTask(Task task)
     {
-        await task.ConfigureAwait(false);
+        try
+        {
+            await task.ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (TaskWhenAllCollector.IsWhenAllComposition(task))
+        {
+            throw TaskLangValue.CreateWhenAllCancelledError();
+        }
+
         var taskType = task.GetType();
         if (taskType.IsGenericType)
         {

@@ -48,6 +48,10 @@ public static class NullishCoalescingTypeRules
 
     public static Type? ComputeResultType(Type? leftType, Type? rightType)
     {
+        // 无正常出口的右侧只在左值为 null 时求值且必然抛出，不产生结果值
+        if (NoNormalExitType.Is(rightType)) return leftType;
+        if (NoNormalExitType.Is(leftType)) return NoNormalExitType.Value;
+
         if (leftType is null) return rightType;
 
         // void 不参与值合并；右侧 void 只在左值为 null 时才会求值，同样不能作为值承载

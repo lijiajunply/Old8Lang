@@ -7,6 +7,7 @@ using Old8Lang.AST.Statement;
 using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler.Helpers;
+using Old8Lang.Execution;
 using Old8Lang.TypeSystem;
 using Old8Lang.Runtime;
 
@@ -1115,6 +1116,11 @@ public partial class CompilerVisitor
             );
 
             var methodIl = dynamicMethod.GetILGenerator();
+            funcLocal.ReturnLabel = methodIl.DefineLabel();
+            if (returnType != typeof(void))
+            {
+                funcLocal.ReturnValueLocal = methodIl.DeclareLocal(returnType);
+            }
 
             for (var i = 0; i < funcIds.Count; i++)
             {
@@ -1127,6 +1133,12 @@ public partial class CompilerVisitor
                 methodIl.Emit(OpCodes.Stloc, localVar);
             }
 
+            methodIl.BeginExceptionBlock();
+            // 纯计算函数（无 try/throw）保持无分配入口：不登记调用帧，避免每次调用分配。
+            var functionScopeLocal = ErrorSyntaxScanner.ContainsTryOrThrow(func.BlockStatement)
+                ? Old8Lang.Error.Enhanced.LangErrorBridge.EmitBeginFunctionScope(methodIl,
+                    func.Id?.IdName ?? "anonymous", func.Position)
+                : Old8Lang.Error.Enhanced.LangErrorBridge.EmitBeginFunctionScope(methodIl);
             func.BlockStatement.Accept(new CompilerVisitor(methodIl, funcLocal));
 
             var lastStatement = func.BlockStatement.Count > 0
@@ -1135,42 +1147,27 @@ public partial class CompilerVisitor
 
             if (lastStatement is not Statement.ReturnStatement)
             {
-                if (returnType == typeof(void))
+                if (funcLocal.ReturnValueLocal is not null)
                 {
-                    methodIl.Emit(OpCodes.Ret);
+                    FuncLangValueIlCompilerExtensions.EmitDefaultReturnValue(
+                        methodIl, funcLocal.ReturnValueLocal.LocalType);
+                    methodIl.Emit(OpCodes.Stloc, funcLocal.ReturnValueLocal);
                 }
-                else
-                {
-                    if (returnType.IsValueType)
-                    {
-                        if (returnType == typeof(int))
-                        {
-                            methodIl.Emit(OpCodes.Ldc_I4_0);
-                        }
-                        else if (returnType == typeof(double))
-                        {
-                            methodIl.Emit(OpCodes.Ldc_R8, 0.0);
-                        }
-                        else if (returnType == typeof(bool))
-                        {
-                            methodIl.Emit(OpCodes.Ldc_I4_0);
-                        }
-                        else
-                        {
-                            var defaultValueLocal = methodIl.DeclareLocal(returnType);
-                            methodIl.Emit(OpCodes.Ldloca, defaultValueLocal);
-                            methodIl.Emit(OpCodes.Initobj, returnType);
-                            methodIl.Emit(OpCodes.Ldloc, defaultValueLocal);
-                        }
-                    }
-                    else
-                    {
-                        methodIl.Emit(OpCodes.Ldnull);
-                    }
 
-                    methodIl.Emit(OpCodes.Ret);
-                }
+                methodIl.Emit(OpCodes.Leave, funcLocal.ReturnLabel.Value);
             }
+
+            methodIl.BeginFinallyBlock();
+            Old8Lang.Error.Enhanced.LangErrorBridge.EmitDisposeFunctionScope(methodIl, functionScopeLocal);
+            methodIl.EndExceptionBlock();
+
+            methodIl.MarkLabel(funcLocal.ReturnLabel.Value);
+            if (funcLocal.ReturnValueLocal is not null)
+            {
+                methodIl.Emit(OpCodes.Ldloc, funcLocal.ReturnValueLocal);
+            }
+
+            methodIl.Emit(OpCodes.Ret);
 
             var paramTypeNames = string.Join("_", parameterTypes.Select(t => t.Name));
 

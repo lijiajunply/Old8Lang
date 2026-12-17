@@ -4,6 +4,7 @@ using Old8Lang.AST.Expression.Generators;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Compiler.Helpers;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
 // ReSharper disable CheckNamespace
@@ -430,6 +431,8 @@ public partial class FuncLangValue
     private LangValueType RunCore(VariateManager variateManagerFunc, List<LangExpression> ids, object? obj,
         SourcePosition callPosition)
     {
+        using var functionScope = LangErrorRuntime.BeginFunctionScope();
+
         // 延迟应用装饰器：在函数第一次被调用时应用装饰器
         if (Decorators is { Count: > 0 } && !_decoratorsApplied)
         {
@@ -564,7 +567,8 @@ public partial class FuncLangValue
             try
             {
                 // 入栈：记录函数调用并暴露当前作用域，供原生模块方法捕获回调所在作用域
-                Old8Exception.PushCallStack(Method?.Name ?? "Unknown", errorPosition);
+                // 反射调用原生方法属桥接帧，不进语言可见调用栈
+                Old8Exception.PushCallStack(Method?.Name ?? "Unknown", errorPosition, isInternal: true);
                 using var nativeCallScope = VariateManager.PushNativeCallManager(variateManagerFunc);
 
                 // 使用委托缓存优化反射调用性能
@@ -786,11 +790,11 @@ public partial class FuncLangValue
             // 父类方法体必须看到父类自己的静态字段，而不是子类同名声明（批次 47）。
             var thisValue = executionManager.GetValue(new LangId("this"));
             var staticOwnerTemplate = StaticDeclaringClassName is { Length: > 0 } declaringClassName
-                ? executionManager.GetAny(new LangId(declaringClassName)) as TypeTemplate
+                ? executionManager.ResolveTypeTemplate(declaringClassName)
                 : null;
             var instanceTemplate = staticOwnerTemplate is null && thisValue is AnyLangValue thisInstance
-                ? executionManager.GetAny(new LangId(
-                    executionManager.CurrentExecutingClassName ?? thisInstance.ClassId.IdName)) as TypeTemplate
+                ? executionManager.ResolveTypeTemplate(
+                    executionManager.CurrentExecutingClassName ?? thisInstance.ClassId.IdName)
                 : null;
             var classTemplate = staticOwnerTemplate ?? instanceTemplate;
 

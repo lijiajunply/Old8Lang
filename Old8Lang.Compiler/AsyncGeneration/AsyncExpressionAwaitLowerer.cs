@@ -86,7 +86,8 @@ internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
                 return ExpressionNeedsLowering(returnStmt.Expression, allowTopLevelAwait: true);
 
             case ThrowStatement throwStmt:
-                return ExpressionNeedsLowering(throwStmt.Expression, allowTopLevelAwait: true);
+                return ExpressionNeedsLowering(throwStmt.Expression, allowTopLevelAwait: true) ||
+                       ExpressionNeedsLowering(throwStmt.CauseExpression, allowTopLevelAwait: true);
 
             case YieldStatement yieldStmt:
                 return isAsyncGenerator && ExpressionNeedsLowering(yieldStmt.YieldExpression, allowTopLevelAwait: true);
@@ -141,12 +142,17 @@ internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
                     return true;
                 }
 
-                foreach (var (_, _, _, catchBlock) in tryStmt.CatchBlocks)
+                foreach (var clause in tryStmt.CatchClauses)
                 {
-                    if (BlockNeedsLowering(catchBlock))
+                    if (BlockNeedsLowering(clause.Body))
                     {
                         return true;
                     }
+                }
+
+                if (tryStmt.ElseBlock is not null && BlockNeedsLowering(tryStmt.ElseBlock))
+                {
+                    return true;
                 }
 
                 return tryStmt.FinallyBlock is not null && BlockNeedsLowering(tryStmt.FinallyBlock);
@@ -199,6 +205,9 @@ internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
                 return ContainsAwait(ternary.Condition) ||
                        ContainsAwait(ternary.TrueExpression) ||
                        ContainsAwait(ternary.FalseExpression);
+            case ThrowExpression throwExpr:
+                return ContainsAwait(throwExpr.Expression) ||
+                       ContainsAwait(throwExpr.CauseExpression);
             case StringTemplateValue template:
                 return template.ExpressionList.Any(ContainsAwait);
             case ListLiteralExpression list:
@@ -309,14 +318,26 @@ internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
 
             case ThrowStatement throwStmt:
             {
-                if (throwStmt.Expression is AwaitExpression directAwait && !ContainsAwait(directAwait.Expression))
+                if (throwStmt.IsBare)
                 {
                     output.Add(throwStmt);
                 }
+                else if (throwStmt.CauseExpression is null &&
+                         throwStmt.Expression is AwaitExpression directAwait &&
+                         !ContainsAwait(directAwait.Expression))
+                {
+                    output.Add(throwStmt);
+                }
+                else if (throwStmt.CauseExpression is null)
+                {
+                    var loweredExpr = LowerExpression(throwStmt.Expression!, output, hoistDirectAwait: false);
+                    output.Add(new ThrowStatement(loweredExpr, throwStmt.Position));
+                }
                 else
                 {
-                    var loweredExpr = LowerExpression(throwStmt.Expression, output, hoistDirectAwait: false);
-                    output.Add(new ThrowStatement(loweredExpr, throwStmt.Position));
+                    var loweredExpr = LowerExpression(throwStmt.Expression!, output, hoistDirectAwait: true);
+                    var loweredCause = LowerExpression(throwStmt.CauseExpression, output, hoistDirectAwait: true);
+                    output.Add(new ThrowStatement(loweredExpr, loweredCause, throwStmt.FromPosition, throwStmt.Position));
                 }
 
                 return;
@@ -415,13 +436,23 @@ internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
             case TryStatement tryStmt:
             {
                 var loweredTry = LowerBlock(tryStmt.TryBlock);
-                var loweredCatches = tryStmt.CatchBlocks
-                    .Select(cb => (cb.exceptionType, cb.exceptionVar, cb.filter, LowerBlock(cb.catchBlock)))
+                var loweredCatches = tryStmt.CatchClauses
+                    .Select(clause => new CatchClause(
+                        clause.Types,
+                        clause.BindingKind,
+                        clause.Variable,
+                        clause.Filter,
+                        LowerBlock(clause.Body),
+                        clause.Position,
+                        clause.EndPosition))
                     .ToList();
                 var loweredFinally = tryStmt.FinallyBlock is not null
                     ? LowerBlock(tryStmt.FinallyBlock)
                     : null;
-                output.Add(new TryStatement(loweredTry, loweredCatches, loweredFinally, tryStmt.Position));
+                var loweredElse = tryStmt.ElseBlock is not null
+                    ? LowerBlock(tryStmt.ElseBlock)
+                    : null;
+                output.Add(new TryStatement(loweredTry, loweredCatches, loweredElse, loweredFinally, tryStmt.Position));
                 return;
             }
 
@@ -691,6 +722,20 @@ internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
                     new BlockStatement(falseStmts, ternary.Position),
                     ternary.Position));
                 return resultId;
+            }
+
+            // throw 表达式：载荷先求值、原因后求值，随后必然抛出；
+            // 直接 await 提升到当前栈空位置，其后的求值仍在当前分支内执行。
+            case ThrowExpression throwExpr:
+            {
+                var loweredPayload = LowerExpression(throwExpr.Expression, prefix, hoistDirectAwait: true);
+                LangExpression? loweredCause = null;
+                if (throwExpr.HasExplicitCause)
+                {
+                    loweredCause = LowerExpression(throwExpr.CauseExpression!, prefix, hoistDirectAwait: true);
+                }
+
+                return new ThrowExpression(loweredPayload, loweredCause, throwExpr.FromPosition, throwExpr.Position);
             }
 
             case StringTemplateValue template:

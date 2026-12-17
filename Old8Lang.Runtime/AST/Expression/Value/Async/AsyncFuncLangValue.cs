@@ -1,6 +1,7 @@
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Statement;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.Execution;
 using Old8Lang.AST.Visitor;
 using Old8Lang.Interpreter;
@@ -118,6 +119,8 @@ public partial class AsyncFuncLangValue : ImportInfo
 
         LangValueType ExecuteBody()
         {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
+
             // 检查取消请求
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -139,7 +142,7 @@ public partial class AsyncFuncLangValue : ImportInfo
                 executionManager.RecursionDepth++;
 
                 // 入栈
-                Old8Exception.PushCallStack(Id?.IdName ?? "anonymous async", Position);
+                Old8Exception.PushCallStack(Id?.IdName ?? "anonymous async", Position, isAsync: true);
 
                 // 添加新作用域
                 executionManager.AddChildren();

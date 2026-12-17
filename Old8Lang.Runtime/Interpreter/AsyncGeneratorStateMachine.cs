@@ -2,6 +2,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Generators;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AsyncGeneration;
+using Old8Lang.Error.Enhanced;
 
 using Old8Lang.AST.Visitor;
 
@@ -30,6 +31,7 @@ public class AsyncGeneratorStateMachine
     /// Locals 只能存 LangValueType，枚举器等原生对象在此单独保存。
     /// </summary>
     private readonly Dictionary<string, object> PersistentStreamObjects = new();
+    private object? _errorHandlerSnapshot;
 
     /// <summary>
     /// 当前值
@@ -65,7 +67,11 @@ public class AsyncGeneratorStateMachine
         CancellationToken.ThrowIfCancellationRequested();
 
         // 在异步任务中执行生成器逻辑
-        var result = await Task.Run(() => ExecuteStep(), CancellationToken);
+        var result = await Task.Run(() =>
+        {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
+            return ExecuteStep();
+        }, CancellationToken);
 
         if (result.HasValue)
         {
@@ -111,6 +117,7 @@ public class AsyncGeneratorStateMachine
     /// </summary>
     private StateExecutor.ExecutionResult ExecuteStep()
     {
+        using var taskScope = LangErrorRuntime.BeginTaskScope();
         // 注意：不要在这里调用 AddChildren()，因为异步生成器需要跨 yield 保持所有变量状态
         // 变量应该保存在外部作用域或通过 _locals 字典管理
 
@@ -124,6 +131,8 @@ public class AsyncGeneratorStateMachine
         // 如果不是首次执行，设置恢复信息
         if (StatePoint > 0)
         {
+            context.ErrorHandlerSnapshot = _errorHandlerSnapshot;
+            LangErrorRuntime.RestoreHandlerSnapshot(_errorHandlerSnapshot);
             // 从 locals 中恢复上一次 yield 的路径
             if (Locals.TryGetValue("__last_yield_path__", out var pathValue) && pathValue is StringLangValue strValue)
             {
@@ -159,6 +168,8 @@ public class AsyncGeneratorStateMachine
 
                 // 保存循环状态
                 SaveLoopStates(context);
+
+                _errorHandlerSnapshot = context.ErrorHandlerSnapshot;
 
                 // 返回 yield 的值
                 return StateExecutor.ExecutionResult.Yield(context.CurrentValue!, StatePoint + 1);

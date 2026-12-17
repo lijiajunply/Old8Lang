@@ -19,6 +19,9 @@ public partial class BytecodeVisitor(BytecodeCompiler compiler) : IBytecodeVisit
     // 循环标签栈 - 用于 break 和 continue
     private readonly Stack<LoopLabels> _loopLabels = new();
 
+    // 当前正在编译的 catch 处理体层数（用于 break/continue/return 退出时的处理器栈清理）
+    private int _activeCatchHandlerCount;
+
     /// <summary>
     /// 当前正在编译的 AST 节点位置。
     /// </summary>
@@ -37,6 +40,19 @@ public partial class BytecodeVisitor(BytecodeCompiler compiler) : IBytecodeVisit
         public List<int> BreakJumps { get; } = [];
         public List<int> ContinueJumps { get; } = [];
         public int ContinueTarget { get; set; }
+        public int CatchDepth { get; init; }
+    }
+
+    /// <summary>
+    /// 退出当前处理体时移除对应数量的活动处理器记录。
+    /// </summary>
+    private void EmitPopCatchHandlers(int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            Emit(OpCode.CallNative, new object[] { 0, "__error_pop" });
+            Emit(OpCode.Pop);
+        }
     }
 
     /// <summary>

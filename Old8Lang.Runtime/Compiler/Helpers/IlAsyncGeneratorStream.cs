@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
+using Old8Lang.AsyncGeneration;
 using Old8Lang.Error;
 
 namespace Old8Lang.Compiler.Helpers;
@@ -59,9 +60,7 @@ public sealed class IlAsyncYieldEmitter
         {
             if (_cancelled || _cancellationToken.IsCancellationRequested)
             {
-                return Task.FromCanceled(_cancellationToken.IsCancellationRequested
-                    ? _cancellationToken
-                    : new CancellationToken(canceled: true));
+                return Task.FromException(new GeneratorAbortException());
             }
 
             _yieldedValue = value;
@@ -117,9 +116,12 @@ public sealed class IlAsyncYieldEmitter
             _resumeTcs = null;
         }
 
-        tcs?.TrySetCanceled(_cancellationToken.IsCancellationRequested
-            ? _cancellationToken
-            : new CancellationToken(canceled: true));
+        if (_synchronousMode)
+            tcs?.TrySetException(new GeneratorAbortException());
+        else
+            tcs?.TrySetCanceled(_cancellationToken.IsCancellationRequested
+                ? _cancellationToken
+                : new CancellationToken(canceled: true));
     }
 
     internal void Complete() => _channel.Writer.TryComplete();
@@ -320,6 +322,12 @@ public sealed class IlSyncGenerator(Func<IlAsyncYieldEmitter, Task<object?>> pro
                 var inner = _producerTask.Exception.InnerExceptions.Count == 1
                     ? _producerTask.Exception.InnerExceptions[0]
                     : _producerTask.Exception;
+                if (inner is GeneratorAbortException)
+                {
+                    _completed = true;
+                    return;
+                }
+
                 System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(inner).Throw();
             }
         }

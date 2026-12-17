@@ -56,8 +56,8 @@ public class NativeDelegateFuncLangValue : ImportInfo
         object? result;
         try
         {
-            // 入栈：记录函数调用
-            Old8Exception.PushCallStack(DelegateInstance.Method.Name, Position);
+            // 入栈：记录函数调用（原生委托属桥接帧，不进语言可见调用栈）
+            Old8Exception.PushCallStack(DelegateInstance.Method.Name, Position, isInternal: true);
 
             // 使用委托缓存优化反射调用性能
             // 重要: 传递委托实例作为 instance 参数

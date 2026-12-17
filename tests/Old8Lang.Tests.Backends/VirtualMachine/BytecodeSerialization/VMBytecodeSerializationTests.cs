@@ -1,4 +1,6 @@
+using System.Text;
 using Old8Lang.Bytecode;
+using Old8Lang.Bytecode.Core;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.VirtualMachine.BytecodeSerialization;
@@ -29,6 +31,451 @@ public class VMBytecodeSerializationTests
         }
 
         Assert.Equal($"migration baseline{Environment.NewLine}42", output.ToString().Trim());
+    }
+
+    [Fact]
+    public void MigrationBaseline_HistoricalBytecodeHeadersAndChecksumsAreFrozen()
+    {
+        var directory = FindRepositoryRoot();
+        var oldPath = Path.Combine(directory, "tests", "TestFiles", "Backends", "VirtualMachine",
+            "bytecode", "migration_baseline.o8c");
+        var bytes = File.ReadAllBytes(oldPath);
+
+        Assert.Equal(314, bytes.Length);
+        Assert.Equal("a4acdace66a486c0c4388defa252ea78a196e7917c1481ad2d8dfddde2209f79", Sha256(bytes));
+        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x01, 0x00, 0x02, 0x00 }, bytes[..8]);
+
+        var bytecode = BytecodeFile.LoadFromFile(oldPath);
+        Assert.Equal(2, bytecode.Functions.Count);
+        Assert.Equal(3, bytecode.ConstantPool.Count);
+        Assert.Empty(bytecode.GlobalVariables);
+    }
+
+    [Fact]
+    public void ExceptionBaseline_LoadsFrozenVersion12BytecodeAndExecutes()
+    {
+        var directory = FindRepositoryRoot();
+        var folder = Path.Combine(directory, "tests", "TestFiles", "Backends", "VirtualMachine", "bytecode");
+        var sourcePath = Path.Combine(folder, "exception_baseline.old8");
+        var bytecodePath = Path.Combine(folder, "exception_baseline.o8c");
+
+        var sourceBytes = File.ReadAllBytes(sourcePath);
+        var bytecodeBytes = File.ReadAllBytes(bytecodePath);
+        Assert.Equal(629, sourceBytes.Length);
+        Assert.Equal("2506d666b6d2654d784e7f7cad679c2e7e67a770ec9586e30647491384a57419", Sha256(sourceBytes));
+        Assert.Equal(929, bytecodeBytes.Length);
+        Assert.Equal("f78257232acb93a1ff453e2a5daad35d00692c6bc01c0123263f801ed1bd1b4c", Sha256(bytecodeBytes));
+        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x01, 0x00, 0x02, 0x00 }, bytecodeBytes[..8]);
+
+        var bytecode = BytecodeFile.LoadFromFile(bytecodePath);
+        Assert.Equal(3, bytecode.Functions.Count);
+        Assert.Equal(10, bytecode.ConstantPool.Count);
+        Assert.Empty(bytecode.GlobalVariables);
+
+        var originalOut = Console.Out;
+        using var output = new StringWriter();
+        try
+        {
+            Console.SetOut(output);
+            new Bytecode.VM.VirtualMachine(bytecode).Execute();
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+
+        Assert.Equal("""
+            exception baseline
+            cleanup:2
+            ok:5
+            cleanup:0
+            zd:ZERO_DIVISION_ERROR
+            raw-cleanup
+            payload
+            """, output.ToString().Replace("\r\n", "\n").Trim());
+    }
+
+    [Fact]
+    public void ExceptionChain_NewThrowSyntax_RoundTripsThroughVersion20Bytecode()
+    {
+        const string code = """
+            try {
+                try {
+                    throw ValueError("first")
+                } catch (ValueError e) {
+                    throw TypeError("second") from e
+                }
+            } catch (e) {
+                PrintLine(typeof(e).Name + ":" + e.Message + ":" + e.Cause.Message + ":" + e.Line.ToStr())
+            }
+            try {
+                try {
+                    throw ValueError("bare")
+                } catch (ValueError e) {
+                    throw
+                }
+            } catch (e) {
+                PrintLine("bare:" + e.Line.ToStr() + ":" + e.Message)
+            }
+            """;
+        const string expected = "TypeError:second:first:5\nbare:12:bare";
+
+        var (bytecode, originalOutput) = CompileAndExecuteVMCode(code);
+        Assert.Equal(expected, originalOutput);
+
+        using var stream = new MemoryStream();
+        using (var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true))
+        {
+            bytecode.WriteTo(writer);
+        }
+
+        var bytes = stream.ToArray();
+        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x00, 0x00 }, bytes[..8]);
+        Assert.False(LegacyVersion12ReaderAccepts(bytes));
+
+        stream.Position = 0;
+        BytecodeFile loaded;
+        using (var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true))
+        {
+            loaded = BytecodeFile.ReadFrom(reader);
+        }
+
+        var originalOut = Console.Out;
+        using var output = new StringWriter();
+        try
+        {
+            Console.SetOut(output);
+            new Bytecode.VM.VirtualMachine(loaded).Execute();
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+
+        Assert.Equal(expected, output.ToString().Replace("\r\n", "\n").Trim());
+    }
+
+    [Fact]
+    public void BytecodeReader_RejectsMinorVersionOlderThanSupported()
+    {
+        var directory = FindRepositoryRoot();
+        var oldPath = Path.Combine(directory, "tests", "TestFiles", "Backends", "VirtualMachine",
+            "bytecode", "migration_baseline.o8c");
+        var bytes = File.ReadAllBytes(oldPath);
+        bytes[6] = 0x01;
+        bytes[7] = 0x00;
+
+        using var stream = new MemoryStream(bytes);
+        using var reader = new BinaryReader(stream);
+        var error = Assert.Throws<InvalidDataException>(() => BytecodeFile.ReadFrom(reader));
+        Assert.Contains("不兼容的字节码版本: 1.1", error.Message);
+    }
+
+    [Theory]
+    [InlineData(3, 0)]
+    [InlineData(2, 1)]
+    [InlineData(1, 3)]
+    public void BytecodeReader_RejectsUnknownVersions(ushort major, ushort minor)
+    {
+        var (bytecode, _) = CompileAndExecuteVMCode("x <- 1");
+        var bytes = Serialize(bytecode);
+        bytes[4] = (byte)(major & 0xFF);
+        bytes[5] = (byte)(major >> 8);
+        bytes[6] = (byte)(minor & 0xFF);
+        bytes[7] = (byte)(minor >> 8);
+
+        using var stream = new MemoryStream(bytes);
+        using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
+        var error = Assert.Throws<InvalidDataException>(() => BytecodeFile.ReadFrom(reader));
+        Assert.Contains($"不兼容的字节码版本: {major}.{minor}", error.Message);
+    }
+
+    [Fact]
+    public void BytecodeReader_TruncatedStreamFailsWithEndOfStream()
+    {
+        var (bytecode, _) = CompileAndExecuteVMCode("x <- 1");
+        var bytes = Serialize(bytecode);
+
+        foreach (var length in new[] { 0, 4, 8, bytes.Length / 2, bytes.Length - 1 })
+        {
+            using var stream = new MemoryStream(bytes[..length]);
+            using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
+            Assert.Throws<EndOfStreamException>(() => BytecodeFile.ReadFrom(reader));
+        }
+    }
+
+    [Fact]
+    public void BytecodeReader_RejectsExceptionTableOutsideInstructionRange()
+    {
+        var (bytecode, _) = CompileAndExecuteVMCode("x <- 1");
+        var function = bytecode.Functions[0];
+        function.ExceptionTable.Add(new ExceptionTableEntry
+        {
+            TryStart = 0,
+            TryEnd = function.Instructions.Count + 1,
+            CatchStart = -1,
+            CatchEnd = -1,
+            FinallyStart = -1,
+            FinallyEnd = -1
+        });
+
+        using var stream = new MemoryStream(Serialize(bytecode));
+        using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
+        var error = Assert.Throws<InvalidDataException>(() => BytecodeFile.ReadFrom(reader));
+        Assert.Contains("无效的异常表条目", error.Message);
+    }
+
+    [Theory]
+    [InlineData(-2, -1, -1, -1)]
+    [InlineData(-2, -2, -1, -1)]
+    [InlineData(-1, -1, -2, -1)]
+    [InlineData(-1, -1, -2, -2)]
+    public void BytecodeReader_RejectsExceptionTableOffsetsBelowMinusOne(
+        int catchStart, int catchEnd, int finallyStart, int finallyEnd)
+    {
+        var (bytecode, _) = CompileAndExecuteVMCode("x <- 1");
+        var function = bytecode.Functions[0];
+        function.ExceptionTable.Add(new ExceptionTableEntry
+        {
+            TryStart = 0,
+            TryEnd = function.Instructions.Count,
+            CatchStart = catchStart,
+            CatchEnd = catchEnd,
+            FinallyStart = finallyStart,
+            FinallyEnd = finallyEnd
+        });
+
+        using var stream = new MemoryStream(Serialize(bytecode));
+        using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
+        var error = Assert.Throws<InvalidDataException>(() => BytecodeFile.ReadFrom(reader));
+        Assert.Contains("无效的异常表条目", error.Message);
+    }
+
+    [Fact]
+    public void BusinessExceptionMetadata_RoundTripsAndKeepsExplicitInitBehavior()
+    {
+        const string code = """
+            class BizErr : RuntimeError {
+                public Code <- "C"
+                public func init(m:string) {
+                    super.init(m, "C")
+                }
+            }
+            try {
+                throw BizErr("boom")
+            } catch (BizErr e) {
+                PrintLine(e.Message + ":" + e.Code)
+            }
+            """;
+
+        var (bytecode, output) = CompileAndExecuteVMCode(code);
+        Assert.Equal("boom:C", output);
+
+        var loaded = RoundTrip(bytecode);
+        var bizClass = Assert.Single(loaded.Classes, item => item.Name == "BizErr");
+        Assert.True(bizClass.HasExplicitInit);
+        Assert.True(bizClass.DeclarationPosition.Line > 0);
+        Assert.True(bizClass.InitPosition.Line > 0);
+        Assert.Contains("init", bizClass.DeclaredMemberPositions.Keys);
+        Assert.Contains(loaded.Functions, function => function.DeclarationPosition.Line > 0);
+
+        Assert.Equal("boom:C", ExecuteVM(loaded));
+    }
+
+    [Fact]
+    public void S4CatchFilterAndBusinessErrors_RoundTripThroughVersion20Bytecode()
+    {
+        const string code = """
+            class Biz : RuntimeError { public Tag <- "B" }
+            checks <- 0
+            try {
+                throw ValueError("v")
+            } catch (TypeError | ValueError e) where e.Message == "v" {
+                checks <- checks + 1
+                PrintLine("union:" + typeof(e).Name + ":" + checks.ToStr())
+            }
+            try {
+                throw Biz("b", "BIZ")
+            } catch (ValueError | _) {
+                PrintLine("wrong")
+            } catch (RuntimeError | Biz e) {
+                PrintLine("biz:" + typeof(e).Name + ":" + e.Tag + ":" + e.ErrorCode)
+            }
+            try {
+                throw KeyError("k")
+            } catch (KeyError) {
+                PrintLine("omitted:" + typeof(exception).Name)
+            }
+            """;
+        const string expected = """
+            union:ValueError:1
+            biz:Biz:B:BIZ
+            omitted:KeyError
+            """;
+
+        var (bytecode, output) = CompileAndExecuteVMCode(code);
+        Assert.Equal(expected, output);
+        var reloaded = RoundTrip(bytecode);
+        Assert.Equal(2, BitConverter.ToUInt16(Serialize(reloaded), 4));
+        Assert.Equal(expected, ExecuteVM(reloaded));
+    }
+
+    [Fact]
+    public void S5TryElsePaths_RoundTripThroughVersion20Bytecode()
+    {
+        const string code = """
+            func f(mode) -> int {
+                try {
+                    if mode == 1 {
+                        return 10
+                    }
+                    if mode == 2 {
+                        throw ValueError("e")
+                    }
+                    PrintLine("s5-try:" + mode.ToStr())
+                } catch (ValueError e) {
+                    PrintLine("s5-catch:" + e.Message)
+                    return 20
+                } else {
+                    PrintLine("s5-else:" + mode.ToStr())
+                } finally {
+                    PrintLine("s5-fin:" + mode.ToStr())
+                }
+                return 30
+            }
+            PrintLine("s5-r:" + f(1).ToStr())
+            PrintLine("s5-r:" + f(2).ToStr())
+            PrintLine("s5-r:" + f(3).ToStr())
+            """;
+        const string expected = """
+            s5-fin:1
+            s5-r:10
+            s5-catch:e
+            s5-fin:2
+            s5-r:20
+            s5-try:3
+            s5-else:3
+            s5-fin:3
+            s5-r:30
+            """;
+
+        var (bytecode, output) = CompileAndExecuteVMCode(code);
+        Assert.Equal(expected, output);
+        var reloaded = RoundTrip(bytecode);
+        Assert.Equal(2, BitConverter.ToUInt16(Serialize(reloaded), 4));
+        Assert.Equal(expected, ExecuteVM(reloaded));
+    }
+
+    [Fact]
+    public void S6ThrowExpressionForms_RoundTripThroughVersion20Bytecode()
+    {
+        const string code = """
+            func pick(v, c) {
+                x <- v ?? throw ValueError("null")
+                return c ? x : throw StateError("branch")
+            }
+            func m(s) {
+                return match s {
+                    case 200 -> "ok"
+                    default -> throw HttpError("fail", statusCode: s)
+                }
+            }
+            PrintLine("s6-ok:" + pick(5, true).ToStr())
+            try {
+                PrintLine(pick(null, true))
+            } catch (e) {
+                PrintLine("s6-null:" + e.Message)
+            }
+            try {
+                PrintLine(pick(5, false))
+            } catch (e) {
+                PrintLine("s6-tri:" + e.Message)
+            }
+            PrintLine("s6-match-ok:" + m(200))
+            try {
+                PrintLine(m(500))
+            } catch (e) {
+                PrintLine("s6-match:" + e.Message)
+            }
+            try {
+                PrintLine(null ?? throw ValueError("outer") from ValueError("why"))
+            } catch (e) {
+                PrintLine("s6-from:" + e.Message + ":" + e.Cause.Message)
+            }
+            """;
+        const string expected = """
+            s6-ok:5
+            s6-null:null
+            s6-tri:branch
+            s6-match-ok:ok
+            s6-match:fail
+            s6-from:outer:why
+            """;
+
+        var (bytecode, output) = CompileAndExecuteVMCode(code);
+        Assert.Equal(expected, output);
+        var reloaded = RoundTrip(bytecode);
+        Assert.Equal(2, BitConverter.ToUInt16(Serialize(reloaded), 4));
+        Assert.Equal(expected, ExecuteVM(reloaded));
+    }
+
+    private static byte[] Serialize(BytecodeFile bytecode)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true))
+        {
+            bytecode.WriteTo(writer);
+        }
+
+        return stream.ToArray();
+    }
+
+    private static BytecodeFile RoundTrip(BytecodeFile bytecode)
+    {
+        using var stream = new MemoryStream(Serialize(bytecode));
+        using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
+        return BytecodeFile.ReadFrom(reader);
+    }
+
+    private static string ExecuteVM(BytecodeFile bytecode)
+    {
+        var originalOut = Console.Out;
+        using var output = new StringWriter();
+        try
+        {
+            Console.SetOut(output);
+            new Bytecode.VM.VirtualMachine(bytecode).Execute();
+            return output.ToString().Trim();
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+    }
+
+    private static bool LegacyVersion12ReaderAccepts(byte[] bytes)
+    {
+        if (bytes.Length < 8)
+            return false;
+
+        var magic = BitConverter.ToUInt32(bytes, 0);
+        var major = BitConverter.ToUInt16(bytes, 4);
+        var minor = BitConverter.ToUInt16(bytes, 6);
+        return magic == 0x4F4C4438 && major == 1 && minor == 2;
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Old8Lang.slnx")))
+            directory = directory.Parent;
+        Assert.NotNull(directory);
+        return directory.FullName;
+    }
+
+    private static string Sha256(byte[] bytes)
+    {
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant();
     }
 
     private string ExecuteVMCode(string code)

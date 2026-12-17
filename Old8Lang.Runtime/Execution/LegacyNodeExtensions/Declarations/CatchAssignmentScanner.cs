@@ -53,9 +53,9 @@ internal static class CatchAssignmentScanner
         if (statement is TryStatement tryStatement)
         {
             Walk(tryStatement.TryBlock, outsideCatchAssigned, catchAssigned, inCatch);
-            foreach (var (_, _, _, catchBlock) in tryStatement.CatchBlocks)
+            foreach (var clause in tryStatement.CatchClauses)
             {
-                Walk(catchBlock, outsideCatchAssigned, catchAssigned, inCatch: true);
+                Walk(clause.Body, outsideCatchAssigned, catchAssigned, inCatch: true);
             }
 
             Walk(tryStatement.FinallyBlock, outsideCatchAssigned, catchAssigned, inCatch);

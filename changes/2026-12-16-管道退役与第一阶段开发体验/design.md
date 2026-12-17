@@ -4,7 +4,7 @@
 
 ## 1. M1、M2 · 链式 API 的精确契约
 
-下表用 `L<T>` 表示同步惰性序列，`A<T>` 表示异步序列，`Task<T>` 表示等待后的结果为 T。这些是设计记号，不要求第一阶段新增可书写的泛型类型名。`s` 为来源，`l` 为 `s.AsLazy()`，`a` 为 `s.AsAsync()`。表中竖线管道省略，原全局函数的第一个参数即原管道左值。
+下表用 `L<T>` 表示同步惰性序列，`A<T>` 表示异步序列，`Task<T>` 表示等待后的结果为 T。这些是设计记号，不要求第一阶段新增可书写的泛型类型名。`s` 为来源，`l` 为 `s.AsLazy()`，`a` 为 `s.AsAsync()`。原全局函数的第一个参数作为链式接收者。
 
 ### 1.1 接收者与求值策略
 
@@ -17,7 +17,7 @@
 | 普通列表的 `.Where`、`.Select`、`.Take` 等 | 保留原实现 | 仅在明确惰性接收者上选择新实现。原有别名、大小写、错误和立即求值均保持 |
 | 字典、字符串、通道句柄、第三方对象 | 按原全局函数实际支持范围逐项验证 | 不依据 CLR 的 `IEnumerable` 或整数资源 ID 自动推断为序列。未证明可迁移时保留原调用 |
 
-方法查找复用现行原生成员与扩展方法优先级。新入口可能遮蔽用户已有的同名扩展。过渡版先对导入范围做冲突检查，存在竞争绑定时给出明确的旧目标和新目标，保留原调用并阻止批量修改。对动态接收者，运行时依据真实值分派，不根据方法名全局重写。空接收者普通访问保持原错误；显式 `?.` 才短路。无法证明输入非空时，自动迁移保留原全局调用以免改变错误时机。
+方法查找复用现行原生成员与扩展方法优先级。新入口可能遮蔽用户已有的同名扩展。新增入口时检查同名扩展冲突，明确实际调用目标。对动态接收者，运行时依据真实值分派，不根据方法名全局重写。空接收者普通访问保持原错误；显式 `?.` 才短路。现有全局入口继续保留。
 
 ### 1.2 同步操作逐项对应
 
@@ -36,8 +36,8 @@
 示例中 `Read` 返回同步生成器，`valid`、`project` 是带注解的函数。
 
 ```old8
-// 过渡期对照
-before <- Read() |> Where(valid) |> Select(project) |> Take(2) |> ToList()
+// 现有全局调用对照
+before <- ToList(Take(Select(Where(Read(), valid), project), 2))
 
 // 目标写法
 after <- Read().AsLazy()
@@ -60,8 +60,8 @@ after <- Read().AsLazy()
 | `ForEachAsync(s, action)` | `a.ForEachAsync(action)` | Task<void> | 按交付顺序逐项等待动作，首个失败后停止 |
 
 ```old8
-async func idAsync(v:int) -> int { return v }
-async func run() -> void {
+async func idAsync(v:int):int { return v }
+async func run():void {
     factor <- 2
     seq <- (x * factor for x in [1, 2])
     factor <- 10
@@ -86,41 +86,29 @@ await run()
 3. 解释器用 `LazySequenceLangValue`、`AsyncSequenceLangValue` 和当前管理器。IL 基于 `NativeLazySequenceValue`、`NativeAsyncSequenceValue` 发出原生调用，类型推断把实际结果传给下一个点号。VM 复用原生序列运行时、调用钩子与来源枚举钩子。不能为了链式调用将对象转为列表，不能回退解释。
 4. 共享算法复用 `LazySequenceOperations`、`NativeLazySequenceRuntime`、`AsyncSequenceRuntime`、`NativeAsyncSequenceRuntime`。注意 `NativeAsyncSequenceValue` 同时可被同步枚举，分派时先判异步身份。保证类型擦除后的 object 接收者可正确分派或给出可解释错误。
 5. LSP 从相同签名来源生成补全、悬停和签名帮助，展示求值方式、是否能重复消费、必要的 await。多行点链统一缩进，注释与空白保留。验证换行点号与独立语句、浮点字面量的边界。
-6. Core 处理词法与位置，Syntax 仅负责解析和语法树，Runtime 处理值和公共契约。三个后端互不引用。若创建派生作用域须传宿主目录。新增官方模块只能经 Hosting 装配。本方案不新增官方模块作为链式迁移的依赖。
+6. Core 处理词法与位置，Syntax 仅负责解析和语法树，Runtime 处理值和公共契约。三个后端互不引用。若创建派生作用域须传宿主目录。新增官方模块只能经 Hosting 装配。本方案不新增官方模块作为链式 API 的依赖。
 
-## 2. M3、M4 · 源码迁移与物理删除
+## 2. M3、M4 · 直接删除与测试同步清理
 
-### 2.1 迁移规则
+### 2.1 清理规则
 
-过渡版利用旧 AST 的左结合结构从内向外转换，先解析符号与调用目标，再选择下表的改写。对转换后的源码重新解析，核对符号身份、求值轨迹和类型。禁止用正则批量替换。
+管道是尚未正式发布的预览语法，直接删除实现及相关测试语法。无需弃用诊断、自动迁移、过渡发布或旧管道产物兼容层，也不等待 M1、M2 链式 API 完成。
 
-| 旧表达式 | 推荐改写 | 条件 |
-|---|---|---|
-| `x \|> f`、`x \|> f()` | `f(x)` | f 确认为稳定函数声明，未改变查找顺序 |
-| `x \|> f(b: 3)` | `f(x, b: 3)` | 保留命名、默认与重载选择 |
-| `x \|> f \|> g` | `g(f(x))` 或分步局部变量 | 仅稳定目标可直接内嵌 |
-| `s \|> Where(p) \|> Take(2)` | `s.AsLazy().Where(p).Take(2)` | 已绑定标准库、来源适配可证明且无同名冲突 |
-| `l \|> ParallelMap(cb, 2, 4, true) \|> ToListAsync()` | `l.AsAsync().ParallelMap(cb, 2, 4, true).ToListAsync()` | 保留原有 await 和括号 |
-| `x \|> c.plusOffset(3)` | 先 `tmp <- x`，再 `c.plusOffset(tmp, 3)` | c 仍是 this。不得写成 `x.plusOffset(3)` |
-| `5 \|> double` 且 double 被用户函数遮蔽 | `double(5)` | 保留原用户定义，禁用内置转换捷径 |
-| `flag ? a : b \|> f` | `f(flag ? a : b)` | 保留原三元整体为左值，`??` 同理 |
-
-**保留求值顺序。** `Read() |> Factory().Add(Arg())` 的迁移需先运行 Read，再运行 Factory，最后运行 Arg。直接写 `Factory().Add(Read(), Arg())` 会提前求接收者。应在同一控制流内生成不冲突的临时名，并保留 this。左侧抛错时后两者均不能执行。遇到 `?.` 时左值仍先求值，空接收者只跳过随后显式参数。
-
-**拒绝自动迁移的场合。** 动态函数变量可能被左值改写、目标重载不确定、有同名扩展、来源可能为 null、注释边界不清、需要把临时量提升到短路表达式或循环体外、顶层会暴露新名字时，仅给出手工步骤。优先保持原控制流内的普通调用；不得复制副作用表达式。字符串常量、注释、DSL 正文和未启用预编译分支不做文本改写。
-
-**工具交付。** 过渡期提供 LSP 弃用诊断、逐处预览与安全快速修复。保存版本号和源范围，版本过期时撤销建议。命令行用户按迁移表处理并用 `-s` 验证。最终版移除旧 AST 依赖的修复，保留迁移说明和定位提示。没有自动改写用户目录的发布步骤。
+- 管道专用解析、优先级、结合性、求值顺序、右侧目标及后端测试直接删除，包括旧非法目标和换行限制测试。
+- 混合用例只清理管道片段。仍用于遮蔽、惰性晚绑定、异步等独立特性验证的代码使用现有普通函数调用，不依赖尚未实现的链式入口；保留这些特性原有断言。
+- 同批移除专属差分快照、manifest、语法/场景目录和资源索引引用，不能留下支持条目或悬空路径。不按 Pipeline 文件名批量删除，执行流水线、Channel 和 DSL 等无关测试保留。
+- 可以补最小的非法语法拒绝回归，但不保留旧管道语义测试，也不要求专用退役错误码、提示或迁移机制。字符串、注释及 DSL 正文中的相同字符不受影响。
 
 ### 2.2 删除清单
 
 | 层 | 改动与保留项 |
 |---|---|
-| Core | 检查 `LangToken.cs` 两处 `\|>` 识别与 `LangTokenType.Pipeline`。退役后可在代码词法上下文给相邻字符专用非法运算符诊断，错误码 `SYNTAX_ERROR`，定位竖线。保留 `Pipe`、`\|\|`、`>` 及字符串内容。核对令牌数值是否进入持久格式 |
+| Core | 检查 `LangToken.cs` 两处 `\|>` 识别与 `LangTokenType.Pipeline`。直接删除识别分支，旧写法按普通非法语法报错。保留 `Pipe`、`\|\|`、`>` 及字符串内容。核对令牌数值是否进入持久格式 |
 | Syntax | `ExpressionParser.cs` 移除最低优先级循环，表达式入口回到三元；检查 `StatementParser.Main.cs`、`StatementParser.SimpleStatements.cs`。删除 `PipelineExpression`、`PipelineCallLowering`、手写 `IVisitor` 方法 |
 | Visitor | 移除 `InterpreterVisitor.Pipeline.cs`、`CompilerVisitor.Pipeline.cs`、`BytecodeVisitor.Pipeline.cs`、`TypeInferenceVisitor.Pipeline.cs`。同步 `AsyncExpressionAwaitLowerer.cs` 和 `AsyncStateMachineGenerator.cs` 中的专用分支 |
-| 生成物与兼容 | 从 `Old8Lang.CodeGen` 预览后重生成，审阅差异。检查公共 Visitor 接口变化对扩展编译的影响。若旧字节码只含已有指令，验证可加载；若有不兼容则明确版本拒绝并要求重编，禁止静默误读 |
+| 生成物 | 从 `Old8Lang.CodeGen` 预览后重生成，审阅差异。不保留预览管道专用的接口或产物兼容层 |
 | 工具 | VS Code 的 `old8lang.tmLanguage.json` 同一正则还包括 `??` 和 `?.`，只移除管道分支并调整名称。复查语言服务器、桌面语法高亮、格式化、片段、DAP 和诊断恢复 |
-| 测试 | 见 [M3 语料台账](plan.md#2-语料迁移台账)。退役 `SYN-OP-009` 的正向支持条目和悬空引用，保留独立的负向兼容测试。不可按文件名 Pipeline 批量删流水线测试 |
+| 测试 | 见 [M3 语料清理台账](plan.md#2-语料清理台账)。删除 `SYN-OP-009` 支持条目、专用测试与悬空引用，混合测试保留独立特性覆盖 |
 | 文档 | 修改 `Old8Lang.ebnf`、语法 `4.1/4.11`、`MODE_SUPPORT`、`API_REFERENCE` 与示例。检查后续 DSL 锚点。CHANGELOG 新增日期节记录使用者可见的破坏性变更，保留历史记录 |
 
 ## 3. 第一阶段语法与 API 规范
@@ -128,31 +116,42 @@ await run()
 ### 3.1 D1、D2、D3 · 目标求值与安全访问
 
 ```old8
-profile.name ??<- LoadName()
+profile.name ??< LoadName()
 first <- users?[0]?.name ?? "Guest"
-items[NextIndex()] += Delta()
-account.balance -= amount
+items[NextIndex()] +< Delta()
+account.balance -< amount
 ```
 
-- 建议文法为 `assignable ("??<" | "+<" | "-<" | "*<" | "/<" | "%<") expression`，仅语句位置。`assignable` 限已有可写名字、普通成员和单项索引。禁止未声明变量、只读目标、弃元、解构、切片和安全访问链。普通 `<-` 可继续创建变量。`??<-` 不返回表达式结果。
-- Core 最长匹配，`??<-` 先于 `??` 和 `<-`，仅相邻的 ASCII `?[` 可作安全索引。兼容 `?.`、`++`、`--`、`->`、比较和注释。专门回归旧写法 `flag?[1]:[2]`。在同一表达式层发现完整三元时优先保留旧义，使用括号消除歧义。`flag ? [1] : [2]` 始终为三元。不能靠搜索任意冒号判断，跳过字符串、字典、切片和嵌套括号。
+- 确定文法为 `assignable ("??<" | "+<" | "-<" | "*<" | "/<" | "%<") expression`，仅语句位置。`assignable` 限已有可写名字、普通成员和单项索引。禁止未声明变量、只读目标、弃元、解构、切片和安全访问链。普通 `<-` 可继续创建变量。`??<` 不返回表达式结果。
+- Core 对六种写入运算符按最长匹配识别，`??<` 先于 `??`，`+< -< *< /< %<` 先于各自的单字符运算符；普通 `<-` 保持不变。仅相邻的 ASCII `?[` 可作安全索引。兼容 `?.`、`++`、`--`、`->`、比较和注释。专门回归旧写法 `flag?[1]:[2]`。在同一表达式层发现完整三元时优先保留旧义，使用括号消除歧义。`flag ? [1] : [2]` 始终为三元。不能靠搜索任意冒号判断，跳过字符串、字典、切片和嵌套括号。
 - 解析器在 `StatementParser.Assignment.cs` 和表达式后缀入口处理。抽象出可写目标的准备、读、写三个步骤。变量绑定或接收者先求值，索引再求值，读取一次旧值，按需计算 RHS，执行原二元运算及写回检查，最后至多写一次。中间出现异常停止后续步骤，不承诺回滚用户回调已执行的外部副作用。
-- `??<-` 仅语言 null 触发写回，`0`、`false`、空串不触发。缺失键仍按普通读取报错。`+=` 沿用现有 `+` 与运算符重载，列表拼接后重新绑定，不新增原地修改。其余运算沿用数值、除零和类型检查。异步 RHS 挂起前保存目标和旧值，恢复不重算。
+- `??<` 仅语言 null 触发写回，`0`、`false`、空串不触发。缺失键仍按普通读取报错。`+<` 沿用现有 `+` 与运算符重载，列表拼接后重新绑定，不新增原地修改。其余运算沿用数值、除零和类型检查。异步 RHS 挂起前保存目标和旧值，恢复不重算。
 - `a?[i]` 与普通索引同优先级，仅保护一次。接收者空则不算 i，非空沿用负索引、字典缺键、用户 `_getitem` 与越界语义。首版不增加安全切片。IL 合并非空值类型与 null 时正确装箱。赋值目标使用 `_setitem`，不得重复调用 getter。
 
-### 3.2 D4 · 表达式函数体
+### 3.2 D4 · 返回注解与表达式函数体（已确定）
 
 ```old8
-func Square(x:int) -> int => x * x
-func PrintId(id:int) -> void => PrintLine(id)
+func Square(x:int):int -> x * x
+func PrintId(id:int):void -> PrintLine(id)
 extension string {
-    func Normalized() -> string => this.Trim().ToLower()
+    func Normalized():string -> this.Trim().ToLower()
+}
+
+// 块体使用相同的返回注解位置
+func SquareBlock(x:int):int {
+    return x * x
 }
 ```
 
-`=>` 紧随具名签名或返回注解，单个表达式按现有换行边界结束。首版要求显式 `func`，允许普通函数、普通方法和扩展方法。保留现有无 func 的块函数、Lambda `->`、switch 分支、接口声明、默认参数和 where 约束。不扩展构造函数、生成器、异步函数或赋值语句体。第二阶段计算属性独立解析。
+具名函数统一推荐 `func name(parameters):ReturnType -> expression`：参数列表后的 `:类型` 标注返回类型，复用现有 `->` 引出表达式函数体，不新增表达式体箭头符号。返回注解位置同样适用于块体，改写函数体时无需更换注解形式。普通函数、普通方法、扩展方法、异步块函数、接口及 extern 签名的返回注解应一致；表达式体首版只开放显式 `func` 的普通函数、普通方法和扩展方法，不扩展构造函数、生成器、异步函数或赋值语句体。
 
-解析成与单 return 块等价的 AST，并保存箭头和表达式源范围供断点及格式化使用。显式 void 必须是无值调用，执行后隐式结束。缺失返回注解沿用现有推断，IL 无法证明时要求补注解。验证空体、额外语句、返回值不匹配和递归。
+单个表达式按现有换行边界结束，解析成与单 return 块等价的 AST，隐式返回表达式结果，并保存箭头和表达式源范围供断点及格式化使用。显式 void 必须是无值调用，执行后隐式结束。缺失返回注解沿用现有推断，IL 无法证明时要求补注解。验证空体、额外语句、返回值不匹配和递归。
+
+现有带类型 Lambda `(x:int):int -> x * x` 已采用相同的注解与函数体分隔方式，继续保留。具名函数当前实现支持 `func Square:int(x:int)` 和 `func Square(x:int) -> int`，参数列表后冒号与具名表达式体仍需实现；不得将目标写法标为已经支持。现有具名返回注解、无 func 的块函数和单语句函数体保留兼容，不在本批顺带删除，方案及新示例统一推荐参数列表后的 `:类型`。
+
+实现时在参数列表结束后优先解析可选的 `:类型`，再由 `->` 或块起始确定函数体；新形式中箭头后按表达式解析，不能误当返回类型。兼容路径继续识别旧返回注解，拒绝重复声明返回类型。保留默认参数、where 约束、接口声明及原有 switch 分支，不改变其他位置已有箭头的含义。LSP、格式化与签名帮助同步显示新推荐形式。第二阶段计算属性独立解析。
+
+依据为 [语法 §5.6.1](../../Docs/Old8Lang_Grammar.md#561-基本函数声明)、[Lambda §5.6.6](../../Docs/Old8Lang_Grammar.md#566-lambda-表达式)、`FunctionParser.ParseFunctionSignature` / `ParseFuncDeclaration` 及 `LambdaTypeInferenceTests.ParseProgram_LambdaReturnTypeAnnotations_ParsesSuccessfully`。本节为已确认的目标契约，尚未实施。
 
 ### 3.3 D5 · 模式进入 if
 
@@ -219,4 +218,4 @@ if xs is [head, ..tail] {
 
 ## 4. 文档与诊断契约
 
-新增语法在 Grammar 和 EBNF 各有一处正式定义。API_REFERENCE 按接收者区分同名方法与全局函数。MODE_SUPPORT 按实际三模式证据更新。诊断需包含出错运算符、成员或参数的源码范围、稳定错误码和一条可执行的替代建议。过渡版提示不污染 stdout。各后端沿用现有错误层级，禁止将宿主异常消息作为唯一断言。
+新增语法在 Grammar 和 EBNF 各有一处正式定义。API_REFERENCE 按接收者区分同名方法与全局函数。MODE_SUPPORT 按实际三模式证据更新。诊断需包含出错运算符、成员或参数的源码范围、稳定错误码和一条可执行的替代建议。诊断不污染 stdout。各后端沿用现有错误层级，禁止将宿主异常消息作为唯一断言。

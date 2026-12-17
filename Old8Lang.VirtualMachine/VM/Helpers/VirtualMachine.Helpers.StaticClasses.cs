@@ -272,6 +272,7 @@ public partial class VirtualMachine
         // 在调用方线程上执行 worker 会让栈语义错位（与 OpCode.CallAsync 的既有写法保持一致）。
         var task = Task.Run(() =>
         {
+            using var taskScope = Old8Lang.Error.Enhanced.LangErrorRuntime.BeginTaskScope();
             var workerVm = CreateWorkerVirtualMachine();
             return workerVm.ConvertResultToLangValue(workerVm.CallCallableAndGetResult(callable, []));
         });

@@ -58,6 +58,9 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
         // 添加内置函数补全（所有70+个全局函数）
         completionItems.AddRange(GetBuiltInFunctionCompletions());
 
+        // 添加内置错误类型补全（可由构造式创建的类型附带参数位）
+        completionItems.AddRange(GetBuiltInErrorTypeCompletions());
+
         // 添加符号补全（使用词法作用域链感知）
         BindingResolver? bindingResolver = null;
         IndexedFile? currentFile = null;
@@ -359,6 +362,26 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
         }));
 
         return completions;
+    }
+
+    /// <summary>
+    /// 获取内置错误类型补全；可构造类型插入构造调用，其余类型插入名称本身。
+    /// </summary>
+    private static IEnumerable<CompletionItem> GetBuiltInErrorTypeCompletions()
+    {
+        return BuiltInErrorSupport.GetAllTypeNames().Select(name =>
+        {
+            var constructible = BuiltInErrorSupport.IsConstructibleTypeName(name);
+            return new CompletionItem
+            {
+                Label = name,
+                Kind = CompletionItemKind.Class,
+                Detail = constructible ? "内置错误类型（可构造）" : "内置错误类型",
+                Documentation = $"Old8Lang 内置错误类型：{name}",
+                InsertText = constructible ? $"{name}($0)" : name,
+                InsertTextFormat = constructible ? InsertTextFormat.Snippet : InsertTextFormat.PlainText
+            };
+        });
     }
 
     private static IEnumerable<CompletionItem> GetKeywordCompletions()

@@ -1,4 +1,5 @@
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.Interpreter;
 
 using Old8Lang.AST.Visitor;
@@ -29,6 +30,7 @@ public static class TaskRetryHelper
         // 创建一个包装的 Task，在其中实现重试逻辑
         var retryTask = Task.Run(async () =>
         {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
             Exception? lastException = null;
 
             for (int i = 0; i <= retryCount; i++)

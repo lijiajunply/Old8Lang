@@ -518,6 +518,31 @@ IsLower  IsPunctuation  IsSymbol  IsUpper  IsWhiteSpace  ToInt  ToLower  ToUpper
 
 三模式均支持；`TrySet*` 在任务已完成时返回 `false`。
 
+#### 3.9.2 `Task.WhenAll` 的结束结果
+
+等待所有输入结束，按输入槽位收集；完成时间不决定错误次序，输入只枚举一次，重复任务按多个槽位计算。
+
+| 结束状态 | `await` 交付 |
+|------|------|
+| 全成功 | 原结果集合，保持输入顺序 |
+| 有取消、无失败 | 组合任务保持取消状态；`await` 抛 `OperationCancelledError` |
+| 一个失败 | 原样传播该失败的记录和载荷；手工抛出的 `AggregateError` 也不自动拆开 |
+| 两个及以上失败 | 一个 `AggregateError`，`Errors` 只含失败槽位，动态值按各自记录 `Wrap` |
+
+取消与真实故障混合时故障优先；`Then` / `Catch` / `Finally` / `ContinueWith` 观察到一致的终态，回调不重复触发。
+
+旧代码若只捕获首个业务错误，多错场景需先单独接 `AggregateError`：
+
+```old8
+try {
+    await Task.WhenAll(tasks)
+} catch (AggregateError group) {
+    for item in group.Flatten().Errors {
+        PrintLine(item.ErrorCode + ": " + item.ToStr())
+    }
+}
+```
+
 ### 3.10 类型值实例方法（`TypeLangValue`）
 
 由 `GetType("X")` / `TypeOf(obj)` 返回的类型值：
@@ -541,6 +566,61 @@ IsLower  IsPunctuation  IsSymbol  IsUpper  IsWhiteSpace  ToInt  ToLower  ToUpper
 （`IsGeneric()` 依据虚拟机的特化类名 `Box$int` 上的类型参数映射判断；
 `GetBaseType()` / `GetInterfaces()` 返回类型值，`GetMethodNames()` / `GetFieldNames()` 会沿继承链向上收集）。
 此前虚拟机下调用任意一个都会抛 `ArgumentException: VM 模式下 TypeLangValue 应该是字符串类型`。
+
+### 3.11 错误对象（语言异常值）
+
+可构造的内置错误（`ValueError`、`TypeError`、`RuntimeError`、`HttpError` 等）用构造式创建，均可被 `try/catch` 按类型或父类型捕获（三种模式一致）：
+
+| 构造 | 位置参数 | 命名参数 |
+|------|----------|----------|
+| `ValueError(...)`、`TypeError(...)`、`RuntimeError(...)` 等内置错误 | `message`, `errorCode` | `message`, `errorCode` |
+| `HttpError(...)` | `message`, `statusCode`, `errorCode` | `message`, `statusCode`, `errorCode` |
+| `AggregateError(...)` | `message`, `errors` | `message`, `errors` |
+| `Exception.Wrap(value)` | `value` | `value` |
+
+`message` 必填且须为字符串；省略 `errorCode` 时使用该错误的默认码（如 `VALUE_ERROR`）；
+`HttpError` 的 `statusCode` 须为 100–599。`Exception.Wrap` 把任意动态值（含 `null`、字符串、集合、
+普通对象与已有错误）包装为错误对象；包装已有错误时返回同一记录。
+
+**成员**
+
+| 成员 | 说明 |
+|------|------|
+| `.Message` / `.ErrorCode` / `.Type` / `.Value` | 消息、稳定错误码、错误类型名、原始载荷 |
+| `.Data` | 按错误对象共享的可写字典 |
+| `.Position` / `.Line` / `.Column` | 源位置；无源码映射时 `Position` 为空串、行列 0 |
+| `.Cause` / `.Context` | 显式原因与捕获上下文；无则为 `null` |
+| `.GetChain()` / `.GetRootCause()` | 因果链快照与根因 |
+| `.Frames` / `.Notes` / `.Timestamp` / `.RequestId` / `.Suggestion` | 调用帧、备注、时间、请求标识与建议；`Frames` 在解释/IL 返回调用帧，VM 仅同函数直接抛出返回 1 帧、跨函数传播为空列表 |
+| `.AddNote(text)` | 追加备注（允许重复） |
+| `.Format()` / `.ToDict()` | 带源码片段与预算的排障文本 / 固定字段字典摘要 |
+| `.StatusCode` | 仅 `HttpError` |
+
+**聚合错误**
+
+`AggregateError(message, errors)` 的 `errors` 必须是非空、可索引的列表或数组，成员须为错误对象；
+空集合报 `ValueError`，形状或成员类型不符报 `TypeError`。`Errors` 返回直接成员快照，`Count` 为直接成员数；
+`Flatten()` 返回按深度优先、保留次序与重复引用的新聚合，不沿 `Cause` 展开，路径成环报 `ValueError`。
+`AggregateError` 可被 `catch (AggregateError e)` 与 `catch (Exception e)` 捕获，不匹配 `RuntimeError`，也不能作为继承父类。
+
+**参数检查**
+
+`ArgumentError` 提供 `ThrowIfNull(value)`、`ThrowIfEmpty(value)`、`ThrowIfNegative(value)`、
+`ThrowIfOutOfRange(value, min, max)`；失败抛 `ArgumentError`，类型不符抛 `TypeError`，位置为调用点。
+
+**业务异常**
+
+业务异常类可直接继承内置错误类型，父类捕获、字段与默认错误码沿用原规则：
+
+```old8
+class PaymentError : RuntimeError { }
+
+try {
+    throw PaymentError("支付失败")
+} catch (RuntimeError e) {
+    PrintLine(e.ErrorCode)   // RUNTIME_ERROR
+}
+```
 
 ---
 

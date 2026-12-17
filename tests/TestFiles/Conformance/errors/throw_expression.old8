@@ -1,0 +1,27 @@
+a <- null
+func pick(v) {
+    return v ?? throw ValueError("missing")
+}
+PrintLine("zero:" + pick(0).ToStr())
+PrintLine("five:" + pick(5).ToStr())
+try {
+    PrintLine(pick(a))
+} catch (e) {
+    PrintLine("caught:" + e.Message)
+}
+text <- match 200 {
+    case 200 -> "ok"
+    default -> throw StateError("bad")
+}
+PrintLine(text)
+try {
+    flag <- false
+    PrintLine(flag ? "on" : throw StateError("off"))
+} catch (e) {
+    PrintLine("ternary:" + e.Message)
+}
+try {
+    PrintLine((null ?? null ?? throw ValueError("all-null")).ToStr())
+} catch (e) {
+    PrintLine("chain:" + e.Message)
+}

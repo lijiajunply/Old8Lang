@@ -4,6 +4,8 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.AST.Visitor;
 using Old8Lang.Compiler.CodeGeneration;
+using Old8Lang.Error.Enhanced;
+using Old8Lang.Execution;
 
 namespace Old8Lang.Compiler;
 
@@ -263,15 +265,30 @@ internal static class ClosureDisplayClassFactory
     {
         // 统一出口标签：保护区域（try/catch/finally）内的 return 必须用 leave 离开。
         funcLocal.ReturnLabel = ilGenerator.DefineLabel();
+        ilGenerator.BeginExceptionBlock();
+        // 纯计算闭包（无 try/throw）保持无分配入口：不登记调用帧，避免每次调用分配。
+        var functionScopeLocal = ErrorSyntaxScanner.ContainsTryOrThrow(func.BlockStatement)
+            ? LangErrorBridge.EmitBeginFunctionScope(ilGenerator,
+                func.Id?.IdName ?? "anonymous", func.Position)
+            : LangErrorBridge.EmitBeginFunctionScope(ilGenerator);
         func.BlockStatement.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, funcLocal));
 
         var lastStatement = func.BlockStatement.Count > 0 ? func.BlockStatement[^1] : null;
-        if (lastStatement is not ReturnStatement && funcLocal.ReturnValueLocal is not null)
+        if (lastStatement is not ReturnStatement)
         {
-            FuncLangValueIlCompilerExtensions.EmitDefaultReturnValue(
-                ilGenerator, funcLocal.ReturnValueLocal.LocalType);
-            ilGenerator.Emit(OpCodes.Stloc, funcLocal.ReturnValueLocal);
+            if (funcLocal.ReturnValueLocal is not null)
+            {
+                FuncLangValueIlCompilerExtensions.EmitDefaultReturnValue(
+                    ilGenerator, funcLocal.ReturnValueLocal.LocalType);
+                ilGenerator.Emit(OpCodes.Stloc, funcLocal.ReturnValueLocal);
+            }
+
+            ilGenerator.Emit(OpCodes.Leave, funcLocal.ReturnLabel.Value);
         }
+
+        ilGenerator.BeginFinallyBlock();
+        LangErrorBridge.EmitDisposeFunctionScope(ilGenerator, functionScopeLocal);
+        ilGenerator.EndExceptionBlock();
 
         ilGenerator.MarkLabel(funcLocal.ReturnLabel!.Value);
         if (funcLocal.ReturnValueLocal is not null)

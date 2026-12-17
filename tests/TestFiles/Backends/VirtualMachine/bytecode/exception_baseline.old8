@@ -1,0 +1,28 @@
+// 固定异常字节码兼容样本：捕获、错误码、finally 与原始值
+func classify(x:int) -> string {
+    try {
+        z <- 10 / x
+        return "ok:" + z.ToStr()
+    } catch (ZeroDivisionError e) {
+        return "zd:" + e.ErrorCode
+    } catch (e) {
+        return "raw:" + e.ToStr()
+    } finally {
+        PrintLine("cleanup:" + x.ToStr())
+    }
+}
+
+func echoRaw(v:string) -> string {
+    try {
+        throw v
+    } catch (e) {
+        return e
+    } finally {
+        PrintLine("raw-cleanup")
+    }
+}
+
+PrintLine("exception baseline")
+PrintLine(classify(2))
+PrintLine(classify(0))
+PrintLine(echoRaw("payload"))

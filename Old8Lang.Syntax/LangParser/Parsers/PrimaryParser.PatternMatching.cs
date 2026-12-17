@@ -21,6 +21,13 @@ public partial class PrimaryParser
         Expect(LangTokenType.Arrow);
     }
 
+    private LangExpression ParseMatchResultExpression()
+    {
+        return CurrentToken.Type == LangTokenType.Throw
+            ? expressionParserFactory().ParseThrowExpression()
+            : expressionParserFactory().ParseExpression();
+    }
+
     private LangExpression ParseMatchExpression()
     {
         var matchToken = CurrentToken;
@@ -43,7 +50,7 @@ public partial class PrimaryParser
             {
                 Expect(LangTokenType.Default);
                 ExpectMatchArrow(isSwitchSyntax);
-                var resultExpr = expressionParserFactory().ParseExpression();
+                var resultExpr = ParseMatchResultExpression();
                 cases.Add(new MatchCase("_", resultExpr, isWildcard: true));
                 continue;
             }
@@ -56,7 +63,7 @@ public partial class PrimaryParser
             {
                 Expect(LangTokenType.Identifier); // 消费 _
                 ExpectMatchArrow(isSwitchSyntax);
-                var resultExpr = expressionParserFactory().ParseExpression();
+                var resultExpr = ParseMatchResultExpression();
                 cases.Add(new MatchCase("_", resultExpr, isWildcard: true));
             }
             // 2. 范围匹配: case [start~end] -> expression
@@ -70,14 +77,14 @@ public partial class PrimaryParser
                     EnsureUniqueStructuralBindings(bindings);
                     var guard = ParseOptionalStructuralGuard();
                     ExpectMatchArrow(isSwitchSyntax);
-                    var resultExpr = expressionParserFactory().ParseExpression();
+                    var resultExpr = ParseMatchResultExpression();
                     cases.Add(new MatchCase(listPattern, resultExpr, guard));
                 }
                 else
                 {
                     var rangePattern = ParseRangePattern();
                     ExpectMatchArrow(isSwitchSyntax);
-                    var resultExpr = expressionParserFactory().ParseExpression();
+                    var resultExpr = ParseMatchResultExpression();
                     cases.Add(new MatchCase(rangePattern, resultExpr));
                 }
             }
@@ -89,7 +96,7 @@ public partial class PrimaryParser
                     // 键为字面量/表达式的字典字面量值匹配，回退为普通表达式。
                     var pattern = expressionParserFactory().ParseExpression();
                     ExpectMatchArrow(isSwitchSyntax);
-                    var resultExpr = expressionParserFactory().ParseExpression();
+                    var resultExpr = ParseMatchResultExpression();
                     cases.Add(new MatchCase(pattern, resultExpr));
                 }
                 else
@@ -101,7 +108,7 @@ public partial class PrimaryParser
                     EnsureUniqueStructuralBindings(bindings);
                     var guard = ParseOptionalStructuralGuard();
                     ExpectMatchArrow(isSwitchSyntax);
-                    var resultExpr = expressionParserFactory().ParseExpression();
+                    var resultExpr = ParseMatchResultExpression();
                     cases.Add(new MatchCase(objectPattern, resultExpr, guard));
                 }
             }
@@ -110,7 +117,7 @@ public partial class PrimaryParser
             {
                 var tuplePattern = ParseTuplePattern();
                 ExpectMatchArrow(isSwitchSyntax);
-                var resultExpr = expressionParserFactory().ParseExpression();
+                var resultExpr = ParseMatchResultExpression();
                 cases.Add(new MatchCase(tuplePattern, resultExpr));
             }
             // 4. 类型匹配（带可选守卫）: case x:int [if condition] -> expression
@@ -149,14 +156,14 @@ public partial class PrimaryParser
                     }
 
                     ExpectMatchArrow(isSwitchSyntax);
-                    var resultExpr = expressionParserFactory().ParseExpression();
+                    var resultExpr = ParseMatchResultExpression();
                     cases.Add(new MatchCase(varName, typeAnnotation, resultExpr, guardCondition));
                 }
                 // 5. 变量绑定: case identifier -> expression
                 else if (CurrentToken.Type == LangTokenType.Arrow)
                 {
                     Expect(LangTokenType.Arrow);
-                    var resultExpr = expressionParserFactory().ParseExpression();
+                    var resultExpr = ParseMatchResultExpression();
                     cases.Add(new MatchCase(varName, resultExpr));
                 }
                 else if (CurrentToken.Type == LangTokenType.LeftBrace)
@@ -178,7 +185,7 @@ public partial class PrimaryParser
             {
                 var pattern = expressionParserFactory().ParseExpression();
                 ExpectMatchArrow(isSwitchSyntax);
-                var resultExpr = expressionParserFactory().ParseExpression();
+                var resultExpr = ParseMatchResultExpression();
                 cases.Add(new MatchCase(pattern, resultExpr));
             }
         }

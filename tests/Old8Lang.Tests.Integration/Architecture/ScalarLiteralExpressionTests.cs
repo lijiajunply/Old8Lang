@@ -340,7 +340,8 @@ public class ScalarLiteralExpressionTests
         public string VisitArrayLiteralExpression(ArrayLiteralExpression node) => node.ToString();
         public string VisitSpreadElementExpression(SpreadElementExpression node) => $"...{node.Expression.Accept(this)}";
         public string VisitAwaitExpression(AwaitExpression node) => $"await {node.Expression.Accept(this)}";
-        public string VisitThrowStatement(AST.Statement.ThrowStatement node) => $"throw {node.Expression.Accept(this)}";
+        public string VisitThrowStatement(AST.Statement.ThrowStatement node) => node.IsBare ? "throw" : $"throw {node.Expression!.Accept(this)}" + (node.CauseExpression is null ? "" : $" from {node.CauseExpression.Accept(this)}");
+        public string VisitThrowExpression(ThrowExpression node) => $"throw {node.Expression.Accept(this)}" + (node.CauseExpression is null ? "" : $" from {node.CauseExpression.Accept(this)}");
         public string VisitReturnStatement(AST.Statement.ReturnStatement node) => $"return {node.Expression.Accept(this)}";
         public string VisitYieldStatement(AST.Statement.YieldStatement node) => $"yield {node.YieldExpression.Accept(this)}";
         public string VisitBreakStatement(AST.Statement.BreakStatement node) => "break";

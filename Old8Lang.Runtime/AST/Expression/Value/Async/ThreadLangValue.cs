@@ -1,4 +1,5 @@
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Interpreter;
 
@@ -122,6 +123,7 @@ public partial class ThreadLangValue : LangValueType
         _threadStart = threadStart;
         _thread = new Thread(() =>
         {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
             try
             {
                 threadStart();
@@ -152,6 +154,7 @@ public partial class ThreadLangValue : LangValueType
         _parameterizedThreadStart = parameterizedThreadStart;
         _thread = new Thread((param) =>
         {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
             try
             {
                 parameterizedThreadStart(param);
@@ -182,6 +185,7 @@ public partial class ThreadLangValue : LangValueType
         _threadStart = threadStart;
         _thread = new Thread(() =>
         {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
             try
             {
                 threadStart();

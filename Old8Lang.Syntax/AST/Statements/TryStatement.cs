@@ -7,12 +7,14 @@ namespace Old8Lang.AST.Statement;
 /// try 语句，用于异常处理。
 /// </summary>
 /// <param name="tryBlock">try块中的语句</param>
-/// <param name="catchBlocks">catch块列表，每个catch块包含异常类型、变量名、过滤器和处理语句</param>
+/// <param name="catchClauses">catch 子句列表</param>
+/// <param name="elseBlock">try 正常完成时执行的 else 块</param>
 /// <param name="finallyBlock">finally块中的语句</param>
 /// <param name="position">位置信息</param>
 public partial class TryStatement(
     BlockStatement tryBlock,
-    List<(string? exceptionType, LangId? exceptionVar, LangExpression? filter, BlockStatement catchBlock)> catchBlocks,
+    List<CatchClause> catchClauses,
+    BlockStatement? elseBlock = null,
     BlockStatement? finallyBlock = null,
     SourcePosition position = default) : OldStatement(position)
 {
@@ -22,10 +24,14 @@ public partial class TryStatement(
     public BlockStatement TryBlock => tryBlock;
 
     /// <summary>
-    /// 获取 catch 块列表
+    /// 获取 catch 子句列表
     /// </summary>
-    public List<(string? exceptionType, LangId? exceptionVar, LangExpression? filter, BlockStatement catchBlock)>
-        CatchBlocks => catchBlocks;
+    public IReadOnlyList<CatchClause> CatchClauses => catchClauses;
+
+    /// <summary>
+    /// 获取 try 正常完成时执行的 else 块
+    /// </summary>
+    public BlockStatement? ElseBlock => elseBlock;
 
     /// <summary>
     /// 获取 finally 块
@@ -38,22 +44,29 @@ public partial class TryStatement(
     {
         get
         {
-            // 返回 try 块、catch 块、finally 块
-            // 顺序：try块(0), catch块(1...N), finally块(最后)
+            // 返回 try 块、catch 块、else 块、finally 块
+            // 顺序：try块(0), catch块(1...N), else块, finally块(最后)
             if (index == 0)
             {
                 return tryBlock;
             }
 
             // catch 块
-            int catchCount = catchBlocks.Count;
+            int catchCount = catchClauses.Count;
             if (index <= catchCount)
             {
-                return catchBlocks[index - 1].catchBlock;
+                return catchClauses[index - 1].Body;
+            }
+
+            // else 块
+            if (index == catchCount + 1 && elseBlock is not null)
+            {
+                return elseBlock;
             }
 
             // finally 块
-            if (index == catchCount + 1 && finallyBlock is not null)
+            var finallyIndex = catchCount + (elseBlock is null ? 1 : 2);
+            if (index == finallyIndex && finallyBlock is not null)
             {
                 return finallyBlock;
             }
@@ -68,7 +81,12 @@ public partial class TryStatement(
         get
         {
             int count = 1; // try 块
-            count += catchBlocks.Count; // catch 块
+            count += catchClauses.Count; // catch 块
+            if (elseBlock is not null)
+            {
+                count++; // else 块
+            }
+
             if (finallyBlock is not null)
             {
                 count++; // finally 块

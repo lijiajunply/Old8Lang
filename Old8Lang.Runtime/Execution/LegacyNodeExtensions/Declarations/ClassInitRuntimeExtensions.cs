@@ -1,6 +1,7 @@
 using Old8Lang.Syntax;
 using System.Reflection;
 using System.Reflection.Emit;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
@@ -768,14 +769,16 @@ public static partial class ClassInitRuntimeExtensions
         // catch 块里被赋值的变量需要 object 槽位承载异常值。
         methodLocal.CatchAssignedVariables.UnionWith(CatchAssignmentScanner.Collect(funcValue.BlockStatement));
 
-        // 方法体内出现 defer 时，按函数出口语义包一层 try/finally：
-        // 正常返回与异常展开都执行延迟动作栈（LIFO），return 改用 Leave 跳到出口。
+        // 方法体统一包一层 try/finally：各模式函数入口都必须隔离调用者的异常处理器上下文，
+        // 并保证正常返回与异常展开都执行 defer 延迟动作栈（LIFO）。return 改用 Leave 跳到出口。
         var hasDefer = DeferStatementScanner.ContainsDefer(funcValue.BlockStatement);
-        if (hasDefer)
-        {
-            methodLocal.ReturnLabel = methodIl.DefineLabel();
-            methodIl.BeginExceptionBlock();
-        }
+        methodLocal.ReturnLabel = methodIl.DefineLabel();
+        methodIl.BeginExceptionBlock();
+        // 纯计算方法（无 try/throw）保持无分配入口：不登记调用帧，避免每次调用分配。
+        var functionScopeLocal = ErrorSyntaxScanner.ContainsTryOrThrow(funcValue.BlockStatement)
+            ? LangErrorBridge.EmitBeginFunctionScope(methodIl,
+                funcValue.Id?.IdName ?? methodName, funcValue.Position)
+            : LangErrorBridge.EmitBeginFunctionScope(methodIl);
 
         // 生成方法体的IL代码
         funcValue.BlockStatement.Accept(RuntimeVisitors.CreateCompiler(methodIl, methodLocal));
@@ -784,35 +787,35 @@ public static partial class ClassInitRuntimeExtensions
             ? funcValue.BlockStatement[^1]
             : null;
 
-        if (!hasDefer)
+        if (lastStatement is not ReturnStatement)
         {
-            if (lastStatement is not ReturnStatement)
-            {
-                methodIl.Emit(OpCodes.Ret);
-            }
-        }
-        else
-        {
-            if (lastStatement is not ReturnStatement && methodLocal.ReturnValueLocal is not null)
+            if (methodLocal.ReturnValueLocal is not null)
             {
                 EmitDefaultIlValue(methodIl, methodLocal.ReturnValueLocal.LocalType);
                 methodIl.Emit(OpCodes.Stloc, methodLocal.ReturnValueLocal);
             }
 
-            methodIl.BeginFinallyBlock();
+            methodIl.Emit(OpCodes.Leave, methodLocal.ReturnLabel.Value);
+        }
+
+        methodIl.BeginFinallyBlock();
+        if (hasDefer)
+        {
             methodLocal.IsInFinallyBlock = true;
             methodLocal.GenerateDeferIL(methodIl);
             methodLocal.IsInFinallyBlock = false;
-            methodIl.EndExceptionBlock();
-
-            methodIl.MarkLabel(methodLocal.ReturnLabel!.Value);
-            if (methodLocal.ReturnValueLocal is not null)
-            {
-                methodIl.Emit(OpCodes.Ldloc, methodLocal.ReturnValueLocal);
-            }
-
-            methodIl.Emit(OpCodes.Ret);
         }
+
+        LangErrorBridge.EmitDisposeFunctionScope(methodIl, functionScopeLocal);
+        methodIl.EndExceptionBlock();
+
+        methodIl.MarkLabel(methodLocal.ReturnLabel!.Value);
+        if (methodLocal.ReturnValueLocal is not null)
+        {
+            methodIl.Emit(OpCodes.Ldloc, methodLocal.ReturnValueLocal);
+        }
+
+        methodIl.Emit(OpCodes.Ret);
 
         if (OperatorNames.Contains(methodName))
         {

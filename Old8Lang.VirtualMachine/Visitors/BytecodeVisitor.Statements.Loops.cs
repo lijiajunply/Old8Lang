@@ -60,7 +60,7 @@ public partial class BytecodeVisitor
         bool isDestructuring = ids.Count > 1;
 
         // 创建循环标签
-        var loopLabels = new LoopLabels();
+        var loopLabels = new LoopLabels { CatchDepth = _activeCatchHandlerCount };
         _loopLabels.Push(loopLabels);
 
         // 生成集合表达式的代码（栈上现在有集合）

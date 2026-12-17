@@ -11,7 +11,7 @@ namespace Old8Lang.TypeSystem;
 /// 规则：
 /// <list type="bullet">
 /// <item>空集合 → <see cref="void"/>；</item>
-/// <item>忽略不可达分支（<see cref="void"/> 表示无值返回，如 throw 之后的 return）；</item>
+/// <item>忽略不可达分支（<see cref="void"/> 表示无值返回，如 throw 之后的 return；无正常出口标记不承载值）；</item>
 /// <item>全部相同 → 该类型（若同时存在 void 分支则退化为 object）；</item>
 /// <item>全部数值 → 提升到 <see cref="double"/> 或 <see cref="int"/>；</item>
 /// <item>全部引用类型 → 沿 BaseType 找公共基类，找不到用 object；</item>
@@ -24,12 +24,20 @@ public static class TypeUnifier
     /// <summary>
     /// 合并一组类型，返回可安全承载所有分支值的 CLR 类型。
     /// </summary>
+    /// <remarks>
+    /// 无正常出口分支（<see cref="NoNormalExitType"/>）不承载值，不参与合并：
+    /// 过滤后全部为空时保留标记本身，其余情况按下方既有规则处理其余分支。
+    /// </remarks>
     public static Type FindCommonType(IEnumerable<Type?> types)
     {
         var all = types.Where(t => t is not null).Cast<Type>().ToList();
 
-        var sawVoid = all.Any(t => t == typeof(void));
-        var candidates = all.Where(t => t != typeof(void)).ToList();
+        var rest = all.Where(t => !NoNormalExitType.Is(t)).ToList();
+        if (rest.Count == 0)
+            return all.Count == 0 ? typeof(void) : NoNormalExitType.Value;
+
+        var sawVoid = rest.Any(t => t == typeof(void));
+        var candidates = rest.Where(t => t != typeof(void)).ToList();
 
         if (candidates.Count == 0)
             return typeof(void);

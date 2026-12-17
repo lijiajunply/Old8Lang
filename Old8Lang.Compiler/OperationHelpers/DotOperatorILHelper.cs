@@ -5,6 +5,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.Runtime;
 using System.Collections;
 using Old8Lang.Compiler.CodeGeneration;
@@ -961,6 +962,15 @@ public static class DotOperatorILHelper
         // 先查 init，只有该名字完全缺席时才退回「与父类同名」的旧式构造方法。
         var callName = instance.Id.IdName;
         var parentLanguageName = ResolveLanguageClassName(parentType, local);
+
+        if ((callName == "init" || callName == parentLanguageName) &&
+            BusinessErrorRuntime.TryGetInfo(currentType, out var currentBusinessInfo) &&
+            currentBusinessInfo.Parent is not { HasExplicitInit: true })
+        {
+            EmitBusinessBaseInitSuperCall(instance, ilGenerator, local);
+            return typeof(void);
+        }
+
         var lookupNames = callName == "init" || callName == parentLanguageName
             ? new[] { "init", parentLanguageName }
             : [callName];
@@ -1044,6 +1054,58 @@ public static class DotOperatorILHelper
         ilGenerator.Emit(OpCodes.Call,
             typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.ThrowMethodNotFound))!);
         return typeof(object);
+    }
+
+    private static void EmitBusinessBaseInitSuperCall(Instance instance, ILGenerator ilGenerator,
+        LocalManager local)
+    {
+        ilGenerator.Emit(OpCodes.Ldarg_0);
+
+        ilGenerator.Emit(OpCodes.Ldc_I4, instance.Ids.Count);
+        ilGenerator.Emit(OpCodes.Newarr, typeof(object));
+        for (var index = 0; index < instance.Ids.Count; index++)
+        {
+            ilGenerator.Emit(OpCodes.Dup);
+            ilGenerator.Emit(OpCodes.Ldc_I4, index);
+            var argument = instance.Ids[index];
+            argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            var argumentType = argument.Accept(new TypeInferenceVisitor(local));
+            if (argumentType is { IsValueType: true })
+                ilGenerator.Emit(OpCodes.Box, argumentType);
+            ilGenerator.Emit(OpCodes.Stelem_Ref);
+        }
+
+        var namedArguments = instance.NamedArgs ?? [];
+        ilGenerator.Emit(OpCodes.Ldc_I4, namedArguments.Count);
+        ilGenerator.Emit(OpCodes.Newarr, typeof(string));
+        for (var index = 0; index < namedArguments.Count; index++)
+        {
+            ilGenerator.Emit(OpCodes.Dup);
+            ilGenerator.Emit(OpCodes.Ldc_I4, index);
+            ilGenerator.Emit(OpCodes.Ldstr, namedArguments[index].Name);
+            ilGenerator.Emit(OpCodes.Stelem_Ref);
+        }
+
+        ilGenerator.Emit(OpCodes.Ldc_I4, namedArguments.Count);
+        ilGenerator.Emit(OpCodes.Newarr, typeof(object));
+        for (var index = 0; index < namedArguments.Count; index++)
+        {
+            ilGenerator.Emit(OpCodes.Dup);
+            ilGenerator.Emit(OpCodes.Ldc_I4, index);
+            var argument = namedArguments[index].Value;
+            argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            var argumentType = argument.Accept(new TypeInferenceVisitor(local));
+            if (argumentType is { IsValueType: true })
+                ilGenerator.Emit(OpCodes.Box, argumentType);
+            ilGenerator.Emit(OpCodes.Stelem_Ref);
+        }
+
+        ilGenerator.Emit(OpCodes.Ldc_I4, instance.Position.Line);
+        ilGenerator.Emit(OpCodes.Ldc_I4, instance.Position.Column);
+        ilGenerator.Emit(OpCodes.Ldstr, instance.Position.FileName ?? string.Empty);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(BusinessErrorRuntime).GetMethod(
+                nameof(BusinessErrorRuntime.InitializeBusinessBaseFromArgs))!);
     }
 
     /// <summary>
@@ -1861,9 +1923,12 @@ public static class DotOperatorILHelper
     /// </summary>
     public static Task<object[]> RuntimeWhenAll(object tasks)
     {
-        var enumerable = (IEnumerable)tasks;
-        var casted = enumerable.Cast<Task<object>>();
-        return Task.WhenAll(casted);
+        if (tasks is not IEnumerable enumerable)
+            throw new InvalidOperationError(new SourcePosition(),
+                $"Task.WhenAll 期望任务集合，实际类型: {tasks?.GetType().Name ?? "null"}");
+
+        var slots = TaskWhenAllCollector.MaterializeSlots(enumerable, "Task.WhenAll");
+        return TaskWhenAllCollector.Collect<object[]>(slots, values => values!, new SourcePosition());
     }
 
     /// <summary>
@@ -2125,6 +2190,12 @@ public static class DotOperatorILHelper
         if (leftType == typeof(object))
         {
             return GenerateDynamicObjectMethodCall(left!, instance, ilGenerator, local);
+        }
+
+        if (leftType is not null && IsBusinessClassType(leftType) &&
+            BusinessErrorRuntime.IsReservedMember(instance.Id.IdName))
+        {
+            return EmitBusinessErrorMethodCall(left!, instance, ilGenerator, local, operation);
         }
 
         // 查询绑定变量（join ... into g / select ... into h）统一声明为语言值基类，
@@ -3133,6 +3204,40 @@ public static class DotOperatorILHelper
             ilGenerator.Emit(OpCodes.Stelem_Ref);
         }
 
+        if (instance.NamedArgs.Count > 0)
+        {
+            ilGenerator.Emit(OpCodes.Ldc_I4, instance.NamedArgs.Count);
+            ilGenerator.Emit(OpCodes.Newarr, typeof(string));
+            for (var index = 0; index < instance.NamedArgs.Count; index++)
+            {
+                ilGenerator.Emit(OpCodes.Dup);
+                ilGenerator.Emit(OpCodes.Ldc_I4, index);
+                ilGenerator.Emit(OpCodes.Ldstr, instance.NamedArgs[index].Name);
+                ilGenerator.Emit(OpCodes.Stelem_Ref);
+            }
+
+            ilGenerator.Emit(OpCodes.Ldc_I4, instance.NamedArgs.Count);
+            ilGenerator.Emit(OpCodes.Newarr, typeof(object));
+            for (var index = 0; index < instance.NamedArgs.Count; index++)
+            {
+                ilGenerator.Emit(OpCodes.Dup);
+                ilGenerator.Emit(OpCodes.Ldc_I4, index);
+                var namedArgument = instance.NamedArgs[index].Value;
+                namedArgument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+                var namedArgumentType = namedArgument.Accept(new TypeInferenceVisitor(local));
+                if (namedArgumentType is { IsValueType: true })
+                {
+                    ilGenerator.Emit(OpCodes.Box, namedArgumentType);
+                }
+
+                ilGenerator.Emit(OpCodes.Stelem_Ref);
+            }
+
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(DotOperatorILHelper).GetMethod(nameof(InvokeDynamicObjectMethodNamed))!);
+            return typeof(object);
+        }
+
         ilGenerator.Emit(OpCodes.Call,
             typeof(DotOperatorILHelper).GetMethod(nameof(InvokeDynamicObjectMethod))!);
         return typeof(object);
@@ -3175,6 +3280,48 @@ public static class DotOperatorILHelper
     /// </summary>
     public static object? InvokeDynamicObjectMethod(object? receiver, string methodName, object?[] arguments)
     {
+        return InvokeDynamicObjectMethodCore(receiver, methodName, arguments);
+    }
+
+    public static object? InvokeDynamicObjectMethodNamed(object? receiver, string methodName, object?[] arguments,
+        string?[]? namedNames, object?[]? namedValues)
+    {
+        if (LangErrorBridge.GetErrorCapture(receiver) is not null)
+        {
+            var position = IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition();
+            if (BusinessErrorRuntime.GetState(receiver) is not null)
+            {
+                if (LangErrorBridge.TryInvokeMember(receiver, methodName, arguments,
+                        namedNames, namedValues, position, out var businessResult))
+                    return businessResult;
+            }
+            else
+            {
+                return LangErrorBridge.InvokeMemberOrThrow(receiver, methodName, arguments,
+                    namedNames, namedValues, position);
+            }
+        }
+
+        return InvokeDynamicObjectMethod(receiver, methodName, arguments);
+    }
+
+    private static object? InvokeDynamicObjectMethodCore(object? receiver, string methodName, object?[] arguments)
+    {
+        if (LangErrorBridge.GetErrorCapture(receiver) is not null)
+        {
+            var position = IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition();
+            if (BusinessErrorRuntime.GetState(receiver) is not null)
+            {
+                if (LangErrorBridge.TryInvokeMember(receiver, methodName, arguments, null, null,
+                        position, out var businessResult))
+                    return businessResult;
+            }
+            else
+            {
+                return LangErrorBridge.InvokeMemberOrThrow(receiver, methodName, arguments, null, null, position);
+            }
+        }
+
         // 语言层 GetType() 与全局 TypeOf 等价；null 也给出 "Null"，不落到 CLR 反射。
         if (methodName == "GetType" && arguments.Length == 0)
         {
@@ -3580,6 +3727,94 @@ public static class DotOperatorILHelper
         return false;
     }
 
+    private static bool IsBusinessClassType(Type? type) =>
+        type is not null && (type == typeof(BusinessErrorObject) ||
+                             BusinessErrorRuntime.TryGetInfo(type, out _));
+
+    private static SourcePosition ResolveErrorMemberPosition(int line, int column, string? fileName) =>
+        line > 0
+            ? new SourcePosition(line, column, string.IsNullOrEmpty(fileName) ? null : fileName)
+            : IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition();
+
+    public static object? ReadBusinessErrorMember(object? receiver, string propertyName,
+        int line, int column, string? fileName)
+    {
+        var position = ResolveErrorMemberPosition(line, column, fileName);
+        return LangErrorBridge.ReadMember(receiver, propertyName, position);
+    }
+
+    public static object? InvokeBusinessErrorMember(object? receiver, string methodName, object?[] arguments,
+        string?[]? namedNames, object?[]? namedValues, int line, int column, string? fileName)
+    {
+        var position = ResolveErrorMemberPosition(line, column, fileName);
+        return LangErrorBridge.InvokeMemberOrThrow(receiver, methodName, arguments, namedNames, namedValues,
+            position);
+    }
+
+    private static Type EmitBusinessErrorMethodCall(LangExpression left, Instance instance,
+        ILGenerator ilGenerator, LocalManager local, Operation operation)
+    {
+        left.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        var receiverType = left.Accept(new TypeInferenceVisitor(local));
+        if (receiverType is { IsValueType: true })
+            ilGenerator.Emit(OpCodes.Box, receiverType);
+
+        ilGenerator.Emit(OpCodes.Ldstr, instance.Id.IdName);
+        ilGenerator.Emit(OpCodes.Ldc_I4, instance.Ids.Count);
+        ilGenerator.Emit(OpCodes.Newarr, typeof(object));
+        for (var index = 0; index < instance.Ids.Count; index++)
+        {
+            ilGenerator.Emit(OpCodes.Dup);
+            ilGenerator.Emit(OpCodes.Ldc_I4, index);
+            var argument = instance.Ids[index];
+            argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            var argumentType = argument.Accept(new TypeInferenceVisitor(local));
+            if (argumentType is { IsValueType: true })
+                ilGenerator.Emit(OpCodes.Box, argumentType);
+            ilGenerator.Emit(OpCodes.Stelem_Ref);
+        }
+
+        if (instance.NamedArgs is { Count: > 0 } namedArgs)
+        {
+            ilGenerator.Emit(OpCodes.Ldc_I4, namedArgs.Count);
+            ilGenerator.Emit(OpCodes.Newarr, typeof(string));
+            for (var index = 0; index < namedArgs.Count; index++)
+            {
+                ilGenerator.Emit(OpCodes.Dup);
+                ilGenerator.Emit(OpCodes.Ldc_I4, index);
+                ilGenerator.Emit(OpCodes.Ldstr, namedArgs[index].Name);
+                ilGenerator.Emit(OpCodes.Stelem_Ref);
+            }
+
+            ilGenerator.Emit(OpCodes.Ldc_I4, namedArgs.Count);
+            ilGenerator.Emit(OpCodes.Newarr, typeof(object));
+            for (var index = 0; index < namedArgs.Count; index++)
+            {
+                ilGenerator.Emit(OpCodes.Dup);
+                ilGenerator.Emit(OpCodes.Ldc_I4, index);
+                var namedArgument = namedArgs[index].Value;
+                namedArgument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+                var namedArgumentType = namedArgument.Accept(new TypeInferenceVisitor(local));
+                if (namedArgumentType is { IsValueType: true })
+                    ilGenerator.Emit(OpCodes.Box, namedArgumentType);
+                ilGenerator.Emit(OpCodes.Stelem_Ref);
+            }
+        }
+        else
+        {
+            ilGenerator.Emit(OpCodes.Ldnull);
+            ilGenerator.Emit(OpCodes.Ldnull);
+        }
+
+        var position = operation.Position.Line > 0 ? operation.Position : instance.Position;
+        ilGenerator.Emit(OpCodes.Ldc_I4, position.Line);
+        ilGenerator.Emit(OpCodes.Ldc_I4, position.Column);
+        ilGenerator.Emit(OpCodes.Ldstr, position.FileName ?? string.Empty);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(DotOperatorILHelper).GetMethod(nameof(InvokeBusinessErrorMember))!);
+        return typeof(object);
+    }
+
     /// <summary>
     /// 生成字段和属性访问的IL代码
     /// </summary>
@@ -3723,6 +3958,18 @@ public static class DotOperatorILHelper
             ilGenerator.Emit(OpCodes.Ldstr, id.IdName);
             ilGenerator.Emit(OpCodes.Call,
                 typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.GuardNonNullReceiver))!);
+        }
+
+        if (leftType is not null && IsBusinessClassType(leftType) &&
+            BusinessErrorRuntime.IsReservedMember(id.IdName))
+        {
+            ilGenerator.Emit(OpCodes.Ldstr, id.IdName);
+            ilGenerator.Emit(OpCodes.Ldc_I4, id.Position.Line);
+            ilGenerator.Emit(OpCodes.Ldc_I4, id.Position.Column);
+            ilGenerator.Emit(OpCodes.Ldstr, id.Position.FileName ?? string.Empty);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(DotOperatorILHelper).GetMethod(nameof(ReadBusinessErrorMember))!);
+            return typeof(object);
         }
 
         // 泛型类特化尚未完成时，参数类型可能是当前的 TypeBuilder（例如
@@ -3937,6 +4184,43 @@ public static class DotOperatorILHelper
             return locked.GetIlValue();
         }
 
+        if (LangErrorBridge.GetErrorCapture(receiver) is not null)
+        {
+            var position = IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition();
+            if (BusinessErrorRuntime.GetState(receiver) is not null)
+            {
+                if (LangErrorBridge.TryReadMember(receiver, propertyName, position, out var businessResult))
+                    return businessResult;
+            }
+            else
+            {
+                return LangErrorBridge.ReadMember(receiver, propertyName, position);
+            }
+        }
+
+        if (receiver is DictionaryLangValue languageDictionary)
+        {
+            switch (propertyName)
+            {
+                case "Count":
+                case "Length":
+                    return languageDictionary.Value.Count;
+                case "Keys":
+                    return languageDictionary.Value.Select(pair => IlValueBridge.Unwrap(pair.Key)).ToList();
+                case "Values":
+                    return languageDictionary.Value.Select(pair => IlValueBridge.Unwrap(pair.Value)).ToList();
+                default:
+                    return IlValueBridge.Unwrap(
+                        languageDictionary.Get(new StringLangValue(propertyName)));
+            }
+        }
+
+        if (receiver is LangValueType languageValue && propertyName is "Count" or "Length" &&
+            languageValue is ILangList languageList)
+        {
+            return languageList.GetLength();
+        }
+
         if (receiver is IDictionary dictionary && dictionary.Contains(propertyName))
         {
             return dictionary[propertyName];
@@ -4043,6 +4327,16 @@ public static class DotOperatorILHelper
         if (receiver is null)
         {
             throw new NullReferenceException($"无法在 null 上设置成员 '{propertyName}'");
+        }
+
+        if (LangErrorBridge.GetErrorCapture(receiver) is not null)
+        {
+            var isBusiness = BusinessErrorRuntime.GetState(receiver) is not null;
+            if (!isBusiness || BusinessErrorRuntime.IsReservedMember(propertyName))
+            {
+                var position = IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition();
+                throw new AttributeError(position, propertyName, LangErrorBridge.DescribeReceiverType(receiver));
+            }
         }
 
         if (receiver is IDictionary dictionary)

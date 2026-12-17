@@ -161,6 +161,7 @@ public partial class StatementParser
         // defer 体里出现 await 时三模式无法给出同一完成时序（IL 状态机没有可恢复的
         // defer 挂起点，解释器会在函数退出时截断剩余语句），因此在解析期统一拒绝。
         var savedDeferBodyDepth = Context.EnterDeferBody();
+        var savedCatchDepth = Context.EnterCatchBoundary();
         try
         {
             // 检查是否是代码块形式
@@ -177,6 +178,7 @@ public partial class StatementParser
         }
         finally
         {
+            Context.ExitCatchBoundary(savedCatchDepth);
             Context.ExitDeferBody(savedDeferBodyDepth);
         }
 

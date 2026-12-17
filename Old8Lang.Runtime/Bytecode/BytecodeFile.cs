@@ -16,8 +16,13 @@ public class BytecodeFile
     // 1.1: FunctionMetadata 增加 IsDecorated 字段（装饰器函数的调用必须走全局绑定）
     // 1.2: FunctionMetadata 增加 NeedsClosureEnvironment 字段
     //      （嵌套具名函数捕获外层局部变量后，调用同样必须走绑定以取得闭包环境）
-    private const ushort MajorVersion = 1;
-    private const ushort MinorVersion = 2;
+    // 2.0: 异常语法/API 增强。字节码含旧 VM 不认识的 __error_* 原生调用与异常分发语义，
+    //      ClassMetadata 追加业务异常声明信息，FunctionMetadata 追加声明位置。
+    //      1.x 加载器会以主版本不匹配拒绝 2.0；新加载器仍可读取 1.2。
+    private const ushort MajorVersion = 2;
+    private const ushort MinorVersion = 0;
+    private const ushort LegacyMajorVersion = 1;
+    private const ushort LegacyMinorVersion = 2;
 
     /// <summary>常量池</summary>
     public ConstantPool ConstantPool { get; set; } = new();
@@ -200,11 +205,23 @@ public class BytecodeFile
         ushort majorVersion = reader.ReadUInt16();
         ushort minorVersion = reader.ReadUInt16();
 
-        // 次版本号也必须不低于当前值：函数元数据是按字段顺序定长写入的，
-        // 旧文件缺少新增字段，继续按新布局解析会读出垃圾数据而不是报错。
-        if (majorVersion != MajorVersion || minorVersion < MinorVersion)
+        // 元数据按字段顺序定长写入：旧文件缺少新增字段，不能按新布局解析；
+        // 未知版本也不猜测布局，直接拒绝。1.2 由本加载器按旧布局兼容读取。
+        bool legacyFormat;
+        if (majorVersion == LegacyMajorVersion && minorVersion == LegacyMinorVersion)
+        {
+            legacyFormat = true;
+        }
+        else if (majorVersion == MajorVersion && minorVersion == MinorVersion)
+        {
+            legacyFormat = false;
+        }
+        else
+        {
             throw new InvalidDataException(
-                $"不兼容的字节码版本: {majorVersion}.{minorVersion} (当前支持: {MajorVersion}.{MinorVersion})");
+                $"不兼容的字节码版本: {majorVersion}.{minorVersion} " +
+                $"(支持: {MajorVersion}.{MinorVersion} 当前格式，{LegacyMajorVersion}.{LegacyMinorVersion} 只读兼容)");
+        }
 
         var bytecodeFile = new BytecodeFile
         {
@@ -220,12 +237,12 @@ public class BytecodeFile
         // 函数列表
         int funcCount = reader.ReadInt32();
         for (int i = 0; i < funcCount; i++)
-            bytecodeFile.Functions.Add(FunctionMetadata.ReadFrom(reader));
+            bytecodeFile.Functions.Add(FunctionMetadata.ReadFrom(reader, legacyFormat));
 
         // 类列表
         int classCount = reader.ReadInt32();
         for (int i = 0; i < classCount; i++)
-            bytecodeFile.Classes.Add(ClassMetadata.ReadFrom(reader));
+            bytecodeFile.Classes.Add(ClassMetadata.ReadFrom(reader, legacyFormat));
 
         // 接口列表
         int interfaceCount = reader.ReadInt32();
@@ -235,12 +252,12 @@ public class BytecodeFile
         // Mixin列表
         int mixinCount = reader.ReadInt32();
         for (int i = 0; i < mixinCount; i++)
-            bytecodeFile.Mixins.Add(MixinMetadata.ReadFrom(reader));
+            bytecodeFile.Mixins.Add(MixinMetadata.ReadFrom(reader, legacyFormat));
 
         // 扩展方法列表
         int extensionCount = reader.ReadInt32();
         for (int i = 0; i < extensionCount; i++)
-            bytecodeFile.Extensions.Add(ExtensionMetadata.ReadFrom(reader));
+            bytecodeFile.Extensions.Add(ExtensionMetadata.ReadFrom(reader, legacyFormat));
 
         // 入口点
         bytecodeFile.EntryPointIndex = reader.ReadInt32();
@@ -303,7 +320,68 @@ public class BytecodeFile
         if (hasDebugInfo)
             bytecodeFile.DebugInfo = DebugInfo.ReadFrom(reader);
 
+        bytecodeFile.ValidateStructure();
         return bytecodeFile;
+    }
+
+    /// <summary>
+    /// 执行前拒绝越界的元数据，避免损坏文件在解释循环中才以索引异常暴露。
+    /// </summary>
+    private void ValidateStructure()
+    {
+        foreach (var function in Functions)
+            ValidateFunction(function, ModuleName ?? "<main>");
+
+        foreach (var classMetadata in Classes)
+        {
+            foreach (var method in classMetadata.Methods)
+                ValidateFunction(method.Function, classMetadata.Name);
+            foreach (var method in classMetadata.StaticMethods)
+                ValidateFunction(method.Function, classMetadata.Name);
+        }
+
+        foreach (var mixin in Mixins)
+        {
+            foreach (var method in mixin.Methods)
+                ValidateFunction(method.Function, mixin.Name);
+        }
+
+        foreach (var extension in Extensions)
+        {
+            foreach (var method in extension.Methods)
+                ValidateFunction(method, extension.TargetTypeName);
+        }
+    }
+
+    private static void ValidateFunction(FunctionMetadata function, string owner)
+    {
+        int instructionCount = function.Instructions.Count;
+        foreach (var entry in function.ExceptionTable)
+        {
+            var valid = entry.TryStart >= 0 &&
+                        entry.TryEnd >= entry.TryStart &&
+                        entry.TryEnd <= instructionCount &&
+                        (entry.CatchStart == -1
+                            ? entry.CatchEnd == -1
+                            : entry.CatchStart >= 0 &&
+                              entry.CatchStart < instructionCount &&
+                              entry.CatchEnd >= entry.CatchStart &&
+                              entry.CatchEnd <= instructionCount) &&
+                        (entry.FinallyStart == -1
+                            ? entry.FinallyEnd == -1
+                            : entry.FinallyStart >= 0 &&
+                              entry.FinallyStart < instructionCount &&
+                              entry.FinallyEnd >= entry.FinallyStart &&
+                              entry.FinallyEnd <= instructionCount);
+
+            if (!valid)
+            {
+                throw new InvalidDataException(
+                    $"无效的异常表条目: {owner}.{function.Name} " +
+                    $"[try {entry.TryStart}..{entry.TryEnd}, catch {entry.CatchStart}..{entry.CatchEnd}, " +
+                    $"finally {entry.FinallyStart}..{entry.FinallyEnd}]，指令数 {instructionCount}");
+            }
+        }
     }
 
     /// <summary>

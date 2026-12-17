@@ -37,6 +37,15 @@ public interface IAsyncStateMachineGenerator
     /// <summary>该名称当前是否被模式绑定遮蔽（被遮蔽时提升字段与删除检查都不应生效）。</summary>
     bool IsVariableShadowed(string name);
 
+    /// <summary>该名称当前是否通过隐藏字段别名承载（catch 绑定窗口）。</summary>
+    bool HasVariableAlias(string name);
+
+    /// <summary>把可见名临时别名到隐藏字段，支持嵌套。</summary>
+    void BeginVariableAlias(string name, string fieldName);
+
+    /// <summary>结束最近一次别名绑定。</summary>
+    void EndVariableAlias(string name);
+
     /// <summary>获取已提升变量的字段类型；当前作用域不可见或不存在时返回 null。</summary>
     Type? GetVariableType(string name);
 

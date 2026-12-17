@@ -149,6 +149,7 @@
 | 异步生成器 | ✅ | ✅ | ✅ | 三模式均支持在异步生成器内混用 `await` 与 `yield`；IL 自 2026-11-28 起将 `yield` 纳入异步状态机实现非阻塞挂起（0 线程占用）；VM 见「已知限制」第 1 条 |
 | `async for-in` | ✅ | ✅ | ✅ | 三模式均支持 `async for k, v in ...` 多标识符解构，并兼容异步流与普通可枚举集合；迭代同步生成器时提前 `break` 三模式都释放枚举器并执行生成器 `finally`（2026-12-13） |
 | Task API | ✅ | ✅ | ✅ | 实例方法 `Then` / `Catch` / `Finally` / `ContinueWith` 自 2026-10-10 起三种模式都可用（IL 用原生 `Task` 表示，VM 用 `TaskLangValue`）；静态方法见「已知限制」第 3 条 |
+| `Task.WhenAll` 聚合 | ✅ | ✅ | ✅ | 等待全部结束、按输入槽位收集；单失败传播原记录与载荷，多失败抛 `AggregateError`（`Errors` 仅含失败槽位），纯取消保持组合取消并在 `await` 抛 `OperationCancelledError`；重复任务按多个槽位，回调终态一致且只触发一次（2026-12-16） |
 | 异步数据流 `ParallelMap` / `Buffer` / `WithCancellation` / `ToListAsync` / `ForEachAsync` | ✅ | ✅ | ✅ | 有界并发与容量背压、有序/无序交付、首故障优先、外部取消、清理错误原样上报；`concurrency`/`capacity` 必须大于 0，回调必须返回任务；构造期校验、创建期零回调。IL/VM 为原生流水线值（VM 的 `async for` 经同步桥接），无解释回退；外部 `CancellationTokenSource` 以资源 id 传入 |
 
 ### 9. 并发编程
@@ -178,6 +179,15 @@
 | `try-catch-finally` | ✅ | ✅ | ✅ | `finally` 内允许 `return`/`break`/`continue`：正常完成时生效；异常展开期间只结束 finally 体，原异常优先。优先级为异常 > return > break/continue。IL 自 2026-12-08 起支持；生成器/异步状态机 `finally` 内 `return` 仍在 IL 编译期报错（见第 8 节） |
 | `throw` | ✅ | ✅ | ✅ | 默认绑定抛出原值（`null`、集合、字符串等）；语言错误对象 `Message` 为裸消息、`ErrorCode` 为码、`ToStr()`/`PrintLine` 输出裸消息（2026-12-13 三模式统一） |
 | 异常类型捕获 / 变量绑定 / 嵌套异常 | ✅ | ✅ | ✅ | 命名 catch、裸 `catch`（隐式 `exception`）、嵌套异常与 `catch (ZeroDivisionError e)` 类型化捕获三模式一致；类型匹配按错误类型名与继承链，`catch (Exception e)` 兜底非语言异常 |
+| 联合捕获 / 弃元 / `where` 过滤 | ✅ | ✅ | ✅ | `catch (ValueError \| TypeError e)`、`catch (ValueError \| KeyError)`、`catch (ValueError \| TypeError _)` 与 `where 条件` 三模式一致；过滤条件每候选只求值一次，非布尔或过滤抛错按拒绝处理，`await`/`yield` 在过滤条件中仍被拒绝（2026-12-16） |
+| `try` / `else` 成功分支 | ✅ | ✅ | ✅ | 至少一个 `catch`、至多一个 `else` 且位于所有 `catch` 之后；仅 `try` 正常完成时进入 `else`，被捕获、未匹配、`return`/`break` 均不进入；三模式一致（2026-12-16） |
+| 裸 `throw` 重抛 | ✅ | ✅ | ✅ | 仅在 `catch` 体内有效，重抛当前处理器记录；嵌套函数/lambda、`finally`、普通 `try` 体内的裸 `throw` 在解析期报错；重抛保留原始行、帧、备注与 RequestId（2026-12-16） |
+| `throw ... from ...` | ✅ | ✅ | ✅ | `from` 左侧先于右侧求值；显式原因进入 `Cause`，`from null` 表示不关联；左侧失败或右侧失败均不产生部分链；隐式上下文进入 `Context`（2026-12-16） |
+| `throw` 表达式 | ✅ | ✅ | ✅ | 仅限 `??` 末项、三元分支、`match`/`switch` 结果位；只支持 `from`（`where` 仅用于 catch 过滤），IL 汇合点与 VM 调用方操作数栈三模式一致（2026-12-16） |
+| 错误对象构造与成员 | ✅ | ✅ | ✅ | 内置错误按 `message`/`errorCode`（`HttpError` 另含 `statusCode`）构造；`Message`/`ErrorCode`/`Value`/`Type`/`Data`/`Position`/`Line`/`Notes`/`AddNote`/`Format`/`ToDict` 等三模式一致；`Frames` 在解释/IL 返回调用帧；VM 仅同函数直接抛出时返回当前帧（1 帧），跨函数传播时为空列表（既有边界）；`Exception.Wrap` 包装任意动态值（2026-12-16） |
+| `AggregateError` | ✅ | ✅ | ✅ | `errors` 须为非空可索引列表/数组，`Errors`/`Count`/`Flatten()` 三模式一致；捕获层次为 `AggregateError` → `Exception`，不匹配 `RuntimeError`，不可作继承父类（2026-12-16） |
+| `ArgumentError` 参数检查 | ✅ | ✅ | ✅ | `ThrowIfNull`/`ThrowIfEmpty`/`ThrowIfNegative`/`ThrowIfOutOfRange` 三模式可用；失败为 `ARGUMENT_ERROR`，类型不符为 `TYPE_ERROR`，位置为调用点，惰性序列不枚举（2026-12-16） |
+| 业务异常类 | ✅ | ✅ | ✅ | `class X : RuntimeError` 等可直接继承内置错误；默认构造透传、父类捕获、字段与错误码三模式一致（2026-12-16）。两个模块分别声明同名业务异常类并通过模块别名 `import ... as` 导入时，三模式各自保持模块身份、交叉传递不会误捕获；已知限制（先于本方案存在，未修）：选择性别名导入 `import { SameError as EA }` 两个模块的同名类时，解释器在加载第二模块报 `DUPLICATE_NAME_ERROR`（IL/VM 允许并按别名区分）；选择性导入后未导入的原类名在 `catch` 中解释器仍可命中，IL/VM 落到 `Exception` 兜底 |
 
 ### 11. 模块系统
 
@@ -571,6 +581,7 @@
 
 ## 更新日志
 
+- **2026-12-16**: 异常语法与 API 增强：`throw` 重抛/`from` 原因/`throw` 表达式，`catch` 联合类型、`where` 过滤与 `try`/`else`，错误对象成员与 `Exception.Wrap`、`AggregateError`、`ArgumentError` 静态检查，以及 `Task.WhenAll` 按槽位收集与取消映射；模式支持与已知限制已按实测更新。
 - **2026-12-15**: `Gui` 单窗口桌面 UI 模块扩展至解释（`-f`）、IL（`-il`/`-c`）与 VM（`-vm` 及字节码往返）三模式；各后端通过 `NativeCallContext` 同步执行 `Body` 与按钮回调并保持宿主隔离；独立持久化 IL 发行物与 Windows/Linux 实机真窗仍待独立验收。
 - **2026-12-15**: 新增仅解释模式可用的 `Gui` 单窗口桌面 UI 模块与 `old8lang new gui` 模板；`Gui.Run` 驱动状态刷新与事件串行，IL/VM 显式报 `MODE_UNSUPPORTED_ERROR`。支持矩阵与已知限制已按实测补上；真实窗口验收目前仅 macOS 通过，Windows/Linux 待各自实机验收后再声明支持。
 - **2026-10-10（续 2）**: 按「虚拟机模式缺口」逐条实测并修复 9 处：

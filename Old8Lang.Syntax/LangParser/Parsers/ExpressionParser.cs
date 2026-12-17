@@ -141,11 +141,107 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
             var position = CreateSourcePosition(operatorToken);
             Expect(LangTokenType.NullishCoalescing);
             // 优先级低于 &&/||：a ?? b && c 解析为 a ?? (b && c)
-            var right = ParseBoolOpera();
+            // 右侧允许有值 throw：a ?? throw E()，throw 必须是 ?? 链的末项
+            var right = CurrentToken.Type == LangTokenType.Throw
+                ? ParseThrowExpression()
+                : ParseBoolOpera();
             left = new Operation(left, operatorToken.Type, right, position);
         }
 
         return left;
+    }
+
+    /// <summary>
+    /// 三元分支：除常规表达式外允许有值 throw（cond ? throw E() : v）。
+    /// </summary>
+    private LangExpression ParseTernaryBranch()
+    {
+        return CurrentToken.Type == LangTokenType.Throw
+            ? ParseThrowExpression()
+            : ParsePipelineOperand();
+    }
+
+    /// <summary>
+    /// 解析受控表达式位置上的有值 throw：throw 载荷 [from 原因]。
+    /// </summary>
+    /// <remarks>
+    /// 仅由 ?? 右侧、三元分支与 match/switch 结果位置在确认当前 token 为 throw 后调用。
+    /// 载荷与原因按 <see cref="ParseBoolOpera"/> 级别解析：可包含普通运算、调用、括号等，
+    /// 在分支冒号、右括号、逗号、下一个 case/default、右花括号处终止；
+    /// 直接追加 '??' 或三元分支视为边界错误，需给载荷或原因加括号。
+    /// </remarks>
+    public LangExpression ParseThrowExpression()
+    {
+        var throwToken = CurrentToken;
+        var position = new SourcePosition(throwToken.Line, throwToken.Column, tokenValue: throwToken.Value);
+        Expect(LangTokenType.Throw);
+
+        if (CurrentToken.Type == LangTokenType.From)
+        {
+            throw CreateSyntaxError(
+                CreateSourcePosition(CurrentToken),
+                CurrentToken.Value,
+                "语法错误：throw 缺少要抛出的表达式，不能直接跟 from。");
+        }
+
+        if (!StatementParser.CanStartThrowOperand(CurrentToken))
+        {
+            throw CreateSyntaxError(
+                position,
+                throwToken.Value,
+                "语法错误：throw 表达式缺少要抛出的值。");
+        }
+
+        var expression = ParseBoolOpera();
+        RejectUnparenthesizedThrowTail(expression: true);
+
+        LangExpression? causeExpression = null;
+        var fromPosition = default(SourcePosition);
+
+        if (CurrentToken.Type == LangTokenType.From)
+        {
+            var fromToken = CurrentToken;
+            fromPosition = CreateSourcePosition(fromToken);
+            Expect(LangTokenType.From);
+
+            if (!StatementParser.CanStartThrowOperand(CurrentToken) || CurrentToken.Type == LangTokenType.From)
+            {
+                throw CreateSyntaxError(
+                    fromPosition,
+                    fromToken.Value,
+                    "语法错误：throw 的 from 后缺少原因表达式。");
+            }
+
+            causeExpression = ParseBoolOpera();
+            RejectUnparenthesizedThrowTail(expression: false);
+
+            if (CurrentToken.Type == LangTokenType.From)
+            {
+                var duplicateToken = CurrentToken;
+                throw CreateSyntaxError(
+                    CreateSourcePosition(duplicateToken),
+                    duplicateToken.Value,
+                    "语法错误：throw 只能指定一次 from 原因。");
+            }
+        }
+
+        Context.MarkThrowExpression(causeExpression is not null);
+        return new ThrowExpression(expression, causeExpression, fromPosition, position);
+    }
+
+    private void RejectUnparenthesizedThrowTail(bool expression)
+    {
+        if (CurrentToken.Type is not (LangTokenType.NullishCoalescing or LangTokenType.Question))
+            return;
+
+        var position = CreateSourcePosition(CurrentToken);
+        var part = expression ? "载荷" : "from 原因";
+        var usage = expression ? "载荷" : " from 原因";
+        var hint = expression ? "a ?? throw (x ?? y)" : "throw E() from (c ?? d)";
+        throw CreateSyntaxError(
+            position,
+            CurrentToken.Value,
+            $"语法错误：throw 表达式的 {part} 不能直接接 '??' 或三元分支；如需在{usage}中使用，请加括号，例如 {hint}。");
     }
 
     /// <summary>
@@ -168,7 +264,7 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
 
                 // 解析问号后的表达式（true分支）
                 // 管道优先级低于三元：分支内不吞 `|>`，`cond ? a : b |> F` 归约为 `(cond ? a : b) |> F`
-                var trueExpr = ParsePipelineOperand();
+                var trueExpr = ParseTernaryBranch();
 
                 // 检查是否有 :，这是三元表达式的分支分隔符
                 if (CurrentToken.Type == LangTokenType.Colon)
@@ -176,7 +272,7 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
                     Expect(LangTokenType.Colon);
 
                     // 解析冒号后的表达式（false分支），同样不吞 `|>`
-                    var falseExpr = ParsePipelineOperand();
+                    var falseExpr = ParseTernaryBranch();
 
                     // 创建三元表达式节点
                     // 语法：condition ? trueExpr : falseExpr

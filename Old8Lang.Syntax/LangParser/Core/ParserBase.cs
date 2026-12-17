@@ -186,12 +186,19 @@ public abstract class ParserBase(ParserContext context)
     protected BlockStatement ParseFunctionScopeBody(Func<BlockStatement> parseBody)
     {
         Context.EnterFunctionScope();
+        // 函数级 throw 表达式跟踪边界：表达式位置的 throw 由解析期标记，
+        // 供 ErrorSyntaxScanner 在编译期判断本函数是否需要异常捕获信息。
+        var throwTracking = Context.EnterThrowExpressionScope(functionScope: true);
         try
         {
-            return parseBody();
+            var body = parseBody();
+            body.HasThrowExpression = throwTracking.HasThrowExpression;
+            body.HasExplicitCauseThrowExpression = throwTracking.HasExplicitCauseThrowExpression;
+            return body;
         }
         finally
         {
+            Context.ExitThrowExpressionScope();
             Context.ExitFunctionScope();
         }
     }

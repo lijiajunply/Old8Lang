@@ -1,4 +1,5 @@
 using System.Reflection.Emit;
+using Old8Lang.TypeSystem;
 
 namespace Old8Lang.Compiler.Helpers;
 
@@ -18,6 +19,10 @@ internal static class IlTypeCoercion
     public static void Emit(ILGenerator ilGenerator, Type from, Type to)
     {
         if (from == to || to == typeof(void) || from == typeof(void))
+            return;
+
+        // 无正常出口分支不留下值，也没有可转换的来源/目标类型。
+        if (NoNormalExitType.Is(from) || NoNormalExitType.Is(to))
             return;
 
         if (to == typeof(object))

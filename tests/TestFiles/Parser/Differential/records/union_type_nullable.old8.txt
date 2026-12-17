@@ -26,4 +26,4 @@ token-after: Null 3 21 "null"
 stage: parse
 result: ok
 ast:
-BlockStatement{Count=1 EndPosition=@3:25 token="null" ImportStatements=[] OtherStatements=[SetStatement{Count=0 DestructuringPattern=null Id=LangId{AssumptionType="int?|string?" DefaultValue=null IdName="d" IsParams=false Position=@3:0 token="d"} LeftExpression=null Position=@3:0 token="d" Value=ScalarLiteralExpression{Kind=LiteralKind.Null Literal=LiteralSyntax{Kind=LiteralKind.Null LiteralValue=null Position=@3:21 token="null"} LiteralValue=null Position=@3:21 token="null"}}] Position=@3:0 token="d" Total=1}
+BlockStatement{Count=1 EndPosition=@3:25 token="null" HasExplicitCauseThrowExpression=false HasThrowExpression=false ImportStatements=[] OtherStatements=[SetStatement{Count=0 DestructuringPattern=null Id=LangId{AssumptionType="int?|string?" DefaultValue=null IdName="d" IsParams=false Position=@3:0 token="d"} LeftExpression=null Position=@3:0 token="d" Value=ScalarLiteralExpression{Kind=LiteralKind.Null Literal=LiteralSyntax{Kind=LiteralKind.Null LiteralValue=null Position=@3:21 token="null"} LiteralValue=null Position=@3:21 token="null"}}] Position=@3:0 token="d" Total=1}

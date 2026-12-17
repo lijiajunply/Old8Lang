@@ -3226,6 +3226,40 @@ try {
 }
 ```
 
+**联合捕获、弃元与过滤**（2026-12-16，三模式一致）：一个 `catch` 头可用 `|` 列出多个类型，
+变量写在类型列表之后；省略变量或写 `_` 表示不绑定；`where 条件` 在类型匹配后进一步筛选。
+过滤条件按候选顺序执行，只有首次匹配且条件为真的处理器生效；条件非布尔或求值抛错按“不匹配”处理。
+
+```old8
+try {
+    throw ValueError("bad")
+} catch (ValueError | TypeError e) where e.Message != "" {
+    PrintLine(e.ErrorCode)
+} catch (KeyError) {          // 省略变量
+    PrintLine("key")
+} catch (RuntimeError _) {    // 弃元
+    PrintLine("runtime")
+}
+```
+
+`where` 条件内不支持直接 `await` 或 `yield`。
+
+**else 成功分支**（2026-12-16，三模式一致）：`try` 可带一个 `else` 块，位于所有 `catch` 之后、
+`finally` 之前；只有 `try` 正常完成时才执行。被捕获、未匹配或被 `return`/`break` 结束时都不进入 `else`。
+至少需要一个 `catch` 才能写 `else`。
+
+```old8
+try {
+    PrintLine("ok")
+} catch (ValueError e) {
+    PrintLine("caught")
+} else {
+    PrintLine("else")   // 仅 try 正常完成时输出
+} finally {
+    PrintLine("finally")
+}
+```
+
 **finally 完成语句**（2026-12-08，三模式一致）：`finally` 块内允许 `return`、`break`、`continue`。
 `try` 正常完成时它们照常生效；若有异常正在传播，则只结束 `finally` 体，原异常继续传播。
 优先级固定为：异常 > `return` > `break`/`continue`。
@@ -3257,6 +3291,50 @@ func divide(a:int, b:int) {
         throw "Division by zero"
     }
     return a / b
+}
+```
+
+**裸 `throw` 重抛**（2026-12-16，三模式一致）：`catch` 体内可只写 `throw`，重抛当前处理器捕获的记录，
+保留原始行号、帧、备注与请求标识。裸 `throw` 在普通 `try` 体、`finally` 体、函数或 lambda 内（即使词法上位于
+`catch` 内）都会被解析期拒绝。
+
+```old8
+try {
+    throw ValueError("origin")
+} catch (ValueError e) {
+    throw                 // 重抛原记录
+}
+```
+
+**显式原因 `from`**（2026-12-16，三模式一致）：`throw 值 from 原因` 先求值左侧，成功后再求值右侧，
+右侧进入新错误的 `Cause`；`from null` 表示显式不关联原因。左侧求值失败时右侧不执行；右侧求值失败时
+直接传播右侧错误。未写 `from` 时，若当前有捕获上下文，该上下文进入 `Context`。
+
+```old8
+try {
+    throw TypeError("outer") from ValueError("why")
+} catch (TypeError e) {
+    PrintLine(e.Cause.Message)   // why
+}
+
+throw AttributeError("suppressed") from null   // e.Cause == null
+```
+
+#### 5.11.3 throw 表达式
+
+**模式支持**: `[✅ | ✅ | ✅]`
+
+（2026-12-16）`throw 值 [from 原因]` 可出现在三个受限表达式位置：`??` 的末项、三元的两个结果分支、
+`match`/`switch` 的结果位。其余表达式位置仍为语法错误。仅在对应分支实际执行时求值。
+
+```old8
+name <- input ?? throw ValueError("missing")
+
+status <- ok ? "ready" : throw StateError("denied")
+
+message <- match code {
+    case 0 -> "ok"
+    case _ -> throw HttpError("failed", statusCode: code)
 }
 ```
 

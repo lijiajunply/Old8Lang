@@ -27,6 +27,11 @@ public static class VMValueFormatter
             return "null";
         }
 
+        if (Old8Lang.Error.Enhanced.BusinessErrorRuntime.GetMessage(value) is { } businessMessage)
+        {
+            return businessMessage;
+        }
+
         // 被 catch 到的语言异常与解释器侧的 ErrorLangValue.ToDisplayString 一致：
         // 只显示给使用者看的首行信息，不泄露 Old8Lang.Error.NameError: 之类的前缀与堆栈。
         if (value is Old8Lang.Error.Old8Exception old8Exception)

@@ -37,6 +37,9 @@ public class FunctionMetadata
     /// <summary>函数名称</summary>
     public string Name { get; set; } = "";
 
+    /// <summary>函数声明位置（2.0 起写入 .o8c，用于从字节码恢复调用帧）</summary>
+    public SourcePosition DeclarationPosition { get; set; }
+
     /// <summary>参数名称列表</summary>
     public List<string> Parameters { get; set; } = [];
 
@@ -175,12 +178,15 @@ public class FunctionMetadata
                 writer.Write(kvp.Value);
             }
         }
+
+        // 2.0：声明位置用于从 .o8c 恢复调用帧
+        SourcePositionSerializer.Write(writer, DeclarationPosition);
     }
 
     /// <summary>
     /// 从二进制流读取
     /// </summary>
-    public static FunctionMetadata ReadFrom(BinaryReader reader)
+    public static FunctionMetadata ReadFrom(BinaryReader reader, bool legacyFormat = false)
     {
         var func = new FunctionMetadata
         {
@@ -241,6 +247,9 @@ public class FunctionMetadata
                 func.GenericTypeMapping[key] = value;
             }
         }
+
+        if (!legacyFormat)
+            func.DeclarationPosition = SourcePositionSerializer.Read(reader);
 
         return func;
     }

@@ -121,3 +121,58 @@
   - **来源**：VM 别名 mixin 修复探针 `/tmp/o8_alias_mixin`（`import { ModLogger as L } from "./ma.old8"` + `class Sub : L { func run() -> string { return this.tag() } }`）。
   - **现象**：`-il` 输出 `log`，`-vm` 修复后输出 `log`；`-f` 报 `METHOD_NOT_FOUND_ERROR 类 'Sub' 中未找到方法 'tag'`，解释器冒号继承列表未按导入别名解析/并入该 mixin 的方法。本轮仅按审核范围修复 VM 的 `CollectMixinsForLayout`，未顺手修改解释器。
   - **待办**：解释器冒号继承解析别名导入的 mixin 并纳入混入方法查找，与 VM/IL 对齐后补三模式回归。
+
+## 异常增强 S2 业务异常验证发现（2026-12-16）
+
+- [ ] **解释器：选择性导入两个模块的同名业务异常类报重复定义，未导入原类名仍可捕获**
+  - **来源**：`changes/2026-12-16-异常语法与API增强` S2 C06 与 2026-12-17 逐模式复测（`/tmp/o8_modprobe/{alias,selective,origleak}.old8`）。
+  - **现象**：模块别名 `import "./mod_a.old8" as a` 下两个模块各自声明 `SameError : RuntimeError` 时，解释器/IL/VM 均输出 `ea:A:CODE_A`、`eb:B:CODE_B`、`hitA:A`、`missA`、`hitB:B`、`missB`；但选择性别名导入 `import { SameError as EA }` / `import { SameError as EB }` 时，解释器在加载第二模块报 `DUPLICATE_NAME_ERROR 类 'SameError' 已被定义`，IL/VM 输出 `ea:A`、`eb:B`、`hit-EA`、`hit-EB`；选择性导入 `import { BaseBiz as B }` 后，`catch (BaseBiz original)` 在解释器仍命中（输出 `business-original:WRONG`），IL/VM 落到 `Exception` 兜底（`business-original:FALLBACK`）。均为解释器既有模块导入隔离缺口，本轮未改。
+  - **待办**：统一解释器选择性导入别名与原类名可见性规则，与 IL/VM 对齐并补三模式回归。证据见 `changes/2026-12-16-异常语法与API增强/test.md §20.3`。
+
+- [ ] **选择性别名导入后未导入的原类名在 catch 中可见性三模式不一致（普通类）**
+  - **来源**：S2 C06 对照探针（普通类 `import { Plain as P }` 后 `catch (Plain c)`）与 2026-12-17 复测 `/tmp/o8_modprobe/plain_orig.old8`。
+  - **现象**：普通类场景解释器/VM 命中原类名（输出 `plain-original:HIT`），IL 落到 `Exception` 兜底（`plain-original:FALLBACK`）；普通类别名 `catch (P alias)` 当前三模式均落兜底。差异先于业务异常存在，属于模块导出名/别名可见性解析不一致。
+  - **待办**：统一三模式 aliases/模块导出名的可见名规则并补回归；在决定前保持旧解析路径，不静默改为单一模式行为。
+
+## 异常增强 S4 捕获与筛选验证发现（2026-12-16）
+
+- [ ] **IL：嵌套块内创建的闭包按快照捕获外层局部，后续写入不可见**
+  - **来源**：`changes/2026-12-16-异常语法与API增强` S4 U04 探针（`catch` 处理体内闭包读取捕获绑定）与对照探针 `/tmp/il_closure_nested_probe.old8`（普通 `if`/`for` 块，无 try/catch）。
+  - **现象**：解释器/VM 的嵌套块闭包与外层变量共享写入（输出 `after`、`1`、`2`）；IL 在 `BlockDepth > 1` 时按创建时值快照（输出 `before`、`0`、`1`）。`FuncLangValueIlCompilerExtensions.PrepareSharedCaptureCells` 只为函数顶层直线代码提升共享单元。该差异先于异常增强存在，S4 未扩大 IL 闭包改造，测试只断言闭包读取捕获绑定（三模式一致）。
+  - **待办**：统一 IL 嵌套块闭包写回语义或明确文档化差异，补普通块与 catch 块回归。
+
+## 异常增强 S5 成功分支与清理验证发现（2026-12-16）
+
+- [ ] **VM：优化器把条件分支折叠到 try 末尾的 Jump 目标，跳过 finally 展开**
+  - **来源**：`changes/2026-12-16-异常语法与API增强` S5 清理回归探针 `/tmp/s5-vm-baseline.old8`（`while` 内 `try { if i == 2 { break } continue } finally { PrintLine("fin:" + i) }`，无 else/catch）。
+  - **现象**：解释器与 IL 输出 `fin:1`、`fin:2`、`done`、`f-fin`、`r:4`；VM 输出缺 `fin:1`（`continue` 那一轮的 finally 未执行）。`BytecodeOptimizer` 的跳转链折叠把 try 体内条件分支的假分支目标从 `continue` 的 `Jump` 直接改写到循环起点，绕过 `Jump` 指令的 finally 展开；VM 的条件分支指令本身不派发 finally。该缺陷先于 S5 存在，S5 未改优化器；跨模式用例 `TryElseS5CrossModeTests.ReturnBreakContinueSkipElseAndCleanOnce_AllModes` 因此把 `continue` 放进 `if` 体内以避开折叠形态。
+  - **待办**：折叠时保留受保护区间的 finally 展开语义（或禁止把分支目标折叠进/出带 finally 的区间），补 `continue`/`break` 位于 try 体末尾的条件分支回归。
+
+- [ ] **解释器：`async for` 多变量遍历嵌套列表时第二变量未定义**
+  - **来源**：`changes/2026-12-16-异常语法与API增强` 第二轮复测（独立探针 `/tmp/probe_asyncfor_todo.old8`：`async func main() { async for key, value in [[1, "a"], [2, "b"]] { PrintLine(key.ToStr() + ":" + value) } } await main()`）。
+  - **现象**：`-f` 报 `NAME_ERROR 名称 'value' 未定义`（位置 3:39），`-il`/`-vm` 正常输出 `1:a`、`2:b`；改为元组列表 `[(1,"a"),(2,"b")]` 时三模式均通过。与 try/else、异常增强无关，属既有异步 for 多变量解构差异，本轮未改。
+  - **待办**：统一解释器 async-for 多目标解构与 IL/VM，补嵌套列表与元组三模式回归。
+
+## 异常增强 S9 复核发现（2026-12-16）
+
+- [ ] **IL：把 `Task.WaitAll` 结果赋给变量时报 IL001**
+  - **来源**：`changes/2026-12-16-异常语法与API增强` S9 复核探针 `/tmp/o8_s9_review/f_empty.old8`（`wa <- Task.WaitAll([])`）、`f_one.old8`、`e_assign.old8`。
+  - **现象**：`-il` 稳定报 `[IL001] 无效的IL代码: Common Language Runtime detected an invalid program`（上下文：CLR 在创建委托时检测到无效 IL），空任务列表也复现；`-f`/`-vm` 退出码 0，变量为空值。语句形式 `Task.WaitAll([...])` 三模式正常。
+  - **判断**：`WaitAll` 的 IL 生成、`WaitAll => void` 类型推断与 `EmitDefaultSetValueToIl` 赋值路径相对 HEAD 均无差异（`git diff` 对应文件无相关命中），属既有缺口；现有用例均按语句形式调用，未覆盖赋值写法。待查“void 静态调用结果赋值”的通用处理，不改变 WaitAll 语义。
+- [ ] **`Task.WhenAny` 返回列表首项而非最快完成项**
+  - **来源**：同上复核 `/tmp/o8_s9_review/review_ok.old8`；`[slow(50ms), one(0ms)]` 返回 2，`[one, slow]` 返回 1，三模式一致。
+  - **现象**：实现等价于等待并返回第一个实参；`Docs/API_REFERENCE.md` 只列方法名，未承诺“先完成者”。属既有语义限制，待单独定契约后再改，不并入异常增强。
+
+## 异常增强 S9 WhenAll 切换后观察（2026-12-16）
+
+- [x] **取消组合的派生任务在 `await` 时不保留组合取消语义**（2026-12-16 已修复）
+  - **来源**：`changes/2026-12-16-异常语法与API增强` S9 切换探针 `/tmp/o8_s9_review/whenall_callbacks.old8`。
+  - **现象**：对纯取消的 `Task.WhenAll` 结果再接 `Finally(...)`（或类似派生任务）后 `await`，解释模式得到原始 `Task was canceled.`，VM 得到 `CustomError`，未映射为 `OperationCancelledError`；直接 `await` 该组合则三模式一致。原因是 `IsWhenAllComposition` 标记只在组合任务本身，派生任务未继承，取消映射未触发。
+  - **处理**：`TaskWhenAllCollector.MarkDerivedWhenAllComposition` 为 `Then`/`ContinueWith`/`Finally` 派生任务继承组合标记；三模式回归 `TaskWhenAll_CallbackChains_SuccessAndCanceledStates_PerMode` 断言派生任务取消映射为 `OperationCancelledError` 且回调不执行。
+
+## 门禁稳定性观察（2026-12-16）
+
+- [ ] **`CompileChurnAcceptanceTests.Run_EndToEnd_BudgetStopReturnsNonZeroAndNormalRunReturnsZero` 在完整默认门禁中间歇失败**
+  - **来源**：`changes/2026-12-16-异常语法与API增强` S9/S10 门禁复跑（run `20261216T132602Z-31b10b6d`、`20261216T133452Z-cf401225`）。
+  - **现象**：`retain-closures` 正常小规模运行返回 1，断言 `Assert.Equal(0, retainExit)` 失败；同一测试单跑通过，Integration 项目整跑 459/459 通过，完整门禁也出现过全绿（run `20261216T132959Z-d842ac84`）。失败指向 `tests/Old8Lang.Tests.Integration/Benchmarks/CompileChurnAcceptanceTests.cs:305`，与异常/任务改动无调用关系（`CompileChurnRunner` 未被本方案修改）。
+  - **待办**：排查该验收在整项目并行/连续门禁下的 GC 与可收集程序集计数稳定性（隔离集合或放宽对进程级 GC 的依赖），不要通过跳过或删断言处理。

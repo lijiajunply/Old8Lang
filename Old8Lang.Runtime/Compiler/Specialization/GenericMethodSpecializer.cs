@@ -3,6 +3,8 @@ using System.Reflection.Emit;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
+using Old8Lang.Execution;
 using Old8Lang.TypeSystem;
 
 using Old8Lang.AST.Visitor;
@@ -357,8 +359,13 @@ public static class GenericMethodSpecializer
                 funcLocal.ReturnValueLocal = methodIl.DeclareLocal(returnType);
             }
 
-            // 开始 try-finally 块以支持 defer
+            // 开始 try-finally 块：隔离调用者异常处理器并支持 defer
             methodIl.BeginExceptionBlock();
+            // 纯计算方法（无 try/throw）保持无分配入口：不登记调用帧，避免每次调用分配。
+            var functionScopeLocal = ErrorSyntaxScanner.ContainsTryOrThrow(funcValue.BlockStatement)
+                ? LangErrorBridge.EmitBeginFunctionScope(methodIl,
+                    funcValue.Id?.IdName ?? "anonymous", funcValue.Position)
+                : LangErrorBridge.EmitBeginFunctionScope(methodIl);
 
             // 生成方法体的IL代码，使用特化的类型信息
             GenerateSpecializedMethodBody(funcValue, methodIl, funcLocal);
@@ -386,6 +393,7 @@ public static class GenericMethodSpecializer
             funcLocal.IsInFinallyBlock = true;
             funcLocal.GenerateDeferIL(methodIl);
             funcLocal.IsInFinallyBlock = false;
+            LangErrorBridge.EmitDisposeFunctionScope(methodIl, functionScopeLocal);
             methodIl.EndExceptionBlock();
 
             // 标记函数结束位置

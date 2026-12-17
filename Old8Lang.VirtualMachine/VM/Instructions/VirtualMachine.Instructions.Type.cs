@@ -12,8 +12,9 @@ public partial class VirtualMachine
     /// <summary>
     /// 执行类型操作指令
     /// </summary>
-    private void ExecuteTypeOperation(Instruction instruction)
+    private void ExecuteTypeOperation(Instruction instruction, CallFrame? frame = null)
     {
+        var definingFile = ResolveFrameBytecodeFile(frame);
         switch (instruction.OpCode)
         {
             case OpCode.Cast:
@@ -22,7 +23,7 @@ public partial class VirtualMachine
                 var vmValue = Stack.Pop();
 
                 // 1. 如果类型完全匹配（包括泛型检查），直接返回原值
-                if (CheckTypeMatch(targetTypeName, vmValue))
+                if (CheckTypeMatchInContext(targetTypeName, vmValue, instruction.SourceFile, definingFile))
                 {
                     Stack.Push(vmValue);
                     break;
@@ -67,7 +68,7 @@ public partial class VirtualMachine
                         "array" => ConvertToArray(value),
                         "dict" => ConvertToDict(value),
                         _ when value is IDictionary or DictionaryLangValue &&
-                               TryResolveClassByName(targetTypeName, out var targetClass) =>
+                               TryResolveClassByName(targetTypeName, frame, out var targetClass) =>
                             ConvertDictionaryToObject(
                                 value is DictionaryLangValue dictionary ? UnwrapDictionary(dictionary) : (IDictionary)value,
                                 targetClass, instruction),
@@ -90,7 +91,7 @@ public partial class VirtualMachine
             {
                 var targetTypeName = (string)instruction.Operand!;
                 var value = Stack.Pop();
-                Stack.PushBool(CheckTypeMatch(targetTypeName, value));
+                Stack.PushBool(CheckTypeMatchInContext(targetTypeName, value, instruction.SourceFile, definingFile));
             }
                 break;
 
@@ -103,7 +104,7 @@ public partial class VirtualMachine
                 var targetTypeName = (string)operands[0];
                 var variableName = (string)operands[1];
                 var value = Stack.Peek();
-                if (CheckTypeMatch(targetTypeName, value))
+                if (CheckTypeMatchInContext(targetTypeName, value, instruction.SourceFile, definingFile))
                 {
                     break;
                 }

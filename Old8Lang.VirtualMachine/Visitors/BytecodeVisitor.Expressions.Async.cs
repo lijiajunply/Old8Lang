@@ -37,7 +37,8 @@ public partial class BytecodeVisitor
         var defaultValues = new List<object?>();
 
         // 编译异步生成器函数
-        _compiler.CompileAsyncGeneratorFunction(funcName, parameters, parameterTypes, defaultValues, block);
+        _compiler.CompileAsyncGeneratorFunction(funcName, parameters, parameterTypes, defaultValues, block,
+            declarationPosition: node.Position);
 
         // 调用函数（无参数）
         Emit(OpCode.Call, new object[] { 0, funcName });

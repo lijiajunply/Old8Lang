@@ -6,6 +6,7 @@ using Old8Lang.Bytecode.Generators;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Bytecode.ModuleSystem;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.ModuleSystem.StandardLibrary;
@@ -369,6 +370,7 @@ public partial class VirtualMachine : IVirtualMachine
         // 因此只需保存并恢复前一个上下文，不能在这里把外层 VM 清成 null。
         var previousVM = VMContext.CurrentVM;
         VMContext.CurrentVM = this;
+        using var errorScope = Old8Lang.Error.Enhanced.LangErrorRuntime.BeginHostScope();
         using var nativeCallContextScope = Old8Lang.Runtime.NativeCallContext.Push(new VmNativeCallContext(this));
 
         try
@@ -386,6 +388,28 @@ public partial class VirtualMachine : IVirtualMachine
         {
             VMContext.CurrentVM = previousVM;
         }
+    }
+
+    /// <summary>
+    /// 展开当前 VM 调用帧（外层到内层）供错误记录采集；
+    /// 入口函数与空名帧不计入语言可见调用栈。
+    /// </summary>
+    private List<Old8Lang.Error.CallStackFrame> SnapshotActiveCallStack()
+    {
+        var frames = CallStack.ToArray();
+        var result = new List<Old8Lang.Error.CallStackFrame>(frames.Length);
+        for (var i = frames.Length - 1; i >= 0; i--)
+        {
+            var function = frames[i].Function;
+            if (function.Name is "<main>" or "")
+                continue;
+            result.Add(new Old8Lang.Error.CallStackFrame(function.Name, function.DeclarationPosition)
+            {
+                IsAsync = function.IsAsync,
+            });
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -1166,6 +1190,7 @@ public partial class VirtualMachine : IVirtualMachine
                     {
                         frame.IP = ip;
                         var exceptionValue = stack.Pop();
+                        NoteThrowPosition(exceptionValue, instruction);
                         MaybePauseOnException(exceptionValue, frame, instruction);
                         if (TryHandleExceptionInline(exceptionValue, frame, function))
                         {
@@ -1186,7 +1211,8 @@ public partial class VirtualMachine : IVirtualMachine
                             var returnValue = stack.Count > 0 ? stack.Peek() : VmValue.Null;
                             bool matched = retKind != FunctionMetadata.FastParameterTypeKind.Other &&
                                            FastTypeMatches(retKind, returnValue);
-                            if (!matched && !CheckTypeMatch(function.ReturnType, returnValue))
+                            if (!matched && !CheckTypeMatchInContext(function.ReturnType, returnValue,
+                                    instruction.SourceFile, definingFile))
                             {
                                 var actualType = GetValueTypeName(returnValue);
                                 throw new TypeError(
@@ -1359,7 +1385,8 @@ public partial class VirtualMachine : IVirtualMachine
                     {
                         var targetTypeName = (string)instruction.Operand!;
                         var valToCheck = stack.Pop();
-                        stack.PushBool(CheckTypeMatch(targetTypeName, valToCheck));
+                        stack.PushBool(CheckTypeMatchInContext(targetTypeName, valToCheck,
+                            instruction.SourceFile, definingFile));
                         continue;
                     }
 
@@ -1461,7 +1488,8 @@ public partial class VirtualMachine : IVirtualMachine
 
                         if (closureEnv == null &&
                             instruction.InlineCache is ClassConstructorInlineCache ctorCache &&
-                            ctorCache.OwnerId == _globalsOwnerId)
+                            ctorCache.OwnerId == _globalsOwnerId &&
+                            ctorCache.Class.IsBusinessExceptionClass == false)
                         {
                             InvokeClassConstructorFastFromStack(ctorCache, instruction, stack);
                             continue;
@@ -1856,12 +1884,21 @@ public partial class VirtualMachine : IVirtualMachine
 
     private void ExecuteFrame(CallFrame frame, VmStack? cachedStack = null)
     {
+        // 每个语言函数帧隔离处理器上下文：被调函数看不到调用方的活跃 catch 处理器，
+        // 帧内压入的处理器在退出时回收；无活跃处理器时该作用域零分配。
+        using var functionScope = LangErrorRuntime.BeginFunctionScope();
         var stack = cachedStack ?? Stack;
         var callStack = CallStack;
+        // 根调用（本线程 VM 调用栈为空）注册惰性帧来源：错误记录构建调用栈时才展开当前帧栈，
+        // 避免逐调用登记共享调用栈（热路径曾因此产生每帧约 300B 的分配）。
+        using var rootFrameProvider = callStack.Count == 0
+            ? Old8Exception.PushExternalFrameProvider(SnapshotActiveCallStack)
+            : null;
         callStack.Push(frame);
         // 记录帧入口的求值栈深度：调用方在压入本次调用实参之前已存在的操作数位于该深度之下。
         // 异常被本帧 catch 捕获时按此截断，丢弃异常发生前压入的临时值（见 HandleException）。
         frame.OperandStackBase = stack.Count;
+        frame.ErrorHandlerDepthBase = LangErrorRuntime.GetHandlerDepth();
         if (_toolingEnabled)
         {
             OnFrameEnter(frame);
@@ -1886,6 +1923,7 @@ public partial class VirtualMachine : IVirtualMachine
             }
             finally
             {
+                LangErrorRuntime.TrimHandlers(frame.ErrorHandlerDepthBase);
                 if (_toolingEnabled)
                 {
                     OnFrameExit(frame);

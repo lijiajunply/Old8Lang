@@ -2,6 +2,7 @@ using System.Reflection.Emit;
 using Old8Lang.Syntax;
 using Old8Lang.AST.Statement;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Intermediates;
@@ -523,9 +524,13 @@ public partial class CompilerVisitor
         // 来源是 stream（IAsyncEnumerable）时，普通 for-in 也按阻塞方式消费；
         // 直接把 IAsyncEnumerable 当 IEnumerable 调 GetEnumerator 会抛 MissingMethodException。
         var isAsyncStream = typeof(IAsyncEnumerable<object>).IsAssignableFrom(ty);
+        var useDynamicAdapter = !isAsyncStream && !typeof(IEnumerable).IsAssignableFrom(ty);
         var getEnumeratorMethod = isAsyncStream
             ? typeof(IlAsyncLoopEnumerator).GetMethod(nameof(IlAsyncLoopEnumerator.CreateBlockingEnumerator))!
-            : typeof(IEnumerable).GetMethod("GetEnumerator")!;
+            : useDynamicAdapter
+                ? typeof(ForInIterableAdapter).GetMethod(nameof(ForInIterableAdapter.GetEnumerator))!
+                : typeof(IEnumerable).GetMethod("GetEnumerator")!;
+        var getEnumeratorOpCode = isAsyncStream || useDynamicAdapter ? OpCodes.Call : OpCodes.Callvirt;
         var moveNextMethod = typeof(IEnumerator).GetMethod("MoveNext")!;
         var getCurrentMethod = typeof(IEnumerator).GetProperty("Current")!.GetGetMethod()!;
 
@@ -557,7 +562,7 @@ public partial class CompilerVisitor
             var enumVarName = $"<>forin_enum_{_forInEnumSequence++}";
             local.DefineVariable(ilGenerator, enumVarName, typeof(IEnumerator));
             node.Expression.Accept(this);
-            ilGenerator.Emit(isAsyncStream ? OpCodes.Call : OpCodes.Callvirt, getEnumeratorMethod);
+            ilGenerator.Emit(getEnumeratorOpCode, getEnumeratorMethod);
             local.StoreVariable(ilGenerator, enumVarName, node.Position);
 
             // T15：循环（含体内挂起点）包进 try/finally：正常耗尽、break、return 与异常都由 finally 释放枚举器；
@@ -607,7 +612,7 @@ public partial class CompilerVisitor
 
             // 获取枚举器（来源表达式先按外层绑定求值）
             node.Expression.Accept(this);
-            ilGenerator.Emit(isAsyncStream ? OpCodes.Call : OpCodes.Callvirt, getEnumeratorMethod);
+            ilGenerator.Emit(getEnumeratorOpCode, getEnumeratorMethod);
             ilGenerator.Emit(OpCodes.Stloc, enumerator);
 
             // 循环变量用独立局部槽位遮蔽同名外层/全局绑定，循环结束后恢复（与解释器、VM 一致）。
@@ -974,6 +979,11 @@ public partial class CompilerVisitor
     /// </remarks>
     private static (string Annotation, Type Expected, bool IsGlobal) ResolveRebindTargetType(LocalManager local, string name)
     {
+        if (local.IsCatchShadowed(name))
+        {
+            return ("", typeof(object), false);
+        }
+
         var annotation = local.GetEffectiveLocalAnnotation(name);
         var isGlobal = false;
         if (string.IsNullOrEmpty(annotation) && local.Globals is { } globals && globals.IsGlobalScoped(name))
@@ -1730,7 +1740,7 @@ public partial class CompilerVisitor
         {
             node.Value.Accept(this);
             var discardType = node.Value.Accept(new TypeInferenceVisitor(local)) ?? typeof(void);
-            if (discardType != typeof(void))
+            if (discardType != typeof(void) && !NoNormalExitType.Is(discardType))
             {
                 ilGenerator.Emit(OpCodes.Pop);
             }
@@ -3041,6 +3051,13 @@ public partial class CompilerVisitor
         // 获取返回值表达式的类型
         var returnType = node.Expression.Accept(new TypeInferenceVisitor(local));
 
+        // 返回表达式在所有可达路径上都抛出：没有返回值需要存储、转换或做类型校验。
+        if (NoNormalExitType.Is(returnType))
+        {
+            node.Expression.Accept(this);
+            return null;
+        }
+
         var runtimeTypeErrorEmitted = false;
 
         // 验证返回类型是否与函数声明的返回类型匹配
@@ -3209,43 +3226,110 @@ public partial class CompilerVisitor
     /// </summary>
     public object? VisitThrowStatement(ThrowStatement node)
     {
+        if (node.IsBare)
+        {
+            ilGenerator.Emit(OpCodes.Ldc_I4, node.Position.Line);
+            ilGenerator.Emit(OpCodes.Ldc_I4, node.Position.Column);
+            ilGenerator.Emit(OpCodes.Ldstr, node.Position.FileName ?? string.Empty);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(LangErrorBridge).GetMethod(nameof(LangErrorBridge.CreateRethrowException),
+                    [typeof(int), typeof(int), typeof(string)])!);
+            ilGenerator.Emit(OpCodes.Throw);
+            return null;
+        }
 
-        // IL 模式下的实现
-        node.Expression.Accept(this);
-
-        // 获取表达式的类型
+        var valueLocal = ilGenerator.DeclareLocal(typeof(object));
+        node.Expression!.Accept(this);
         var exprType = node.Expression.Accept(new TypeInferenceVisitor(local));
-
-        // 如果表达式是ExceptionWrapper类型,提取内部的Exception并重新抛出
-        if (exprType == typeof(ExceptionWrapper))
-        {
-            // 调用ExceptionWrapper.Exception属性获取内部异常
-            var exceptionProperty = typeof(ExceptionWrapper).GetProperty("Exception")!;
-            var getMethod = exceptionProperty.GetGetMethod()!;
-            ilGenerator.Emit(OpCodes.Callvirt, getMethod);
-            ilGenerator.Emit(OpCodes.Throw);
-            return null;
-        }
-
-        // 如果是Exception类型,直接抛出
-        if (exprType == typeof(Exception) || (exprType != null && exprType.IsSubclassOf(typeof(Exception))))
-        {
-            ilGenerator.Emit(OpCodes.Throw);
-            return null;
-        }
-
-        // 值类型先装箱，再包装成语言值挂到异常上：catch 处可以解包回原始值
         if (exprType is { IsValueType: true })
         {
             ilGenerator.Emit(OpCodes.Box, exprType);
         }
+        ilGenerator.Emit(OpCodes.Stloc, valueLocal);
 
+        if (node.HasExplicitCause)
+        {
+            var causeLocal = ilGenerator.DeclareLocal(typeof(object));
+            node.CauseExpression!.Accept(this);
+            var causeType = node.CauseExpression.Accept(new TypeInferenceVisitor(local));
+            if (causeType is { IsValueType: true })
+            {
+                ilGenerator.Emit(OpCodes.Box, causeType);
+            }
+            ilGenerator.Emit(OpCodes.Stloc, causeLocal);
+
+            ilGenerator.Emit(OpCodes.Ldloc, valueLocal);
+            ilGenerator.Emit(OpCodes.Ldloc, causeLocal);
+            ilGenerator.Emit(OpCodes.Ldc_I4_1);
+            ilGenerator.Emit(OpCodes.Ldc_I4, node.Position.Line);
+            ilGenerator.Emit(OpCodes.Ldc_I4, node.Position.Column);
+            ilGenerator.Emit(OpCodes.Ldstr, node.Position.FileName ?? string.Empty);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(LangErrorBridge).GetMethod(nameof(LangErrorBridge.CreateThrowException),
+                    [typeof(object), typeof(object), typeof(bool), typeof(int), typeof(int), typeof(string)])!);
+            ilGenerator.Emit(OpCodes.Throw);
+            return null;
+        }
+
+        ilGenerator.Emit(OpCodes.Ldloc, valueLocal);
+        ilGenerator.Emit(OpCodes.Ldc_I4, node.Position.Line);
+        ilGenerator.Emit(OpCodes.Ldc_I4, node.Position.Column);
+        ilGenerator.Emit(OpCodes.Ldstr, node.Position.FileName ?? string.Empty);
         ilGenerator.Emit(OpCodes.Call,
-            typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.Wrap))!);
-        ilGenerator.Emit(OpCodes.Newobj, typeof(LangThrownException).GetConstructor([typeof(LangValueType)])!);
+            typeof(LangErrorBridge).GetMethod(nameof(LangErrorBridge.CreateThrowException),
+                [typeof(object), typeof(int), typeof(int), typeof(string)])!);
         ilGenerator.Emit(OpCodes.Throw);
-    
-    
+
+        return null;
+    }
+
+    /// <summary>
+    /// 访问 ThrowExpression 节点（编译器）：与 throw 语句相同的载荷/原因桥接，求值即抛出、不产生正常值。
+    /// </summary>
+    public object? VisitThrowExpression(ThrowExpression node)
+    {
+        var valueLocal = ilGenerator.DeclareLocal(typeof(object));
+        node.Expression.Accept(this);
+        var exprType = node.Expression.Accept(new TypeInferenceVisitor(local));
+        if (exprType is { IsValueType: true })
+        {
+            ilGenerator.Emit(OpCodes.Box, exprType);
+        }
+        ilGenerator.Emit(OpCodes.Stloc, valueLocal);
+
+        if (node.HasExplicitCause)
+        {
+            var causeLocal = ilGenerator.DeclareLocal(typeof(object));
+            node.CauseExpression!.Accept(this);
+            var causeType = node.CauseExpression.Accept(new TypeInferenceVisitor(local));
+            if (causeType is { IsValueType: true })
+            {
+                ilGenerator.Emit(OpCodes.Box, causeType);
+            }
+            ilGenerator.Emit(OpCodes.Stloc, causeLocal);
+
+            ilGenerator.Emit(OpCodes.Ldloc, valueLocal);
+            ilGenerator.Emit(OpCodes.Ldloc, causeLocal);
+            ilGenerator.Emit(OpCodes.Ldc_I4_1);
+            ilGenerator.Emit(OpCodes.Ldc_I4, node.Position.Line);
+            ilGenerator.Emit(OpCodes.Ldc_I4, node.Position.Column);
+            ilGenerator.Emit(OpCodes.Ldstr, node.Position.FileName ?? string.Empty);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(LangErrorBridge).GetMethod(nameof(LangErrorBridge.CreateThrowException),
+                    [typeof(object), typeof(object), typeof(bool), typeof(int), typeof(int), typeof(string)])!);
+            ilGenerator.Emit(OpCodes.Throw);
+            return null;
+        }
+
+        ilGenerator.Emit(OpCodes.Ldloc, valueLocal);
+        ilGenerator.Emit(OpCodes.Ldc_I4, node.Position.Line);
+        ilGenerator.Emit(OpCodes.Ldc_I4, node.Position.Column);
+        ilGenerator.Emit(OpCodes.Ldstr, node.Position.FileName ?? string.Empty);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(LangErrorBridge).GetMethod(nameof(LangErrorBridge.CreateThrowException),
+                [typeof(object), typeof(int), typeof(int), typeof(string)])!);
+        ilGenerator.Emit(OpCodes.Throw);
+
         return null;
     }
 
@@ -3621,7 +3705,8 @@ public partial class CompilerVisitor
         var outputType = node.Expression is Operation operation
             ? OperationTypeCache.Get(local, operation) ?? node.Expression.Accept(new TypeInferenceVisitor(local))
             : node.Expression.Accept(new TypeInferenceVisitor(local));
-        if (outputType != typeof(void)) ilGenerator.Emit(OpCodes.Pop);
+        // 无正常出口的表达式不留下值，不能出栈。
+        if (outputType != typeof(void) && !NoNormalExitType.Is(outputType)) ilGenerator.Emit(OpCodes.Pop);
         return null;
     }
 }

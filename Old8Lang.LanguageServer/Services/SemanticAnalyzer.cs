@@ -3,6 +3,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
+using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.LangParser;
 using Old8Lang.LanguageServer.Models;
@@ -115,7 +116,10 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
         // 3. 基于 AST 与作用域链遍历语句与表达式
         AnalyzeBlock(document.Ast, _rootScope, enclosingCallable: null, activeGenerics: []);
 
-        // 4. 检查未使用的局部变量
+        // 4. 与解释器/IL/VM 共用的 try-else 确定赋值检查
+        CollectTryElseDefiniteAssignmentDiagnostics();
+
+        // 5. 检查未使用的局部变量
         CheckUnusedLocalVariables(_rootScope);
 
         return _diagnostics;
@@ -198,6 +202,52 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
         }
 
         return added;
+    }
+
+    private void CollectTryElseDefiniteAssignmentDiagnostics()
+    {
+        if (document.Ast is null)
+            return;
+
+        try
+        {
+            TryElseDefiniteAssignmentValidator.Validate(document.Ast);
+        }
+        catch (SemanticError error)
+        {
+            _diagnostics.Add(new DiagnosticInfo
+            {
+                Severity = DiagnosticSeverity.Error,
+                Message = error.Message,
+                Line = error.Position.Line,
+                Column = error.Position.Column,
+                Source = DiagnosticSource
+            });
+        }
+    }
+
+    private void ReportCatchVariableShadowing(CatchClause clause, SymbolScope scope)
+    {
+        var variable = clause.Variable;
+        if (variable is null || string.IsNullOrEmpty(variable.IdName))
+            return;
+
+        for (var current = scope; current is not null; current = current.Parent)
+        {
+            if (!current.Symbols.TryGetValue(variable.IdName, out var outer) ||
+                outer.Kind is not (SymbolKind.Variable or SymbolKind.Parameter))
+                continue;
+
+            _diagnostics.Add(new DiagnosticInfo
+            {
+                Severity = DiagnosticSeverity.Warning,
+                Message = $"catch 变量 '{variable.IdName}' 遮挡外层同名变量",
+                Line = variable.Position.Line,
+                Column = variable.Position.Column,
+                Source = DiagnosticSource
+            });
+            return;
+        }
     }
 
     private void CollectImports(BlockStatement ast)
@@ -395,7 +445,15 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
                 break;
 
             case ThrowStatement throwStmt:
-                AnalyzeExpression(throwStmt.Expression, currentScope, activeGenerics);
+                if (throwStmt.Expression is not null)
+                {
+                    AnalyzeExpression(throwStmt.Expression, currentScope, activeGenerics);
+                }
+
+                if (throwStmt.CauseExpression is not null)
+                {
+                    AnalyzeExpression(throwStmt.CauseExpression, currentScope, activeGenerics);
+                }
                 break;
 
             case YieldStatement yieldStmt:
@@ -477,15 +535,22 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
                 var tryScope = FindChildScopeAt(currentScope, tryStmt.TryBlock.Position);
                 AnalyzeBlock(tryStmt.TryBlock, tryScope, enclosingCallable, activeGenerics);
 
-                foreach (var (_, _, filter, catchBlock) in tryStmt.CatchBlocks)
+                foreach (var clause in tryStmt.CatchClauses)
                 {
-                    var catchScope = FindChildScopeAt(currentScope, catchBlock.Position, ScopeKind.Catch);
-                    if (filter != null)
+                    var catchScope = FindChildScopeAt(currentScope, clause.Body.Position, ScopeKind.Catch);
+                    ReportCatchVariableShadowing(clause, currentScope);
+                    if (clause.Filter != null)
                     {
-                        AnalyzeExpression(filter, catchScope, activeGenerics);
+                        AnalyzeExpression(clause.Filter, catchScope, activeGenerics);
                     }
 
-                    AnalyzeBlock(catchBlock, catchScope, enclosingCallable, activeGenerics);
+                    AnalyzeBlock(clause.Body, catchScope, enclosingCallable, activeGenerics);
+                }
+
+                if (tryStmt.ElseBlock != null)
+                {
+                    var elseScope = FindChildScopeAt(currentScope, tryStmt.ElseBlock.Position);
+                    AnalyzeBlock(tryStmt.ElseBlock, elseScope, enclosingCallable, activeGenerics);
                 }
 
                 if (tryStmt.FinallyBlock != null)
@@ -1739,7 +1804,15 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
                     break;
 
                 case ThrowStatement throwStmt:
-                    ScanDeletedReads(throwStmt.Expression, deleted);
+                    if (throwStmt.Expression is not null)
+                    {
+                        ScanDeletedReads(throwStmt.Expression, deleted);
+                    }
+
+                    if (throwStmt.CauseExpression is not null)
+                    {
+                        ScanDeletedReads(throwStmt.CauseExpression, deleted);
+                    }
                     deleted.Clear();
                     break;
 

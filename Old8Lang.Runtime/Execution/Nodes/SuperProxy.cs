@@ -1,6 +1,8 @@
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.Interpreter;
 using Old8Lang.AST.Visitor;
 
@@ -28,9 +30,13 @@ public partial class SuperProxy(AnyLangValue currentInstance, VariateManager var
             // （表现为去调用父类的 init，参数个数不符就报「缺少实参」，或者静默返回 null）。
             var methodName = instance.Id.IdName;
             var parentMetadata = GetDirectParentMetadata();
+            var isBusinessConstructor = BusinessErrorRuntime.TryGetState(currentInstance, out var businessState) &&
+                                        methodName == "init" &&
+                                        (businessState.Info.Parent is not null || businessState.Info.Parent is null);
 
-            if (parentMetadata is not null &&
-                (methodName == "init" || methodName == parentMetadata.ClassName))
+            if ((parentMetadata is not null &&
+                 (methodName == "init" || methodName == parentMetadata.ClassName)) ||
+                isBusinessConstructor)
             {
                 return CallParentConstructor(instance, manager);
             }
@@ -73,6 +79,38 @@ public partial class SuperProxy(AnyLangValue currentInstance, VariateManager var
     /// </summary>
     internal LangValueType CallParentConstructor(Instance instance, VariateManager manager)
     {
+        if (BusinessErrorRuntime.TryGetState(currentInstance, out var businessState))
+        {
+            BusinessErrorInfo? directParentInfo = null;
+            var executingName = ResolveCurrentClassName();
+            if (variateManager.ResolveTypeTemplate(executingName) is TypeTemplate executingTemplate &&
+                BusinessErrorRuntime.TryGetInfo(executingTemplate, out var executingInfo))
+            {
+                directParentInfo = executingInfo.Parent;
+            }
+            else if (string.Equals(executingName, businessState.Info.ClassName, StringComparison.Ordinal))
+            {
+                directParentInfo = businessState.Info.Parent;
+            }
+            else
+            {
+                directParentInfo = businessState.Info.Parent;
+            }
+
+            if (directParentInfo is not { HasExplicitInit: true })
+            {
+                var evaluated = instance.Ids
+                    .Select(arg => (object?)arg.Accept(RuntimeVisitors.CreateInterpreter(manager)))
+                    .ToList();
+                var evaluatedNamed = instance.NamedArgs
+                    .Select(arg => new KeyValuePair<string, object?>(arg.Name,
+                        arg.Value.Accept(RuntimeVisitors.CreateInterpreter(manager))))
+                    .ToList();
+                BusinessErrorRuntime.InitializeBase(currentInstance, evaluated, evaluatedNamed, instance.Position);
+                return new VoidLangValue(instance.Position);
+            }
+        }
+
         // 获取父类元数据（使用当前执行类的直接父类）
         var parentMetadata = GetDirectParentMetadata();
         if (parentMetadata is null)
@@ -180,7 +218,7 @@ public partial class SuperProxy(AnyLangValue currentInstance, VariateManager var
     internal ClassMetadata? GetParentMetadata(string parentClassName, VariateManager manager)
     {
         // 从管理器中获取父类类型模板
-        var parentType = manager.GetAny(new LangId(parentClassName));
+        var parentType = manager.ResolveTypeTemplate(parentClassName);
         if (parentType is TypeTemplate typeTemplate)
         {
             return typeTemplate.BuildMetadata(manager);

@@ -14,10 +14,12 @@ using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler.Helpers;
 using Old8Lang.Compiler.Specialization;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.Execution;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Runtime;
 using Old8Lang.InstanceMethods.Core;
+using Old8Lang.TypeSystem;
 using System.Reflection;
 using System.Reflection.Emit;
 using Old8Lang.LangParser;
@@ -104,6 +106,14 @@ public partial class CompilerVisitor
         }
 
         // --- 同步等待逻辑 (不在异步函数中) ---
+
+        // Task.WhenAll 的组合结果：纯取消保持任务取消状态，语言层呈现 OperationCancelledError。
+        if (exprType == typeof(Task<object[]>))
+        {
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(TaskLangValue).GetMethod(nameof(TaskLangValue.AwaitWhenAllResult))!);
+            return null;
+        }
 
         // 确保表达式类型是 Task 或 Task<object>
         if (exprType == typeof(Task))
@@ -199,6 +209,14 @@ public partial class CompilerVisitor
 
     public object? VisitFunctionCallExpression(FunctionCallExpression node)
     {
+        if (node.FunctionExpression is LangId builtinErrorId &&
+            LangErrorTypes.IsConstructible(builtinErrorId.IdName) &&
+            !LangErrorBridge.IsUserShadowed(local, builtinErrorId.IdName))
+        {
+            EmitErrorConstructCall(builtinErrorId.IdName, node.Arguments, node.NamedArguments,
+                node.Position);
+            return null;
+        }
 
         // 1. 优先尝试直接方法调用（针对 LangId 且在 DelegateVar 中存在的情况）
         if (node.FunctionExpression is LangId functionId)
@@ -1170,6 +1188,26 @@ public partial class CompilerVisitor
         return score;
     }
 
+    private bool TryResolveBusinessClassType(string name, out Type? classType)
+    {
+        if (local.ClassVar.TryGetValue(name, out var candidate) &&
+            BusinessErrorRuntime.TryGetInfo(candidate, out _))
+        {
+            classType = candidate;
+            return true;
+        }
+
+        if (local.InClassEnv is TypeBuilder building && building.Name == name &&
+            BusinessErrorRuntime.TryGetInfo(building, out _))
+        {
+            classType = building;
+            return true;
+        }
+
+        classType = null;
+        return false;
+    }
+
     public object? VisitInstance(Instance node)
     {
         // 内建类形式构造函数：TaskCompletionSource() / CancellationTokenSource([timeoutMs])
@@ -1220,6 +1258,25 @@ public partial class CompilerVisitor
         if (StandardLibraryILHelper.TryResolveFunction(node, local, out var importedFunction, out _))
         {
             StandardLibraryILHelper.EmitFunctionCall(importedFunction, node, ilGenerator, local);
+            return null;
+        }
+
+        if (LangErrorTypes.IsConstructible(node.Id.IdName) &&
+            !LangErrorBridge.IsUserShadowed(local, node.Id.IdName))
+        {
+            EmitErrorConstructCall(node.Id.IdName, node.Ids, node.NamedArgs, node.Position);
+            return null;
+        }
+
+        if ((node.NamedArgs?.Count ?? 0) > 0 &&
+            !local.DelegateVar.ContainsKey(node.Id.IdName) &&
+            !local.LocalDelegateTypes.ContainsKey(node.Id.IdName) &&
+            !local.FuncParameters.ContainsKey(node.Id.IdName) &&
+            !local.HasLocalBinding(node.Id.IdName) &&
+            !local.GenericFunctions.ContainsKey(node.Id.IdName) &&
+            TryResolveBusinessClassType(node.Id.IdName, out var namedBusinessType))
+        {
+            EmitBusinessNamedConstruction(node, namedBusinessType!);
             return null;
         }
 
@@ -1677,6 +1734,12 @@ public partial class CompilerVisitor
             var localA = ilGenerator.DeclareLocal(classType);
             ilGenerator.Emit(OpCodes.Stloc, localA);
 
+            var isBusinessInstance = BusinessErrorRuntime.TryGetInfo(classType, out _);
+            if (isBusinessInstance)
+            {
+                EmitBusinessBindInstance(localA);
+            }
+
             // 使用BindingFlags.DeclaredOnly来只查找当前类声明的方法，避免与继承的方法冲突
             MethodInfo? initFunc = null;
 
@@ -1808,6 +1871,19 @@ public partial class CompilerVisitor
 
                 // 调用 init 方法（实例方法使用 Callvirt）
                 ilGenerator.Emit(OpCodes.Callvirt, initFunc);
+                if (isBusinessInstance)
+                {
+                    if (initFunc.ReturnType != typeof(void))
+                    {
+                        ilGenerator.Emit(OpCodes.Pop);
+                    }
+                    EmitBusinessEnsureInitialized(localA, node.Position);
+                }
+            }
+            else if (isBusinessInstance)
+            {
+                EmitBusinessDefaultInitialization(localA, node.Ids,
+                    node.NamedArgs ?? new List<NamedArgument>(), node.Position);
             }
 
             // 加载对象实例作为返回值
@@ -3255,6 +3331,9 @@ public partial class CompilerVisitor
             }
         }
 
+        if (TryEmitErrorStaticCall(operation, right, out var errorStaticType))
+            return errorStaticType;
+
         var leftType = operation.Left?.Accept(new TypeInferenceVisitor(local));
         var rightType = right?.Accept(new TypeInferenceVisitor(local));
 
@@ -3276,6 +3355,44 @@ public partial class CompilerVisitor
             rightType = local.ClassVar.TryGetValue(typeName, out var completedType)
                 ? completedType
                 : typeof(object); // 如果找不到对应的类型，说明类还在编译中，返回object
+        }
+
+        // 无正常出口操作数：求值即抛出，运算不产生正常结果。
+        if (operation.Left is not null && NoNormalExitType.Is(leftType))
+        {
+            operation.Left.Accept(new CompilerVisitor(ilGenerator, local));
+            return NoNormalExitType.Value;
+        }
+
+        if (NoNormalExitType.Is(rightType) && operation.Opera != LangTokenType.NullishCoalescing)
+        {
+            if (operation.Left is null)
+            {
+                // 单目运算：右操作数求值即抛出
+                operation.Right?.Accept(new CompilerVisitor(ilGenerator, local));
+                return NoNormalExitType.Value;
+            }
+
+            if (operation.Opera is LangTokenType.And or LangTokenType.Or)
+            {
+                // 短路运算：左值决定结果时正常退出，只有求值右操作数的路径抛出。
+                return EmitShortCircuitWithThrowingRight(operation);
+            }
+
+            // 其余二元运算从左到右求值：先求值并暂存左侧（保留副作用），右侧必然抛出。
+            operation.Left.Accept(new CompilerVisitor(ilGenerator, local));
+            if (leftType is null)
+            {
+                ilGenerator.Emit(OpCodes.Pop);
+            }
+            else
+            {
+                var leftLocal = ilGenerator.DeclareLocal(leftType);
+                ilGenerator.Emit(OpCodes.Stloc, leftLocal);
+            }
+
+            operation.Right!.Accept(new CompilerVisitor(ilGenerator, local));
+            return NoNormalExitType.Value;
         }
 
         if (operation.Left is null)
@@ -3434,5 +3551,23 @@ public partial class CompilerVisitor
             default:
                 throw new InvalidOperationError(operation, $"不支持的二元运算符: {operation.Opera}");
         }
+    }
+
+    /// <summary>
+    /// &amp;&amp;/|| 的右操作数无正常出口：左值可决定结果时正常退出，只有求值右侧的路径抛出。
+    /// </summary>
+    private Type EmitShortCircuitWithThrowingRight(Operation operation)
+    {
+        var shortCircuitLabel = ilGenerator.DefineLabel();
+
+        ConditionIlHelper.EmitBoolOperand(operation.Left, ilGenerator, local);
+        ilGenerator.Emit(operation.Opera == LangTokenType.And ? OpCodes.Brfalse : OpCodes.Brtrue,
+            shortCircuitLabel);
+
+        operation.Right!.Accept(new CompilerVisitor(ilGenerator, local));
+
+        ilGenerator.MarkLabel(shortCircuitLabel);
+        ilGenerator.Emit(operation.Opera == LangTokenType.And ? OpCodes.Ldc_I4_0 : OpCodes.Ldc_I4_1);
+        return typeof(bool);
     }
 }

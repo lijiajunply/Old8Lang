@@ -5,6 +5,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.AST.Statement;
 using Old8Lang.Error;
 using Old8Lang.AsyncGeneration;
 using Old8Lang.ModuleSystem.StandardLibrary;
@@ -536,6 +537,193 @@ public class VariateManager
         // 更新缓存
         _lookupCache ??= new Dictionary<string, (int scopeIndex, LangValueType value)>();
         _lookupCache[name] = (targetScopeIndex, value);
+    }
+
+    /// <summary>在作用域栈中查找最近的真实绑定（不查导入表），用于暂时遮蔽前的保存。</summary>
+    internal bool TryGetNearestScopeBinding(string name, out LangValueType value)
+    {
+        lock (_scopeLock)
+        {
+            for (var i = Scopes.Count - 1; i >= 0; i--)
+            {
+                if (Scopes[i].TryGetValue(name, out value!))
+                {
+                    return true;
+                }
+            }
+        }
+
+        value = null!;
+        return false;
+    }
+
+    /// <summary>把当前参与作用域的顶层绑定复制到父作用域（候选 catch 作用域退出时保留处理体局部变量）。</summary>
+    internal void PromoteCurrentScopeBindings(IReadOnlySet<string>? excluded = null)
+    {
+        lock (_scopeLock)
+        {
+            if (Scopes.Count < 2)
+            {
+                return;
+            }
+
+            var currentScope = Scopes[^1];
+            if (currentScope.Count == 0)
+            {
+                return;
+            }
+
+            var parentIndex = Scopes.Count - 2;
+            EnsureScopeNotShared(parentIndex);
+            var parentScope = Scopes[parentIndex];
+            foreach (var (name, value) in currentScope)
+            {
+                if (excluded is not null && excluded.Contains(name))
+                {
+                    continue;
+                }
+
+                parentScope[name] = value;
+                _functionCallCache?.Remove(name);
+            }
+
+            _lookupCache?.Clear();
+            InvalidateFunctionCallCache();
+            foreach (var name in currentScope.Keys)
+            {
+                _variableCache?.Remove(name);
+            }
+        }
+    }
+
+    #region try 成功分支（else）可见性
+
+    private sealed class TryElseCaptureEntry(TryStatement node)
+    {
+        public TryStatement Node { get; } = node;
+        public Dictionary<string, LangValueType> Bindings { get; } = new(StringComparer.Ordinal);
+        public bool Sealed { get; set; }
+    }
+
+    private readonly List<TryElseCaptureEntry> _tryElseCaptureStack = [];
+
+    /// <summary>
+    /// 进入带 else 的 try 语句：登记捕获，进入前已存在的绑定不参与。
+    /// </summary>
+    internal void BeginTryElseCapture(TryStatement node)
+    {
+        lock (_scopeLock)
+        {
+            foreach (var entry in _tryElseCaptureStack)
+            {
+                if (ReferenceEquals(entry.Node, node))
+                    return;
+            }
+
+            _tryElseCaptureStack.Add(new TryElseCaptureEntry(node));
+        }
+    }
+
+    /// <summary>
+    /// 控制流分支退出前把分支作用域新建的绑定交给当前 try 的成功分支。
+    /// </summary>
+    internal void CaptureCurrentScopeForTryElse()
+    {
+        lock (_scopeLock)
+        {
+            TryElseCaptureEntry? entry = null;
+            for (var i = _tryElseCaptureStack.Count - 1; i >= 0; i--)
+            {
+                if (!_tryElseCaptureStack[i].Sealed)
+                {
+                    entry = _tryElseCaptureStack[i];
+                    break;
+                }
+            }
+
+            if (entry is null)
+                return;
+
+            foreach (var (name, value) in Scopes[^1])
+            {
+                entry.Bindings[name] = value;
+            }
+        }
+    }
+
+    /// <summary>try 体已正常完成，之后的分支不再计入本次捕获。</summary>
+    internal void SealTryElseCapture(TryStatement node)
+    {
+        lock (_scopeLock)
+        {
+            foreach (var entry in _tryElseCaptureStack)
+            {
+                if (ReferenceEquals(entry.Node, node))
+                {
+                    entry.Sealed = true;
+                    return;
+                }
+            }
+        }
+    }
+
+    internal IReadOnlyDictionary<string, LangValueType> GetTryElseBindings(TryStatement node)
+    {
+        lock (_scopeLock)
+        {
+            foreach (var entry in _tryElseCaptureStack)
+            {
+                if (ReferenceEquals(entry.Node, node))
+                    return entry.Bindings;
+            }
+        }
+
+        return new Dictionary<string, LangValueType>(StringComparer.Ordinal);
+    }
+
+    /// <summary>离开 try/else 构造，丢弃捕获（else 已在独立作用域中使用完）。</summary>
+    internal void EndTryElseCapture(TryStatement node)
+    {
+        lock (_scopeLock)
+        {
+            for (var i = _tryElseCaptureStack.Count - 1; i >= 0; i--)
+            {
+                if (ReferenceEquals(_tryElseCaptureStack[i].Node, node))
+                {
+                    _tryElseCaptureStack.RemoveAt(i);
+                    return;
+                }
+            }
+        }
+    }
+
+    #endregion
+
+    /// <summary>移除当前作用域中的单个绑定（不创建删除标记，让外层同名绑定重新可见）。</summary>
+    internal void RemoveCurrentScopeBinding(string name)
+    {
+        lock (_scopeLock)
+        {
+            if (Scopes.Count == 0)
+            {
+                return;
+            }
+
+            var currentIndex = Scopes.Count - 1;
+            if (!Scopes[currentIndex].Remove(name))
+            {
+                return;
+            }
+
+            ClearDeclaredType(currentIndex, name);
+            _functionCallCache?.Remove(name);
+            _lookupCache?.Remove(name);
+            _variableCache?.Remove(name);
+            if (currentIndex == 0)
+            {
+                _globalVariableCache?.Remove(name);
+            }
+        }
     }
 
     /// <summary>
@@ -1378,6 +1566,17 @@ public class VariateManager
                 ClearReadonlyInScope(Scopes.Count);
             }
         }
+    }
+
+    /// <summary>
+    /// 按名字解析当前可见的类型模板：作用域中的别名/局部绑定优先，其次才是导入表。
+    /// </summary>
+    public TypeTemplate? ResolveTypeTemplate(string name)
+    {
+        var id = new LangId(name);
+        if (GetValue(id) is TypeTemplate visible)
+            return visible;
+        return GetAny(id) as TypeTemplate;
     }
 
     /// <summary>

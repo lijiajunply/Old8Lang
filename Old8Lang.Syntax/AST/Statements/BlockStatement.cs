@@ -30,6 +30,17 @@ public partial class BlockStatement : OldStatement, ISyntaxFeatureHints
 
     public int Total => ImportStatements.Count + OtherStatements.Count;
 
+    /// <summary>
+    /// 解析期记录：本块（含嵌套块，不含嵌套函数/类体）内出现过 throw 表达式。
+    /// 语句遍历无法到达表达式节点，<c>ErrorSyntaxScanner</c> 依赖该标志判定异常捕获信息开关。
+    /// </summary>
+    public bool HasThrowExpression { get; internal set; }
+
+    /// <summary>
+    /// 解析期记录：本块（含嵌套块，不含嵌套函数/类体）内出现过带显式 from 原因的 throw 表达式。
+    /// </summary>
+    public bool HasExplicitCauseThrowExpression { get; internal set; }
+
     public BlockStatement(
         IEnumerable<IOldLangTree> statements,
         SourcePosition position = default,

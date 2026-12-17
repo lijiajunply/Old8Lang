@@ -153,7 +153,8 @@ public partial class VirtualMachine
                 if (!string.IsNullOrEmpty(frame.Function.ReturnType) && frame.Function.ReturnType != "void")
                 {
                     var returnValue = Stack.Count > 0 ? Stack.Peek() : VmValue.Null;
-                    if (!CheckTypeMatch(frame.Function.ReturnType, returnValue))
+                    if (!CheckTypeMatchInContext(frame.Function.ReturnType, returnValue,
+                            instruction.SourceFile, ResolveFrameBytecodeFile(frame)))
                     {
                         var actualType = GetValueTypeName(returnValue);
                         throw new TypeError(

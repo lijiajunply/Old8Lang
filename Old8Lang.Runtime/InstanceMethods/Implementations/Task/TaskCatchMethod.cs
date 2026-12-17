@@ -7,6 +7,7 @@ using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -44,6 +45,7 @@ public class TaskCatchMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         // 创建一个新的任务，在原任务失败时执行错误处理
         var catchTask = task.Task.ContinueWith(t =>
         {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
             if (t.IsFaulted)
             {
                 // 任务失败，执行错误处理函数
@@ -117,6 +119,7 @@ public class TaskCatchMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
 
         var catchTask = task.Task.ContinueWith(t =>
         {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
             if (t.IsFaulted)
             {
                 var exception = t.Exception?.InnerException ?? t.Exception;
@@ -132,7 +135,7 @@ public class TaskCatchMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
                 return IlValueBridge.Unwrap(errorHandlerFunc.Run(manager, args))!;
             }
 
-            return (object)t.Result;
+            return IlValueBridge.Unwrap(t.Result)!;
         }, task.CancellationToken);
 
         return catchTask;
@@ -165,6 +168,7 @@ public class TaskCatchMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
 
         var catchTask = task.Task.ContinueWith(t =>
         {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
             if (t.IsFaulted)
             {
                 // 与解释器实现一致：把异常消息作为字符串传给错误处理函数

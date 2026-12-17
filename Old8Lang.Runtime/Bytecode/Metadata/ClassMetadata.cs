@@ -1,3 +1,5 @@
+using Old8Lang.Error.Enhanced;
+
 namespace Old8Lang.Bytecode.Metadata;
 
 /// <summary>
@@ -124,7 +126,7 @@ public class MethodMetadata
     /// <summary>
     /// 从二进制流读取
     /// </summary>
-    public static MethodMetadata ReadFrom(BinaryReader reader)
+    public static MethodMetadata ReadFrom(BinaryReader reader, bool legacyFormat = false)
     {
         var method = new MethodMetadata
         {
@@ -133,7 +135,7 @@ public class MethodMetadata
             IsStatic = reader.ReadBoolean(),
             IsAbstract = reader.ReadBoolean(),
             IsVirtual = reader.ReadBoolean(),
-            Function = FunctionMetadata.ReadFrom(reader)
+            Function = FunctionMetadata.ReadFrom(reader, legacyFormat)
         };
 
         return method;
@@ -211,6 +213,25 @@ public class ClassMetadata
     /// <remarks>例如: Container&lt;int?> 时为 {"T": "int"}</remarks>
     public Dictionary<string, string>? GenericTypeMapping { get; set; }
 
+    /// <summary>类声明位置（2.0 起写入 .o8c）</summary>
+    public SourcePosition DeclarationPosition { get; set; }
+
+    /// <summary>是否声明了显式 init（2.0 起写入 .o8c）</summary>
+    public bool HasExplicitInit { get; set; }
+
+    /// <summary>显式 init 的声明位置（2.0 起写入 .o8c）</summary>
+    public SourcePosition InitPosition { get; set; }
+
+    /// <summary>类直接声明的成员位置（2.0 起写入 .o8c）</summary>
+    public Dictionary<string, SourcePosition> DeclaredMemberPositions { get; set; } =
+        new(StringComparer.Ordinal);
+
+    /// <summary>业务异常类型登记结果；null 表示尚未解析（仅运行期使用，不写入 .o8c）</summary>
+    public bool? IsBusinessExceptionClass { get; set; }
+
+    /// <summary>业务异常类型登记信息（仅运行期使用，不写入 .o8c）</summary>
+    public BusinessErrorInfo? BusinessInfo { get; set; }
+
     /// <summary>
     /// 写入二进制流
     /// </summary>
@@ -275,12 +296,23 @@ public class ClassMetadata
                 writer.Write(kvp.Value);
             }
         }
+
+        // 2.0：业务异常判定所需的声明信息
+        writer.Write(HasExplicitInit);
+        SourcePositionSerializer.Write(writer, DeclarationPosition);
+        SourcePositionSerializer.Write(writer, InitPosition);
+        writer.Write(DeclaredMemberPositions.Count);
+        foreach (var (memberName, memberPosition) in DeclaredMemberPositions)
+        {
+            writer.Write(memberName);
+            SourcePositionSerializer.Write(writer, memberPosition);
+        }
     }
 
     /// <summary>
     /// 从二进制流读取
     /// </summary>
-    public static ClassMetadata ReadFrom(BinaryReader reader)
+    public static ClassMetadata ReadFrom(BinaryReader reader, bool legacyFormat = false)
     {
         var classMetadata = new ClassMetadata
         {
@@ -314,7 +346,7 @@ public class ClassMetadata
         // 实例方法
         int methodCount = reader.ReadInt32();
         for (int i = 0; i < methodCount; i++)
-            classMetadata.Methods.Add(MethodMetadata.ReadFrom(reader));
+            classMetadata.Methods.Add(MethodMetadata.ReadFrom(reader, legacyFormat));
 
         // 静态字段
         int staticFieldCount = reader.ReadInt32();
@@ -324,7 +356,7 @@ public class ClassMetadata
         // 静态方法
         int staticMethodCount = reader.ReadInt32();
         for (int i = 0; i < staticMethodCount; i++)
-            classMetadata.StaticMethods.Add(MethodMetadata.ReadFrom(reader));
+            classMetadata.StaticMethods.Add(MethodMetadata.ReadFrom(reader, legacyFormat));
 
         // 类型标志
         classMetadata.IsInterface = reader.ReadBoolean();
@@ -342,6 +374,20 @@ public class ClassMetadata
                 string key = reader.ReadString();
                 string value = reader.ReadString();
                 classMetadata.GenericTypeMapping[key] = value;
+            }
+        }
+
+        if (!legacyFormat)
+        {
+            classMetadata.HasExplicitInit = reader.ReadBoolean();
+            classMetadata.DeclarationPosition = SourcePositionSerializer.Read(reader);
+            classMetadata.InitPosition = SourcePositionSerializer.Read(reader);
+
+            int declaredMemberCount = reader.ReadInt32();
+            for (int i = 0; i < declaredMemberCount; i++)
+            {
+                var memberName = reader.ReadString();
+                classMetadata.DeclaredMemberPositions[memberName] = SourcePositionSerializer.Read(reader);
             }
         }
 

@@ -294,7 +294,15 @@ public class ClosureCaptureAnalyzer
 
         if (node is ThrowStatement throwStatement)
         {
-            AnalyzeNode(throwStatement.Expression);
+            if (throwStatement.Expression is not null)
+            {
+                AnalyzeNode(throwStatement.Expression);
+            }
+
+            if (throwStatement.CauseExpression is not null)
+            {
+                AnalyzeNode(throwStatement.CauseExpression);
+            }
             return;
         }
 

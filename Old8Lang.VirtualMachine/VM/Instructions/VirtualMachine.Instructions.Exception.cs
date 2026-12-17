@@ -1,11 +1,13 @@
 using System.Collections;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Bytecode.ModuleSystem;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.InstanceMethods.Core;
 using ClassMetadata = Old8Lang.Bytecode.Metadata.ClassMetadata;
 
@@ -24,6 +26,9 @@ public partial class VirtualMachine
             case OpCode.Throw:
             {
                 var exceptionValue = Stack.Pop();
+
+                // 抛出点位置在分发侧登记，覆盖内联快速路径与慢路径
+                NoteThrowPosition(exceptionValue, instruction);
 
                 // 异常断点：在 throw 点、按 caught/uncaught 分类决定是否暂停。
                 MaybePauseOnException(exceptionValue, frame, instruction);
@@ -149,6 +154,21 @@ public partial class VirtualMachine
                 if (obj == null)
                 {
                     throw new NullReferenceError(GetPosition(instruction), fieldName);
+                }
+
+                if (obj is BytecodeObjectInstance businessReceiver &&
+                    BusinessErrorRuntime.IsBusinessException(businessReceiver) &&
+                    BusinessErrorRuntime.IsReservedMember(fieldName))
+                {
+                    Stack.PushObject(ReadVmErrorProperty(businessReceiver, fieldName, GetPosition(instruction)));
+                    break;
+                }
+
+                if (!BusinessErrorRuntime.IsBusinessException(obj) &&
+                    LangErrorBridge.GetErrorCapture(obj) is not null)
+                {
+                    Stack.PushObject(ReadVmErrorProperty(obj, fieldName, GetPosition(instruction)));
+                    break;
                 }
 
                 // 如果是 ClassMetadata（访问静态字段或嵌套类）
@@ -513,6 +533,12 @@ public partial class VirtualMachine
                 // 如果是 BytecodeObjectInstance（Old8Lang 对象）
                 else if (obj is BytecodeObjectInstance bytecodeObj)
                 {
+                    if (BusinessErrorRuntime.IsBusinessException(bytecodeObj) &&
+                        BusinessErrorRuntime.IsReservedMember(fieldName))
+                    {
+                        throw new AttributeError(GetPosition(instruction), fieldName, bytecodeObj.ClassName);
+                    }
+
                     if (bytecodeObj.HasField(fieldName))
                     {
                         ValidateFieldAccess(bytecodeObj.ClassName, fieldName, isStatic: false, instruction, bytecodeObj.Metadata);
@@ -601,6 +627,13 @@ public partial class VirtualMachine
                         throw new InvalidOperationError(GetPosition(instruction), $"类 '{currentClass.Name}' 没有父类");
                     }
 
+                    if (BusinessErrorRuntime.IsBusinessException(bytecodeObj) &&
+                        BusinessErrorRuntime.IsReservedMember(fieldName))
+                    {
+                        Stack.PushObject(ReadVmErrorProperty(bytecodeObj, fieldName, GetPosition(instruction)));
+                        break;
+                    }
+
                     // 字段不存在,返回 null
                     Stack.PushObject(bytecodeObj.Fields.GetValueOrDefault(fieldName));
                 }
@@ -666,6 +699,12 @@ public partial class VirtualMachine
                         throw new InvalidOperationError(GetPosition(instruction), $"类 '{currentClass.Name}' 没有父类");
                     }
 
+                    if (BusinessErrorRuntime.IsBusinessException(bytecodeObj) &&
+                        BusinessErrorRuntime.IsReservedMember(fieldName))
+                    {
+                        throw new AttributeError(GetPosition(instruction), fieldName, bytecodeObj.ClassName);
+                    }
+
                     bytecodeObj.Fields[fieldName] = value;
                 }
                 else
@@ -707,41 +746,7 @@ public partial class VirtualMachine
                 // 操作数: className (string)
                 string className = (string)instruction.Operand!;
 
-                // 从字节码文件中查找类定义
-                var classMetadata = _bytecodeFile.Classes.FirstOrDefault(c => c.Name == className);
-
-                // 如果在当前字节码文件中没找到，从全局变量中查找（可能是导入的类）
-                if (classMetadata == null)
-                {
-                    if (TryGetGlobalValue(className, out var globalClass) &&
-                        globalClass is ClassMetadata importedClass)
-                    {
-                        classMetadata = importedClass;
-                    }
-                }
-
-                // 如果还没找到，从所有已加载模块的导出符号中查找
-                if (classMetadata == null)
-                {
-                    foreach (var loadedModuleName in _moduleRegistry.GetLoadedModuleNames())
-                    {
-                        try
-                        {
-                            var symbol = _moduleRegistry.GetModuleSymbol(loadedModuleName, className);
-                            if (symbol is ClassMetadata moduleClass)
-                            {
-                                classMetadata = moduleClass;
-                                break;
-                            }
-                        }
-                        catch
-                        {
-                            // 模块中没有该符号，继续查找
-                        }
-                    }
-                }
-
-                if (classMetadata == null)
+                if (!TryResolveClassByName(className, frame, out var classMetadata))
                 {
                     throw new ClassNotFoundError(GetPosition(instruction), className);
                 }
@@ -824,6 +829,25 @@ public partial class VirtualMachine
                     }
 
                     throw new NullReferenceError(GetPosition(instruction), methodName);
+                }
+
+                if (obj is BytecodeObjectInstance businessReceiver &&
+                    BusinessErrorRuntime.IsBusinessException(businessReceiver) &&
+                    BusinessErrorRuntime.IsReservedMember(methodName))
+                {
+                    var businessResult = LangErrorBridge.InvokeMemberOrThrow(businessReceiver, methodName, args,
+                        callNamedNames, callNamedValues, GetPosition(instruction));
+                    Stack.PushObject(UnwrapToVmValue(businessResult));
+                    break;
+                }
+
+                if (!BusinessErrorRuntime.IsBusinessException(obj) &&
+                    LangErrorBridge.GetErrorCapture(obj) is not null)
+                {
+                    var errorResult = LangErrorBridge.InvokeMemberOrThrow(obj, methodName, args,
+                        callNamedNames, callNamedValues, GetPosition(instruction));
+                    Stack.PushObject(UnwrapToVmValue(errorResult));
+                    break;
                 }
 
                 // 检查是否是静态类一等值（如 t <- Task; t.Delay(10) 或 a <- Assert; a.Equal(expected: 1, actual: 1)）
@@ -1494,6 +1518,19 @@ public partial class VirtualMachine
                         throw new InvalidOperationError(GetPosition(instruction), $"类 '{currentClass.Name}' 没有父类");
                     }
 
+                    EnsureVmBusinessRegistration(currentClass);
+                    if (BusinessErrorRuntime.TryGetInfo(currentClass, out var currentBusinessInfo) &&
+                        currentBusinessInfo.Parent is not { HasExplicitInit: true } &&
+                        (methodName == "init" || methodName == currentClass.BaseClassName))
+                    {
+                        var superPosition = GetPosition(instruction);
+                        BusinessErrorRuntime.InitializeBusinessBaseFromArgs(
+                            bytecodeObj, positionalArgs, callNamedNames, callNamedValues,
+                            superPosition.Line, superPosition.Column, superPosition.FileName);
+                        Stack.PushRef(VoidLangValue.Instance);
+                        break;
+                    }
+
                     var parentResolution = ResolveDirectParent(currentClass, classFile);
                     if (parentResolution == null)
                     {
@@ -1603,6 +1640,18 @@ public partial class VirtualMachine
                 break;
 
         }
+    }
+
+    /// <summary>
+    /// 登记语言 throw 的抛出点。内联 catch、跨帧慢路径与任务收尾都按载荷读取该位置；
+    /// null 与基础类型也必须登记，否则 WhenAll 子项记录拿不到 throw 行号。
+    /// </summary>
+    private void NoteThrowPosition(VmValue exceptionValue, Instruction instruction)
+    {
+        var payload = exceptionValue.Kind == VmValueKind.Object
+            ? exceptionValue.ObjectRef
+            : exceptionValue.ToObject();
+        LangErrorBridge.NoteVmThrowPosition(payload, GetPosition(instruction));
     }
 
     private void RecordFieldInlineCache(

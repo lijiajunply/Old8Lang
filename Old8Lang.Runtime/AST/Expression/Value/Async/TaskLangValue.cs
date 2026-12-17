@@ -1,5 +1,6 @@
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.AST.Expression.Value;
@@ -35,6 +36,15 @@ public partial class TaskLangValue : LangValueType
     internal readonly CancellationToken _cancellationToken;
     internal LangValueType? _result;
     internal Exception? _exception;
+
+    /// <summary>
+    /// 由 Task.WhenAll 组合产生。组合任务因“只有取消、没有失败”而被取消时，
+    /// await 要呈现语言的 OperationCancelledError，而不是宿主取消文本。
+    /// </summary>
+    internal bool IsWhenAllComposition { get; init; }
+
+    private bool IsWhenAllCancellation =>
+        Task.IsCanceled && (IsWhenAllComposition || TaskWhenAllCollector.IsWhenAllComposition(Task));
 
     /// <summary>
     /// 外部变量管理器，用于访问外部作用域和Interpreter
@@ -131,10 +141,22 @@ public partial class TaskLangValue : LangValueType
             _exception = innerException;
             _result = null;
 
-            // 将标准异常包装为Old8Exception
+            // 纯取消的组合结果保留取消状态，语言层只看 OperationCancelledError。
+            if (IsWhenAllCancellation)
+            {
+                throw CreateWhenAllCancelledError();
+            }
+
+            // 语言异常保留原始类型与记录；原始值载体只在语言执行内透传，
+            // 宿主直接 Await 仍按既有契约包成语言错误。
             if (innerException is Old8Exception old8Ex)
             {
                 throw old8Ex;
+            }
+            if (innerException is Old8Lang.Compiler.Helpers.LangThrownException thrown
+                && LangErrorRuntimeState.HostScopeDepth.Value > 0)
+            {
+                throw thrown;
             }
 
             throw new CustomError(this, innerException.Message);
@@ -144,10 +166,21 @@ public partial class TaskLangValue : LangValueType
             _exception = ex;
             _result = null;
 
-            // 将标准异常包装为Old8Exception
+            if (IsWhenAllCancellation)
+            {
+                throw CreateWhenAllCancelledError();
+            }
+
+            // 语言异常保留原始类型与记录；原始值载体只在语言执行内透传，
+            // 宿主直接 Await 仍按既有契约包成语言错误。
             if (ex is Old8Exception old8Ex)
             {
                 throw old8Ex;
+            }
+            if (ex is Old8Lang.Compiler.Helpers.LangThrownException thrown
+                && LangErrorRuntimeState.HostScopeDepth.Value > 0)
+            {
+                throw thrown;
             }
             else
             {
@@ -213,6 +246,9 @@ public partial class TaskLangValue : LangValueType
             _exception = ex;
             _result = null;
 
+            if (IsWhenAllCancellation)
+                throw CreateWhenAllCancelledError();
+
             throw;
         }
         catch (Exception ex)
@@ -270,6 +306,8 @@ public partial class TaskLangValue : LangValueType
         catch (OperationCanceledException ex)
         {
             _exception = ex;
+            if (IsWhenAllCancellation)
+                throw CreateWhenAllCancelledError();
             throw;
         }
         catch (Exception ex)
@@ -393,19 +431,64 @@ public partial class TaskLangValue : LangValueType
     /// </summary>
     public static TaskLangValue WhenAll(IEnumerable<TaskLangValue> tasks, SourcePosition position = default)
     {
-        var dotnetTasks = tasks.Select(t => t.Task).ToList();
-        var whenAllTask = System.Threading.Tasks.Task.WhenAll(dotnetTasks)
-            .ContinueWith(t =>
-            {
-                if (t.IsFaulted)
-                {
-                    throw (t.Exception?.InnerException ?? t.Exception)!;
-                }
-
-                return new ListLangValue(t.Result.ToList(), position: position) as LangValueType;
-            });
-        return new TaskLangValue(whenAllTask, CancellationToken.None, position);
+        // 输入只枚举一次，重复任务按多个槽位计算。
+        var slots = tasks.Select(t => t.Task).ToList();
+        var whenAllTask = TaskWhenAllCollector.Collect(slots,
+            values => (LangValueType)new ListLangValue(
+                values.Select(value => value as LangValueType ?? VoidLangValue.Instance).ToList(),
+                position: position),
+            position);
+        return new TaskLangValue(whenAllTask, CancellationToken.None, position)
+        {
+            IsWhenAllComposition = true
+        };
     }
+
+    /// <summary>
+    /// 纯取消的 WhenAll 组合任务在语言层呈现为 OperationCancelledError。
+    /// </summary>
+    public static OperationCancelledError CreateWhenAllCancelledError() =>
+        new(new SourcePosition(), "Task.WhenAll");
+
+    /// <summary>
+    /// 组合任务被取消时向回调链传播语言取消错误；普通任务的取消保持宿主取消状态。
+    /// </summary>
+    internal static void ThrowIfWhenAllCanceled(Task task)
+    {
+        if (task.IsCanceled && TaskWhenAllCollector.IsWhenAllComposition(task))
+            throw CreateWhenAllCancelledError();
+    }
+
+    /// <summary>
+    /// 回调链传播取消状态：无令牌取消改用已取消令牌，避免 <see cref="Task.FromCanceled{TResult}"/> 拒绝默认令牌。
+    /// </summary>
+    internal static System.Threading.Tasks.Task<T> CanceledTask<T>(System.Threading.Tasks.Task source) =>
+        System.Threading.Tasks.Task.FromCanceled<T>(new CancellationToken(true));
+
+    /// <summary>
+    /// IL 同步等待 WhenAll 组合结果：保留取消状态，但把取消映射成语言错误。
+    /// 仅组合任务做映射，普通 <see cref="Task{TResult}"/> 的取消按既有行为抛出。
+    /// </summary>
+    public static object[] AwaitWhenAllResult(Task<object[]> task)
+    {
+        try
+        {
+            return task.GetAwaiter().GetResult();
+        }
+        catch (TaskCanceledException ex)
+        {
+            throw MapWhenAllCancellation(task, ex);
+        }
+    }
+
+    /// <summary>
+    /// IL 异步等待取消映射：只有 WhenAll 组合任务把取消呈现为 OperationCancelledError，
+    /// 其余任务保留原始取消异常。
+    /// </summary>
+    public static Exception MapWhenAllCancellation(Task task, TaskCanceledException exception) =>
+        TaskWhenAllCollector.IsWhenAllComposition(task)
+            ? CreateWhenAllCancelledError()
+            : exception;
 
     /// <summary>
     /// 等待第一个完成的任务
@@ -449,6 +532,7 @@ public partial class TaskLangValue : LangValueType
         // 我们直接调用 func.Run(manager, []) 来执行它
         var runTask = System.Threading.Tasks.Task.Run(() =>
         {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
             // 创建一个临时的 VariateManager，用于函数调用
             // func 内部会使用它自己的 CapturedScope
             var tempManager = new VariateManager();
@@ -466,6 +550,12 @@ public partial class TaskLangValue : LangValueType
     {
         var thenTask = Task.ContinueWith(async t =>
         {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
+            ThrowIfWhenAllCanceled(t);
+
+            if (t.IsCanceled)
+                return await TaskLangValue.CanceledTask<LangValueType>(t);
+
             if (t.IsFaulted)
             {
                 throw (t.Exception?.InnerException ?? t.Exception)!;
@@ -503,6 +593,7 @@ public partial class TaskLangValue : LangValueType
     {
         var retryTask = System.Threading.Tasks.Task.Run(async () =>
         {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
             Exception? lastException = null;
 
             for (int i = 0; i <= retryCount; i++)

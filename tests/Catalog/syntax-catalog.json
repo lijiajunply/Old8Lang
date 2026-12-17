@@ -1760,11 +1760,12 @@
   {
    "id": "SYN-ERR-001",
    "family": "ExceptionsResourcesAndAsync",
-   "name": "异常处理 (try / catch / finally / throw 与完成状态优先级)",
+   "name": "异常处理 (try / catch / finally / throw：裸重抛、from、联合捕获、where 与 else)",
    "ebnfRules": [
     "tryStatement",
     "catchBlock",
-    "throwStatement"
+    "throwStatement",
+    "throwExpression"
    ],
    "grammarAnchor": "Docs/Old8Lang_Grammar.md#511-异常处理",
    "modeSupportAnchor": "Docs/MODE_SUPPORT.md#10-异常处理",
@@ -1786,9 +1787,7 @@
    "knownDifferences": [
     "IL 生成器与异步状态机 finally 内 return 为编译期错误 (MODE_SUPPORT §10)"
    ],
-   "knownDefects": [
-    "Todo: IL try/catch 块内直接 return 报 CLR invalid program (既有边界)"
-   ],
+   "knownDefects": [],
    "docConflicts": [],
    "mappedCases": [
     "SYN-ERR-001-N1"

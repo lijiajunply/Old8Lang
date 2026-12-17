@@ -79,7 +79,7 @@ public partial class BytecodeVisitor
         {
             var compiledFunction = _compiler.CompileFunction(funcName, paramNames, paramTypes, defaultValues,
                 funcValue.BlockStatement, paramsIndex, capturedVars, returnType,
-                ComputeDiscardParameters(funcValue.Ids));
+                ComputeDiscardParameters(funcValue.Ids), funcValue.Position);
 
             if (isNestedFunction)
             {
@@ -185,6 +185,26 @@ public partial class BytecodeVisitor
         var fields = new List<(string fieldName, string fieldType, LangExpression? initialValue, AccessModifier accessModifier)>();
         var staticFields = new List<(string fieldName, string fieldType, LangExpression initialValue, AccessModifier accessModifier)>();
         var methods = new List<(string methodName, FuncLangValue funcValue, bool isStatic, AccessModifier accessModifier)>();
+        var declaredMemberPositions = new Dictionary<string, SourcePosition>(StringComparer.Ordinal);
+        var hasExplicitInit = false;
+        var initPosition = typeTemplate.Position;
+
+        foreach (var (memberId, _) in typeTemplate.Variates)
+        {
+            declaredMemberPositions.TryAdd(memberId.IdName,
+                memberId.Position.Line > 0 ? memberId.Position : typeTemplate.Position);
+            if (memberId.IdName == "init" && !hasExplicitInit)
+            {
+                hasExplicitInit = true;
+                initPosition = memberId.Position.Line > 0 ? memberId.Position : typeTemplate.Position;
+            }
+        }
+
+        foreach (var (memberId, _) in typeTemplate.StaticVariates)
+        {
+            declaredMemberPositions.TryAdd(memberId.IdName,
+                memberId.Position.Line > 0 ? memberId.Position : typeTemplate.Position);
+        }
 
         // 遍历实例成员，提取字段和方法
         foreach (var (memberId, memberExpr) in typeTemplate.Variates)
@@ -256,7 +276,8 @@ public partial class BytecodeVisitor
         // 按动态类型处理：把父链指向父类模板的 object 特化（Box$object），与 IL 的 Box_Object 同一条规则。
         _compiler.DeclareClass(className, fields, staticFields, methods,
             ResolveDeclaredParentClassName(typeTemplate),
-            typeTemplate.ImplementsNames, typeTemplate.MixinNames, typeTemplate.Position);
+            typeTemplate.ImplementsNames, typeTemplate.MixinNames, typeTemplate.Position,
+            hasExplicitInit, initPosition, declaredMemberPositions);
 
         // 接口先于类声明时，默认方法的模板已经就绪：把带方法体的默认方法并入类方法表。
         // 类自身同名方法与 mixin 提供的方法优先（AppendInterfaceDefaultMethods 跳过已有类方法，

@@ -2,6 +2,7 @@ using System.Reflection.Emit;
 using Old8Lang.AST.Statement;
 using Old8Lang.AST.Visitor;
 using Old8Lang.Compiler.CodeGeneration;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.Execution;
@@ -23,6 +24,7 @@ public static class ExecutionModeDispatcher
         ArgumentNullException.ThrowIfNull(statement);
         ArgumentNullException.ThrowIfNull(manager);
 
+        using var errorScope = LangErrorRuntime.BeginHostScope();
         _ = statement.Accept(RuntimeVisitors.CreateInterpreter(manager));
     }
 

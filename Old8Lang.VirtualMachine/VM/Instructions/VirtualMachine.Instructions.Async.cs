@@ -5,6 +5,7 @@ using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Generators;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.Execution;
 
 // ReSharper disable once CheckNamespace
@@ -56,6 +57,7 @@ public partial class VirtualMachine
                 _globalsState.IsConcurrent = true;
                 var task = Task.Run(() =>
                 {
+                    using var taskScope = LangErrorRuntime.BeginTaskScope();
                     var asyncVm = CreateWorkerVirtualMachine();
                     var result = asyncVm.ExecuteFunctionAndGetResult(function, args);
                     return asyncVm.ConvertResultToLangValue(result);

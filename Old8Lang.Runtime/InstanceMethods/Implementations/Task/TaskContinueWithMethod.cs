@@ -7,6 +7,7 @@ using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -41,6 +42,12 @@ public class TaskContinueWithMethod : BaseInstanceMethod, IIlNativeValueInstance
 
         var continueTask = task.Task.ContinueWith(async t =>
         {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
+            TaskLangValue.ThrowIfWhenAllCanceled(t);
+
+            if (t.IsCanceled)
+                return await TaskLangValue.CanceledTask<LangValueType>(t);
+
             if (t.IsFaulted)
             {
                 throw (t.Exception?.InnerException ?? t.Exception)!;
@@ -107,6 +114,12 @@ public class TaskContinueWithMethod : BaseInstanceMethod, IIlNativeValueInstance
 
         var continueTask = task.Task.ContinueWith(async t =>
         {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
+            TaskLangValue.ThrowIfWhenAllCanceled(t);
+
+            if (t.IsCanceled)
+                return await TaskLangValue.CanceledTask<object>(t);
+
             if (t.IsFaulted)
             {
                 throw (t.Exception?.InnerException ?? t.Exception)!;
@@ -122,6 +135,7 @@ public class TaskContinueWithMethod : BaseInstanceMethod, IIlNativeValueInstance
 
             return IlValueBridge.Unwrap(result)!;
         }, task.CancellationToken).Unwrap();
+        TaskWhenAllCollector.MarkDerivedWhenAllComposition(task.Task, continueTask);
 
         return continueTask;
     }
@@ -153,6 +167,12 @@ public class TaskContinueWithMethod : BaseInstanceMethod, IIlNativeValueInstance
 
         var continueTask = task.Task.ContinueWith(async t =>
         {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
+            TaskLangValue.ThrowIfWhenAllCanceled(t);
+
+            if (t.IsCanceled)
+                return await TaskLangValue.CanceledTask<LangValueType>(t);
+
             if (t.IsFaulted)
             {
                 throw (t.Exception?.InnerException ?? t.Exception)!;

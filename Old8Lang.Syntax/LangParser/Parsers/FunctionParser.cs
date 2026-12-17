@@ -75,14 +75,14 @@ public class FunctionParser(
         {
             // 普通函数，解析函数体（函数体内部不允许跨边界 break / continue）
             var stmtParser = statementParserFactory();
-            var savedLoopDepth = Context.EnterFunctionBody();
+            var savedFunctionScope = Context.EnterFunctionBody();
             try
             {
                 block = ParseFunctionScopeBody(() => stmtParser.ParseBlock());
             }
             finally
             {
-                Context.ExitFunctionBody(savedLoopDepth);
+                Context.ExitFunctionBody(savedFunctionScope);
             }
         }
 
@@ -144,7 +144,7 @@ public class FunctionParser(
         var updatedFuncName = ParseFunctionSignatureTail(funcName, ref genericParameters, returnType);
 
         var stmtParser = statementParserFactory();
-        var savedAsyncLoopDepth = Context.EnterFunctionBody();
+        var savedAsyncFunctionScope = Context.EnterFunctionBody();
         BlockStatement block;
         try
         {
@@ -152,7 +152,7 @@ public class FunctionParser(
         }
         finally
         {
-            Context.ExitFunctionBody(savedAsyncLoopDepth);
+            Context.ExitFunctionBody(savedAsyncFunctionScope);
         }
 
         // 异步函数声明：只产出语法模型，运行时函数值由 Runtime 工厂按需创建

@@ -1,7 +1,9 @@
+using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.Execution;
 
 namespace Old8Lang.Bytecode.VM;
@@ -137,6 +139,7 @@ public partial class VirtualMachine
                 continue;
             }
 
+            var frameDefiningFile = ResolveFrameBytecodeFile(frame);
             var exceptionIp = frame.IP - 1;
             foreach (var candidate in function.GetExceptionDispatchCandidates(exceptionIp))
             {
@@ -146,8 +149,9 @@ public partial class VirtualMachine
                     continue;
                 }
 
-                if (string.IsNullOrEmpty(entry.ExceptionType) ||
-                    IsExceptionTypeMatch(rawValue, entry.ExceptionType))
+                if (entry.ExceptionType == CatchFilterRuntime.FilterCatchMarker ||
+                    string.IsNullOrEmpty(entry.ExceptionType) ||
+                    IsExceptionTypeMatch(rawValue, entry.ExceptionType, frameDefiningFile))
                 {
                     return true;
                 }
@@ -165,6 +169,9 @@ public partial class VirtualMachine
     private bool TryHandleExceptionInline(VmValue exceptionValue, CallFrame frame, FunctionMetadata function)
     {
         if (function.ExceptionTable.Count == 0)
+            return false;
+
+        if (LangErrorRuntime.IsInternalControlSignal(exceptionValue.ToObject()))
             return false;
 
         // frame.IP 已经 +1（在 ExecuteFrameLoop 中 frame.IP++ 发生在 ExecuteInstruction 之前）
@@ -196,8 +203,11 @@ public partial class VirtualMachine
                     continue;
                 }
 
-                if (inTryBlock &&
-                    (string.IsNullOrEmpty(entry.ExceptionType) || IsExceptionTypeMatch(exceptionValue.ToObject(), entry.ExceptionType)))
+                var entryType = entry.ExceptionType;
+                var matchesType = entryType == CatchFilterRuntime.FilterCatchMarker ||
+                                  string.IsNullOrEmpty(entryType) ||
+                                  IsExceptionTypeMatch(exceptionValue.ToObject(), entryType, ResolveFrameBytecodeFile(frame));
+                if (inTryBlock && matchesType)
                 {
                     if (entry.CatchStart >= 0)
                     {
@@ -208,7 +218,7 @@ public partial class VirtualMachine
                         // 已交给本帧 catch：此前探测执行的 finally 不会再由慢路径消费
                         frame.InlineExecutedFinallyStarts = null;
                         TruncateOperandStackToFrameBase(frame);
-                        Stack.Push(exceptionValue);
+                        Stack.Push(NormalizeCatchPayload(exceptionValue));
                         frame.IP = entry.CatchStart;
                         return true;
                     }
@@ -249,6 +259,11 @@ public partial class VirtualMachine
     /// <c>f(1, thrower())</c> 这类内联调用读到错位实参。这里按帧基准统一截断，
     /// 不针对单个指令做补偿，所有抛出路径都受同一规则约束。
     /// </remarks>
+    private static VmValue NormalizeCatchPayload(VmValue value) =>
+        value.Kind == VmValueKind.Object && value.ObjectRef is NullLangValue
+            ? VmValue.Null
+            : value;
+
     private void TruncateOperandStackToFrameBase(CallFrame frame)
     {
         var floor = frame.OperandStackBase;
@@ -270,10 +285,19 @@ public partial class VirtualMachine
         }
 
         // 提取真实的异常对象
-        object? exceptionValue = exception;
-        if (exception is VmException vmException)
+        object? exceptionValue = exception switch
         {
-            exceptionValue = vmException.Value;
+            // 携带原始语言值的抛出载体（异步任务跨线程还原等）按载荷绑定，
+            // 与解释器/IL 的 catch 变量口径一致。
+            Old8Lang.Compiler.Helpers.LangThrownException thrown => UnwrapToVmValue(thrown.GetNativePayload()),
+            VmException vmException => vmException.Value,
+            _ => exception
+        };
+
+        if (LangErrorRuntime.IsInternalControlSignal(exception) ||
+            LangErrorRuntime.IsInternalControlSignal(exceptionValue))
+        {
+            return false;
         }
 
         // 内联快速路径可能已经执行过部分 finally（探测后未找到本帧 catch）。
@@ -317,14 +341,17 @@ public partial class VirtualMachine
                 }
 
                 // 如果异常发生在try块中，检查异常类型是否匹配
-                if (inTryBlock && IsExceptionTypeMatch(exceptionValue, entry.ExceptionType))
+                var matchesType = entry.ExceptionType == CatchFilterRuntime.FilterCatchMarker
+                    ? IsFilterCatchableFailure(exception)
+                    : IsExceptionTypeMatch(exceptionValue, entry.ExceptionType, ResolveFrameBytecodeFile(frame));
+                if (inTryBlock && matchesType)
                 {
                     // 如果有catch块，跳转到catch块
                     if (entry.CatchStart >= 0)
                     {
                         // 截断异常发生前压入的临时值，再把异常对象压入栈供 catch 绑定
                         TruncateOperandStackToFrameBase(frame);
-                        Stack.PushObject(exceptionValue);
+                        Stack.PushObject(exceptionValue is NullLangValue ? null : exceptionValue);
                         frame.IP = entry.CatchStart;
                         return true;
                     }
@@ -454,7 +481,7 @@ public partial class VirtualMachine
                 {
                     frame.IP = instructionIP + 1;
                     var newValue = Stack.Pop();
-                    CheckReturnValueType(function, instruction, newValue);
+                    CheckReturnValueType(function, instruction, newValue, ResolveFrameBytecodeFile(frame));
                     state.HasValue = true;
                     state.Value = newValue;
 
@@ -487,6 +514,7 @@ public partial class VirtualMachine
                 {
                     frame.IP = instructionIP + 1;
                     var exceptionValue = Stack.Pop();
+                    NoteThrowPosition(exceptionValue, instruction);
                     MaybePauseOnException(exceptionValue, frame, instruction);
 
                     if (TryHandleExceptionInline(exceptionValue, frame, function))
@@ -568,6 +596,7 @@ public partial class VirtualMachine
                 {
                     frame.IP = instructionIP + 1;
                     var exceptionValue = Stack.Pop();
+                    NoteThrowPosition(exceptionValue, instruction);
                     MaybePauseOnException(exceptionValue, frame, instruction);
                     if (TryHandleExceptionInline(exceptionValue, frame, function))
                     {
@@ -766,7 +795,7 @@ public partial class VirtualMachine
                 {
                     frame.IP = instructionIP + 1;
                     var newValue = Stack.Pop();
-                    CheckReturnValueType(function, instruction, newValue);
+                    CheckReturnValueType(function, instruction, newValue, ResolveFrameBytecodeFile(frame));
                     pending.HasValue = true;
                     pending.Value = newValue;
 
@@ -798,6 +827,7 @@ public partial class VirtualMachine
                 {
                     frame.IP = instructionIP + 1;
                     var exceptionValue = Stack.Pop();
+                    NoteThrowPosition(exceptionValue, instruction);
                     MaybePauseOnException(exceptionValue, frame, instruction);
 
                     if (TryHandleExceptionInline(exceptionValue, frame, function))
@@ -863,11 +893,13 @@ public partial class VirtualMachine
     /// <summary>
     /// 校验 return 值是否匹配函数声明的返回类型（快慢路径与 finally 内 return 共用）。
     /// </summary>
-    private void CheckReturnValueType(FunctionMetadata function, Instruction instruction, VmValue returnValue)
+    private void CheckReturnValueType(FunctionMetadata function, Instruction instruction, VmValue returnValue,
+        BytecodeFile? definingFile = null)
     {
         if (!string.IsNullOrEmpty(function.ReturnType) &&
             function.ReturnType != "void" &&
-            !CheckTypeMatch(function.ReturnType, returnValue))
+            !CheckTypeMatchInContext(function.ReturnType, returnValue,
+                instruction.SourceFile, definingFile ?? _bytecodeFile))
         {
             var actualType = GetValueTypeName(returnValue);
             throw new TypeError(
@@ -882,7 +914,18 @@ public partial class VirtualMachine
     /// <summary>
     /// 检查异常类型是否匹配
     /// </summary>
-    private bool IsExceptionTypeMatch(object? exceptionValue, string? expectedType)
+    private static bool IsFilterCatchableFailure(Exception exception)
+    {
+        if (LangErrorRuntime.IsInternalControlSignal(exception))
+        {
+            return false;
+        }
+
+        return exception is Old8Exception or Old8Lang.Compiler.Helpers.LangThrownException or VmException;
+    }
+
+    private bool IsExceptionTypeMatch(object? exceptionValue, string? expectedType,
+        BytecodeFile? definingFile = null)
     {
         // 如果没有指定异常类型，匹配所有异常
         if (string.IsNullOrEmpty(expectedType))
@@ -890,6 +933,21 @@ public partial class VirtualMachine
 
         if (exceptionValue == null)
             return false;
+
+        if (exceptionValue is BytecodeObjectInstance businessInstance)
+        {
+            var businessMatch = TryMatchBusinessExceptionType(
+                businessInstance, expectedType, null, definingFile);
+            if (businessMatch.HasValue)
+                return businessMatch.Value;
+        }
+
+        if (LangErrorBridge.GetErrorCapture(exceptionValue) is { } sharedCapture)
+        {
+            if (LangErrorTypes.IsLegacyCatchAll(expectedType))
+                return true;
+            return LangErrorTypes.IsSameOrSubtype(sharedCapture.Body.TypeName, expectedType);
+        }
 
         // 1. 检查 BytecodeObjectInstance
         if (exceptionValue is BytecodeObjectInstance instance)

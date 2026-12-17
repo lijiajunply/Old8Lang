@@ -1,4 +1,7 @@
+using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 
 namespace Old8Lang.Compiler.Helpers;
 
@@ -13,6 +16,13 @@ public class ExceptionWrapper
     /// </summary>
     public Exception Exception { get; }
 
+    private CapturedLangError? _capture;
+
+    /// <summary>
+    /// 共享错误模型中的捕获对象（主体 + 传播记录）。
+    /// </summary>
+    public CapturedLangError Capture => _capture ??= LangErrorRuntime.FromException(Exception);
+
     /// <summary>
     /// 语言层可观察的错误文本。
     /// </summary>
@@ -20,16 +30,12 @@ public class ExceptionWrapper
     /// 与解释器的 <c>ErrorLangValue.Message</c> 和虚拟机的错误值一致：只返回原始消息，
     /// 不包含 ANSI 格式、源码位置与调用栈（格式化文本由打印异常对象时提供）。
     /// </remarks>
-    public string Message => Exception is Old8Exception languageError
-        ? languageError.FriendlyMessage
-        : Exception.Message;
+    public string Message => Capture.Body.Message;
 
     /// <summary>
     /// 语言层可观察的错误码；非语言异常按 <c>RUNTIME_ERROR</c> 归类。
     /// </summary>
-    public string ErrorCode => Exception is Old8Exception languageError
-        ? languageError.ErrorCode
-        : "RUNTIME_ERROR";
+    public string ErrorCode => Capture.Body.ErrorCode;
 
     /// <summary>
     /// 创建异常包装对象
@@ -43,7 +49,7 @@ public class ExceptionWrapper
     /// <summary>
     /// 语言类型名（如 <c>ZeroDivisionError</c>），供 <c>typeof(e)</c> 判断错误种类。
     /// </summary>
-    public string TypeName => Exception.GetType().Name;
+    public string TypeName => Capture.Body.TypeName;
 
     /// <summary>
     /// 重写ToString(),只返回异常消息
@@ -75,10 +81,19 @@ public class ExceptionWrapper
 
         if (exception is LangThrownException thrown)
         {
-            return InstanceMethods.Core.IlValueBridge.Unwrap(thrown.Value);
+            return thrown.HasNativePayload
+                ? thrown.NativePayload
+                : InstanceMethods.Core.IlValueBridge.Unwrap(thrown.Value);
         }
 
-        return new ExceptionWrapper(ToLanguageError(exception));
+        var languageError = ToLanguageError(exception);
+        if (languageError is Old8Exception old8)
+        {
+            var captured = LangErrorRuntime.FromException(old8);
+            return new ErrorLangValue(captured.Body, captured.Record, old8);
+        }
+
+        return new ExceptionWrapper(languageError);
     }
 
     /// <summary>
@@ -90,15 +105,25 @@ public class ExceptionWrapper
     /// </remarks>
     public static Exception ToLanguageError(Exception exception)
     {
+        var position = IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition();
         return exception switch
         {
             Old8Exception => exception,
-            DivideByZeroException => new ZeroDivisionError(new SourcePosition()),
+            DivideByZeroException divideByZero => ToZeroDivisionError(divideByZero, position),
             HostArgumentException argumentException
-                => new ArgumentError(new SourcePosition(), argumentException.Message),
+                => new ArgumentError(position, argumentException.Message),
             HostInvalidOperationException invalidOperationException
-                => new InvalidOperationError(new SourcePosition(), invalidOperationException.Message),
+                => new InvalidOperationError(position, invalidOperationException.Message),
             _ => exception
         };
+    }
+
+    private static ZeroDivisionError ToZeroDivisionError(DivideByZeroException exception, SourcePosition position)
+    {
+        var error = new ZeroDivisionError(position);
+        if (exception.Data[IlExecutionLocationTracker.CallStackDataKey] is List<CallStackFrame> frames &&
+            frames.Count > 0)
+            error.CallStack = [.. frames];
+        return error;
     }
 }

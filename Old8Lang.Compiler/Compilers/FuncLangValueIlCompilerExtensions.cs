@@ -162,29 +162,38 @@ internal static class FuncLangValueIlCompilerExtensions
         // 这样 try/catch/finally 保护区域内的 return 会发射 leave 而不是非法的 ret。
         var hasDefer = DeferStatementScanner.ContainsDefer(func.BlockStatement);
         funcLocal.ReturnLabel = methodIl.DefineLabel();
-        if (hasDefer)
-        {
-            methodIl.BeginExceptionBlock();
-        }
+        methodIl.BeginExceptionBlock();
+        // 纯计算函数（无 try/throw）保持无分配入口：不登记调用帧，避免每次调用分配。
+        var functionScopeLocal = ErrorSyntaxScanner.ContainsTryOrThrow(func.BlockStatement)
+            ? Old8Lang.Error.Enhanced.LangErrorBridge.EmitBeginFunctionScope(methodIl,
+                func.Id?.IdName ?? "anonymous", func.Position)
+            : Old8Lang.Error.Enhanced.LangErrorBridge.EmitBeginFunctionScope(methodIl);
 
         func.BlockStatement.Accept(RuntimeVisitors.CreateCompiler(methodIl, funcLocal));
 
         // 检查函数体的最后一个语句是否是 ReturnStatement
         var lastStatement = func.BlockStatement.Count > 0 ? func.BlockStatement[^1] : null;
-        if (lastStatement is not ReturnStatement && funcLocal.ReturnValueLocal is not null)
+        if (lastStatement is not ReturnStatement)
         {
-            EmitDefaultReturnValue(methodIl, funcLocal.ReturnValueLocal.LocalType);
-            methodIl.Emit(OpCodes.Stloc, funcLocal.ReturnValueLocal);
+            if (funcLocal.ReturnValueLocal is not null)
+            {
+                EmitDefaultReturnValue(methodIl, funcLocal.ReturnValueLocal.LocalType);
+                methodIl.Emit(OpCodes.Stloc, funcLocal.ReturnValueLocal);
+            }
+
+            methodIl.Emit(OpCodes.Leave, funcLocal.ReturnLabel.Value);
         }
 
+        methodIl.BeginFinallyBlock();
         if (hasDefer)
         {
-            methodIl.BeginFinallyBlock();
             funcLocal.IsInFinallyBlock = true;
             funcLocal.GenerateDeferIL(methodIl);
             funcLocal.IsInFinallyBlock = false;
-            methodIl.EndExceptionBlock();
         }
+        Old8Lang.Error.Enhanced.LangErrorBridge.EmitDisposeFunctionScope(methodIl, functionScopeLocal);
+
+        methodIl.EndExceptionBlock();
 
         methodIl.MarkLabel(funcLocal.ReturnLabel!.Value);
         if (funcLocal.ReturnValueLocal is not null)

@@ -95,7 +95,7 @@ public class ClassMetadata(
         }
 
         // 递归计算继承深度
-        if (manager.GetAny(new LangId(ParentClassName)) is TypeTemplate { Metadata: not null } parentTemplate)
+        if (manager.ResolveTypeTemplate(ParentClassName) is TypeTemplate { Metadata: not null } parentTemplate)
         {
             InheritanceDepth = 1 + parentTemplate.Metadata.GetInheritanceDepth(manager);
             return InheritanceDepth.Value;
@@ -132,7 +132,7 @@ public class ClassMetadata(
                 return true;
             }
 
-            if (manager.GetAny(new LangId(parentName)) is not TypeTemplate parentTemplate)
+            if (manager.ResolveTypeTemplate(parentName) is not TypeTemplate parentTemplate)
             {
                 return false;
             }

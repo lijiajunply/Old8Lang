@@ -24,11 +24,15 @@ public partial class FuncLangValue
                 return true;
 
             // 检查 catch 块
-            foreach (var (_, _, _, catchBlock) in tryStmt.CatchBlocks)
+            foreach (var clause in tryStmt.CatchClauses)
             {
-                if (ContainsYieldStatement(catchBlock))
+                if (ContainsYieldStatement(clause.Body))
                     return true;
             }
+
+            // 检查成功分支（else）
+            if (tryStmt.ElseBlock is not null && ContainsYieldStatement(tryStmt.ElseBlock))
+                return true;
 
             // 检查 finally 块
             if (tryStmt.FinallyBlock is not null && ContainsYieldStatement(tryStmt.FinallyBlock))

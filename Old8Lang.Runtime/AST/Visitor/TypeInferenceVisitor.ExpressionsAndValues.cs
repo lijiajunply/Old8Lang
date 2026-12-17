@@ -17,6 +17,7 @@ using System.Reflection;
 using System.Reflection.Emit;
 using Old8Lang.LangParser;
 
+using Old8Lang.Error.Enhanced;
 namespace Old8Lang.AST.Visitor;
 
 /// <summary>
@@ -68,8 +69,20 @@ public partial class TypeInferenceVisitor
     
     }
 
+    public Type VisitThrowExpression(ThrowExpression node)
+    {
+        // 有值 throw 在每条路径上都抛出：用「无正常出口」标记参与分支合并
+        return NoNormalExitType.Value;
+    }
+
     public Type VisitFunctionCallExpression(FunctionCallExpression node)
     {
+        if (node.FunctionExpression is LangId builtinErrorId &&
+            LangErrorTypes.IsConstructible(builtinErrorId.IdName) &&
+            !LangErrorBridge.IsUserShadowed(local, builtinErrorId.IdName))
+        {
+            return typeof(object);
+        }
 
         // 1. 尝试分析函数表达式的类型
         var funcType = node.FunctionExpression.Accept(this);
@@ -425,11 +438,23 @@ public partial class TypeInferenceVisitor
             return typeof(bool);
         }
 
+        if (node.Opera is LangTokenType.Dot or LangTokenType.QuestionDot &&
+            node.Left is LangId errorOwnerId &&
+            LangErrorStaticApi.IsStaticOwner(errorOwnerId.IdName) &&
+            !LangErrorBridge.IsUserShadowed(local, errorOwnerId.IdName))
+        {
+            var normalizedErrorRight = CallSyntaxAdapter.Normalize(node.Right);
+            if (normalizedErrorRight is Instance or FunctionCallExpression ||
+                (node.Right is FunctionCallExpression && normalizedErrorRight is LangId))
+                return typeof(object);
+        }
+
         // ?. 安全成员访问：接收者按物理槽位确定有效类型；object 槽位走动态访问，
         // 成员结果按共享规则转换（值类型装箱为 object，引用类型保留）。
         if (node.Opera == LangTokenType.QuestionDot)
         {
             var leftInferred = node.Left?.Accept(new TypeInferenceVisitor(local));
+            if (NoNormalExitType.Is(leftInferred)) return NoNormalExitType.Value;
             var effectiveLeft = NullishCoalescingTypeRules.ComputeEffectiveOperandType(node.Left, local, leftInferred);
             var memberType = effectiveLeft == typeof(object)
                 ? typeof(object)
@@ -463,6 +488,13 @@ public partial class TypeInferenceVisitor
         // 直接返回类型信息，不创建临时方法
         var leftType = node.Left?.Accept(new TypeInferenceVisitor(local));
         var rightType = right?.Accept(new TypeInferenceVisitor(local));
+
+        // 无正常出口操作数：运算不会产生正常结果。
+        // 例外：?? 右侧与 &&/|| 右侧在左值决定结果时可以跳过求值。
+        if (NoNormalExitType.Is(leftType)) return NoNormalExitType.Value;
+        if (NoNormalExitType.Is(rightType) &&
+            node.Opera is not (LangTokenType.NullishCoalescing or LangTokenType.And or LangTokenType.Or))
+            return NoNormalExitType.Value;
 
         // 枚举成员（Color.Red）保留枚举类型：IL 里枚举是 int32 承载的值类型，
         // 保留类型才能让 `c as string` 取成员名、跨枚举比较区分类型。
@@ -1186,6 +1218,10 @@ return typeof(object);
             return typeof(TaskCompletionSourceLangValue);
         if (node.Id.IdName == "CancellationTokenSource" && !local.ClassVar.ContainsKey("CancellationTokenSource"))
             return typeof(CancellationTokenSourceLangValue);
+
+        if (LangErrorTypes.IsConstructible(node.Id.IdName) &&
+            !LangErrorBridge.IsUserShadowed(local, node.Id.IdName))
+            return typeof(object);
 
         if (StandardLibraryILHelper.TryResolveFunction(node, local, out var importedFunction, out _))
             return StandardLibraryILHelper.GetFunctionReturnType(importedFunction);

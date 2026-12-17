@@ -1,6 +1,7 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
+using Old8Lang.AST.Visitor;
 using Old8Lang.Execution;
 using Old8Lang.Interpreter;
 
@@ -63,9 +64,12 @@ public static class GeneratorStateMachineBuilder
 public class FlatGeneratorExecutor(FuncLangValue function, GeneratorAstScanner.ScanResult scanResult)
     : StateExecutor
 {
+    private object? _errorHandlerSnapshot;
+
     public override ExecutionResult Execute(int statePoint, Dictionary<string, LangValueType> locals,
         VariateManager manager)
     {
+        using var taskScope = Old8Lang.Error.Enhanced.LangErrorRuntime.BeginTaskScope();
         // 保存外部生成器上下文（如果有）
         var outerContext = manager.GeneratorContext;
 
@@ -84,6 +88,8 @@ public class FlatGeneratorExecutor(FuncLangValue function, GeneratorAstScanner.S
             // 如果不是首次执行，设置恢复信息
             if (statePoint > 0)
             {
+                context.ErrorHandlerSnapshot = _errorHandlerSnapshot;
+                Old8Lang.Error.Enhanced.LangErrorRuntime.RestoreHandlerSnapshot(_errorHandlerSnapshot);
                 // 从 locals 中恢复上一次 yield 的路径
                 if (locals.TryGetValue("__last_yield_path__", out var pathValue) && pathValue is StringLangValue strValue)
                 {
@@ -100,8 +106,8 @@ public class FlatGeneratorExecutor(FuncLangValue function, GeneratorAstScanner.S
 
             try
             {
-                // 执行函数体直到下一个 yield
-                ExecutionModeDispatcher.Execute(function.BlockStatement, manager);
+                // 直接进入解释器：生成器恢复不是新的宿主边界，不能清掉刚恢复的活跃处理器
+                _ = function.BlockStatement.Accept(RuntimeVisitors.CreateInterpreter(manager));
 
                 // 检查是否 yield
                 if (context.HasYielded)
@@ -120,6 +126,8 @@ public class FlatGeneratorExecutor(FuncLangValue function, GeneratorAstScanner.S
 
                     // 保存 AsyncStreamCache（包括缓存的生成器）
                     SaveAsyncStreamCache(context, locals);
+
+                    _errorHandlerSnapshot = context.ErrorHandlerSnapshot;
 
                     // 返回 yield 的值
                     return ExecutionResult.Yield(context.CurrentValue!, statePoint + 1);
@@ -192,6 +200,15 @@ public class FlatGeneratorExecutor(FuncLangValue function, GeneratorAstScanner.S
             if (value is not null)
             {
                 locals[varName] = value;
+            }
+        }
+
+        // 生成器 catch 候选绑定跨 yield 的保留值（候选作用域本身在挂起时退出）
+        foreach (var kvp in manager.GetVisibleVariables(int.MaxValue))
+        {
+            if (kvp.Key.StartsWith("__catch__", StringComparison.Ordinal))
+            {
+                locals[kvp.Key] = kvp.Value;
             }
         }
     }

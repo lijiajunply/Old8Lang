@@ -6,6 +6,7 @@ using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.Bytecode.Core;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Implementations;
 using Old8Lang.Bytecode.Closures;
@@ -233,6 +234,15 @@ public partial class BytecodeVisitor
         // 否则 Pair(1, 2.5) 会被当成外壳类实例化。
         bool isGenericClass = _compiler.IsGenericClass(funcName);
 
+        if (!isClassName && !isGenericClass && _compiler.GetFunctionIndex(funcName) < 0 &&
+            LangErrorTypes.IsConstructible(funcName) && !IsShadowedName(funcName))
+        {
+            EmitErrorNativeCall("__error_construct", [funcName],
+                [node.Position.Line, node.Position.Column, node.Position.FileName ?? string.Empty],
+                node.Ids, node.NamedArgs);
+            return null;
+        }
+
         if (isGenericClass)
         {
             HandleImplicitGenericClassInstantiation(node, funcName);
@@ -275,6 +285,8 @@ public partial class BytecodeVisitor
                 }
             }
 
+            bool isBusinessClass = classMetadata != null && classMetadata.IsBusinessExceptionClass != false;
+
             // 3. 如果找到构造函数，调用它
             if (constructorName != null)
             {
@@ -315,6 +327,15 @@ public partial class BytecodeVisitor
                 // 实例已经留在栈上（NewObject 创建 + Dup 保留引用），
                 // 构造函数自身的返回值（无返回值时是一个 VoidLangValue 占位）必须丢弃
                 Emit(OpCode.Pop);
+
+                if (isBusinessClass)
+                {
+                    EmitBusinessEnsure(node.Position);
+                }
+            }
+            else if (isBusinessClass)
+            {
+                EmitBusinessDefaultInit(node.Ids, node.NamedArgs, node.Position);
             }
         }
         else
@@ -1056,7 +1077,7 @@ public partial class BytecodeVisitor
         string returnType = node.Id?.AssumptionType ?? "";
 
         // 5. 编译 Lambda 函数体，传递捕获的变量列表和返回类型
-        _compiler.CompileFunction(lambdaName, paramNames, paramTypes, defaultValues, node.BlockStatement, paramsIndex, actualCapturedVars, returnType, discardParameters);
+        _compiler.CompileFunction(lambdaName, paramNames, paramTypes, defaultValues, node.BlockStatement, paramsIndex, actualCapturedVars, returnType, discardParameters, node.Position);
 
         // 6. 获取编译后的函数索引：有捕获则生成 MakeClosure，否则生成 MakeFunction
         int funcIndex = _compiler.GetFunctionIndex(lambdaName);
@@ -1227,7 +1248,8 @@ public partial class BytecodeVisitor
             paramsIndex,
             returnType,
             actualCapturedVars,
-            discardParameters);
+            discardParameters,
+            node.Position);
 
         int funcIndex = _compiler.GetFunctionIndex(lambdaName);
         EmitClosureOrFunction(funcIndex, actualCapturedVars);

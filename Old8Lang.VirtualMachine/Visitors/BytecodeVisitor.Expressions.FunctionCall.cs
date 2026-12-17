@@ -1,6 +1,8 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.Bytecode.Core;
+using Old8Lang.Bytecode.Metadata;
 using Old8Lang.GlobalFunctions.Implementations;
+using Old8Lang.Error.Enhanced;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -35,6 +37,15 @@ public partial class BytecodeVisitor
             isClassName = _compiler.IsClassName(funcName);
         }
 
+        if (!isComplexExpression && !isClassName && _compiler.GetFunctionIndex(funcName) < 0 &&
+            LangErrorTypes.IsConstructible(funcName) && !IsShadowedName(funcName))
+        {
+            EmitErrorNativeCall("__error_construct", [funcName],
+                [node.Position.Line, node.Position.Column, node.Position.FileName ?? string.Empty],
+                node.Arguments, node.NamedArguments);
+            return null;
+        }
+
         // 如果是类实例化
         if (!isComplexExpression && isClassName)
         {
@@ -42,23 +53,30 @@ public partial class BytecodeVisitor
             // 1. 生成 NewObject 指令创建对象
             Emit(OpCode.NewObject, funcName);
 
-            // 2. 查找构造函数：优先 init，其次与类名相同的方法
+            // 2. 查找构造函数：优先 init，其次与类名相同的方法（沿继承链）
             var classMetadata = _compiler.GetClassMetadata(funcName);
             string? constructorName = null;
+            ClassMetadata? currentClass = classMetadata;
 
-            if (classMetadata != null)
+            while (currentClass != null && constructorName == null)
             {
-                // 优先查找 init 方法
-                if (classMetadata.Methods.Any(m => m.Name == "init"))
+                if (currentClass.Methods.Any(m => m.Name == "init"))
                 {
                     constructorName = "init";
+                    break;
                 }
-                // 其次查找与类名相同的方法
-                else if (classMetadata.Methods.Any(m => m.Name == funcName))
+                if (currentClass.Name == funcName && currentClass.Methods.Any(m => m.Name == funcName))
                 {
                     constructorName = funcName;
+                    break;
                 }
+
+                currentClass = !string.IsNullOrEmpty(currentClass.BaseClassName)
+                    ? _compiler.GetClassMetadata(currentClass.BaseClassName)
+                    : null;
             }
+
+            bool isBusinessClass = classMetadata != null && classMetadata.IsBusinessExceptionClass != false;
 
             // 3. 如果找到构造函数，调用它
             if (constructorName != null)
@@ -100,6 +118,15 @@ public partial class BytecodeVisitor
                 // 实例已经留在栈上（NewObject 创建 + Dup 保留引用），
                 // 构造函数自身的返回值（无返回值时是一个 VoidLangValue 占位）必须丢弃
                 Emit(OpCode.Pop);
+
+                if (isBusinessClass)
+                {
+                    EmitBusinessEnsure(node.Position);
+                }
+            }
+            else if (isBusinessClass)
+            {
+                EmitBusinessDefaultInit(node.Arguments, node.NamedArguments, node.Position);
             }
         }
         else

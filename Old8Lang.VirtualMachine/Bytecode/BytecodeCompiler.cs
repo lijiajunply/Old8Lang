@@ -17,6 +17,8 @@ using Old8Lang.ModuleSystem.StandardLibrary;
 using Old8Lang.Runtime.Dsl;
 using Old8Lang.TypeSystem;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
+using Old8Lang.Execution;
 using ClassMetadata = Old8Lang.Bytecode.Metadata.ClassMetadata;
 
 namespace Old8Lang.Bytecode;
@@ -82,6 +84,8 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// 索引直达时的名字校验都依赖它），本栈只负责把「调用点看到的名字」解析到本层声明。
     /// </remarks>
     private readonly Stack<Dictionary<string, int>> _nestedFunctionScopes = new();
+    private readonly HashSet<ClassMetadata> _businessRegistrationInProgress =
+        new(ReferenceEqualityComparer.Instance);
 
 
     /// <summary>
@@ -197,6 +201,17 @@ public class BytecodeCompiler : IBytecodeCompiler
     public bool IsCurrentFunctionAsync => _currentFunction?.IsAsync ?? false;
 
     /// <summary>
+    /// 当前编译单元是否需要完整的异常捕获信息（throw 位置、捕获记录、处理器链）。
+    /// </summary>
+    /// <remarks>
+    /// 由 <see cref="Old8Lang.Execution.ErrorSyntaxScanner.NeedsVmErrorCapture"/> 在编译入口计算：
+    /// 不需要的单元（无过滤器、无命名 catch 绑定、catch 体内无 throw、无裸 throw / from）走
+    /// 无捕获快路径，避免每次 try/throw 的 <c>__error_*</c> 原生调用与记录分配；
+    /// 其余单元保持完整捕获路径。
+    /// </remarks>
+    public bool NeedsErrorCapture { get; private set; } = true;
+
+    /// <summary>
     /// 当前正在编译的方法所属类名；不在类成员编译期间时为 null。
     /// </summary>
     /// <remarks>
@@ -264,6 +279,9 @@ public class BytecodeCompiler : IBytecodeCompiler
 
         // `del` 的保守分析：收集删除目标名与 const 声明名，供读写点决定是否附加删除检查。
         Deletion = DeletionAnalysis.Analyze(ast);
+
+        // 异常捕获信息的保守分析：只作用于顶层语句；函数/类方法/lambda 体在各自的编译入口单独判定。
+        NeedsErrorCapture = ErrorSyntaxScanner.NeedsVmErrorCapture(ast);
 
         // 第零阶段：类型检查（如果启用）
         if (EnableTypeChecking && Interpreter != null)
@@ -691,9 +709,14 @@ public class BytecodeCompiler : IBytecodeCompiler
             return new ResolvedInheritableSymbol(InheritableSymbolKind.Class, name);
         }
 
-        if (_nonInheritableSymbolNames.Contains(name))
+        if (_nonInheritableSymbolNames.Contains(name) || IsGlobalVariable(name) || IsImportedName(name))
         {
             return new ResolvedInheritableSymbol(InheritableSymbolKind.NonInheritable, name);
+        }
+
+        if (LangErrorTypes.IsSubclassable(name))
+        {
+            return new ResolvedInheritableSymbol(InheritableSymbolKind.Class, name);
         }
 
         return new ResolvedInheritableSymbol(InheritableSymbolKind.Unknown, name);
@@ -773,8 +796,115 @@ public class BytecodeCompiler : IBytecodeCompiler
             throw;
         }
 
+        try
+        {
+            RegisterBusinessClasses();
+        }
+        catch
+        {
+            CancelClassDeclarationBatch();
+            throw;
+        }
+
         // 第三遍：统一编译方法体（含批处理期间并入的接口默认方法）
         CompleteClassDeclarationBatch();
+    }
+
+    /// <summary>
+    /// 登记本文件的业务异常类型。父类在本文件内未知（模块导入）时留待运行期按模块身份登记。
+    /// </summary>
+    private void RegisterBusinessClasses()
+    {
+        foreach (var classMetadata in _bytecodeFile.Classes.ToArray())
+        {
+            TryRegisterBusinessClass(classMetadata);
+        }
+    }
+
+    private bool TryRegisterBusinessClass(ClassMetadata metadata)
+    {
+        if (metadata.IsBusinessExceptionClass.HasValue)
+            return metadata.IsBusinessExceptionClass.Value;
+        if (!_businessRegistrationInProgress.Add(metadata))
+            return false;
+
+        try
+        {
+            if (metadata.IsInterface || metadata.IsMixin || string.IsNullOrEmpty(metadata.BaseClassName))
+            {
+                metadata.IsBusinessExceptionClass = false;
+                return false;
+            }
+
+            var parentName = metadata.BaseClassName;
+            BusinessErrorInfo? parentInfo = null;
+
+            var localParent = GetClassMetadata(parentName);
+            if (localParent != null)
+            {
+                if (!TryRegisterBusinessClass(localParent))
+                {
+                    // 父类本身依赖导入身份、尚未在编译期定下是否业务异常时，
+                    // 子类也必须留到运行期判定，不能提前缓存为非业务类。
+                    if (!localParent.IsBusinessExceptionClass.HasValue)
+                        return false;
+                    metadata.IsBusinessExceptionClass = false;
+                    return false;
+                }
+
+                if (!BusinessErrorRuntime.TryGetInfo(localParent, out parentInfo))
+                {
+                    metadata.IsBusinessExceptionClass = false;
+                    return false;
+                }
+            }
+            else if (_importedClassSyntaxes.ContainsKey(parentName) || IsImportedName(parentName))
+            {
+                // 导入类型在编译期没有稳定身份，交由运行期按声明文件的模块依赖解析。
+                return false;
+            }
+            else if (_nonInheritableSymbolNames.Contains(parentName) || IsGlobalVariable(parentName))
+            {
+                metadata.IsBusinessExceptionClass = false;
+                return false;
+            }
+            else if (!LangErrorTypes.IsSubclassable(parentName))
+            {
+                metadata.IsBusinessExceptionClass = false;
+                return false;
+            }
+
+            if (metadata.DeclaredMemberPositions.Count > 0)
+            {
+                BusinessErrorRuntime.ValidateReservedMembers(
+                    metadata.Name,
+                    metadata.DeclaredMemberPositions.Select(kv => (kv.Key, kv.Value)));
+            }
+
+            var initPosition = metadata.InitPosition.Line > 0 ? metadata.InitPosition : metadata.DeclarationPosition;
+            var info = BusinessErrorRuntime.Register(
+                metadata.Name,
+                metadata,
+                parentName,
+                metadata.HasExplicitInit,
+                initPosition,
+                resolveBusinessParent: name =>
+                {
+                    var parent = GetClassMetadata(name);
+                    return parent != null && BusinessErrorRuntime.TryGetInfo(parent, out var info) ? info : null;
+                },
+                isShadowedByNonBusiness: name =>
+                    GetClassMetadata(name) != null || _nonInheritableSymbolNames.Contains(name) ||
+                    IsGlobalVariable(name) || IsImportedName(name));
+
+            metadata.BusinessInfo = info;
+            metadata.IsBusinessExceptionClass = true;
+            return true;
+        }
+        finally
+        {
+            _businessRegistrationInProgress.Remove(metadata);
+        }
     }
 
     /// <summary>
@@ -986,7 +1116,8 @@ public class BytecodeCompiler : IBytecodeCompiler
                 paramsParameterIndex: -1,
                 capturedVars: null,
                 returnType: "",
-                discardParameters: extensionDiscards
+                discardParameters: extensionDiscards,
+                declarationPosition: method.Position
             );
 
             // 标记为扩展方法
@@ -1027,7 +1158,7 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// </summary>
     public FunctionMetadata CompileFunction(string funcName, List<string> parameters, List<string> parameterTypes, List<object?> defaultValues,
         BlockStatement body, int paramsParameterIndex = -1, List<string>? capturedVars = null, string returnType = "",
-        IReadOnlyList<bool>? discardParameters = null)
+        IReadOnlyList<bool>? discardParameters = null, SourcePosition declarationPosition = default)
     {
         // 检测函数是否包含yield语句
         bool isGenerator = ContainsYieldStatement(body);
@@ -1035,6 +1166,7 @@ public class BytecodeCompiler : IBytecodeCompiler
         var func = new FunctionMetadata
         {
             Name = funcName,
+            DeclarationPosition = declarationPosition,
             Parameters = parameters,
             ParameterTypes = parameterTypes,
             DefaultValues = defaultValues,
@@ -1055,11 +1187,12 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// </summary>
     public FunctionMetadata CompileAsyncFunction(string funcName, List<string> parameters, List<string> parameterTypes, List<object?> defaultValues,
         BlockStatement body, int paramsParameterIndex = -1, string returnType = "", List<string>? capturedVars = null,
-        IReadOnlyList<bool>? discardParameters = null)
+        IReadOnlyList<bool>? discardParameters = null, SourcePosition declarationPosition = default)
     {
         var func = new FunctionMetadata
         {
             Name = funcName,
+            DeclarationPosition = declarationPosition,
             Parameters = parameters,
             ParameterTypes = parameterTypes,
             DefaultValues = defaultValues,
@@ -1076,7 +1209,7 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// </summary>
     public FunctionMetadata CompileAsyncGeneratorFunction(string funcName, List<string> parameters, List<string> parameterTypes,
         List<object?> defaultValues, BlockStatement body, int paramsParameterIndex = -1, string returnType = "",
-        IReadOnlyList<bool>? discardParameters = null)
+        IReadOnlyList<bool>? discardParameters = null, SourcePosition declarationPosition = default)
     {
         // 检测函数是否包含yield语句
         bool isGenerator = ContainsYieldStatement(body);
@@ -1084,6 +1217,7 @@ public class BytecodeCompiler : IBytecodeCompiler
         var func = new FunctionMetadata
         {
             Name = funcName,
+            DeclarationPosition = declarationPosition,
             Parameters = parameters,
             ParameterTypes = parameterTypes,
             DefaultValues = defaultValues,
@@ -1136,13 +1270,36 @@ public class BytecodeCompiler : IBytecodeCompiler
 
         // 编译函数体
         var visitor = RuntimeVisitors.CreateBytecode(this);
-        body.Accept(visitor);
-        func.Instructions = visitor.GetInstructions();
-        func.MaxStackSize = visitor.MaxStackSize;
 
-        func.LocalCount = _scopes.Peek().LocalCount;
+        // 异常捕获信息按函数体单独判定：同一字节码文件里的函数/类方法/lambda 各自走快路径或完整捕获。
+        var savedNeedsErrorCapture = NeedsErrorCapture;
+        NeedsErrorCapture = ErrorSyntaxScanner.NeedsVmErrorCapture(body);
 
-        LeaveScope();
+        // 嵌套函数/闭包有独立的局部槽位空间：编译期间挂起外层 try...else 的绑定捕获，
+        // 避免函数体局部同名变量混入外层成功分支的可见集合。
+        var savedTryElseCaptures = _tryElseCaptures.Count > 0 ? _tryElseCaptures.ToArray() : null;
+        if (savedTryElseCaptures is not null)
+            _tryElseCaptures.Clear();
+
+        try
+        {
+            body.Accept(visitor);
+            func.Instructions = visitor.GetInstructions();
+            func.MaxStackSize = visitor.MaxStackSize;
+
+            func.LocalCount = _scopes.Peek().LocalCount;
+
+            LeaveScope();
+        }
+        finally
+        {
+            NeedsErrorCapture = savedNeedsErrorCapture;
+            if (savedTryElseCaptures is not null)
+            {
+                _tryElseCaptures.Clear();
+                _tryElseCaptures.AddRange(savedTryElseCaptures);
+            }
+        }
         _currentCapturedVarAnnotations = _capturedVarAnnotationStack.Pop();
         _currentCapturedReadonlyNames = _capturedReadonlyStack.Pop();
         _nestedFunctionScopes.Pop();
@@ -1463,6 +1620,107 @@ public class BytecodeCompiler : IBytecodeCompiler
 
     // ===== 作用域管理 =====
 
+    private sealed class TryElseCaptureEntry(TryStatement node, IReadOnlySet<string>? allowed)
+    {
+        public TryStatement Node { get; } = node;
+        public IReadOnlySet<string>? Allowed { get; } = allowed;
+        public Dictionary<string, TryElseVmBinding> Bindings { get; } = new(StringComparer.Ordinal);
+
+        /// <summary>try 体已编译完：停止继续收集，但绑定保留到 else 编译结束。</summary>
+        public bool Sealed { get; set; }
+    }
+
+    private readonly record struct TryElseVmBinding(int Index, string Type, bool IsReadonly, bool IsLocked);
+
+    private readonly List<TryElseCaptureEntry> _tryElseCaptures = [];
+
+    /// <summary>
+    /// 开始捕获 try 体内被块作用域弹出的局部绑定：else 只能读取确定赋值分析允许的名字。
+    /// </summary>
+    public void BeginTryElseCapture(TryStatement node)
+    {
+        foreach (var existing in _tryElseCaptures)
+        {
+            if (ReferenceEquals(existing.Node, node))
+                return;
+        }
+
+        IReadOnlySet<string>? allowed = null;
+        if (TryElseDefiniteAssignmentValidator.TryGetElseVisibleNames(node, out var names))
+            allowed = names;
+
+        _tryElseCaptures.Add(new TryElseCaptureEntry(node, allowed));
+    }
+
+    /// <summary>try 体编译完：catch/finally 里的分支变量不属于成功路径，停止收集。</summary>
+    public void EndTryElseCapture(TryStatement node)
+    {
+        for (var i = _tryElseCaptures.Count - 1; i >= 0; i--)
+        {
+            if (!ReferenceEquals(_tryElseCaptures[i].Node, node))
+                continue;
+            _tryElseCaptures[i].Sealed = true;
+            return;
+        }
+    }
+
+    public void RemoveTryElseCapture(TryStatement node)
+    {
+        for (var i = _tryElseCaptures.Count - 1; i >= 0; i--)
+        {
+            if (!ReferenceEquals(_tryElseCaptures[i].Node, node))
+                continue;
+            _tryElseCaptures.RemoveAt(i);
+            return;
+        }
+    }
+
+    private void CaptureTryElseBindings(Scope scope)
+    {
+        if (_tryElseCaptures.Count == 0)
+            return;
+
+        var entry = _tryElseCaptures[^1];
+        if (entry.Sealed)
+            return;
+
+        foreach (var (name, index, type, isReadonly, isLocked) in scope.GetOwnBindings())
+        {
+            if (entry.Allowed is { } allowed && !allowed.Contains(name))
+                continue;
+            entry.Bindings[name] = new TryElseVmBinding(index, type, isReadonly, isLocked);
+        }
+    }
+
+    /// <summary>
+    /// 为 else 推入新作用域并并回 try 体内被弹出的分支绑定；调用方在 else 结束后
+    /// 用 <see cref="LeaveScope"/> 弹出。外层已可见的同名绑定不覆盖（与解释器一致）。
+    /// </summary>
+    public void BeginTryElseBindings(TryStatement node)
+    {
+        EnterScope();
+
+        TryElseCaptureEntry? entry = null;
+        for (var i = _tryElseCaptures.Count - 1; i >= 0; i--)
+        {
+            if (!ReferenceEquals(_tryElseCaptures[i].Node, node))
+                continue;
+            entry = _tryElseCaptures[i];
+            break;
+        }
+
+        if (entry is null)
+            return;
+
+        var scope = _scopes.Peek();
+        foreach (var (name, binding) in entry.Bindings)
+        {
+            if (scope.HasLocal(name))
+                continue;
+            scope.BindExisting(name, binding.Index, binding.Type, binding.IsReadonly, binding.IsLocked);
+        }
+    }
+
     public void EnterScope()
     {
         _scopes.Push(new Scope(_scopes.Peek()));
@@ -1470,12 +1728,58 @@ public class BytecodeCompiler : IBytecodeCompiler
 
     public void LeaveScope()
     {
+        CaptureTryElseBindings(_scopes.Peek());
         _scopes.Pop();
     }
 
     public int DeclareLocalVariable(string name, string type = "")
     {
-        var index = _scopes.Peek().DeclareLocal(name, type);
+        var scope = _scopes.Peek();
+
+        // try...else：try 体内同名局部已在成功路径捕获过槽位时复用同一槽位。
+        // if/else 等兄弟块各自声明同名变量时写同一个槽位，else 读到的值与实际执行路径一致。
+        if (!scope.HasLocal(name) && TryGetActiveTryElseBinding(name, out var captured))
+        {
+            scope.BindExisting(name, captured.Index,
+                string.IsNullOrEmpty(type) ? captured.Type : type,
+                captured.IsReadonly, captured.IsLocked);
+            RecordLocalVariableName(captured.Index, name);
+            return captured.Index;
+        }
+
+        var index = scope.DeclareLocal(name, type);
+        RecordLocalVariableName(index, name);
+        return index;
+    }
+
+    private bool TryGetActiveTryElseBinding(string name, out TryElseVmBinding binding)
+    {
+        binding = default;
+        if (_tryElseCaptures.Count == 0)
+            return false;
+
+        var entry = _tryElseCaptures[^1];
+        return !entry.Sealed && entry.Bindings.TryGetValue(name, out binding);
+    }
+
+    private void RecordLocalVariableName(int index, string name)
+    {
+        if (_currentFunction != null &&
+            !string.IsNullOrEmpty(name) &&
+            !name.StartsWith('<') &&
+            !name.StartsWith('$'))
+        {
+            _currentFunction.LocalVariableNames[index] = name;
+        }
+    }
+
+    /// <summary>
+    /// 在当前作用域临时遮蔽同名绑定（用于 catch 捕获变量）：分配独立槽位，
+    /// 结束时恢复外层/作用域原有映射，处理体内新声明仍留在当前作用域。
+    /// </summary>
+    public int BeginCatchBinding(string name)
+    {
+        var index = _scopes.Peek().BeginBindingShadow(name);
         if (_currentFunction != null &&
             !string.IsNullOrEmpty(name) &&
             !name.StartsWith('<') &&
@@ -1485,6 +1789,11 @@ public class BytecodeCompiler : IBytecodeCompiler
         }
 
         return index;
+    }
+
+    public void EndCatchBinding(string name)
+    {
+        _scopes.Peek().EndBindingShadow(name);
     }
 
     public bool IsLocalVariable(string name)
@@ -2016,7 +2325,10 @@ public class BytecodeCompiler : IBytecodeCompiler
         string? parentClassName,
         List<string>? implementsNames = null,
         List<string>? mixinNames = null,
-        SourcePosition position = default)
+        SourcePosition position = default,
+        bool hasExplicitInit = false,
+        SourcePosition initPosition = default,
+        Dictionary<string, SourcePosition>? declaredMemberPositions = null)
     {
         var classMetadata = new ClassMetadata
         {
@@ -2029,7 +2341,13 @@ public class BytecodeCompiler : IBytecodeCompiler
             Mixins = ToMixinPriorityOrder(mixinNames),
             GenericTypeMapping = CurrentTypeParameterMapping.Count > 0
                 ? new Dictionary<string, string>(CurrentTypeParameterMapping)
-                : null
+                : null,
+            DeclarationPosition = position,
+            HasExplicitInit = hasExplicitInit,
+            InitPosition = initPosition,
+            DeclaredMemberPositions = declaredMemberPositions != null
+                ? new Dictionary<string, SourcePosition>(declaredMemberPositions, StringComparer.Ordinal)
+                : new Dictionary<string, SourcePosition>(StringComparer.Ordinal)
         };
 
         // 处理实例字段
@@ -2336,7 +2654,8 @@ public class BytecodeCompiler : IBytecodeCompiler
             paramTypes,
             defaultValues,
             funcValue.BlockStatement,
-            discardParameters: classMethodDiscards
+            discardParameters: classMethodDiscards,
+            declarationPosition: funcValue.Position
         );
     }
 
@@ -2646,7 +2965,8 @@ public class BytecodeCompiler : IBytecodeCompiler
         try
         {
             var body = new BlockStatement([new ReturnStatement(initialValue)], initialValue.Position);
-            CompileFunction(FieldDefaultInitializerName(className, fieldName), [], [], [], body);
+            CompileFunction(FieldDefaultInitializerName(className, fieldName), [], [], [], body,
+                declarationPosition: initialValue.Position);
         }
         finally
         {
@@ -2672,8 +2992,13 @@ public class BytecodeCompiler : IBytecodeCompiler
         private readonly Dictionary<string, string> _localTypes = new();
         private readonly HashSet<string> _lockedNames = new(StringComparer.Ordinal);
         private readonly HashSet<string> _readonlyNames = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, Stack<BindingShadowState>> _bindingShadows =
+            new(StringComparer.Ordinal);
         private readonly LocalSlotAllocator _allocator;
         private readonly Scope? _parent;
+
+        private readonly record struct BindingShadowState(
+            bool HadLocal, int Index, bool HadType, string? Type, bool WasReadonly, bool WasLocked);
 
         public Scope(Scope? parent)
         {
@@ -2734,6 +3059,95 @@ public class BytecodeCompiler : IBytecodeCompiler
         public bool HasLocal(string name)
         {
             return _locals.ContainsKey(name) || (_parent?.HasLocal(name) ?? false);
+        }
+
+        /// <summary>本作用域自身声明的绑定（不含父作用域）。</summary>
+        public IEnumerable<(string Name, int Index, string Type, bool IsReadonly, bool IsLocked)> GetOwnBindings()
+        {
+            foreach (var (name, index) in _locals)
+            {
+                yield return (name, index, _localTypes.GetValueOrDefault(name, string.Empty),
+                    _readonlyNames.Contains(name), _lockedNames.Contains(name));
+            }
+        }
+
+        /// <summary>在当前作用域重新登记一个已存在的绑定（不分配新槽位）。</summary>
+        public void BindExisting(string name, int index, string type, bool isReadonly, bool isLocked)
+        {
+            _locals[name] = index;
+            if (!string.IsNullOrEmpty(type))
+                _localTypes[name] = type;
+            if (isReadonly)
+                _readonlyNames.Add(name);
+            if (isLocked)
+                _lockedNames.Add(name);
+        }
+
+        public int BeginBindingShadow(string name)
+        {
+            var hadLocal = _locals.TryGetValue(name, out var oldIndex);
+            var hadType = _localTypes.TryGetValue(name, out var oldType);
+            var state = new BindingShadowState(
+                hadLocal, oldIndex, hadType, oldType,
+                _readonlyNames.Contains(name), _lockedNames.Contains(name));
+            if (!_bindingShadows.TryGetValue(name, out var stack))
+            {
+                stack = new Stack<BindingShadowState>();
+                _bindingShadows[name] = stack;
+            }
+
+            stack.Push(state);
+            _readonlyNames.Remove(name);
+            _lockedNames.Remove(name);
+            var index = _allocator.Next++;
+            _locals[name] = index;
+            _localTypes.Remove(name);
+            return index;
+        }
+
+        public void EndBindingShadow(string name)
+        {
+            if (!_bindingShadows.TryGetValue(name, out var stack) || stack.Count == 0)
+            {
+                return;
+            }
+
+            var state = stack.Pop();
+            if (state.HadLocal)
+            {
+                _locals[name] = state.Index;
+            }
+            else
+            {
+                _locals.Remove(name);
+            }
+
+            if (state.HadType)
+            {
+                _localTypes[name] = state.Type!;
+            }
+            else
+            {
+                _localTypes.Remove(name);
+            }
+
+            if (state.WasReadonly)
+            {
+                _readonlyNames.Add(name);
+            }
+            else
+            {
+                _readonlyNames.Remove(name);
+            }
+
+            if (state.WasLocked)
+            {
+                _lockedNames.Add(name);
+            }
+            else
+            {
+                _lockedNames.Remove(name);
+            }
         }
 
         public int GetLocalIndex(string name)
@@ -3070,7 +3484,8 @@ public class BytecodeCompiler : IBytecodeCompiler
                     paramTypes,
                     defaultValues,
                     funcValue.BlockStatement,
-                    discardParameters: mixinMethodDiscards
+                    discardParameters: mixinMethodDiscards,
+                    declarationPosition: funcValue.Position
                 );
 
                 methodMetadata.Function = functionMetadata;

@@ -1,6 +1,7 @@
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Bytecode.ModuleSystem;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.AST.Expression.ModuleObjects;
 using Old8Lang.Interpreter;
 using Old8Lang.ModuleSystem.StandardLibrary;
@@ -580,6 +581,7 @@ public partial class VirtualMachine
     private BytecodeObjectInstance AllocateObjectInstanceFromLayout(ClassMetadata classMetadata, ClassInstanceLayout layout)
     {
         var obj = AllocateObjectInstanceFromLayoutCore(classMetadata, layout);
+        AttachVmBusinessState(classMetadata, obj);
         // WHY: 非常量字段默认值延后到实例创建时求值（与解释器一致），常量默认值仍走预计算槽位。
         var plan = layout.DeferredFieldDefaultsPlan;
         if (plan is null)
@@ -746,8 +748,10 @@ public partial class VirtualMachine
     /// 创建对象实例（用于从模块导入的类的实例化）
     /// </summary>
 
-    private BytecodeObjectInstance CreateObjectInstance(ClassMetadata classMetadata, object?[] constructorArgs)
+    private BytecodeObjectInstance CreateObjectInstance(ClassMetadata classMetadata, object?[] constructorArgs,
+        SourcePosition? callPosition = null)
     {
+        EnsureVmBusinessRegistration(classMetadata);
         var ownerClassFile = ResolveClassFile(classMetadata);
         var obj = AllocateObjectInstance(classMetadata, ownerClassFile);
 
@@ -766,7 +770,38 @@ public partial class VirtualMachine
             ValidateConstructorParameterTypes(init.Method.Function, methodArgs, classMetadata.Name);
 
             // 调用构造函数
-            CallFunction(init.Method.Function, methodArgs, init.File.ConstantPool);
+            var stackDepth = Stack.Count;
+            try
+            {
+                CallFunction(init.Method.Function, methodArgs, init.File.ConstantPool);
+            }
+            finally
+            {
+                while (Stack.Count > stackDepth)
+                    Stack.PopDiscard();
+            }
+
+            if (BusinessErrorRuntime.TryGetState(obj, out var initState))
+            {
+                var initPos = initState.Info.InitPosition.Line > 0
+                    ? initState.Info.InitPosition
+                    : callPosition ?? classMetadata.DeclarationPosition;
+                BusinessErrorRuntime.EnsureInitialized(obj, initPos);
+            }
+        }
+        else if (BusinessErrorRuntime.TryGetState(obj, out var defaultState))
+        {
+            var hasAnyInit = GetClassHierarchyWithFiles(classMetadata, ownerClassFile)
+                .Any(layer => layer.Metadata.Methods.Any(method => method.Name == "init"));
+            if (!hasAnyInit)
+            {
+                var defaultPos = defaultState.Info.InitPosition.Line > 0
+                    ? defaultState.Info.InitPosition
+                    : callPosition ?? classMetadata.DeclarationPosition;
+                BusinessErrorRuntime.InitializeDefaultBusiness(
+                    obj, constructorArgs, null, null,
+                    defaultPos.Line, defaultPos.Column, defaultPos.FileName);
+            }
         }
 
         return obj;

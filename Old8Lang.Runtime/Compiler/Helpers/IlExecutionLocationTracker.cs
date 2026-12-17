@@ -1,3 +1,5 @@
+using Old8Lang.Error;
+
 namespace Old8Lang.Compiler.Helpers;
 
 /// <summary>
@@ -44,5 +46,21 @@ public static class IlExecutionLocationTracker
     public static void Clear()
     {
         _currentPosition = null;
+    }
+
+    /// <summary>IL 除零异常携带抛出点调用栈的数据键。</summary>
+    public const string CallStackDataKey = "Old8Lang.CallStack";
+
+    /// <summary>
+    /// 在 IL 函数调用帧仍处于活动状态时抛出 CLR 除零异常并附带调用栈快照，
+    /// 保持原始异常类型（线程 Join 的旧包装路径不变），由统一映射恢复语言帧。
+    /// </summary>
+    public static void ThrowZeroDivision()
+    {
+        var exception = new DivideByZeroException();
+        var callStack = Old8Exception.CurrentCallStack;
+        if (callStack.Count > 0)
+            exception.Data[CallStackDataKey] = callStack;
+        throw exception;
     }
 }

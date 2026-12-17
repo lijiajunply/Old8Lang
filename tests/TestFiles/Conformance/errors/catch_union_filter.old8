@@ -1,0 +1,56 @@
+// S4 联合捕获与过滤共享入口
+class AlphaError : RuntimeError { }
+class ChildAlphaError : AlphaError { }
+
+try {
+    throw ChildAlphaError("child", "CHILD")
+} catch (TypeError | AlphaError e) where e.Message != "" {
+    PrintLine("union:" + typeof(e).Name + ":" + e.ErrorCode)
+}
+
+try {
+    throw KeyError("key")
+} catch (ValueError | KeyError) {
+    PrintLine("omitted:" + typeof(exception).Name + ":" + exception.ErrorCode)
+}
+
+try {
+    throw ValueError("discard-me")
+} catch (ValueError | TypeError _) {
+    PrintLine("discard")
+}
+
+try {
+    try {
+        throw "first"
+    } catch (e) {
+        PrintLine("handler:" + e)
+        throw "body-boom"
+    } catch (e) {
+        PrintLine("wrong-sibling")
+    }
+} catch (e) {
+    PrintLine("outer:" + e)
+}
+
+checks <- 0
+func allow(result:bool) -> bool {
+    checks <- checks + 1
+    return result
+}
+
+try {
+    throw ValueError("orig", "ORIG")
+} catch (ValueError e) where allow(false) {
+    PrintLine("wrong-false")
+} catch (ValueError e) where allow(true) {
+    PrintLine("filter:" + e.ErrorCode + ":" + checks.ToStr())
+}
+
+try {
+    throw "raw"
+} catch (ValueError | TypeError _) {
+    PrintLine("wrong")
+} catch (Exception e) {
+    PrintLine("wildcard:" + typeof(e) + ":" + e)
+}

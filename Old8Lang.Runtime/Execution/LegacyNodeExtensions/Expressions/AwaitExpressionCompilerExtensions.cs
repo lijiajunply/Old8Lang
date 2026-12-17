@@ -37,6 +37,10 @@ internal static class AwaitExpressionCompilerExtensions
         if (getAwaiterMethod == null)
             throw new InvalidOperationException($"Cannot find GetAwaiter on {exprType.FullName}");
 
+        // 保留任务引用，取消映射需要区分 WhenAll 组合任务与普通任务。
+        var taskLocal = il.DeclareLocal(exprType);
+        il.Emit(OpCodes.Stloc, taskLocal);
+        il.Emit(OpCodes.Ldloc, taskLocal);
         il.Emit(OpCodes.Callvirt, getAwaiterMethod);
 
         var awaiterType = getAwaiterMethod.ReturnType;
@@ -73,11 +77,38 @@ internal static class AwaitExpressionCompilerExtensions
         il.MarkLabel(fastPathLabel);
 
         // 6. 获取结果
-        il.Emit(OpCodes.Ldloca, awaiterLocal);
         var getResultMethod = awaiterType.GetMethod("GetResult")!;
         if (getResultMethod == null)
             throw new InvalidOperationException($"Cannot find GetResult on {awaiterType.FullName}");
 
+        if (exprType == typeof(Task<object[]>))
+        {
+            // WhenAll 组合任务保持取消状态；只在这个组合结果上把取消映射成语言错误，
+            // 不改变普通 await 的取消行为。
+            var resultLocal = il.DeclareLocal(typeof(object[]));
+            var endLabel = il.DefineLabel();
+            il.BeginExceptionBlock();
+            il.Emit(OpCodes.Ldloca, awaiterLocal);
+            il.Emit(OpCodes.Call, getResultMethod);
+            il.Emit(OpCodes.Stloc, resultLocal);
+            il.Emit(OpCodes.Leave, endLabel);
+            il.BeginCatchBlock(typeof(TaskCanceledException));
+            var canceledLocal = il.DeclareLocal(typeof(TaskCanceledException));
+            il.Emit(OpCodes.Stloc, canceledLocal);
+            il.Emit(OpCodes.Ldloc, taskLocal);
+            il.Emit(OpCodes.Ldloc, canceledLocal);
+            il.Emit(OpCodes.Call,
+                typeof(AST.Expression.Value.TaskLangValue)
+                    .GetMethod(nameof(AST.Expression.Value.TaskLangValue.MapWhenAllCancellation),
+                        System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!);
+            il.Emit(OpCodes.Throw);
+            il.EndExceptionBlock();
+            il.MarkLabel(endLabel);
+            il.Emit(OpCodes.Ldloc, resultLocal);
+            return;
+        }
+
+        il.Emit(OpCodes.Ldloca, awaiterLocal);
         il.Emit(OpCodes.Call, getResultMethod);
 
         // 如果 GetResult 返回 void (例如 Task)，我们需要压入 null 以保持表达式值的一致性

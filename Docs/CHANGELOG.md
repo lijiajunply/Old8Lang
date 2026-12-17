@@ -9,6 +9,22 @@
 
 ---
 
+## 2026-12-16（异常语法与 API 增强）
+
+**语法**
+
+- `throw` 语句支持裸 `throw` 重抛当前捕获、`throw 值 from 原因` 显式关联原因（`from null` 表示不关联）；`??` 末项、三元分支及 `match`/`switch` 结果位支持有值 `throw` 表达式。
+- `catch` 头支持联合类型 `catch (ValueError | TypeError e)`、省略变量或 `_` 弃元、`where 条件` 过滤；`try` 新增 `else` 成功分支，只在 `try` 正常完成时执行。
+
+**API**
+
+- 错误对象提供 `ErrorCode`、`Message`、`Value`、`Type`、`Data`、`Position`、`Line`、`Column`、`Cause`、`Context`、`GetChain()`、`GetRootCause()`、`Frames`、`Notes`、`AddNote()`、`Timestamp`、`RequestId`、`Suggestion`、`Format()`、`ToDict()`；内置错误按 `message`/`errorCode`（`HttpError` 另含 `statusCode`）构造。`Frames` 在解释/IL 模式返回调用帧；VM 仅在异常于当前函数直接抛出时返回 1 帧，跨函数传播时为空列表。
+- 新增 `Exception.Wrap(value)`，把任意动态值包装为可读取上述成员的错误对象。
+- 新增 `AggregateError(message, errors)`：`errors` 须为非空可索引列表或数组，`Errors` 返回直接成员快照，`Count` 为直接成员数，`Flatten()` 深度优先展开并检测环；捕获层次为 `AggregateError` → `Exception`，不可再被继承。
+- `ArgumentError` 新增 `ThrowIfNull` / `ThrowIfEmpty` / `ThrowIfNegative` / `ThrowIfOutOfRange` 静态检查方法。
+- 业务异常类可直接继承内置错误类型（如 `class PaymentError : RuntimeError`），沿用父类捕获、错误码与字段。两个模块声明同名业务异常类并通过模块别名导入时，三模式各自保持模块身份；已知限制：选择性别名导入两个模块的同名类时解释器报重复定义，且选择性别名导入后未导入的原类名在解释器 `catch` 中仍可命中（IL/VM 只认别名）。
+- `Task.WhenAll` 的 `await` 结果按输入槽位收集：全成功保持输入顺序，单失败传播原记录与载荷，多失败抛出 `AggregateError`（`Errors` 只含失败槽位），纯取消保持任务取消并抛 `OperationCancelledError`；经 `Then` / `ContinueWith` / `Finally` 派生的任务保持相同取消终态。旧代码若只捕获首个错误，需先接 `AggregateError` 再遍历 `Errors`。
+
 ## 2026-12-15（Gui 多后端支持）
 
 **API**

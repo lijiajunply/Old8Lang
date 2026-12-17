@@ -14,7 +14,19 @@ public class CallStackFrame
     /// 源代码位置
     /// </summary>
     public SourcePosition Position { get; set; }
-    
+
+    /// <summary>所属类名；语言层未知时为 null。</summary>
+    public string? ClassName { get; set; }
+
+    /// <summary>所属模块名；语言层未知时为 null。</summary>
+    public string? ModuleName { get; set; }
+
+    /// <summary>该帧是否为语言异步边界。</summary>
+    public bool IsAsync { get; set; }
+
+    /// <summary>该帧是否为运行时桥接/反射辅助帧（不进语言可见调用栈）。</summary>
+    public bool IsInternal { get; set; }
+
     /// <summary>
     /// 构造函数
     /// </summary>
@@ -114,10 +126,41 @@ public class Old8Exception : Exception
         public int Count { get; } = count;
     }
 
+    private sealed class ExternalFrameProviderScope(Func<IReadOnlyList<CallStackFrame>>? previous) : IDisposable
+    {
+        private bool _disposed;
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            _externalFrameProvider.Value = previous;
+        }
+    }
+
     /// <summary>
     /// 使用 AsyncLocal 存放不可变调用栈链头，确保每个异步/多线程上下文写时完全隔离
     /// </summary>
     private static readonly AsyncLocal<CallStackNode?> _asyncCallStack = new();
+
+    /// <summary>
+    /// 外部执行器（如 VM）按需提供当前活动调用帧的惰性来源：
+    /// 只在构建调用栈快照时求值，避免逐函数调用登记帧的开销。
+    /// Provider 返回的帧排在显式登记的调用链之后（更内层）。
+    /// </summary>
+    private static readonly AsyncLocal<Func<IReadOnlyList<CallStackFrame>>?> _externalFrameProvider = new();
+
+    /// <summary>
+    /// 注册外部调用帧来源，返回作用域对象用于恢复到上一来源。
+    /// </summary>
+    public static IDisposable PushExternalFrameProvider(Func<IReadOnlyList<CallStackFrame>> provider)
+    {
+        var previous = _externalFrameProvider.Value;
+        _externalFrameProvider.Value = previous is null
+            ? provider
+            : () => [.. previous(), .. provider()];
+        return new ExternalFrameProviderScope(previous);
+    }
 
     /// <summary>
     /// 当前调用栈快照（从外层到内层），用于在错误发生时收集
@@ -127,9 +170,10 @@ public class Old8Exception : Exception
         get
         {
             var head = _asyncCallStack.Value;
+            var external = _externalFrameProvider.Value?.Invoke();
             if (head is null)
             {
-                return [];
+                return external is { Count: > 0 } ? [.. external] : [];
             }
 
             var frames = new CallStackFrame[head.Count];
@@ -139,7 +183,15 @@ public class Old8Exception : Exception
                 frames[index--] = node.Frame;
             }
 
-            return [.. frames];
+            if (external is not { Count: > 0 })
+            {
+                return [.. frames];
+            }
+
+            var combined = new List<CallStackFrame>(frames.Length + external.Count);
+            combined.AddRange(frames);
+            combined.AddRange(external);
+            return combined;
         }
         set
         {
@@ -162,11 +214,12 @@ public class Old8Exception : Exception
     /// </summary>
     /// <param name="functionName">函数名称</param>
     /// <param name="position">源代码位置</param>
-    public static void PushCallStack(string functionName, SourcePosition position)
+    public static void PushCallStack(string functionName, SourcePosition position,
+        bool isAsync = false, bool isInternal = false)
     {
         var head = _asyncCallStack.Value;
         _asyncCallStack.Value = new CallStackNode(
-            new CallStackFrame(functionName, position),
+            new CallStackFrame(functionName, position) { IsAsync = isAsync, IsInternal = isInternal },
             head,
             (head?.Count ?? 0) + 1);
     }

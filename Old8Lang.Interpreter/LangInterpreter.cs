@@ -163,6 +163,9 @@ public class LangInterpreter : ILangInterpreter, ISourceContextProvider
         var langParser = new LangParser.LangParser(tokens, headerDirectives, code, fileName);
         var result = langParser.ParseProgram();
 
+        // try 成功分支（else）的确定赋值：三种执行模式共用这一份语义检查。
+        TryElseDefiniteAssignmentValidator.Validate(result);
+
         // 获取文件头指令并应用配置
         var directives = langParser.GetHeaderDirectives();
         ApplyHeaderDirectives(directives);

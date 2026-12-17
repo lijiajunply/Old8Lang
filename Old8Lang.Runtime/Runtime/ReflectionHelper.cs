@@ -1070,6 +1070,11 @@ public static class ReflectionHelper
     /// </summary>
     public static TypeLangValue TypeOf(object? obj)
     {
+        if (Old8Lang.Error.Enhanced.BusinessErrorRuntime.GetTypeName(obj) is { } businessClassName)
+        {
+            return new TypeLangValue(businessClassName);
+        }
+
         if (obj is AnyLangValue anyValue)
         {
             var className = anyValue.ClassId.IdName;

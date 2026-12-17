@@ -7,6 +7,7 @@ using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler.Helpers;
 using Old8Lang.Compiler.Verification;
+using Old8Lang.Execution;
 
 namespace Old8Lang.AST.Expression.Value;
 
@@ -35,6 +36,11 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
             local.ReturnLabel = returnLabel;
 
             ilGenerator.BeginExceptionBlock();
+            // 纯计算函数（无 try/throw）保持无分配入口：不登记调用帧，避免每次调用分配。
+            var fallbackScopeLocal = ErrorSyntaxScanner.ContainsTryOrThrow(func.BlockStatement)
+                ? Old8Lang.Error.Enhanced.LangErrorBridge.EmitBeginFunctionScope(ilGenerator,
+                    func.Id?.IdName ?? "anonymous async", func.Position)
+                : Old8Lang.Error.Enhanced.LangErrorBridge.EmitBeginFunctionScope(ilGenerator);
             func.BlockStatement.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
 
             if (func.BlockStatement.Count == 0 || func.BlockStatement[^1] is not ReturnStatement)
@@ -45,6 +51,7 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
 
             ilGenerator.Emit(OpCodes.Leave, returnLabel);
             ilGenerator.BeginFinallyBlock();
+            Old8Lang.Error.Enhanced.LangErrorBridge.EmitDisposeFunctionScope(ilGenerator, fallbackScopeLocal);
             ilGenerator.EndExceptionBlock();
 
             ilGenerator.MarkLabel(returnLabel);
@@ -73,7 +80,9 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
 
         var stateMachineGenerator =
             new AsyncStateMachineGenerator(ilGenerator, local, func.BlockStatement,
-                mayBeDeleted: local.MayBeDeleted)
+                mayBeDeleted: local.MayBeDeleted,
+                functionName: func.Id?.IdName ?? "anonymous async",
+                functionPosition: func.Position.Line > 0 ? func.Position : func.Id?.Position ?? func.Position)
             {
                 TypeBuilder = typeBuilder
             };
@@ -137,12 +146,13 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
         ilGenerator.Emit(OpCodes.Ldc_I4_M1);
         ilGenerator.Emit(OpCodes.Stfld, stateField);
 
-        // 4. sm.builder.Start(ref sm);
+        // 4. sm.builder.Start(ref sm); 在独立任务作用域内启动，避免继承调用者活跃处理器。
         ilGenerator.Emit(OpCodes.Ldloca, smLocal);
         ilGenerator.Emit(OpCodes.Ldflda, builderField);
         ilGenerator.Emit(OpCodes.Ldloca, smLocal);
         ilGenerator.Emit(OpCodes.Call,
-            typeof(System.Runtime.CompilerServices.AsyncTaskMethodBuilder<object>).GetMethod("Start")!
+            typeof(Old8Lang.Error.Enhanced.LangErrorRuntime)
+                .GetMethod(nameof(Old8Lang.Error.Enhanced.LangErrorRuntime.StartIsolatedStateMachine))!
                 .MakeGenericMethod(stateMachineType));
 
         // 5. return sm.builder.Task;
@@ -172,7 +182,8 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
             func.BlockStatement,
             ilGenerator,
             local,
-            typeof(IlAsyncGeneratorStream));
+            typeof(IlAsyncGeneratorStream),
+            func.Position);
     }
 
     /// <summary>
@@ -189,7 +200,8 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
             func.BlockStatement,
             ilGenerator,
             local,
-            typeof(IlSyncGenerator));
+            typeof(IlSyncGenerator),
+            func.Position);
     }
 
     private static void GenerateGeneratorMethodBodyCore(
@@ -198,7 +210,8 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
         Old8Lang.AST.Statement.BlockStatement blockStatement,
         ILGenerator ilGenerator,
         LocalManager local,
-        Type wrapperType)
+        Type wrapperType,
+        SourcePosition funcPosition = default)
     {
         var moduleBuilder = local.IsPersistedAssemblyMode && local.DynamicModule is not null
             ? local.DynamicModule
@@ -216,7 +229,9 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
 
         var stateMachineGenerator = new AsyncStateMachineGenerator(
             ilGenerator, local, blockStatement, isAsyncGenerator: true,
-            mayBeDeleted: local.MayBeDeleted)
+            mayBeDeleted: local.MayBeDeleted,
+            functionName: funcName,
+            functionPosition: funcPosition)
         {
             TypeBuilder = smTypeBuilder
         };
@@ -310,12 +325,13 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
         startIl.Emit(OpCodes.Ldc_I4_M1);
         startIl.Emit(OpCodes.Stfld, smStateField);
 
-        // sm.<>t__builder.Start(ref sm);
+        // sm.<>t__builder.Start(ref sm); 在独立任务作用域内启动，避免继承调用者活跃处理器。
         startIl.Emit(OpCodes.Ldloca, smLocal);
         startIl.Emit(OpCodes.Ldflda, smBuilderField);
         startIl.Emit(OpCodes.Ldloca, smLocal);
         startIl.Emit(OpCodes.Call,
-            typeof(System.Runtime.CompilerServices.AsyncTaskMethodBuilder<object>).GetMethod("Start")!
+            typeof(Old8Lang.Error.Enhanced.LangErrorRuntime)
+                .GetMethod(nameof(Old8Lang.Error.Enhanced.LangErrorRuntime.StartIsolatedStateMachine))!
                 .MakeGenericMethod(stateMachineType));
 
         // return sm.<>t__builder.Task;

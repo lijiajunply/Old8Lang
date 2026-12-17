@@ -1,6 +1,8 @@
 using System.Text;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.TypeSystem;
@@ -117,6 +119,18 @@ public partial class AnyLangValue : LangValueType
     /// </summary>
     public override LangValueType Dot(LangExpression dotExpression, VariateManager manager)
     {
+        if (BusinessErrorRuntime.TryGetState(this, out var businessState) && businessState.Body is not null)
+        {
+            var memberName = dotExpression switch
+            {
+                LangId lid => lid.IdName,
+                Instance inst => inst.Id.IdName,
+                _ => null
+            };
+            if (memberName is not null && BusinessErrorRuntime.IsReservedMember(memberName))
+                return new ErrorLangValue(businessState.Body, businessState.LastRecord).Dot(dotExpression, manager);
+        }
+
         return dotExpression switch
         {
             // 1. 字段或方法访问：obj.name
@@ -318,7 +332,7 @@ public partial class AnyLangValue : LangValueType
         }
 
         if (template.ParentClassName is not null &&
-            manager.GetAny(new LangId(template.ParentClassName)) is TypeTemplate parent &&
+            manager.ResolveTypeTemplate(template.ParentClassName) is TypeTemplate parent &&
             HasDeclarationOnlyMethod(parent, manager, methodName, visited))
         {
             return true;
@@ -326,7 +340,7 @@ public partial class AnyLangValue : LangValueType
 
         foreach (var interfaceName in template.ImplementsNames)
         {
-            if (manager.GetAny(new LangId(interfaceName)) is TypeTemplate interfaceTemplate &&
+            if (manager.ResolveTypeTemplate(interfaceName) is TypeTemplate interfaceTemplate &&
                 HasDeclarationOnlyMethod(interfaceTemplate, manager, methodName, visited))
             {
                 return true;
@@ -838,22 +852,47 @@ public partial class AnyLangValue : LangValueType
     /// </summary>
     /// <param name="arguments">构造函数参数</param>
     /// <param name="manager">变量管理器（外部作用域，用于计算参数）</param>
-    public void CallInit(List<LangExpression> arguments, VariateManager manager)
+    public void CallInit(List<LangExpression> arguments, VariateManager manager) =>
+        CallInit(arguments, null, manager);
+
+    public void CallInit(List<LangExpression> arguments, List<NamedArgument>? namedArguments, VariateManager manager)
     {
         // 清空SetField修改标记（开始新的方法执行）
         FieldsModifiedBySetField.Clear();
 
+        var business = BusinessErrorRuntime.TryGetState(this, out var businessState)
+            ? businessState
+            : null;
         var initMethodInfo = GetInitMethodInfo(arguments, manager);
         var initMethod = initMethodInfo?.Implementation;
         if (initMethod is null)
         {
+            if (business is not null)
+            {
+                var evaluated = arguments
+                    .Select(arg => (object?)arg.Accept(RuntimeVisitors.CreateInterpreter(manager)))
+                    .ToList();
+                var evaluatedNamed = (namedArguments ?? [])
+                    .Select(arg => new KeyValuePair<string, object?>(arg.Name,
+                        arg.Value.Accept(RuntimeVisitors.CreateInterpreter(manager))))
+                    .ToList();
+                BusinessErrorRuntime.InitializeBase(this, evaluated, evaluatedNamed, Position);
+                BusinessErrorRuntime.EnsureInitialized(this, Position);
+            }
             return;
         }
 
         var parameterValues = arguments.Select(arg => arg.Accept(RuntimeVisitors.CreateInterpreter(manager))).ToList();
-
-        // 然后创建参数值表达式（直接返回这些值，不需要再次求值）
         var parameterValueExpressions = parameterValues.Select<LangValueType, LangExpression>(val => val).ToList();
+        if (business is not null && namedArguments is { Count: > 0 })
+        {
+            var evaluatedNamedArguments = namedArguments
+                .Select(arg => new NamedArgument(arg.Name,
+                    arg.Value.Accept(RuntimeVisitors.CreateInterpreter(manager)), arg.Position))
+                .ToList();
+            parameterValueExpressions = initMethod.ReorderArgumentsWithNamedParameters(
+                parameterValueExpressions, evaluatedNamedArguments, Position);
+        }
 
         // 为 init 方法执行创建一个混合作用域：
         // 1. 基于外部 manager（可以访问外部变量，用于访问类型定义）
@@ -915,6 +954,8 @@ public partial class AnyLangValue : LangValueType
             // 8. 同步字段修改
             //    init 方法执行完成后，将执行作用域中修改的字段值同步回实例数据
             SyncFieldsFromExecutionScope(initManager);
+            if (business is not null)
+                BusinessErrorRuntime.EnsureInitialized(this, Position);
         }
         finally
         {
@@ -1079,6 +1120,8 @@ public partial class AnyLangValue : LangValueType
 
     public override string ToString()
     {
+        if (BusinessErrorRuntime.GetMessage(this) is { } businessMessage)
+            return businessMessage;
         _toStringVisited ??= new HashSet<AnyLangValue>(ReferenceEqualityComparer.Instance);
 
         if (!_toStringVisited.Add(this))
@@ -1108,6 +1151,8 @@ public partial class AnyLangValue : LangValueType
 
     public override string ToDisplayString()
     {
+        if (BusinessErrorRuntime.GetMessage(this) is { } businessMessage)
+            return businessMessage;
         return $"Class {ClassId}";
     }
 

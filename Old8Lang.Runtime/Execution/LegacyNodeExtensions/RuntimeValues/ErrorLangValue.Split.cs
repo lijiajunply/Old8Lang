@@ -1,7 +1,8 @@
-using System.Globalization;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.Interpreter;
+using Old8Lang.AST.Visitor;
 
 namespace Old8Lang.AST.Expression.Intermediates;
 
@@ -10,84 +11,160 @@ namespace Old8Lang.AST.Expression.Intermediates;
 /// </summary>
 public partial class ErrorLangValue
 {
-    /// <summary>
-    /// 支持属性访问，带VariManager参数
-    /// </summary>
     public override LangValueType Dot(LangExpression dotExpression, VariateManager manager)
     {
         if (dotExpression is LangId langId)
         {
-            var propertyName = langId.IdName;
+            var member = LangErrorAccess.ReadProperty(Capture, langId.IdName);
+            if (member.Kind != LangErrorMemberKind.None)
+                return ConvertMember(member, langId.Position);
 
-            switch (propertyName)
+            if (langId.IdName is "ToStr" or "ToString" or "GetType")
             {
-                case "FriendlyMessage":
-                    return new StringLangValue(FriendlyMessage);
-                case "Exception":
-                    return this;
-                case "StackTrace":
-                    return new StringLangValue(string.Join("\n", StackTrace));
-                case "Message":
-                    // 只暴露裸消息文本：不带 [错误码] 前缀，也不带位置/调用栈等格式化信息与 ANSI 颜色。
-                    return new StringLangValue(FriendlyMessage);
-                case "ErrorCode":
-                    return new StringLangValue(value.ErrorCode);
-                case "Type":
-                    return new StringLangValue(Type);
-                case "Position":
-                    return new StringLangValue(Position);
-                case "Suggestion":
-                    return Suggestion is not null ? new StringLangValue(Suggestion) : new NullLangValue();
-                case "Timestamp":
-                    return new StringLangValue(Timestamp.ToString(CultureInfo.InvariantCulture));
-                case "RequestId":
-                    return new StringLangValue(RequestId);
-                case "ToStr":
-                    // 处理 ToStr() 方法调用，返回字符串表示
-                    return new StringLangValue(ToDisplayString());
-                case "ToString":
-                    // 与 IL/VM 一致：错误对象的 ToString() 等价于语言层字符串表示。
-                    return new StringLangValue(ToDisplayString());
-                case "GetType":
-                    // 处理 GetType() 方法调用，返回类型名称
-                    return new StringLangValue(nameof(ErrorLangValue));
-                default:
-                    throw new Old8Exception(
-                        "ATTRIBUTE_ERROR",
-                        $"类型 'ErrorLangValue' 没有属性 '{propertyName}'",
-                        langId.Position,
-                        langId,
-                        "请检查属性名称是否正确");
+                return ConvertMember(LangErrorAccess.ReadOrInvoke(Capture, langId.IdName, [], langId.Position),
+                    langId.Position);
             }
+
+            throw new AttributeError(langId.Position, langId.IdName, Body.TypeName);
         }
 
         if (dotExpression is Instance instance)
         {
-            // 处理方法调用
-            switch (instance.Id.IdName)
+            var args = new List<object?>();
+            foreach (var arg in instance.Ids)
+                args.Add(arg.Accept(manager.Interpreter is null
+                    ? RuntimeVisitors.CreateInterpreter(manager)
+                    : RuntimeVisitors.CreateInterpreter(manager)));
+
+            if (instance.NamedArgs.Count > 0)
             {
-                case "ToStr":
-                    return new StringLangValue(ToDisplayString());
-                case "ToString":
-                    return new StringLangValue(ToDisplayString());
-                case "GetType":
-                    return new StringLangValue(nameof(ErrorLangValue));
-                default:
-                    throw new Old8Exception(
-                        "ATTRIBUTE_ERROR",
-                        $"类型 'ErrorLangValue' 没有方法 '{instance.Id.IdName}()'",
-                        instance.Id.Position,
-                        instance.Id,
-                        "请检查方法名称是否正确");
+                if (instance.NamedArgs.Count == 1 && instance.NamedArgs[0].Name == "note" &&
+                    instance.Id.IdName == "AddNote")
+                {
+                    args.Add(instance.NamedArgs[0].Value.Accept(RuntimeVisitors.CreateInterpreter(manager)));
+                }
+                else
+                {
+                    throw new ArgumentError(instance.Position,
+                        $"错误对象方法 '{instance.Id.IdName}' 不支持参数 '{instance.NamedArgs[0].Name}'");
+                }
             }
+
+            var member = LangErrorAccess.ReadOrInvoke(Capture, instance.Id.IdName, args, instance.Position);
+            if (member.Kind != LangErrorMemberKind.None)
+                return ConvertMember(member, instance.Position);
+
+            // 兼容旧行为：属性名后加 () 访问（如 e.Message() 不是标准用法）
+            if (args.Count == 0)
+            {
+                member = LangErrorAccess.ReadProperty(Capture, instance.Id.IdName);
+                if (member.Kind != LangErrorMemberKind.None && instance.Id.IdName is "ToStr" or "ToString")
+                    return ConvertMember(member, instance.Position);
+            }
+
+            throw new AttributeError(instance.Id.Position, instance.Id.IdName, Body.TypeName, isMethod: true);
         }
 
-        // 不调用base.Dot，因为我们已经处理了所有支持的属性
-        throw new Old8Exception(
-            "ATTRIBUTE_ERROR",
-            $"类型 'ErrorLangValue' 没有属性 '{(dotExpression is LangId id ? id.IdName : dotExpression.ToString())}'",
-            dotExpression.Position,
-            dotExpression,
-            "请检查属性名称是否正确");
+        throw new AttributeError(dotExpression.Position, dotExpression.ToString() ?? string.Empty, Body.TypeName);
+    }
+
+    private LangValueType ConvertMember(LangErrorMember member, SourcePosition position)
+    {
+        switch (member.Kind)
+        {
+            case LangErrorMemberKind.String:
+                return StringLangValue.Create((string)(member.Value ?? string.Empty), position);
+            case LangErrorMemberKind.Int:
+                return IntLangValue.Create((int)(member.Value ?? 0), position);
+            case LangErrorMemberKind.Bool:
+                return BoolLangValue.Create((bool)(member.Value ?? false), position);
+            case LangErrorMemberKind.Null:
+                return new NullLangValue(position);
+            case LangErrorMemberKind.Capture:
+                return member.Value is CapturedLangError capture
+                    ? new ErrorLangValue(capture.Body, capture.Record)
+                    : new NullLangValue(position);
+            case LangErrorMemberKind.Value:
+                return ToLangValue(Body.RawValue, position);
+            case LangErrorMemberKind.Data:
+                return member.Value is LangErrorBody body
+                    ? (DictionaryLangValue)body.GetOrCreateDataView(() => new DictionaryLangValue())
+                    : member.Value is Dictionary<string, object?> dictionary
+                        ? ToDictionaryValue(dictionary, position)
+                        : (DictionaryLangValue)Body.GetOrCreateDataView(() => new DictionaryLangValue());
+            case LangErrorMemberKind.Notes:
+            {
+                var notes = (List<string>)member.Value!;
+                return new ListLangValue(notes.Select(note => (LangValueType)new StringLangValue(note, position)).ToList(),
+                    position: position);
+            }
+            case LangErrorMemberKind.Frames:
+            {
+                var frames = (List<LangErrorFrame>)member.Value!;
+                var frameValues = frames.Select(frame =>
+                {
+                    var dict = new DictionaryLangValue();
+                    dict.Value.Add((new StringLangValue("FunctionName"), ToNullableString(frame.FunctionName)));
+                    dict.Value.Add((new StringLangValue("ClassName"), ToNullableString(frame.ClassName)));
+                    dict.Value.Add((new StringLangValue("ModuleName"), ToNullableString(frame.ModuleName)));
+                    dict.Value.Add((new StringLangValue("FileName"), ToNullableString(frame.FileName)));
+                    dict.Value.Add((new StringLangValue("Line"), new IntLangValue(frame.Line)));
+                    dict.Value.Add((new StringLangValue("Column"), new IntLangValue(frame.Column)));
+                    dict.Value.Add((new StringLangValue("IsAsync"), new BoolLangValue(frame.IsAsync)));
+                    return (LangValueType)dict;
+                }).ToList();
+                return new ListLangValue(frameValues, position: position);
+            }
+            case LangErrorMemberKind.CaptureList:
+            {
+                var captures = (List<CapturedLangError>)member.Value!;
+                return new ListLangValue(captures
+                    .Select(c => (LangValueType)new ErrorLangValue(c.Body, c.Record))
+                    .ToList(), position: position);
+            }
+            case LangErrorMemberKind.Errors:
+            {
+                var captures = (List<CapturedLangError>)member.Auxiliary!;
+                return new ListLangValue(captures
+                    .Select(c => (LangValueType)new ErrorLangValue(c.Body, c.Record))
+                    .ToList(), position: position);
+            }
+            default:
+                return new NullLangValue(position);
+        }
+    }
+
+    private static LangValueType ToNullableString(string? value) =>
+        value is null ? new NullLangValue() : new StringLangValue(value);
+
+    private static LangValueType ToLangValue(object? value, SourcePosition position = default)
+    {
+        return value switch
+        {
+            null => new NullLangValue(position),
+            NullLangValue => new NullLangValue(position),
+            LangValueType langValue => langValue,
+            string text => new StringLangValue(text, position),
+            int integer => new IntLangValue(integer, position),
+            long longValue => new IntLangValue((int)longValue, position),
+            double dbl => new DoubleLangValue(dbl, position),
+            bool boolean => new BoolLangValue(boolean, position),
+            char ch => new CharLangValue(ch, position),
+            List<string> strings => new ListLangValue(strings
+                .Select(item => (LangValueType)new StringLangValue(item, position)).ToList(), position: position),
+            Dictionary<string, object?> dictionary => ToDictionaryValue(dictionary, position),
+            List<object?> list => new ListLangValue(list
+                .Select(item => ToLangValue(item, position)).ToList(), position: position),
+            _ => new StringLangValue(value.ToString() ?? string.Empty, position)
+        };
+    }
+
+    private static DictionaryLangValue ToDictionaryValue(Dictionary<string, object?> dictionary,
+        SourcePosition position = default)
+    {
+        var result = new DictionaryLangValue();
+        foreach (var (key, value) in dictionary)
+            result.Value.Add((new StringLangValue(key, position), ToLangValue(value, position)));
+        return result;
     }
 }

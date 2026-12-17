@@ -15,14 +15,38 @@ public partial class PrimaryParser
     /// </summary>
     private BlockStatement ParseLambdaBody()
     {
-        var savedLoopDepth = Context.EnterFunctionBody();
+        var savedFunctionScope = Context.EnterFunctionBody();
         try
         {
             return ParseFunctionScopeBody(() => statementParserFactory().ParseBlock());
         }
         finally
         {
-            Context.ExitFunctionBody(savedLoopDepth);
+            Context.ExitFunctionBody(savedFunctionScope);
+        }
+    }
+
+    /// <summary>
+    /// 解析表达式体 lambda：把表达式包装成 return 语句块。
+    /// 表达式体不经 <see cref="ParseFunctionScopeBody"/>，需在此建立独立的 throw 表达式
+    /// 跟踪边界并把标记写入合成块，供 <c>ErrorSyntaxScanner</c> 在函数体编译入口判断捕获信息开关。
+    /// </summary>
+    private BlockStatement ParseExpressionLambdaBody(SourcePosition position)
+    {
+        var throwTracking = Context.EnterThrowExpressionScope(functionScope: true);
+        try
+        {
+            var expr = expressionParserFactory().ParseExpression();
+            var returnStmt = new ReturnStatement(ScalarLiteralExpression.RewriteBareVoidBody(expr, position), position);
+            return new BlockStatement([returnStmt])
+            {
+                HasThrowExpression = throwTracking.HasThrowExpression,
+                HasExplicitCauseThrowExpression = throwTracking.HasExplicitCauseThrowExpression
+            };
+        }
+        finally
+        {
+            Context.ExitThrowExpressionScope();
         }
     }
 
@@ -79,10 +103,7 @@ public partial class PrimaryParser
                 else
                 {
                     // 表达式：():returnType -> expression
-                    // 我们需要将表达式转换为块语句，添加return
-                    var expr = expressionParserFactory().ParseExpression();
-                    var returnStmt = new ReturnStatement(ScalarLiteralExpression.RewriteBareVoidBody(expr, position), position);
-                    block = new BlockStatement([returnStmt]);
+                    block = ParseExpressionLambdaBody(position);
                 }
 
                 // 创建Lambda表达式，根据isAsync标志决定创建AsyncFuncLangValue还是FuncLangValue
@@ -222,10 +243,7 @@ public partial class PrimaryParser
                     else
                     {
                         // 表达式：(params):returnType -> expression
-                        // 我们需要将表达式转换为块语句，添加return
-                        var expr = expressionParserFactory().ParseExpression();
-                        var returnStmt = new ReturnStatement(ScalarLiteralExpression.RewriteBareVoidBody(expr, position), position);
-                        block = new BlockStatement([returnStmt]);
+                        block = ParseExpressionLambdaBody(position);
                     }
 
                     // 创建Lambda表达式，根据isAsync标志决定创建AsyncFuncLangValue还是FuncLangValue

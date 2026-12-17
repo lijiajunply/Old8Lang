@@ -1,5 +1,6 @@
 using Old8Lang.AST.Statement;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using System.Reflection.Emit;
 using Old8Lang.Compiler.Helpers;
 using Old8Lang.AST.Expression;
@@ -11,6 +12,7 @@ using Old8Lang.AsyncGeneration;
 using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler.Specialization;
+using Old8Lang.Execution;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.ModuleSystem.Resolution;
@@ -609,14 +611,19 @@ public partial class CompilerVisitor
     }
 
     /// <summary>
-    /// 解析 catch 块应绑定的变量名：命名形式用自己的名字，裸 <c>catch { }</c> 绑定
-    /// 隐含名 <c>exception</c>（与解释器/虚拟机一致）；<c>_</c> 是弃元，返回 null 表示不绑定。
+    /// 解析 catch 子句应绑定的变量名：命名形式用自己的名字，裸 <c>catch { }</c> 或省略变量
+    /// 绑定隐含名 <c>exception</c>；显式 <c>_</c> 是弃元，返回 null 表示不绑定。
     /// </summary>
-    private static string? ResolveCatchVariableName(LangId? exceptionVar)
+    private static string? ResolveCatchVariableName(CatchClause clause)
     {
-        var name = string.IsNullOrEmpty(exceptionVar?.IdName) ? "exception" : exceptionVar!.IdName;
-        return name == "_" ? null : name;
+        if (clause.BindingKind == CatchBindingKind.Discard)
+            return null;
+        if (clause.BindingKind == CatchBindingKind.Named)
+            return string.IsNullOrEmpty(clause.Variable?.IdName) ? "exception" : clause.Variable!.IdName;
+        return "exception";
     }
+
+    private static bool HasAnyCatchType(CatchClause clause) => clause.Types.Count > 0;
 
     private static int _asyncTryFieldCounter;
 
@@ -641,20 +648,21 @@ public partial class CompilerVisitor
                 throw new CompilerException("当有finally块时，try块中不能包含return语句", node.Position);
             }
 
-            foreach (var (_, _, _, catchBlock) in node.CatchBlocks)
+            foreach (var clause in node.CatchClauses)
             {
-                if (ContainsReturnStatement(catchBlock))
+                if (ContainsReturnStatement(clause.Body))
                 {
                     throw new CompilerException("当有finally块时，catch块中不能包含return语句", node.Position);
                 }
             }
         }
 
-        // try/catch/finally 各分支对同一变量的赋值先汇合槽位，
+        // try/catch/else/finally 各分支对同一变量的赋值先汇合槽位，
         // 避免某个分支换掉槽位后其它分支写入的值丢失。
         ControlFlowTypeAnalyzer.PrecomputeBranchSlots(
             new[] { (OldStatement?)node.TryBlock }
-                .Concat(node.CatchBlocks.Select(c => (OldStatement?)c.catchBlock))
+                .Concat(node.CatchClauses.Select(c => (OldStatement?)c.Body))
+                .Concat(node.ElseBlock is null ? [] : new[] { (OldStatement?)node.ElseBlock })
                 .Append(node.FinallyBlock),
             local,
             ilGenerator);
@@ -671,6 +679,26 @@ public partial class CompilerVisitor
             local.FinallyExitLabels.Push(endOfTryCatchLabel);
         }
 
+        var tryHandlerDepthLocal = ilGenerator.DeclareLocal(typeof(int));
+        EmitSaveHandlerDepth(ilGenerator, tryHandlerDepthLocal);
+
+        // else 只走 try 的正常落底路径：标志位只在 try 体末尾置位，
+        // catch、return/break/continue、重抛都不会把控制流带到 else。
+        var hasElse = node.ElseBlock is not null;
+        LocalBuilder? normalCompletedLocal = null;
+        if (hasElse)
+        {
+            normalCompletedLocal = ilGenerator.DeclareLocal(typeof(bool));
+            ilGenerator.Emit(OpCodes.Ldc_I4_0);
+            ilGenerator.Emit(OpCodes.Stloc, normalCompletedLocal);
+            local.BeginTryElseCapture(node);
+        }
+
+        // 有 finally 时把 else 放在 try/catch 与 finally 之间：外层异常块承载 finally，
+        // 内层循环块承载 catch，else 只在外层 try 的自然落底路径上执行。
+        var wrapForElseBeforeFinally = hasElse && node.FinallyBlock is not null &&
+                                       node.CatchClauses.Count > 0;
+
         // 父区域派发跳到 try 之前的落点，再顺序进入 try 首指令，
         // 避免外层派发直接分支进受保护区域（部分 JIT 会生成损坏的流图）。
         if (local.AsyncStateMachineGenerator is not null)
@@ -680,6 +708,10 @@ public partial class CompilerVisitor
 
         // 开始异常处理块
         ilGenerator.BeginExceptionBlock();
+        if (wrapForElseBeforeFinally)
+        {
+            ilGenerator.BeginExceptionBlock();
+        }
 
         // 异步状态机：try 区域的首指令处发射本区域的恢复派发链
         if (local.AsyncStateMachineGenerator is not null)
@@ -692,7 +724,15 @@ public partial class CompilerVisitor
         local.IsInProtectedRegion = true;
         node.TryBlock.Accept(this);
         local.IsInProtectedRegion = wasInProtectedRegion;
-        
+
+        if (hasElse)
+        {
+            ilGenerator.Emit(OpCodes.Ldc_I4_1);
+            ilGenerator.Emit(OpCodes.Stloc, normalCompletedLocal!);
+            // catch / finally 里的分支变量不属于成功路径，捕获到此为止。
+            local.EndTryElseCapture(node);
+        }
+
         // Try 块结束，跳出（如果不是 return）
         // 但 IL 自动处理 try 块结束到 finally/end 的流转吗？
         // 通常 try 块结束后会跳过 catch 块。System.Reflection.Emit 会处理这个吗？
@@ -704,124 +744,63 @@ public partial class CompilerVisitor
 
         // 生成catch块
         // 我们只生成一个通用的 catch(Exception)，然后在内部进行类型分发
-        if (node.CatchBlocks.Count > 0)
+        if (node.CatchClauses.Count > 0)
         {
             ilGenerator.BeginCatchBlock(typeof(Exception));
             
             // 声明本地变量存储异常
             var exceptionLocal = ilGenerator.DeclareLocal(typeof(Exception));
             ilGenerator.Emit(OpCodes.Stloc, exceptionLocal);
+            var captureLocal = ilGenerator.DeclareLocal(typeof(CapturedLangError));
+            var boundLocal = ilGenerator.DeclareLocal(typeof(object));
+            EmitPrepareCatchEntry(ilGenerator, exceptionLocal, captureLocal, boundLocal,
+                tryHandlerDepthLocal, node.Position);
             
             // 遍历每个catch块进行检查
-            foreach (var (exceptionType, exceptionVar, filter, catchBlock) in node.CatchBlocks)
+            foreach (var clause in node.CatchClauses)
             {
                 var nextCatchLabel = ilGenerator.DefineLabel();
+                var filter = clause.Filter;
+                var catchBlock = clause.Body;
 
                 // 命名 catch 用自己的变量名；裸 catch 绑定隐含名 exception，
                 // 与解释器/虚拟机一致。null 表示弃元 `_`，不建立绑定。
-                var catchVariableName = ResolveCatchVariableName(exceptionVar);
+                var catchVariableName = ResolveCatchVariableName(clause);
 
-                // 1. 检查类型匹配
-                if (!string.IsNullOrEmpty(exceptionType) && exceptionType != "Exception" && exceptionType != "Old8Exception")
-                {
-                    ilGenerator.Emit(OpCodes.Ldloc, exceptionLocal);
-                    ilGenerator.Emit(OpCodes.Ldstr, exceptionType);
-                    ilGenerator.Emit(OpCodes.Call, typeof(ExceptionHelper).GetMethod("IsMatch")!);
-                    ilGenerator.Emit(OpCodes.Brfalse, nextCatchLabel);
-                }
-                
-                // 2. 如果有过滤器 (filter)，这里也可以尝试支持 (需要先设置变量)
-                if (filter != null)
-                {
-                    // 设置变量供过滤器使用
-                    if (catchVariableName is not null)
-                    {
-                         ilGenerator.Emit(OpCodes.Ldloc, exceptionLocal);
-                         ilGenerator.Emit(OpCodes.Call, typeof(ExceptionWrapper).GetMethod(nameof(ExceptionWrapper.Bind))!);
+                // 1. 检查类型匹配（联合类型任一命中）
+                EmitCatchClauseTypeMatch(exceptionLocal, clause, nextCatchLabel);
 
-                         // 在异步状态机中，需要定义变量并存储
-                         if (local.AsyncStateMachineGenerator != null)
-                         {
-                             local.DefineVariable(ilGenerator, catchVariableName, typeof(object));
-                             local.StoreVariable(ilGenerator, catchVariableName, node.Position);
-                         }
-                         else
-                         {
-                             var wrapperLocal = ilGenerator.DeclareLocal(typeof(object));
-                             ilGenerator.Emit(OpCodes.Stloc, wrapperLocal);
-                             local.AddLocalVar(catchVariableName, wrapperLocal);
-                         }
-                    }
-                    
-                    // 生成过滤器代码
-                    filter.Accept(this);
-                    
-                    // 过滤器结果应该在栈顶
-                    // 检查类型，如果是值类型需要装箱，因为 ToBool 接受 object
-                    var filterType = filter.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
-                    if (filterType.IsValueType)
-                    {
-                        ilGenerator.Emit(OpCodes.Box, filterType);
-                    }
-                    
-                    // 转换为 bool
-                    ilGenerator.Emit(OpCodes.Call, typeof(TypeConversion).GetMethod("ToBool")!);
-                    
-                    // 如果为 false，跳到下一个 catch
-                    ilGenerator.Emit(OpCodes.Brfalse, nextCatchLabel);
-                    
-                    // 如果为 true，继续执行
-                    // 注意：这里我们已经设置了变量，如果过滤器通过，进入 block 执行，变量应该保留。
-                    // 编译顺序是线性的，所以变量在 local 中保留是正确的。
-                    // 但是，如果我们在上面添加了变量，然后在编译完这个 catch 块后，我们需要移除它。
-                    // 下面的 catchBlock.Accept(this) 会使用这个变量。
-                    // 之后我们会执行 local.RemoveLocalVar，这会清理掉。
-                    
-                    // 唯一的问题是：如果在编译期添加了变量，但运行时跳转了（Brfalse），
-                    // 下一个 catch 块的代码生成不应该受影响，因为我们是在循环中处理每个 catch 块。
-                    // 下一个 catch 块编译时，上一个块的变量已经被移除了。
-                    // 运行时跳转到 nextCatchLabel，对应的栈应该是空的（除了 exceptionLocal 还在吗？不，exceptionLocal 是局部变量，一直在）。
-                    // 栈平衡：ToBool 返回 bool，Brfalse 消耗 bool。栈平衡。
-                }
-                
-                // 3. 进入 catch 块
-                // 设置异常变量 (如果有) - 如果有过滤器，上面已经设置过了。如果没有过滤器，这里设置。
-                // 注意：如果过滤器设置了变量，我们不需要再次设置。
-                // 我们可以检查 local 是否已经有这个变量。
-                // 或者我们可以简单地：如果 filter == null，则设置变量。
-                
-                if (filter == null && catchVariableName is not null)
-                {
-                     ilGenerator.Emit(OpCodes.Ldloc, exceptionLocal);
-                     // 解包成 catch 变量应持有的值（语言层 throw 的原始值，或异常包装）
-                     ilGenerator.Emit(OpCodes.Call, typeof(ExceptionWrapper).GetMethod(nameof(ExceptionWrapper.Bind))!);
+                EmitPushHandlerState(ilGenerator, boundLocal, captureLocal, tryHandlerDepthLocal);
 
-                     // 在异步状态机中，需要定义变量并存储
-                     if (local.AsyncStateMachineGenerator != null)
-                     {
-                         local.DefineVariable(ilGenerator, catchVariableName, typeof(object));
-                         local.StoreVariable(ilGenerator, catchVariableName, node.Position);
-                     }
-                     else
-                     {
-                         var wrapperLocal = ilGenerator.DeclareLocal(typeof(object));
-                         ilGenerator.Emit(OpCodes.Stloc, wrapperLocal);
-                         local.AddLocalVar(catchVariableName, wrapperLocal);
-                     }
-                }
-                
-                // 执行块（catch 块同样是受保护区域）
-                var catchWasInProtectedRegion = local.IsInProtectedRegion;
-                local.IsInProtectedRegion = true;
-                catchBlock.Accept(this);
-                local.IsInProtectedRegion = catchWasInProtectedRegion;
-                
-                // 清理变量
+                CatchBindingScope? bindingScope = null;
                 if (catchVariableName is not null)
                 {
-                    local.RemoveLocalVar(catchVariableName);
+                    bindingScope = BeginCatchBinding(catchVariableName, boundLocal);
                 }
-                
+
+                if (filter != null)
+                {
+                    EmitCatchFilterCheck(filter, nextCatchLabel);
+                }
+
+                // 执行块（catch 块同样是受保护区域）；嵌套 finally 保证任何退出都弹出处理器
+                var catchWasInProtectedRegion = local.IsInProtectedRegion;
+                var syncCatchBodyDone = ilGenerator.DefineLabel();
+                ilGenerator.BeginExceptionBlock();
+                local.IsInProtectedRegion = true;
+                catchBlock.Accept(this);
+                ilGenerator.Emit(OpCodes.Leave, syncCatchBodyDone);
+                ilGenerator.BeginFinallyBlock();
+                EmitPopHandlerState(ilGenerator);
+                ilGenerator.EndExceptionBlock();
+                ilGenerator.MarkLabel(syncCatchBodyDone);
+                local.IsInProtectedRegion = catchWasInProtectedRegion;
+
+                if (bindingScope is not null)
+                {
+                    EndCatchBinding(bindingScope);
+                }
+
                 // 跳出 catch 逻辑 (处理完毕)
                 ilGenerator.Emit(OpCodes.Leave, endOfTryCatchLabel);
                 
@@ -833,7 +812,42 @@ public partial class CompilerVisitor
             ilGenerator.Emit(OpCodes.Rethrow);
         }
 
-        // try/catch 已生成完：finally 体内（或构造后）属于处理器自身的控制转移，
+        var exceptionBlockClosed = false;
+        if (wrapForElseBeforeFinally)
+        {
+            ilGenerator.EndExceptionBlock();
+        }
+        else if (hasElse && node.FinallyBlock is null)
+        {
+            // 没有 finally：else 必须位于异常块之外，才不会被同级 catch 接住。
+            ilGenerator.EndExceptionBlock();
+            exceptionBlockClosed = true;
+        }
+
+        if (hasElse)
+        {
+            var skipElseLabel = ilGenerator.DefineLabel();
+            ilGenerator.Emit(OpCodes.Ldloc, normalCompletedLocal!);
+            ilGenerator.Emit(OpCodes.Brfalse, skipElseLabel);
+
+            // try 内被块作用域移除、但所有正常落底路径都已赋值的局部，
+            // 在 else 的独立作用域里并回；catch / finally / 后继代码不受影响。
+            var elseScope = local.PushBlockScope();
+            try
+            {
+                local.BindTryElseBindings(node);
+                node.ElseBlock!.Accept(this);
+            }
+            finally
+            {
+                local.PopBlockScope(elseScope);
+            }
+
+            ilGenerator.MarkLabel(skipElseLabel);
+            local.RemoveTryElseCapture(node);
+        }
+
+        // try/catch/else 已生成完：finally 体内（或构造后）属于处理器自身的控制转移，
         // 不再需要经过本构造的结束标签。
         if (nestedInFinallyHandler)
         {
@@ -905,8 +919,11 @@ public partial class CompilerVisitor
             }
         }
 
-        ilGenerator.EndExceptionBlock();
-        
+        if (!exceptionBlockClosed)
+        {
+            ilGenerator.EndExceptionBlock();
+        }
+
         // 标记结束标签
         ilGenerator.MarkLabel(endOfTryCatchLabel);
 
@@ -1019,19 +1036,46 @@ public partial class CompilerVisitor
         var id = Interlocked.Increment(ref _asyncTryFieldCounter);
         var hasAsyncCatch = sm.RequiresAsyncCatch(node);
         var hasAsyncFinally = sm.RequiresAsyncFinally(node);
+        var hasElse = node.ElseBlock is not null;
+        var hasClrFinally = node.FinallyBlock is not null;
 
-        if (!hasAsyncFinally)
+        if (!hasAsyncFinally && !hasElse)
         {
-            // 仅异步 catch（无 finally）
-            EmitAsyncCatchCore(node, sm, id);
+            // 仅异步 catch（无 finally、无 else）
+            EmitAsyncCatchCore(node, sm, id, null);
             return;
         }
 
-        // 异步 finally：使用外层 guard try/catch 捕获异常，把 finally 体搬到异常块之外
+        if (!hasAsyncFinally && !hasClrFinally)
+        {
+            // 异步 catch + else（无 finally）：else 位于 catch 分派之后、异常块之外。
+            var elseFlagVar = $"<>e_normal_{id}";
+            local.DefineVariable(ilGenerator, elseFlagVar, typeof(bool));
+            ilGenerator.Emit(OpCodes.Ldc_I4_0);
+            local.StoreVariable(ilGenerator, elseFlagVar, node.Position);
+            local.BeginTryElseCapture(node);
+            EmitAsyncCatchCore(node, sm, id, elseFlagVar);
+            EmitAsyncElse(node, elseFlagVar);
+            local.RemoveTryElseCapture(node);
+            return;
+        }
+
+        // 异步 finally（或 else 需要落在 try/catch 与 finally 之间）：
+        // 使用外层 guard try/catch 捕获异常，把 finally 体搬到异常块之外
         var reasonVar = $"<>f_reason_{id}";
         var pendingExVar = $"<>f_ex_{id}";
         local.DefineVariable(ilGenerator, reasonVar, typeof(int));
         local.DefineVariable(ilGenerator, pendingExVar, typeof(Exception));
+
+        string? normalFlagVar = null;
+        if (hasElse)
+        {
+            normalFlagVar = $"<>e_normal_{id}";
+            local.DefineVariable(ilGenerator, normalFlagVar, typeof(bool));
+            ilGenerator.Emit(OpCodes.Ldc_I4_0);
+            local.StoreVariable(ilGenerator, normalFlagVar, node.Position);
+            local.BeginTryElseCapture(node);
+        }
 
         var finallyLabel = ilGenerator.DefineLabel();
         var endOfTryCatchLabel = ilGenerator.DefineLabel();
@@ -1060,17 +1104,30 @@ public partial class CompilerVisitor
         var outerProtected = local.IsInProtectedRegion;
         local.IsInProtectedRegion = true;
 
-        if (node.CatchBlocks.Count == 0)
+        if (node.CatchClauses.Count == 0)
         {
             node.TryBlock.Accept(this);
+            if (normalFlagVar is not null)
+            {
+                ilGenerator.Emit(OpCodes.Ldc_I4_1);
+                local.StoreVariable(ilGenerator, normalFlagVar, node.Position);
+                local.EndTryElseCapture(node);
+            }
         }
         else if (hasAsyncCatch)
         {
-            EmitAsyncCatchCore(node, sm, id);
+            EmitAsyncCatchCore(node, sm, id, normalFlagVar);
         }
         else
         {
-            EmitSyncCatchInsideGuard(node, sm);
+            EmitSyncCatchInsideGuard(node, sm, normalFlagVar);
+        }
+
+        // try 正常落底才进入 else；catch 处理完、重抛、跳出都不会把控制流带到这里。
+        if (normalFlagVar is not null)
+        {
+            EmitAsyncElse(node, normalFlagVar);
+            local.RemoveTryElseCapture(node);
         }
 
         // 正常离开：reason = 0，跳到异步 finally 体
@@ -1161,11 +1218,38 @@ public partial class CompilerVisitor
     }
 
     /// <summary>
+    /// 在异步状态机里发射 try 成功分支：只有 try 体正常落底（标志置位）才进入 else，
+    /// 并把 try 体内被块作用域隐藏的分支绑定重新暴露给 else。
+    /// </summary>
+    private void EmitAsyncElse(TryStatement node, string normalFlagVar)
+    {
+        var skipElseLabel = ilGenerator.DefineLabel();
+        local.LoadVariable(ilGenerator, normalFlagVar, node.Position);
+        ilGenerator.Emit(OpCodes.Brfalse, skipElseLabel);
+
+        var elseScope = local.PushBlockScope();
+        try
+        {
+            local.BindTryElseBindings(node);
+            local.BindTryElseAsyncBindings(ilGenerator, node);
+            node.ElseBlock!.Accept(this);
+        }
+        finally
+        {
+            local.PopBlockScope(elseScope);
+        }
+
+        ilGenerator.MarkLabel(skipElseLabel);
+    }
+
+    /// <summary>
     /// 在外层异步 finally guard 内部发射同步 try/catch 块（catch 体本身不含挂起点）。
     /// </summary>
-    private void EmitSyncCatchInsideGuard(TryStatement node, IAsyncStateMachineGenerator sm)
+    private void EmitSyncCatchInsideGuard(TryStatement node, IAsyncStateMachineGenerator sm, string? normalFlagVar)
     {
         var innerEndLabel = ilGenerator.DefineLabel();
+        var handlerDepthLocal = ilGenerator.DeclareLocal(typeof(int));
+        EmitSaveHandlerDepth(ilGenerator, handlerDepthLocal);
 
         sm.MarkProtectedRegionPreEntry(ilGenerator, node);
         ilGenerator.BeginExceptionBlock();
@@ -1175,47 +1259,59 @@ public partial class CompilerVisitor
         local.IsInProtectedRegion = true;
         node.TryBlock.Accept(this);
 
+        if (normalFlagVar is not null)
+        {
+            ilGenerator.Emit(OpCodes.Ldc_I4_1);
+            local.StoreVariable(ilGenerator, normalFlagVar, node.Position);
+            local.EndTryElseCapture(node);
+        }
+
         ilGenerator.BeginCatchBlock(typeof(Exception));
         var exceptionLocal = ilGenerator.DeclareLocal(typeof(Exception));
         ilGenerator.Emit(OpCodes.Stloc, exceptionLocal);
+        var captureLocal = ilGenerator.DeclareLocal(typeof(CapturedLangError));
+        var boundLocal = ilGenerator.DeclareLocal(typeof(object));
+        EmitPrepareCatchEntry(ilGenerator, exceptionLocal, captureLocal, boundLocal,
+            handlerDepthLocal, node.Position);
 
-        foreach (var (exceptionType, exceptionVar, filter, catchBlock) in node.CatchBlocks)
+        foreach (var clause in node.CatchClauses)
         {
             var nextCatchLabel = ilGenerator.DefineLabel();
+            var filter = clause.Filter;
+            var catchBlock = clause.Body;
 
-            if (!string.IsNullOrEmpty(exceptionType) && exceptionType != "Exception" && exceptionType != "Old8Exception")
-            {
-                ilGenerator.Emit(OpCodes.Ldloc, exceptionLocal);
-                ilGenerator.Emit(OpCodes.Ldstr, exceptionType);
-                ilGenerator.Emit(OpCodes.Call, typeof(ExceptionHelper).GetMethod("IsMatch")!);
-                ilGenerator.Emit(OpCodes.Brfalse, nextCatchLabel);
-            }
+            EmitCatchClauseTypeMatch(exceptionLocal, clause, nextCatchLabel);
+
+            EmitPushHandlerState(ilGenerator, boundLocal, captureLocal, handlerDepthLocal);
 
             // 命名 catch 用自己的变量名；裸 catch 绑定隐含名 exception。
-            var catchVariableName = ResolveCatchVariableName(exceptionVar);
+            var catchVariableName = ResolveCatchVariableName(clause);
 
+            CatchBindingScope? bindingScope = null;
             if (catchVariableName is not null)
             {
-                ilGenerator.Emit(OpCodes.Ldloc, exceptionLocal);
-                ilGenerator.Emit(OpCodes.Call, typeof(ExceptionWrapper).GetMethod(nameof(ExceptionWrapper.Bind))!);
-                local.DefineVariable(ilGenerator, catchVariableName, typeof(object));
-                local.StoreVariable(ilGenerator, catchVariableName, node.Position);
+                bindingScope = BeginCatchBinding(catchVariableName, boundLocal);
             }
 
             if (filter is not null)
             {
-                filter.Accept(this);
-                var filterType = filter.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
-                if (filterType.IsValueType) ilGenerator.Emit(OpCodes.Box, filterType);
-                ilGenerator.Emit(OpCodes.Call, typeof(TypeConversion).GetMethod("ToBool")!);
-                ilGenerator.Emit(OpCodes.Brfalse, nextCatchLabel);
+                EmitCatchFilterCheck(filter, nextCatchLabel);
             }
 
+            var bodyDoneLabel = ilGenerator.DefineLabel();
+            ilGenerator.BeginExceptionBlock();
+            local.IsInProtectedRegion = true;
             catchBlock.Accept(this);
+            ilGenerator.Emit(OpCodes.Leave, bodyDoneLabel);
+            ilGenerator.BeginFinallyBlock();
+            EmitPopHandlerState(ilGenerator);
+            ilGenerator.EndExceptionBlock();
+            ilGenerator.MarkLabel(bodyDoneLabel);
+            local.IsInProtectedRegion = prevProtected;
 
-            if (catchVariableName is not null)
+            if (bindingScope is not null)
             {
-                local.RemoveLocalVar(catchVariableName);
+                EndCatchBinding(bindingScope);
             }
             ilGenerator.Emit(OpCodes.Leave, innerEndLabel);
             ilGenerator.MarkLabel(nextCatchLabel);
@@ -1231,15 +1327,20 @@ public partial class CompilerVisitor
     /// <summary>
     /// 发射异步 catch 降级：CLR catch 块仅保存异常并匹配索引，catch 块体搬移到 EndExceptionBlock 之后。
     /// </summary>
-    private void EmitAsyncCatchCore(TryStatement node, IAsyncStateMachineGenerator sm, int id)
+    private void EmitAsyncCatchCore(TryStatement node, IAsyncStateMachineGenerator sm, int id, string? normalFlagVar)
     {
         var caughtExVar = $"<>c_ex_{id}";
         var matchedIdxVar = $"<>c_idx_{id}";
         local.DefineVariable(ilGenerator, caughtExVar, typeof(Exception));
         local.DefineVariable(ilGenerator, matchedIdxVar, typeof(int));
+        var handlerDepthLocal = ilGenerator.DeclareLocal(typeof(int));
+        var captureLocal = ilGenerator.DeclareLocal(typeof(CapturedLangError));
+        var boundLocal = ilGenerator.DeclareLocal(typeof(object));
+        EmitSaveHandlerDepth(ilGenerator, handlerDepthLocal);
 
         var catchDispatchLabel = ilGenerator.DefineLabel();
         var afterCatchLabel = ilGenerator.DefineLabel();
+        var catchBindingFields = new string?[node.CatchClauses.Count];
 
         ilGenerator.Emit(OpCodes.Ldc_I4_M1);
         local.StoreVariable(ilGenerator, matchedIdxVar, node.Position);
@@ -1253,6 +1354,14 @@ public partial class CompilerVisitor
         var prevProtected = local.IsInProtectedRegion;
         local.IsInProtectedRegion = true;
         node.TryBlock.Accept(this);
+
+        if (normalFlagVar is not null)
+        {
+            ilGenerator.Emit(OpCodes.Ldc_I4_1);
+            local.StoreVariable(ilGenerator, normalFlagVar, node.Position);
+            local.EndTryElseCapture(node);
+        }
+
         ilGenerator.Emit(OpCodes.Leave, afterCatchLabel);
 
         ilGenerator.BeginCatchBlock(typeof(Exception));
@@ -1260,36 +1369,35 @@ public partial class CompilerVisitor
         ilGenerator.Emit(OpCodes.Stloc, exceptionLocal);
         ilGenerator.Emit(OpCodes.Ldloc, exceptionLocal);
         local.StoreVariable(ilGenerator, caughtExVar, node.Position);
+        EmitPrepareCatchEntry(ilGenerator, exceptionLocal, captureLocal, boundLocal,
+            handlerDepthLocal, node.Position);
 
-        for (var i = 0; i < node.CatchBlocks.Count; i++)
+        for (var i = 0; i < node.CatchClauses.Count; i++)
         {
-            var (exceptionType, exceptionVar, filter, _) = node.CatchBlocks[i];
+            var clause = node.CatchClauses[i];
+            var filter = clause.Filter;
             var nextCatchLabel = ilGenerator.DefineLabel();
 
-            if (!string.IsNullOrEmpty(exceptionType) && exceptionType != "Exception" && exceptionType != "Old8Exception")
+            EmitCatchClauseTypeMatch(exceptionLocal, clause, nextCatchLabel);
+
+            EmitPushHandlerState(ilGenerator, boundLocal, captureLocal, handlerDepthLocal);
+
+            var catchVariableName = ResolveCatchVariableName(clause);
+            CatchBindingScope? bindingScope = null;
+            if (catchVariableName is not null)
             {
-                ilGenerator.Emit(OpCodes.Ldloc, exceptionLocal);
-                ilGenerator.Emit(OpCodes.Ldstr, exceptionType);
-                ilGenerator.Emit(OpCodes.Call, typeof(ExceptionHelper).GetMethod("IsMatch")!);
-                ilGenerator.Emit(OpCodes.Brfalse, nextCatchLabel);
+                bindingScope = BeginCatchBinding(catchVariableName, boundLocal);
+                catchBindingFields[i] = bindingScope.HiddenFieldName;
             }
 
             if (filter is not null)
             {
-                var filterVariableName = ResolveCatchVariableName(exceptionVar);
-                if (filterVariableName is not null)
-                {
-                    ilGenerator.Emit(OpCodes.Ldloc, exceptionLocal);
-                    ilGenerator.Emit(OpCodes.Call, typeof(ExceptionWrapper).GetMethod(nameof(ExceptionWrapper.Bind))!);
-                    local.DefineVariable(ilGenerator, filterVariableName, typeof(object));
-                    local.StoreVariable(ilGenerator, filterVariableName, node.Position);
-                }
+                EmitCatchFilterCheck(filter, nextCatchLabel);
+            }
 
-                filter.Accept(this);
-                var filterType = filter.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
-                if (filterType.IsValueType) ilGenerator.Emit(OpCodes.Box, filterType);
-                ilGenerator.Emit(OpCodes.Call, typeof(TypeConversion).GetMethod("ToBool")!);
-                ilGenerator.Emit(OpCodes.Brfalse, nextCatchLabel);
+            if (bindingScope is not null)
+            {
+                EndCatchBinding(bindingScope);
             }
 
             ilGenerator.Emit(OpCodes.Ldc_I4, i);
@@ -1305,9 +1413,10 @@ public partial class CompilerVisitor
 
         // 搬移到 CLR 异常块外部的 catch 体分派（可自由 await）
         ilGenerator.MarkLabel(catchDispatchLabel);
-        for (var i = 0; i < node.CatchBlocks.Count; i++)
+        for (var i = 0; i < node.CatchClauses.Count; i++)
         {
-            var (_, exceptionVar, _, catchBlock) = node.CatchBlocks[i];
+            var clause = node.CatchClauses[i];
+            var catchBlock = clause.Body;
             var nextDispatchLabel = ilGenerator.DefineLabel();
 
             local.LoadVariable(ilGenerator, matchedIdxVar, node.Position);
@@ -1315,21 +1424,21 @@ public partial class CompilerVisitor
             ilGenerator.Emit(OpCodes.Bne_Un, nextDispatchLabel);
 
             // 命名 catch 用自己的变量名；裸 catch 绑定隐含名 exception。
-            var dispatchVariableName = ResolveCatchVariableName(exceptionVar);
+            var dispatchVariableName = ResolveCatchVariableName(clause);
 
+            CatchBindingScope? dispatchScope = null;
             if (dispatchVariableName is not null)
             {
-                local.LoadVariable(ilGenerator, caughtExVar, node.Position);
-                ilGenerator.Emit(OpCodes.Call, typeof(ExceptionWrapper).GetMethod(nameof(ExceptionWrapper.Bind))!);
-                local.DefineVariable(ilGenerator, dispatchVariableName, typeof(object));
-                local.StoreVariable(ilGenerator, dispatchVariableName, node.Position);
+                dispatchScope = BeginExistingAsyncCatchBinding(
+                    dispatchVariableName, catchBindingFields[i]!);
             }
 
             catchBlock.Accept(this);
+            EmitPopHandlerState(ilGenerator);
 
-            if (dispatchVariableName is not null)
+            if (dispatchScope is not null)
             {
-                local.RemoveLocalVar(dispatchVariableName);
+                EndCatchBinding(dispatchScope);
             }
 
             ilGenerator.Emit(OpCodes.Br, afterCatchLabel);
@@ -1338,7 +1447,7 @@ public partial class CompilerVisitor
 
         ilGenerator.MarkLabel(afterCatchLabel);
     }
-    
+
     /// <summary>
     /// 检查语句是否包含 Return 语句
     /// </summary>
@@ -1421,9 +1530,9 @@ public partial class CompilerVisitor
                 return ContainsYieldStatement(selectStmt.DefaultCase);
             case TryStatement tryStmt:
                 if (ContainsYieldStatement(tryStmt.TryBlock)) return true;
-                foreach (var (_, _, _, catchBlock) in tryStmt.CatchBlocks)
+                foreach (var clause in tryStmt.CatchClauses)
                 {
-                    if (ContainsYieldStatement(catchBlock)) return true;
+                    if (ContainsYieldStatement(clause.Body)) return true;
                 }
                 return ContainsYieldStatement(tryStmt.FinallyBlock);
             case UsingStatement usingStmt:
@@ -1615,7 +1724,30 @@ public partial class CompilerVisitor
             return new ResolvedInheritableSymbol(InheritableSymbolKind.NonInheritable, name);
         }
 
+        if (LangErrorTypes.IsSubclassable(name))
+        {
+            return new ResolvedInheritableSymbol(InheritableSymbolKind.Class, name);
+        }
+
         return new ResolvedInheritableSymbol(InheritableSymbolKind.Unknown, name);
+    }
+
+    /// <summary>父类名是否解析为未被本地绑定遮蔽的可构造内置错误类型。</summary>
+    private static bool IsUnshadowedConstructibleErrorParent(string name, LocalManager target)
+    {
+        if (!LangErrorTypes.IsSubclassable(name))
+            return false;
+        if (target.PendingClassDeclarations.ContainsKey(name) ||
+            target.GenericClasses.ContainsKey(name) ||
+            target.ClassVar.ContainsKey(name))
+            return false;
+        if (target.DelegateVar.ContainsKey(name) || target.LocalVar.ContainsKey(name))
+            return false;
+        if (target.Interpreter is not null &&
+            (target.Interpreter.Manager.GetAny(new LangId(name)) is TypeTemplate ||
+             target.Interpreter.Manager.GetValue(new LangId(name)) is not null))
+            return false;
+        return true;
     }
 
     /// <summary>
@@ -1644,10 +1776,31 @@ public partial class CompilerVisitor
         var mixinStaticFields = MergeMixinMembers(node, local);
 
         // 1. 检查类或接口是否已经存在
-        if (local.ClassVar.ContainsKey(node.GetTypeTemplate().ClassName))
+        var className = node.GetTypeTemplate().ClassName;
+        var declaredTypeName = className;
+        var sourcePath = CurrentClassSourcePath();
+        var classDeclarations = local.ClassDeclarations;
+        if (local.ClassVar.TryGetValue(className, out var existingClass))
         {
-            // 类或接口已经存在，跳过生成
-            return null;
+            // 同一模块重复发射（缓存命中）不再生成；不同模块的同名类必须各自生成独立类型，
+            // 否则两个模块的业务异常会共用先加载者的 Type，跨模块 catch 互相命中。
+            if (IsClassAlreadyDeclaredInModule(sourcePath, className) ||
+                !classDeclarations.TypeOrigins.TryGetValue(existingClass, out var existingOrigin) ||
+                string.Equals(existingOrigin, sourcePath, StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            declaredTypeName = CreateUniqueClassName(className);
+        }
+        else if (classDeclarations.UsedTypeNames.Contains(className))
+        {
+            // 前一个同名类已被选择性别名导入撤销裸名绑定，但程序集里仍占用该类型名。
+            declaredTypeName = CreateUniqueClassName(className);
+        }
+        else
+        {
+            classDeclarations.UsedTypeNames.Add(className);
         }
 
         // 1.5 先递归编译类体内声明的嵌套类（完整名 Outer.Inner 登记到 ClassVar），
@@ -1664,6 +1817,7 @@ public partial class CompilerVisitor
         // 3. 定义基类或接口的基础类型
         Type? baseType = null;
         TypeAttributes typeAttributes;
+        var declaredParentName = node.GetTypeTemplate().ParentClassName;
         
         if (node.GetTypeTemplate().IsInterface)
         {
@@ -1720,11 +1874,70 @@ public partial class CompilerVisitor
             }
         }
 
+        // 3.5 业务异常类：父类是可构造内置错误或业务异常类时为异常对象。
+        // 内置错误根没有 CLR 基类，统一挂到 BusinessErrorObject 标记基类上。
+        var isBusinessClass = false;
+        if (!node.GetTypeTemplate().IsInterface && !node.GetTypeTemplate().IsMixin &&
+            declaredParentName is not null)
+        {
+            if (local.ClassVar.TryGetValue(declaredParentName, out var businessParentType) &&
+                BusinessErrorRuntime.TryGetInfo(businessParentType, out _))
+            {
+                isBusinessClass = true;
+            }
+            else if (IsUnshadowedConstructibleErrorParent(declaredParentName, local))
+            {
+                isBusinessClass = true;
+                if (baseType == typeof(LangObject))
+                    baseType = typeof(BusinessErrorObject);
+            }
+        }
+
+        if (isBusinessClass)
+        {
+            var businessTemplate = node.GetTypeTemplate();
+            var memberPositions = new List<(string Name, SourcePosition Position)>();
+            foreach (var (memberId, _) in businessTemplate.Variates)
+                memberPositions.Add((memberId.IdName,
+                    memberId.Position.Line > 0 ? memberId.Position : businessTemplate.Position));
+            foreach (var (memberId, _) in businessTemplate.StaticVariates)
+                memberPositions.Add((memberId.IdName,
+                    memberId.Position.Line > 0 ? memberId.Position : businessTemplate.Position));
+            BusinessErrorRuntime.ValidateReservedMembers(businessTemplate.ClassName, memberPositions);
+        }
+
         // 4. 定义类型（类或接口）
         var typeBuilder = moduleBuilder.DefineType(
-            node.GetTypeTemplate().ClassName,
+            declaredTypeName,
             typeAttributes,
             baseType);
+
+        if (isBusinessClass)
+        {
+            var businessTemplate = node.GetTypeTemplate();
+            var hasExplicitInit = false;
+            var initPosition = businessTemplate.Position;
+            foreach (var (memberId, _) in businessTemplate.Variates)
+            {
+                if (memberId.IdName != "init")
+                    continue;
+                hasExplicitInit = true;
+                initPosition = memberId.Position.Line > 0 ? memberId.Position : businessTemplate.Position;
+                break;
+            }
+
+            BusinessErrorRuntime.Register(
+                businessTemplate.ClassName,
+                typeBuilder,
+                businessTemplate.ParentClassName,
+                hasExplicitInit,
+                initPosition,
+                name => local.ClassVar.TryGetValue(name, out var parentType) &&
+                        BusinessErrorRuntime.TryGetInfo(parentType, out var info)
+                    ? info
+                    : null,
+                name => !IsUnshadowedConstructibleErrorParent(name, local));
+        }
 
         // 5. 创建一个新的LocalManager实例，用于生成当前类或接口的IL代码
         // 这样可以避免不同类之间的方法混淆
@@ -1810,6 +2023,11 @@ public partial class CompilerVisitor
         // 8. 创建类型
         var createdType = typeBuilder.CreateType();
 
+        if (isBusinessClass)
+        {
+            BusinessErrorRuntime.RebindTypeIdentity(typeBuilder, createdType);
+        }
+
         // GetClassInfo 只能看到 CLR 基类，而「没写父类」与「显式 extends LangObject」
         // 都生成成 LangObject 基类；把源码声明的父类名登记下来供反射还原。
         ReflectionHelper.RegisterDeclaredBaseClass(createdType, node.GetTypeTemplate().ParentClassName);
@@ -1832,9 +2050,54 @@ public partial class CompilerVisitor
 
         // 9. 将类型添加到原始LocalManager中，以便其他类可以访问
         local.ClassVar[template.ClassName] = createdType;
-    
-    
+        local.ClassDeclarations.TypeOrigins[createdType] = sourcePath;
+        RecordClassDeclaration(sourcePath, className);
+
         return null;
+    }
+
+    /// <summary>类声明归属的模块路径；入口程序与模块都用绝对路径比较。</summary>
+    private string CurrentClassSourcePath()
+    {
+        var path = local.FilePath;
+        return string.IsNullOrEmpty(path) ? string.Empty : Path.GetFullPath(path);
+    }
+
+    private bool IsClassAlreadyDeclaredInModule(string sourcePath, string className) =>
+        local.ClassDeclarations.DeclarationsByModule.TryGetValue(sourcePath, out var declared) &&
+        declared.Contains(className);
+
+    private string CreateUniqueClassName(string className)
+    {
+        var scope = local.ClassDeclarations;
+        string candidate;
+        do
+        {
+            candidate = $"{className}$module{++scope.DuplicateTypeSerial}";
+        } while (!scope.UsedTypeNames.Add(candidate));
+
+        return candidate;
+    }
+
+    private void RecordClassDeclaration(string sourcePath, string className)
+    {
+        if (!local.ClassDeclarations.DeclarationsByModule.TryGetValue(sourcePath, out var declared))
+        {
+            declared = new HashSet<string>(StringComparer.Ordinal);
+            local.ClassDeclarations.DeclarationsByModule[sourcePath] = declared;
+        }
+
+        declared.Add(className);
+    }
+
+    /// <summary>把类表恢复到内联模块前的快照，撤销别名/选择性导入不该暴露的模块类。</summary>
+    private void RestoreClassTable(IReadOnlyDictionary<string, Type> snapshot)
+    {
+        local.ClassVar.Clear();
+        foreach (var (name, type) in snapshot)
+        {
+            local.ClassVar[name] = type;
+        }
     }
 
     /// <summary>
@@ -2376,6 +2639,11 @@ public partial class CompilerVisitor
 
         // 开始 try-finally 块
         methodIl.BeginExceptionBlock();
+        // 纯计算函数（无 try/throw）保持无分配入口：不登记调用帧，避免每次调用分配。
+        var functionScopeLocal = ErrorSyntaxScanner.ContainsTryOrThrow(funcToCompile.BlockStatement)
+            ? LangErrorBridge.EmitBeginFunctionScope(methodIl,
+                funcToCompile.Id?.IdName ?? methodName, funcToCompile.Position)
+            : LangErrorBridge.EmitBeginFunctionScope(methodIl);
 
         // --perf 时在函数入口记录一次函数级采样（退出在 finally 中配对，异常路径也会执行）。
         if (Old8Lang.Compiler.IlCompilerOptions.FunctionProfilingEnabled)
@@ -2429,6 +2697,8 @@ public partial class CompilerVisitor
 
                 methodIl.Emit(OpCodes.Stloc, funcLocal.ReturnValueLocal!);
             }
+
+            methodIl.Emit(OpCodes.Leave, endLabel);
         }
 
         // Finally 块：执行 defer 语句
@@ -2436,6 +2706,7 @@ public partial class CompilerVisitor
         funcLocal.IsInFinallyBlock = true;
         funcLocal.GenerateDeferIL(methodIl);
         funcLocal.IsInFinallyBlock = false;
+        LangErrorBridge.EmitDisposeFunctionScope(methodIl, functionScopeLocal);
 
         // 与入口的 Enter 配对：正常返回与异常展开都会经过 finally。
         if (Old8Lang.Compiler.IlCompilerOptions.FunctionProfilingEnabled)
@@ -2979,7 +3250,11 @@ public partial class CompilerVisitor
         // 别名导入只绑定别名对象、选择性导入只绑定列表内的名字（与解释器/VM 一致）：
         // 只有普通导入把模块顶层变量整体提升为导入方裸名。
         var isModuleAliasImport = node.GetModuleAlias() is not null;
-        var isPlainImport = !isModuleAliasImport && !node.FromClause;
+        // 通配符 from（无符号列表）与普通导入一样提升模块全部导出。
+        var isPlainImport = !isModuleAliasImport &&
+                            (!node.FromClause || node.Specifiers.Count == 0);
+        // 选择性导入只绑定列表内的符号，模块类不能以裸名泄漏；模块别名导入保持既有类表行为。
+        var shouldHideModuleClasses = !isModuleAliasImport && node.FromClause && node.Specifiers.Count > 0;
         // 模块函数体可解析的导入变量名：普通导入不限，别名导入为空，选择性导入只含未改名的列表项。
         HashSet<string>? importedVariableFilter = isPlainImport
             ? null
@@ -3019,8 +3294,14 @@ public partial class CompilerVisitor
                 {
                     // 缓存命中：模块体已在首次导入时发射过，重复发射会让顶层副作用执行多次。
                     // 但仍会重发模块内的类声明，前向父链同样要先登记。
+                    var cachedClassesBefore = new Dictionary<string, Type>(local.ClassVar, StringComparer.Ordinal);
                     RegisterForwardClassDeclarations(cachedBlock, local);
                     cachedBlock.GenerateImportIl(ilGenerator, local, includeBody: false);
+                    // 别名/选择性导入不把模块类泄漏成导入方裸名；只有普通导入才提升。
+                    if (shouldHideModuleClasses)
+                    {
+                        RestoreClassTable(cachedClassesBefore);
+                    }
                 }
                 finally
                 {
@@ -3121,6 +3402,11 @@ public partial class CompilerVisitor
 
                     freshExports = CaptureModuleExports(
                         delegatesBefore, parametersBefore, classesBefore, genericFunctionsBefore, genericClassesBefore);
+                    // 别名/选择性导入只绑定列表内的符号：模块类不能以裸名泄漏进导入方。
+                    if (shouldHideModuleClasses)
+                    {
+                        RestoreClassTable(classesBefore);
+                    }
                     // 契约（三模式一致）：普通 import "mod" 把模块顶层变量提升到导入方作用域
                     // （裸名可读、后导入者覆盖）；这里按模块另记一份值快照供选择性导入与别名使用，
                     // 并把提升到全局槽位的模块变量复制回导入方裸名绑定。

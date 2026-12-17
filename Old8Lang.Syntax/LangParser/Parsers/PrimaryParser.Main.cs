@@ -36,6 +36,19 @@ public partial class PrimaryParser(
             return linqParser.ParseLinqExpression();
         }
 
+        // throw 是语句关键字；有值 throw 表达式只允许出现在受控位置（?? 末项、三元分支、match/switch 结果）。
+        if (CurrentToken.Type == LangTokenType.Throw)
+        {
+            throw CreateSyntaxError(
+                "语法错误：throw 表达式只能出现在 '??' 末项、三元分支或 match/switch 结果位置；其他位置请使用 throw 语句。");
+        }
+
+        if (CurrentToken.Type == LangTokenType.Yield && Context.IsInsideCatchFilter)
+        {
+            throw CreateSyntaxError(
+                "语法错误：catch 过滤条件内不支持直接 yield。");
+        }
+
         // 处理 await 表达式
         if (CurrentToken.Type == LangTokenType.Await)
         {
@@ -54,6 +67,12 @@ public partial class PrimaryParser(
                     "语法错误：match 守卫内不支持 await（守卫求值时 match 目标已在求值栈上，无法挂起）；请先在守卫前 await 并保存结果，再用该变量做守卫条件。");
             }
 
+            if (Context.IsInsideCatchFilter)
+            {
+                throw CreateSyntaxError(
+                    "语法错误：catch 过滤条件内不支持直接 await；请先 await 并保存结果，再在 where 中使用该变量。");
+            }
+
             var awaitToken = CurrentToken;
             var position = new SourcePosition(awaitToken.Line, awaitToken.Column, tokenValue: awaitToken.Value);
             Expect(LangTokenType.Await);
@@ -68,11 +87,23 @@ public partial class PrimaryParser(
             var position = new SourcePosition(asyncToken.Line, asyncToken.Column, tokenValue: asyncToken.Value);
             Expect(LangTokenType.Async);
 
-            // 解析块语句
-            var block = statementParserFactory().ParseBlock();
+            // 异步流体不继承外层的重抛资格
+            var savedCatchDepth = Context.EnterCatchBoundary();
+            // 异步流体是独立编译单元：throw 表达式标记不泄漏到外层函数捕获开关
+            Context.EnterThrowExpressionScope(functionScope: true);
+            BlockStatement streamBlock;
+            try
+            {
+                streamBlock = statementParserFactory().ParseBlock();
+            }
+            finally
+            {
+                Context.ExitThrowExpressionScope();
+                Context.ExitCatchBoundary(savedCatchDepth);
+            }
 
             // 创建异步流表达式
-            return new AsyncStreamExpression(block, position);
+            return new AsyncStreamExpression(streamBlock, position);
         }
 
         // 处理异步Lambda表达式 - 无参数情况
@@ -98,15 +129,20 @@ public partial class PrimaryParser(
                 if (CurrentToken.Type == LangTokenType.LeftBrace)
                 {
                     // 块语句：async () -> { ... }
-                    block = ParseFunctionScopeBody(() => statementParserFactory().ParseBlock());
+                    var savedFunctionScope = Context.EnterFunctionBody();
+                    try
+                    {
+                        block = ParseFunctionScopeBody(() => statementParserFactory().ParseBlock());
+                    }
+                    finally
+                    {
+                        Context.ExitFunctionBody(savedFunctionScope);
+                    }
                 }
                 else
                 {
                     // 表达式：async () -> expression
-                    // 我们需要将表达式转换为块语句，添加return
-                    var expr = expressionParserFactory().ParseExpression();
-                    var returnStmt = new ReturnStatement(ScalarLiteralExpression.RewriteBareVoidBody(expr, position), position);
-                    block = new BlockStatement([returnStmt]);
+                    block = ParseExpressionLambdaBody(position);
                 }
 
                 // 创建异步Lambda表达式
@@ -150,15 +186,20 @@ public partial class PrimaryParser(
                     if (CurrentToken.Type == LangTokenType.LeftBrace)
                     {
                         // 块语句：async (params) -> { ... }
-                        block = ParseFunctionScopeBody(() => statementParserFactory().ParseBlock());
+                        var savedFunctionScope = Context.EnterFunctionBody();
+                        try
+                        {
+                            block = ParseFunctionScopeBody(() => statementParserFactory().ParseBlock());
+                        }
+                        finally
+                        {
+                            Context.ExitFunctionBody(savedFunctionScope);
+                        }
                     }
                     else
                     {
                         // 表达式：async (params) -> expression
-                        // 我们需要将表达式转换为块语句，添加return
-                        var expr = expressionParserFactory().ParseExpression();
-                        var returnStmt = new ReturnStatement(ScalarLiteralExpression.RewriteBareVoidBody(expr, position), position);
-                        block = new BlockStatement([returnStmt]);
+                        block = ParseExpressionLambdaBody(position);
                     }
 
                     // 创建异步Lambda表达式

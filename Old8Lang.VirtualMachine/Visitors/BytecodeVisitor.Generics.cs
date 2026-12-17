@@ -399,7 +399,8 @@ public partial class BytecodeVisitor
                 paramTypes,
                 defaultValues,
                 specializedFunc.BlockStatement,
-                discardParameters: ComputeDiscardParameters(specializedFunc.Ids)
+                discardParameters: ComputeDiscardParameters(specializedFunc.Ids),
+                declarationPosition: specializedFunc.Position
             );
         }
         finally

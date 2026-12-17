@@ -464,7 +464,8 @@ public class MemberChainAnalyzer(
             return wsSymbol;
         }
 
-        return null;
+        // 内置错误类型未在符号表声明，但可作为 Exception.Wrap / ArgumentError.ThrowIf* 的静态接收者
+        return BuiltInErrorSupport.TryGetTypeSymbol(name);
     }
 
     private static int SkipMethodArguments(List<LangToken> chainTokens, int startIndex)
@@ -498,6 +499,15 @@ public class MemberChainAnalyzer(
         if (TypeResolver.IsTypeDeclaration(symbol))
         {
             return symbol;
+        }
+
+        // 无类型 catch 绑定的是原始动态载荷，不能按 Exception 承诺错误成员；先 Exception.Wrap 再访问。
+        if (symbol.Kind == SymbolKind.Variable &&
+            !symbol.HasExplicitTypeAnnotation &&
+            string.Equals(TypeResolver.NormalizeTypeName(symbol.Type),
+                BuiltInErrorSupport.ExceptionTypeName, StringComparison.Ordinal))
+        {
+            return null;
         }
 
         if (!string.IsNullOrEmpty(symbol.Type))

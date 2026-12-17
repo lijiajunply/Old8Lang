@@ -3,6 +3,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -36,7 +37,34 @@ public partial class BytecodeVisitor
             return CompileTaskFactoryCall(node, owner, factoryCall);
         }
 
-        if (node.Left is not LangId { IdName: var className } || !VmStaticClassRegistry.IsStaticClass(className))
+        if (node.Left is not LangId { IdName: var className })
+        {
+            return false;
+        }
+
+        if (LangErrorStaticApi.IsStaticOwner(className) && !IsShadowedName(className))
+        {
+            if (CallSyntaxAdapter.Normalize(node.Right) is Instance staticInstance)
+            {
+                var staticPosition = staticInstance.Position.Line > 0 ? staticInstance.Position : node.Position;
+                EmitErrorNativeCall("__error_static", [className, staticInstance.Id.IdName],
+                    [staticPosition.Line, staticPosition.Column, staticPosition.FileName ?? string.Empty],
+                    staticInstance.Ids, staticInstance.NamedArgs);
+                return true;
+            }
+
+            if (node.Right is FunctionCallExpression staticCall &&
+                staticCall.FunctionExpression is LangId callId)
+            {
+                var staticPosition = staticCall.Position.Line > 0 ? staticCall.Position : node.Position;
+                EmitErrorNativeCall("__error_static", [className, callId.IdName],
+                    [staticPosition.Line, staticPosition.Column, staticPosition.FileName ?? string.Empty],
+                    staticCall.Arguments, staticCall.NamedArguments);
+                return true;
+            }
+        }
+
+        if (!VmStaticClassRegistry.IsStaticClass(className))
         {
             return false;
         }

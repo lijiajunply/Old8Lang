@@ -151,7 +151,7 @@ public partial class TypeTemplate(
             }
 
             current = current.ParentClassName is not null &&
-                      manager.GetAny(new LangId(current.ParentClassName)) is TypeTemplate parent
+                      manager.ResolveTypeTemplate(current.ParentClassName) is TypeTemplate parent
                 ? parent
                 : null;
         }
@@ -188,7 +188,7 @@ public partial class TypeTemplate(
 
         foreach (var mixinName in template.MixinNames)
         {
-            if (manager.GetAny(new LangId(mixinName)) is not TypeTemplate mixin)
+            if (manager.ResolveTypeTemplate(mixinName) is not TypeTemplate mixin)
             {
                 continue;
             }
@@ -201,7 +201,7 @@ public partial class TypeTemplate(
 
         // 父 mixin（mixin Q extends P）的静态成员在子 mixin 与混入类方法体内同样可见。
         if (template.IsMixin && template.ParentClassName is not null &&
-            manager.GetAny(new LangId(template.ParentClassName)) is TypeTemplate parentMixin)
+            manager.ResolveTypeTemplate(template.ParentClassName) is TypeTemplate parentMixin)
         {
             foreach (var member in EnumerateStaticMembersWithMixins(parentMixin, manager, seen, visited))
             {
@@ -232,7 +232,7 @@ public partial class TypeTemplate(
         // 检查父类的静态成员
         if (!memberExists && ParentClassName is not null)
         {
-            if (manager.GetAny(new LangId(ParentClassName)) is TypeTemplate parentType)
+            if (manager.ResolveTypeTemplate(ParentClassName) is TypeTemplate parentType)
             {
                 parentType.SetStaticMember(memberName, value, manager);
                 return;
@@ -337,7 +337,7 @@ public partial class TypeTemplate(
         // 2. 如果没找到，查找父类的静态成员
         if (actualMemberId is null && ParentClassName is not null)
         {
-            if (manager.GetAny(new LangId(ParentClassName)) is TypeTemplate parentType)
+            if (manager.ResolveTypeTemplate(ParentClassName) is TypeTemplate parentType)
             {
                 return parentType.GetStaticMember(id, manager);
             }
@@ -549,7 +549,7 @@ public partial class TypeTemplate(
         // 查找父类的静态方法
         if (ParentClassName is not null)
         {
-            if (manager.GetAny(new LangId(ParentClassName)) is TypeTemplate parentType)
+            if (manager.ResolveTypeTemplate(ParentClassName) is TypeTemplate parentType)
             {
                 return parentType.CallStaticMethod(instance, manager);
             }
@@ -837,7 +837,7 @@ public partial class TypeTemplate(
         HashSet<string> staticMemberNames)
     {
         if (type.ParentClassName is not null &&
-            manager.GetAny(new LangId(type.ParentClassName)) is TypeTemplate parentType)
+            manager.ResolveTypeTemplate(type.ParentClassName) is TypeTemplate parentType)
         {
             CollectStaticMemberNames(manager, parentType, staticMemberNames);
         }
@@ -856,7 +856,7 @@ public partial class TypeTemplate(
     /// </summary>
     private static TypeTemplate? ResolveTypeTemplate(VariateManager manager, string typeName)
     {
-        if (manager.GetAny(new LangId(typeName)) is TypeTemplate scopedType)
+        if (manager.ResolveTypeTemplate(typeName) is TypeTemplate scopedType)
         {
             return scopedType;
         }

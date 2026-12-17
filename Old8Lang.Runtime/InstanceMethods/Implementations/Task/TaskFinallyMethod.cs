@@ -8,6 +8,7 @@ using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -43,8 +44,9 @@ public class TaskFinallyMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
         var capturedManager = manager;
 
         // 创建一个新的任务，无论原任务成功或失败都执行 finally 处理函数
-        var finallyTask = task.Task.ContinueWith(t =>
+        var finallyTask = task.Task.ContinueWith(async t =>
         {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
             LangValueType result;
             Exception? exception = null;
 
@@ -56,7 +58,6 @@ public class TaskFinallyMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
             }
             else if (t.IsCanceled)
             {
-                exception = new OperationCanceledException("Task was canceled");
                 result = new VoidLangValue(position);
             }
             else
@@ -76,6 +77,11 @@ public class TaskFinallyMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
                 throw;
             }
 
+            // 组合任务取消在清理后呈现语言错误，普通取消保持取消状态。
+            TaskLangValue.ThrowIfWhenAllCanceled(t);
+            if (t.IsCanceled)
+                return await TaskLangValue.CanceledTask<LangValueType>(t);
+
             // 如果原任务有异常，重新抛出
             if (exception != null)
             {
@@ -84,7 +90,7 @@ public class TaskFinallyMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
 
             // 返回原任务的结果
             return result;
-        }, task.CancellationToken);
+        }, task.CancellationToken).Unwrap();
 
         var resultTask = new TaskLangValue(finallyTask, task.CancellationToken, position);
 
@@ -135,8 +141,9 @@ public class TaskFinallyMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
 
         var manager = new VariateManager();
 
-        var finallyTask = task.Task.ContinueWith(t =>
+        var finallyTask = task.Task.ContinueWith(async t =>
         {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
             LangValueType result;
             Exception? exception = null;
 
@@ -147,7 +154,6 @@ public class TaskFinallyMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
             }
             else if (t.IsCanceled)
             {
-                exception = new OperationCanceledException("Task was canceled");
                 result = new VoidLangValue();
             }
             else
@@ -158,13 +164,18 @@ public class TaskFinallyMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
             // 执行清理函数（不传递参数）；清理函数自身抛出的异常优先
             finallyHandlerFunc.Run(manager, []);
 
+            TaskLangValue.ThrowIfWhenAllCanceled(t);
+            if (t.IsCanceled)
+                return await TaskLangValue.CanceledTask<object>(t);
+
             if (exception != null)
             {
                 throw exception;
             }
 
             return IlValueBridge.Unwrap(result)!;
-        }, task.CancellationToken);
+        }, task.CancellationToken).Unwrap();
+        TaskWhenAllCollector.MarkDerivedWhenAllComposition(task.Task, finallyTask);
 
         return finallyTask;
     }
@@ -194,8 +205,9 @@ public class TaskFinallyMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
         var vm = VMContext.CurrentVM
                  ?? throw new InvalidOperationException("VM 上下文未初始化");
 
-        var finallyTask = task.Task.ContinueWith(t =>
+        var finallyTask = task.Task.ContinueWith(async t =>
         {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
             LangValueType result;
             Exception? exception = null;
 
@@ -206,7 +218,6 @@ public class TaskFinallyMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
             }
             else if (t.IsCanceled)
             {
-                exception = new OperationCanceledException("Task was canceled");
                 result = new VoidLangValue();
             }
             else
@@ -217,13 +228,17 @@ public class TaskFinallyMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
             // 执行清理函数（不传递参数）；清理函数自身抛出的异常优先
             vm.ExecuteFunctionObjectInWorker(finallyHandler, []);
 
+            TaskLangValue.ThrowIfWhenAllCanceled(t);
+            if (t.IsCanceled)
+                return await TaskLangValue.CanceledTask<LangValueType>(t);
+
             if (exception != null)
             {
                 throw exception;
             }
 
             return result;
-        }, task.CancellationToken);
+        }, task.CancellationToken).Unwrap();
 
         return new TaskLangValue(finallyTask, task.CancellationToken);
     }

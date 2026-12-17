@@ -4,8 +4,8 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261215T044056Z-f9d25b40",
-    "catalogVersion": "d17ce1eb20e3fa82"
+    "inventoryRunId": "20261216T125432Z-d951f673",
+    "catalogVersion": "6bf5c1b7b2ef9b13"
   },
   "summary": {
     "entries": 861,
@@ -5619,7 +5619,8 @@
       "modes": [
         "Interpreter",
         "Il",
-        "Vm"
+        "Vm",
+        "VmRoundTrip"
       ],
       "knownDefectLink": null,
       "policy": "FullRegression",
@@ -5649,7 +5650,8 @@
       "modes": [
         "Interpreter",
         "Il",
-        "Vm"
+        "Vm",
+        "VmRoundTrip"
       ],
       "knownDefectLink": null,
       "policy": "FullRegression",
@@ -5679,7 +5681,8 @@
       "modes": [
         "Interpreter",
         "Il",
-        "Vm"
+        "Vm",
+        "VmRoundTrip"
       ],
       "knownDefectLink": null,
       "policy": "FullRegression",
@@ -5709,7 +5712,8 @@
       "modes": [
         "Interpreter",
         "Il",
-        "Vm"
+        "Vm",
+        "VmRoundTrip"
       ],
       "knownDefectLink": null,
       "policy": "FullRegression",
@@ -26579,7 +26583,7 @@
       "id": "SYN-ERR-001",
       "kind": "syntax",
       "family": "ExceptionsResourcesAndAsync",
-      "name": "异常处理 (try / catch / finally / throw 与完成状态优先级)",
+      "name": "异常处理 (try / catch / finally / throw：裸重抛、from、联合捕获、where 与 else)",
       "status": "Mapped",
       "statusNote": null,
       "declarationOnly": false,
@@ -109782,12 +109786,11 @@
       "statusNote": null,
       "declarationOnly": false,
       "supportedModes": [
-        "Interpreter"
-      ],
-      "unsupportedModes": [
+        "Interpreter",
         "Il",
         "Vm"
       ],
+      "unsupportedModes": [],
       "applicableDimensions": [
         "normal",
         "import_alias_and_selective",
@@ -109843,7 +109846,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -109856,7 +109860,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -109869,7 +109874,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -109882,7 +109888,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -109898,12 +109905,11 @@
       "statusNote": null,
       "declarationOnly": false,
       "supportedModes": [
-        "Interpreter"
-      ],
-      "unsupportedModes": [
+        "Interpreter",
         "Il",
         "Vm"
       ],
+      "unsupportedModes": [],
       "applicableDimensions": [
         "normal",
         "import_alias_and_selective",
@@ -109969,7 +109975,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -109982,7 +109989,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -109995,7 +110003,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -110008,7 +110017,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -110037,12 +110047,11 @@
       "statusNote": null,
       "declarationOnly": false,
       "supportedModes": [
-        "Interpreter"
-      ],
-      "unsupportedModes": [
+        "Interpreter",
         "Il",
         "Vm"
       ],
+      "unsupportedModes": [],
       "applicableDimensions": [
         "normal",
         "import_alias_and_selective",
@@ -110098,7 +110107,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -110111,7 +110121,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -110124,7 +110135,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -110137,7 +110149,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -110153,12 +110166,11 @@
       "statusNote": null,
       "declarationOnly": false,
       "supportedModes": [
-        "Interpreter"
-      ],
-      "unsupportedModes": [
+        "Interpreter",
         "Il",
         "Vm"
       ],
+      "unsupportedModes": [],
       "applicableDimensions": [
         "normal",
         "import_alias_and_selective",
@@ -110214,7 +110226,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -110227,7 +110240,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -110240,7 +110254,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -110253,7 +110268,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -110269,12 +110285,11 @@
       "statusNote": null,
       "declarationOnly": false,
       "supportedModes": [
-        "Interpreter"
-      ],
-      "unsupportedModes": [
+        "Interpreter",
         "Il",
         "Vm"
       ],
+      "unsupportedModes": [],
       "applicableDimensions": [
         "normal",
         "import_alias_and_selective",
@@ -110340,7 +110355,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -110353,7 +110369,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -110366,7 +110383,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -110379,7 +110397,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -110408,12 +110427,11 @@
       "statusNote": null,
       "declarationOnly": false,
       "supportedModes": [
-        "Interpreter"
-      ],
-      "unsupportedModes": [
+        "Interpreter",
         "Il",
         "Vm"
       ],
+      "unsupportedModes": [],
       "applicableDimensions": [
         "normal",
         "import_alias_and_selective",
@@ -110469,7 +110487,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -110482,7 +110501,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -110495,7 +110515,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -110508,7 +110529,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -110524,12 +110546,11 @@
       "statusNote": null,
       "declarationOnly": false,
       "supportedModes": [
-        "Interpreter"
-      ],
-      "unsupportedModes": [
+        "Interpreter",
         "Il",
         "Vm"
       ],
+      "unsupportedModes": [],
       "applicableDimensions": [
         "normal",
         "import_alias_and_selective",
@@ -110596,7 +110617,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -110609,7 +110631,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -110622,7 +110645,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
@@ -110635,7 +110659,8 @@
           "modes": [
             "Interpreter",
             "Il",
-            "Vm"
+            "Vm",
+            "VmRoundTrip"
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"

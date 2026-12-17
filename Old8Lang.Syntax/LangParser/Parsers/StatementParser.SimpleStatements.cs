@@ -71,6 +71,14 @@ public partial class StatementParser
     {
         var yieldToken = CurrentToken;
         var position = new SourcePosition(yieldToken.Line, yieldToken.Column, tokenValue: yieldToken.Value);
+        if (Context.IsInsideCatchFilter)
+        {
+            throw CreateSyntaxError(
+                position,
+                yieldToken.Value,
+                "语法错误：catch 过滤条件内不支持直接 yield。");
+        }
+
         Expect(LangTokenType.Yield);
 
         // 解析yield表达式
@@ -84,9 +92,73 @@ public partial class StatementParser
         var throwToken = CurrentToken;
         var position = new SourcePosition(throwToken.Line, throwToken.Column, tokenValue: throwToken.Value);
         Expect(LangTokenType.Throw);
+
+        if (CurrentToken.Type == LangTokenType.From)
+        {
+            throw CreateSyntaxError(
+                CreateSourcePosition(CurrentToken),
+                CurrentToken.Value,
+                "语法错误：throw 缺少要抛出的表达式，不能直接跟 from。");
+        }
+
+        if (!CanStartThrowOperand(CurrentToken))
+        {
+            if (Context.CatchDepth == 0)
+            {
+                throw CreateSyntaxError(
+                    position,
+                    throwToken.Value,
+                    "语法错误：裸 throw 只能在 catch 处理体内使用，当前没有可重抛的异常。");
+            }
+
+            return new ThrowStatement(null, position);
+        }
+
         var expression = expressionParser.ParseExpression();
-        return new ThrowStatement(expression, position);
+        LangExpression? causeExpression = null;
+        var fromPosition = default(SourcePosition);
+
+        if (CurrentToken.Type == LangTokenType.From)
+        {
+            var fromToken = CurrentToken;
+            fromPosition = CreateSourcePosition(fromToken);
+            Expect(LangTokenType.From);
+
+            if (!CanStartThrowOperand(CurrentToken) || CurrentToken.Type == LangTokenType.From)
+            {
+                throw CreateSyntaxError(
+                    fromPosition,
+                    fromToken.Value,
+                    "语法错误：throw 的 from 后缺少原因表达式。");
+            }
+
+            causeExpression = expressionParser.ParseExpression();
+
+            if (CurrentToken.Type == LangTokenType.From)
+            {
+                var duplicateToken = CurrentToken;
+                throw CreateSyntaxError(
+                    CreateSourcePosition(duplicateToken),
+                    duplicateToken.Value,
+                    "语法错误：throw 只能指定一次 from 原因。");
+            }
+        }
+
+        return new ThrowStatement(expression, causeExpression, fromPosition, position);
     }
+
+    internal static bool CanStartThrowOperand(LangToken token) => token.Type switch
+    {
+        LangTokenType.Identifier or LangTokenType.Number or LangTokenType.String or LangTokenType.Char
+            or LangTokenType.Dollar or LangTokenType.True or LangTokenType.False or LangTokenType.Null
+            or LangTokenType.This or LangTokenType.Super or LangTokenType.LeftParen
+            or LangTokenType.LeftBracket or LangTokenType.LeftBrace or LangTokenType.Minus
+            or LangTokenType.Exclamation or LangTokenType.Not or LangTokenType.PlusPlus
+            or LangTokenType.MinusMinus or LangTokenType.Match or LangTokenType.Switch
+            or LangTokenType.If or LangTokenType.Async or LangTokenType.Await
+            or LangTokenType.Func or LangTokenType.Class => true,
+        _ => false
+    };
 
     // lrBlock = "(" statement ")" ;
 

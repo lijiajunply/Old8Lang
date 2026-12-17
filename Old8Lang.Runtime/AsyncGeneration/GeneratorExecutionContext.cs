@@ -64,6 +64,9 @@ public class GeneratorExecutionContext
     /// </summary>
     public Stack<string> PathStack { get; set; } = new();
 
+    /// <summary>挂起瞬间活跃的异常处理器链快照，恢复时重新安装。</summary>
+    public object? ErrorHandlerSnapshot { get; set; }
+
     /// <summary>
     /// 重置上下文状态
     /// </summary>
@@ -77,6 +80,7 @@ public class GeneratorExecutionContext
         LoopStates.Clear();
         AsyncStreamCache.Clear();
         PathStack.Clear();
+        ErrorHandlerSnapshot = null;
     }
 
     /// <summary>

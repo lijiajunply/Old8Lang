@@ -322,6 +322,12 @@ public static class CallResolutionService
             target = workspaceSymbol;
         }
 
+        // 内置错误构造式没有符号表声明，用合成初始化签名提供命名参数提示
+        if (target == null && binding == null && !isMemberCall)
+        {
+            target = BuiltInErrorSupport.TryGetConstructor(functionName);
+        }
+
         if (target == null && isMemberCall)
         {
             var analyzer = new MemberChainAnalyzer(

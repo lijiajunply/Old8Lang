@@ -3,6 +3,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.InstanceMethods.Core;
 
 // ReSharper disable once CheckNamespace
@@ -61,6 +62,7 @@ public partial class VirtualMachine
 
         return Task.Run(() =>
         {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
             cancellationToken.ThrowIfCancellationRequested();
             var workerVm = CreateWorkerVirtualMachine();
             var result = closureEnvironment is not null
@@ -80,6 +82,7 @@ public partial class VirtualMachine
     {
         var result = await Task.Run(() =>
         {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
             cancellationToken.ThrowIfCancellationRequested();
             var workerVm = CreateWorkerVirtualMachine();
             var raw = closureEnvironment is not null

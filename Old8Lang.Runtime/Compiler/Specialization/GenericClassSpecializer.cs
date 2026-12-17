@@ -5,6 +5,8 @@ using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
+using Old8Lang.Execution;
 using Old8Lang.Syntax;
 using Old8Lang.TypeSystem;
 
@@ -694,6 +696,16 @@ public static class GenericClassSpecializer
             }
         }
 
+        // 方法体包一层 try/finally：隔离调用者异常处理器并统一用 Leave 汇合返回。
+        var endLabel = methodIL.DefineLabel();
+        methodLocal.ReturnLabel = endLabel;
+        methodIL.BeginExceptionBlock();
+        // 纯计算方法（无 try/throw）保持无分配入口：不登记调用帧，避免每次调用分配。
+        var functionScopeLocal = ErrorSyntaxScanner.ContainsTryOrThrow(funcValue.BlockStatement)
+            ? LangErrorBridge.EmitBeginFunctionScope(methodIL,
+                funcValue.Id?.IdName ?? "anonymous", funcValue.Position)
+            : LangErrorBridge.EmitBeginFunctionScope(methodIL);
+
         // 生成方法体的IL代码
         funcValue.BlockStatement.Accept(RuntimeVisitors.CreateCompiler(methodIL, methodLocal));
 
@@ -702,11 +714,28 @@ public static class GenericClassSpecializer
             ? funcValue.BlockStatement[^1]
             : null;
 
-        // 只有当最后一个语句不是 ReturnStatement 时，才添加 Ret 指令
         if (lastStatement is not AST.Statement.ReturnStatement)
         {
-            methodIL.Emit(OpCodes.Ret);
+            if (methodLocal.ReturnValueLocal is not null)
+            {
+                GenericIlEmitHelpers.EmitDefaultValue(methodIL, returnType);
+                methodIL.Emit(OpCodes.Stloc, methodLocal.ReturnValueLocal);
+            }
+
+            methodIL.Emit(OpCodes.Leave, endLabel);
         }
+
+        methodIL.BeginFinallyBlock();
+        LangErrorBridge.EmitDisposeFunctionScope(methodIL, functionScopeLocal);
+        methodIL.EndExceptionBlock();
+
+        methodIL.MarkLabel(endLabel);
+        if (returnType != typeof(void))
+        {
+            methodIL.Emit(OpCodes.Ldloc, methodLocal.ReturnValueLocal!);
+        }
+
+        methodIL.Emit(OpCodes.Ret);
     }
 
     }

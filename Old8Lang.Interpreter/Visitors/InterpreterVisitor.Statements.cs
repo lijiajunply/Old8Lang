@@ -4,6 +4,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.AsyncGeneration;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.Execution;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.ExternProviders;
@@ -130,6 +131,7 @@ public partial class InterpreterVisitor
             }
         }
 
+        manager.CaptureCurrentScopeForTryElse();
         manager.RemoveChildren();
 
         // 处理 elif 块
@@ -156,6 +158,7 @@ public partial class InterpreterVisitor
                         r = false;
                     }
                 }
+                manager.CaptureCurrentScopeForTryElse();
                 manager.RemoveChildren();
             }
             else if (node[i] is BlockStatement elseBlock)
@@ -172,6 +175,7 @@ public partial class InterpreterVisitor
                     }
                     finally
                     {
+                        manager.CaptureCurrentScopeForTryElse();
                         manager.RemoveChildren();
                     }
                 }
@@ -997,6 +1001,13 @@ public partial class InterpreterVisitor
                     {
                         throw new NullReferenceError(node, memberNameObj.IdName);
                     }
+                    // 错误对象的成员只读：赋值一律按语言 ATTRIBUTE_ERROR 拒绝，
+                    // 与 VM/IL 的成员写入口径一致；Data 字典内容仍可正常修改。
+                    if (leftValue is ErrorLangValue errorValueObj)
+                    {
+                        throw new AttributeError(memberNameObj.Position, memberNameObj.IdName,
+                            errorValueObj.Body.TypeName);
+                    }
                     // 处理内置类型（ThreadLangValue 等）的属性设置
                     else if (leftValue is ThreadLangValue threadValue)
                     {
@@ -1209,20 +1220,20 @@ public partial class InterpreterVisitor
     /// </summary>
     public LangValueType VisitThrowStatement(ThrowStatement node)
     {
-
-        var value = node.Expression.Accept(this);
-
-        // 如果值已经是ErrorLangValue，直接抛出其包含的原始异常：
-        // 这样外层 catch 仍能按具体错误类型匹配，未捕获时也保留错误码与位置信息。
-        if (value is ErrorLangValue errorValue)
+        if (node.IsBare)
         {
-            throw errorValue.Exception;
+            throw LangErrorRuntime.CreateRethrowException(node.Position);
         }
 
-        // 其余值原样随异常传播，catch 绑定回同一个值（null/字符串/列表/字典均保真）。
-        throw new LangThrownException(value);
+        var value = node.Expression!.Accept(this);
+        LangValueType? cause = null;
+        if (node.HasExplicitCause)
+        {
+            cause = node.CauseExpression!.Accept(this);
+        }
 
-    
+        throw LangErrorRuntime.CreateLanguageThrowException(value, node.Position, cause,
+            node.HasExplicitCause);
     }
 
     /// <summary>
@@ -1430,6 +1441,8 @@ public partial class InterpreterVisitor
             throw new DuplicateNameError(node, template.ClassName, "类");
         }
 
+        RegisterBusinessErrorClass(template);
+
         // 立即将类添加到ImportInfos中，以便在类定义内部访问
         manager.AddClassAndFunc(template);
 
@@ -1463,7 +1476,7 @@ public partial class InterpreterVisitor
             return new ResolvedInheritableSymbol(InheritableSymbolKind.NonInheritable, name);
         }
 
-        if (manager.GetAny(new LangId(name)) is TypeTemplate existingTemplate)
+        if (manager.ResolveTypeTemplate(name) is TypeTemplate existingTemplate)
         {
             var kind = existingTemplate.IsInterface
                 ? InheritableSymbolKind.Interface
@@ -1496,7 +1509,66 @@ public partial class InterpreterVisitor
             return new ResolvedInheritableSymbol(InheritableSymbolKind.NonInheritable, name);
         }
 
+        if (LangErrorTypes.IsSubclassable(name))
+        {
+            return new ResolvedInheritableSymbol(InheritableSymbolKind.Class, name);
+        }
+
         return new ResolvedInheritableSymbol(InheritableSymbolKind.Unknown, name);
+    }
+
+    private void RegisterBusinessErrorClass(TypeTemplate template)
+    {
+        if (template.IsMixin || template.IsInterface)
+            return;
+
+        var parentName = template.ParentClassName;
+        if (string.IsNullOrWhiteSpace(parentName))
+            return;
+
+        BusinessErrorInfo? parentInfo = null;
+        if (manager.ResolveTypeTemplate(parentName) is TypeTemplate parentTemplate)
+        {
+            if (!BusinessErrorRuntime.TryGetInfo(parentTemplate, out parentInfo))
+                return;
+        }
+        else if (!LangErrorTypes.IsSubclassable(parentName) ||
+                 manager.GetValue(new LangId(parentName)) is not null)
+        {
+            return;
+        }
+
+        var members = new List<(string Name, SourcePosition Position)>();
+        foreach (var (memberId, _) in template.Variates)
+            members.Add((memberId.IdName, memberId.Position.Line > 0 ? memberId.Position : template.Position));
+        foreach (var (memberId, _) in template.StaticVariates)
+            members.Add((memberId.IdName, memberId.Position.Line > 0 ? memberId.Position : template.Position));
+        BusinessErrorRuntime.ValidateReservedMembers(template.ClassName, members);
+
+        var hasExplicitInit = false;
+        var initPosition = template.Position;
+        foreach (var (memberId, memberExpr) in template.Variates)
+        {
+            if (memberId.IdName == "init")
+            {
+                hasExplicitInit = true;
+                initPosition = memberId.Position.Line > 0 ? memberId.Position : template.Position;
+                _ = memberExpr;
+                break;
+            }
+        }
+
+        BusinessErrorRuntime.Register(
+            template.ClassName,
+            template,
+            parentName,
+            hasExplicitInit,
+            initPosition,
+            name => manager.ResolveTypeTemplate(name) is TypeTemplate parent &&
+                BusinessErrorRuntime.TryGetInfo(parent, out var info)
+                ? info
+                : null,
+            name => manager.ResolveTypeTemplate(name) is not null || manager.GetValue(new LangId(name)) is not null);
     }
 
     private void RegisterNestedClassesFromTemplate(TypeTemplate template)
@@ -1625,8 +1697,9 @@ public partial class InterpreterVisitor
             genContext.CurrentValue = yieldValue;
             genContext.HasYielded = true;
 
-            // 保存当前执行路径，以便下次从这里恢复
+            // 保存当前执行路径与活跃异常处理器，以便下次从这里恢复
             genContext.ExecutionPath = genContext.GetCurrentPath() + "/yield";
+            genContext.ErrorHandlerSnapshot = LangErrorRuntime.CaptureHandlerSnapshot();
         }
         else
         {

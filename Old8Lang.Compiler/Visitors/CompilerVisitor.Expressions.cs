@@ -6,6 +6,7 @@ using Old8Lang.Compiler.Helpers;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Runtime;
+using Old8Lang.TypeSystem;
 using System.Reflection.Emit;
 
 namespace Old8Lang.AST.Visitor;
@@ -73,7 +74,8 @@ public partial class CompilerVisitor
 
         // 模块内联期间，模块自己的顶层变量读自己的隔离槽位；导入方遗留的同名裸名局部变量
         // 属于导入方作用域，不能遮蔽模块槽位（批次 51）。
-        if (local.IsTopLevelScope && local.Globals is { } moduleGlobals &&
+        if (!local.IsCatchShadowed(node.IdName) &&
+            local.IsTopLevelScope && local.Globals is { } moduleGlobals &&
             moduleGlobals.IsOwnModuleSlotScoped(node.IdName))
         {
             Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitLoadGlobal(
@@ -322,14 +324,18 @@ public partial class CompilerVisitor
                 // 计算并存储结果：先转换成汇合类型，再装箱进 object 槽位。
                 var resultType = matchCase.ResultExpression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
                 matchCase.ResultExpression.Accept(this);
-                IlTypeCoercion.Emit(ilGenerator, resultType, matchResultType);
-                if (matchResultType.IsValueType)
+                if (!NoNormalExitType.Is(resultType))
                 {
-                    ilGenerator.Emit(OpCodes.Box, matchResultType);
-                }
+                    IlTypeCoercion.Emit(ilGenerator, resultType, matchResultType);
+                    if (matchResultType.IsValueType)
+                    {
+                        ilGenerator.Emit(OpCodes.Box, matchResultType);
+                    }
 
-                ilGenerator.Emit(OpCodes.Stloc, resultLocal);
-                ilGenerator.Emit(OpCodes.Br, endLabel);
+                    ilGenerator.Emit(OpCodes.Stloc, resultLocal);
+                    ilGenerator.Emit(OpCodes.Br, endLabel);
+                }
+                // 无正常出口的分支在求值处即抛出，不留下值，也没有需要汇合的结果。
             }
             finally
             {
@@ -388,6 +394,12 @@ public partial class CompilerVisitor
 
         // 结束标签
         ilGenerator.MarkLabel(endLabel);
+
+        // 全部分支都必然抛出：没有结果值可还原，调用方按「无正常出口」处理。
+        if (NoNormalExitType.Is(matchResultType))
+        {
+            return null;
+        }
 
         // 加载结果并按推断类型还原（与各分支的装箱对应）
         ilGenerator.Emit(OpCodes.Ldloc, resultLocal);

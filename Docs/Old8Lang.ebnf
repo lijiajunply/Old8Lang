@@ -259,11 +259,17 @@ breakStatement = "break" ;
 
 continueStatement = "continue" ;
 
-tryStatement = "try" blockStatement catchBlock* ( "finally" blockStatement )? ;
+tryStatement = "try" blockStatement catchBlock* ( "else" blockStatement )? ( "finally" ( blockStatement | statement ) )? ;
 
-catchBlock = "catch" ( "(" identifier? ")" )? blockStatement ;
+catchBlock = "catch" ( "(" catchHeader? ")" )? ( "where" expression )? blockStatement ;
 
-throwStatement = "throw" expression ;
+catchHeader = catchType ( "|" catchType )* identifier? ;
+
+catchType = identifier ;
+
+throwStatement = "throw" ( expression ( "from" expression )? )? ;   (* 无表达式为裸重抛，仅限 catch 体内 *)
+
+throwExpression = "throw" expression ( "from" expression )? ;
 
 yieldStatement = "yield" expression ;
 
@@ -287,10 +293,13 @@ pipelineExpression = ternaryExpression ( "|>" pipelineTarget )* ;
 pipelineTarget = memberAccessExpression ( "(" argumentList? ")" )? ;
 
 (* 下面这条链与 ExpressionParser 的实际解析层次一致（越靠后结合越松） *)
-ternaryExpression = nullishCoalescingExpression ( "?" expression ":" expression )? ;
+ternaryExpression = nullishCoalescingExpression ( "?" throwOrExpression ":" throwOrExpression )? ;
+
+(* throw 仅允许出现在这些受限表达式位置 *)
+throwOrExpression = throwExpression | expression ;
 
 (* 左结合：a ?? b ?? c 解析为 (a ?? b) ?? c *)
-nullishCoalescingExpression = logicalExpression ( "??" logicalExpression )* ;
+nullishCoalescingExpression = logicalExpression ( "??" logicalExpression )* ( "??" throwExpression )? ;
 
 (* and / xor / or 同级、左结合 *)
 logicalExpression = comparisonExpression
@@ -415,8 +424,8 @@ lambdaExpression = "(" parameterList? ")" "->" ( expression | blockStatement ) ;
 
 matchExpression = ( "switch" | "match" ) expression "{" matchCase* "}" ;
 
-matchCase = "case" matchPattern ( "if" expression )? "->" expression
-          | "default" "->" expression ;
+matchCase = "case" matchPattern ( "if" expression )? "->" throwOrExpression
+          | "default" "->" throwOrExpression ;
 
 matchPattern = "_"                          (* Wildcard *)
              | rangePattern                 (* Range: [0~10] *)

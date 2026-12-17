@@ -465,6 +465,7 @@ public static class Compiler
             var sessionAssembly = session.DynamicAssembly;
             return () =>
             {
+                using var errorScope = Old8Lang.Error.Enhanced.LangErrorRuntime.BeginHostScope();
                 // 顶层变量回写需要知道当前线程的解释器实例；
                 // 全局槽位每次执行前重置，避免上一次运行的值残留。
                 var previousWriterContext = RuntimeGlobalWriter.InstallContext(i.Manager);
@@ -484,10 +485,10 @@ public static class Compiler
                 {
                     oldLangRun();
                 }
-                catch (DivideByZeroException)
+                catch (DivideByZeroException ex)
                 {
                     // 与解释器/虚拟机一致：ZERO_DIVISION_ERROR，而不是通用 RUNTIME_ERROR。
-                    throw new ZeroDivisionError(IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition(0, 0));
+                    throw ExceptionWrapper.ToLanguageError(ex);
                 }
                 catch (Old8Exception)
                 {

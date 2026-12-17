@@ -819,16 +819,36 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
 
     private void VisitTryStatement(TryStatement tryStatement, SymbolScope scope)
     {
-        var tryScope = CreateChildScope(ScopeKind.Block, scope, CreateBlockRange(tryStatement.TryBlock, tryStatement.Position));
+        var tryScopeRange = CreateBlockRange(tryStatement.TryBlock, tryStatement.Position);
+        if (tryStatement.ElseBlock != null)
+        {
+            // else 是 tryScope 的子作用域，父范围必须延伸覆盖它，否则按位置查找作用域时无法进入 else。
+            var elseRange = CreateBlockRange(tryStatement.ElseBlock, tryStatement.Position);
+            tryScopeRange = new SourceLocation
+            {
+                Uri = tryScopeRange.Uri,
+                Line = tryScopeRange.Line,
+                Column = tryScopeRange.Column,
+                EndLine = elseRange.EndLine,
+                EndColumn = elseRange.EndColumn
+            };
+        }
+
+        var tryScope = CreateChildScope(ScopeKind.Block, scope, tryScopeRange);
         VisitBlockStatement(tryStatement.TryBlock, tryScope);
 
-        foreach (var (exceptionType, exceptionVar, filter, catchBlock) in tryStatement.CatchBlocks)
+        foreach (var clause in tryStatement.CatchClauses)
         {
+            var exceptionVar = clause.Variable;
+            var catchBlock = clause.Body;
             var startPos = exceptionVar is { Position.Line: > 0 } ? exceptionVar.Position : catchBlock.Position;
             var catchScope = CreateChildScope(ScopeKind.Catch, scope, CreateDeclarationBlockRange(startPos, catchBlock));
 
-            if (exceptionVar != null && !string.IsNullOrEmpty(exceptionVar.IdName))
+            if (clause.BindingKind == CatchBindingKind.Named && exceptionVar != null && !string.IsNullOrEmpty(exceptionVar.IdName))
             {
+                var exceptionType = clause.Types.Count == 0
+                    ? null
+                    : string.Join(" | ", clause.Types.Select(type => type.Name));
                 catchScope.Declare(new SymbolInfo
                 {
                     Name = exceptionVar.IdName,
@@ -839,8 +859,16 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
                 });
             }
 
-            VisitExpressionForNestedScopes(filter, catchScope);
+            VisitExpressionForNestedScopes(clause.Filter, catchScope);
             VisitBlockStatement(catchBlock, catchScope);
+        }
+
+        if (tryStatement.ElseBlock != null)
+        {
+            // else 是成功分支，可读取 try 内已建立的局部；未确定赋值由共享语义分析诊断。
+            var elseScope = CreateChildScope(ScopeKind.Block, tryScope,
+                CreateBlockRange(tryStatement.ElseBlock, tryStatement.Position));
+            VisitBlockStatement(tryStatement.ElseBlock, elseScope);
         }
 
         if (tryStatement.FinallyBlock != null)

@@ -151,6 +151,17 @@ public class AttributeError : RuntimeError
             "请检查属性名称是否正确")
     {
     }
+
+    public AttributeError(SourcePosition position, string memberName, string typeName, bool isMethod)
+        : base(
+            position,
+            ErrorCode,
+            isMethod
+                ? $"类型 '{typeName}' 没有方法 '{memberName}()'"
+                : $"类型 '{typeName}' 没有属性 '{memberName}'",
+            isMethod ? "请检查方法名称是否正确" : "请检查属性名称是否正确")
+    {
+    }
 }
 
 /// <summary>

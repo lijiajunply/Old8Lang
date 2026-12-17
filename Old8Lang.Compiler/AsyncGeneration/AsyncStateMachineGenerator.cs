@@ -22,6 +22,8 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
     private readonly ILGenerator IlGenerator;
     private readonly LocalManager LocalManager;
     private readonly BlockStatement BlockStatement;
+    private readonly string _functionName;
+    private readonly SourcePosition _functionPosition;
 
     // 状态机字段
     public FieldBuilder? StateField { get; private set; }
@@ -54,6 +56,47 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
     // match 分支绑定遮蔽同名提升变量期间，暂时让名字解析落到分支绑定槽位。
     private readonly Dictionary<string, int> _shadowedVariableNames = new(StringComparer.Ordinal);
 
+    // catch 绑定别名：可见名 → 隐藏字段名栈，处理体与过滤器期间读写落到隐藏字段，外层字段保持不动。
+    private readonly Dictionary<string, List<string>> _variableAliases = new(StringComparer.Ordinal);
+
+    public bool HasVariableAlias(string name) =>
+        _variableAliases.TryGetValue(name, out var aliases) && aliases.Count > 0;
+
+    public void BeginVariableAlias(string name, string fieldName)
+    {
+        if (!_variableAliases.TryGetValue(name, out var aliases))
+        {
+            aliases = [];
+            _variableAliases[name] = aliases;
+        }
+
+        aliases.Add(fieldName);
+    }
+
+    public void EndVariableAlias(string name)
+    {
+        if (!_variableAliases.TryGetValue(name, out var aliases)) return;
+        aliases.RemoveAt(aliases.Count - 1);
+        if (aliases.Count == 0)
+        {
+            _variableAliases.Remove(name);
+        }
+    }
+
+    private bool TryGetAliasField(string name, out FieldBuilder field)
+    {
+        if (_variableAliases.TryGetValue(name, out var aliases) &&
+            aliases.Count > 0 &&
+            VariableFields.TryGetValue(aliases[^1], out var aliasField))
+        {
+            field = aliasField;
+            return true;
+        }
+
+        field = null!;
+        return false;
+    }
+
     // 当前词法作用域里可见的提升字段名：块体内首次赋值的变量在块结束后必须不可见，
     // 与解释器/VM 的块作用域一致（字段本身保留，只是退出块后不再参与名字解析）。
     private readonly HashSet<string> _visibleVariableNames = new(StringComparer.Ordinal);
@@ -81,7 +124,8 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
     }
 
     /// <summary>分支绑定遮蔽窗口内，同名提升字段不得参与名字解析。</summary>
-    public bool IsVariableShadowed(string name) => _shadowedVariableNames.ContainsKey(name);
+    public bool IsVariableShadowed(string name) =>
+        _shadowedVariableNames.ContainsKey(name) || HasVariableAlias(name);
 
     public void BeginShadowVariables(IEnumerable<string> names)
     {
@@ -177,12 +221,16 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
         LocalManager localManager,
         BlockStatement blockStatement,
         bool isAsyncGenerator = false,
-        Func<string, bool>? mayBeDeleted = null)
+        Func<string, bool>? mayBeDeleted = null,
+        string? functionName = null,
+        SourcePosition functionPosition = default)
     {
         IlGenerator = ilGenerator;
         LocalManager = localManager;
         IsAsyncGenerator = isAsyncGenerator;
         _mayBeDeleted = mayBeDeleted;
+        _functionName = functionName ?? "anonymous async";
+        _functionPosition = functionPosition;
         BlockStatement = new AsyncExpressionAwaitLowerer(isAsyncGenerator).LowerBlock(blockStatement);
 
         // 初始化：识别 await 位置，并按所在受保护区域分组
@@ -258,7 +306,16 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
                 return;
 
             case ThrowStatement throwStmt:
-                AnalyzeExpression(throwStmt.Expression, region, unsupportedContext);
+                if (throwStmt.Expression is not null)
+                {
+                    AnalyzeExpression(throwStmt.Expression, region, unsupportedContext);
+                }
+
+                if (throwStmt.CauseExpression is not null)
+                {
+                    AnalyzeExpression(throwStmt.CauseExpression, region, unsupportedContext);
+                }
+
                 return;
 
             case YieldStatement yieldStmt:
@@ -394,7 +451,11 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
 
             case TryStatement tryStmt:
                 {
-                    var hasAsyncCatch = tryStmt.CatchBlocks.Any(cb => ContainsSuspendPoint(cb.catchBlock));
+                    // else 的挂起点同样要求「catch 体搬移」布局：else 在 catch 分派之后、
+                    // 异常块之外执行，不能再按同步结构把它留在受保护区域内。
+                    var hasElseSuspend = tryStmt.ElseBlock is not null && ContainsSuspendPoint(tryStmt.ElseBlock);
+                    var hasAsyncCatch = hasElseSuspend ||
+                                        tryStmt.CatchClauses.Any(clause => ContainsSuspendPoint(clause.Filter) || ContainsSuspendPoint(clause.Body));
                     var hasAsyncFinally = tryStmt.FinallyBlock is not null &&
                                           (ContainsSuspendPoint(tryStmt.FinallyBlock) || hasAsyncCatch);
 
@@ -408,10 +469,15 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
                         region.ChildRegions.Add(tryStmt);
                         AnalyzeStatement(tryStmt.TryBlock, tryRegion, unsupportedContext);
 
-                        foreach (var (_, _, filter, catchBlock) in tryStmt.CatchBlocks)
+                        foreach (var clause in tryStmt.CatchClauses)
                         {
-                            AnalyzeExpression(filter, region, unsupportedContext ?? UnsupportedCatchFilter);
-                            AnalyzeStatement(catchBlock, region, unsupportedContext);
+                            AnalyzeExpression(clause.Filter, region, unsupportedContext ?? UnsupportedCatchFilter);
+                            AnalyzeStatement(clause.Body, region, unsupportedContext);
+                        }
+
+                        if (tryStmt.ElseBlock != null)
+                        {
+                            AnalyzeStatement(tryStmt.ElseBlock, tryRegion, unsupportedContext);
                         }
 
                         if (tryStmt.FinallyBlock != null)
@@ -429,7 +495,7 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
                         var guardRegion = GetOrCreateRegion(guardKey);
                         region.ChildRegions.Add(guardKey);
 
-                        if (tryStmt.CatchBlocks.Count == 0)
+                        if (tryStmt.CatchClauses.Count == 0)
                         {
                             // 无 catch 块：try 体直接位于 guard try 内部。
                             AnalyzeStatement(tryStmt.TryBlock, guardRegion, unsupportedContext);
@@ -441,11 +507,17 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
                             guardRegion.ChildRegions.Add(tryStmt);
                             AnalyzeStatement(tryStmt.TryBlock, innerTryRegion, unsupportedContext);
 
-                            foreach (var (_, _, filter, catchBlock) in tryStmt.CatchBlocks)
+                            foreach (var clause in tryStmt.CatchClauses)
                             {
-                                AnalyzeExpression(filter, guardRegion, unsupportedContext ?? UnsupportedCatchFilter);
+                                AnalyzeExpression(clause.Filter, guardRegion, unsupportedContext ?? UnsupportedCatchFilter);
                                 // 异步 catch 体搬移到内层 EndExceptionBlock 之后、外层 guard try 之内。
-                                AnalyzeStatement(catchBlock, guardRegion, unsupportedContext);
+                                AnalyzeStatement(clause.Body, guardRegion, unsupportedContext);
+                            }
+
+                            if (tryStmt.ElseBlock != null)
+                            {
+                                // else 位于内层 catch 之外、外层 guard try 之内，可含挂起点。
+                                AnalyzeStatement(tryStmt.ElseBlock, guardRegion, unsupportedContext);
                             }
                         }
 
@@ -464,10 +536,15 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
                         region.ChildRegions.Add(tryStmt);
                         AnalyzeStatement(tryStmt.TryBlock, tryRegion, unsupportedContext);
 
-                        foreach (var (_, _, filter, catchBlock) in tryStmt.CatchBlocks)
+                        foreach (var clause in tryStmt.CatchClauses)
                         {
-                            AnalyzeExpression(filter, region, unsupportedContext ?? UnsupportedCatchFilter);
-                            AnalyzeStatement(catchBlock, region, unsupportedContext);
+                            AnalyzeExpression(clause.Filter, region, unsupportedContext ?? UnsupportedCatchFilter);
+                            AnalyzeStatement(clause.Body, region, unsupportedContext);
+                        }
+
+                        if (tryStmt.ElseBlock != null)
+                        {
+                            AnalyzeStatement(tryStmt.ElseBlock, region, unsupportedContext);
                         }
 
                         return;
@@ -868,6 +945,11 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
     /// </summary>
     public void DefineVariable(string name, Type type)
     {
+        if (HasVariableAlias(name))
+        {
+            return;
+        }
+
         if (VariableFields.ContainsKey(name))
         {
             // 同名变量在块结束后再次声明：字段沿用第一次的类型，但重新进入当前作用域。
@@ -972,10 +1054,12 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
             $"<>d__valid_{name}", typeof(bool), FieldAttributes.Public);
     }
 
-    public bool IsDeletionTracked(string name) => _deletionTracked.Contains(name);
+    public bool IsDeletionTracked(string name) =>
+        !HasVariableAlias(name) && _deletionTracked.Contains(name);
 
     public void EmitCheckDeletionValid(ILGenerator il, string name)
     {
+        if (HasVariableAlias(name)) return;
         if (!_deletionValidFields.TryGetValue(name, out var field)) return;
 
         var validLabel = il.DefineLabel();
@@ -988,6 +1072,7 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
 
     public void EmitMarkDeletionValid(ILGenerator il, string name)
     {
+        if (HasVariableAlias(name)) return;
         if (!_deletionValidFields.TryGetValue(name, out var field)) return;
 
         il.Emit(OpCodes.Ldarg_0);
@@ -997,6 +1082,14 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
 
     public void EmitDeleteVariable(ILGenerator il, string name)
     {
+        if (TryGetAliasField(name, out var aliasField))
+        {
+            il.Emit(OpCodes.Ldarg_0);
+            il.Emit(OpCodes.Ldnull);
+            il.Emit(OpCodes.Stfld, aliasField);
+            return;
+        }
+
         if (!_deletionValidFields.TryGetValue(name, out var validField)) return;
         if (!VariableFields.TryGetValue(name, out var valueField)) return;
 
@@ -1031,6 +1124,14 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
     /// </summary>
     public bool TryLoadVariable(ILGenerator il, string name)
     {
+        if (TryGetAliasField(name, out var aliasField))
+        {
+            il.Emit(OpCodes.Ldarg_0);
+            il.Emit(OpCodes.Ldfld, aliasField);
+            EmitUnboxOrCast(il, aliasField.FieldType);
+            return true;
+        }
+
         if (IsVariableShadowed(name)) return false;
         if (!_visibleVariableNames.Contains(name)) return false;
         if (!VariableFields.TryGetValue(name, out var field)) return false;
@@ -1070,6 +1171,14 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
     /// </summary>
     public bool TryLoadVariableSnapshotObject(ILGenerator il, string name)
     {
+        if (TryGetAliasField(name, out var aliasField))
+        {
+            il.Emit(OpCodes.Ldarg_0);
+            il.Emit(OpCodes.Ldfld, aliasField);
+            EmitBoxOrCastObject(il, aliasField.FieldType);
+            return true;
+        }
+
         if (IsVariableShadowed(name)) return false;
         if (!_visibleVariableNames.Contains(name)) return false;
         if (!VariableFields.TryGetValue(name, out var field)) return false;
@@ -1120,16 +1229,33 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
         }
     }
 
-    public Type? GetVariableType(string name) =>
-        _visibleVariableNames.Contains(name) && VariableFields.TryGetValue(name, out var field)
+    public Type? GetVariableType(string name)
+    {
+        if (TryGetAliasField(name, out var aliasField))
+        {
+            return aliasField.FieldType;
+        }
+
+        return _visibleVariableNames.Contains(name) && VariableFields.TryGetValue(name, out var field)
             ? field.FieldType
             : null;
+    }
 
     /// <summary>
     /// 存储变量（到字段）
     /// </summary>
     public void StoreVariable(ILGenerator il, string name)
     {
+        if (TryGetAliasField(name, out var aliasField))
+        {
+            var aliasTemp = il.DeclareLocal(aliasField.FieldType);
+            il.Emit(OpCodes.Stloc, aliasTemp);
+            il.Emit(OpCodes.Ldarg_0);
+            il.Emit(OpCodes.Ldloc, aliasTemp);
+            il.Emit(OpCodes.Stfld, aliasField);
+            return;
+        }
+
         if (_visibleVariableNames.Contains(name) && VariableFields.TryGetValue(name, out var field))
         {
             if (_captureCellFields.TryGetValue(name, out var cellField))
@@ -1236,7 +1362,8 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
             case ReturnStatement returnStmt:
                 return ContainsSuspendPoint(returnStmt.Expression);
             case ThrowStatement throwStmt:
-                return ContainsSuspendPoint(throwStmt.Expression);
+                return (throwStmt.Expression is not null && ContainsSuspendPoint(throwStmt.Expression)) ||
+                       (throwStmt.CauseExpression is not null && ContainsSuspendPoint(throwStmt.CauseExpression));
             case YieldStatement yieldStmt:
                 return IsAsyncGenerator || ContainsSuspendPoint(yieldStmt.YieldExpression);
             case DeferStatement deferStmt:
@@ -1273,11 +1400,11 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
                 return ContainsSuspendPoint(usingStmt.ResourceExpression) || ContainsSuspendPoint(usingStmt.BlockStatement);
             case TryStatement tryStmt:
                 if (ContainsSuspendPoint(tryStmt.TryBlock)) return true;
-                foreach (var (_, _, filter, catchBlock) in tryStmt.CatchBlocks)
+                foreach (var clause in tryStmt.CatchClauses)
                 {
-                    if (ContainsSuspendPoint(filter) || ContainsSuspendPoint(catchBlock)) return true;
+                    if (ContainsSuspendPoint(clause.Filter) || ContainsSuspendPoint(clause.Body)) return true;
                 }
-                return ContainsSuspendPoint(tryStmt.FinallyBlock);
+                return ContainsSuspendPoint(tryStmt.ElseBlock) || ContainsSuspendPoint(tryStmt.FinallyBlock);
             default:
                 for (var i = 0; i < statement.Count; i++)
                 {
@@ -1432,6 +1559,32 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
         _completeLabel = il.DefineLabel();
 
         var exceptionLocal = il.DeclareLocal(typeof(Exception));
+        var frameActiveLocal = il.DeclareLocal(typeof(bool));
+        il.BeginExceptionBlock();
+
+        // 首次进入（状态 -1）登记调用帧；挂起恢复时 ExecutionContext 已带该帧，不再重复入栈。
+        // 每次 MoveNext 退出（完成、挂起或异常）在 finally 中出栈一次。
+        il.Emit(OpCodes.Ldarg_0);
+        il.Emit(OpCodes.Ldfld, StateField!);
+        il.Emit(OpCodes.Ldc_I4, StateCompleted);
+        il.Emit(OpCodes.Ceq);
+        il.Emit(OpCodes.Ldc_I4_0);
+        il.Emit(OpCodes.Ceq);
+        il.Emit(OpCodes.Stloc, frameActiveLocal);
+
+        var skipPushLabel = il.DefineLabel();
+        il.Emit(OpCodes.Ldarg_0);
+        il.Emit(OpCodes.Ldfld, StateField!);
+        il.Emit(OpCodes.Ldc_I4_M1);
+        il.Emit(OpCodes.Bne_Un, skipPushLabel);
+        il.Emit(OpCodes.Ldstr, _functionName);
+        il.Emit(OpCodes.Ldc_I4, _functionPosition.Line);
+        il.Emit(OpCodes.Ldc_I4, _functionPosition.Column);
+        il.Emit(OpCodes.Ldstr, _functionPosition.FileName ?? string.Empty);
+        il.Emit(OpCodes.Call, typeof(Old8Lang.Error.Enhanced.LangErrorRuntime)
+            .GetMethod(nameof(Old8Lang.Error.Enhanced.LangErrorRuntime.PushAsyncFrame))!);
+        il.MarkLabel(skipPushLabel);
+
         il.BeginExceptionBlock();
 
         // --- 生成函数体 ---
@@ -1446,6 +1599,15 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
         // --- 完成处理 ---
         // 兜底：若控制流顺序到达函数体末尾（例如条件分支未 return），按返回 null 正常结束。
         EmitReturnInternal(il);
+
+        il.BeginFinallyBlock();
+        var skipPopLabel = il.DefineLabel();
+        il.Emit(OpCodes.Ldloc, frameActiveLocal);
+        il.Emit(OpCodes.Brfalse, skipPopLabel);
+        il.Emit(OpCodes.Call, typeof(Old8Lang.Error.Enhanced.LangErrorRuntime)
+            .GetMethod(nameof(Old8Lang.Error.Enhanced.LangErrorRuntime.PopAsyncFrame))!);
+        il.MarkLabel(skipPopLabel);
+        il.EndExceptionBlock();
         
         // --- 异常处理 ---
         il.BeginCatchBlock(typeof(Exception));

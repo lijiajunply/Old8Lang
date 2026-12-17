@@ -3,6 +3,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.ModuleObjects;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Generators;
 using Old8Lang.AST.Expression.StaticValues;
@@ -114,6 +115,21 @@ public partial class InterpreterVisitor
             }
 
             throw new NameError(node.Left, "this");
+        }
+
+        // 内置错误静态入口（Exception.Wrap 等）：仅在标识符未被用户绑定/导入遮蔽时生效
+        if (node.Opera is LangTokenType.Dot or LangTokenType.QuestionDot &&
+            node.Left is LangId ownerId &&
+            LangErrorStaticApi.IsStaticOwner(ownerId.IdName) &&
+            IsUnresolvedName(ownerId.IdName) &&
+            node.Right is not null)
+        {
+            var staticRight = CallSyntaxAdapter.Normalize(node.Right);
+            if (staticRight is Instance staticCall)
+                return InvokeErrorStaticApi(ownerId.IdName, staticCall);
+            if (staticRight is LangId methodId &&
+                node.Right is FunctionCallExpression staticFunctionCall)
+                return InvokeErrorStaticApi(ownerId.IdName, staticFunctionCall, methodId);
         }
 
         // 处理逻辑AND操作 - 短路求值
@@ -621,6 +637,13 @@ public partial class InterpreterVisitor
     /// </summary>
     public LangValueType VisitFunctionCallExpression(FunctionCallExpression node)
     {
+        if (node.FunctionExpression is LangId builtinId &&
+            LangErrorTypes.IsConstructible(builtinId.IdName) &&
+            IsUnresolvedName(builtinId.IdName))
+        {
+            return ConstructBuiltinError(builtinId.IdName, node.Arguments, node.NamedArguments, node.Position);
+        }
+
         // 1. 运行函数表达式获取函数对象
         // 对于简单标识符调用，尝试使用函数引用缓存（仅缓存非闭包函数）
         LangValueType functionValue;
@@ -837,6 +860,22 @@ public partial class InterpreterVisitor
     }
 
     /// <summary>
+    /// 访问 ThrowExpression 节点：与 throw 语句共享载荷与 from 原因语义，求值即抛出、不产生正常值。
+    /// </summary>
+    public LangValueType VisitThrowExpression(ThrowExpression node)
+    {
+        var value = node.Expression.Accept(this);
+        LangValueType? cause = null;
+        if (node.HasExplicitCause)
+        {
+            cause = node.CauseExpression!.Accept(this);
+        }
+
+        throw LangErrorRuntime.CreateLanguageThrowException(value, node.Position, cause,
+            node.HasExplicitCause);
+    }
+
+    /// <summary>
     /// 访问 AsyncStreamExpression 节点
     /// </summary>
     public LangValueType VisitAsyncStreamExpression(AsyncStreamExpression node)
@@ -1001,7 +1040,7 @@ public partial class InterpreterVisitor
 
         try
         {
-            if (manager.GetAny(new LangId(baseId.IdName)) is TypeTemplate { IsInterface: true })
+            if (manager.ResolveTypeTemplate(baseId.IdName) is TypeTemplate { IsInterface: true })
             {
                 interfaceName = baseId.IdName;
                 return true;

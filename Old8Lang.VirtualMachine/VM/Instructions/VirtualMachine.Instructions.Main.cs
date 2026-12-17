@@ -4,6 +4,7 @@ using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.TypeSystem;
 
 // ReSharper disable once CheckNamespace
@@ -166,7 +167,7 @@ public partial class VirtualMachine
             case OpCode.DefineMixin:
             case OpCode.ApplyMixin:
             case OpCode.CheckInterface:
-                ExecuteTypeOperation(instruction);
+                ExecuteTypeOperation(instruction, frame);
                 break;
 
             // === 并发原语 ===
@@ -478,7 +479,11 @@ public partial class VirtualMachine
     /// <summary>
     /// 类型化值快速类型匹配（零装箱处理基础类型，复杂/泛型/自定义类型回落到 <see cref="CheckTypeMatch(string, object?)"/>）。
     /// </summary>
-    private bool CheckTypeMatch(string typeName, VmValue val)
+    private bool CheckTypeMatch(string typeName, VmValue val) =>
+        CheckTypeMatchInContext(typeName, val, null, null);
+
+    private bool CheckTypeMatchInContext(string typeName, VmValue val,
+        string? sourceFile, BytecodeFile? definingFile)
     {
         // 空值走统一的 null 契约（与解释器 TypeChecker 一致）：
         // 非可空值类型注解拒绝，引用类型注解与 any/object 接受。
@@ -486,7 +491,7 @@ public partial class VirtualMachine
             (val.Kind == VmValueKind.Object &&
              val.ObjectRef is null or AST.Expression.Value.NullLangValue))
         {
-            return CheckTypeMatch(typeName, (object?)null);
+            return CheckTypeMatchInContext(typeName, (object?)null, sourceFile, definingFile);
         }
 
         switch (typeName)
@@ -528,6 +533,15 @@ public partial class VirtualMachine
                 return val.Kind == VmValueKind.Object && val.ObjectRef is Tuple<object?, object?>;
         }
 
+        if (val.Kind == VmValueKind.Object &&
+            val.ObjectRef is BytecodeObjectInstance businessObj)
+        {
+            var businessMatch = TryMatchBusinessExceptionType(
+                businessObj, typeName, sourceFile, definingFile);
+            if (businessMatch.HasValue)
+                return businessMatch.Value;
+        }
+
         // 自定义类 / 接口 / Mixin 零分配快速路径（使用预计算 ClassInstanceLayout）
         if (val.Kind == VmValueKind.Object &&
             val.ObjectRef is BytecodeObjectInstance bObj &&
@@ -548,11 +562,31 @@ public partial class VirtualMachine
             return false;
         }
 
-        return CheckTypeMatch(typeName, val.ToObject());
+        return CheckTypeMatchInContext(typeName, val.ToObject(), sourceFile, definingFile);
     }
 
-    private bool CheckTypeMatch(string typeName, object? val)
+    private bool CheckTypeMatch(string typeName, object? val) =>
+        CheckTypeMatchInContext(typeName, val, null, null);
+
+    private bool CheckTypeMatchInContext(string typeName, object? val,
+        string? sourceFile, BytecodeFile? definingFile)
     {
+        if (val is BytecodeObjectInstance businessObj)
+        {
+            var businessMatch = TryMatchBusinessExceptionType(
+                businessObj, typeName, sourceFile, definingFile);
+            if (businessMatch.HasValue)
+                return businessMatch.Value;
+        }
+
+        if (val is not null && LangErrorBridge.GetErrorCapture(val) is { } sharedErrorCapture)
+        {
+            var expected = typeName.Trim();
+            if (expected is "any" or "object" or "Exception" or "Old8Exception")
+                return true;
+            return LangErrorTypes.IsSameOrSubtype(sharedErrorCapture.Body.TypeName, expected);
+        }
+
         // await 等异步路径会把结果包在 LangValueType 里（如 IntLangValue），
         // 而类型注解校验按底层 CLR 值判断；先拆包，否则 `func f() -> int { return await g() }`
         // 会误报「期望 int，但得到 IntLangValue」。
@@ -565,12 +599,12 @@ public partial class VirtualMachine
             var nullTarget = typeName.Trim();
             if (ContainsTopLevelChar(nullTarget, '&'))
             {
-                return SplitTopLevel(nullTarget, '&').All(type => CheckTypeMatch(type, (object?)null));
+                return SplitTopLevel(nullTarget, '&').All(type => CheckTypeMatchInContext(type, (object?)null, sourceFile, definingFile));
             }
 
             if (ContainsTopLevelChar(nullTarget, '|'))
             {
-                return SplitTopLevel(nullTarget, '|').Any(type => CheckTypeMatch(type, (object?)null));
+                return SplitTopLevel(nullTarget, '|').Any(type => CheckTypeMatchInContext(type, (object?)null, sourceFile, definingFile));
             }
 
             return TypeChecker.AcceptsNullAnnotation(nullTarget, IsKnownVmTypeName);
@@ -605,7 +639,7 @@ public partial class VirtualMachine
             var types = SplitTopLevel(typeName, '&');
             foreach (var type in types)
             {
-                if (!CheckTypeMatch(type, val)) return false;
+                if (!CheckTypeMatchInContext(type, val, sourceFile, definingFile)) return false;
             }
 
             return true;
@@ -617,7 +651,7 @@ public partial class VirtualMachine
             var types = SplitTopLevel(typeName, '|');
             foreach (var type in types)
             {
-                if (CheckTypeMatch(type, val)) return true;
+                if (CheckTypeMatchInContext(type, val, sourceFile, definingFile)) return true;
             }
 
             return false;
@@ -627,7 +661,7 @@ public partial class VirtualMachine
         if (typeName.EndsWith("?"))
         {
             if (val == null) return true;
-            return CheckTypeMatch(typeName.Substring(0, typeName.Length - 1), val);
+            return CheckTypeMatchInContext(typeName.Substring(0, typeName.Length - 1), val, sourceFile, definingFile);
         }
 
         // 4. Null Value Check
@@ -644,7 +678,7 @@ public partial class VirtualMachine
             var innerType = typeName.Substring(5, typeName.Length - 6);
             foreach (var item in list)
             {
-                if (!CheckTypeMatch(innerType, item)) return false;
+                if (!CheckTypeMatchInContext(innerType, item, sourceFile, definingFile)) return false;
             }
 
             return true;
@@ -656,7 +690,7 @@ public partial class VirtualMachine
             var innerType = typeName.Substring(6, typeName.Length - 7);
             foreach (var item in array)
             {
-                if (!CheckTypeMatch(innerType, item)) return false;
+                if (!CheckTypeMatchInContext(innerType, item, sourceFile, definingFile)) return false;
             }
 
             return true;
@@ -672,8 +706,8 @@ public partial class VirtualMachine
 
             foreach (DictionaryEntry entry in dict)
             {
-                if (!CheckTypeMatch(keyType, entry.Key)) return false;
-                if (!CheckTypeMatch(valueType, entry.Value)) return false;
+                if (!CheckTypeMatchInContext(keyType, entry.Key, sourceFile, definingFile)) return false;
+                if (!CheckTypeMatchInContext(valueType, entry.Value, sourceFile, definingFile)) return false;
             }
 
             return true;
@@ -692,7 +726,7 @@ public partial class VirtualMachine
 
             for (var i = 0; i < elementTypes.Length; i++)
             {
-                if (!CheckTypeMatch(elementTypes[i], tupleElements[i])) return false;
+                if (!CheckTypeMatchInContext(elementTypes[i], tupleElements[i], sourceFile, definingFile)) return false;
             }
 
             return true;

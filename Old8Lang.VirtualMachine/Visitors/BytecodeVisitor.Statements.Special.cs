@@ -224,7 +224,7 @@ public partial class BytecodeVisitor
         var deferName = $"<defer_{Guid.NewGuid():N}>";
         var body = node.Statement as BlockStatement ?? new BlockStatement([node.Statement]);
         var capturedVars = AnalyzeClosureCaptures(body, []);
-        _compiler.CompileFunction(deferName, [], [], [], body, -1, capturedVars, "", null);
+        _compiler.CompileFunction(deferName, [], [], [], body, -1, capturedVars, "", null, node.Position);
         EmitClosureOrFunction(_compiler.GetFunctionIndex(deferName), capturedVars);
         Emit(OpCode.DeferClosure);
         return null;

@@ -7,6 +7,7 @@ using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
+using Old8Lang.Error.Enhanced;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -42,8 +43,14 @@ public class TaskThenMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         var capturedManager = manager;
 
         // 创建一个新的任务，在原任务完成后执行回调
-        var thenTask = task.Task.ContinueWith(t =>
+        var thenTask = task.Task.ContinueWith(async t =>
         {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
+            TaskLangValue.ThrowIfWhenAllCanceled(t);
+
+            if (t.IsCanceled)
+                return await TaskLangValue.CanceledTask<LangValueType>(t);
+
             if (t.IsFaulted)
             {
                 throw (t.Exception?.InnerException ?? t.Exception)!;
@@ -53,7 +60,8 @@ public class TaskThenMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
             // 注意：这里使用 Run(manager, args) 而不是 Run(tempManager, [result])
             var args = new List<LangExpression> { t.Result };
             return callback.Run(capturedManager, args);
-        }, task.CancellationToken);
+        }, task.CancellationToken).Unwrap();
+        TaskWhenAllCollector.MarkDerivedWhenAllComposition(task.Task, thenTask);
 
         var resultTask = new TaskLangValue(thenTask, task.CancellationToken, position);
 
@@ -109,8 +117,14 @@ public class TaskThenMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         // manager 占位（IlDelegateFuncLangValue 不会使用它访问作用域）。
         var manager = new VariateManager();
 
-        var thenTask = task.Task.ContinueWith(t =>
+        var thenTask = task.Task.ContinueWith(async t =>
         {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
+            TaskLangValue.ThrowIfWhenAllCanceled(t);
+
+            if (t.IsCanceled)
+                return await TaskLangValue.CanceledTask<object>(t);
+
             if (t.IsFaulted)
             {
                 throw (t.Exception?.InnerException ?? t.Exception)!;
@@ -119,7 +133,8 @@ public class TaskThenMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
             var args = new List<LangExpression> { t.Result };
             // 返回值转回 IL 模式的原生表示，保持与 Task<object> 的表示一致
             return IlValueBridge.Unwrap(callbackFunc.Run(manager, args))!;
-        }, task.CancellationToken);
+        }, task.CancellationToken).Unwrap();
+        TaskWhenAllCollector.MarkDerivedWhenAllComposition(task.Task, thenTask);
 
         return thenTask;
     }
@@ -151,8 +166,14 @@ public class TaskThenMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         var vm = VMContext.CurrentVM
                  ?? throw new InvalidOperationException("VM 上下文未初始化");
 
-        var thenTask = task.Task.ContinueWith(t =>
+        var thenTask = task.Task.ContinueWith(async t =>
         {
+            using var taskScope = LangErrorRuntime.BeginTaskScope();
+            TaskLangValue.ThrowIfWhenAllCanceled(t);
+
+            if (t.IsCanceled)
+                return await TaskLangValue.CanceledTask<LangValueType>(t);
+
             if (t.IsFaulted)
             {
                 throw (t.Exception?.InnerException ?? t.Exception)!;
@@ -161,7 +182,8 @@ public class TaskThenMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
             // 用 worker 虚拟机执行：CallFunctionObject 复用当前 VM 的求值栈，跨线程不安全。
             var raw = vm.ExecuteFunctionObjectInWorker(callback, [t.Result]);
             return TaskMethodVmSupport.ToLangValue(raw);
-        }, task.CancellationToken);
+        }, task.CancellationToken).Unwrap();
+        TaskWhenAllCollector.MarkDerivedWhenAllComposition(task.Task, thenTask);
 
         return new TaskLangValue(thenTask, task.CancellationToken);
     }

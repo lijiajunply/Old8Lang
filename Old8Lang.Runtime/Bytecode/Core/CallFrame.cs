@@ -91,6 +91,9 @@ public class CallFrame
     /// </summary>
     public int OperandStackBase { get; set; }
 
+    /// <summary>帧入口时的错误处理器栈深度；帧退出时回收到该深度，避免遗留 catch 绑定。</summary>
+    public int ErrorHandlerDepthBase { get; set; }
+
     /// <summary>
     /// 本次调用是否已向求值栈留下返回值
     /// </summary>

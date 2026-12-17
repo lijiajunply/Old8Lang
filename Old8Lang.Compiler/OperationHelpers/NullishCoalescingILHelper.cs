@@ -39,6 +39,12 @@ public static class NullishCoalescingILHelper
         var effectiveRightType =
             NullishCoalescingTypeRules.ComputeEffectiveOperandType(right, local, rightType) ?? rightType;
 
+        // 无正常出口的右侧（throw 表达式）只在左侧为 null 时求值且必然抛出，
+        // 不产生结果值，也不参与结果类型与转换。
+        var rightNeverReturns = NoNormalExitType.Is(effectiveRightType);
+        if (rightNeverReturns)
+            effectiveRightType = null;
+
         // void 结果在 IL 里以 VoidLangValue 哨兵承载，按 object 走判空路径。
         if (effectiveLeftType == typeof(void))
             effectiveLeftType = typeof(object);
@@ -74,6 +80,13 @@ public static class NullishCoalescingILHelper
         ilGenerator.MarkLabel(rightLabel);
         ilGenerator.Emit(OpCodes.Pop);
         right.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+
+        if (rightNeverReturns)
+        {
+            // 右路径必然抛出、不留下值；跳到末尾的只是左侧路径。
+            ilGenerator.MarkLabel(endLabel);
+            return resultType;
+        }
 
         if (resultType == typeof(object))
         {

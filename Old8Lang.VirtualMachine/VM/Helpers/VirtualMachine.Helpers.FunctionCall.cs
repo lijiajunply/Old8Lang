@@ -19,6 +19,9 @@ public partial class VirtualMachine
 {
     private object? CallNativeFunction(string funcName, object?[] args, Core.Instruction? instruction = null)
     {
+        if (funcName.StartsWith("__error_", StringComparison.Ordinal))
+            return InvokeErrorNativeHelper(funcName, args);
+
         // 静态类方法「取值为函数」：编译期用前缀改写，这里只产出可调用值，不执行方法。
         if (funcName.StartsWith(VmStaticClassRegistry.StaticMethodValuePrefix, StringComparison.Ordinal))
         {

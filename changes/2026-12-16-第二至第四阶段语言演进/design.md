@@ -2,13 +2,37 @@
 
 [范围](spec.md) · [交付批次](plan.md) · [清单](task.md) · [测试](test.md)
 
+## 0. 已有能力核对与增量边界（2026-12-16）
+
+核对当前工作树中的文档、注册表、Parser、运行路径和测试。下表“未发现”指没有找到用户可调用的语言实现，不把 C# 内部同名类型、CLR 互操作能力或其他 change 的目标当成已交付。只有本目录 test.md 记录的回归是此次实测；其余为源码核对，未据此改写三模式支持矩阵。
+
+| 项 | 现状与证据 | 本方案处理 |
+|---|---|---|
+| B1 | const 已有，见本节下方语料；[Parser](../../Old8Lang.Syntax/LangParser/Parsers/) 与 [Syntax AST](../../Old8Lang.Syntax/AST/) 未发现 get/set/init 属性声明节点或访问器解析 | const 复用；属性仍是新增 |
+| B2 | 上述 Parser / AST 未发现对象初始化器、required 成员语法；已有 init 构造器不等于 init 访问器 | 保留初始化器和 required 增量 |
+| B3 | 未发现 record 声明及记录 with 复制实现；[模式矩阵](../../Docs/MODE_SUPPORT.md#4-表达式)已有对象/列表/元组结构模式，[类头](../../Docs/Old8Lang_Grammar.md#575-mixin混入)的 with 已用于 mixin | 复用解构、模式、JSON 和类基础，只补记录身份、生成成员与复制等契约 |
+| B4 | [Parser](../../Old8Lang.Syntax/LangParser/Parsers/PrimaryParser.LambdaAndTuple.cs) 已解析命名/混合元组，[TupleLangValue](../../Old8Lang.Runtime/AST/Expression/Value/Collections/TupleLangValue.cs) 保存名称并按名称访问；[IL](../../Old8Lang.Compiler/Visitors/CompilerVisitor.ExpressionsAndValues.cs) 生成 ValueTuple，[VM](../../Old8Lang.VirtualMachine/Visitors/BytecodeVisitor.Values.cs) NewTuple 仅带元素数量，当前路径未传字段名 | 从“新增命名元组”改为跨模式元数据补齐；保留旧混合语法 |
+| B4 展开 | [现有 Parser 测试](../../tests/Old8Lang.Tests.Parser/Statements/SpreadRestAndStructuralPatternSyntaxTests.cs) 明确拒绝调用实参展开；[矩阵](../../Docs/MODE_SUPPORT.md#4-表达式) 的 ... 仅覆盖集合字面量 | 调用实参展开仍新增；不重做字面量展开、params 或命名参数 |
+| B5 聚合/排序 | [API §3.5–3.7](../../Docs/API_REFERENCE.md#35-高阶方法generic适用于列表等集合)、[注册表](../../Old8Lang.Runtime/InstanceMethods/Core/InstanceMethodInitializer.cs) 已有 Sum/Min/Max(selector)、SortBy、GroupBy、Distinct、ToDict；[SortBy](../../Old8Lang.Runtime/InstanceMethods/Implementations/Generic/LangListSortByMethod.cs) 已稳定键排序，LINQ 多键排序/分组已有[矩阵证据](../../Docs/MODE_SUPPORT.md#三种模式跨模式语义核对表2026-11-28-校正) | 删除 SumBy 别名；排序只增惰性排序计划与 ThenBy 链式契约。MinBy/MaxBy 返回原元素，仍保留 |
+| B5 安全索引/字典 | [ElementAtOrDefault](../../Old8Lang.Runtime/InstanceMethods/Implementations/List/ListElementAtOrDefaultMethod.cs)、[DictMap](../../Old8Lang.Runtime/InstanceMethods/Implementations/Dictionary/DictMapMethod.cs)、[DictFilter](../../Old8Lang.Runtime/InstanceMethods/Implementations/Dictionary/DictFilterMethod.cs) 已覆盖主要用途；后二者回调失败会保留原项 | 删除集合 GetOrNull、MapValues、FilterKeys 提议；用现有表达式，保留原错误契约 |
+| B5 其余候选 | 在实例方法注册表和 API_REFERENCE 未发现 DistinctBy、MinBy/MaxBy、ThenBy、CountBy、ToLookup、WhereNotNull、SelectNotNull、OfType、集合 Random/Shuffle；[Math.Random](../../Docs/API_REFERENCE.md#41-math53-个) 是数值随机数 | 保留有独立契约的候选，复用已有查询/随机源；ToDictionary 只补双选择器与严格重复键语义，不替换 ToDict |
+| B6 | [Time API](../../Docs/API_REFERENCE.md#43-time25-个) 已有时间字符串、时间戳、格式化、时区、日历加法和计时器，未发现本提案的语言时间值入口 | 仅新增时间/时长值、运算与旧入口适配 |
+| B7 | [异步 API](../../Docs/API_REFERENCE.md#29-异步数据流) 和[实现](../../Old8Lang.Runtime/GlobalFunctions/Implementations/AsyncSequenceFunctions.cs) 已有 ParallelMap、Buffer、WithCancellation、ToListAsync、顺序 ForEachAsync；[任务 API](../../Docs/API_REFERENCE.md#39-任务与线程task--thread) 的 Retry/WithTimeout 属于 Thread | 删除 Task.ForEachAsync 重复入口，使用流水线组合；Task 超时与任务工厂重试仍为增量，取消资源复用 |
+| C1 | [类型系统 §7.2](../../Docs/ARCHITECTURE.md#72-核心组件) 已有基础推断、泛型推断与约束求解；现有 Lambda 可不注解，解析测试不证明上下文推断完整 | 仅补跨调用约束、泛型结果传递与 LSP 共享分析；简写另评审 |
+| C2/C3 | [矩阵](../../Docs/MODE_SUPPORT.md#15-类型系统) 已有可空注解、is 与模式匹配；未发现本提案完整 CFG 空值分析或有限域穷尽诊断实现 | 保留分析增量，不新增同义判空或模式语法 |
+| C4 | [VMCommand](../../apps/Old8Lang.App/Commands/VMCommand.cs)、[CompileBytecodeCommand](../../apps/Old8Lang.App/Commands/CompileBytecodeCommand.cs) 已有 --no-type-check；[TypeInferenceConfig](../../Old8Lang.Runtime/TypeSystem/TypeInferenceConfig.cs) 已隔离推断开关；未发现 Dynamic/Checked/Strict 三级配置或独立 check 子命令 | 只增检查策略和无执行入口，明确旧开关映射，保留原默认行为 |
+| C5 | [开发工具架构](../../Docs/DEVELOPER_TOOLS.md#架构说明)、[InlayHintHandler](../../Old8Lang.LanguageServer/Handlers/InlayHintHandler.cs)、[RenameHandler](../../Old8Lang.LanguageServer/Handlers/RenameHandler.cs) 已有提示开关、绑定、补全、诊断、快速修复及带版本的跨文件编辑 | 改为扩展既有服务与安全门，只补新语法/分析结果和专属操作 |
+| E1/E2 | 未发现语言 union 标签声明、Result<T,E> 及其组合/传播接口；[现有联合注解](../../Docs/Old8Lang_Grammar.md#64-联合类型-union-types) 和[错误对象 API](../../Docs/API_REFERENCE.md#311-错误对象语言异常值) 已有 | 保留带标签状态与 Result 增量，复用泛型、模式和错误值，避免第二套异常模型 |
+| E3 | [using](../../Docs/Old8Lang_Grammar.md#546-using-语句资源管理) 已有；异步枚举器已有内部 DisposeAsync；Parser 未发现用户 await using 语法 | 只新增用户异步资源语法与协议，不重做同步 using 或异步流清理 |
+| E4/E5 | 实例方法注册表与 API_REFERENCE 未发现 Let/Also 作用域函数和 ToImmutableList/ToImmutableDictionary；旧集合有返回副本的方法，但结构仍可变 | 保留可选作用域方法与不可变容器候选；复制集合不计为不可变集合已实现 |
+
 ## 1. 第二阶段 · 业务建模和标准库
 
-### B1 只读绑定与属性
+### B1 复用 const 只读绑定与新增属性
 
 ```old8
-let initialPort:int <- 8080
-let tags <- {"public"}
+initialPort : const <- 8080
+tags : const <- {"public"}
 tags.Add("v1")
 
 class Account {
@@ -27,8 +51,8 @@ class Account {
 }
 ```
 
-- `let name[:T] <- expr` 必须初始化，首版只允许简单名字。当前 `let` 已用于 LINQ，在语句起始且形状符合声明时解析，不干扰查询子句。检查既有只读绑定与 `lock`，复用只读校验，不改变锁定和并发包装器行为。
-- 绑定不可再次赋值、复合赋值、自增减、解构写入或 del，闭包捕获后也一样。引用对象仍可按权限修改。循环每轮建立独立绑定。禁止同一作用域重复声明，内层遮蔽沿用当前名字规则。
+- 只读变量已有 `name : const <- expr`，直接复用现有声明与校验，不新增 `let` 或其他等价声明入口。`const` 是现有类型注解标识符，不新增关键字；`let` 保持 LINQ 子句用途。既有依据见 [Grammar §5.2.2](../../Docs/Old8Lang_Grammar.md#522-剩余解构-head-tail)、[只读声明语料](../../tests/TestFiles/Backends/Interpreter/const_declaration.old8)和[重绑失败语料](../../tests/TestFiles/Backends/Interpreter/const_readonly_reassign.old8)。与方案一可写目标衔接时复用只读校验，不改变 `lock` 和并发包装器行为。
+- 将既有 `const` 对再次赋值、复合赋值、自增减、解构写入、del 和闭包写回的限制作为回归项；引用对象仍可按权限修改，绑定只读不等于深度不可变。作用域、重复声明、遮蔽与循环绑定沿用现有规则，不借本批次重新定义；与新增属性组合时发现的缺口需单独记录和验证。
 - 自动属性允许 `get`、`get/set`、`get/init`，首版不接受仅写、重复、同时 set 与 init。分号仅作为访问器分隔符，避免改动普通语句的结束规则。访问器权限不得高于属性。`init(...)` 构造器与 `init;` 访问器按位置区分。
 - 自动属性由运行时生成不可见存储，反射、解构、打印和 JSON 只暴露公共成员，不能重复展示隐藏字段。计算属性采用 D4 的表达式体，不生成存储。手写 setter 的 `value` 只在访问器内可见，禁止局部重复绑定。
 - `init` 仅能在当前对象构造或初始化器阶段赋值，不能借由别名、逃逸闭包或建设完成后的方法调用越权。使用构造目标身份与有界写入状态，异常出口也关闭。属性 getter、setter 在 `+=`、`??<-` 中遵守方案一的单次调用规则。
@@ -77,10 +101,10 @@ Assert.Equal(19, b.age)
 
 实现建议在 Syntax 保留原 record 声明和源范围，绑定后生成共享的成员描述与构造计划。三后端消费同一字段顺序、相等和哈希规则。不能仅在 IL 生成 C# record，再让另两端各自模拟。
 
-### B4 命名元组与实参展开
+### B4 命名元组补齐与新增实参展开
 
 ```old8
-func Info() -> tuple<name:string, age:int> {
+func Info() -> tuple {
     return (name: "Alice", age: 18)
 }
 u <- Info()
@@ -90,33 +114,34 @@ args <- [2, 3]
 PrintLine(Add(...args))
 ```
 
-- 名称作为元数据与位置共同保存，跨函数返回、局部、泛型、闭包和字节码往返保持。赋给无名 tuple 允许按位置消费。比较、哈希、长度和原序列化结构沿用原元组规则。首版全命名或全匿名，名称唯一，拒绝与现有成员冲突。元组形状相同但项名不同不能单独区分重载。
+- `(name: value, age: value)`、AST `FieldNames` 和运行时按名访问已经存在，直接沿用。Parser 已允许命名与匿名元素混用，运行时重复名当前覆盖前项；本批次不以“首版”名义收紧既有合法语法。新增范围是让名称跨函数返回、局部、泛型、闭包及 IL/VM 字节码往返保持，并补开发工具支持。名称重复或现有成员冲突的诊断若会拒绝旧程序，另行评审兼容策略。
+- 普通 `-> tuple` 注解、位置解构、比较、哈希和长度沿用现有能力。`tuple<name:string, age:int>` 的具名类型注解尚无实现证据，暂不列为必交语法；先通过现有声明和推断传递字段名。赋给无名 tuple 允许按位置消费，项名不能单独区分重载。
 - `...args` 仅在调用位置展开数组、列表，一次求值，浅展开，不改变现有字面量展开和 `..tail`。仅允许一个末尾位置展开，后面可跟命名参数，禁止重复绑定、命名后位置参数、null 和无限生成器。保留常规参数数量、默认值、params 和泛型检查。IL 无法静态确认长度时使用本后端的参数绑定与检查，不回退解释。
 - 先区分 `f(name: value)` 与 `f((name: value, age: 18))`。重命名只修改真实元组成员引用，禁止用字符串全局替换。
 
 ### B5 链式查询扩展
 
-以下默认从 `source.AsLazy()` 进入，L<T> 表示惰性序列，O<T> 表示含排序计划的序列。把现有 `SortBy`、`GroupBy`、`Distinct`、`ToDict`、`Sum` 与新方法逐一对照，已能保持相同契约的直接复用。不要改变列表原方法物化行为。
+以下默认从 `source.AsLazy()` 进入，L<T> 表示惰性序列，O<T> 表示含排序计划的序列。现有 `SortBy(selector, ascending)` 已有稳定键排序，LINQ 已有多键 orderby、分组与 join；`GroupBy`、`Distinct`、`ToDict` 和 `Sum(selector)` 也已实现。直接复用相同算法和入口，本批次只补惰性接收者、排序计划与确实缺少的操作。不要改变列表原方法物化行为，不新增 `SumBy` 等纯别名。
 
 | 提议 API | 结果、求值和边界 |
 |---|---|
 | `DistinctBy(keySelector)` | 流式，保留每个键首次出现的元素，按不同键数量占空间 |
-| `MinBy(keySelector)`、`MaxBy(keySelector)` | 终结操作，单次扫描，相同键保留第一项，空输入沿用同类 Min/Max 空源约定并先冻结测试 |
+| `MinBy(keySelector)`、`MaxBy(keySelector)` | 新增返回原元素的终结操作；现有 `Min(selector)` / `Max(selector)` 返回投影后的最值，不能替代。单次扫描，同键保留第一项，空输入先冻结与同类操作一致的测试 |
 | `OrderBy(keySelector)`、`OrderByDescending(keySelector)` | 返回 O，延迟至首次消费后完整读取并稳定排序。键按元素和层级各计算一次，最终用原始下标破同序 |
 | `ThenBy(keySelector)`、`ThenByDescending(keySelector)` | 仅在 O 上追加键，不能重新按单键全局排序。普通 L 上报易懂错误 |
-| `CountBy(keySelector)`、`SumBy(selector)` | 立即返回按首见顺序的计数字典、数值总和。空源分别为空字典、0。整数溢出和混合数值沿用 Sum |
-| `ToDictionary(keySelector, valueSelector)`、`ToLookup(keySelector, valueSelector)` | 重复键前者报错，后者按源顺序分组为列表。保持键比较规则；有别于现有字典字面量末写入胜出 |
+| `CountBy(keySelector)`；复用 `Sum(selector)` | CountBy 补按首见顺序的计数字典，空源为空字典。求投影总和沿用 Sum(selector)，只补惰性序列适配，不增加 SumBy；空源和混合数值等沿用已有 Sum 契约 |
+| `ToDictionary(keySelector, valueSelector)`、`ToLookup(keySelector, valueSelector)` | 复用现有 ToDict 的键值对转换基础；仅新增双选择器与严格重复键检查、按序分组契约。重复键前者报错，后者按源顺序分组为列表，不能覆盖旧 ToDict 或字面量行为 |
 | `WhereNotNull()`、`SelectNotNull(selector)` | 惰性去除语言 null，保留 false、0 和空串。第三阶段将元素可空性收窄 |
 | `OfType<T>()` | 惰性复用 is 语义，跳过不匹配项，不执行强制转换。先确认现有泛型判断的运行时边界 |
-| `GetOrNull(index)` | 仅数组和列表，按现有负索引语义，越界返回 null，非整数错误。不能隐式消费单次生成器 |
+| 复用 `ElementAtOrDefault(index, null)` | 列表已有安全索引与负索引，不新增集合 GetOrNull 别名。数组首选现有 ToList 后调用；只有证明直接数组适配必要时才补同名方法，不能隐式消费单次生成器 |
 | `Random()`、`Shuffle()` | 仅有限集合，Random 空源报错，Shuffle 返回新集合，原序不动。测试使用受控随机源，不断言某次恰好不同 |
-| 字典 `MapValues(selector)`、`FilterKeys(predicate)` | 返回新字典，按原顺序遍历，键和值分别按方法职责传给回调。原字典不改 |
+| 复用字典 `Map(selector)`、`Filter((key, value) -> predicate(key))` | 已返回新字典，Map 传值，Filter 传键和值；不新增 MapValues / FilterKeys 别名。既有实现回调失败时保留原项，不能借复用静默改成抛错；更改异常契约需独立评审 |
 
 排序键的可比性和 null 策略沿用现有比较规则，不能比较时指出出错键。标明排序与分组可能完整读入来源。`Take(0)` 不启动上游。首版不自动把 Take 推到排序之前。
 
 ### B6 时间值
 
-- 提议 `DateTime.Now`、`UtcNow`、`Today`、`Parse(text)`、`TryParse(text)`。首版输入为明确偏移的 ISO 8601 日期时间；纯日期按指定的本地日历零点处理并保留偏移来源。无偏移的带时分秒文本要求显式选择解释方式。TryParse 返回 `(success, value)`，失败值为 null。
+- 现有 Time 已有取本地/UTC 时间、Unix 时间戳、日历加法、格式化、时区转换和计时器；它们不是本批新增。增量是可由语言直接构造并运算的时间值及旧入口适配。提议 `DateTime.Now`、`UtcNow`、`Today`、`Parse(text)`、`TryParse(text)`。首版输入为明确偏移的 ISO 8601 日期时间；纯日期按指定的本地日历零点处理并保留偏移来源。无偏移的带时分秒文本要求显式选择解释方式。TryParse 返回 `(success, value)`，失败值为 null。
 - `TimeSpan.FromMilliseconds/FromSeconds/FromMinutes/FromHours/FromDays` 产生时长。`TotalMilliseconds` 等读取总量。时间点相减按实际时刻得到时长，时间点加时长保留偏移。`AddDays/AddMonths` 表示日历调整，月末收敛至目标月最后一天。确认范围、舍入、负时长、闰年和溢出。
 - 时间保留可比较的 UTC 时刻与显示偏移。带命名时区换算由 Time 既有入口适配，重复或不存在的当地时间拒绝隐式猜测。旧方法返回字符串的继续返回字符串。为需 CLR DateTime 的入口增加显式适配，测试不能丢失偏移却不告知调用方。
 - 先交付固定时钟可测的基础形式。`(5).Seconds()` 等扩展待与内置类型成员冲突评估后再开放，不新增数字字面量后缀。
@@ -135,13 +160,13 @@ using cts <- CreateCancellationTokenSource() {
 |---|---|
 | `task.WithTimeout(timeout)` | 毫秒整数或 B6 时长，负值拒绝，0 只检查是否已完成。已完成任务优先。超时停止等待并报告超时，不承诺取消不支持令牌的底层任务，需观察迟到故障 |
 | `Task.Retry(factory, attempts, delay, shouldRetry, token)` | factory 为零参任务工厂，attempts 包含第一次，至少 1。delay 非负，最后一次失败后不再等待。token 可省略。外部取消停止新尝试，工厂通过捕获令牌协作取消。仅当 shouldRetry(error) 返回 true 时继续尝试，谓词必填且不得将外部取消转换为重试 |
-| `Task.ForEachAsync(source, action, maxConcurrency, token)` | 有界处理，action 返回任务，结果为无值任务。token 可省略。复用方案一并发与背压算法，不保序执行副作用。首故障停新工作并等待已经启动的清理 |
+| 复用 `ParallelMap`、`WithCancellation`、`ForEachAsync` | 已有全局 ForEachAsync(source, action) 顺序等待；有界并发由 ParallelMap(source, callback, concurrency, capacity, ordered) 组合终结消费，取消由 WithCancellation 链接。不新增 Task.ForEachAsync 静态入口。沿用现有背压、首故障和清理协议；方案一只负责已约定的点链适配 |
 | 取消资源 | 继续支持 `CreateCancellationTokenSource`、`CancelAfter`、`Cancel` 和 `using`。可选对象包装器需单独证明释放职责清晰，不直接改变现有资源 ID |
 
-任务重试不适用于未经调用方确认可安全重复的写操作。对持久化 DLL、IL 状态机字段提升和 VM 挂起恢复分别留回归。超时、操作取消、业务失败和回调异常必须可分别识别。
+已有 Thread.Retry / WithTimeout 作用于线程，不视为 Task 工厂重试或任务超时已完成；只复用适用的内部机制，保留旧签名。任务重试不适用于未经调用方确认可安全重复的写操作。对持久化 DLL、IL 状态机字段提升和 VM 挂起恢复分别留回归。超时、操作取消、业务失败和回调异常必须可分别识别。
 ## 2. 第三阶段 · 类型检查与开发工具
 
-### C1 从调用上下文推断 Lambda 和泛型结果
+### C1 补齐调用上下文的 Lambda 和泛型结果推断
 
 ```old8
 func Names(users:list<User>) -> list<string> {
@@ -151,6 +176,8 @@ func Names(users:list<User>) -> list<string> {
         .ToList()
 }
 ```
+
+现有 TypeInferenceEngine、GenericTypeInference、约束收集/求解和 LSP TypeResolver 已提供部分推断，普通无注解 Lambda 也已能解析与动态执行；本节仅补下面尚缺的跨调用上下文约束与共享分析结果，不重建基础推断。Parser 的 LambdaTypeInferenceTests 只证明可解析，不能作为完整语义推断已实现的证据。
 
 1. 从词法作用域和实际导入解析候选。保留成员、内置与扩展的既有优先级，完成命名参数到形参映射，先约束非 Lambda 参数和接收者。
 2. 为每个可行候选创建独立推断环境，将 L<User> 的元素 User 代入 predicate 和 selector。显式注解优先，有冲突时报告具体的形参与实参位置，不偷偷替换用户声明。
@@ -184,6 +211,8 @@ func Names(users:list<User>) -> list<string> {
 
 ### C4 检查级别和模式诊断
 
+现有 IL 类型检查、VM 的 EnableTypeChecking 与 `-vm` / `-compile` 的 `--no-type-check`、TypeInferenceConfig 及推断文件头均须保留并明确与新级别的关系。Dynamic 仅关闭新增检查策略，不撤销原有检查或后端硬限制。当前 CLI_GUIDE 尚未完整列出 VM 检查开关，以上以命令实现为核对依据。
+
 建议复用[文件头语法](../../Docs/Old8Lang_Grammar.md#21-文件头指令)，新增 `#!typecheck checked`。项目配置候选为 `o8package.json` 的 `old8lang.typeCheck`。两者均是待实现接口，需查配置绑定、模板和未知键处理。优先级建议为显式命令行覆盖、当前文件头、项目默认、Dynamic。覆盖参数名候选 `--type-check`。导入文件使用自身上下文，不继承入口文件头。非法或冲突配置报告来源与可选值。
 
 | 检查 | Dynamic 默认 | Checked | Strict |
@@ -195,13 +224,14 @@ func Names(users:list<User>) -> list<string> {
 
 类型推断开关继续决定是否寻找类型证据，检查级别决定新诊断的严重度。`-s` 保持只做语法检查，另设不执行脚本的语义检查入口，候选 `check`，定名前核对 CLI 子命令。静态检查不启动外部进程、不加载 DSL 插件执行代码、不执行静态初始化。未知模块显示分析范围与原因。检查和实际执行共用规则，不借严格模式改变语言赋值或异常语义。
 
-### C5 编辑器与编译器共享结果
+### C5 在已有编辑器能力上共享新增语义结果
 
+- 沿用已有 BindingResolver、TypeResolver、CallResolutionService、WorkspaceIndex、DiagnosticCodes、InlayHintHandler、CodeActionHandler 与 RenameHandler，以及桌面 WorkspaceEdit 安全流程；不新建平行符号表、诊断编号体系或重命名协议。新增分析通过适配接入这些能力。
 - Runtime 提供只读分析结果，含符号身份、源范围、类型及理由、调用候选、是否可空、模式限制和相关位置。不得把某后端的 CLR 临时槽当作用户可见的类型名。ProjectSystem 保存配置，Hosting 按项目与模式组装上下文。LanguageServer 消费结果，避免运行用户程序。
 - 缓存键至少含项目根、文件版本、依赖导出版本、目标后端、检查强度与推断配置。编辑时只使受影响函数和调用方失效，切换项目或模式撤销旧诊断。后台取消后不覆盖新快照。
 - 诊断类别至少区分类型不匹配、空引用、非穷尽、不可达、模式不兼容和未知证据。分配稳定编号前查询已有编号表，携带相关声明与可修复范围，禁止客户端解析错误文案判定类型。
-- 内联提示仅展示高置信类型和有价值的参数名，显式写过的类型和同名参数默认隐藏。用户可分别关闭。链式签名不暴露 source，短路访问保留可空标记。
-- 操作包括补 Lambda 注解、空值保护、补分支、补 required、跨文件重命名。先构造带版本的工作区编辑，再对修改后的临时快照重新绑定。碰到文件版本变化、只读文件、符号歧义或新增错误时不应用并给出原因。桌面和 VS Code 各跑真实协议与撤销回归。
+- 参数提示、可选推断类型提示及分别配置的开关已经存在，复用现有入口；同名和命名实参抑制也已有测试。只补 record、具名元组、上下文 Lambda 和流分析后的高置信类型；显式注解隐藏沿用既有策略。链式签名不暴露 source，短路访问保留可空标记。
+- 新增操作限于补 Lambda 注解、空值保护、补分支、补 required，以及为既有跨文件重命名补 record、具名元组和 union 等新符号位置。先构造带版本的工作区编辑，再对修改后的临时快照重新绑定。碰到文件版本变化、只读文件、符号歧义或新增错误时不应用并给出原因。桌面和 VS Code 各跑真实协议与撤销回归。
 
 ## 3. 第四阶段 · 状态建模、错误与资源
 
@@ -252,7 +282,7 @@ async func ReadTitle() -> string {
 }
 ```
 
-限定 async 函数或已允许 await 的上下文，`await using` 等待释放，不自动等待资源创建。工厂返回任务时写 `await using r <- await OpenAsync() { ... }`。成功获取后才登记，按逆序每个资源释放一次。首版要求可访问的零参 `DisposeAsync()` 返回任务，普通 using 保留旧语义，双协议对象按写法选择。缺少异步协议要给明确诊断。
+同步 using 与异步流枚举器的内部 DisposeAsync 清理已存在；后者不等于用户源码支持 await using。本批次只新增该语法及用户资源协议，复用现有生命周期机制。限定 async 函数或已允许 await 的上下文，`await using` 等待释放，不自动等待资源创建。工厂返回任务时写 `await using r <- await OpenAsync() { ... }`。成功获取后才登记，按逆序每个资源释放一次。首版要求可访问的零参 `DisposeAsync()` 返回任务，普通 using 保留旧语义，双协议对象按写法选择。缺少异步协议要给明确诊断。
 
 | 离开方式 | 可观察顺序 |
 |---|---|
@@ -265,7 +295,7 @@ IL 通过状态机保存待交付值、异常和释放进度，禁止在 finally
 
 ### E4 作用域函数
 
-先将提案做成可按需导入的扩展方法组，参数显式，不切换 this。`x.Let(f)` 返回 f(x)，`x.Also(f)` 执行动作后返回同一 x。`Apply` 若采用显式参数则与 Also 重叠，`Run` 同理与 Let 重叠，先做对照示例，缺乏独立语义时不新增别名。`x?.Let(f)` 的短路由安全访问负责。回调只执行一次，禁止隐式等待，检查与 LINQ let 及 B1 let 的词法冲突。
+先将提案做成可按需导入的扩展方法组，参数显式，不切换 this。`x.Let(f)` 返回 f(x)，`x.Also(f)` 执行动作后返回同一 x。`Apply` 若采用显式参数则与 Also 重叠，`Run` 同理与 Let 重叠，先做对照示例，缺乏独立语义时不新增别名。`x?.Let(f)` 的短路由安全访问负责。回调只执行一次，禁止隐式等待，检查与 LINQ let 及现有同名成员的冲突；B1 不引入 let 声明。
 
 ### E5 不可变集合
 

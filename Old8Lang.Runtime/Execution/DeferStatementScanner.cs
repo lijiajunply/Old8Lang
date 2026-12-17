@@ -65,9 +65,9 @@ public static class DeferStatementScanner
                 return ContainsDefer(selectStmt.DefaultCase);
             case TryStatement tryStmt:
                 if (ContainsDefer(tryStmt.TryBlock)) return true;
-                foreach (var (_, _, _, catchBlock) in tryStmt.CatchBlocks)
+                foreach (var clause in tryStmt.CatchClauses)
                 {
-                    if (ContainsDefer(catchBlock)) return true;
+                    if (ContainsDefer(clause.Body)) return true;
                 }
 
                 return ContainsDefer(tryStmt.FinallyBlock);

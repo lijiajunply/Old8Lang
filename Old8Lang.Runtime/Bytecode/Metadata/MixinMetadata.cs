@@ -43,7 +43,7 @@ public class MixinMetadata
     /// <summary>
     /// 从二进制流读取
     /// </summary>
-    public static MixinMetadata ReadFrom(BinaryReader reader)
+    public static MixinMetadata ReadFrom(BinaryReader reader, bool legacyFormat = false)
     {
         var mixinMetadata = new MixinMetadata
         {
@@ -53,7 +53,7 @@ public class MixinMetadata
         // 方法列表
         int methodCount = reader.ReadInt32();
         for (int i = 0; i < methodCount; i++)
-            mixinMetadata.Methods.Add(MethodMetadata.ReadFrom(reader));
+            mixinMetadata.Methods.Add(MethodMetadata.ReadFrom(reader, legacyFormat));
 
         // 字段列表
         int fieldCount = reader.ReadInt32();
