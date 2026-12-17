@@ -14,6 +14,7 @@ using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime;
 
 namespace Old8Lang.GlobalFunctions.Implementations;
 
@@ -47,7 +48,7 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
 
         try
         {
-            return new StringLangValue(SerializeValueForIl(results[0]));
+            return new StringLangValue(SerializeValueForIl(results[0], manager));
         }
         catch (Exception ex)
         {
@@ -65,16 +66,22 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
         }
 
         var helper = typeof(JsonSerializeFunction).GetMethod(nameof(SerializeValueForIl),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static,
+            null, [typeof(object)], null)!;
         ilGenerator.Emit(OpCodes.Call, helper);
     }
 
     public static string SerializeValueForIl(object? value)
     {
+        return SerializeValueForIl(value, null);
+    }
+
+    public static string SerializeValueForIl(object? value, VariateManager? manager)
+    {
         try
         {
             return JsonTextFormat.WithLfNewLines(
-                JsonSerializer.Serialize(ToVmJsonValue(value, depth: 0), DefaultOptions));
+                JsonSerializer.Serialize(ToVmJsonValue(value, depth: 0, manager), DefaultOptions));
         }
         catch (Exception ex) when (ex is JsonException or NotSupportedException or ArgumentException or Old8Exception)
         {
@@ -93,7 +100,7 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
         try
         {
             return JsonTextFormat.WithLfNewLines(
-                JsonSerializer.Serialize(ToVmJsonValue(arguments[0], depth: 0), DefaultOptions));
+                JsonSerializer.Serialize(ToVmJsonValue(arguments[0], depth: 0, null), DefaultOptions));
         }
         catch (Exception ex) when (ex is JsonException or NotSupportedException or ArgumentException or Old8Exception)
         {
@@ -102,33 +109,110 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
         }
     }
 
-    private static object? ToVmJsonValue(object? value, int depth)
+    private static object? ToVmJsonValue(object? value, int depth, VariateManager? manager = null)
     {
         // 与 System.Text.Json 的默认深度限制一致，也能在投影阶段截断循环引用。
         if (depth > 64)
             throw new JsonException("JSON 对象嵌套过深或包含循环引用");
+
+        if (RecordRuntime.TryGetRecordPositionalItems(value, out _, out _) &&
+            RecordRuntime.GetRecordFieldDefinitions(value) is { } recordDefs)
+        {
+            var recordObject = new Dictionary<string, object?>(recordDefs.Count, StringComparer.Ordinal);
+            foreach (var (name, _) in recordDefs)
+            {
+                if (RecordRuntime.TryGetRecordField(value, name, out var fieldValue))
+                    recordObject[name] = ToVmJsonValue(fieldValue, depth + 1, manager);
+            }
+            return recordObject;
+        }
 
         return value switch
         {
             StringLangValue text => text.Value,
             CharLangValue character => character.Value.ToString(),
             NullLangValue or VoidLangValue => null,
-            BytecodeObjectInstance instance => ToVmJsonValue(instance.Fields, depth),
-            AnyLangValue instance => ToVmJsonValue(instance.InstanceData, depth),
+            BytecodeObjectInstance instance => ToVmJsonValue(GetBytecodeObjectJsonFields(instance), depth, manager),
+            AnyLangValue instance => ToVmJsonValue(GetAnyValueJsonFields(instance, manager), depth, manager),
             IDictionary dictionary => ToVmJsonObject(
-                dictionary.Keys.Cast<object>().Select(key => ((object?)key, dictionary[key])), depth),
+                dictionary.Keys.Cast<object>().Select(key => ((object?)key, dictionary[key])), depth, manager),
             DictionaryLangValue dictionary => ToVmJsonObject(
-                dictionary.Value.Select(entry => ((object?)entry.Key, (object?)entry.Value)), depth),
-            IList list => list.Cast<object?>().Select(item => ToVmJsonValue(item, depth + 1)).ToArray(),
-            ILangList list => list.GetItems().Select(item => ToVmJsonValue(item, depth + 1)).ToArray(),
+                dictionary.Value.Select(entry => ((object?)entry.Key, (object?)entry.Value)), depth, manager),
+            IList list => list.Cast<object?>().Select(item => ToVmJsonValue(item, depth + 1, manager)).ToArray(),
+            ILangList list => list.GetItems().Select(item => ToVmJsonValue(item, depth + 1, manager)).ToArray(),
             EnumLangValue enumValue => enumValue.Value,
-            LangValueType langValue => ToVmJsonValue(langValue.GetValue(), depth + 1),
+            LangValueType langValue => ToVmJsonValue(langValue.GetValue(), depth + 1, manager),
             null or string or bool or byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal => value,
-            _ => ToClrObjectJsonValue(value, depth)
+            _ => ToClrObjectJsonValue(value, depth, manager)
         };
     }
 
-    private static object? ToClrObjectJsonValue(object value, int depth)
+    private static Dictionary<string, object?> GetAnyValueJsonFields(AnyLangValue instance, VariateManager? manager)
+    {
+        var result = new Dictionary<string, object?>();
+        foreach (var (name, value) in instance.InstanceData)
+        {
+            if (Old8Lang.AST.PropertyRuntime.IsHiddenName(name))
+                continue;
+            var fieldDef = instance.Metadata.FieldTable.LookupField(name);
+            if (fieldDef is not null && !fieldDef.IsAccessibleFrom(false))
+                continue;
+            result[name] = value;
+        }
+        foreach (var method in instance.Metadata.MethodTable.GetAllMethods())
+        {
+            if (method.IsStatic || !method.MethodName.StartsWith(Old8Lang.AST.PropertyRuntime.GetterPrefix, StringComparison.Ordinal))
+                continue;
+            if (method.HasModifier(AccessModifierType.Private) || method.HasModifier(AccessModifierType.Protected))
+                continue;
+            var propertyName = method.MethodName[Old8Lang.AST.PropertyRuntime.GetterPrefix.Length..];
+            if (manager is not null)
+            {
+                result[propertyName] = instance.ReflectionInvokeMethod(method.MethodName, [], manager);
+                continue;
+            }
+            var backing = Old8Lang.AST.PropertyRuntime.BackingFieldName(propertyName);
+            if (instance.InstanceData.TryGetValue(backing, out var value))
+                result[propertyName] = value;
+        }
+        return result;
+    }
+
+    private static Dictionary<string, object?> GetBytecodeObjectJsonFields(BytecodeObjectInstance instance)
+    {
+        var result = new Dictionary<string, object?>();
+        foreach (var (name, value) in instance.Fields)
+        {
+            if (Old8Lang.AST.PropertyRuntime.IsHiddenName(name))
+                continue;
+            var fieldDef = instance.Metadata?.Fields.FirstOrDefault(field => field.Name == name && !field.IsStatic);
+            if (fieldDef is not null && fieldDef.AccessModifier != AccessModifier.Public)
+                continue;
+            result[name] = value;
+        }
+        if (instance.Metadata is { } metadata)
+        {
+            foreach (var method in metadata.Methods)
+            {
+                if (!method.Name.StartsWith(Old8Lang.AST.PropertyRuntime.GetterPrefix, StringComparison.Ordinal) ||
+                    method.AccessModifier != AccessModifier.Public)
+                    continue;
+                var propertyName = method.Name[Old8Lang.AST.PropertyRuntime.GetterPrefix.Length..];
+                var vm = Bytecode.Core.VMContext.CurrentVM;
+                if (vm is not null)
+                {
+                    result[propertyName] = vm.InvokeInstanceMethod(instance, method.Name, []);
+                    continue;
+                }
+                var backing = Old8Lang.AST.PropertyRuntime.BackingFieldName(propertyName);
+                if (instance.Fields.TryGetValue(backing, out var value))
+                    result[propertyName] = value;
+            }
+        }
+        return result;
+    }
+
+    private static object? ToClrObjectJsonValue(object value, int depth, VariateManager? manager)
     {
         var type = value.GetType();
         if (type.IsEnum)
@@ -136,21 +220,35 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
             return Convert.ToInt32(value, CultureInfo.InvariantCulture);
         }
 
-        // 支持 IL 编译生成的用户类实例：序列化其公开及实例字段
+        // 支持 IL 编译生成的用户类实例：序列化公共实例字段与公开属性 getter。
+        var methods = type.GetMethods(
+            System.Reflection.BindingFlags.Public |
+            System.Reflection.BindingFlags.NonPublic |
+            System.Reflection.BindingFlags.Instance);
+        var propertyGetters = methods.Where(method =>
+            method.Name.StartsWith(Old8Lang.AST.PropertyRuntime.GetterPrefix, StringComparison.Ordinal) &&
+            method.IsPublic).ToList();
         var fields = type.GetFields(
             System.Reflection.BindingFlags.Public |
             System.Reflection.BindingFlags.NonPublic |
             System.Reflection.BindingFlags.Instance);
-        if (fields.Length > 0)
+        if (fields.Length > 0 || propertyGetters.Count > 0)
         {
             var dict = new Dictionary<string, object?>();
             foreach (var field in fields)
             {
-                if (field.Name.StartsWith('<')) continue;
-                dict[field.Name] = ToVmJsonValue(field.GetValue(value), depth + 1);
+                if (!field.IsPublic || field.Name.StartsWith('<') || Old8Lang.AST.PropertyRuntime.IsHiddenName(field.Name))
+                    continue;
+                dict[field.Name] = ToVmJsonValue(field.GetValue(value), depth + 1, manager);
             }
 
-            if (dict.Count > 0)
+            foreach (var getter in propertyGetters)
+            {
+                var propertyName = getter.Name[Old8Lang.AST.PropertyRuntime.GetterPrefix.Length..];
+                dict[propertyName] = ToVmJsonValue(getter.Invoke(value, null), depth + 1, manager);
+            }
+
+            if (dict.Count > 0 || type.IsClass && type != typeof(string))
             {
                 return dict;
             }
@@ -160,7 +258,7 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
     }
 
     private static Dictionary<string, object?> ToVmJsonObject(
-        IEnumerable<(object? Key, object? Value)> entries, int depth)
+        IEnumerable<(object? Key, object? Value)> entries, int depth, VariateManager? manager = null)
     {
         var result = new Dictionary<string, object?>();
         foreach (var (key, value) in entries)
@@ -168,7 +266,7 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
             var name = key is LangValueType langKey
                 ? langKey.ToDisplayString()
                 : Convert.ToString(key, CultureInfo.InvariantCulture) ?? "";
-            result[name] = ToVmJsonValue(value, depth + 1);
+            result[name] = ToVmJsonValue(value, depth + 1, manager);
         }
         return result;
     }
@@ -271,6 +369,191 @@ public sealed class JsonDeserializeFunction : BaseGlobalFunction
             JsonValueKind.False => false,
             JsonValueKind.Null or JsonValueKind.Undefined => null,
             _ => element.GetRawText()
+        };
+    }
+}
+
+/// <summary>
+/// JsonDeserializeRecord 函数 - 按给定 record 模板受检查地恢复 JSON 对象。
+/// </summary>
+public sealed class JsonDeserializeRecordFunction : BaseGlobalFunction
+{
+    public override string[] Names => ["JsonDeserializeRecord", "jsonDeserializeRecord"];
+    public override string[] ParameterNames => ["json", "template"];
+    public override int MinParameterCount => 2;
+    public override int MaxParameterCount => 2;
+
+    protected override LangValueType ExecuteInternal(List<LangExpression> parameters, VariateManager manager, SourcePosition position)
+    {
+        var results = EvaluateParameters(parameters, manager);
+        if (results[0] is not StringLangValue jsonValue)
+            throw new TypeError(parameters[0], "string", results[0].GetType().Name);
+        if (!RecordRuntime.IsRecordValue(results[1]))
+            throw new TypeError(parameters[1], "record", results[1].GetType().Name);
+        return (LangValueType)DeserializeRecord(jsonValue.Value, results[1], position);
+    }
+
+    protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
+    {
+        foreach (var parameter in parameters)
+        {
+            parameter.Accept(AST.Visitor.RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            var type = parameter.Accept(new AST.Visitor.TypeInferenceVisitor(local));
+            if (type is { IsValueType: true })
+                ilGenerator.Emit(OpCodes.Box, type);
+        }
+        var helper = typeof(JsonDeserializeRecordFunction).GetMethod(nameof(DeserializeRecordRuntime),
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
+        ilGenerator.Emit(OpCodes.Call, helper);
+    }
+
+    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) => typeof(object);
+
+    protected override object? ExecuteInVMInternal(object?[] arguments) =>
+        DeserializeRecordRuntime(arguments.Length > 0 ? arguments[0] : null, arguments.Length > 1 ? arguments[1] : null);
+
+    public static object DeserializeRecordRuntime(object? jsonArg, object? template) =>
+        DeserializeRecord(jsonArg as string ?? throw new InvalidOperationException("JsonDeserializeRecord 参数必须是字符串类型"),
+            template, default);
+
+    private static object DeserializeRecord(string json, object? template, SourcePosition position)
+    {
+        if (string.IsNullOrEmpty(json))
+            throw new InvalidOperationError(position, "JSON字符串不能为空");
+        if (!RecordRuntime.IsRecordValue(template))
+            throw new TypeError(position, "record", template?.GetType().Name ?? "null");
+        using var doc = JsonDocument.Parse(json);
+        if (doc.RootElement.ValueKind != JsonValueKind.Object)
+            throw new InvalidOperationError(position, "恢复 record 需要 JSON 对象");
+        return RestoreRecord(doc.RootElement, template!, position);
+    }
+
+    private static object RestoreRecord(JsonElement element, object template, SourcePosition position)
+    {
+        var defs = RecordRuntime.GetRecordFieldDefinitions(template)
+            ?? throw new InvalidOperationError(position, "恢复 record 的模板不是 record 实例");
+        var declared = defs.Select(d => d.Name).ToHashSet(StringComparer.Ordinal);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var property in element.EnumerateObject())
+        {
+            if (!declared.Contains(property.Name))
+                throw new InvalidOperationError(position, $"record 不存在主字段 '{property.Name}'（JSON 含额外字段）");
+            if (!seen.Add(property.Name))
+                throw new InvalidOperationError(position, $"JSON 字段 '{property.Name}' 重复");
+        }
+        foreach (var (name, _) in defs)
+        {
+            if (!seen.Contains(name))
+                throw new InvalidOperationError(position, $"record 缺少主字段 '{name}'");
+        }
+
+        var interpreter = template is AnyLangValue;
+        var names = new string[defs.Count];
+        var values = new object?[defs.Count];
+        for (int i = 0; i < defs.Count; i++)
+        {
+            var (name, typeName) = defs[i];
+            RecordRuntime.TryGetRecordField(template, name, out var templateValue);
+            if (!element.TryGetProperty(name, out var propertyValue))
+                throw new InvalidOperationError(position, $"record 缺少主字段 '{name}'");
+            names[i] = name;
+            values[i] = ConvertField(propertyValue, typeName, templateValue, interpreter, position, name);
+        }
+
+        if (template is AnyLangValue record)
+        {
+            var clone = RecordRuntime.CloneInterpreterRecord(record, position);
+            var updates = new List<(string Name, LangValueType Value, SourcePosition Position)>();
+            for (int i = 0; i < names.Length; i++)
+                updates.Add((names[i], values[i] as LangValueType ?? NullLangValue.Instance, position));
+            return RecordRuntime.ApplyInterpreterRecordUpdates(clone, updates);
+        }
+        if (template is BytecodeObjectInstance)
+        {
+            var clone = RecordRuntime.CloneVmRecord(template, position);
+            var pairs = new object?[names.Length * 2];
+            for (int i = 0; i < names.Length; i++)
+            {
+                pairs[i * 2] = names[i];
+                pairs[i * 2 + 1] = values[i];
+            }
+            return RecordRuntime.ApplyVmRecordUpdates(clone, pairs, position);
+        }
+        return RecordRuntime.ApplyIlRecordUpdates(RecordRuntime.CloneIlRecord(template, position), names, values, position);
+    }
+
+    private static object? ConvertField(JsonElement element, string typeName, object? templateValue,
+        bool interpreter, SourcePosition position, string fieldName)
+    {
+        if (element.ValueKind == JsonValueKind.Null)
+        {
+            if (!RecordRuntime.MatchesDeclaredType(typeName, null))
+                throw new InvalidOperationError(position, $"record 字段 '{fieldName}' 不能为 null");
+            return interpreter ? NullLangValue.Instance : null;
+        }
+
+        if (RecordRuntime.IsRecordValue(templateValue))
+        {
+            if (element.ValueKind != JsonValueKind.Object)
+                throw new InvalidOperationError(position, $"record 字段 '{fieldName}' 需要 JSON 对象");
+            return RestoreRecord(element, templateValue!, position);
+        }
+
+        var normalized = typeName.Trim().TrimEnd('?').ToLowerInvariant();
+        object raw;
+        if (normalized is "int" or "int32" or "integer" or "short" or "byte")
+        {
+            if (element.ValueKind != JsonValueKind.Number || !element.TryGetInt32(out var intValue))
+                throw new InvalidOperationError(position, $"record 字段 '{fieldName}' 类型不匹配");
+            raw = intValue;
+        }
+        else if (normalized is "long" or "int64")
+        {
+            if (element.ValueKind != JsonValueKind.Number || !element.TryGetInt64(out var longValue))
+                throw new InvalidOperationError(position, $"record 字段 '{fieldName}' 类型不匹配");
+            raw = longValue;
+        }
+        else raw = normalized switch
+        {
+            "double" or "float" or "number" or "decimal" =>
+                element.ValueKind == JsonValueKind.Number
+                    ? element.GetDouble()
+                    : throw new InvalidOperationError(position, $"record 字段 '{fieldName}' 类型不匹配"),
+            "string" or "str" =>
+                element.ValueKind == JsonValueKind.String
+                    ? element.GetString()!
+                    : throw new InvalidOperationError(position, $"record 字段 '{fieldName}' 类型不匹配"),
+            "bool" or "boolean" =>
+                element.ValueKind is JsonValueKind.True or JsonValueKind.False
+                    ? element.GetBoolean()
+                    : throw new InvalidOperationError(position, $"record 字段 '{fieldName}' 类型不匹配"),
+            "char" =>
+                element.ValueKind == JsonValueKind.String && element.GetString() is { Length: 1 } ch
+                    ? ch[0]
+                    : throw new InvalidOperationError(position, $"record 字段 '{fieldName}' 类型不匹配"),
+            _ => JsonDeserializeFunction.ConvertJsonElementToNative(element)!
+        };
+
+        object? converted = interpreter ? WrapInterpreterValue(raw) : raw;
+        if (!RecordRuntime.MatchesDeclaredType(typeName, converted))
+            throw new InvalidOperationError(position, $"record 字段 '{fieldName}' 类型不匹配");
+        return converted;
+    }
+
+    private static LangValueType WrapInterpreterValue(object value)
+    {
+        if (value is LangValueType langValue) return langValue;
+        return value switch
+        {
+            int i => new IntLangValue(i),
+            long l => new IntLangValue(checked((int)l)),
+            double d => new DoubleLangValue(d),
+            float f => new DoubleLangValue(f),
+            string s => new StringLangValue(s),
+            bool b => new BoolLangValue(b),
+            char c => new CharLangValue(c),
+            null => NullLangValue.Instance,
+            _ => throw new InvalidOperationError(new SourcePosition(), "不支持的 record JSON 字段值")
         };
     }
 }

@@ -154,8 +154,7 @@ public partial class StatementParser
             Expect(LangTokenType.Identifier);
 
             // 检查是否是选择导入：item1, item2 from module
-            if (CurrentToken.Type == LangTokenType.Comma ||
-                CurrentToken is { Type: LangTokenType.Identifier, Value: "from" })
+            if (CurrentToken.Type is LangTokenType.Comma or LangTokenType.From)
             {
                 // 这是选择导入：import item1, item2 from module
                 isSelective = true;

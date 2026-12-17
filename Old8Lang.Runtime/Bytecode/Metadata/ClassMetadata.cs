@@ -158,6 +158,25 @@ public class MethodMetadata
     }
 }
 
+/// <summary>记录主字段元数据（按声明顺序）。</summary>
+public class RecordFieldMetadata
+{
+    public string Name { get; set; } = "";
+    public string TypeName { get; set; } = "";
+
+    public void WriteTo(BinaryWriter writer)
+    {
+        writer.Write(Name);
+        writer.Write(TypeName);
+    }
+
+    public static RecordFieldMetadata ReadFrom(BinaryReader reader) => new()
+    {
+        Name = reader.ReadString(),
+        TypeName = reader.ReadString()
+    };
+}
+
 /// <summary>
 /// 类元数据
 /// </summary>
@@ -198,6 +217,12 @@ public class ClassMetadata
 
     /// <summary>是否是Mixin</summary>
     public bool IsMixin { get; set; }
+
+    /// <summary>是否是 record 声明</summary>
+    public bool IsRecord { get; set; }
+
+    /// <summary>record 主字段（按声明顺序）</summary>
+    public List<RecordFieldMetadata> RecordFields { get; set; } = [];
 
     /// <summary>类在常量池中的索引</summary>
     public int ClassIndex { get; set; } = -1;
@@ -307,12 +332,18 @@ public class ClassMetadata
             writer.Write(memberName);
             SourcePositionSerializer.Write(writer, memberPosition);
         }
+
+        writer.Write(IsRecord);
+        writer.Write(RecordFields.Count);
+        foreach (var field in RecordFields)
+            field.WriteTo(writer);
     }
 
     /// <summary>
     /// 从二进制流读取
     /// </summary>
-    public static ClassMetadata ReadFrom(BinaryReader reader, bool legacyFormat = false)
+    public static ClassMetadata ReadFrom(BinaryReader reader, bool legacyFormat = false,
+        bool hasRecordMetadata = false)
     {
         var classMetadata = new ClassMetadata
         {
@@ -388,6 +419,14 @@ public class ClassMetadata
             {
                 var memberName = reader.ReadString();
                 classMetadata.DeclaredMemberPositions[memberName] = SourcePositionSerializer.Read(reader);
+            }
+
+            if (hasRecordMetadata)
+            {
+                classMetadata.IsRecord = reader.ReadBoolean();
+                int recordFieldCount = reader.ReadInt32();
+                for (int i = 0; i < recordFieldCount; i++)
+                    classMetadata.RecordFields.Add(RecordFieldMetadata.ReadFrom(reader));
             }
         }
 

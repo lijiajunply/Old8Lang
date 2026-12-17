@@ -1,0 +1,13 @@
+async func work(x:int) -> int {
+    return x * 2
+}
+
+async func run() -> void {
+    res <- await [1, 2, 3].AsAsync().ParallelMap(work, 2, 2, true).ToListAsync()
+    Assert.Equal(3, res.Count())
+    Assert.Equal(2, res[0])
+    Assert.Equal(6, res[2])
+}
+
+await run()
+PrintLine("ASYNC_SEQ_BASELINE_OK")

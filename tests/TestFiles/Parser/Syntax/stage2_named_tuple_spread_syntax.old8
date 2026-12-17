@@ -1,0 +1,14 @@
+// 第二阶段 B4 命名元组与调用实参展开的合法语法形态
+func info(prefix:string) -> tuple {
+    return (prefix: prefix + "!", age: 18)
+}
+u <- info("hi")
+PrintLine(u.prefix)
+(prefix, age) <- u
+mixed <- (1, (k: "v", j: "w"))
+(num, inner) <- mixed
+
+func add(a:int, b:int, c:int, d:int):int -> a + b + c + d
+xs <- [1, 2]
+PrintLine(add(...xs, c: 3, d: 4))
+PrintLine(add(1, ...[2, 3], d: 4))

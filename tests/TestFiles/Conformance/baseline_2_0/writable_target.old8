@@ -1,0 +1,24 @@
+class Box {
+    content
+    init(v) { this.content <- v }
+}
+
+box <- Box(null)
+calls <- 0
+func load() -> int {
+    calls <- calls + 1
+    return 7
+}
+
+box.content ??< load()
+Assert.Equal(7, box.content)
+Assert.Equal(1, calls)
+
+n <- 10
+n +< 5
+Assert.Equal(15, n)
+
+nums <- [1, 2]
+nums[1] ??< 9
+Assert.Equal(2, nums[1])
+PrintLine("WRITABLE_TARGET_OK")

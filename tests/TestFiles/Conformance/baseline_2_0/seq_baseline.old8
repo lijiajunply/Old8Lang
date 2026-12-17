@@ -1,0 +1,10 @@
+func doubleValue(x:int) -> int {
+    return x * 2
+}
+
+nums <- [1, 2, 3]
+res <- nums.AsLazy().Where((x) -> x > 1).Select(doubleValue).ToList()
+Assert.Equal(2, res.Count())
+Assert.Equal(4, res[0])
+Assert.Equal(6, res[1])
+PrintLine("SEQ_BASELINE_OK")

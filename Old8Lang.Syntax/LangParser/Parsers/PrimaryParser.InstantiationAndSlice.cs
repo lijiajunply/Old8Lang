@@ -102,6 +102,49 @@ public partial class PrimaryParser
         Expect(LangTokenType.LeftParen);
         functionParser.ParseArgList(out var positionalArgs, out var namedArgs);
         Expect(LangTokenType.RightParen);
-        return new CallExpression(identifier, positionalArgs, namedArgs, identifier.Position);
+        var call = new CallExpression(identifier, positionalArgs, namedArgs, identifier.Position);
+        if (CurrentToken.Type == LangTokenType.LeftBrace && IsObjectInitializerStart())
+            call.Initializers = ParseObjectInitializerMembers();
+        return call;
+    }
+
+    private bool IsObjectInitializerStart()
+    {
+        if (Context.IsObjectInitializerSuppressed) return false;
+        if (CurrentToken.Type != LangTokenType.LeftBrace) return false;
+        if (CurrentIndex + 1 < Tokens.Count && Tokens[CurrentIndex + 1].Type == LangTokenType.RightBrace)
+            return true;
+        if (CurrentIndex + 2 >= Tokens.Count) return false;
+        return Tokens[CurrentIndex + 1].Type == LangTokenType.Identifier &&
+               Tokens[CurrentIndex + 2].Type == LangTokenType.Assignment;
+    }
+
+    private List<ObjectInitializerMember> ParseObjectInitializerMembers()
+    {
+        var members = new List<ObjectInitializerMember>();
+        Expect(LangTokenType.LeftBrace);
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        while (CurrentToken.Type != LangTokenType.RightBrace)
+        {
+            if (CurrentToken.Type == LangTokenType.EndOfFile)
+                throw CreateSyntaxError("对象初始化器缺少右花括号 '}'");
+            if (CurrentToken.Type is LangTokenType.Comma or LangTokenType.Semicolon)
+            {
+                CurrentIndex++;
+                continue;
+            }
+            if (CurrentToken.Type != LangTokenType.Identifier)
+                throw CreateSyntaxError("对象初始化器成员必须是 name <- value");
+            var nameToken = CurrentToken;
+            var memberName = nameToken.Value;
+            var memberPosition = CreateSourcePosition(nameToken);
+            CurrentIndex++;
+            if (!names.Add(memberName))
+                throw CreateSyntaxError($"对象初始化器成员 '{memberName}' 重复赋值");
+            Expect(LangTokenType.Assignment);
+            members.Add(new ObjectInitializerMember(memberName, expressionParserFactory().ParseExpression(), memberPosition));
+        }
+        Expect(LangTokenType.RightBrace);
+        return members;
     }
 }

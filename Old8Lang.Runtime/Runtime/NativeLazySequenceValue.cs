@@ -17,9 +17,12 @@ namespace Old8Lang.Runtime;
 /// 这两种后端的栈值是原生 CLR 对象而非语言值包装，因此按 <see cref="IEnumerable{T}"/>
 /// （元素为 <see cref="object"/>）枚举，而不是走语言值序列。
 /// </summary>
-public sealed class NativeLazySequenceValue(Func<IEnumerable<object?>> enumerate) : IEnumerable<object?>
+public class NativeLazySequenceValue(Func<IEnumerable<object?>> enumerate, bool isFinite = true) : IEnumerable<object?>
 {
     private readonly Func<IEnumerable<object?>> _enumerate = enumerate;
+
+    /// <summary>是否为已知有限来源；生成器等单次或未知来源为 false。</summary>
+    public bool IsFinite { get; } = isFinite;
 
     /// <summary>获取一次新的枚举；序列本身不缓存元素。</summary>
     public IEnumerable<object?> Enumerate() => _enumerate();
@@ -29,6 +32,75 @@ public sealed class NativeLazySequenceValue(Func<IEnumerable<object?>> enumerate
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
     public override string ToString() => "Sequence(...)";
+}
+
+/// <summary>原生值后端的有序序列：保存待执行的排序键计划，首次消费时完整读取并稳定排序。</summary>
+public sealed class NativeOrderedSequenceValue : NativeLazySequenceValue
+{
+    internal NativeOrderedSequenceValue(
+        object? source,
+        IReadOnlyList<(object? Selector, bool Descending)> keys,
+        Func<object?, object?[], object?> invoke,
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator,
+        SourcePosition position)
+        : base(() => EnumerateOrdered(source, keys, invoke, sourceEnumerator, position),
+            NativeLazySequenceRuntime.IsKnownFiniteSource(source))
+    {
+        Source = source;
+        Keys = keys;
+        Invoke = invoke;
+        SourceEnumerator = sourceEnumerator;
+        Position = position;
+    }
+
+    internal object? Source { get; }
+    internal IReadOnlyList<(object? Selector, bool Descending)> Keys { get; }
+    internal Func<object?, object?[], object?> Invoke { get; }
+    internal Func<object?, IEnumerable<object?>?>? SourceEnumerator { get; }
+    internal SourcePosition Position { get; }
+
+    internal NativeOrderedSequenceValue WithKey(object? selector, bool descending) =>
+        new(Source, [.. Keys, (selector, descending)], Invoke, SourceEnumerator, Position);
+
+    private static IEnumerable<object?> EnumerateOrdered(
+        object? source,
+        IReadOnlyList<(object? Selector, bool Descending)> keys,
+        Func<object?, object?[], object?> invoke,
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator,
+        SourcePosition position)
+    {
+        var items = new List<object?>();
+        foreach (var item in NativeLazySequenceRuntime.EnumerateSource(source, sourceEnumerator))
+            items.Add(item);
+        if (items.Count == 0 || keys.Count == 0)
+        {
+            foreach (var item in items) yield return item;
+            yield break;
+        }
+        var keyValues = new object?[items.Count][];
+        for (var i = 0; i < items.Count; i++)
+        {
+            keyValues[i] = new object?[keys.Count];
+            for (var level = 0; level < keys.Count; level++)
+            {
+                LazySequenceCallbacks.EnsureCallable(keys[level].Selector, "OrderBy");
+                keyValues[i][level] = invoke(keys[level].Selector, [items[i]]);
+            }
+        }
+
+        var order = Enumerable.Range(0, items.Count).ToArray();
+        Array.Sort(order, (a, b) =>
+        {
+            for (var level = 0; level < keys.Count; level++)
+            {
+                var cmp = NativeLazySequenceRuntime.CompareKeys(keyValues[a][level], keyValues[b][level], position);
+                if (keys[level].Descending) cmp = -cmp;
+                if (cmp != 0) return cmp;
+            }
+            return a.CompareTo(b);
+        });
+        foreach (var index in order) yield return items[index];
+    }
 }
 
 /// <summary>
@@ -44,8 +116,14 @@ public static class NativeLazySequenceRuntime
         Func<object?, IEnumerable<object?>?>? sourceEnumerator = null)
     {
         if (source is NativeLazySequenceValue lazy) return lazy;
-        return new NativeLazySequenceValue(() => EnumerateSource(source, sourceEnumerator));
+        return new NativeLazySequenceValue(() => EnumerateSource(source, sourceEnumerator),
+            IsKnownFiniteSource(source));
     }
+
+    internal static bool IsKnownFiniteSource(object? source) =>
+        source is not NativeLazySequenceValue { IsFinite: false }
+        && source is not IlSyncGenerator
+        && source?.GetType().Name is not ("BytecodeGeneratorLangValue" or "GeneratorLangValue");
     /// <summary>
     /// 创建惰性推导式：外层来源已求值，其余回调在消费时执行。
     /// </summary>
@@ -72,7 +150,7 @@ public static class NativeLazySequenceRuntime
         var invoke = invoker ?? DynamicDelegateInvoker.Invoke;
         return new NativeLazySequenceValue(() => EnumerateLevel(
             outerSource, sourceProviders, conditions, projection, invoke, sourceEnumerator,
-            0, new object?[levelCount]));
+            0, new object?[levelCount]), IsKnownFiniteSource(outerSource));
     }
 
     private static IEnumerable<object?> EnumerateLevel(
@@ -125,6 +203,327 @@ public static class NativeLazySequenceRuntime
         return invoke(callable, arguments);
     }
 
+    private static bool IsNull(object? value) => value is null || value is NullLangValue;
+
+    private static bool KeysEqual(object? a, object? b)
+    {
+        if (a is null || b is null) return IsNull(a) && IsNull(b);
+        if (a is LangValueType la && b is LangValueType lb) return la.Equal(lb);
+        if (a is LangValueType lva) return lva.Equal(b as LangValueType);
+        if (b is LangValueType lvb) return b.Equals(a);
+        if (IsNumber(a) && IsNumber(b)) return Convert.ToDouble(a).Equals(Convert.ToDouble(b));
+        return Equals(a, b);
+    }
+
+    private static bool IsNumber(object? value) =>
+        value is int or long or double or float or decimal or short or byte or uint or ulong or ushort or sbyte;
+
+    private static double ToDouble(object? value) => value switch
+    {
+        LangValueType lv => Convert.ToDouble(lv.GetValue()),
+        _ => Convert.ToDouble(value)
+    };
+
+    internal static int CompareKeys(object? a, object? b, SourcePosition position)
+    {
+        if (a is LangValueType la && b is LangValueType lb)
+        {
+            if (la.Equal(lb)) return 0;
+            if (la.Less(lb)) return -1;
+            if (la.Greater(lb)) return 1;
+            return string.CompareOrdinal(la.ToString(), lb.ToString());
+        }
+        if (a is null || b is null) return a is null ? (b is null ? 0 : -1) : 1;
+        if (IsNumber(a) && IsNumber(b)) return Convert.ToDouble(a).CompareTo(Convert.ToDouble(b));
+        if (a is string sa && b is string sb) return string.CompareOrdinal(sa, sb);
+        if (a is IComparable ca)
+        {
+            try { return ca.CompareTo(b); }
+            catch { }
+        }
+        var aText = a.ToString();
+        var bText = b.ToString();
+        if (aText == bText) return 0;
+        throw new InvalidOperationError(position, $"无法比较排序键 '{aText}' 与 '{bText}'");
+    }
+
+    public static NativeLazySequenceValue DistinctBy(
+        object? source, object? keySelector,
+        Func<object?, object?[], object?>? invoker = null,
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator = null)
+    {
+        LazySequenceCallbacks.EnsureCallable(keySelector, "DistinctBy");
+        var invoke = invoker ?? LazySequenceCallbacks.Invoke;
+        return new NativeLazySequenceValue(() => DistinctByIterator(source, keySelector, invoke, sourceEnumerator),
+            IsKnownFiniteSource(source));
+    }
+
+    private static IEnumerable<object?> DistinctByIterator(
+        object? source, object? keySelector, Func<object?, object?[], object?> invoke,
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator)
+    {
+        var seen = new List<object?>();
+        foreach (var item in EnumerateSource(source, sourceEnumerator))
+        {
+            var key = invoke(keySelector, [item]);
+            if (seen.Any(k => KeysEqual(k, key))) continue;
+            seen.Add(key);
+            yield return item;
+        }
+    }
+
+    public static object? MinBy(object? source, object? keySelector,
+        Func<object?, object?[], object?>? invoker = null,
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator = null,
+        SourcePosition position = default) =>
+        MinByCore(source, keySelector, false, invoker, sourceEnumerator, position);
+
+    public static object? MaxBy(object? source, object? keySelector,
+        Func<object?, object?[], object?>? invoker = null,
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator = null,
+        SourcePosition position = default) =>
+        MinByCore(source, keySelector, true, invoker, sourceEnumerator, position);
+
+    private static object? MinByCore(
+        object? source, object? keySelector, bool max,
+        Func<object?, object?[], object?>? invoker,
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator,
+        SourcePosition position)
+    {
+        var name = max ? "MaxBy" : "MinBy";
+        LazySequenceCallbacks.EnsureCallable(keySelector, name);
+        var invoke = invoker ?? LazySequenceCallbacks.Invoke;
+        using var enumerator = EnumerateSource(source, sourceEnumerator).GetEnumerator();
+        if (!enumerator.MoveNext())
+            throw new InvalidOperationError(position, "无法对空序列进行聚合操作");
+        var bestItem = enumerator.Current;
+        var bestKey = invoke(keySelector, [bestItem]);
+        while (enumerator.MoveNext())
+        {
+            var item = enumerator.Current;
+            var key = invoke(keySelector, [item]);
+            var cmp = CompareKeys(key, bestKey, position);
+            if ((max && cmp > 0) || (!max && cmp < 0))
+            {
+                bestItem = item;
+                bestKey = key;
+            }
+        }
+        return bestItem;
+    }
+
+    public static NativeOrderedSequenceValue OrderBy(
+        object? source, object? keySelector,
+        Func<object?, object?[], object?>? invoker = null,
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator = null,
+        SourcePosition position = default)
+    {
+        LazySequenceCallbacks.EnsureCallable(keySelector, "OrderBy");
+        var invoke = invoker ?? LazySequenceCallbacks.Invoke;
+        return new NativeOrderedSequenceValue(source, [(keySelector, false)], invoke, sourceEnumerator, position);
+    }
+
+    public static NativeOrderedSequenceValue OrderByDescending(
+        object? source, object? keySelector,
+        Func<object?, object?[], object?>? invoker = null,
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator = null,
+        SourcePosition position = default)
+    {
+        LazySequenceCallbacks.EnsureCallable(keySelector, "OrderByDescending");
+        var invoke = invoker ?? LazySequenceCallbacks.Invoke;
+        return new NativeOrderedSequenceValue(source, [(keySelector, true)], invoke, sourceEnumerator, position);
+    }
+
+    public static NativeOrderedSequenceValue ThenBy(
+        object? source, object? keySelector,
+        Func<object?, object?[], object?>? invoker = null,
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator = null,
+        SourcePosition position = default,
+        bool descending = false)
+    {
+        if (source is not NativeOrderedSequenceValue ordered)
+            throw new InvalidOperationError(position, $"{ (descending ? "ThenByDescending" : "ThenBy") } 只能用于 OrderBy 返回的有序序列");
+        LazySequenceCallbacks.EnsureCallable(keySelector, "ThenBy");
+        return ordered.WithKey(keySelector, descending);
+    }
+
+    public static Dictionary<object, int> CountBy(object? source, object? keySelector,
+        Func<object?, object?[], object?>? invoker = null,
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator = null)
+    {
+        LazySequenceCallbacks.EnsureCallable(keySelector, "CountBy");
+        var invoke = invoker ?? LazySequenceCallbacks.Invoke;
+        var keys = new List<object?>();
+        var counts = new List<int>();
+        foreach (var item in EnumerateSource(source, sourceEnumerator))
+        {
+            var key = invoke(keySelector, [item]);
+            var index = keys.FindIndex(k => KeysEqual(k, key));
+            if (index < 0) { keys.Add(key); counts.Add(1); }
+            else counts[index]++;
+        }
+        var result = new Dictionary<object, int>();
+        for (var i = 0; i < keys.Count; i++) result[keys[i]!] = counts[i];
+        return result;
+    }
+
+    public static Dictionary<object, object?> ToDictionary(object? source, object? keySelector, object? valueSelector,
+        Func<object?, object?[], object?>? invoker = null,
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator = null,
+        SourcePosition position = default)
+    {
+        LazySequenceCallbacks.EnsureCallable(keySelector, "ToDictionary");
+        LazySequenceCallbacks.EnsureCallable(valueSelector, "ToDictionary");
+        var invoke = invoker ?? LazySequenceCallbacks.Invoke;
+        var keys = new List<object?>();
+        var result = new Dictionary<object, object?>();
+        foreach (var item in EnumerateSource(source, sourceEnumerator))
+        {
+            var key = invoke(keySelector, [item]);
+            if (keys.Any(k => KeysEqual(k, key)))
+                throw new InvalidOperationError(position, "ToDictionary 遇到重复键");
+            var value = invoke(valueSelector, [item]);
+            keys.Add(key);
+            result[key!] = value;
+        }
+        return result;
+    }
+
+    public static Dictionary<object, object?> ToLookup(object? source, object? keySelector, object? valueSelector,
+        Func<object?, object?[], object?>? invoker = null,
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator = null)
+    {
+        LazySequenceCallbacks.EnsureCallable(keySelector, "ToLookup");
+        LazySequenceCallbacks.EnsureCallable(valueSelector, "ToLookup");
+        var invoke = invoker ?? LazySequenceCallbacks.Invoke;
+        var keys = new List<object?>();
+        var groups = new List<List<object?>>();
+        foreach (var item in EnumerateSource(source, sourceEnumerator))
+        {
+            var key = invoke(keySelector, [item]);
+            var index = keys.FindIndex(k => KeysEqual(k, key));
+            if (index < 0) { keys.Add(key); groups.Add([]); index = keys.Count - 1; }
+            groups[index].Add(invoke(valueSelector, [item]));
+        }
+        var result = new Dictionary<object, object?>();
+        for (var i = 0; i < keys.Count; i++) result[keys[i]!] = groups[i];
+        return result;
+    }
+
+    public static NativeLazySequenceValue WhereNotNull(
+        object? source,
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator = null) =>
+        new(() => EnumerateSource(source, sourceEnumerator).Where(item => !IsNull(item)),
+            IsKnownFiniteSource(source));
+
+    public static NativeLazySequenceValue SelectNotNull(
+        object? source, object? selector,
+        Func<object?, object?[], object?>? invoker = null,
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator = null)
+    {
+        LazySequenceCallbacks.EnsureCallable(selector, "SelectNotNull");
+        var invoke = invoker ?? LazySequenceCallbacks.Invoke;
+        return new NativeLazySequenceValue(() => SelectNotNullIterator(source, selector, invoke, sourceEnumerator),
+            IsKnownFiniteSource(source));
+    }
+
+    private static IEnumerable<object?> SelectNotNullIterator(
+        object? source, object? selector, Func<object?, object?[], object?> invoke,
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator)
+    {
+        foreach (var item in EnumerateSource(source, sourceEnumerator))
+        {
+            var value = invoke(selector, [item]);
+            if (!IsNull(value)) yield return value;
+        }
+    }
+
+    public static object Sum(object? source, object? selector = null,
+        Func<object?, object?[], object?>? invoker = null,
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator = null)
+    {
+        var invoke = invoker ?? LazySequenceCallbacks.Invoke;
+        if (selector is not null) LazySequenceCallbacks.EnsureCallable(selector, "Sum");
+        var hasDouble = false;
+        double sum = 0;
+        long intSum = 0;
+        foreach (var item in EnumerateSource(source, sourceEnumerator))
+        {
+            var value = selector is null ? item : invoke(selector, [item]);
+            if (value is LangValueType lv) value = lv.GetValue();
+            if (value is int or long or short or byte or uint or ulong or ushort or sbyte)
+            {
+                intSum = checked(intSum + Convert.ToInt64(value));
+            }
+            else if (IsNumber(value))
+            {
+                hasDouble = true;
+                sum += Convert.ToDouble(value);
+            }
+            else throw new TypeError(new SourcePosition(), $"类型不匹配: Sum 需要数值元素，但得到 {value?.GetType().Name ?? "null"}");
+        }
+        return hasDouble ? (object)(sum + intSum) : intSum is >= int.MinValue and <= int.MaxValue ? (int)intSum : intSum;
+    }
+
+    public static NativeLazySequenceValue OfType(
+        object? source,
+        string typeName,
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator = null) =>
+        new(() => OfTypeIterator(source, typeName, sourceEnumerator), IsKnownFiniteSource(source));
+
+    private static IEnumerable<object?> OfTypeIterator(
+        object? source,
+        string typeName,
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator)
+    {
+        foreach (var item in EnumerateSource(source, sourceEnumerator))
+        {
+            if (IfPatternRuntime.IsTypeMatch(item, typeName))
+            {
+                yield return item;
+            }
+        }
+    }
+
+    public static object? Random(
+        object? source,
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator = null,
+        SourcePosition position = default)
+    {
+        EnsureFiniteSource(source, "Random", position);
+        var items = ToList(source, sourceEnumerator);
+        if (items.Count == 0)
+        {
+            throw new InvalidOperationError(position, "无法对空序列进行聚合操作");
+        }
+
+        return items[LazySequenceRandom.NextIndex(items.Count)];
+    }
+
+    public static List<object?> Shuffle(
+        object? source,
+        Func<object?, IEnumerable<object?>?>? sourceEnumerator = null,
+        SourcePosition position = default)
+    {
+        EnsureFiniteSource(source, "Shuffle", position);
+        var items = ToList(source, sourceEnumerator);
+        for (var i = items.Count - 1; i > 0; i--)
+        {
+            var j = LazySequenceRandom.NextIndex(i + 1);
+            (items[i], items[j]) = (items[j], items[i]);
+        }
+
+        return items;
+    }
+
+    private static void EnsureFiniteSource(object? source, string operation, SourcePosition position)
+    {
+        if (!IsKnownFiniteSource(source))
+        {
+            throw new InvalidOperationError(position, $"{operation} 仅支持有限序列");
+        }
+    }
+
     /// <summary>枚举来源；单次来源在后端钩子或默认规则中按一次消费处理。</summary>
     public static IEnumerable<object?> EnumerateSource(
         object? source,
@@ -160,7 +559,8 @@ public static class NativeLazySequenceRuntime
         var invoke = invoker ?? LazySequenceCallbacks.Invoke;
         return new NativeLazySequenceValue(() => LazySequenceOperations.Filter(
             () => EnumerateSource(source, sourceEnumerator),
-            item => LazySequenceCallbacks.ToBool(invoke(predicate, [item]), "Where")));
+            item => LazySequenceCallbacks.ToBool(invoke(predicate, [item]), "Where")),
+            IsKnownFiniteSource(source));
     }
 
     /// <summary>Select：惰性投影。</summary>
@@ -174,7 +574,8 @@ public static class NativeLazySequenceRuntime
         var invoke = invoker ?? LazySequenceCallbacks.Invoke;
         return new NativeLazySequenceValue(() => LazySequenceOperations.Project(
             () => EnumerateSource(source, sourceEnumerator),
-            item => invoke(selector, [item])));
+            item => invoke(selector, [item])),
+            IsKnownFiniteSource(source));
     }
 
     /// <summary>SelectMany：顺序展开，内层来源同样按惰性规则枚举。</summary>
@@ -188,7 +589,8 @@ public static class NativeLazySequenceRuntime
         var invoke = invoker ?? LazySequenceCallbacks.Invoke;
         return new NativeLazySequenceValue(() => LazySequenceOperations.Flatten(
             () => EnumerateSource(source, sourceEnumerator),
-            item => EnumerateSource(invoke(selector, [item]), sourceEnumerator)));
+            item => EnumerateSource(invoke(selector, [item]), sourceEnumerator)),
+            IsKnownFiniteSource(source));
     }
 
     /// <summary>Take：最多取前 count 项；count 为 0 时不获取上游遍历器。</summary>
@@ -203,7 +605,8 @@ public static class NativeLazySequenceRuntime
         }
 
         return new NativeLazySequenceValue(() => LazySequenceOperations.Take(
-            () => EnumerateSource(source, sourceEnumerator), count));
+            () => EnumerateSource(source, sourceEnumerator), count),
+            IsKnownFiniteSource(source));
     }
 
     /// <summary>Skip：跳过前 count 项。</summary>
@@ -218,7 +621,8 @@ public static class NativeLazySequenceRuntime
         }
 
         return new NativeLazySequenceValue(() => LazySequenceOperations.Skip(
-            () => EnumerateSource(source, sourceEnumerator), count));
+            () => EnumerateSource(source, sourceEnumerator), count),
+            IsKnownFiniteSource(source));
     }
 
     /// <summary>ToList：立即消费为原生列表。</summary>

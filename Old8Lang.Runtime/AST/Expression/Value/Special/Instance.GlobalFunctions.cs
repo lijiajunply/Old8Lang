@@ -93,7 +93,7 @@ public partial class Instance
     /// 不是用户绑定，不应阻止同名内置函数的调用解析。
     /// </summary>
     private static bool IsPreRegisteredBuiltinObject(LangValueType value) => value is
-        AssertClassLangValue or TaskClassLangValue or ThreadClassLangValue or
+        AssertClassLangValue or TaskClassLangValue or ThreadClassLangValue or DateTimeClassLangValue or TimeSpanClassLangValue or
         TaskSchedulerClassLangValue or TestRunnerClassLangValue or MockLibClassLangValue or
         CancellationTokenSourceConstructor or TaskCompletionSourceConstructor;
 

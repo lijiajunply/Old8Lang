@@ -539,8 +539,8 @@ public class NativeCollectionMethodBridgeTests
     {
         RunInIlMode(@"
             values <- {1, 2, 3}
-            record <- {""scores"": [80, 90, 100]}
-            scores <- record[""scores""]
+            payload <- {""scores"": [80, 90, 100]}
+            scores <- payload[""scores""]
 
             Assert.Equal(3, values.Length)
             Assert.Equal(3, scores.Length)

@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "generatedDate": "2026-12-12",
+  "generatedDate": "2026-12-17",
   "phase": "P0",
   "sources": [
     "Docs/API_REFERENCE.md",
@@ -12,9 +12,9 @@
     "Old8Lang.VirtualMachine/Bytecode/VmStaticClassRegistry.cs"
   ],
   "summary": {
-    "totalEntries": 798,
+    "totalEntries": 842,
     "byCallForm": {
-      "GlobalFunction": 115,
+      "GlobalFunction": 99,
       "InstanceMethod": 300,
       "StaticClass": 63,
       "ModuleMethod": 201,
@@ -27,13 +27,13 @@
     ],
     "discrepancyCount": 0,
     "discrepanciesByKind": {},
-    "mappedEntries": 798,
+    "mappedEntries": 842,
     "coverageStatus": "P3_Api_Mapped",
     "statusCounts": {
       "Mapped": 711,
       "MappedEnvironmentGated": 2,
       "MappedKnownDefect": 17,
-      "MappedSpecialized": 12,
+      "MappedSpecialized": 56,
       "MappedUnexecuted": 56
     }
   },
@@ -30918,6 +30918,1590 @@
       "status": "MappedSpecialized",
       "excludedDimensions": {},
       "statusNote": "进程级项目/包管理，见 Docs/CLI_GUIDE.md。"
+    },
+    {
+      "id": "API-GLB-132",
+      "callForm": "GlobalFunction",
+      "receiverOrModule": "Global",
+      "name": "JsonDeserializeRecord",
+      "aliases": [],
+      "implClass": "JsonDeserializeRecordFunction",
+      "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/JsonFunction.cs",
+      "minParams": 2,
+      "maxParams": 2,
+      "docAnchor": "Docs/API_REFERENCE.md#23-json",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-401",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "LazySequence",
+      "name": "AsLazy",
+      "aliases": [],
+      "implClass": "LazySequenceLanguageRuntime",
+      "implFile": "Old8Lang.Runtime/Runtime/LazySequenceLanguageRuntime.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#27-惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-402",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "LazySequence",
+      "name": "Where",
+      "aliases": [],
+      "implClass": "LazySequenceLanguageRuntime",
+      "implFile": "Old8Lang.Runtime/Runtime/LazySequenceLanguageRuntime.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#27-惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-403",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "LazySequence",
+      "name": "Select",
+      "aliases": [],
+      "implClass": "LazySequenceLanguageRuntime",
+      "implFile": "Old8Lang.Runtime/Runtime/LazySequenceLanguageRuntime.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#27-惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-404",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "LazySequence",
+      "name": "SelectMany",
+      "aliases": [],
+      "implClass": "LazySequenceLanguageRuntime",
+      "implFile": "Old8Lang.Runtime/Runtime/LazySequenceLanguageRuntime.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#27-惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-405",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "LazySequence",
+      "name": "Take",
+      "aliases": [],
+      "implClass": "LazySequenceLanguageRuntime",
+      "implFile": "Old8Lang.Runtime/Runtime/LazySequenceLanguageRuntime.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#27-惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-406",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "LazySequence",
+      "name": "Skip",
+      "aliases": [],
+      "implClass": "LazySequenceLanguageRuntime",
+      "implFile": "Old8Lang.Runtime/Runtime/LazySequenceLanguageRuntime.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#27-惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-407",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "LazySequence",
+      "name": "ToList",
+      "aliases": [],
+      "implClass": "LazySequenceLanguageRuntime",
+      "implFile": "Old8Lang.Runtime/Runtime/LazySequenceLanguageRuntime.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#27-惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-408",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "LazySequence",
+      "name": "Any",
+      "aliases": [],
+      "implClass": "LazySequenceLanguageRuntime",
+      "implFile": "Old8Lang.Runtime/Runtime/LazySequenceLanguageRuntime.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#27-惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-409",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "LazySequence",
+      "name": "Fold",
+      "aliases": [],
+      "implClass": "LazySequenceLanguageRuntime",
+      "implFile": "Old8Lang.Runtime/Runtime/LazySequenceLanguageRuntime.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#27-惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-410",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "LazySequence",
+      "name": "ForEach",
+      "aliases": [],
+      "implClass": "LazySequenceLanguageRuntime",
+      "implFile": "Old8Lang.Runtime/Runtime/LazySequenceLanguageRuntime.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#27-惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-411",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "LazySequence",
+      "name": "DistinctBy",
+      "aliases": [],
+      "implClass": "LazySequenceLanguageRuntime",
+      "implFile": "Old8Lang.Runtime/Runtime/LazySequenceLanguageRuntime.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#27-惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-412",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "LazySequence",
+      "name": "MinBy",
+      "aliases": [],
+      "implClass": "LazySequenceLanguageRuntime",
+      "implFile": "Old8Lang.Runtime/Runtime/LazySequenceLanguageRuntime.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#27-惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-413",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "LazySequence",
+      "name": "MaxBy",
+      "aliases": [],
+      "implClass": "LazySequenceLanguageRuntime",
+      "implFile": "Old8Lang.Runtime/Runtime/LazySequenceLanguageRuntime.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#27-惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-414",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "LazySequence",
+      "name": "OrderBy",
+      "aliases": [],
+      "implClass": "LazySequenceLanguageRuntime",
+      "implFile": "Old8Lang.Runtime/Runtime/LazySequenceLanguageRuntime.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#27-惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-415",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "LazySequence",
+      "name": "OrderByDescending",
+      "aliases": [],
+      "implClass": "LazySequenceLanguageRuntime",
+      "implFile": "Old8Lang.Runtime/Runtime/LazySequenceLanguageRuntime.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#27-惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-416",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "LazySequence",
+      "name": "ThenBy",
+      "aliases": [],
+      "implClass": "LazySequenceLanguageRuntime",
+      "implFile": "Old8Lang.Runtime/Runtime/LazySequenceLanguageRuntime.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#27-惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-417",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "LazySequence",
+      "name": "ThenByDescending",
+      "aliases": [],
+      "implClass": "LazySequenceLanguageRuntime",
+      "implFile": "Old8Lang.Runtime/Runtime/LazySequenceLanguageRuntime.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#27-惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-418",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "LazySequence",
+      "name": "CountBy",
+      "aliases": [],
+      "implClass": "LazySequenceLanguageRuntime",
+      "implFile": "Old8Lang.Runtime/Runtime/LazySequenceLanguageRuntime.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#27-惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-419",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "LazySequence",
+      "name": "ToDictionary",
+      "aliases": [],
+      "implClass": "LazySequenceLanguageRuntime",
+      "implFile": "Old8Lang.Runtime/Runtime/LazySequenceLanguageRuntime.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#27-惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-420",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "LazySequence",
+      "name": "ToLookup",
+      "aliases": [],
+      "implClass": "LazySequenceLanguageRuntime",
+      "implFile": "Old8Lang.Runtime/Runtime/LazySequenceLanguageRuntime.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#27-惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-421",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "LazySequence",
+      "name": "WhereNotNull",
+      "aliases": [],
+      "implClass": "LazySequenceLanguageRuntime",
+      "implFile": "Old8Lang.Runtime/Runtime/LazySequenceLanguageRuntime.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#27-惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-422",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "LazySequence",
+      "name": "SelectNotNull",
+      "aliases": [],
+      "implClass": "LazySequenceLanguageRuntime",
+      "implFile": "Old8Lang.Runtime/Runtime/LazySequenceLanguageRuntime.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#27-惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-423",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "LazySequence",
+      "name": "Sum",
+      "aliases": [],
+      "implClass": "LazySequenceLanguageRuntime",
+      "implFile": "Old8Lang.Runtime/Runtime/LazySequenceLanguageRuntime.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#27-惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-424",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "LazySequence",
+      "name": "OfType",
+      "aliases": [],
+      "implClass": "LazySequenceLanguageRuntime",
+      "implFile": "Old8Lang.Runtime/Runtime/LazySequenceLanguageRuntime.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#27-惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-425",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "LazySequence",
+      "name": "Random",
+      "aliases": [],
+      "implClass": "LazySequenceLanguageRuntime",
+      "implFile": "Old8Lang.Runtime/Runtime/LazySequenceLanguageRuntime.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#27-惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-426",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "LazySequence",
+      "name": "Shuffle",
+      "aliases": [],
+      "implClass": "LazySequenceLanguageRuntime",
+      "implFile": "Old8Lang.Runtime/Runtime/LazySequenceLanguageRuntime.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#27-惰性序列",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-STC-064",
+      "callForm": "StaticClass",
+      "receiverOrModule": "Task",
+      "name": "Retry",
+      "aliases": [],
+      "implClass": "TaskStaticClass / VmStaticClassRegistry",
+      "implFile": "Old8Lang.VirtualMachine/Bytecode/VmStaticClassRegistry.cs",
+      "minParams": 4,
+      "maxParams": 5,
+      "docAnchor": "Docs/API_REFERENCE.md#39-任务与线程task--thread",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-427",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "Task",
+      "name": "WithTimeout",
+      "aliases": [],
+      "implClass": "TaskInstanceMethods",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/Async/TaskInstanceMethods.cs",
+      "minParams": 1,
+      "maxParams": 1,
+      "docAnchor": "Docs/API_REFERENCE.md#39-任务与线程task--thread",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-STC-065",
+      "callForm": "StaticClass",
+      "receiverOrModule": "DateTime",
+      "name": "Now",
+      "aliases": [],
+      "implClass": "DateTimeStaticClass",
+      "implFile": "Old8Lang.Runtime/Runtime/TimeValues.cs",
+      "minParams": 0,
+      "maxParams": 0,
+      "docAnchor": "Docs/API_REFERENCE.md#312-日期时间值datetime--timespan",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-STC-066",
+      "callForm": "StaticClass",
+      "receiverOrModule": "DateTime",
+      "name": "UtcNow",
+      "aliases": [],
+      "implClass": "DateTimeStaticClass",
+      "implFile": "Old8Lang.Runtime/Runtime/TimeValues.cs",
+      "minParams": 0,
+      "maxParams": 0,
+      "docAnchor": "Docs/API_REFERENCE.md#312-日期时间值datetime--timespan",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-STC-067",
+      "callForm": "StaticClass",
+      "receiverOrModule": "DateTime",
+      "name": "Today",
+      "aliases": [],
+      "implClass": "DateTimeStaticClass",
+      "implFile": "Old8Lang.Runtime/Runtime/TimeValues.cs",
+      "minParams": 0,
+      "maxParams": 0,
+      "docAnchor": "Docs/API_REFERENCE.md#312-日期时间值datetime--timespan",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-STC-068",
+      "callForm": "StaticClass",
+      "receiverOrModule": "DateTime",
+      "name": "Parse",
+      "aliases": [],
+      "implClass": "DateTimeStaticClass",
+      "implFile": "Old8Lang.Runtime/Runtime/TimeValues.cs",
+      "minParams": 1,
+      "maxParams": 2,
+      "docAnchor": "Docs/API_REFERENCE.md#312-日期时间值datetime--timespan",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-STC-069",
+      "callForm": "StaticClass",
+      "receiverOrModule": "DateTime",
+      "name": "TryParse",
+      "aliases": [],
+      "implClass": "DateTimeStaticClass",
+      "implFile": "Old8Lang.Runtime/Runtime/TimeValues.cs",
+      "minParams": 1,
+      "maxParams": 2,
+      "docAnchor": "Docs/API_REFERENCE.md#312-日期时间值datetime--timespan",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-STC-070",
+      "callForm": "StaticClass",
+      "receiverOrModule": "DateTime",
+      "name": "SetClock",
+      "aliases": [],
+      "implClass": "DateTimeStaticClass",
+      "implFile": "Old8Lang.Runtime/Runtime/TimeValues.cs",
+      "minParams": 1,
+      "maxParams": 1,
+      "docAnchor": "Docs/API_REFERENCE.md#312-日期时间值datetime--timespan",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-STC-071",
+      "callForm": "StaticClass",
+      "receiverOrModule": "DateTime",
+      "name": "ClearClock",
+      "aliases": [],
+      "implClass": "DateTimeStaticClass",
+      "implFile": "Old8Lang.Runtime/Runtime/TimeValues.cs",
+      "minParams": 0,
+      "maxParams": 0,
+      "docAnchor": "Docs/API_REFERENCE.md#312-日期时间值datetime--timespan",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-428",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "DateTime",
+      "name": "DateTimeValue",
+      "aliases": [],
+      "implClass": "DateTimeValue / TimeValues",
+      "implFile": "Old8Lang.Runtime/Runtime/TimeValues.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#312-日期时间值datetime--timespan",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "boundary": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-STC-072",
+      "callForm": "StaticClass",
+      "receiverOrModule": "TimeSpan",
+      "name": "FromTicks",
+      "aliases": [],
+      "implClass": "TimeSpanStaticClass",
+      "implFile": "Old8Lang.Runtime/Runtime/TimeValues.cs",
+      "minParams": 1,
+      "maxParams": 1,
+      "docAnchor": "Docs/API_REFERENCE.md#312-日期时间值datetime--timespan",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-STC-073",
+      "callForm": "StaticClass",
+      "receiverOrModule": "TimeSpan",
+      "name": "FromMilliseconds",
+      "aliases": [],
+      "implClass": "TimeSpanStaticClass",
+      "implFile": "Old8Lang.Runtime/Runtime/TimeValues.cs",
+      "minParams": 1,
+      "maxParams": 1,
+      "docAnchor": "Docs/API_REFERENCE.md#312-日期时间值datetime--timespan",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-STC-074",
+      "callForm": "StaticClass",
+      "receiverOrModule": "TimeSpan",
+      "name": "FromSeconds",
+      "aliases": [],
+      "implClass": "TimeSpanStaticClass",
+      "implFile": "Old8Lang.Runtime/Runtime/TimeValues.cs",
+      "minParams": 1,
+      "maxParams": 1,
+      "docAnchor": "Docs/API_REFERENCE.md#312-日期时间值datetime--timespan",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-STC-075",
+      "callForm": "StaticClass",
+      "receiverOrModule": "TimeSpan",
+      "name": "FromMinutes",
+      "aliases": [],
+      "implClass": "TimeSpanStaticClass",
+      "implFile": "Old8Lang.Runtime/Runtime/TimeValues.cs",
+      "minParams": 1,
+      "maxParams": 1,
+      "docAnchor": "Docs/API_REFERENCE.md#312-日期时间值datetime--timespan",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-STC-076",
+      "callForm": "StaticClass",
+      "receiverOrModule": "TimeSpan",
+      "name": "FromHours",
+      "aliases": [],
+      "implClass": "TimeSpanStaticClass",
+      "implFile": "Old8Lang.Runtime/Runtime/TimeValues.cs",
+      "minParams": 1,
+      "maxParams": 1,
+      "docAnchor": "Docs/API_REFERENCE.md#312-日期时间值datetime--timespan",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-STC-077",
+      "callForm": "StaticClass",
+      "receiverOrModule": "TimeSpan",
+      "name": "FromDays",
+      "aliases": [],
+      "implClass": "TimeSpanStaticClass",
+      "implFile": "Old8Lang.Runtime/Runtime/TimeValues.cs",
+      "minParams": 1,
+      "maxParams": 1,
+      "docAnchor": "Docs/API_REFERENCE.md#312-日期时间值datetime--timespan",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-429",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "TimeSpan",
+      "name": "TimeSpanValue",
+      "aliases": [],
+      "implClass": "TimeSpanValue / TimeValues",
+      "implFile": "Old8Lang.Runtime/Runtime/TimeValues.cs",
+      "minParams": null,
+      "maxParams": null,
+      "docAnchor": "Docs/API_REFERENCE.md#312-日期时间值datetime--timespan",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "boundary": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     }
   ]
 }

@@ -1,0 +1,2 @@
+record Bad(x:int) extends Base {}
+error

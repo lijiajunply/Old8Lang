@@ -21,6 +21,15 @@ public partial class StatementParser(
 {
     #region Statement
 
+    private static bool HasObjectInitializers(LangExpression expr) => expr switch
+    {
+        CallExpression call => call.Initializers is not null,
+        FunctionCallExpression call => call.Initializers is not null,
+        GenericInstanceExpression generic => generic.Initializers is not null,
+        _ => false
+    };
+
+
     public OldStatement ParseStatement(List<AccessModifierType>? modifiers = null)
     {
         // 跳过结束符
@@ -90,8 +99,9 @@ public partial class StatementParser(
                     return ParseSet();
                 }
 
-                // 独立丢弃表达式结果：(switch value { ... }) / (match value { ... })
-                if (expr is MatchExpression)
+                // 独立丢弃表达式结果：(switch value { ... }) / (match value { ... }) /
+                // 括号包裹的构造初始化器（用于与无 func 函数声明消歧）
+                if (expr is MatchExpression || HasObjectInitializers(expr))
                 {
                     return new FuncRunStatement(expr, expr.Position);
                 }
@@ -256,7 +266,8 @@ public partial class StatementParser(
                 (peek2.Type == LangTokenType.Func ||
                  peek2.Type == LangTokenType.LeftBrace ||
                  (peek2.Type == LangTokenType.Identifier && peek3.Type == LangTokenType.Func) ||
-                 (peek2.Type == LangTokenType.Identifier && peek3.Type == LangTokenType.LeftBrace && IsCallingConvention(peek2.Value))))
+                 (peek2.Type == LangTokenType.Identifier && peek3.Type == LangTokenType.LeftBrace &&
+                  ContextualKeywordRegistry.IsCallingConvention(peek2))))
             {
                 return ParseExternStatement();
             }
@@ -331,6 +342,12 @@ public partial class StatementParser(
         if (CurrentToken.Type == LangTokenType.Throw)
         {
             return ParseThrowStatement();
+        }
+
+        // 正式保留关键字 record：统一作为 record 声明引导，不再保留普通同名标识符绑定。
+        if (CurrentToken.Type == LangTokenType.Record)
+        {
+            return classParser.ParseRecordDeclaration();
         }
 
         // 处理class或mixin定义：[abstract] class identifier block 或 mixin identifier block
@@ -674,8 +691,8 @@ public partial class StatementParser(
             var expr = expressionParser.ParseExpression();
             if (expr is not null)
             {
-                // 如果是函数调用表达式（CallExpression），返回 FuncRunStatement
-                if (expr is CallExpression)
+                // 如果是函数调用表达式（CallExpression / FunctionCallExpression），返回 FuncRunStatement
+                if (expr is CallExpression or FunctionCallExpression)
                 {
                     return new FuncRunStatement(expr, expr.Position);
                 }
@@ -683,9 +700,9 @@ public partial class StatementParser(
                 // 如果是成员方法调用（Operation，且操作符为 Dot/?.，右侧为 CallExpression），返回 FuncRunStatement
                 if (expr is Operation
                     {
-                        Opera: LangTokenType.Dot or LangTokenType.QuestionDot, Right: CallExpression
+                        Opera: LangTokenType.Dot or LangTokenType.QuestionDot,
+                        Right: CallExpression or FunctionCallExpression
                     } operation)
-                    // 检查右侧是否是函数调用（CallExpression）
                 {
                     return new FuncRunStatement(operation, expr.Position);
                 }

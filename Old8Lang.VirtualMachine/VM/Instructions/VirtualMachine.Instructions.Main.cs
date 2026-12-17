@@ -40,6 +40,7 @@ public partial class VirtualMachine
                 ExecuteStackOperation(instruction, frame);
                 return;
             case OpCode.Call:
+            case OpCode.CallSpread:
             case OpCode.Jump:
             case OpCode.JumpIfFalse:
             case OpCode.JumpIfFalseStrict:
@@ -125,6 +126,7 @@ public partial class VirtualMachine
             case OpCode.Call:
             case OpCode.CallNative:
             case OpCode.CallDynamic:
+            case OpCode.CallSpread:
             case OpCode.Return:
             case OpCode.ReturnVoid:
             case OpCode.Break:

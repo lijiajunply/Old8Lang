@@ -84,6 +84,30 @@ public static class DotOperatorILHelper
             return typeof(TaskFactoryClassLangValue);
         }
 
+        // 惰性序列 OfType<T>()：右侧是泛型实参携带的类型名，不是运行时 Instance，
+        // 在这里发射专用调用；其他运行时方法仍走下面的动态分派。
+        if (right is GenericInstanceExpression
+            {
+                BaseExpression: LangId { IdName: "OfType" },
+                IsFunctionCall: true
+            } ofType)
+        {
+            if (ofType.TypeArguments.Count != 1 || ofType.CallArguments is not { Count: 0 })
+            {
+                throw new ArgumentError(operation, "OfType<T>() 必须且只能提供一个类型参数且不接受调用实参");
+            }
+
+            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            if (leftType is { IsValueType: true })
+            {
+                ilGenerator.Emit(OpCodes.Box, leftType);
+            }
+            ilGenerator.Emit(OpCodes.Ldstr, ofType.TypeArguments[0]);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(LazySequenceInstanceRuntime).GetMethod(nameof(LazySequenceInstanceRuntime.OfType))!);
+            return typeof(NativeLazySequenceValue);
+        }
+
         // 接收者是无返回值调用（例如 TaskCompletionSource.SetResult(...)、PrintLine(...)）：
         // 解释器里 void 调用的结果是一个 VoidLangValue，可以继续 .ToStr()；
         // IL 里 void 调用不产生栈值，直接当接收者会栈下溢，整个程序被 CLR 判为无效 IL（IL001）。
@@ -441,6 +465,77 @@ public static class DotOperatorILHelper
     /// <summary>
     /// 生成 this.member 访问的IL代码
     /// </summary>
+    internal static MethodInfo? FindSyntheticPropertyAccessor(
+        Type? type, string memberName, bool isWrite, LocalManager local, out bool isInitOnly)
+    {
+        isInitOnly = false;
+        if (type is null) return null;
+        var names = isWrite
+            ? new[] { Old8Lang.AST.PropertyRuntime.SetterName(memberName), Old8Lang.AST.PropertyRuntime.InitSetterName(memberName) }
+            : new[] { Old8Lang.AST.PropertyRuntime.GetterName(memberName) };
+        foreach (var name in names)
+        {
+            MethodInfo? match = null;
+            if (type is TypeBuilder pendingType && local.BuildingClassMethods.TryGetValue(pendingType, out var pending))
+            {
+                match = pending.FirstOrDefault(m => m.Name == name)?.Method;
+            }
+            else if (!(type is TypeBuilder tb && !tb.IsCreated()))
+            {
+                match = type.GetMethod(name, BindingFlags.Public | BindingFlags.NonPublic |
+                                             BindingFlags.Instance | BindingFlags.Static);
+            }
+            if (match is null) continue;
+            isInitOnly = name.StartsWith(Old8Lang.AST.PropertyRuntime.InitSetterPrefix, StringComparison.Ordinal);
+            return match;
+        }
+        return null;
+    }
+
+    internal static Type GetSyntheticAccessorParameterType(MethodInfo method, Type? owner, LocalManager local)
+    {
+        if (owner is TypeBuilder tb && local.BuildingClassMethods.TryGetValue(tb, out var pending))
+        {
+            var entry = pending.FirstOrDefault(m => ReferenceEquals(m.Method, method));
+            if (entry is not null && entry.ParameterTypes.Length > 0) return entry.ParameterTypes[0];
+        }
+        if (method is MethodBuilder) return typeof(object);
+        return method.GetParameters().FirstOrDefault()?.ParameterType ?? typeof(object);
+    }
+
+    internal static Type GetSyntheticAccessorReturnType(MethodInfo method, Type? owner, LocalManager local)
+    {
+        if (owner is TypeBuilder tb && local.BuildingClassMethods.TryGetValue(tb, out var pending))
+        {
+            var entry = pending.FirstOrDefault(m => ReferenceEquals(m.Method, method));
+            if (entry is not null) return entry.ReturnType;
+        }
+        if (method is MethodBuilder) return typeof(void);
+        return method.ReturnType;
+    }
+
+    internal static void EnsureSyntheticAccessorAccessible(
+        MethodInfo method, Type? receiverType, LocalManager local, string memberName, SourcePosition position)
+    {
+        var isPrivate = method.IsPrivate;
+        var isFamily = method.IsFamily || method.IsFamilyOrAssembly;
+        if (!isPrivate && !isFamily) return;
+        var declaring = receiverType;
+        if (local.InClassEnv is not null && declaring is not null && local.InClassEnv == declaring) return;
+        if (isFamily && local.InClassEnv is not null && declaring is not null)
+        {
+            var current = local.InClassEnv.BaseType;
+            while (current is not null)
+            {
+                if (current == declaring) return;
+                current = current.BaseType;
+            }
+        }
+        throw new AccessViolationError(position, memberName,
+            declaring is null ? "?" : Old8Lang.Runtime.VMReflectionHelper.DescribeTypeName(declaring),
+            isPrivate ? "private" : "protected");
+    }
+
     internal static Type GenerateThisMemberAccess(
         LangExpression? right,
         ILGenerator ilGenerator,
@@ -510,6 +605,15 @@ public static class DotOperatorILHelper
             return fieldInfo.FieldType;
         }
 
+        var thisPropGetter = FindSyntheticPropertyAccessor(local.InClassEnv, rightId.IdName, isWrite: false, local, out _);
+        if (thisPropGetter is not null)
+        {
+            EnsureSyntheticAccessorAccessible(thisPropGetter, local.InClassEnv, local, rightId.IdName, rightId.Position);
+            new ThisExpression().Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            ilGenerator.Emit(thisPropGetter.IsStatic || thisPropGetter is System.Reflection.Emit.MethodBuilder ? OpCodes.Call : OpCodes.Callvirt, thisPropGetter);
+            return GetSyntheticAccessorReturnType(thisPropGetter, local.InClassEnv, local);
+        }
+
         new ThisExpression().Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
 
         // 尝试查找属性（仅适用于已创建的类型）
@@ -558,11 +662,43 @@ public static class DotOperatorILHelper
         Type? leftType,
         Operation operation)
     {
+        if (Old8Lang.Execution.CallSpreadRuntime.HasSpread(instance.Ids))
+        {
+            var spreadType = TryEmitSpreadInstanceMethodCall(left, instance, ilGenerator, local, leftType, operation);
+            if (spreadType is not null)
+                return spreadType;
+        }
+
         // 静态类命名参数：按统一形参名表（Runtime 的 StaticClassNamedArguments）把
         // 「位置实参 + 命名实参」重排成按形参顺序的位置实参，供下方各分支按序取值。
         if (left is LangId staticClassId && StaticClassNamedArguments.IsStaticClass(staticClassId.IdName))
         {
             instance = StaticClassNamedArguments.ReorderInstance(staticClassId.IdName, instance);
+        }
+
+        if (left is LangId { IdName: var timeClass } && TimeValueRuntime.IsStaticClass(timeClass))
+        {
+            var call = StaticClassNamedArguments.ReorderInstance(timeClass, instance);
+            ilGenerator.Emit(OpCodes.Ldstr, timeClass);
+            ilGenerator.Emit(OpCodes.Ldstr, call.Id.IdName);
+            ilGenerator.Emit(OpCodes.Ldc_I4, call.Ids.Count);
+            ilGenerator.Emit(OpCodes.Newarr, typeof(object));
+            for (var index = 0; index < call.Ids.Count; index++)
+            {
+                ilGenerator.Emit(OpCodes.Dup);
+                ilGenerator.Emit(OpCodes.Ldc_I4, index);
+                call.Ids[index].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+                var argumentType = call.Ids[index].Accept(new TypeInferenceVisitor(local));
+                if (argumentType is { IsValueType: true })
+                    ilGenerator.Emit(OpCodes.Box, argumentType);
+                ilGenerator.Emit(OpCodes.Stelem_Ref);
+            }
+            ilGenerator.Emit(OpCodes.Ldc_I4, call.Position.Line);
+            ilGenerator.Emit(OpCodes.Ldc_I4, call.Position.Column);
+            ilGenerator.Emit(OpCodes.Ldstr, call.Position.FileName ?? string.Empty);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(TimeValueRuntime).GetMethod(nameof(TimeValueRuntime.InvokeStaticForIl))!);
+            return typeof(object);
         }
 
         // Task.Factory.StartNew(...)：解释器/虚拟机里 Task.Factory 是 TaskFactory 对象，
@@ -1619,6 +1755,7 @@ public static class DotOperatorILHelper
             "FromException" => GenerateTaskFromException(instance, ilGenerator, local),
             "Run" => GenerateTaskRun(instance, ilGenerator, local),
             "StartNew" => GenerateTaskStartNew(instance, ilGenerator, local),
+            "Retry" => GenerateTaskRetry(instance, ilGenerator, local),
             "WhenAll" => GenerateTaskWhenAll(instance, ilGenerator, local),
             "WhenAny" => GenerateTaskWhenAny(instance, ilGenerator, local),
             "WaitAll" => GenerateTaskWaitAll(instance, ilGenerator, local),
@@ -1881,6 +2018,45 @@ public static class DotOperatorILHelper
     /// </summary>
     internal static Type GenerateTaskRun(Instance instance, ILGenerator ilGenerator, LocalManager local)
         => EmitTaskStartFunction(instance, ilGenerator, local);
+
+    /// <summary>
+    /// 生成 Task.Retry(factory, attempts, delay, shouldRetry, token) 的 IL 代码。
+    /// </summary>
+    internal static Type GenerateTaskRetry(Instance instance, ILGenerator ilGenerator, LocalManager local)
+    {
+        var listType = typeof(List<LangValueType>);
+        var listAddMethod = listType.GetMethod(nameof(List<LangValueType>.Add), [typeof(LangValueType)])!;
+        var wrapMethod = typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.Wrap), [typeof(object)])!;
+
+        ilGenerator.Emit(OpCodes.Newobj, listType.GetConstructor(Type.EmptyTypes)!);
+        var listLocal = ilGenerator.DeclareLocal(listType);
+        ilGenerator.Emit(OpCodes.Stloc, listLocal);
+
+        foreach (var argument in instance.Ids)
+        {
+            ilGenerator.Emit(OpCodes.Ldloc, listLocal);
+            argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            var argumentType = argument.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+            if (argumentType.IsValueType) ilGenerator.Emit(OpCodes.Box, argumentType);
+            ilGenerator.Emit(OpCodes.Call, wrapMethod);
+            ilGenerator.Emit(OpCodes.Callvirt, listAddMethod);
+        }
+
+        ilGenerator.Emit(OpCodes.Ldloc, listLocal);
+        var positionLocal = ilGenerator.DeclareLocal(typeof(SourcePosition));
+        ilGenerator.Emit(OpCodes.Ldloca, positionLocal);
+        ilGenerator.Emit(OpCodes.Initobj, typeof(SourcePosition));
+        ilGenerator.Emit(OpCodes.Ldloc, positionLocal);
+        ilGenerator.Emit(OpCodes.Call, typeof(DotOperatorILHelper).GetMethod(nameof(RetryIlHelper))!);
+        return typeof(Task<object?>);
+    }
+
+    public static async Task<object?> RetryIlHelper(List<LangValueType> args, SourcePosition position)
+    {
+        var retryTask = TaskAdvancedRuntime.RetryFromLangCallables(args, position);
+        var value = await retryTask.AwaitAsync();
+        return IlValueBridge.Unwrap(value);
+    }
 
     /// <summary>
     /// 生成 Task.StartNew 的IL代码
@@ -2160,6 +2336,331 @@ public static class DotOperatorILHelper
     /// <summary>
     /// 生成普通实例方法调用的IL代码
     /// </summary>
+    /// <summary>
+    /// 调用实参展开的点方法调用：接收者先求值一次，原始实参逐项求值后由运行期绑定器
+    /// 按目标方法的形参完成展开、命名重排、默认值和类型转换，再通过反射调用。
+    /// 返回 null 表示没有可绑定的方法，交回原路径处理。
+    /// </summary>
+    private static Type? TryEmitSpreadInstanceMethodCall(
+        LangExpression? left,
+        Instance instance,
+        ILGenerator ilGenerator,
+        LocalManager local,
+        Type? leftType,
+        Operation operation)
+    {
+        if (left is null || left is SuperExpression)
+            return null;
+
+        var methodName = instance.Id.IdName;
+        var isStaticCall = left is LangId classId &&
+                           !IsShadowedByLocalBinding(local, classId.IdName) &&
+                           (local.ClassVar.ContainsKey(classId.IdName) ||
+                            local.GenericClasses.ContainsKey(classId.IdName));
+
+        var candidates = CollectSpreadMethodCandidates(methodName, leftType, local, isStaticCall);
+        if (candidates.Count == 0)
+            return null;
+
+        var position = instance.Position;
+
+        LocalBuilder? receiverLocal = null;
+        if (!isStaticCall)
+        {
+            left.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            if (leftType is { IsValueType: true })
+                ilGenerator.Emit(OpCodes.Box, leftType);
+            receiverLocal = ilGenerator.DeclareLocal(typeof(object));
+            ilGenerator.Emit(OpCodes.Stloc, receiverLocal);
+        }
+
+        var positionalLocal = ilGenerator.DeclareLocal(typeof(List<object?>));
+        ilGenerator.Emit(OpCodes.Newobj, typeof(List<object?>).GetConstructor(Type.EmptyTypes)!);
+        ilGenerator.Emit(OpCodes.Stloc, positionalLocal);
+
+        var addArgument = typeof(Old8Lang.Execution.CallSpreadRuntime)
+            .GetMethod(nameof(Old8Lang.Execution.CallSpreadRuntime.AddArgument))!;
+        foreach (var argument in instance.Ids)
+        {
+            ilGenerator.Emit(OpCodes.Ldloc, positionalLocal);
+            if (argument is SpreadElementExpression spread)
+            {
+                CompilerVisitor.EmitBoxedArgument(spread.Expression, ilGenerator, local);
+                ilGenerator.Emit(OpCodes.Ldc_I4_1);
+            }
+            else
+            {
+                CompilerVisitor.EmitBoxedArgument(argument, ilGenerator, local);
+                ilGenerator.Emit(OpCodes.Ldc_I4_0);
+            }
+            ilGenerator.Emit(OpCodes.Ldc_I4, position.Line);
+            ilGenerator.Emit(OpCodes.Ldc_I4, position.Column);
+            if (position.FileName is null)
+                ilGenerator.Emit(OpCodes.Ldnull);
+            else
+                ilGenerator.Emit(OpCodes.Ldstr, position.FileName);
+            ilGenerator.Emit(OpCodes.Call, addArgument);
+        }
+
+        var namedArgs = instance.NamedArgs ?? [];
+        var namedNamesLocal = ilGenerator.DeclareLocal(typeof(string[]));
+        ilGenerator.Emit(OpCodes.Ldc_I4, namedArgs.Count);
+        ilGenerator.Emit(OpCodes.Newarr, typeof(string));
+        ilGenerator.Emit(OpCodes.Stloc, namedNamesLocal);
+        var namedValuesLocal = ilGenerator.DeclareLocal(typeof(object[]));
+        ilGenerator.Emit(OpCodes.Ldc_I4, namedArgs.Count);
+        ilGenerator.Emit(OpCodes.Newarr, typeof(object));
+        ilGenerator.Emit(OpCodes.Stloc, namedValuesLocal);
+
+        for (var i = 0; i < namedArgs.Count; i++)
+        {
+            var named = namedArgs[i];
+            ilGenerator.Emit(OpCodes.Ldloc, namedNamesLocal);
+            ilGenerator.Emit(OpCodes.Ldc_I4, i);
+            ilGenerator.Emit(OpCodes.Ldstr, named.Name);
+            ilGenerator.Emit(OpCodes.Stelem_Ref);
+
+            ilGenerator.Emit(OpCodes.Ldloc, namedValuesLocal);
+            ilGenerator.Emit(OpCodes.Ldc_I4, i);
+            CompilerVisitor.EmitBoxedArgument(named.Value, ilGenerator, local);
+            ilGenerator.Emit(OpCodes.Stelem_Ref);
+        }
+
+        var setId = IlSpreadCallRuntime.RegisterSet(candidates.ToArray());
+        ilGenerator.Emit(OpCodes.Ldc_I4, setId);
+        if (receiverLocal is not null)
+            ilGenerator.Emit(OpCodes.Ldloc, receiverLocal);
+        else
+            ilGenerator.Emit(OpCodes.Ldnull);
+        ilGenerator.Emit(OpCodes.Ldloc, positionalLocal);
+        ilGenerator.Emit(OpCodes.Ldloc, namedNamesLocal);
+        ilGenerator.Emit(OpCodes.Ldloc, namedValuesLocal);
+        ilGenerator.Emit(OpCodes.Ldc_I4, position.Line);
+        ilGenerator.Emit(OpCodes.Ldc_I4, position.Column);
+        if (position.FileName is null)
+            ilGenerator.Emit(OpCodes.Ldnull);
+        else
+            ilGenerator.Emit(OpCodes.Ldstr, position.FileName);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(IlSpreadCallRuntime).GetMethod(nameof(IlSpreadCallRuntime.InvokeMethod))!);
+
+        var returnTypes = candidates.Select(candidate => candidate.ReturnType).Distinct().ToArray();
+        var returnType = returnTypes.Length == 1 ? returnTypes[0] : typeof(object);
+        if (returnType == typeof(void))
+        {
+            ilGenerator.Emit(OpCodes.Pop);
+            CompilerVisitor.EmitVoidValueInstance(ilGenerator);
+            return typeof(VoidLangValue);
+        }
+        if (returnType.IsValueType)
+        {
+            ilGenerator.Emit(OpCodes.Unbox_Any, returnType);
+            return returnType;
+        }
+        if (returnType != typeof(object))
+        {
+            ilGenerator.Emit(OpCodes.Castclass, returnType);
+        }
+        return returnType;
+    }
+
+    internal static bool TryEmitSpreadConstructorCall(Type classType, Instance node,
+        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
+    {
+        var candidates = CollectSpreadMethodCandidates("init", classType, local, false);
+        if (candidates.Count == 0)
+            return false;
+
+        var ctor = classType.GetConstructor(Type.EmptyTypes);
+        if (ctor is null)
+            return false;
+
+        ilGenerator.Emit(OpCodes.Newobj, ctor);
+        var receiverLocal = ilGenerator.DeclareLocal(classType);
+        ilGenerator.Emit(OpCodes.Stloc, receiverLocal);
+
+        var positionalLocal = ilGenerator.DeclareLocal(typeof(List<object?>));
+        ilGenerator.Emit(OpCodes.Newobj, typeof(List<object?>).GetConstructor(Type.EmptyTypes)!);
+        ilGenerator.Emit(OpCodes.Stloc, positionalLocal);
+
+        var addArgument = typeof(Old8Lang.Execution.CallSpreadRuntime)
+            .GetMethod(nameof(Old8Lang.Execution.CallSpreadRuntime.AddArgument))!;
+        foreach (var argument in node.Ids)
+        {
+            ilGenerator.Emit(OpCodes.Ldloc, positionalLocal);
+            if (argument is SpreadElementExpression spread)
+            {
+                CompilerVisitor.EmitBoxedArgument(spread.Expression, ilGenerator, local);
+                ilGenerator.Emit(OpCodes.Ldc_I4_1);
+            }
+            else
+            {
+                CompilerVisitor.EmitBoxedArgument(argument, ilGenerator, local);
+                ilGenerator.Emit(OpCodes.Ldc_I4_0);
+            }
+            ilGenerator.Emit(OpCodes.Ldc_I4, position.Line);
+            ilGenerator.Emit(OpCodes.Ldc_I4, position.Column);
+            if (position.FileName is null)
+                ilGenerator.Emit(OpCodes.Ldnull);
+            else
+                ilGenerator.Emit(OpCodes.Ldstr, position.FileName);
+            ilGenerator.Emit(OpCodes.Call, addArgument);
+        }
+
+        var namedArgs = node.NamedArgs ?? [];
+        var namedNamesLocal = ilGenerator.DeclareLocal(typeof(string[]));
+        ilGenerator.Emit(OpCodes.Ldc_I4, namedArgs.Count);
+        ilGenerator.Emit(OpCodes.Newarr, typeof(string));
+        ilGenerator.Emit(OpCodes.Stloc, namedNamesLocal);
+        var namedValuesLocal = ilGenerator.DeclareLocal(typeof(object[]));
+        ilGenerator.Emit(OpCodes.Ldc_I4, namedArgs.Count);
+        ilGenerator.Emit(OpCodes.Newarr, typeof(object));
+        ilGenerator.Emit(OpCodes.Stloc, namedValuesLocal);
+        for (var i = 0; i < namedArgs.Count; i++)
+        {
+            ilGenerator.Emit(OpCodes.Ldloc, namedNamesLocal);
+            ilGenerator.Emit(OpCodes.Ldc_I4, i);
+            ilGenerator.Emit(OpCodes.Ldstr, namedArgs[i].Name);
+            ilGenerator.Emit(OpCodes.Stelem_Ref);
+            ilGenerator.Emit(OpCodes.Ldloc, namedValuesLocal);
+            ilGenerator.Emit(OpCodes.Ldc_I4, i);
+            CompilerVisitor.EmitBoxedArgument(namedArgs[i].Value, ilGenerator, local);
+            ilGenerator.Emit(OpCodes.Stelem_Ref);
+        }
+
+        var setId = IlSpreadCallRuntime.RegisterSet(candidates.ToArray());
+        ilGenerator.Emit(OpCodes.Ldc_I4, setId);
+        ilGenerator.Emit(OpCodes.Ldloc, receiverLocal);
+        if (classType.IsValueType)
+            ilGenerator.Emit(OpCodes.Box, classType);
+        ilGenerator.Emit(OpCodes.Ldloc, positionalLocal);
+        ilGenerator.Emit(OpCodes.Ldloc, namedNamesLocal);
+        ilGenerator.Emit(OpCodes.Ldloc, namedValuesLocal);
+        ilGenerator.Emit(OpCodes.Ldc_I4, position.Line);
+        ilGenerator.Emit(OpCodes.Ldc_I4, position.Column);
+        if (position.FileName is null)
+            ilGenerator.Emit(OpCodes.Ldnull);
+        else
+            ilGenerator.Emit(OpCodes.Ldstr, position.FileName);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(IlSpreadCallRuntime).GetMethod(nameof(IlSpreadCallRuntime.InvokeInitGuarded))!);
+        ilGenerator.Emit(OpCodes.Pop);
+        ilGenerator.Emit(OpCodes.Ldloc, receiverLocal);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(Old8Lang.Execution.ObjectInitializerRuntime).GetMethod(
+                nameof(Old8Lang.Execution.ObjectInitializerRuntime.ValidateRequired))!);
+        ilGenerator.Emit(OpCodes.Pop);
+        ilGenerator.Emit(OpCodes.Ldloc, receiverLocal);
+        return true;
+    }
+
+    private static List<IlSpreadCallRuntime.Candidate> CollectSpreadMethodCandidates(
+        string methodName, Type? leftType, LocalManager local, bool isStaticCall)
+    {
+        var candidates = new List<IlSpreadCallRuntime.Candidate>();
+
+        if (leftType is TypeBuilder buildingType)
+        {
+            Type? current = buildingType;
+            while (current is TypeBuilder currentBuilder)
+            {
+                if (local.BuildingClassMethods.TryGetValue(currentBuilder, out var pendingMethods))
+                {
+                    foreach (var pending in pendingMethods)
+                    {
+                        if (pending.Name != methodName || pending.IsStatic != isStaticCall)
+                            continue;
+                        AddPendingCandidate(candidates, pending, currentBuilder, local);
+                    }
+                }
+                current = currentBuilder.BaseType;
+            }
+
+            if (current is not null && current != typeof(object))
+                AddCompletedMethodCandidates(candidates, current, methodName, local, isStaticCall);
+            return candidates;
+        }
+
+        if (leftType is not null && leftType != typeof(object))
+            AddCompletedMethodCandidates(candidates, leftType, methodName, local, isStaticCall);
+        return candidates;
+    }
+
+    private static void AddPendingCandidate(List<IlSpreadCallRuntime.Candidate> candidates, PendingClassMethod pending,
+        TypeBuilder declaringType, LocalManager local)
+    {
+        var paramCount = pending.ParameterTypes.Length;
+        var hasDefault = new bool[paramCount];
+        var defaults = new object?[paramCount];
+        if (local.TryGetClassMethodDefaults(declaringType, pending.Name, paramCount, out var defaultExpressions))
+        {
+            for (var i = 0; i < paramCount; i++)
+            {
+                var expression = defaultExpressions[i];
+                if (expression is null)
+                    continue;
+                if (!CompilerVisitor.TryEvaluateSpreadDefault(expression, out var value))
+                    throw new InvalidOperationError(
+                        new SourcePosition(), $"IL 模式实参展开暂不支持非常量默认参数 '{pending.ParameterNames[i]}'");
+                hasDefault[i] = true;
+                defaults[i] = value;
+            }
+        }
+
+        candidates.Add(new IlSpreadCallRuntime.Candidate(
+            pending.Name, pending.ParameterTypes, pending.ParameterNames, hasDefault, defaults,
+            FindParamsIndex(pending.ParameterTypes), pending.IsStatic, null, declaringType, pending.ReturnType));
+    }
+
+    private static void AddCompletedMethodCandidates(List<IlSpreadCallRuntime.Candidate> candidates, Type type,
+        string methodName, LocalManager local, bool isStaticCall)
+    {
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic |
+                                   BindingFlags.Instance | BindingFlags.Static | BindingFlags.FlattenHierarchy;
+        foreach (var method in type.GetMethods(flags))
+        {
+            if (method.Name != methodName || method.IsStatic != isStaticCall)
+                continue;
+            var parameters = method.GetParameters();
+            if (parameters.Any(parameter => parameter.ParameterType.IsByRef))
+                continue;
+
+            var parameterTypes = parameters.Select(parameter => parameter.ParameterType).ToArray();
+            var parameterNames = parameters.Select((parameter, index) =>
+                string.IsNullOrEmpty(parameter.Name) ? $"arg{index}" : parameter.Name!).ToArray();
+            var hasDefault = new bool[parameters.Length];
+            var defaults = new object?[parameters.Length];
+            if (local.TryGetClassMethodDefaults(type, methodName, parameters.Length, out var defaultExpressions))
+            {
+                for (var i = 0; i < parameters.Length; i++)
+                {
+                    var expression = defaultExpressions[i];
+                    if (expression is null)
+                        continue;
+                    if (!CompilerVisitor.TryEvaluateSpreadDefault(expression, out var value))
+                        throw new InvalidOperationError(
+                            new SourcePosition(), $"IL 模式实参展开暂不支持非常量默认参数 '{parameterNames[i]}'");
+                    hasDefault[i] = true;
+                    defaults[i] = value;
+                }
+            }
+
+            candidates.Add(new IlSpreadCallRuntime.Candidate(
+                methodName, parameterTypes, parameterNames, hasDefault, defaults,
+                FindParamsIndex(parameterTypes), method.IsStatic, method, type, method.ReturnType));
+        }
+    }
+
+    private static int FindParamsIndex(Type[] parameterTypes)
+    {
+        for (var i = 0; i < parameterTypes.Length; i++)
+        {
+            if (parameterTypes[i].GetCustomAttribute<ParamArrayAttribute>() is not null)
+                return i;
+        }
+        return -1;
+    }
+
     internal static Type GenerateRegularInstanceMethodCall(
         LangExpression? left,
         Instance instance,
@@ -3902,6 +4403,20 @@ public static class DotOperatorILHelper
             return typeof(object);
         }
 
+        if (left is LangId { IdName: var timeClass } && TimeValueRuntime.IsStaticClass(timeClass))
+        {
+            ilGenerator.Emit(OpCodes.Ldstr, timeClass);
+            ilGenerator.Emit(OpCodes.Ldstr, id.IdName);
+            ilGenerator.Emit(OpCodes.Ldc_I4, 0);
+            ilGenerator.Emit(OpCodes.Newarr, typeof(object));
+            ilGenerator.Emit(OpCodes.Ldc_I4, id.Position.Line);
+            ilGenerator.Emit(OpCodes.Ldc_I4, id.Position.Column);
+            ilGenerator.Emit(OpCodes.Ldstr, id.Position.FileName ?? string.Empty);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(TimeValueRuntime).GetMethod(nameof(TimeValueRuntime.InvokeStaticForIl))!);
+            return typeof(object);
+        }
+
         if (leftType == typeof(LockedVariableLangValue) && id.IdName == "Value")
         {
             left!.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
@@ -4090,6 +4605,15 @@ public static class DotOperatorILHelper
             return typeof(int);
         }
 
+        // 命名字段元组：按字段名在运行期查索引，保持与解释器 ATTRIBUTE_ERROR 同口径。
+        if (leftType == typeof(Old8Lang.Execution.NamedTupleValue))
+        {
+            ilGenerator.Emit(OpCodes.Ldstr, id.IdName);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(Old8Lang.Execution.NamedTupleRuntime).GetMethod(nameof(Old8Lang.Execution.NamedTupleRuntime.ReadMember))!);
+            return typeof(object);
+        }
+
         // 特殊处理 ValueTuple 的 Length
         if (leftType!.FullName?.StartsWith("System.ValueTuple") == true && id.IdName == "Length")
         {
@@ -4130,6 +4654,14 @@ public static class DotOperatorILHelper
             ilGenerator.Emit(OpCodes.Call,
                 typeof(DotOperatorILHelper).GetMethod(nameof(GetDictionaryMember))!);
             return typeof(object);
+        }
+
+        var syntheticGetter = FindSyntheticPropertyAccessor(leftType, id.IdName, isWrite: false, local, out _);
+        if (syntheticGetter is not null)
+        {
+            EnsureSyntheticAccessorAccessible(syntheticGetter, leftType, local, id.IdName, id.Position);
+            ilGenerator.Emit(syntheticGetter.IsStatic ? OpCodes.Call : OpCodes.Callvirt, syntheticGetter);
+            return GetSyntheticAccessorReturnType(syntheticGetter, leftType, local);
         }
 
         var instanceField = leftType.GetField(id.IdName);
@@ -4318,6 +4850,18 @@ public static class DotOperatorILHelper
             return collection.Count;
         }
 
+        if (receiver is Old8Lang.Execution.NamedTupleValue)
+        {
+            return Old8Lang.Execution.NamedTupleRuntime.GetDynamicProperty(receiver, propertyName);
+        }
+
+        if (receiver is TupleLangValue tupleLanguageValue)
+        {
+            if (tupleLanguageValue.TryGetFieldValue(propertyName, out var tupleFieldValue))
+                return IlValueBridge.Unwrap(tupleFieldValue);
+            throw new AttributeError(new SourcePosition(), propertyName, "Tuple");
+        }
+
         // 静态类型为 object 的元组（切片结果、字典键值对）是原生 ValueTuple，
         // 其 Length 只以 ITuple 显式实现存在，反射查不到公共属性。
         if (propertyName is "Length" or "Count" &&
@@ -4327,6 +4871,22 @@ public static class DotOperatorILHelper
         }
 
         var receiverType = receiver.GetType();
+        var syntheticGetter = receiverType.GetMethod(
+            Old8Lang.AST.PropertyRuntime.GetterName(propertyName),
+            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+        if (syntheticGetter is not null)
+        {
+            try
+            {
+                return syntheticGetter.Invoke(receiver, null);
+            }
+            catch (System.Reflection.TargetInvocationException ex) when (ex.InnerException is not null)
+            {
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
+                throw;
+            }
+        }
+
         var property = receiverType.GetProperty(propertyName,
             BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
         if (property?.CanRead == true)
@@ -4430,7 +4990,39 @@ public static class DotOperatorILHelper
             return;
         }
 
-        throw new MissingMemberException(type.FullName, propertyName);
+        var setter = type.GetMethod(
+            Old8Lang.AST.PropertyRuntime.SetterName(propertyName),
+            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+        if (setter is not null)
+        {
+            try
+            {
+                var converted = value is Old8Lang.AST.Expression.LangValueType languageValue
+                    ? IlValueBridge.Unwrap(languageValue)
+                    : value;
+                setter.Invoke(receiver, [converted]);
+            }
+            catch (System.Reflection.TargetInvocationException ex) when (ex.InnerException is not null)
+            {
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
+                throw;
+            }
+            return;
+        }
+
+        var initSetter = type.GetMethod(
+            Old8Lang.AST.PropertyRuntime.InitSetterName(propertyName),
+            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+        if (initSetter is not null)
+        {
+            throw new InvalidOperationError(new SourcePosition(), $"属性 '{propertyName}' 只能在构造阶段写入");
+        }
+
+        var errorPosition = IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition();
+        throw new FieldNotDeclaredError(
+            new Old8Lang.AST.Expression.Value.NullLangValue(errorPosition),
+            propertyName,
+            type.Name);
     }
 
     /// <summary>

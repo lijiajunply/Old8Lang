@@ -108,6 +108,18 @@ public partial class VirtualMachine
         return TryResolveClassByName(className, out var importedClass) ? importedClass : null;
     }
 
+    private void ValidatePropertyAccessorAccess(ClassMetadata declaringClass, MethodMetadata method,
+        Instruction instruction, string? displayName = null)
+    {
+        if (method.AccessModifier == AccessModifier.Public)
+            return;
+        var allowDerived = method.AccessModifier == AccessModifier.Protected;
+        if (IsAccessAllowedFromCallStack(declaringClass.Name, allowDerived))
+            return;
+        var modifierName = method.AccessModifier == AccessModifier.Private ? "private" : "protected";
+        throw new AccessViolationError(GetPosition(instruction), displayName ?? method.Name, declaringClass.Name, modifierName);
+    }
+
     private bool IsAccessAllowedFromCallStack(string declaringClassName, bool allowDerived)
     {
         if (!CallStack.TryPeek(out var callFrame)) return false;
@@ -132,6 +144,90 @@ public partial class VirtualMachine
             if (!visited.Add(current.Name)) break;
             if (current.BaseClassName == baseClassName) return true;
             current = FindClassMetadata(current.BaseClassName);
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 沿类层级查找属性 getter：派生类先声明者优先，未命中再上溯父类。
+    /// </summary>
+    private (ClassMetadata DeclaringClass, MethodMetadata Getter)? FindPropertyGetterInHierarchy(
+        ClassMetadata startClass, string propertyName)
+    {
+        if (!HasDeclaredPropertyAccessor(startClass) && string.IsNullOrEmpty(startClass.BaseClassName))
+            return null;
+        var classFile = ResolveClassFile(startClass);
+        if (!HierarchyDeclaresPropertyAccessor(startClass, classFile))
+            return null;
+        var getterName = Old8Lang.AST.PropertyRuntime.GetterName(propertyName);
+        foreach (var (metadata, _) in GetClassHierarchyWithFiles(startClass, classFile))
+        {
+            var getter = metadata.Methods.FirstOrDefault(m => m.Name == getterName);
+            if (getter is not null)
+                return (metadata, getter);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// 沿类层级查找属性 setter/init setter：派生类先声明者优先，未命中再上溯父类。
+    /// </summary>
+    private (ClassMetadata DeclaringClass, MethodMetadata Setter)? FindPropertyAccessorInHierarchy(
+        ClassMetadata startClass, string propertyName)
+    {
+        if (!HasDeclaredPropertyAccessor(startClass) && string.IsNullOrEmpty(startClass.BaseClassName))
+            return null;
+        var classFile = ResolveClassFile(startClass);
+        if (!HierarchyDeclaresPropertyAccessor(startClass, classFile))
+            return null;
+        var setterName = Old8Lang.AST.PropertyRuntime.SetterName(propertyName);
+        var initSetterName = Old8Lang.AST.PropertyRuntime.InitSetterName(propertyName);
+        foreach (var (metadata, _) in GetClassHierarchyWithFiles(startClass, classFile))
+        {
+            var setter = metadata.Methods.FirstOrDefault(m => m.Name == setterName || m.Name == initSetterName);
+            if (setter is not null)
+                return (metadata, setter);
+        }
+
+        return null;
+    }
+
+
+    private static bool HasDeclaredPropertyAccessor(ClassMetadata metadata)
+    {
+        foreach (var method in metadata.Methods)
+        {
+            if (method.Name.StartsWith(Old8Lang.AST.PropertyRuntime.FieldPrefix, StringComparison.Ordinal))
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// 热路径快速过滤：普通类的字段读写不构造属性名、不遍历层级迭代器。
+    /// </summary>
+    private bool HierarchyDeclaresPropertyAccessor(ClassMetadata startClass, BytecodeFile startFile)
+    {
+        var current = startClass;
+        var currentFile = startFile;
+        var guard = 0;
+        while (current != null && guard++ < 64)
+        {
+            foreach (var method in current.Methods)
+            {
+                if (method.Name.StartsWith(Old8Lang.AST.PropertyRuntime.FieldPrefix, StringComparison.Ordinal))
+                    return true;
+            }
+
+            if (string.IsNullOrEmpty(current.BaseClassName))
+                return false;
+            var parent = ResolveDirectParent(current, currentFile);
+            if (parent == null)
+                return false;
+            current = parent.Value.ParentClass;
+            currentFile = parent.Value.ParentFile;
         }
 
         return false;

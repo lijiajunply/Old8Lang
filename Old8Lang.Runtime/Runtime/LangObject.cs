@@ -89,6 +89,8 @@ public abstract class LangObject
     /// </summary>
     public virtual bool _eq(object? other)
     {
+        if (RecordRuntime.TryGetIlRecord(GetType(), out _) && other is LangObject right)
+            return RecordRuntime.LangObjectEquals(this, right);
         return ReferenceEquals(this, other);
     }
 
@@ -158,7 +160,16 @@ public abstract class LangObject
 
     public override int GetHashCode()
     {
-        return base.GetHashCode();
+        return RecordRuntime.TryGetIlRecord(GetType(), out _)
+            ? RecordRuntime.LangObjectHash(this)
+            : base.GetHashCode();
+    }
+
+    public override string ToString()
+    {
+        return RecordRuntime.TryGetIlRecord(GetType(), out _)
+            ? RecordRuntime.LangObjectToString(this)
+            : base.ToString() ?? GetType().Name;
     }
 
     /// <summary>

@@ -1,3 +1,4 @@
+using Old8Lang.AST;
 using Old8Lang.Syntax;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
@@ -466,6 +467,15 @@ public partial class TypeInferenceVisitor
         }
 
         var right = node.Opera == LangTokenType.Dot ? CallSyntaxAdapter.Normalize(node.Right) : node.Right;
+        if (node.Opera == LangTokenType.Dot &&
+            CallSyntaxAdapter.Normalize(node.Right) is GenericInstanceExpression
+            {
+                BaseExpression: LangId { IdName: "OfType" },
+                IsFunctionCall: true,
+                TypeArguments.Count: 1,
+                CallArguments: { Count: 0 }
+            })
+            return typeof(NativeLazySequenceValue);
 
         // 同一个方法 AST 会被多个泛型函数/泛型类特化复用；缓存按 LocalManager 隔离，避免跨特化污染。
         var isThisField = node.Opera == LangTokenType.Dot &&
@@ -540,6 +550,21 @@ public partial class TypeInferenceVisitor
                     }
                     baseType = baseType.BaseType;
                 }
+            }
+            // 属性访问（自动/手写/record 主字段）在类方法内走合成 getter；类型推断需与
+            // IL 发射一致取 getter 的返回类型，否则 return this.prop 会被当成 object 做错误转换。
+            var syntheticGetter = PropertyRuntime.GetterName(thisMemberId.IdName);
+            if (local.InClassEnv is TypeBuilder pendingOwner &&
+                local.BuildingClassMethods.TryGetValue(pendingOwner, out var pendingMethods))
+            {
+                var pendingGetter = pendingMethods.FirstOrDefault(m => m.Name == syntheticGetter);
+                if (pendingGetter is not null) return pendingGetter.ReturnType;
+            }
+            if (local.InClassEnv is { } completedOwner && completedOwner is not TypeBuilder)
+            {
+                var getter = completedOwner.GetMethod(syntheticGetter,
+                    BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static);
+                if (getter is not null) return getter.ReturnType;
             }
             // 如果找不到字段，返回 object
             return typeof(object);
@@ -627,6 +652,25 @@ public partial class TypeInferenceVisitor
                     }
                 }
 
+                // 类属性与 record 主字段在 IL 中由合成 getter（__get_*）承载，
+                // 推断结果必须与 GenerateFieldOrPropertyAccess 一致，否则值类型结果会被
+                // 当作 object 参与算术/比较，发射非法的装箱调用。
+                var syntheticGetterName = PropertyRuntime.GetterName(rightId.IdName);
+                if (leftType is TypeBuilder pendingOwner &&
+                    local.BuildingClassMethods.TryGetValue(pendingOwner, out var pendingMethods))
+                {
+                    var pendingGetter = pendingMethods.FirstOrDefault(m => m.Name == syntheticGetterName);
+                    if (pendingGetter is not null) return pendingGetter.ReturnType;
+                }
+                if (!(leftType is TypeBuilder tb && !tb.IsCreated()))
+                {
+                    var getter = leftType.GetMethod(syntheticGetterName,
+                        BindingFlags.Public | BindingFlags.NonPublic |
+                        BindingFlags.Instance | BindingFlags.Static,
+                        null, Type.EmptyTypes, null);
+                    if (getter is not null) return getter.ReturnType;
+                }
+
                 // 正在构建的类还不能通过 TypeBuilder 反射查询字段；类自身的
                 // FieldBuilder 已登记在 FieldVar 中，供静态成员访问和类型推断复用。
                 FieldInfo? field = leftType is TypeBuilder && leftType == local.InClassEnv
@@ -711,7 +755,7 @@ public partial class TypeInferenceVisitor
                     "WaitAll" => typeof(void),
                     "WaitAny" => typeof(int),
                     "Delay" => typeof(Task),
-                    "FromResult" or "FromException" or "Run" or "StartNew" => typeof(Task<object>),
+                    "FromResult" or "FromException" or "Run" or "StartNew" or "Retry" => typeof(Task<object>),
                     "WhenAll" => typeof(Task<object[]>),
                     // 与解释器/虚拟机一致：WhenAny 在 await 后给出首个完成任务的取值，
                     // 发射的静态类型必须是 Task<object>（内层 Task 形态已废弃）。
@@ -733,6 +777,13 @@ public partial class TypeInferenceVisitor
             if (leftType == typeof(TaskFactoryClassLangValue) && instance.Id.IdName == "StartNew")
             {
                 return typeof(Task<object>);
+            }
+
+            if (CallSpreadRuntime.HasSpread(instance.Ids))
+            {
+                var spreadReturn = TryInferSpreadMethodReturnType(node, instance, leftType);
+                if (spreadReturn is not null)
+                    return spreadReturn;
             }
 
             // 处理内置类型的扩展方法返回类型
@@ -1276,6 +1327,32 @@ return typeof(object);
             return namedImplicitReturnType == typeof(void) ? typeof(VoidLangValue) : namedImplicitReturnType;
         }
 
+        if (node.Ids.Any(argument => argument is SpreadElementExpression))
+        {
+            Type? spreadReturnType = null;
+            foreach (var (key, method) in local.DelegateVar)
+            {
+                if ((key != node.Id.IdName && !key.StartsWith($"{node.Id.IdName}$", StringComparison.Ordinal)) ||
+                    !local.FuncParameters.ContainsKey(key))
+                    continue;
+
+                var candidateType = method.ReturnType == typeof(void)
+                    ? typeof(VoidLangValue)
+                    : method.ReturnType;
+                if (spreadReturnType is null)
+                {
+                    spreadReturnType = candidateType;
+                }
+                else if (spreadReturnType != candidateType)
+                {
+                    return typeof(object);
+                }
+            }
+
+            if (spreadReturnType is not null)
+                return spreadReturnType;
+        }
+
         // 命名实参的调用由编译器重建为解释器 Instance 执行（参数按名重排、默认值填充都在运行期完成），
         // 生成的方法返回 object。这里若按位置实参数量推导委托返回类型，调用点会按 int/double
         // 再装箱一次，把已装箱的返回值当成新对象，得到错误数值。
@@ -1684,6 +1761,11 @@ return node.Value.GetType();
     
     }
 
+    public Type? VisitDateTimeLangValue(DateTimeLangValue node) => typeof(DateTimeLangValue);
+    public Type? VisitTimeSpanLangValue(TimeSpanLangValue node) => typeof(TimeSpanLangValue);
+    public Type? VisitDateTimeClassLangValue(DateTimeClassLangValue node) => typeof(DateTimeClassLangValue);
+    public Type? VisitTimeSpanClassLangValue(TimeSpanClassLangValue node) => typeof(TimeSpanClassLangValue);
+
     public Type? VisitTaskSchedulerClassLangValue(TaskSchedulerClassLangValue node)
     {
         return typeof(object);
@@ -1722,7 +1804,7 @@ return node.Value.GetType();
 
     public Type VisitTupleLangValue(TupleLangValue node)
     {
-
+        if (node.HasNamedFields) return typeof(Old8Lang.Execution.NamedTupleValue);
         var types = node.Elements.Select(e => e.Accept(this) ?? typeof(object)).ToArray();
         return node.GetValueTupleTypeForCompiler(types);
     
@@ -1972,6 +2054,68 @@ return node.Value.GetType();
     /// 推断正在构建类（TypeBuilder）**自身已登记**方法调用的返回类型；解析不到返回 null。
     /// 仅处理待编译的类自身方法，不处理基类方法（调用方保留原有回退顺序）。
     /// </summary>
+    /// <summary>
+    /// 调用实参展开的点方法调用返回类型：展开后的实参个数运行期才确定，
+    /// 取同名候选方法的返回类型；全部一致才保留精确类型，否则退化为 object。
+    /// </summary>
+    private Type? TryInferSpreadMethodReturnType(Operation node, Instance instance, Type? leftType)
+    {
+        var methodName = instance.Id.IdName;
+        var isStaticCall = node.Left is LangId classId &&
+                           !local.LocalVar.ContainsKey(classId.IdName) &&
+                           !local.ArgumentIndices.ContainsKey(classId.IdName) &&
+                           (local.ClassVar.ContainsKey(classId.IdName) ||
+                            local.GenericClasses.ContainsKey(classId.IdName));
+        var returnTypes = new List<Type>();
+
+        void Add( Type returnType)
+        {
+            returnTypes.Add(returnType == typeof(void) ? typeof(VoidLangValue) : returnType);
+        }
+
+        if (leftType is TypeBuilder buildingType)
+        {
+            Type? current = buildingType;
+            while (current is TypeBuilder currentBuilder)
+            {
+                if (local.BuildingClassMethods.TryGetValue(currentBuilder, out var pendingMethods))
+                {
+                    foreach (var pending in pendingMethods)
+                    {
+                        if (pending.Name == methodName && pending.IsStatic == isStaticCall)
+                            Add(pending.ReturnType);
+                    }
+                }
+                current = currentBuilder.BaseType;
+            }
+            if (current is not null && current != typeof(object))
+            {
+                const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic |
+                                           BindingFlags.Instance | BindingFlags.Static | BindingFlags.FlattenHierarchy;
+                foreach (var method in current.GetMethods(flags))
+                {
+                    if (method.Name == methodName && method.IsStatic == isStaticCall)
+                        Add(method.ReturnType);
+                }
+            }
+        }
+        else if (leftType is not null && leftType != typeof(object))
+        {
+            const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic |
+                                       BindingFlags.Instance | BindingFlags.Static | BindingFlags.FlattenHierarchy;
+            foreach (var method in leftType.GetMethods(flags))
+            {
+                if (method.Name == methodName && method.IsStatic == isStaticCall)
+                    Add(method.ReturnType);
+            }
+        }
+
+        if (returnTypes.Count == 0)
+            return null;
+        var distinct = returnTypes.Distinct().ToArray();
+        return distinct.Length == 1 ? distinct[0] : typeof(object);
+    }
+
     private Type? TryInferPendingClassMethodReturnType(TypeBuilder buildingType, Instance instance,
         LocalManager local, LangExpression? left)
     {

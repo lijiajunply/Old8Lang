@@ -370,7 +370,7 @@ public class CompletionHandler_KeywordsTests(ITestOutputHelper output)
             // 函数
             "func", "async", "return", "break", "continue", "throw", "yield",
             // 面向对象
-            "class", "enum", "mixin", "interface", "extends", "implements", "with",
+            "class", "record", "required", "enum", "mixin", "interface", "extends", "implements", "with",
             // 异常处理
             "try", "catch", "finally",
             // 导入

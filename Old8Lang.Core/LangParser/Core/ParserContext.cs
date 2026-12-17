@@ -200,6 +200,28 @@ public class ParserContext
     /// <summary>
     /// 当前是否处于不能直接挂起的 catch 过滤条件内；嵌套函数/lambda 体有自己的挂起点。
     /// </summary>
+    private int _objectInitializerSuppressionDepth = -1;
+
+    /// <summary>
+    /// 控制流头部等“表达式后紧跟语句块”的位置，屏蔽顶层对象初始化器识别，避免把块体误吞为初始化器。
+    /// 返回进入前的深度，供退出时恢复。
+    /// </summary>
+    public int EnterObjectInitializerSuppression()
+    {
+        var previous = _objectInitializerSuppressionDepth;
+        _objectInitializerSuppressionDepth = GetContainerDepthBefore(CurrentIndex);
+        return previous;
+    }
+
+    public void ExitObjectInitializerSuppression(int previous)
+    {
+        _objectInitializerSuppressionDepth = previous;
+    }
+
+    public bool IsObjectInitializerSuppressed =>
+        _objectInitializerSuppressionDepth >= 0 &&
+        GetContainerDepthBefore(CurrentIndex) <= _objectInitializerSuppressionDepth;
+
     /// <summary>是否正在解析 if / elif 条件（用于启用条件模式语法）。</summary>
     public int IfConditionDepth { get; private set; }
 

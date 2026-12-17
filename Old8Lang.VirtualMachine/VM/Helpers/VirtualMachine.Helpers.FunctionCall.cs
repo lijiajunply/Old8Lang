@@ -94,6 +94,20 @@ public partial class VirtualMachine
         // 处理特殊的辅助函数（不在全局函数注册表中）
         switch (funcName)
         {
+            case "__record_clone":
+            {
+                return RecordRuntime.CloneVmRecord(args.Length > 0 ? args[0] : null);
+            }
+
+            case "__record_with":
+            {
+                if (args.Length < 1)
+                    throw new ArgumentError(new SourcePosition(), "record with 参数数量不足");
+                var pairs = new object?[Math.Max(0, args.Length - 1)];
+                Array.Copy(args, 1, pairs, 0, pairs.Length);
+                return RecordRuntime.ApplyVmRecordUpdates(args[0]!, pairs);
+            }
+
             case "__array_destructure_fixed":
             {
                 // 定长数组解构。参数：[来源, 定长元素数]
@@ -275,6 +289,14 @@ public partial class VirtualMachine
 
                 return Old8Lang.Execution.ObjectDestructuringRuntime.GetField(
                     args[0], args[1] as string ?? args[1]?.ToString() ?? string.Empty);
+            }
+
+            case "__lazy_of_type":
+            {
+                if (args.Length < 2)
+                    throw new ArgumentError(new SourcePosition(), "OfType<T>() 缺少类型参数");
+                var typeName = args[1] as string ?? args[1]?.ToString() ?? string.Empty;
+                return LazySequenceInstanceRuntime.OfTypeVm(args[0], typeName);
             }
 
             case "__if_pattern_match":

@@ -76,6 +76,7 @@ public sealed record SignatureImpactResult(
 /// </summary>
 public static class ChangeSignatureAnalyzer
 {
+    // 上下文关键字保留同名标识符兼容，不进入改名禁用词表；全局保留关键字（含 record/required）禁止作为改名目标
     private static readonly HashSet<string> KeywordNames = Enum.GetNames<KeywordType>()
         .Select(name => name.ToLowerInvariant())
         .ToHashSet(StringComparer.Ordinal);

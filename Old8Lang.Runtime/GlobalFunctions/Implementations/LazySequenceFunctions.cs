@@ -92,7 +92,8 @@ public sealed class LazyWhereFunction : LazySequenceFunctionBase
             () => LazySequenceOperations.Filter(
                 () => EnumerateSource(values[0], manager),
                 item => RequireBool(predicate.Run(manager, [item]), position, "Where")),
-            position);
+            position,
+            LazySequenceLanguageRuntime.IsFiniteSource(values[0]));
     }
 
     protected override void GenerateIlInternal(
@@ -132,7 +133,8 @@ public sealed class LazySelectFunction : LazySequenceFunctionBase
             () => LazySequenceOperations.Project(
                 () => EnumerateSource(values[0], manager),
                 item => selector.Run(manager, [item])),
-            position);
+            position,
+            LazySequenceLanguageRuntime.IsFiniteSource(values[0]));
     }
 
     protected override void GenerateIlInternal(
@@ -172,7 +174,8 @@ public sealed class LazySelectManyFunction : LazySequenceFunctionBase
             () => LazySequenceOperations.Flatten(
                 () => EnumerateSource(values[0], manager),
                 item => EnumerateSource(selector.Run(manager, [item]), manager)),
-            position);
+            position,
+            LazySequenceLanguageRuntime.IsFiniteSource(values[0]));
     }
 
     protected override void GenerateIlInternal(
@@ -215,7 +218,8 @@ public sealed class LazyTakeFunction : LazySequenceFunctionBase
 
         return new LazySequenceLangValue(
             () => LazySequenceOperations.Take(() => EnumerateSource(values[0], manager), count),
-            position);
+            position,
+            LazySequenceLanguageRuntime.IsFiniteSource(values[0]));
     }
 
     protected override void GenerateIlInternal(
@@ -258,7 +262,8 @@ public sealed class LazySkipFunction : LazySequenceFunctionBase
 
         return new LazySequenceLangValue(
             () => LazySequenceOperations.Skip(() => EnumerateSource(values[0], manager), count),
-            position);
+            position,
+            LazySequenceLanguageRuntime.IsFiniteSource(values[0]));
     }
 
     protected override void GenerateIlInternal(

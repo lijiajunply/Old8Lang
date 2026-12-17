@@ -1,4 +1,7 @@
 using System.Runtime.CompilerServices;
+using System.Text;
+using Old8Lang.AST;
+using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
 
 namespace Old8Lang.Bytecode.Metadata;
@@ -213,9 +216,201 @@ public class BytecodeObjectInstance
         return false;
     }
 
+    internal BytecodeObjectInstance CloneForRecord()
+    {
+        var clone = new BytecodeObjectInstance(Metadata!, Layout!, new VmValue[SlotCount]);
+        for (int i = 0; i < SlotCount; i++)
+            clone.SetSlotUnchecked(i, GetSlotUnchecked(i));
+        if (_extra is not null)
+        {
+            var extra = clone.GetOrCreateExtra();
+            extra.ClassNameOverride = _extra.ClassNameOverride;
+            if (_extra.Fields is { } fields)
+                extra.Fields = new Dictionary<string, object?>(fields, StringComparer.Ordinal);
+            if (_extra.Mixins is { } mixins)
+                extra.Mixins = new List<string>(mixins);
+            if (_extra.Interfaces is { } interfaces)
+                extra.Interfaces = new List<string>(interfaces);
+        }
+        return clone;
+    }
+
+    internal void SetRecordField(string fieldName, VmValue value)
+    {
+        if (TrySetFieldVmValue(fieldName, value))
+            return;
+        Fields[fieldName] = value.ToObject();
+    }
+
     public override string ToString()
     {
+        if (Metadata is { IsRecord: true })
+            return FormatRecord(new HashSet<object>(ReferenceEqualityComparer.Instance), 0);
         return $"{ClassName} instance";
+    }
+
+    internal string FormatRecord(HashSet<object> seen, int depth)
+    {
+        var metadata = Metadata;
+        if (metadata is not { IsRecord: true })
+            return $"{ClassName} instance";
+        if (depth >= 12)
+            return $"<{metadata.Name} ...>";
+        if (!seen.Add(this))
+            return $"<{metadata.Name} ...>";
+
+        try
+        {
+            var builder = new StringBuilder();
+            builder.Append(metadata.Name).Append('(');
+            for (int i = 0; i < metadata.RecordFields.Count; i++)
+            {
+                if (i > 0) builder.Append(", ");
+                var fieldName = metadata.RecordFields[i].Name;
+                builder.Append(fieldName).Append(": ");
+                object? value = null;
+                TryGetFieldVmValue(PropertyRuntime.BackingFieldName(fieldName), out var vmValue);
+                if (Layout != null && SlotCount > 0 && Layout.TryGetSlotIndex(PropertyRuntime.BackingFieldName(fieldName), out _))
+                    value = vmValue.ToObject();
+                else if (Fields.TryGetValue(PropertyRuntime.BackingFieldName(fieldName), out var raw))
+                    value = raw;
+                FormatRecordValue(builder, value, seen, depth + 1);
+            }
+
+            builder.Append(')');
+            return builder.ToString();
+        }
+        finally
+        {
+            seen.Remove(this);
+        }
+    }
+
+    private static void FormatRecordValue(StringBuilder builder, object? value, HashSet<object> seen, int depth)
+    {
+        builder.Append(FormatRecordValueText(value, seen, depth));
+    }
+
+    private static string FormatRecordValueText(object? value, HashSet<object> seen, int depth)
+    {
+        if (depth > 12)
+            return "...";
+        switch (value)
+        {
+            case null:
+                return "null";
+            case string text:
+                return $"\"{text.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";
+            case bool flag:
+                return flag ? "true" : "false";
+            case BytecodeObjectInstance { Metadata: { IsRecord: true } } nested:
+                return nested.FormatRecord(seen, depth);
+            case System.Collections.IDictionary dict:
+                if (!seen.Add(value)) return "{...}";
+                try
+                {
+                    var entries = new List<string>();
+                    foreach (System.Collections.DictionaryEntry entry in dict)
+                        entries.Add($"{FormatRecordValueText(entry.Key, seen, depth + 1)}: {FormatRecordValueText(entry.Value, seen, depth + 1)}");
+                    return "{" + string.Join(", ", entries) + "}";
+                }
+                finally
+                {
+                    seen.Remove(value);
+                }
+            case System.Collections.IEnumerable sequence:
+                if (!seen.Add(value)) return "[...]";
+                try
+                {
+                    var items = new List<string>();
+                    foreach (var item in sequence)
+                        items.Add(FormatRecordValueText(item, seen, depth + 1));
+                    return "[" + string.Join(", ", items) + "]";
+                }
+                finally
+                {
+                    seen.Remove(value);
+                }
+            case Old8Lang.AST.Expression.LangValueType lang:
+                return lang.ToString();
+            default:
+                return Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? "null";
+        }
+    }
+
+    public override bool Equals(object? obj)
+    {
+        if (ReferenceEquals(this, obj)) return true;
+        if (obj is not BytecodeObjectInstance other) return false;
+        if (Metadata is not { IsRecord: true } leftMeta ||
+            other.Metadata is not { IsRecord: true } rightMeta)
+            return false;
+        if (!ReferenceEquals(leftMeta, rightMeta)) return false;
+        if (leftMeta.RecordFields.Count != rightMeta.RecordFields.Count) return false;
+
+        foreach (var field in leftMeta.RecordFields)
+        {
+            var backing = PropertyRuntime.BackingFieldName(field.Name);
+            Fields.TryGetValue(backing, out var leftValue);
+            other.Fields.TryGetValue(backing, out var rightValue);
+            if (!RecordFieldEquals(leftValue, rightValue))
+                return false;
+        }
+
+        return true;
+    }
+
+    private static bool RecordFieldEquals(object? left, object? right)
+    {
+        if (ReferenceEquals(left, right)) return true;
+        if (left is null || right is null) return false;
+        if (left is BytecodeObjectInstance { Metadata: { IsRecord: true } } ||
+            right is BytecodeObjectInstance { Metadata: { IsRecord: true } })
+            return left is BytecodeObjectInstance leftRecord &&
+                   leftRecord.Metadata is { IsRecord: true } &&
+                   leftRecord.Equals(right);
+        if (left.GetType() != right.GetType()) return false;
+        if (left is string or bool or char or byte or sbyte or short or ushort or
+            int or uint or long or ulong or float or double or decimal or EnumLangValue)
+            return left.Equals(right);
+        return ReferenceEquals(left, right);
+    }
+
+    public override int GetHashCode()
+    {
+        if (Metadata is not { IsRecord: true } metadata)
+            return base.GetHashCode();
+
+        var hash = new HashCode();
+        hash.Add(RuntimeHelpers.GetHashCode(metadata));
+        foreach (var field in metadata.RecordFields)
+        {
+            object? value = null;
+            if (Layout != null && SlotCount > 0 &&
+                Layout.TryGetSlotIndex(PropertyRuntime.BackingFieldName(field.Name), out var slot))
+                value = GetSlotUnchecked(slot).ToObject();
+            else
+                Fields.TryGetValue(PropertyRuntime.BackingFieldName(field.Name), out value);
+            hash.Add(RecordFieldHash(value));
+        }
+        return hash.ToHashCode();
+    }
+
+    private static int RecordFieldHash(object? value)
+    {
+        return value switch
+        {
+            null => 0,
+            string s => StringComparer.Ordinal.GetHashCode(s),
+            bool b => b ? 1 : 0,
+            int i => i,
+            long l => l.GetHashCode(),
+            double d => d.GetHashCode(),
+            char c => c.GetHashCode(),
+            EnumLangValue e => HashCode.Combine(e.EnumTypeName, e.Value),
+            BytecodeObjectInstance { Metadata: { IsRecord: true } } nested => nested.GetHashCode(),
+            _ => RuntimeHelpers.GetHashCode(value)
+        };
     }
 }
 

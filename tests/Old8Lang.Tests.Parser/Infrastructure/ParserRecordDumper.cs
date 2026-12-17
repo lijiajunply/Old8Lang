@@ -438,13 +438,6 @@ internal static class AstCanonicalWriter
         var first = true;
         foreach (var (name, read, _) in members)
         {
-            if (!first)
-            {
-                sb.Append(' ');
-            }
-
-            first = false;
-            sb.Append(name).Append('=');
             object? memberValue;
             try
             {
@@ -452,10 +445,45 @@ internal static class AstCanonicalWriter
             }
             catch (Exception ex)
             {
-                sb.Append("<throws:").Append(ex.GetType().Name).Append('>');
+                if (!first)
+                {
+                    sb.Append(' ');
+                }
+
+                first = false;
+                sb.Append(name).Append("=<throws:").Append(ex.GetType().Name).Append('>');
                 continue;
             }
 
+            // 新增的语法节点属性在未使用时不进入规范化记录，保持旧语料 AST 基线不漂移。
+            if (name == "Initializers" && memberValue is null)
+            {
+                continue;
+            }
+            if (name == "IsRecord" && memberValue is false)
+            {
+                continue;
+            }
+            if (name == "RecordType" && memberValue is null)
+            {
+                continue;
+            }
+            if (name == "RecordFields" && memberValue is System.Collections.ICollection { Count: 0 })
+            {
+                continue;
+            }
+            if (name == "NamedArgs" && memberValue is null or System.Collections.ICollection { Count: 0 })
+            {
+                continue;
+            }
+
+            if (!first)
+            {
+                sb.Append(' ');
+            }
+
+            first = false;
+            sb.Append(name).Append('=');
             DumpValue(memberValue, sb, depth + 1, path);
         }
 

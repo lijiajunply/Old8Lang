@@ -2,6 +2,7 @@ using System.Text;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Error;
+using Old8Lang.Runtime;
 using Old8Lang.Error.Enhanced;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -47,6 +48,8 @@ public partial class AnyLangValue : LangValueType
     /// 用于避免SyncFieldsFromExecutionScope覆盖这些字段
     /// </summary>
     public readonly HashSet<string> FieldsModifiedBySetField = [];
+
+    private int _constructionDepth;
 
     /// <summary>
     /// 泛型类型参数映射（用于泛型类实例）
@@ -162,6 +165,20 @@ public partial class AnyLangValue : LangValueType
     internal LangValueType AccessMemberById(LangId id, VariateManager manager)    {
         var memberName = id.IdName;
         bool isInternalAccess = CheckInternalAccess(manager);
+
+        // 0. 属性 getter（隐藏存储 + 生成的访问器方法）
+        var getterName = Old8Lang.AST.PropertyRuntime.GetterName(memberName);
+        var getterMethods = Metadata.MethodTable.LookupMethod(getterName);
+        if (getterMethods is { Count: > 0 })
+        {
+            if (!getterMethods[0].IsAccessibleFrom(isInternalAccess))
+            {
+                throw new AccessViolationError(this, memberName, ClassId.IdName,
+                    DescribeAccessModifier(getterMethods[0]));
+            }
+
+            return CallMethod(new Instance(new LangId(getterName, position: id.Position), [], id.Position), manager);
+        }
 
         // 1. 优先查找字段
         if (InstanceData.TryGetValue(memberName, out var fieldValue))
@@ -884,7 +901,7 @@ public partial class AnyLangValue : LangValueType
 
         var parameterValues = arguments.Select(arg => arg.Accept(RuntimeVisitors.CreateInterpreter(manager))).ToList();
         var parameterValueExpressions = parameterValues.Select<LangValueType, LangExpression>(val => val).ToList();
-        if (business is not null && namedArguments is { Count: > 0 })
+        if (namedArguments is { Count: > 0 })
         {
             var evaluatedNamedArguments = namedArguments
                 .Select(arg => new NamedArgument(arg.Name,
@@ -903,6 +920,7 @@ public partial class AnyLangValue : LangValueType
         // 1. 创建基础作用域用于字段
         initManager.AddChildren();
 
+        _constructionDepth++;
         try
         {
             // 2. 设置 this 指针（必须是局部变量，避免污染外层作用域）
@@ -959,11 +977,26 @@ public partial class AnyLangValue : LangValueType
         }
         finally
         {
+            _constructionDepth = Math.Max(0, _constructionDepth - 1);
             initManager.RemoveChildren();
         }
 
         // 9. 清空SetField修改标记（方法执行结束）
         FieldsModifiedBySetField.Clear();
+    }
+
+    public void BeginObjectInitialization() => _constructionDepth++;
+
+    public void EndObjectInitialization() => _constructionDepth = Math.Max(0, _constructionDepth - 1);
+
+    public void ValidateRequiredProperties()
+    {
+        foreach (var (name, value) in InstanceData)
+        {
+            if (!name.StartsWith(PropertyRuntime.RequiredMarkerPrefix, StringComparison.Ordinal)) continue;
+            if (value is BoolLangValue { Value: true })
+                throw new InvalidOperationError(this, $"缺少必填属性 '{name[PropertyRuntime.RequiredMarkerPrefix.Length..]}'");
+        }
     }
 
     /// <summary>
@@ -972,6 +1005,37 @@ public partial class AnyLangValue : LangValueType
     public void SetField(string fieldName, LangValueType value, VariateManager manager)
     {
         bool isInternalAccess = CheckInternalAccess(manager);
+
+        // 属性 setter/init 访问器
+        var setterMethods = Metadata.MethodTable.LookupMethod(Old8Lang.AST.PropertyRuntime.SetterName(fieldName));
+        var initMethods = Metadata.MethodTable.LookupMethod(Old8Lang.AST.PropertyRuntime.InitSetterName(fieldName));
+        if (setterMethods is { Count: > 0 } || initMethods is { Count: > 0 })
+        {
+            var isInitOnly = setterMethods is not { Count: > 0 };
+            if (isInitOnly && _constructionDepth <= 0)
+            {
+                throw new InvalidOperationError(this, $"属性 '{fieldName}' 只能在构造阶段写入");
+            }
+
+            var accessorName = isInitOnly
+                ? Old8Lang.AST.PropertyRuntime.InitSetterName(fieldName)
+                : Old8Lang.AST.PropertyRuntime.SetterName(fieldName);
+            var accessorMethods = isInitOnly ? initMethods : setterMethods;
+            if (!accessorMethods![0].IsAccessibleFrom(isInternalAccess))
+            {
+                throw new AccessViolationError(this, fieldName, ClassId.IdName,
+                    DescribeAccessModifier(accessorMethods[0]));
+            }
+
+            CallMethod(new Instance(new LangId(accessorName, position: Position), [value], Position), manager);
+            var requiredMarker = PropertyRuntime.RequiredMarkerName(fieldName);
+            if (InstanceData.ContainsKey(requiredMarker))
+            {
+                InstanceData[requiredMarker] = BoolLangValue.Create(false, Position);
+                FieldsModifiedBySetField.Add(requiredMarker);
+            }
+            return;
+        }
 
         // 检查字段是否存在：字段只能由类体声明，init 里的 this.x <- 不会创建字段，
         // 这里给出「字段未声明」的明确诊断，而不是笼统的“没有属性”。
@@ -992,7 +1056,7 @@ public partial class AnyLangValue : LangValueType
         // 检查访问权限
         if (!fieldDef.IsAccessibleFrom(isInternalAccess))
         {
-            throw new AttributeError(this, fieldName, ClassId.IdName);
+            throw new InvalidOperationError(this, $"属性 '{fieldName}' 只能在构造阶段写入");
         }
 
         // 字段声明带类型注解时，写入持续遵守该注解（含 null 拒绝，G1）
@@ -1000,6 +1064,12 @@ public partial class AnyLangValue : LangValueType
 
         // 更新字段值
         InstanceData[fieldName] = value;
+        var fieldRequiredMarker = Old8Lang.AST.PropertyRuntime.RequiredMarkerName(fieldName);
+        if (InstanceData.ContainsKey(fieldRequiredMarker))
+        {
+            InstanceData[fieldRequiredMarker] = BoolLangValue.Create(false, Position);
+            FieldsModifiedBySetField.Add(fieldRequiredMarker);
+        }
 
         // 记录这个字段已经通过SetField修改过
         FieldsModifiedBySetField.Add(fieldName);
@@ -1027,14 +1097,14 @@ public partial class AnyLangValue : LangValueType
         // 查找字段
         if (!InstanceData.TryGetValue(fieldName, out var fieldValue))
         {
-            throw new AttributeError(this, fieldName, ClassId.IdName);
+            throw new InvalidOperationError(this, $"属性 '{fieldName}' 只能在构造阶段写入");
         }
 
         // 检查访问权限
         var fieldDef = Metadata.FieldTable.LookupField(fieldName);
         if (fieldDef is not null && !fieldDef.IsAccessibleFrom(isInternalAccess))
         {
-            throw new AttributeError(this, fieldName, ClassId.IdName);
+            throw new InvalidOperationError(this, $"属性 '{fieldName}' 只能在构造阶段写入");
         }
 
         return fieldValue;
@@ -1120,6 +1190,8 @@ public partial class AnyLangValue : LangValueType
 
     public override string ToString()
     {
+        if (Metadata.IsRecord)
+            return RecordRuntime.Print(this);
         if (BusinessErrorRuntime.GetMessage(this) is { } businessMessage)
             return businessMessage;
         _toStringVisited ??= new HashSet<AnyLangValue>(ReferenceEqualityComparer.Instance);
@@ -1133,11 +1205,29 @@ public partial class AnyLangValue : LangValueType
         {
             var builder = new StringBuilder();
             builder.Append('{');
-            var fields = InstanceData.ToList();
-            for (var i = 0; i < fields.Count; i++)
+            var entries = new List<(string Name, LangValueType Value)>();
+            foreach (var (fieldName, fieldValue) in InstanceData)
             {
-                var field = fields[i];
-                builder.Append($"{(i == 0 ? "" : ",")}\"{field.Key}\":{field.Value}");
+                if (!PropertyRuntime.IsHiddenName(fieldName))
+                    entries.Add((fieldName, fieldValue));
+            }
+
+            foreach (var method in Metadata.MethodTable.GetAllMethods())
+            {
+                if (method.IsStatic || !method.MethodName.StartsWith(PropertyRuntime.GetterPrefix, StringComparison.Ordinal))
+                    continue;
+                if (method.HasModifier(AccessModifierType.Private) || method.HasModifier(AccessModifierType.Protected))
+                    continue;
+                var propertyName = method.MethodName[PropertyRuntime.GetterPrefix.Length..];
+                var backing = PropertyRuntime.BackingFieldName(propertyName);
+                if (InstanceData.TryGetValue(backing, out var propertyValue))
+                    entries.Add((propertyName, propertyValue));
+            }
+
+            for (var i = 0; i < entries.Count; i++)
+            {
+                var field = entries[i];
+                builder.Append($"{(i == 0 ? "" : ",")}\"{field.Name}\":{field.Value}");
             }
 
             builder.Append('}');
@@ -1151,6 +1241,8 @@ public partial class AnyLangValue : LangValueType
 
     public override string ToDisplayString()
     {
+        if (Metadata.IsRecord)
+            return RecordRuntime.Print(this);
         if (BusinessErrorRuntime.GetMessage(this) is { } businessMessage)
             return businessMessage;
         return $"Class {ClassId}";
@@ -1450,12 +1542,21 @@ public partial class AnyLangValue : LangValueType
 
     #region 比较运算符重载
 
+    public override int GetHashCode()
+    {
+        if (Metadata.IsRecord)
+            return RecordRuntime.Hash(this);
+        return base.GetHashCode();
+    }
+
     /// <summary>
     /// 相等比较运算符重载
     /// 查找 _eq 方法，如果不存在则使用引用相等比较
     /// </summary>
     public override bool Equal(LangValueType? otherValueType)
     {
+        if (Metadata.IsRecord)
+            return RecordRuntime.Equals(this, otherValueType);
         if (otherValueType is null or NullLangValue)
             return false;
 

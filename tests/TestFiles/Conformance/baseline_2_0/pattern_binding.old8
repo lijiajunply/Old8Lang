@@ -1,0 +1,22 @@
+class User {
+    name <- ""
+    age <- 0
+    func init(name, age) {
+        this.name <- name
+        this.age <- age
+    }
+}
+
+u <- User("Ada", 21)
+if u is {name: n, age: a} and a >= 18 {
+    Assert.Equal("Ada", n)
+    Assert.Equal(21, a)
+}
+
+raw <- "abc"
+if raw is text:string and text.Length == 3 {
+    PrintLine("TYPE_BIND_OK")
+} else {
+    PrintLine("TYPE_BIND_FAIL")
+}
+PrintLine("PATTERN_BINDING_OK")

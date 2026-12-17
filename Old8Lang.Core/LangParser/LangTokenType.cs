@@ -535,7 +535,18 @@ public enum LangTokenType
     /// <summary>
     /// %&lt;（复合取模赋值）
     /// </summary>
-    PercentAssignment
+    PercentAssignment,
+    FatArrow,
+
+    /// <summary>
+    /// record（正式保留关键字，末尾追加以保持既有 token 编号稳定）
+    /// </summary>
+    Record,
+
+    /// <summary>
+    /// required（正式保留关键字，末尾追加以保持既有 token 编号稳定）
+    /// </summary>
+    Required
 }
 
 public enum KeywordType
@@ -608,5 +619,25 @@ public enum KeywordType
     Params,
     New,
     Struct,
-    Extension
+    Extension,
+    Record,
+    Required
+}
+
+/// <summary>
+/// 上下文关键字身份。这些词只在特定语法位置生效，Token 仍保持 Identifier 类型以兼容同名绑定。
+/// 拼写、触发语境与兼容规则统一登记在 ContextualKeywordRegistry。
+/// </summary>
+public enum ContextualKeywordType
+{
+    // 0/1 原为 Record/Required 的上下文身份占位，现已迁移为正式保留关键字；
+    // 空位保留，不重排其余已有枚举数值。
+    Get = 2,
+    Set = 3,
+    Init = 4,
+    Nameof = 5,
+    Dsl = 6,
+    Cdecl = 8,
+    StdCall = 9,
+    WinApi = 10
 }

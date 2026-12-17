@@ -302,3 +302,29 @@ IL 通过状态机保存待交付值、异常和释放进度，禁止在 finally
 建议先交付 `ToImmutableList()`、`ToImmutableDictionary()`，提供只读索引、枚举、Count、`Add`、`SetItem`、`Remove` 返回新值。旧可变集合 API 不变。冻结时建立独立结构，元素引用保持浅共享。不可通过旧列表、字典、迭代器、索引器或宿主桥接修改已冻结结构。转换回可变集合应产生新容器。
 
 以可验证的复制实现建立基线，再评估持久化树的结构共享。明确重复键、越界、无效更新时沿用对应集合错误，枚举顺序稳定。首版不承诺跨线程修改元素安全。记录随机更新下旧快照、分配和读取成本，达到目标后才推广到大规模配置快照。
+
+## 第二阶段审核修复与关键字统一登记（2026-12-17 补充）
+
+以下分类按用户最新决定调整，record/required 的旧同名兼容要求由保留字规则取代，其他构造协议与同名兼容要求继续适用。
+
+- **保留字与上下文词分离**：`KeywordType` 继续承载全局保留词；新增 `ContextualKeywordType` 与统一登记表 `ContextualKeywordRegistry`（Core/LangParser），词法器为登记词的 `Identifier` Token 写入 `LangToken.ContextualKeyword` 身份。仅上下文词的 Token 保持 `Identifier`，其同名变量、成员、参数、类型和函数保留名字绑定；`record`、`required` 必须走专用保留词 Token，普通标识符位置拒绝这两个名字；Parser 只在语法位置按 `ContextualKeyword` 身份分派，不再比较 `Identifier.Value` 或重复维护局部词表。新增身份追加为独立枚举，不移动 `LangTokenType` 既有数值。
+- **登记范围**：保留词为 `record`、`required`，录入 `KeywordType` / `LangTokenType`；上下文词为 `get`、`set`、`init`、`nameof`、`dsl`、`cdecl`、`stdcall`、`winapi`。`from` 已是全局保留词，选择导入分支改用 `LangTokenType.From`。`function` 不作为关键字登记：类成员位置的误写只在诊断层拦截并提示改用 `func`，不参与合法语法分派；类型注解中的 `function` 类型名及普通同名标识符兼容保持不变。`value` 是访问器隐式绑定名而非引导语法词，文档按绑定契约说明，不加入关键字表；`int`/`string`/`function` 等类型名保持类型名规则。
+- **`init` 双用途冻结**：类成员声明中的 `func init`、省略 `func` 的 `init(...)` 及继承/泛型/默认参/`constructor` 别名继续走既有构造函数协议（按方法名绑定，不重命名、不合并为属性访问器）；属性块内的 `init;`/`init { ... }`/`init => ...` 是初始化访问器语法，按 `ContextualKeywordType.Init` 识别。同一类可同时拥有 `init` 构造方法与 `init` 访问器；普通变量/成员/函数名 `init` 不改变绑定。构造器与对象初始化器可写 init-only 属性，初始化完成后拒绝写入。
+- **审核修复口径**：字节码写版本 2.1、2.0 含类只读兼容、未知版本拒绝并提示重建；时钟使用 `AsyncLocal` 与显式偏移，`Today` 取对应偏移日期；`UnixTimeMilliseconds`/`Ticks` 返回双精度值，时长除零抛 `ZeroDivisionError`；`required`/getter 权限/默认初值/普通字段/setter 表达式体/独立与空/泛型初始化器/旧隐式声明消歧按 design 原契约补齐；展开实参拒绝命名后位置参数，重复命名元组字段三端 last-wins；普通函数与抽象方法 `=>` 撤回，仅访问器箭头与既有 `->` 表达式体保留；`OfType<T>()` 沿用 design 实例方法，删除未实现的全局 `OfType(source, typeName)` 及其他虚构全局入口文档/Catalog，不为错误文档增加新入口。
+
+
+### 新语法词分类重新确认（2026-12-17）
+
+用户明确要求 record 与 required 为正式保留关键字，旧“全部上下文登记”的验收结论作废。此处决定的是词法保留类别，不改变 record 值语义或 required 成员义务本身，其他功能语义仍须按原验收矩阵逐项验证。
+
+| 拼写 | 类别 | 语法与兼容边界 |
+|---|---|---|
+| record | 全局保留关键字 | 引导记录声明，变量/参数/成员/函数/类型命名不得使用该词；字符串、注释与更长标识符不受影响 |
+| required | 全局保留关键字 | 成员修饰语法仅在合法成员位置使用，其他位置给明确语法错误，不回退为名字；并不因保留类别改变而自动新增非空或深度不可变语义 |
+| get / set / init | 上下文关键字 | 仅在属性访问器位置特殊解释；init 旧构造方法与普通同名绑定保留，初始化阶段权限独立于拼写分类校验 |
+| nameof / dsl | 上下文关键字 | 沿用各自已批准语境与同名兼容，不因登记身份全局保留 |
+| cdecl / stdcall / winapi | 调用约定上下文词 | 仅在 extern/native 对应语法位置生效，按既有大小写规则识别 |
+| value | 隐式参数绑定 | 访问器内代表写入值，其他位置按名字处理；不能把它作为引导语法的保留词 |
+| function | 类型名或非法声明诊断拼写 | 保留类型名与误写提示，不登记关键字 |
+
+Qoder 负责迁移保留词 Token、Parser、编辑器及测试，旧 Token 数值不能漂移。补保留词声明/引用拒绝、词边界、字符串注释隔离、其余上下文词同名兼容与 init 双用途三端测试。受影响旧语料应明确登记，不通过错误回退或新增未经授权的转义写法掩盖兼容变化。完成停写后与第二阶段其他修复一起交 agy 复审。

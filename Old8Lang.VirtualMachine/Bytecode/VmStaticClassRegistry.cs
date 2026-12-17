@@ -42,6 +42,7 @@ public static class VmStaticClassRegistry
             ["FromException"] = "FromException",
             ["Run"] = "Run",
             ["StartNew"] = "StartNew",
+            ["Retry"] = "Retry",
             // 属性：Task.Factory（返回 TaskFactory 对象）
             ["Factory"] = "Factory",
         },
@@ -101,6 +102,26 @@ public static class VmStaticClassRegistry
             ["AssertInstanceOf"] = "AssertInstanceOf",
             ["NotInstanceOf"] = "AssertNotInstanceOf",
             ["AssertNotInstanceOf"] = "AssertNotInstanceOf",
+        },
+        ["DateTime"] = new(StringComparer.Ordinal)
+        {
+            ["Now"] = "Now",
+            ["UtcNow"] = "UtcNow",
+            ["Today"] = "Today",
+            ["Parse"] = "Parse",
+            ["TryParse"] = "TryParse",
+            ["SetClock"] = "SetClock",
+            ["ClearClock"] = "ClearClock",
+        },
+        ["TimeSpan"] = new(StringComparer.Ordinal)
+        {
+            ["Zero"] = "Zero",
+            ["FromMilliseconds"] = "FromMilliseconds",
+            ["FromSeconds"] = "FromSeconds",
+            ["FromMinutes"] = "FromMinutes",
+            ["FromHours"] = "FromHours",
+            ["FromDays"] = "FromDays",
+            ["FromTicks"] = "FromTicks",
         },
         ["TestRunner"] = new(StringComparer.Ordinal)
         {
@@ -189,6 +210,8 @@ public static class VmStaticClassRegistry
         ["Task"] = new(StringComparer.Ordinal) { "Factory" },
         ["Thread"] = new(StringComparer.Ordinal) { "CurrentThread" },
         ["TaskScheduler"] = new(StringComparer.Ordinal) { "Default" },
+        ["DateTime"] = new(StringComparer.Ordinal) { "Now", "UtcNow", "Today" },
+        ["TimeSpan"] = new(StringComparer.Ordinal) { "Zero" },
     };
 
     /// <summary>

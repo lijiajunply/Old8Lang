@@ -63,6 +63,10 @@ dotnet run --project apps/Old8Lang.App -- -s  <file.old8>   # 只做语法检查
 10. **方案与说明文件分离**：禁止将 `changes/` 下方案写入到 `AGENTS.md`、`agent.md` 等说明性文件中；任务方案、阶段计划与进度只保留在对应 change 文件夹，说明性文件仅记录通用规则与文档入口。
 11. **语法与 API 简洁易用**：无论用户提出什么需求，新增语法和 API 时都必须遵循语法简洁和易用性原则；优先复用现有表达方式，保持命名与调用形式一致，避免不必要的关键字、符号和重复入口。
 
+12. **语法关键字必须正式登记**：新增或修改合法语法词必须纳入统一的词法关键字定义与 Token 分类。禁止在 Parser 中以普通 Identifier 加字符串比较、字符串 switch 或局部单词表替代关键字登记。上下文关键字也必须有统一登记和明确的关键字身份，按语境识别并保留既有同名标识符兼容，不得以“上下文关键字”为由跳过登记。仅用于拒绝非法拼写并提示正确写法的诊断检查不属于合法语法词，无需登记为关键字，但不得借此扩展有效语法分派。完整要求见 [DEVELOPMENT_WORKFLOW §4.2](Docs/DEVELOPMENT_WORKFLOW.md#42-关键字登记与识别规范)。
+
+关键字类别以已确认的语言设计为准。`record`、`required` 是正式保留关键字，必须使用保留词登记和专用 Token，不保留普通同名标识符用法；`init` 的旧类初始化方法及属性访问器按既定语境分别处理。不得将所有新增语法词一律实现为上下文关键字，详细规则见 DEVELOPMENT_WORKFLOW §4.2。
+
 以上规则的完整说明见 [Docs/TESTING_GUIDE.md](Docs/TESTING_GUIDE.md)。
 
 ## CHANGELOG 规则
@@ -187,6 +191,7 @@ Old8Lang.Syntax（语法节点 + 解析器）→ Old8Lang.Core（源位置、诊
 | 你要做的事 | 读哪里 | 重点 |
 |---|---|---|
 | 加/改语法、加 AST 节点 | [DEVELOPMENT_WORKFLOW §1–§2](Docs/DEVELOPMENT_WORKFLOW.md#1-新功能新语法添加流程) | 四级测试顺序、节点规范、重生成 `IVisitor` |
+| 新增或修改关键字、上下文关键字 | [DEVELOPMENT_WORKFLOW §4.2](Docs/DEVELOPMENT_WORKFLOW.md#42-关键字登记与识别规范) | 统一词法登记、Token 身份、禁止 Parser 手工字符串识别、同名兼容与测试 |
 | 判断代码该放哪个程序集 | [DEVELOPMENT_WORKFLOW §4.1](Docs/DEVELOPMENT_WORKFLOW.md#41-程序集边界与宿主模块迁移后) | 程序集对照表与跨层约束 |
 | 跑测试、用例分档、`.old8` 放哪 | [TESTING_GUIDE §1–§4](Docs/TESTING_GUIDE.md#1-单元测试xunit) | 性能分档、目录归属、测试顺序 |
 | 某语法在三种模式支不支持 | [MODE_SUPPORT 支持矩阵](Docs/MODE_SUPPORT.md#支持矩阵)、[已知限制](Docs/MODE_SUPPORT.md#已知限制) | **唯一权威**，逐行实测 |

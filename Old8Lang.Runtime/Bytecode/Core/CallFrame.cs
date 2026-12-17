@@ -1,5 +1,6 @@
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Metadata;
+using Old8Lang.Execution;
 using System.Diagnostics;
 
 namespace Old8Lang.Bytecode.Core;
@@ -37,6 +38,49 @@ public class CallFrame
 
     private Stack<int>? _deferStack;
     private Stack<object>? _deferredActions;
+    private List<(int StartIP, object Instance)>? _objectInitScopes;
+
+    /// <summary>登记本帧内由 NewObject 开启的对象构造生命周期，随正常结束标记或异常展开收口。</summary>
+    public void BeginObjectInitialization(int startIp, object instance)
+    {
+        PropertyInitGuard.Begin(instance);
+        (_objectInitScopes ??= []).Add((startIp, instance));
+    }
+
+    /// <summary>结束本帧内指定对象的构造生命周期（对象初始化完成或已释放）。</summary>
+    public void EndObjectInitialization(object instance)
+    {
+        if (_objectInitScopes is null) return;
+        for (var i = _objectInitScopes.Count - 1; i >= 0; i--)
+        {
+            if (!ReferenceEquals(_objectInitScopes[i].Instance, instance)) continue;
+            PropertyInitGuard.End(instance);
+            _objectInitScopes.RemoveAt(i);
+            return;
+        }
+    }
+
+    /// <summary>异常离开受保护区间时，结束起始指令位于该区间内的对象构造生命周期。</summary>
+    public void AbortObjectInitializationsInRange(int startIp, int endIpExclusive)
+    {
+        if (_objectInitScopes is null || _objectInitScopes.Count == 0) return;
+        for (var i = _objectInitScopes.Count - 1; i >= 0; i--)
+        {
+            var scope = _objectInitScopes[i];
+            if (scope.StartIP < startIp || scope.StartIP >= endIpExclusive) continue;
+            PropertyInitGuard.End(scope.Instance);
+            _objectInitScopes.RemoveAt(i);
+        }
+    }
+
+    /// <summary>帧退出、复用时结束所有仍处于构造阶段的对象生命周期。</summary>
+    public void AbortAllObjectInitializations()
+    {
+        if (_objectInitScopes is null || _objectInitScopes.Count == 0) return;
+        for (var i = _objectInitScopes.Count - 1; i >= 0; i--)
+            PropertyInitGuard.End(_objectInitScopes[i].Instance);
+        _objectInitScopes.Clear();
+    }
 
     /// <summary>Defer栈 - 存储延迟执行的指令位置(LIFO顺序)，按需分配</summary>
     public Stack<int> DeferStack => _deferStack ??= new Stack<int>();
@@ -138,6 +182,7 @@ public class CallFrame
         Arguments = null;
         _deferStack?.Clear();   // 清空但保留 Stack 实例，下次继续复用
         _deferredActions?.Clear();
+        AbortAllObjectInitializations();
         GeneratorId = null;
         AsyncGeneratorId = null;
         ClosureEnvironment = null;
@@ -168,6 +213,8 @@ public class CallFrame
         ProfileSample = null;
         InlineExecutedFinallyStarts = null;
         ClearedAnnotationLocals = null;
+        AbortAllObjectInitializations();
+        _objectInitScopes = null;
         OperandStackBase = 0;
     }
 

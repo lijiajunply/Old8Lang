@@ -559,6 +559,93 @@ public partial class VirtualMachine
         }
     }
 
+    private void ExecuteCallSpreadInstruction(Instruction instruction, CallFrame frame)
+    {
+        var operands = (object[])instruction.Operand!;
+        int kind = (int)operands[0];
+        int rawPositionalCount = (int)operands[1];
+        int namedCount = (int)operands[2];
+        string funcName = (string)operands[3];
+        string[] namedArgNames = (string[])operands[4];
+        int functionIndexHint = ParseFunctionIndex(operands, 5);
+        string spreadFlags = (string)operands[6];
+
+        var namedArgValues = namedCount > 0 ? PopArguments(namedCount) : [];
+        var rawPositional = rawPositionalCount > 0 ? PopArguments(rawPositionalCount) : [];
+        object? callable = kind is 1 or 2 or 3 ? Stack.PopObject() : null;
+
+        var expanded = CallSpreadRuntime.ExpandObjectPositional(rawPositional, spreadFlags, GetPosition(instruction));
+
+        if (kind == 1)
+        {
+            Stack.PushObject(callable);
+            foreach (var value in expanded)
+            {
+                Stack.PushObject(value);
+            }
+
+            ExecuteCallDynamicInstruction(new Instruction(OpCode.CallDynamic, expanded.Count)
+            {
+                SourceFile = instruction.SourceFile,
+                LineNumber = instruction.LineNumber,
+                ColumnNumber = instruction.ColumnNumber
+            });
+            return;
+        }
+
+        if (kind is 2 or 3)
+        {
+            Stack.PushObject(callable);
+            foreach (var value in expanded)
+            {
+                Stack.PushObject(value);
+            }
+
+            foreach (var value in namedArgValues)
+            {
+                Stack.PushObject(value);
+            }
+
+            var methodName = funcName;
+            int totalArgCount = expanded.Count + namedCount + 1;
+            object[] methodOperands = namedCount > 0
+                ? [totalArgCount, methodName, namedArgNames]
+                : [totalArgCount, methodName];
+            ExecuteExceptionOperation(new Instruction(kind == 2 ? OpCode.CallMethod : OpCode.CallSuperMethod, methodOperands)
+            {
+                SourceFile = instruction.SourceFile,
+                LineNumber = instruction.LineNumber,
+                ColumnNumber = instruction.ColumnNumber
+            }, frame);
+            return;
+        }
+
+        foreach (var value in expanded)
+        {
+            Stack.PushObject(value);
+        }
+
+        foreach (var value in namedArgValues)
+        {
+            Stack.PushObject(value);
+        }
+
+        object[] callOperands = namedCount > 0
+            ? functionIndexHint >= 0
+                ? [expanded.Count, namedCount, funcName, namedArgNames, functionIndexHint]
+                : [expanded.Count, namedCount, funcName, namedArgNames]
+            : functionIndexHint >= 0
+                ? [expanded.Count, funcName, functionIndexHint]
+                : [expanded.Count, funcName];
+        var synthetic = new Instruction(OpCode.Call, callOperands)
+        {
+            SourceFile = instruction.SourceFile,
+            LineNumber = instruction.LineNumber,
+            ColumnNumber = instruction.ColumnNumber
+        };
+        ExecuteCallInstruction(synthetic, frame);
+    }
+
     private void ExecuteCallDynamicInstruction(Instruction instruction)
     {
         int argCount = instruction.IntOperand;

@@ -2035,6 +2035,10 @@ public partial class CompilerVisitor
         // 方法默认值登记随类型完成转移键，供类外调用点按默认值补全实参。
         classLocal.CommitClassMethodDefaults(typeBuilder, createdType);
 
+        var recordTemplate = node.GetTypeTemplate();
+        if (recordTemplate.IsRecord)
+            RecordRuntime.RegisterIlRecord(createdType, recordTemplate.RecordFields);
+
         // 接口不进入 CLR 继承关系，is/as 对接口目标按类元数据判定（见 IlInterfaceRegistry）。
         var template = node.GetTypeTemplate();
         if (!template.IsInterface)

@@ -2,7 +2,7 @@
 
 [需求](spec.md) · [设计](design.md) · [路线](plan.md) · [清单](task.md)
 
-**当前状态** 2026-12-16 完成现有能力复核，结论见 design §0，实测记录见 §7。下列矩阵仅表示尚待实施的增量及组合回归，不将已有能力重复立项；本次已运行的基础能力回归不代表未来功能已通过。
+**当前状态** 2026-12-16 完成现有能力复核，结论见 design §0，实测记录见 §7；2026-12-17 执行 plan 2.0，只读冻结与冲突台账见 `2.0-conflict-ledger.md`，命令和结果见 §8。2026-12-17 用户更新执行安排：连续完成第二阶段 2.0–2.8 后再统一交 Codex 审核，过程和结果继续追加到本文件；2.0 合成 `.old8` 迁入正式测试语料目录后保留证据摘要。下列矩阵仅表示尚待实施的增量及组合回归，不将已有能力重复立项；已运行的基础能力回归不代表未来功能已通过。
 
 ## 1. 统一测试流程
 
@@ -84,9 +84,10 @@ python3 tests/Tools/run_tests.py --profile performance --gate strict
 
 | 批次 | 提交、平台、模式与命令 | 预期与实测 | 失败项及归属 | 发布判断 |
 |---|---|---|---|---|
-| 2.0–2.8 | 待填写 | 未执行 | 待核对 | 未判定 |
-| 3.0–3.6 | 待填写 | 未执行 | 待核对 | 未判定 |
-| 4.1–4.6 | 待填写 | 未执行 | 待核对 | 未判定 |
+| 2.0 | master `151461bf`；Release 构建；定向 Parser/Conformance/Backends/Runtime/Task 测试；8 个合成样本 `-s/-f/-il/-vm` | 基线干净；96/244/67/16/9 通过；7 个功能样本三端全通过；`discard_read_error` 止于 `-f`（`2:11 NAME_ERROR`）；详见 §8 | 无（全量门禁、性能、LS、模板生成未跑，见 §8.4） | 2.0 完成；未改运行时 |
+| 2.1–2.8 | Release；Parser/Backends/Conformance/LSP/序列化定向 + 默认七项目门禁；审核修复与关键字迁移后复跑 | B1–B7、2.8 e2e、关键字/init 与审核回归全部通过；默认七项目门禁见 §14 | 无阻塞；遗留项与产品歧义见 §14.4 | 第二阶段完成（待 Codex 交复审） |
+| 3.0–3.6 | 本变更未执行 | 未开始 | 不属本轮范围 | 未进入 |
+| 4.1–4.6 | 本变更未执行 | 未开始 | 不属本轮范围 | 未进入 |
 
 ## 6. 2026-12-16 方案修订核验
 
@@ -124,3 +125,412 @@ dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj --no-restor
 共 156 项通过。LanguageServer 构建有一条既有 xUnit2013 集合长度断言警告，无测试失败，未修改无关代码。未运行默认七项目全量门禁、性能档或未来语法的四级验收。命名元组名称跨模式结论来自源码路径核对，未在本次另做完整运行矩阵。
 
 文档核验：五份文档本地链接目标存在，`git diff --check -- changes/2026-12-16-第二至第四阶段语言演进` 通过；回滚边界和清单只撤回新增能力，不撤已有入口。
+
+## 8. 2026-12-17 plan 2.0 只读基线冻结
+
+范围：只执行 plan 2.0，不改运行时、产品代码或测试源；基线为 `master` 的 `151461bf1c920d0d391121d15c992beef04eaa28`，创建证据前工作树干净、无不明写入。完整冲突台账、原行为、处理建议和源码坐标见同目录 [`2.0-conflict-ledger.md`](2.0-conflict-ledger.md)。
+
+### 8.1 定向回归与覆盖
+
+命令均在仓库根、Release 配置执行；当前产物已构建时可加 `--no-build`。实际输出保存在 `evidence/2.0-*.txt`。
+
+| 范围（过滤器见下方命令） | 结果 | 证据 |
+|---|---:|---|
+| Parser 差分、模式、复合赋值/安全索引、LINQ、表达式体、构造器 | 96 通过，0 失败，0 跳过（611 ms） | `evidence/2.0-parser-tests.txt` |
+| 单独 Parser 差分（`ParserDifferentialTests`） | 8 通过；冻结 132 份语料、108 成功/19701 token、24 失败，baseline `670bab13` | `evidence/2.0-parser-differential.txt` |
+| Conformance 文件桥、弃元/删除、场景清单、Thread 实例方法 | 244 通过，0 失败，0 跳过（33 s） | `evidence/2.0-conformance-tests.txt` |
+| Backends token 编号与字节码序列化 | 67 通过，0 失败，0 跳过（171 ms） | `evidence/2.0-backends-serialization-tests.txt` |
+| Runtime 异步序列（`AsyncSequenceRuntimeTests`） | 16 通过，0 失败，0 跳过（2 s） | `evidence/2.0-runtime-async-tests.txt` |
+| Conformance Task 实例方法（`ApiTaskInstanceConformanceTests`） | 9 通过，0 失败，0 跳过（220 ms） | `evidence/2.0-task-conformance-tests.txt` |
+
+```sh
+dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj -c Release --filter 'FullyQualifiedName~ParserDifferentialTests|FullyQualifiedName~IfPatternParserTests|FullyQualifiedName~CompoundAssignmentAndSafeIndexParserTests|FullyQualifiedName~LinqBasicParsingTests|FullyQualifiedName~LinqAdvancedParsingTests|FullyQualifiedName~LinqClauseSharingCharacterizationTests|FullyQualifiedName~ExpressionFunctionBodyTests|FullyQualifiedName~ConstructorsTests'
+dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj -c Release --filter 'FullyQualifiedName~ParserDifferentialTests'
+dotnet test tests/Old8Lang.Tests.Conformance/Old8Lang.Tests.Conformance.csproj -c Release --filter 'FullyQualifiedName~FileConformanceBridgeTests|FullyQualifiedName~DiscardAndDeleteTests|FullyQualifiedName~ScenarioInventoryTests|FullyQualifiedName~ApiThreadInstanceConformanceTests'
+dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj -c Release --filter 'FullyQualifiedName~TokenEnumCompatibilityTests|FullyQualifiedName~VMBytecodeSerializationTests|FullyQualifiedName~BytecodeFileTests'
+dotnet test tests/Old8Lang.Tests.Runtime/Old8Lang.Tests.Runtime.csproj -c Release --filter 'FullyQualifiedName~AsyncSequenceRuntimeTests'
+dotnet test tests/Old8Lang.Tests.Conformance/Old8Lang.Tests.Conformance.csproj -c Release --filter 'FullyQualifiedName~ApiTaskInstanceConformanceTests'
+```
+
+### 8.2 合成样本四级顺序实测
+
+样本位于 `tests/TestFiles/Conformance/baseline_2_0/` 并已在 manifest 登记；按 `-s → -f → -il → -vm` 顺序执行，前级非零立即停止该项，完整输出见 `evidence/2.0-synthetic-probes.txt`。
+
+| 样本 | 覆盖 | 结果 |
+|---|---|---|
+| `seq_baseline.old8` | `AsLazy().Where().Select().ToList()` | 四入口退出 0，`SEQ_BASELINE_OK` |
+| `async_seq_baseline.old8` | `AsAsync().ParallelMap(...).ToListAsync()` | 四入口退出 0，`ASYNC_SEQ_BASELINE_OK` |
+| `writable_target.old8` | `??<`、`+<`、索引写回及一次求值 | 四入口退出 0，`WRITABLE_TARGET_OK` |
+| `pattern_binding.old8` | 对象结构模式、`and` 守卫、类型绑定 | 四入口退出 0，`TYPE_BIND_OK`、`PATTERN_BINDING_OK` |
+| `linq_let.old8` | LINQ `let` 子句 | 四入口退出 0，`[16, 25]`、`LINQ_LET_BASELINE_OK` |
+| `discard_baseline.old8` | 独立 `_` 赋值弃元与副作用 | 四入口退出 0，`DISCARD_BASELINE_OK` |
+| `default_dynamic.old8` | 未注解动态参数/返回值 | 四入口退出 0，`41/text/5/ab`、`DEFAULT_DYNAMIC_OK` |
+| `discard_read_error.old8` | `_ <- 1` 后 `PrintLine(_)` 诊断 | `-s` 退出 0；`-f` 退出 1，`NAME_ERROR 名称 '_' 未定义`，位置 `2:11`；停于 `-f` |
+
+复现：
+```sh
+APP=apps/Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll
+for sample in seq_baseline async_seq_baseline writable_target pattern_binding linq_let discard_baseline default_dynamic; do
+  for mode in -s -f -il -vm; do
+    dotnet "$APP" "$mode" "tests/TestFiles/Conformance/baseline_2_0/$sample.old8" || { echo "STOP $sample $mode"; exit 1; }
+  done
+done
+dotnet "$APP" -s tests/TestFiles/Conformance/baseline_2_0/discard_read_error.old8 || exit 1
+dotnet "$APP" -f tests/TestFiles/Conformance/baseline_2_0/discard_read_error.old8; echo "EXIT=$?"
+```
+
+### 8.3 复核发现与决定
+
+- B1–B6 的复用边界与 design §0 一致：`const` 复用、`required`/`record`/`get`/`set`/`init`/`value` 不是全局关键字、`with`/`let` 保持既有 mixin/LINQ 语义、命名/混合元组和字面量展开不收紧、既有集合/字典方法别名不新增、时间旧 API 不变。
+- B7 需要修订“Task 超时/重试完全未实现”的表述：解释器在 `InterpreterVisitor.Expressions.cs:336-347` 对 Task 的 `Retry` 有特判，`TaskLangValue.cs:573,592` 有未注册的 C# `WithTimeout`/`RetryTask`，而语言可见的 `WithTimeout/Retry` 注册属于 Thread；IL 测试还明确了 `spawn(f).Retry(n)` 写法。2.7 必须把该分支作为旧行为冻结并设计消歧，不静默改变旧 `Retry`。
+- 序列化冻结：token 数值锚点与 `migration_baseline.o8c`（314 字节，SHA-256 `a4acdace66a486c0c4388defa252ea78a196e7917c1481ad2d8dfddde2209f79`）、`exception_baseline.o8c`（929 字节，SHA-256 `f78257232acb93a1ff453e2a5daad35d00692c6bc01c0123263f801ed1bd1b4c`）保持不变。
+- CLI 面（`evidence/2.0-cli-surface.txt`）没有 `check` 或 `--type-check`，只有 `--no-type-check`/`--no-type-inference`/`--type-inference-debug`；VM/字节码默认检查为 true，`TypeInferenceConfig` 默认动态回退为 true；未发现 `#!typecheck` 或现有三级配置。C4 只能增量映射旧开关，保持默认不拒绝旧脚本。
+- 模板只发现合法参数名 `value`（`templates/gui/content/src/counter.old8:1-2`）以及字符串/文件名中的 `with`，未发现候选关键字/类型名冲突；稳定模板不提前采用实验语法。
+- 旧判断中 `discard_property_read_error` 的 parser 拒绝位置（第 7 行 12 列）与 `linq_let` 的 `Let 6 29` 等均由现有 golden 冻结；`discard_read_error.old8` 的 parse 成功、解释期 `2:11` 名称错误是原行为，2.0 不修正。
+
+### 8.4 未执行与缺口
+
+- 未运行默认七项目全量门禁 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`、性能档、LanguageServer、Integration/Architecture、模板生成/CLI 写文件测试；本次结果为定向回归和合成样本，不代表上述门禁通过。
+- 方案一交接 task 仍标注等待独立只读复审；本次仅核对交接能力，不审核方案一，也不修改其文件。
+- 2.0 未改任何运行时/产品代码/测试源，不推进 2.1 及以后；未切换模型/分支、未建工作树、未提交或推送、未调用其他代理。
+
+## 9. 2026-12-17 第二阶段连续开发检查点实测
+
+### 9.1 命令与结果（Release 构建后 --no-build）
+
+- `dotnet build Old8Lang.slnx --nologo -v q`：构建成功（0 Error；仅既有测试分析器警告）。
+- B1/B2 基础样例（`/tmp/b2.old8`、`/tmp/b2req2.old8` 对应语法）在 `-f/-il/-vm` 通过：属性初始化器默认值、显式初始化、required 缺项报 `缺少必填属性 'host'`、init-only 构造外写入报错。
+- B4 命名元组 `/tmp/tup.old8`：`-f` 输出 `alice / 18 / alice:18 / (name: "alice", age: 18)`；`-il` 与 `-vm` 输出 `alice / 18 / alice:18` 并成功位置解构，函数 `-> tuple` 返回名称跨模式保持；仅打印形态尚未统一为带名格式。
+- B4 实参展开 `/tmp/spread2.old8`：`-s` 通过；`-f` 输出 `6`、`10`（`Add(1, ...args)`、`Add(1, ...xs)`），重复绑定命名参数按既有 `ARGUMENT_ERROR` 拒绝；`-il/-vm` 尚未实现，停在 IL（已知缺口）。
+- B5 `/tmp/b5b.old8`：`-f/-il/-vm` 均输出排序结果 `["a", "c", "b"]` 与 `SelectNotNull` 结果；IL 首个 `ToDictionary(...).ToStr()` 行缺失，待定位为打印适配问题；`ToLookup` 输出 `{1: [3, 1], 0: [2]}`。
+
+### 9.2 明确未完成/未运行
+
+- B3、B6、B7 未实现；B5 还缺 OfType、Random/Shuffle 与边界/错误契约；B4 IL/VM 实参展开待补；正式 `.old8` 语料尚未迁入 `tests/TestFiles` 与 manifest。
+- 默认七项目门禁、专项测试、Conformance 桥接与文档同步尚未运行/完成；本轮不声明阶段二完成。
+
+## 10. 2026-12-17 第二阶段连续开发检查点（B7 实测，覆盖 §9.2 的过期状态）
+
+### 10.1 覆盖与实测结果
+
+- 构建：`dotnet build Old8Lang.slnx --nologo -v q` → 0 Error，0 Warning（当前增量构建输出）。
+- B7 核心探针 `/tmp/b7full2.old8`（命名参数重试、谓词拒绝、耗尽、attempts=1 不等待最后一次 delay、谓词异常、外部取消、已完成优先、0/15ms 超时、负值拒绝、正常延迟）在 `-f`、`-il`、`-vm` 输出一致（仅谓词异常文本 ANSI 颜色不同，类型与错误码一致）：
+  - `r1=3/count=3`、`never=ValueError/count2=1`、`pred=ValueError`、`exhaust=ValueError/count2=3`、`attempts1=ValueError`、`predErr=CustomError`、`cancel=OperationCancelledError`、`completed=5`、`timeout0=TimeoutError`、`timeout15=TimeoutError`、`neg=ArgumentError`、`delayok=ok`。
+- B7 边界探针 `/tmp/b7rest_cross.old8`（using+CancelAfter 延迟中取消、工厂自取消且不触发谓词、TimeSpan 超时/负值/类型错误、已完成优先、超时后迟到故障观察、参数校验、位置参数与 TimeSpan delay）三端输出完全一致：
+  - `cancel-delay=OperationCancelledError/OPERATION_CANCELLED_ERROR/1`、`using-after=1`、`self=OperationCancelledError/1/0`、`ts-timeout=TimeoutError`、`ts-neg=ArgumentError`、`ts-bad=TypeError`、`ts-ok=ok`、`completed0=9`、`late-timeout=TimeoutError`、`late-observed=ok`、`bad-attempts=ArgumentError`、`bad-delay=ArgumentError`、`bad-pred=ArgumentError`、`bad-factory=TypeError`、`bad-token=TypeError`、`positional=2/2`。
+- 旧行为：`/tmp/b7legacy.old8` 在解释器 `-f` 输出 `legacy-retry=77/2`，保留 `flaky().Retry(n, delay)` 特判；IL/VM 对旧任务 `.Retry` 原本即不支持（编译/运行时方法未找到），未将其误报为本次回归，Thread.Retry/WithTimeout 旧入口未改动。
+- 修复记录：Task.Retry 返回的 TaskLangValue 不再携带原取消令牌，避免 await 入口预检查先抛宿主 `OperationCanceledException`，使三端统一由重试任务抛出 `OperationCancelledError`；VM 将 null 谓词识别为 `ArgumentError`，与解释器/IL 一致。
+
+### 10.2 当前状态与待补
+
+- B7 已实现且三端合成探针通过；待补正式 `tests/TestFiles` 四层语料、Conformance manifest/resource-index、API/MODE_SUPPORT/CHANGELOG/Grammar 文档。
+- B6 时间值核心已在工作树实现（`TimeValues.cs`、`libs/Old8LangLib/Time.cs` 修改），尚未完成本检查点的三端完整实测、正式语料与文档。
+- B1/B2 基础属性/初始化器/required、B4 命名元组部分、B5 大部分查询与排序、B4 实参展开解释器分支仍按 §9 与 task.md 的待补项推进；B3 记录、2.8 端到端、默认七项目门禁与专项仍未完成。
+
+## 11. 2026-12-17 B6 时间值三端探针实测
+
+Release 构建后以 `-s/-f/-il/-vm` 顺序运行 B6 探针（覆盖 `DateTime`/`TimeSpan` 核心与边界）：三端退出码均为 0 且输出一致（参数已覆盖固定时钟、纯日期、本地/UTC 模式、闰年与月末钳制、加法/乘法/除法、负时长、时区转换、`TryParse` 无偏移拒绝、`DateTime.SetClock/ClearClock`、`Time.GetTimeInTimeZone` 及旧字符串 API 适配器）：
+
+`month=2024-02-29T23:30:00-05:00`、`leapY=2025-02-28T00:00:00+00:00`、`yearclamp=2028-02-29T00:00:00+00:00`、`negdur=90`、`mul=12500`、`div=2500`、`dateonly=2024/4/1/0`、`localh=8`、`utc=+00:00`、`nooffset=err`、`tryno=false/true`、`tryutc=true/+00:00`、`clocknow=2024-06-15T12:00:00+08:00`、`clocktoday=2024-06-15T00:00:00+08:00`、`cleared=true`、`tz=2024-01-01T08:00:00+08:00`、`tzutc=2024-01-01T00:00:00+00:00`、`adaptfmt=2024-01-01 08:00 +08:00`、`adaptzone=2024-01-01 08:00 +08:00`、`oldstr=true/true`、`B6_OK`。
+
+另验证库侧 `Time.ConvertTimeBetweenTimeZones(DateTime,...)` 对不存在的 DST 本地时间与重复歧义时间直接抛 `ArgumentException`（不猜测）；`Time` 旧字符串返回方法保持签名与语义。待补：本地模式歧义/DST 拒绝复核、正式 `tests/TestFiles` 四层语料与 Conformance manifest、API/MODE_SUPPORT/CHANGELOG/Grammar/EBNF 文档。
+
+## 12. 2026-12-17 连续开发检查点（B1–B7 三端与正式语料已推进）
+
+### 12.1 已完成/三端已通过
+
+- **xUnit 边界回归**：新增 `tests/Old8Lang.Tests.Backends/Stage2/Stage2SemanticsTests.cs` 共 9 项（B1 属性组合/init 逃逸、B2 required 与 setter 顺序、B3 record 身份/字典键/JSON/解构、B4 命名元组/展开一次求值/params、B5 稳定排序/Take(0)/空源/受控随机、B6 固定时钟清理/月末钳制/偏移解析、B7 Retry/Timeout/旧 Thread 回归、2.0 字节码往返），Release 下 9/9 通过。
+- **产品修复**：`DotOperatorILHelper.cs` 对 IL 计算/只读属性写入改为抛 `FieldNotDeclaredError`，与解释/VM 对齐。
+- **Parser 语料**：新增 8 个 `tests/TestFiles/Parser/Syntax/stage2_*.old8`，差分清单更新为 140 文件 / 111 成功 / 20201 token / 29 失败；`ParserRecordDumper` 过滤空的 `NamedArgs`，旧 132 份 golden 无漂移。
+- **正式后端语料**：三模式 `Backends/{Interpreter,Compiler,VirtualMachine}/` 各新增 `stage2_language_features.old8`（B1–B7 综合正例，三端输出 `stage2 language features PASS`）与 `stage2_required_missing_error.old8`、`stage2_computed_write_error.old8`（三端均以 `INVALID_OPERATION_ERROR` / `FIELD_NOT_DECLARED_ERROR` 退出 1）。
+- **Conformance**：`tests/TestFiles/Conformance/stage_2/` 现有 b1–b7 与 `e2e_service.old8` 已登记 manifest，B1–B7 与端到端基本流程三端通过。
+- **文档（进行中）**：已更新 `Docs/Old8Lang.ebnf`、`Old8Lang_Grammar.md`、`API_REFERENCE.md` 的 B1–B7 语法/API 条目；`MODE_SUPPORT.md`、`CHANGELOG.md` 待补。
+
+### 12.2 待补
+
+- 刷新 resource index / scenario catalog / layout 检查。
+- `MODE_SUPPORT.md` 实测行、`CHANGELOG.md` 精简变更记录。
+- 2.8 显式注解端到端样例与模板/三模式/开发工具联验。
+- 专项复跑（Parser 差分、Stage2 xUnit、Conformance stage_2、字节码旧格式/版本拒绝、模板/CLI、Architecture）与最终默认七项目门禁。
+- `task.md`、`2.0-conflict-ledger.md`、`changes/Todo.md` 收尾更新。
+
+## 13. 2026-12-17 第二阶段最终专项与默认七项目门禁
+
+本节覆盖上述过期检查点；Parser 最终计数为 140 文件 / 111 成功 / 20196 token / 29 失败（移除复合赋值临时名不稳定行后更新）。
+
+### 13.1 专项复跑（Release 构建通过，0 Warning / 0 Error）
+
+- `dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj --filter "FullyQualifiedName~ParserDifferentialTests"`：8 通过，0 失败；旧 132 份 golden 无漂移，新增 8 份 stage2 golden 与 manifest 一致。
+- `dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj --filter "FullyQualifiedName~Stage2SemanticsTests"`：9 通过，0 失败。
+- Conformance `ScenarioInventoryTests|FileConformanceBridgeTests`：210 通过，0 失败。
+- Backends `VMBytecodeSerializationTests|BytecodeFileTests|TokenEnumCompatibilityTests`：67 通过，0 失败（旧 1.2 读写兼容、2.0 往返、未知版本拒绝）。
+- Integration `Old8Lang.Tests.Architecture`：74 通过，0 失败。
+- Integration `TemplateCoreAndValidationTests|NewCommandCliTests|WebApiTemplateEndToEndTests`：25 通过，0 失败。
+- `python3 tests/Tools/refresh_resource_index.py --check`：通过（1387 文件）；`python3 tests/Tools/check_layout.py`：通过。
+- 正式三端语料 `Backends/{Interpreter,Compiler,VirtualMachine}/stage2_language_features.old8` 输出一致，两个失败语料三端按 `INVALID_OPERATION_ERROR` / `FIELD_NOT_DECLARED_ERROR` 退出 1；`Conformance/stage_2/` 的 b1–b7、`e2e_service.old8` 已登记 manifest。
+
+### 13.2 默认七项目门禁
+
+命令：`python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`
+结果：`gate=pr` 退出码 0，构建 0 Warning / 0 Error；七项目合计 6886 项，通过 6884、失败 0、跳过 2、knownFailure 0、unregisteredFailure 0。
+
+| 项目 | 总数 | 通过 | 失败 | 跳过 |
+|---|---:|---:|---:|---:|
+| Parser | 1254 | 1254 | 0 | 0 |
+| Conformance | 1239 | 1239 | 0 | 0 |
+| Runtime | 323 | 323 | 0 | 0 |
+| Backends | 2721 | 2719 | 0 | 2 |
+| Libraries | 170 | 170 | 0 | 0 |
+| LanguageServer | 720 | 720 | 0 | 0 |
+| Integration | 459 | 459 | 0 | 0 |
+
+### 13.3 文档、边界与缺口
+
+- 已同步 `Docs/Old8Lang.ebnf`、`Old8Lang_Grammar.md`、`API_REFERENCE.md`、`MODE_SUPPORT.md`、`CHANGELOG.md`；冲突与旧行为台账见 `2.0-conflict-ledger.md` §9。
+- 已知非阻塞遗留记入 `changes/Todo.md`（Parser 复合赋值临时名进程级计数器导致 AST golden 不稳定）；独立对象初始化器语句限制已由本轮修复移除，对应 Todo 项已清理。
+- 未进入第三/第四阶段或 VM 提速；未修改稳定模板；未切换模型/分支、未建工作树、未提交推送、未调用其他代理。方案一及 2.1 以后未审核或推进。
+
+## 14. 2026-12-17 第二阶段审核修复与关键字迁移实测
+
+本节覆盖 `evidence/codex-agy-review-1.txt` 全部 P0/P1/P2 项、`keyword-audit.md` 迁移落地与 `init` 专项。测试顺序均为 Parser → 解释 → IL → VM；专项命令在仓库根 Release 执行。
+
+### 14.1 审核问题核销
+
+| 项 | 处理结果 | 坐标与复现 | 结果 |
+|---|---|---|---|
+| P0-1 字节码 2.0 含类兼容 | 写入版本升为 2.1；`ReadFrom` 按版本区分 1.2/2.0/2.1，2.0 不读 `IsRecord/RecordFields`；未知版本拒绝并给重建指引；新增真实 2.0 含类 fixture | `Old8Lang.Runtime/Bytecode/BytecodeFile.cs`、`ClassMetadata.cs`；`tests/TestFiles/Backends/VirtualMachine/bytecode/legacy_class_v20.o8c`；`VMBytecodeSerializationTests.LegacyClass_LoadsFrozenVersion20BytecodeAndExecutes`、`BytecodeReader_RejectsUnknownVersions`、`Stage2_NamedTupleAndSpread_SurviveVersion21BytecodeRoundTrip` | 序列化专项 68 通过，门禁 Backends 通过 |
+| P0-2 时钟隔离/非 +08/Today 跨日 | 固定时钟改为 `AsyncLocal<DateTimeOffset?>`，保留显式偏移；`Today` 先按偏移取日期；异步上下文与异常路径清理有确定性回归 | `Old8Lang.Runtime/AST/Expression/Value/Time/TimeValues.cs`；`Stage2ReviewRegressionTests.Review_TimestampTicksDivisionAndTodayOffsets`、`Review_FixedClock_FlowAcrossAsyncTask_AndClearFromErrorPath` | `TZ=UTC` 下回归通过；`TZ=UTC FileConformanceBridgeTests` 209 通过 |
+| P0-3 时间戳/Ticks/除零 | `UnixTimeMilliseconds`/`Ticks` 改用双精度表示，不做 int 截断；`TimeSpan / 0` 抛 `ZeroDivisionError`（错误码 `ZERO_DIVISION_ERROR`） | `TimeValues.cs`；`Stage2ReviewRegressionTests.Review_TimestampTicksDivisionAndTodayOffsets` | 三端输出 `1704067200000 / 3000000000 / div=ZeroDivisionError` |
+| P1-4 属性与 required | getter 访问器权限保存并合并（private getter 被拒绝）；普通 `required` 字段参与缺项检查，显式初值/默认属性初值视为满足；拒绝 private/static/计算属性与无 public set/init 的 required；setter `=>` 按语句解析；独立/空/泛型初始化器与旧函数声明消歧修复 | `ClassParser.cs`、`StatementParser.SimpleStatements.cs`、`StatementParser.Main.cs`、`PrimaryParser.InstantiationAndSlice.cs`、`GenericInstanceExpressionRuntimeExtensions.cs`；`Stage2ReviewRegressionTests.Review_RequiredPlainFieldDefaultPropertySetterArrowAndGenericInitializer`、`Review_PrivateGetter_EmptyAndStandaloneInitializers`、`Review_MissingPlainRequiredField_AndExplicitInitialSatisfiesRequired`；`Stage2SyntaxTests.RequiredLegality_IsRejected` | Parser 33 通过；Backends 7 通过；三端一致（IL 私有访问为编译期异常，见 §14.4） |
+| P1-5 展开与重复命名元组 | 命名参数后的展开在解析期拒绝；`NamedTupleValue`/`TupleElementStore` 按逆序查找 last-wins 对齐解释器 | `FunctionParser.cs`、`NamedTupleValue.cs`、`TupleElementStore.cs`；`Stage2SyntaxTests.SpreadAfterNamedArgument_IsRejected`；`Stage2ReviewRegressionTests.DuplicateNamedTuple_LastWins_AcrossModes` | 解析报含“命名参数之后”的 SyntaxError；三端输出 `2` |
+| P1-6 虚构 API 与 2.8 样例 | 文档删除不存在的 `JsonSerializeRecord`，保留 `JsonDeserializeRecord`；`e2e_service.old8` 补齐三名用户（17/18/21，输入 Zoe/Alice）、`OrderByDescending(score).ThenBy(name)`、缺失 host、两次失败后成功、显式 Lambda 注解与输出顺序 `2:Alice`/`1:Zoe` | `Docs/API_REFERENCE.md`、`Docs/CHANGELOG.md`、`tests/TestFiles/Conformance/stage_2/e2e_service.old8` 及 `manifest.json` | `FileConformanceBridgeTests` 209 通过 |
+| P1-7 随机源与可收集引用 | `LazySequenceRandom` 默认改用 `Random.Shared`，受控源改为 `AsyncLocal` 作用域；`RecordRuntime.IlRecords` 改用 `ConditionalWeakTable<Type, RecordTypeInfo>` 加锁注册 | `LazySequenceRandom.cs`、`RecordRuntime.cs`；`Stage2SemanticsTests.B5_LazySequence_StableKeys_TakeZero_EmptySource_AndControlledRandomSource`（受控源及越界/作用域） | Backends 门禁通过；无全局随机状态 |
+| P2-8 `=>` 撤回 | 普通函数 `func ... =>` 与抽象方法 `=>` 均拒绝，保留方案一 `->` 表达式体与属性访问器 `=>`；抽象方法提示仅支持 `->` | `FunctionParser.cs`、`ClassParser.cs`；`Stage2SyntaxTests.OrdinaryFunction_FatArrow_IsRejected`、`AbstractMethod_FatArrow_IsRejectedWithArrowGuidance`、`Phase1ExpressionBody_StillParses`；`ContextualKeywordRegistryTests` 新增两项回归 | Parser 33 通过 |
+| P2-9 台账/Catalog/尾空白 | 修正 test/task/ledger/Todo 断链与过期“独立初始化器”待办；新增 syntax 5 条、api 60 条并重生成 scenario catalog；删除解释器尾空白行 | `tests/Catalog/{syntax,api,scenario}-catalog.json`；`Old8Lang.Interpreter/Visitors/InterpreterVisitor.Expressions.cs`；`changes/Todo.md` | `git diff --check` 通过；scenario `mappingRate=0.9041`、`uncoveredScenarios=0`；`refresh_resource_index --check`、`check_layout.py` 通过 |
+
+### 14.2 关键字统一迁移与 init 专项
+
+- **登记身份**：`ContextualKeywordType` 固定 `Record=0..Dsl=6`、空位 7、`Cdecl=8/StdCall=9/WinApi=10`；删除 `Function` 未移动任何既有值；`LangTokenType` 数值未动；Token 仍为 `Identifier` + `ContextualKeyword`。
+- **Parser 分派**：`record/required/get/set/init/nameof/dsl/cdecl/stdcall/winapi` 全部经 `ContextualKeywordRegistry` 身份判断；`from` 使用 `LangTokenType.From`；类内 `function` 仅诊断提示，不入 Registry/补全/高亮。
+- **init 冻结结论**：`func init(...)`、省略 `func` 的 `init(...)`、`constructor` 继续既有构造协议，不重命名；属性块内 `init;`/`init { ... }`/`init => ...` 为访问器，按位置区分；同一类可共存构造 `init` 与 `init` 访问器；普通变量/参数/成员同名绑定保持。三模式回归 `Stage2ReviewRegressionTests.KeywordMigration_InitDualUse_GenericInitOnlyProperty_AndSameNameBindings` 输出 `9\n0/2\n42/4\n5\n`。
+- **编辑器/兼容**：`ContextualKeywordLanguageServerTests`（补全不含 function、语义 token、同名 rename）3 通过；`TokenEnumCompatibilityTests` 等序列化专项 68 通过；Parser 差分 140 文件/111 成功/20196 token/29 失败保持。
+
+### 14.3 最终专项与默认七项目门禁
+
+| 命令/过滤器 | 结果 |
+|---|---|
+| `TZ=UTC dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj -c Release --filter "FullyQualifiedName~Stage2ReviewRegressionTests"` | 7 通过，0 失败 |
+| `TZ=UTC dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj -c Release --filter "FullyQualifiedName~Stage2SemanticsTests.B6_TimeValues"` | 通过，0 失败 |
+| `dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj -c Release --filter "FullyQualifiedName~Stage2SyntaxTests|FullyQualifiedName~ContextualKeywordRegistryTests"` | 33 通过，0 失败 |
+| `TZ=UTC dotnet test tests/Old8Lang.Tests.Conformance/Old8Lang.Tests.Conformance.csproj -c Release --filter "FullyQualifiedName~FileConformanceBridgeTests"` | 209 通过，0 失败 |
+| `dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj -c Release --filter "FullyQualifiedName~VMBytecodeSerializationTests|FullyQualifiedName~BytecodeFileTests|FullyQualifiedName~TokenEnumCompatibilityTests"` | 68 通过，0 失败 |
+| `dotnet test tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj -c Release --filter "FullyQualifiedName~ContextualKeywordLanguageServerTests"` | 3 通过，0 失败 |
+| `dotnet test tests/Old8Lang.Tests.Conformance/Old8Lang.Tests.Conformance.csproj -c Release --filter "FullyQualifiedName~ScenarioInventoryTests"` + `python3 tests/Tools/update_scenario_catalog.py` | 1 通过；`entries=925, declarationEntries=147, executableCases=658, mappingRate=0.9041, uncoveredScenarios=0` |
+| `python3 tests/Tools/refresh_resource_index.py --check`；`python3 tests/Tools/check_layout.py` | 通过（1389 文件）；布局通过 |
+| `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` | 20261217T141539Z-5eeb6d21：构建 0 Warning / 0 Error，`EXIT=0`；七项目合计 6930 项，通过 6928、失败 0、跳过 2（Backends）、knownFailure 0、unregisteredFailure 0；分项通过数 Parser 1287、Conformance 1239、Runtime 323、Backends 2727/2729、Libraries 170、LanguageServer 723、Integration 459 |
+| `git diff --check` | 通过（无尾空白） |
+
+说明：前一次门禁（20261217T141142Z-ceb18268）仅 `RealLanguageServerProcess_HandlesFullClientLifecycleOverStdio` 在连续 `didChange` 后收到非空旧诊断而失败；该用例单独复跑通过，随后完整门禁复跑 LanguageServer 723/723 通过，未改该用例或服务代码。
+
+### 14.4 差异、遗留与待 Codex 决策
+
+- **IL 私有访问阶段差异**：Interpreter/VM 在运行期抛 `AccessViolationError` 并可被语言 `try/catch` 捕获；IL 在编译期由 `DotOperatorILHelper.EnsureSyntheticAccessorAccessible` 抛 `AccessViolationError`，不能由语言 `try/catch` 捕获。权限本身已拒绝，保留既有编译期口径，交复审确认是否需要统一。
+- **OfType 形态**：按 design 仅保留实例链式 `.OfType<T>()`（及 `.AsLazy()` 惰性链），不存在全局 `OfType(source, typeName)`/`LazySequenceGlobalFunctions` 入口；§16 P1-1 已删除虚构 Catalog 条目，不新增全局 API。
+- **init 产品歧义**：既有构造 `init` 的默认参数、继承时基类 `init` 自动调用、`constructor` 别名在 IL/VM 的实际支持范围未由本轮规格定义，本轮不擅改、不重命名，交 Codex 决定是否另立语义；本轮仅冻结并回归构造/访问器共存、泛型 init-only、继承同名及普通同名绑定。
+- **非阻塞既有项**：Parser 复合赋值临时名进程级计数器仍记 `changes/Todo.md`；不在本阶段修复。
+- **范围**：仅本地 `master` 工作树、未提交/推送/切分支/建工作树、未调用其他代理、未审核或推进 2.1 及以后及第三/第四阶段。
+
+## 15. 2026-12-17 正式保留关键字迁移实测（覆盖 §14.2 的 record/required 旧上下文分类）
+
+用户更新产品决定：`record`、`required` 正式保留，取消两词普通同名 `Identifier` 兼容。本节覆盖 §14.2 中 `record/required` 的旧上下文身份描述，以及 §13/§14 的 20196 token 历史计数；`get/set/init/nameof/dsl`、调用约定、`init` 旧构造/访问器共存、`function` 仅诊断/类型名与普通同名兼容保持不变。
+
+### 15.1 实现与契约
+
+| 项 | 结果 | 坐标 |
+|---|---|---|
+| 正式关键字登记 | `KeywordType` 追加 `Record`、`Required`（共 71 个）；`LangTokenType` 在 `FatArrow=133` 后追加 `Record=134`、`Required=135`，既有 0–133 编号不变；词法统一生成专用 Token | `Old8Lang.Core/LangParser/LangTokenType.cs`、`LangToken.cs` |
+| 上下文机制移除 | `ContextualKeywordType` 删除 `Record/Required`，保留 `Get=2`、`Set=3`、`Init=4`、`Nameof=5`、`Dsl=6`、`Cdecl=8`、`StdCall=9`、`WinApi=10` 及 0/1 空位；`ContextualKeywordRegistry` 仅登记 8 个剩余上下文词，`TryGet("record"/"required")` 为 false | `Old8Lang.Core/LangParser/{LangTokenType,ContextualKeywordRegistry}.cs` |
+| Parser 分派 | 仅按专用 `LangTokenType.Record` 进入 `ParseRecordDeclaration`，仅按 `LangTokenType.Required` 接受成员修饰符；变量/参数/成员/函数名/record 字段及引用位置自然以 `SyntaxError` 拒绝 | `StatementParser.Main.cs:347-351`、`ClassParser.cs` |
+| 词边界/隔离/无转义 | `recordx`、`record_1`、`_record`、`record1`、`myrecord`、`requiredValue`、`Record`、`REQUIRED` 等非完整/大小写变体仍为普通 Identifier 且上下文身份为 null；字符串、注释、raw/插值字符串内不标记；`\record`/`\required` 抛“无法识别的字符”，不引入转义语法 | `tests/Old8Lang.Tests.Parser/Lexing/ContextualKeywordRegistryTests.cs` |
+| LSP 同步 | 补全将 `record/required` 列为全局关键字而非上下文关键字；语义高亮为 Keyword；rename 拒绝两词作为新名；其余上下文词仍可补全/rename | `Old8Lang.LanguageServer/Handlers/{CompletionHandler,SemanticTokensHandler,RenameHandler}.cs`、`ChangeSignatureAnalyzer.cs`；`ContextualKeywordLanguageServerTests`、`CompletionHandler_KeywordsTests` |
+| 语法/文档同步 | Grammar/EBNF 保留字清单与 `KeywordType` 均为 71 项且一致；`record`/`required` 列入 KEYWORDS，注明专用 Token/无转义；MODE_SUPPORT/CHANGELOG 同步 | `Docs/Old8Lang_Grammar.md`、`Docs/Old8Lang.ebnf`、`Docs/MODE_SUPPORT.md`、`Docs/CHANGELOG.md` |
+| 差分/Catalog | 重新生成 140 文件 / 111 成功 / 20204 token / 29 失败；`stage2_properties_required_syntax` golden 的 `required` 为 `Required` token，`stage2_records_syntax` 的 `record` 为 `Record` token；`ParserCorpusCatalog`/manifest/records、syntax/scenario Catalog 与 resource-index 同步 | `tests/TestFiles/Parser/Differential/*`、`tests/Old8Lang.Tests.Parser/Infrastructure/ParserCorpusCatalog.cs`、`tests/Catalog/*.json`、`tests/TestFiles/resource-index.json` |
+| 序列化兼容 | 字节码写版本保持 2.1，`BytecodeFile.ReadFrom` 仍兼容 1.2/2.0 只读与未知版本拒绝；Token 数值锚点与追加顺序回归通过 | `Old8Lang.Runtime/Bytecode/BytecodeFile.cs`；`TokenEnumCompatibilityTests`、`BytecodeFileTests`、`VMBytecodeSerializationTests` |
+
+### 15.2 受影响旧代码坐标
+
+基线 151461bf 或迁移前工作树中使用 `record`/`required` 作普通名称的代码已改为普通名称：
+
+| 旧坐标 | 原标识符 | 处理 |
+|---|---|---|
+| `Old8Lang.Benchmarks/Tools/ClosureAppBenchmarkRunner.cs:356,367` | 方法 `record` / 调用 `sink.record` | `accumulate` |
+| `tests/Old8Lang.Tests.Backends/Compiler/Functions/MultiClosureSharedCaptureTests.cs:265,276` | 方法 `record` / 调用 `sink.record` | `accumulate` |
+| `tests/Old8Lang.Tests.Backends/Compiler/Collections/Advanced/NativeCollectionMethodBridgeTests.cs:542-543` | 局部变量 `record` | `payload` |
+| `tests/Old8Lang.Tests.Conformance/Language/Classes/ClassesConformanceTests.cs:1088-1089` | 参数 `record` | `item` |
+| `tests/Old8Lang.Tests.Parser/Types/NullableGenericsParserTests.cs:91,95,100,180,349,350` | 字段/参数 `required` | `requiredValue` |
+| `tests/TestFiles/Parser/Syntax/generic_nullable_types.old8:34,38`、`tests/TestFiles/Backends/Interpreter/generic_nullable_runtime.old8:52,56,61,72` | 字段/成员/输出标签 `required` | `requiredValue`（同步 golden/期望输出） |
+| `tests/TestFiles/Backends/Compiler/MultiClosureSharedCaptureTest.old8:8,67` | 方法 `record` / 调用 `sink.record` | `accumulate` |
+| `Docs/Old8Lang_Grammar.md:2055,2059` | 示例字段 `required` / `this.required` | `requiredValue` / `this.requiredValue` |
+
+迁移前新增的第二阶段回归/语料也已去掉两词同名绑定：`Stage2ReviewRegressionTests` 的同名绑定断言仅保留 `get/set/init/dsl/function/nameof`；`stage2_properties_required_syntax.old8` 保留 `required` 修饰符及 `init`/`get`/`set`/`value`/`dsl`/`function` 同名正例；`stage2_records_syntax.old8` 使用正式 `record` 声明。
+
+### 15.3 命令与结果
+
+| 命令/过滤器 | 结果 |
+|---|---|
+| `dotnet build Old8Lang.slnx` | 成功，0 Error（首轮全量构建 3 条既有警告：`StatementParser.Main.cs:20` CS9107、`CompilerVisitor.ExpressionsAndValues.cs:2936` CS0162、`DocumentFormattingHandlerTests.cs:311` xUnit2013；未修改相关警告源） |
+| `dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj -c Release --filter "FullyQualifiedName~ContextualKeywordRegistryTests"` | 45 通过，0 失败 |
+| 同上 `--filter "FullyQualifiedName~NullableGenericsParserTests"`；`--filter "FullyQualifiedName~Stage2SyntaxTests"` | 16 通过；9 通过，均 0 失败 |
+| `O8_PARSER_GOLDEN_REGEN=1 dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj -c Release --filter "FullyQualifiedName~ParserDifferentialTests.RegenerateBaselineGoldens_WhenExplicitlyRequested"`，随后常规 `ParserDifferentialTests` | 重生成后 8 通过，0 失败；manifest 140/111/20204/29 |
+| `dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj -c Release` | 1308 通过，0 失败（与复跑门禁一致） |
+| `dotnet run --project apps/Old8Lang.App -- -s tests/TestFiles/Parser/Syntax/generic_nullable_types.old8`；`-s tests/TestFiles/Parser/Syntax/stage2_properties_required_syntax.old8` | 语法阶段退出码 0（已不再含旧 `required` 变量/字段） |
+| `dotnet run --project apps/Old8Lang.App -- -f tests/TestFiles/Backends/Interpreter/generic_nullable_runtime.old8` | 解释阶段退出码 0，输出 `requiredValue=100` 且原断言通过 |
+| `dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj -c Release --filter "FullyQualifiedName~Stage2ReviewRegressionTests|FullyQualifiedName~Stage2SemanticsTests"` | 16 通过，0 失败 |
+| `stage2_language_features.old8` 依次 `-f`、`-il`、`-vm` | 三模式依次退出 0，均输出 `stage2 language features PASS` |
+| `dotnet test tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj -c Release --filter "FullyQualifiedName~ContextualKeywordLanguageServerTests"`；`CompletionHandler_KeywordsTests\|CompletionHandlerTests` | 5 通过；17 通过，均 0 失败 |
+| `dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj -c Release --filter "FullyQualifiedName~MultiClosureSharedCaptureTests|FullyQualifiedName~CollectionLengthOnNativeAndDynamicReceivers_WorksInIl|FullyQualifiedName~GenericNullableIlRetainedTests"` | 10 通过，0 失败 |
+| `dotnet test ...Backends... --filter "FullyQualifiedName~TokenEnumCompatibilityTests|FullyQualifiedName~BytecodeFileTests|FullyQualifiedName~VMBytecodeSerializationTests"` | 71 通过，0 失败 |
+| `dotnet test tests/Old8Lang.Tests.Conformance/Old8Lang.Tests.Conformance.csproj -c Release --filter "FullyQualifiedName~ClassesConformanceTests"` | 45 通过，0 失败 |
+| `dotnet test ...Conformance... --filter "FullyQualifiedName~ScenarioInventoryTests"` + `python3 tests/Tools/update_scenario_catalog.py` | 1 通过；`entries=925, declarationEntries=147, executableCases=658, mappingRate=0.9041, uncoveredScenarios=0` |
+| `python3 tests/Tools/refresh_resource_index.py --check`；`python3 tests/Tools/check_layout.py`；`git diff --check` | 资源索引通过（1389 文件）；布局通过；无尾空白 |
+| `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`（首轮 `20261217T144933Z-bf362420`） | `EXIT=1`：仅 Integration `CompileChurnAcceptanceTests.Run_EndToEnd_BudgetStopReturnsNonZeroAndNormalRunReturnsZero` 失败（unregisteredFailure=1）；其余六项目全通过；单独复跑该用例 1/1 通过（128 ms） |
+| 同上完整门禁复跑（`20261217T145311Z-f57c6fe9`） | `EXIT=0`；构建 0 Warning / 0 Error；七项目合计 6956 项，通过 6954、失败 0、跳过 2（Backends）、knownFailure 0、unregisteredFailure 0；分项 Parser 1308、Conformance 1239、Runtime 323、Backends 2730/2732、Libraries 170、LanguageServer 725、Integration 459 |
+
+### 15.4 缺口与未改项
+
+- `keyword-audit.md` 的“迁移落地结果”段尚未更新：按用户安排该文件由 Codex 当前修改，需等 Codex 通知完成后由本任务更新；本轮未编辑该文件。
+- `AGENTS.md`、`Docs/DEVELOPMENT_WORKFLOW.md`、同 change `design.md` 由 Codex 当前负责，本轮未编辑。
+- 本任务仅本地 `master` 工作树，未切模型/分支、未建工作树、未提交或推送、未调用其他代理、未审核或推进 2.1 及以后。
+- 首轮门禁的 `CompileChurnAcceptanceTests` 单测失败与本次关键字迁移无直接代码路径交集，独立及完整复跑均通过，未修改该测试或产品代码。
+
+## 16. 2026-12-17 Codex/agy 联合复审 3 修复实测
+
+本节覆盖 `evidence/codex-agy-review-3.txt` 的 6 项。保持 `record`/`required` 为正式保留关键字、其余上下文词同名兼容、`init` 旧构造/访问器双用途及 `function` 仅诊断/类型名边界不变；未新增 `constructor` 别名语义，未引入转义语法。
+
+### 16.1 P1-1 删除 B5 虚构全局函数 API/Catalog
+
+- 仅保留实际实现的实例链式 `.AsLazy()` 系列（含 `.OfType<T>()`）与真实全局惰性函数；删除 `LazySequenceGlobalFunctions` 虚构条目（`API-GLB-116..131` 共 16 条），未为配合错误文档新增任何全局入口。
+- `tests/Catalog/api-catalog.json` 同步为 `totalEntries=842`、`GlobalFunction=99`；`scenario-catalog.json` 经 `ScenarioInventoryTests` + `python3 tests/Tools/update_scenario_catalog.py` 重生成：`entries=909, declarationEntries=131, executableCases=658, applicableScenarios=3044, coveredScenarios=2752, declaredScenarios=292, excludedDimensions=614, uncoveredScenarios=0, extraScenarios=267, mappingRate=0.9041`；确认无 `LazySequenceGlobalFunctions`、`API-GLB-116`，真实 `API-INS-401/411..426` 仍在。
+- `Docs/API_REFERENCE.md`、`Docs/CHANGELOG.md` 已纠正为实例链式形态。`test.md §14.4` 旧的“保留全局 OfType”说明已同步改为仅实例形态。
+
+### 16.2 P1-2 IL record/init 默认参数、命名重排与错误不吞
+
+- IL 绑定路径补齐 record 主字段默认值、`init` 命名参数重排与缺省填充；参数错误按 `Old8Exception`/`ArgumentError` 显式传播，不被 `TypeBuilder` catch 吞掉。相关坐标：`Old8Lang.Compiler/Visitors/CompilerVisitor.ExpressionsAndValues.cs`、`Old8Lang.Runtime/Execution/LegacyNodeExtensions/Declarations/ClassInitRuntimeExtensions.cs`。
+- 回归：`Stage2ReviewRegressionTests.Review_RecordDefaultsNamedInitializersAndSelfConstruction_AllModes`（record `Config(host:string, port:int <- 8080)` 位置/默认/命名、record 方法内 `Config("x", port: 9)` 与 `this.b`、类 `init` 默认与命名；三端均输出 `127.0.0.1:8080\nlocalhost:9090\nh:81\n11\nx:2:3\ny:2:9\n5\n7\n`）；`Review_InitNamedArgumentErrors_RejectInAllModes`（未知/重复命名、缺少主字段、位置与命名冲突、未知类命名参数均报 `ArgumentError`）；`Review_WrongSelfArgumentCount_RejectsInAllModesWithoutSwallowingIlError`（`Self(1,2,3)` 解释器/VM 报 `ArgumentError`，IL 为 `ArgumentError` 且消息含“期望最多 1 个参数”，未被吞成 `TypeError`/静默跳过）。
+- 复现：`dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj -c Release --filter "FullyQualifiedName~Stage2ReviewRegressionTests"`。
+
+### 16.3 P1-3 VM init-only 权限改用真实构造生命周期并收口
+
+- VM 不再按函数名 `init`/`.init` 栈帧授予写权限，改为对象构造/初始化显式生命周期守卫：`PropertyInitGuard`、`CallFrame` 的 `BeginObjectInitialization/EndObjectInitialization/AbortObjectInitializationsInRange/AbortAllObjectInitializations`，异常/`finally` 路径按初始化范围中止并清理（`Old8Lang.VirtualMachine/VM/Instructions/VirtualMachine.Instructions.Exception.cs`、`VirtualMachine.Core.cs` 等）。
+- 回归：`Stage2ReviewRegressionTests.Review_InitOnlyGuard_UsesConstructionLifecycleAndCleansFailedLeak`：顶层同名 `func init(target) { target.x <- 999 }` 对已有对象写入被拒 `InvalidOperationError`；构造后显式 `b.init(7)` 被拒 `InvalidOperationError`；构造失败泄露对象写入被拒且对象/字段未变为可写；期望输出 `top=InvalidOperationError\nexplicit=InvalidOperationError\n1\nctor=ValueError\nleak-write=InvalidOperationError\n1\n`，解释/IL/VM 一致。
+
+### 16.4 P2-4 LSP 真实语境分类与 nameof 作用域
+
+- `SemanticTokensHandler` 改为由 `ContextualKeywordUsageAnalyzer` 基于 AST/声明区间识别上下文关键字位置，不再靠前驱 token 猜测；覆盖多行属性访问器 `get`/`set`/`init`、声明在类内的 `func nameof` 与顶层 `nameof(...)` 作用域、`extern` 调用的 `cdecl`/`stdcall`/`winapi`；块首普通同名 `init`/`get` 与裸调用约定名不高亮。
+- Parser `nameof` 识别按作用域：顶层用户 `func nameof` 遮蔽整文件，类/局部同名函数仅在声明花括号范围内遮蔽，成员访问 `.nameof(...)`/`?.nameof(...)` 不误当内建 `nameof` 表达式（`PrimaryParser.Main.cs`、`PrimaryParser.NameOf.cs`）；普通同名绑定保持。
+- 回归：`ContextualKeywordLanguageServerTests` 7 通过；`NameOfExpressionTests.ParseNameOf_ClassMethodNamedNameOf_DoesNotShadowTopLevelBuiltIn`、`Review_ClassMethodNamedNameOf_KeepsTopLevelBuiltinAndMethodBinding_AllModes`（`C().nameof(3)=4` 与顶层 `nameof(v)=v` 三端一致）。
+
+### 16.5 P2-5 恢复抽象方法重复返回类型注解拒绝
+
+- `ClassParser.cs` 在抽象方法 `->` 返回类型位置恢复重复标注检查，`abstract func F():int -> string` 报 `SyntaxError`“抽象方法不能重复声明返回类型”，不再静默覆盖。
+- 回归：`Stage2SyntaxTests.AbstractMethod_DuplicateReturnAnnotation_IsRejected`。
+
+### 16.6 P2-6 required 边界、IL 继承链与三端组合回归
+
+- 解析期拒绝重复 `required`（“重复的 required 修饰符”）与 `required` 用于方法；无类型注解的 `public required x` 在字段分支正确进入必填校验并生成隐藏标记，非 public、static、抽象方法返回类型滥用均按设计拒绝。
+- `ObjectInitializerRuntime` 沿继承链按 `DeclaredOnly` 查找并清除/校验 `RequiredMarkerName`，修复 IL 基类私有标记在派生类型不可见导致漏验；`MODE_SUPPORT.md` 属性行补注继承链 required 校验与 IL 私有/受保护属性编译期拒绝差异。
+- 回归：`Stage2SyntaxTests.Required_DuplicateModifier_IsRejected`、`RequiredLegality_OnUntypedFieldAndMethod_IsRejected`、`Required_UntypedPublicField_Parses`；`Review_InheritedRequired_BaseInitSuperAndInitializers_AllModes` 覆盖基类 required + 子类继承 `init`/`super.init()` + 初始化器满足/缺失、无类型 required 字段、默认初值、继承父 `init` 的满足/缺失组合，三端输出一致（含 `InvalidOperationError` 缺失项）。
+
+### 16.7 专项与门禁结果（Release，按 Parser→解释→IL→VM 顺序）
+
+| 命令/过滤器 | 结果 |
+|---|---|
+| `dotnet build Old8Lang.slnx -v:q` | 成功，0 Warning / 0 Error（Debug 验证）；Release 门禁构建 3 条既有警告：`StatementParser.Main.cs:20` CS9107、`CompilerVisitor.ExpressionsAndValues.cs:3056` CS0162、`DocumentFormattingHandlerTests.cs:311` xUnit2013，0 Error |
+| `dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj --filter "FullyQualifiedName~NameOfExpressionTests|FullyQualifiedName~Stage2SyntaxTests"` | 29 通过，0 失败 |
+| `dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj --no-build --filter "FullyQualifiedName~ParserDifferentialTests"` | 8 通过，0 失败（旧 140 文件基线无漂移） |
+| `dotnet test tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj --filter "FullyQualifiedName~ContextualKeywordLanguageServerTests"` | 7 通过，0 失败 |
+| `dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj --filter "FullyQualifiedName~Stage2ReviewRegressionTests"` | 13 通过，0 失败（覆盖 P1-2/P1-3/P2-4/P2-6 三端回归） |
+| `dotnet test tests/Old8Lang.Tests.Conformance/Old8Lang.Tests.Conformance.csproj --filter "FullyQualifiedName~ScenarioInventoryTests"` + `python3 tests/Tools/update_scenario_catalog.py` | 1 通过；scenario `entries=909, declarationEntries=131, uncoveredScenarios=0, mappingRate=0.9041` |
+| `python3 tests/Tools/refresh_resource_index.py --check`；`python3 tests/Tools/check_layout.py`；`git diff --check` | 资源索引通过（1389 文件）；布局通过；无尾空白 |
+| `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` | `runId=20261217T153032Z-73fb78e4`，退出码 0；七项目合计 6971 项，通过 6969、失败 0、跳过 2（Backends）、knownFailure 0、unregisteredFailure 0；分项 Parser 1315、Conformance 1239、Runtime 323、Backends 2736/2738、Libraries 170、LanguageServer 727、Integration 459 |
+
+上述三端回归均在测试内按解释→IL→VM 分别断言结果，未以门禁全绿替代逐项复现；临时合成样本 `/tmp/o8repro/init_bypass.old8`、`init_leak.old8`、`review_valid.old8` 与 `req_inherit.old8` 三端输出与形式回归一致。
+
+### 16.8 边界与缺口
+
+- `keyword-audit.md` 迁移结果段仍按约定等待 Codex 通知后更新；本轮未编辑 `AGENTS.md`、`Docs/DEVELOPMENT_WORKFLOW.md`、`design.md`、`keyword-audit.md` 四份 Codex 负责文件。
+- 仅本地 `master` 工作树，未切换模型/分支、未建工作树、未提交或推送、未调用其他代理、未审核或推进 2.1 及以后及第三/第四阶段。
+- 既有非阻塞项（Parser 复合赋值临时名计数器）仍在 `changes/Todo.md`，本轮未新增无关改动。
+
+## 17. Codex/agy 复审 4 修复与验证（2026-12-17）
+
+复审 4 原文见 `evidence/codex-agy-review-4.txt`。本轮处理全部已确认 P1/P2；专项按 Parser → 解释 → IL → VM 顺序验证（`Stage2ReviewRegressionTests.AssertAllModes` 依次运行解释、IL、VM，前项失败不继续断言），未进入 2.1 及以后或第三/第四阶段，未编辑 `AGENTS.md`、`Docs/DEVELOPMENT_WORKFLOW.md`、`design.md`、`keyword-audit.md` 四份 Codex 负责文件。
+
+### 17.1 P1 IL 构造/对象初始化守卫生命周期（报告 4 处路径）
+
+- 原缺陷：`CompilerVisitor.ExpressionsAndValues.cs` 普通构造与泛型初始化器、`DotOperatorILHelper.TryEmitSpreadConstructorCall`、`GenericInstanceExpressionRuntimeExtensions.HandleGenericClassInstantiation` 四处发射 `PropertyInitGuard.Begin → init/初始化器 → End` 无 finally；构造失败时对象 `Depth` 永留 1，类型化 `leaked.y <- 2` 或 `leaked.mutate(2)` 会绕过 init-only 拒绝。原回归 `leaked <- null` 因静态类型为动态而掩盖了该路径。
+- 修复实现：
+  - 普通构造（`CompilerVisitor.ExpressionsAndValues.cs`）：`init` 实参先求值并转换到类型化局部变量，再发射 `Begin(localA)` → 加载接收者/实参 → `Callvirt init` → `End(localA)`；对象初始化器成员统一调用 `ObjectInitializerRuntime.SetMemberGuarded`（C# try/finally 包 `Begin/SetMember/End`）。
+  - 普通/泛型特化实例 `init` 方法体（`Old8Lang.Runtime/Execution/LegacyNodeExtensions/Declarations/ClassInitRuntimeExtensions.cs`、`Old8Lang.Runtime/Compiler/Specialization/GenericClassSpecializer.cs`）：方法体新增内层 `catch Exception → ldarg.0 → PropertyInitGuard.End → rethrow`（位于原有 finally 之前），构造器自身抛错时立即收口守卫。
+  - 泛型构造（`GenericInstanceExpressionRuntimeExtensions.HandleGenericClassInstantiation`）：移除带栈值内联异常块，实参先求值到类型化局部变量并转换，再 `Begin(local) → Callvirt init → End(local)`；泛型对象初始化成员在 `CompilerVisitor.ExpressionsAndValues.cs` 同样调用 `SetMemberGuarded`。
+  - 实参展开构造（`DotOperatorILHelper.TryEmitSpreadConstructorCall` + `Old8Lang.Compiler/Helpers/IlSpreadCallRuntime.cs`）：不再发射内联异常块，改为调用 `InvokeInitGuarded`，由 C# `try/finally` 保证 `Begin/InvokeMethod/End` 配对。
+  - `ValidateRequired` 仍在初始化完成后调用；普通非 init-only 字段保持可写，init-only 写入权限只在构造/初始化生命周期内开放。
+- 回归测试（`tests/Old8Lang.Tests.Backends/Stage2/Stage2ReviewRegressionTests.cs`，均三端断言）：
+  - `Review_InitOnlyGuard_TypedLeakRejectsDirectWriteAndMethodMutation_AllModes`：typed `Leak?` 构造器抛错泄露后 `leaked.y <- 2`、`leaked.mutate(2)` 三端均为 `InvalidOperationError`，值保持 `1`。
+  - `Review_InitOnlyGuard_InitializerThrowRejectsTypedLeak_AllModes`：初始化器 RHS `failInt()` 抛错与自定义 setter 抛错两段；typed `InitLeak?`/`SetLeak?` 直接写与方法改均拒绝，值保持 `3`/`5`。
+  - `Review_InitOnlyGuard_GenericConstructorAndInitializerThrowRejectTypedLeak_AllModes`：`GBox<int>` 构造抛错、`GInit<int>() { y <- failInt() }` 初始化器抛错，typed 写与方法改均拒绝，值保持 `1`/`6`。
+  - `Review_InitOnlyGuard_SpreadRecordAndNestedLifecycle_AllModes`：`SLeak(...xs)` 展开构造抛错；`Outer` 初始化器抛错且 `Outer.init` 内构造 `Inner`；`NOuter.init` 构造 `NInner` 且 `NInner.init` 抛错；`record Rec(x:int <- 9)` 默认/显式构造。三端输出一致，失败泄露的双层对象均拒绝直接写与实例方法改。
+  - 既有 `Review_InitOnlyGuard_UsesConstructionLifecycleAndCleansFailedLeak`、`Stage2SemanticsTests.B1_ConstructorFailure_DoesNotLeaveInitGuardOpenForEscapedObject`、`B2_...SetterFailureStopsLaterInitializers` 一并通过。
+- 合成 CLI 探针 `/tmp/r4_clean.old8`（typed leak/mutate、构造器/初始化器抛错、泛型、展开、嵌套、record）在 `-s/-f/-il/-vm` 退出 0，`-f/-il/-vm` 输出逐行一致；正式持久回归以上述 xUnit 为准。
+
+### 17.2 P2 LSP 上下文关键字补全语境过滤
+
+- `Old8Lang.LanguageServer/Services/ContextualKeywordCompletionFilter.cs` 与 `Handlers/CompletionHandler.cs`：8 个上下文词（`get/set/init/nameof/dsl/cdecl/stdcall/winapi`）不再无条件注入补全；按光标前 token 与容器深度分类：类体普通位置不提供；属性访问器声明位置提供 `get/set/init`；extern 调用约定位置提供 `cdecl/stdcall/winapi`；表达式延续位置（赋值/`=>` 后）提供 `nameof/dsl`；成员补全在进入关键字列表前提前返回。`record`/`required` 保留字补全保持；同名变量 `init` 与 `this.get` 等成员补全保持。
+- 回归：`tests/Old8Lang.Tests.LanguageServer/Handlers/Visualization/ContextualKeywordLanguageServerTests.cs` 覆盖保留字/上下文词按光标过滤、类体/访问器/字段初始化器/record 默认/访问器表达式与块体/extern 声明与块、同名变量与成员补全；`CompletionHandler_KeywordsTests`、`CompletionHandler_ContextAwareTests`、`CompletionHandler_MemberChainTests`、`SemanticTokensHandlerTests`、`RenameHandlerTests`、`SemanticAnalyzerTests` 一并通过（联合过滤 80 项）。
+
+### 17.3 P2 `nameof` 局部/参数委托、省略声明与词法作用域
+
+- `Old8Lang.Syntax/LangParser/Parsers/PrimaryParser.NameOf.cs`：`HasUserDefinedNameOfFunction` 先查可见声明作用域（局部变量/函数参数/lambda 参数，`ParserContext.IsNameDeclaredInVisibleScopes`），再扫描显式 `func nameof` 与省略 `func` 的 `nameof(...)` 声明；顶层声明全文件可见，类/局部声明仅所在花括号范围；`.nameof(...)` 成员访问不误判内建。`FunctionParser.cs`、`PrimaryParser.LambdaAndTuple.cs`、`Old8Lang.Core/LangParser/Core/ParserContext.cs` 补充参数/局部声明作用域记录。
+- 名字优先规则核实：局部/参数委托、省略声明均回退为普通调用绑定 `CallExpression`；类内 `func nameof` 仅在类作用域生效，顶层内建不熄灭；顶层同名用户声明覆盖整文件。既有解释器中顶层函数优先于局部同名绑定是语言旧规则（用普通 `foo` 名字同样复现），本轮未修改，也未为 `nameof` 引入新的产品决策。
+- 回归：
+  - `tests/Old8Lang.Tests.Parser/Expressions/NameOfExpressionTests.cs` 新增 `ParseNameOf_LocalDelegateAndParameterDelegate_FallBackToCallBinding`、`ParseNameOf_OmittedFunctionDeclaration_FallsBackToCallBinding`、`ParseNameOf_LocalDeclarations_DoNotLeakOutsideLexicalScope`；既有类方法/内建/非法目标/位置用例通过（联合 Parser 过滤 77 项）。
+  - `Stage2ReviewRegressionTests.Review_UserDefinedNameOf_LocalParameterOmittedAndScope_AllModes` 覆盖局部 `nameof <- (x:int) -> ...`、函数参数 `apply(nameof)`、块外恢复内建、局部省略 `nameof(x) { ... }`、顶层省略声明，输出三端一致 `local=8/param=9/scope=4/builtin=v`、`lomitted=6/builtin=v`、`omitted=17`；既有 `Review_ClassMethodNamedNameOf_KeepsTopLevelBuiltinAndMethodBinding_AllModes` 通过。
+
+### 17.4 专项命令与结果（Release）
+
+| 命令/过滤器 | 结果 |
+|---|---|
+| `dotnet build Old8Lang.slnx -c Release -t:Rebuild -v:minimal` | Build succeeded，3 Warning / 0 Error：既有 `StatementParser.Main.cs(20,18)` CS9107、`CompilerVisitor.ExpressionsAndValues.cs(3044,9)` CS0162、`DocumentFormattingHandlerTests.cs(311,9)` xUnit2013；无新增警告 |
+| `dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj -c Release --no-restore --filter "FullyQualifiedName~NameOfExpressionTests\|FullyQualifiedName~Stage2SyntaxTests\|FullyQualifiedName~ContextualKeywordRegistryTests"` | 77 通过，0 失败 |
+| `dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj -c Release --no-build --filter "FullyQualifiedName~ParserDifferentialTests"` | 8 通过，0 失败（旧差分基线无漂移） |
+| `dotnet test tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj -c Release --no-restore --filter "FullyQualifiedName~ContextualKeywordLanguageServerTests\|FullyQualifiedName~CompletionHandler_KeywordsTests\|FullyQualifiedName~CompletionHandler_ContextAwareTests\|FullyQualifiedName~CompletionHandler_MemberChainTests\|FullyQualifiedName~SemanticTokensHandlerTests\|FullyQualifiedName~RenameHandlerTests\|FullyQualifiedName~SemanticAnalyzerTests"` | 80 通过，0 失败 |
+| `dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj -c Release --no-restore --filter "FullyQualifiedName~Stage2ReviewRegressionTests"` | 18 通过，0 失败（含 4 组 P1 生命周期与 nameof 三端回归） |
+| `dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj -c Release --no-build --filter "FullyQualifiedName~Stage2SemanticsTests\|FullyQualifiedName~Stage2ReviewRegressionTests"` | 27 通过，0 失败 |
+| `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj -c Release --no-restore --filter "FullyQualifiedName~Old8Lang.Tests.Architecture"` | 74 通过，0 失败 |
+| `python3 tests/Tools/refresh_resource_index.py --check`；`python3 tests/Tools/check_layout.py`；`git diff --check` | 资源索引通过（1389 文件）；布局通过；无尾空白 |
+| `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` | `runId=20261217T160627Z-f39c79ff`，退出码 0；七项目合计 6981 项，通过 6979、失败 0、跳过 2（Backends 既有）、knownFailure 0、unregisteredFailure 0；分项 Parser 1318、Conformance 1239、Runtime 323、Backends 2741/2743、Libraries 170、LanguageServer 729、Integration 459 |
+
+说明：门禁的增量构建输出 0 Warning/0 Error；强制 Release 全量重建（上表首行）确认 3 条既有警告仍在，未新增警告。三端回归以 `AssertAllModes` 内解释→IL→VM 逐项断言为准，未用门禁全绿替代逐项检查。
+
+### 17.5 边界与缺口
+
+- 本轮仅修改 P1/P2 相关产品源、对应测试源及本 change 下 `2.0-conflict-ledger.md`、`task.md`、`test.md`；未修改 `AGENTS.md`、`Docs/DEVELOPMENT_WORKFLOW.md`、`design.md`、`keyword-audit.md` 四份 Codex 负责文件，未写 `Reports/`，未修改不相关用户工作。
+- 仅本地 `master` 工作树，未切换模型/分支、未建工作树、未提交或推送、未调用其他代理、未审核或推进 2.1 及以后/第三/第四阶段。
+- 既有非阻塞项仍在 `changes/Todo.md`（Parser 复合赋值临时名计数器）；本轮未新增无关待办。`nameof` 顶层函数优先于局部同名绑定为既有语言规则，已核实非本轮引入；如需调整该规则应另立产品决策。
+
+
+## 18. 2026-12-18 Codex 最终验收
+
+第五轮 agy 已对第二阶段 2.0–2.8 的完整差异独立只读复审通过，报告见 evidence/codex-agy-review-5.txt。复审未自行重跑测试，源码核销 R1–R4 问题；Codex 在该稳定快照另行运行默认七项目 Release 门禁，结果待下方记录。
+
+保留一项复审判定为非阻断的边界。派生构造器捕获 super.init() 失败后继续写 init-only 属性时，基类异常路径可能提前关闭写权限，导致写入被拒。正常构造及异常向外传播场景不受此备注影响。本次保留该限制，不声称所有异常吞并场景均已支持。
+
+本次交付范围为第二阶段 2.0–2.8。前文部分历史回报中的“未推进 2.1 及以后”是沿用早期批次边界的过期表述，不能用于解释最终范围。第三、第四阶段未启动。record/required 为正式保留字，其余约定上下文词兼容、init 双用途和 function 类型名/诊断边界以最新设计与测试为准。
+
+
+### 18.1 Codex 实测结果
+
+- 复审通过后独立执行 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`，runId `20261217T163758Z-1aa49e57`，进程退出 0；构建 0 Warning / 0 Error（增量），七项目 6981 项，6979 通过、0 失败、2 既有递归测试跳过，knownFailure/unregisteredFailure 均为 0，无基础设施错误。实际 summary 与各项目 TRX 已核对。强制重建的三条既有警告仍以 §17 为准。
+- `refresh_resource_index.py --check`（1389 文件）、`check_layout.py` 与 `git diff --check` 通过。
+- 额外执行 `reconcile_results.py --run-dir tests/artifacts/20261217T163758Z-1aa49e57` 退出 2。原因是 known-defects.json 的跳过声明仍使用迁移前类名，且包含已去重项；实际两项跳过与基线相同。已核对清单、对账脚本、测试源与 HEAD 151461bf 无差异，按 AGENTS 硬规则 6 记入 changes/Todo.md，不混入本阶段修改。该额外对账不能报告通过，不影响默认门禁进程已通过这一事实。
+- 保留第五轮复审的 P3 异常吞并边界，以本节开头说明为准。本地一次提交仅包含本阶段差异及规范/证据/待办，不推送，不启动第三、第四阶段。

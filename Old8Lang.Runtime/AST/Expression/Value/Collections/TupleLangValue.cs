@@ -30,6 +30,18 @@ public partial class TupleLangValue : LangValueType, ILangList
     // 标记是否有命名字段
     public bool HasNamedFields => _fieldNames is not null && _fieldNames.Count > 0;
 
+    /// <summary>按元素索引返回字段名，未命名元素为 null。</summary>
+    public string?[]? GetFieldNames()
+    {
+        if (_fieldNames is null || _fieldNames.Count == 0) return null;
+        var result = new string?[Elements.Count];
+        foreach (var pair in _fieldNames)
+        {
+            if (pair.Value >= 0 && pair.Value < result.Length) result[pair.Value] = pair.Key;
+        }
+        return result;
+    }
+
     // 标记是否为空元组
     internal readonly bool IsEmpty;
 
@@ -61,6 +73,16 @@ public partial class TupleLangValue : LangValueType, ILangList
         }
     }
 
+    /// <summary>由已求值的运行时值构造元组，用于内置函数直接返回元组。</summary>
+    public static TupleLangValue FromValues(IReadOnlyList<LangValueType> values,
+        IReadOnlyList<string?>? fieldNames = null, SourcePosition position = default)
+    {
+        var elements = values.Cast<LangExpression>().ToList();
+        var tuple = new TupleLangValue(elements, fieldNames?.ToList(), position);
+        tuple.ItemValues = values.ToList();
+        return tuple;
+    }
+
     /// <summary>
     /// 支持命名字段的多元元组构造函数
     /// </summary>
@@ -79,6 +101,33 @@ public partial class TupleLangValue : LangValueType, ILangList
                 }
             }
         }
+    }
+
+    /// <summary>按字段名读取元组元素，供后端桥接内置函数返回的命名元组。</summary>
+    public bool TryGetFieldValue(string name, out LangValueType value)
+    {
+        if (_fieldNames is not null && _fieldNames.TryGetValue(name, out var namedIndex) &&
+            namedIndex >= 0 && namedIndex < ItemValues.Count)
+        {
+            value = ItemValues[namedIndex];
+            return true;
+        }
+
+        if (name.StartsWith("Item", StringComparison.Ordinal) &&
+            int.TryParse(name.AsSpan(4), out var item) && item >= 1 && item <= ItemValues.Count)
+        {
+            value = ItemValues[item - 1];
+            return true;
+        }
+
+        if (name is "Length" or "Count")
+        {
+            value = new IntLangValue(ItemValues.Count);
+            return true;
+        }
+
+        value = null!;
+        return false;
     }
 
     public override string ToString()

@@ -4,6 +4,8 @@ using Old8Lang.AST.Visitor;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using Old8Lang.TypeSystem;
+using Old8Lang.Runtime;
+using Old8Lang.AST.Statement;
 
 namespace Old8Lang.AST.Expression.AnyValues;
 
@@ -23,7 +25,10 @@ public partial class TypeTemplate(
     List<GenericParameter>? genericParameters = null,
     List<string>? parentGenericTypeParameters = null,
     SourcePosition position = default,
-    Dictionary<string, LangValueType>? staticVariableValues = null)
+    Dictionary<string, LangValueType>? staticVariableValues = null,
+    bool isRecord = false,
+    List<RecordFieldSyntax>? recordFields = null,
+    RecordTypeInfo? recordTypeInfo = null)
     : ImportInfo(position)
 {
 
@@ -37,6 +42,17 @@ public partial class TypeTemplate(
     public readonly List<string> ImplementsNames = implementsNames ?? [];
     public readonly bool IsInterface = isInterface;
     public readonly bool IsAbstract = isAbstract;
+
+    /// <summary>是否为 record 声明。</summary>
+    public readonly bool IsRecord = isRecord;
+
+    /// <summary>record 主字段（按声明顺序）。</summary>
+    public readonly List<RecordFieldSyntax> RecordFields = recordFields ?? [];
+
+    /// <summary>共享的记录声明身份与字段描述（泛型特化共享同一身份）。</summary>
+    public readonly RecordTypeInfo? RecordType = isRecord
+        ? recordTypeInfo ?? RecordRuntime.CreateTypeInfo(recordFields ?? [])
+        : null;
 
     /// <summary>
     /// 泛型参数列表
@@ -640,7 +656,9 @@ public partial class TypeTemplate(
             mixinNames: MixinNames,
             isInterface: IsInterface,
             isAbstract: IsAbstract,
-            isMixin: IsMixin
+            isMixin: IsMixin,
+            isRecord: IsRecord,
+            recordType: RecordType
         );
 
         try
@@ -992,7 +1010,10 @@ public partial class TypeTemplate(
             genericParameters: GenericParameters,
             parentGenericTypeParameters: ParentGenericTypeParameters,
             position: Position,
-            staticVariableValues: _staticVariableValues
+            staticVariableValues: _staticVariableValues,
+            isRecord: IsRecord,
+            recordFields: RecordFields,
+            recordTypeInfo: RecordType
         )
         {
             // 设置类型参数映射

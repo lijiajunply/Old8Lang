@@ -335,6 +335,7 @@ public class ScalarLiteralExpressionTests
         public string VisitSliceExpression(SliceExpression node) => node.ToString();
         public string VisitRangeLiteralExpression(RangeLiteralExpression node) => node.ToString();
         public string VisitTupleLiteralExpression(TupleLiteralExpression node) => node.ToString();
+        public string VisitWithExpression(WithExpression node) => node.ToString();
         public string VisitDictionaryLiteralExpression(DictionaryLiteralExpression node) => node.ToString();
         public string VisitListLiteralExpression(ListLiteralExpression node) => node.ToString();
         public string VisitArrayLiteralExpression(ArrayLiteralExpression node) => node.ToString();

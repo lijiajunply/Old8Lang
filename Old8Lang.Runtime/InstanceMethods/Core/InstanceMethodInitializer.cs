@@ -304,6 +304,7 @@ public static class InstanceMethodInitializer
             registry.Register(new Implementations.Task.TaskCatchMethod());
             registry.Register(new Implementations.Task.TaskFinallyMethod());
             registry.Register(new Implementations.Task.TaskContinueWithMethod());
+            registry.Register(new Implementations.Task.TaskWithTimeoutMethod());
 
             // 注册 TaskCompletionSource / CancellationTokenSource 的 VM 实现
             // （解释器走各自 LangValueType.Dot，虚拟机没有 VariateManager，见 CompletionSourceVmMethods.cs）
@@ -470,7 +471,7 @@ public static class InstanceMethodInitializer
 
             foreach (var descriptor in lazyCatalog)
             {
-                if (descriptor.Name == "AsLazy") continue;
+                if (descriptor.Name is "AsLazy" or "OfType") continue;
                 registry.Register(new Implementations.LazySequence.LazySequenceOperationInstanceMethod(
                     descriptor, typeof(Old8Lang.AST.Expression.Value.LazySequenceLangValue)));
                 registry.Register(new Implementations.LazySequence.LazySequenceOperationInstanceMethod(

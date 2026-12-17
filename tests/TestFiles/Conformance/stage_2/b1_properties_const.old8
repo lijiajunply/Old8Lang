@@ -1,0 +1,37 @@
+maxCount : const <- 3
+PrintLine(maxCount)
+class Account {
+    private _balance:double <- 10.0
+    private log:string <- ""
+    public id:int { get; init; }
+    public name:string { get; private set; } <- "none"
+    public balance:double {
+        get {
+            this.log <- this.log + "g"
+            return this._balance
+        }
+        set {
+            this.log <- this.log + "s"
+            if value < 0.0 { throw ValueError("negative") }
+            this._balance <- value
+        }
+    }
+    public isEmpty:bool => this._balance == 0.0
+    public func init(i:int, n:string) { this.id <- i; this.name <- n }
+    public func Log():string -> this.log
+}
+a <- Account(1, "Ann")
+a.balance <- 20.0
+PrintLine(a.balance)
+PrintLine(a.Log())
+a.balance +< 5.0
+PrintLine(a.balance)
+PrintLine(a.Log())
+PrintLine(a.name)
+PrintLine(a.isEmpty)
+b <- Account(2, "Bob") { id <- 9 }
+PrintLine(b.id)
+letBase <- 0
+squares <- (x * x for x in [4, 5])
+PrintLine(squares.ToList())
+PrintLine("B1_OK")

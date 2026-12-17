@@ -1,0 +1,45 @@
+parser-record v2
+file: stage2_with_duplicate_update_error.old8
+sha256: f1a8bfdac6efa34d5b3a4229e54b11318a75c6df2eb7b4974030c328d9905881
+tokens: 26
+token: Record 1 0 "record"
+token: Identifier 1 7 "R"
+token: LeftParen 1 8 "("
+token: Identifier 1 9 "x"
+token: Colon 1 10 ":"
+token: Identifier 1 11 "int"
+token: RightParen 1 14 ")"
+token: LeftBrace 1 16 "{"
+token: RightBrace 1 17 "}"
+token: Identifier 2 0 "r"
+token: Assignment 2 2 "<-"
+token: Identifier 2 5 "R"
+token: LeftParen 2 6 "("
+token: Number 2 7 "1"
+token: RightParen 2 8 ")"
+token: With 2 10 "with"
+token: LeftBrace 2 15 "{"
+token: Identifier 2 17 "x"
+token: Assignment 2 19 "<-"
+token: Number 2 22 "2"
+token: Comma 2 23 ","
+token: Identifier 2 25 "x"
+token: Assignment 2 27 "<-"
+token: Number 2 30 "3"
+token: RightBrace 2 32 "}"
+token: Identifier 3 0 "error"
+headers: 0
+docs: 0
+stage: parse
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 2
+error-column: 25
+error-token: "x"
+error-message: "record with 更新成员 'x' 重复"
+error-context-start: 1
+error-context: 3
+error-context-line: "record R(x:int) {}"
+error-context-line: "r <- R(1) with { x <- 2, x <- 3 }"
+error-context-line: "error"

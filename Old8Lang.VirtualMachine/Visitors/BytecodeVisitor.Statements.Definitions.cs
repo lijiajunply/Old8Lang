@@ -277,7 +277,11 @@ public partial class BytecodeVisitor
         _compiler.DeclareClass(className, fields, staticFields, methods,
             ResolveDeclaredParentClassName(typeTemplate),
             typeTemplate.ImplementsNames, typeTemplate.MixinNames, typeTemplate.Position,
-            hasExplicitInit, initPosition, declaredMemberPositions);
+            hasExplicitInit, initPosition, declaredMemberPositions,
+            typeTemplate.IsRecord,
+            typeTemplate.IsRecord
+                ? typeTemplate.RecordFields.Select(f => new RecordFieldMetadata { Name = f.Name, TypeName = f.Type }).ToList()
+                : null);
 
         // 接口先于类声明时，默认方法的模板已经就绪：把带方法体的默认方法并入类方法表。
         // 类自身同名方法与 mixin 提供的方法优先（AppendInterfaceDefaultMethods 跳过已有类方法，

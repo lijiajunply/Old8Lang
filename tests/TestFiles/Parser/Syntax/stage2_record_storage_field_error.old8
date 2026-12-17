@@ -1,0 +1,2 @@
+record Bad(x:int) { public y:int <- 0 }
+error

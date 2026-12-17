@@ -99,10 +99,14 @@ public class SpreadRestAndStructuralPatternSyntaxTests
     }
 
     [Fact]
-    public void Spread_InCallArguments_Throws()
+    public void Spread_InCallArguments_ParsesAsSpreadElement()
     {
-        var error = ParseError("f(...xs)");
-        Assert.Contains("Ellipsis", error.Message);
+        var program = Parse("f(...xs)");
+
+        var statement = Assert.IsType<FuncRunStatement>(Assert.Single(program.OtherStatements));
+        var call = Assert.IsType<CallExpression>(statement.Expression);
+        var spread = Assert.IsType<SpreadElementExpression>(Assert.Single(call.Arguments));
+        Assert.IsType<LangId>(spread.Expression);
     }
 
     [Fact]

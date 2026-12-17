@@ -66,6 +66,22 @@ public class NameOfExpressionTests
     }
 
     [Fact]
+    public void ParseNameOf_ClassMethodNamedNameOf_DoesNotShadowTopLevelBuiltIn()
+    {
+        var code = """
+            class C {
+                func nameof(x:int):int -> x + 1
+            }
+            r <- nameof(value)
+            """;
+
+        var program = ParserTestHost.Parse(code);
+
+        var set = program.OtherStatements.OfType<SetStatement>().Single(s => s.Id?.IdName == "r");
+        Assert.IsType<NameOfExpression>(set.Value);
+    }
+
+    [Fact]
     public void ParseNameOf_NoUserFunctionNamedNameOf_KeepsBuiltInExpression()
     {
         var code = "r <- nameof(value)";
@@ -74,5 +90,83 @@ public class NameOfExpressionTests
 
         var set = Assert.IsType<SetStatement>(program.OtherStatements.Single());
         Assert.IsType<NameOfExpression>(set.Value);
+    }
+
+    [Fact]
+    public void ParseNameOf_LocalDelegateAndParameterDelegate_FallBackToCallBinding()
+    {
+        var code = """
+            func runLocal() -> int {
+                nameof <- (x:int) -> x + 1
+                return nameof(7)
+            }
+            func apply(nameof) -> int {
+                return nameof(7)
+            }
+            """;
+
+        var program = ParserTestHost.Parse(code);
+
+        var runLocal = program.ImportStatements.OfType<FuncInit>().Single(f => f.Id?.IdName == "runLocal");
+        var localReturn = Assert.IsType<ReturnStatement>(runLocal.Body.OtherStatements.Last());
+        var localCall = Assert.IsType<CallExpression>(localReturn.Expression);
+        Assert.Equal("nameof", localCall.Id.IdName);
+
+        var apply = program.ImportStatements.OfType<FuncInit>().Single(f => f.Id?.IdName == "apply");
+        var paramReturn = Assert.IsType<ReturnStatement>(Assert.Single(apply.Body.OtherStatements));
+        var paramCall = Assert.IsType<CallExpression>(paramReturn.Expression);
+        Assert.Equal("nameof", paramCall.Id.IdName);
+    }
+
+    [Fact]
+    public void ParseNameOf_OmittedFunctionDeclaration_FallsBackToCallBinding()
+    {
+        var code = """
+            nameof(x) { return x + 10 }
+            r <- nameof(7)
+            """;
+
+        var program = ParserTestHost.Parse(code);
+
+        var declared = program.ImportStatements.OfType<FuncInit>().Single(f => f.Id?.IdName == "nameof");
+        Assert.Equal("nameof", declared.Id!.IdName);
+        var set = program.OtherStatements.OfType<SetStatement>().Single(s => s.Id?.IdName == "r");
+        var call = Assert.IsType<CallExpression>(set.Value);
+        Assert.Equal("nameof", call.Id.IdName);
+    }
+
+    [Fact]
+    public void ParseNameOf_LocalDeclarations_DoNotLeakOutsideLexicalScope()
+    {
+        var code = """
+            func localOmitted() -> int {
+                nameof(x) { return x + 5 }
+                return nameof(1)
+            }
+            func scopedDelegate(v:int) -> int {
+                {
+                    nameof <- (x:int) -> x + 1
+                    PrintLine(nameof(3).ToStr())
+                }
+                return nameof(v)
+            }
+            outside <- nameof(value)
+            """;
+
+        var program = ParserTestHost.Parse(code);
+        var funcs = program.ImportStatements.OfType<FuncInit>().ToList();
+
+        var localOmitted = funcs.Single(f => f.Id?.IdName == "localOmitted");
+        var omittedCall = Assert.IsType<CallExpression>(
+            Assert.IsType<ReturnStatement>(localOmitted.Body.OtherStatements.Last()).Expression);
+        Assert.Equal("nameof", omittedCall.Id.IdName);
+
+        var scoped = funcs.Single(f => f.Id?.IdName == "scopedDelegate");
+        var afterBlock = Assert.IsType<NameOfExpression>(
+            Assert.IsType<ReturnStatement>(scoped.Body.OtherStatements.Last()).Expression);
+        Assert.Equal("nameof", afterBlock.Position.TokenValue);
+
+        var outside = program.OtherStatements.OfType<SetStatement>().Single(s => s.Id?.IdName == "outside");
+        Assert.IsType<NameOfExpression>(outside.Value);
     }
 }

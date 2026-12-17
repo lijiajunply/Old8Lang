@@ -1,0 +1,10 @@
+count <- 0
+func bump() -> int {
+    count <- count + 1
+    return count
+}
+
+_ <- bump()
+_ <- bump()
+Assert.Equal(2, count)
+PrintLine("DISCARD_BASELINE_OK")

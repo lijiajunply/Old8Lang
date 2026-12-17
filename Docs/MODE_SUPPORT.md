@@ -145,6 +145,10 @@
 | 泛型类 | ✅ | ✅ | ✅ | 三模式支持显式写 `Box<int>()`（含可空 `T?` 与静态成员）与省略类型参数、按构造函数实参推断（`Box(123)`）；静态成员三模式可用且特化间共享（IL/VM 于 2026-12-13 补齐）；静态方法显式 `Counter<int>.bump()` 与类原名 `Counter.bump()` 两种形态三模式一致，类原名按类型参数全取 `object` 的默认特化解析并与显式特化共享静态存储，形参注解为 `T` 时接受任意实参（2026-12-13 三模式补齐）；约束不接受 `object` 的裸类名调用三模式都报可读错误并要求显式类型实参（IL/VM 在编译期，解释器在运行期）；VM 的省略推断要求实参带静态类型信息（来源同「泛型函数」行）且不支持命名参数；显式类型实参与构造实参不匹配三模式 `TYPE_ERROR`（IL 在编译期，2026-12-13）；**`new` 关键字不存在** |
 | `this` / `super` | ✅ | ✅ | ✅ | |
 | 枚举 | ✅ | ✅ | ✅ | 含显式值、混合值、成员访问；成员值常量表达式三模式求值；`as string` 取成员名、`ToStr()` 为数值；`switch` 枚举标签、缺失成员 `NAME_ERROR`、跨枚举 `==` false / 排序 `INVALID_OPERATION_ERROR` 三模式一致（2026-12-13；IL 的缺失成员与排序在编译期） |
+| 属性（自动/手写访问器/计算、`get/set/init`、`required`） | ✅ | ✅ | ✅ | 自动属性可带初始化器；`get/set/init` 均支持 `;`、块与 `=>` 表达式；`init` 仅构造与对象初始化器阶段可写，构造失败不遗留可写状态；计算/只读属性写入三模式统一 `FIELD_NOT_DECLARED_ERROR`（2026-12-17 IL 对齐）；继承链上的 `required` 字段在构造后统一校验并可由基类 `init` 赋值满足；IL 对跨类访问私有/受保护属性在编译期拒绝，解释器/VM 在运行期报 `ACCESS_VIOLATION_ERROR`；`record`/`required` 是正式保留关键字（专用 Token，不能作变量、参数、成员或函数名，无转义写法）；`get/set/init/nameof/dsl` 与调用约定保持上下文关键字，`value` 为访问器隐式参数名，`required` 缺失报 `INVALID_OPERATION_ERROR` |
+| 对象初始化器 `Type(args) { member <- value }` | ✅ | ✅ | ✅ | 项按书写顺序执行，重复成员解析期错误，setter 抛错终止后续项并触发 `required` 完整校验；独立语句、空初始化器与泛型初始化器三模式均支持（2026-12-17） |
+| 记录 `record` | ✅ | ✅ | ✅ | `record Name(fields)` 支持方法、计算属性、泛型身份、按声明身份与字段值相等/哈希、字典键、`with` 浅复制（重复更新解析期错误）、位置解构、`JsonSerialize` / `JsonDeserializeRecord`；记录体存储字段与继承解析期拒绝（2026-12-17） |
+| 泛型/命名元组与实参展开 | ✅ | ✅ | ✅ | 命名元组名称经赋值、返回、闭包传播并支持成员访问与位置解构；调用实参 `...expr` 位于位置实参尾部（可在命名实参之前），每处只求值一次，支持默认参数、`params` 与命名参数；重复命名绑定 `ARGUMENT_ERROR`（2026-12-17） |
 
 ### 8. 异步编程
 
@@ -156,6 +160,7 @@
 | Task API | ✅ | ✅ | ✅ | 实例方法 `Then` / `Catch` / `Finally` / `ContinueWith` 自 2026-10-10 起三种模式都可用（IL 用原生 `Task` 表示，VM 用 `TaskLangValue`）；静态方法见「已知限制」第 3 条 |
 | `Task.WhenAll` 聚合 | ✅ | ✅ | ✅ | 等待全部结束、按输入槽位收集；单失败传播原记录与载荷，多失败抛 `AggregateError`（`Errors` 仅含失败槽位），纯取消保持组合取消并在 `await` 抛 `OperationCancelledError`；重复任务按多个槽位，回调终态一致且只触发一次（2026-12-16） |
 | 异步数据流 `ParallelMap` / `Buffer` / `WithCancellation` / `ToListAsync` / `ForEachAsync` | ✅ | ✅ | ✅ | 有界并发与容量背压、有序/无序交付、首故障优先、外部取消、清理错误原样上报；`concurrency`/`capacity` 必须大于 0，回调必须返回任务；构造期校验、创建期零回调。IL/VM 为原生流水线值（VM 的 `async for` 经同步桥接），无解释回退；外部 `CancellationTokenSource` 以资源 id 传入。链式入口 `src.AsAsync()` 支持 `.ParallelMap/.Buffer/.WithCancellation/.ToListAsync/.ForEachAsync`（2026-12-17） |
+| `Task.Retry` / `task.WithTimeout` | ✅ | ✅ | ✅ | 工厂重试区分次数耗尽/谓词拒绝（原样业务错误）、取消（`OPERATION_CANCELLED_ERROR`）、谓词异常（`CUSTOM_ERROR`）；超时与业务错误区分（`TIMEOUT_ERROR`），负超时与非法 attempts 报 `ARGUMENT_ERROR`，已完成任务优先交付并观察迟到故障；旧解释器 `task.Retry(n, delay)` 与 `Thread.Retry`/`WithTimeout` 保持兼容（2026-12-17） |
 
 ### 9. 并发编程
 
@@ -236,6 +241,8 @@
 | `JsonSerialize` / `json` | ✅ | ✅ | ✅ | 三模式均支持类实例字段、嵌套字典、列表、数组和标量；`JsonDeserialize("{}")` 三模式 `Count=0`（2026-12-13） |
 | 反射函数与 `TypeLangValue` 实例方法 | ✅ | ✅ | ✅ | 虚拟机下 9 个类型值方法自 2026-10-10 起可用；IL 的 `CreateInstance` / `GetField` / `SetField` / `InvokeMethod` 自 2026-11-15 起对原生对象可用；`TypeOf` / `GetType` 见 [API_REFERENCE.md](./API_REFERENCE.md#24-反射) |
 | 惰性序列函数 `Where` / `Select` / `SelectMany` / `Take` / `Skip` / `ToList` / `Any` / `Fold` / `ForEach` | ✅ | ✅ | ✅ | 返回惰性序列或立即消费；回调按需执行、单次来源语义与圆括号惰性推导式一致；`Take`/`Skip` 负数在调用时报 `ARGUMENT_ERROR`；链式入口 `src.AsLazy()`（列表/数组/范围/同步生成器，幂等）及其同名实例方法三模式一致（2026-12-17） |
+| 惰性序列扩展（`.DistinctBy` / `.MinBy` / `.MaxBy` / `.OrderBy[Descending]` / `.ThenBy[Descending]` / `.CountBy` / `.ToDictionary` / `.ToLookup` / `.WhereNotNull` / `.SelectNotNull` / `.Sum(selector?)` / `.OfType<T>()` / `.Random` / `.Shuffle`） | ✅ | ✅ | ✅ | 仅提供惰性序列链式实例方法（经 `.AsLazy()` 进入），不提供同名全局函数；排序键每个元素每级只计算一次且稳定；`Take(0)` 不消费上游；空源查询返回空结果/`0`；`ToDictionary` 重复键报 `INVALID_OPERATION_ERROR`；`ToLookup` 返回 `Dictionary<K, List<V>>`；`Random`/`Shuffle` 受控随机源可隔离（2026-12-17） |
+| `DateTime` / `TimeSpan` 值与 `Time` 适配 | ✅ | ✅ | ✅ | `DateTime.Parse/TryParse` 需明确偏移或 `"utc"`/`"local"` 模式，缺失报 `ARGUMENT_ERROR`；固定时钟 `SetClock`/`ClearClock` 按执行上下文隔离，`Today` 取固定时钟自身偏移日期；`UnixTimeMilliseconds` 与 `Ticks` 保持双精度不截断，时长除零报 `ZERO_DIVISION_ERROR`；月末钳制、UTC 比较、负时长 `Duration`；`Time.FormatOffset`/`ConvertTimeBetweenZones` 支持 `DateTime` 值，旧字符串 API 保持不变（2026-12-17） |
 | 异步序列链式入口 `AsAsync` | ✅ | ✅ | ✅ | 同步/异步序列可 `.AsAsync()` 后链式调用 `ParallelMap`/`Buffer`/`WithCancellation`/`ToListAsync`/`ForEachAsync`；旧全局函数保留（2026-12-17） |
 | 列表容量函数 `ListWithCapacity` / `ListWithCapacityHint` | ✅ | ✅ | ✅ | `ListWithCapacity(n)` 立即预留、不缩容；`ListWithCapacityHint(expected, min: 4)` 空列表零元素数组、首次按 `min`、渐进增长；负数/非整数报 `ARGUMENT_ERROR`；命名参数在 IL/VM 经原生重排分发 |
 
@@ -340,7 +347,7 @@
 
 1. **`new` 关键字不存在**：类实例化直接写 `ClassName()` 或 `Box<int>()`。
 2. **`spawn` 必须配合 `Start()`**：只创建不启动时线程函数不会执行，未启动就 `Join()` 报 `Thread has not been started`。
-3. **变量声明用 `<-`**，函数关键字是 `func`（不是 `function`），注释用 `//`（不是 `#`）。
+3. **变量声明用 `<-`**，函数关键字是 `func`（不是 `function`），注释用 `//`（不是 `#`）；`function` 仍可作为类型名与普通标识符，类成员处误写会在解析期提示改用 `func`。
 
 ### 解释器模式
 

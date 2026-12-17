@@ -1,0 +1,99 @@
+// 第二阶段 B1-B7 综合回归（解释/IL/VM 三端共享语料）
+import Time
+
+// B1/B2 属性、required 与对象初始化器
+class Account {
+    public required id:int { get; init; }
+    public balance:int { get; init; } <- 20
+    private _balance:int <- 20
+    public doubled:int => this._balance * 2
+    private hits:int <- 0
+    public func Hits():int -> this.hits
+    public func Add(v:int) -> int {
+        this._balance <- this._balance + v
+        this.hits <- this.hits + 1
+        return this._balance
+    }
+}
+acc <- Account() { id <- 7, balance <- 20 }
+Assert.Equal(7, acc.id)
+Assert.Equal(20, acc.balance)
+Assert.Equal(40, acc.doubled)
+Assert.Equal(25, acc.Add(5))
+Assert.Equal(50, acc.doubled)
+Assert.Equal(1, acc.Hits())
+try {
+    badAcc <- Account() { balance <- 1 }
+    PrintLine("required=bad")
+} catch (e) {
+    Assert.Equal("InvalidOperationError", e.Type)
+}
+
+// B3 record 相等、哈希键、with 与 JSON
+record User(id:int, name:string) {}
+a <- User(1, "a")
+b <- User(1, "a")
+Assert.True(a == b)
+c <- a with { name <- "b" }
+Assert.Equal("a", a.name)
+Assert.Equal("b", c.name)
+m <- Dict()
+m[a] <- "va"
+Assert.Equal("va", m[b])
+json <- JsonSerialize(a)
+back <- JsonDeserializeRecord(json, User(0, ""))
+Assert.True(back == a)
+
+// B4 命名元组传播与实参展开
+func info(prefix:string) -> tuple { return (name: prefix + "!", age: 18) }
+func pick(t:tuple):string -> t.name + "/" + t.age.ToStr()
+u <- info("hi")
+(nm, age) <- u
+Assert.Equal("hi!", u.name)
+Assert.Equal("hi!", nm)
+Assert.Equal("hi!/18", pick(u))
+func add3(x:int, y:int, z:int):int -> x + y + z
+xs <- [2, 3]
+Assert.Equal(6, add3(1, ...xs))
+Assert.Equal(7, add3(...[1, 2], z: 4))
+
+// B5 惰性序列
+keys <- 0
+func keyOf(x:int) -> int {
+    keys <- keys + 1
+    return x % 2
+}
+ordered <- [3, 1, 2, 4].AsLazy().OrderBy(keyOf).ThenBy((x) -> x)
+Assert.Equal("[2, 4, 1, 3]", ordered.ToList().ToStr())
+Assert.Equal(4, keys)
+empty <- [].AsLazy()
+Assert.Equal("[]", empty.DistinctBy((x) -> x).ToList().ToStr())
+
+// B6 时钟、时区与时长
+DateTime.SetClock("2024-06-15T12:00:00+08:00")
+nowText <- DateTime.Now().ToStr()
+DateTime.ClearClock()
+Assert.Equal("2024-06-15T12:00:00+08:00", nowText)
+t <- DateTime.Parse("2024-01-31T23:30:00-05:00", "offset")
+Assert.Equal("2024-02-29T23:30:00-05:00", t.AddMonths(1).ToStr())
+Assert.Equal("90", TimeSpan.FromSeconds(-90).Duration().TotalSeconds.ToStr())
+Assert.Equal("2024-01-01 08:00 +08:00", Time.FormatOffset(DateTime.Parse("2024-01-01T08:00:00+08:00"), "yyyy-MM-dd HH:mm zzz"))
+
+// B7 Task 超时与工厂重试
+count <- 0
+async func flaky() -> int {
+    count <- count + 1
+    if count < 3 { throw ValueError("boom") }
+    return count
+}
+func alwaysRetry(e):bool -> true
+r <- await Task.Retry(flaky, attempts: 4, delay: 0, shouldRetry: alwaysRetry)
+Assert.Equal(3, r)
+Assert.Equal(3, count)
+try {
+    x <- await Task.Delay(120).WithTimeout(0)
+    PrintLine("timeout=bad")
+} catch (e) {
+    Assert.Equal("TimeoutError", e.Type)
+}
+PrintLine("stage2 language features PASS")

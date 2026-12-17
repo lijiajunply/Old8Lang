@@ -69,7 +69,8 @@ public readonly record struct RawDslScanResult(
 /// </remarks>
 public static class RawDslRegionScanner
 {
-    private const string Prefix = "dsl";
+    private static readonly string Prefix =
+        ContextualKeywordRegistry.GetSpelling(ContextualKeywordType.Dsl);
 
     /// <summary>
     /// 尝试从 <paramref name="start"/> 处识别原文 DSL 块。

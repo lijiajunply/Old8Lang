@@ -88,16 +88,16 @@ class Pair<K?, V?> {
         // Arrange
         var code = @"
 class Container<T, U?> {
-    required: T
+    requiredValue: T
     optional: U?
 
     func init(r: T, o: U?) {
-        this.required <- r
+        this.requiredValue <- r
         this.optional <- o
     }
 
     func getRequired() -> T {
-        return this.required
+        return this.requiredValue
     }
 
     func getOptional() -> U? {
@@ -177,7 +177,7 @@ func getOrDefault<T?>(value: T?, defaultVal: T?) -> T? {
     {
         // Arrange
         var code = @"
-func wrap<T, U?>(required: T, optional: U?) -> Container<T, U?> {
+func wrap<T, U?>(requiredValue: T, optional: U?) -> Container<T, U?> {
     return null
 }
 
@@ -346,8 +346,8 @@ interface IComparable {
     func compareTo(other) -> int
 }
 
-func process<T, U?>(required: T, optional: U?) -> T where T: IComparable, U: IValue {
-    return required
+func process<T, U?>(requiredValue: T, optional: U?) -> T where T: IComparable, U: IValue {
+    return requiredValue
 }";
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);

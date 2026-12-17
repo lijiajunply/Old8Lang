@@ -1,0 +1,9 @@
+// 真实 151461bf (format 2.0) 编译的类字节码语料：用于兼容读取与执行回归
+class LegacyBox {
+    public value:int <- 7
+    public func Get() -> int {
+        return this.value
+    }
+}
+b <- LegacyBox()
+PrintLine("legacy:" + b.Get().ToStr())

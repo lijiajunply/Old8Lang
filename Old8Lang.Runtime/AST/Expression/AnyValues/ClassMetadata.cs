@@ -1,4 +1,5 @@
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime;
 
 namespace Old8Lang.AST.Expression.AnyValues;
 
@@ -13,7 +14,9 @@ public class ClassMetadata(
     List<string>? mixinNames = null,
     bool isInterface = false,
     bool isAbstract = false,
-    bool isMixin = false)
+    bool isMixin = false,
+    bool isRecord = false,
+    RecordTypeInfo? recordType = null)
 {
     /// <summary>
     /// 类名
@@ -73,6 +76,12 @@ public class ClassMetadata(
     /// 类是否为 Mixin
     /// </summary>
     public bool IsMixin { get; } = isMixin;
+
+    /// <summary>是否为 record 声明。</summary>
+    public bool IsRecord { get; } = isRecord;
+
+    /// <summary>记录类型身份与主字段描述；非 record 为 null。</summary>
+    public RecordTypeInfo? RecordType { get; } = recordType;
 
     /// <summary>
     /// 继承深度缓存

@@ -1,0 +1,13 @@
+func add(a, b) {
+    return a + b
+}
+
+func identity(x) {
+    return x
+}
+
+PrintLine(identity(41))
+PrintLine(identity("text"))
+PrintLine(add(2, 3))
+PrintLine(add("a", "b"))
+PrintLine("DEFAULT_DYNAMIC_OK")

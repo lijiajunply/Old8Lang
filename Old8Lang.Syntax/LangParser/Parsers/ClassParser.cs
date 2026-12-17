@@ -1,4 +1,5 @@
 using Old8Lang.AST;
+using Old8Lang.Error;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Statement;
 using Old8Lang.LangParser.Core;
@@ -186,6 +187,212 @@ public class ClassParser(
             inheritanceSyntaxKind: inheritanceSyntaxKind);
 
         return new ClassInit(classSyntax, startPosition);
+    }
+
+    /// <summary>
+    /// 解析 record 声明：
+    /// record Name[(fields)] [generic] (name:type, ...) { methods / computed properties }
+    /// 主字段生成隐藏存储、公开只读 getter 和按声明顺序的 init 构造器。
+    /// 首版限制：不支持可变实例字段、record 继承、自定义相等重载和用户复制钩子。
+    /// </summary>
+    public ClassInit ParseRecordDeclaration()
+    {
+        var docComment = CollectPrecedingDocComments();
+        var startPosition = CreateSourcePosition(CurrentToken);
+        if (CurrentToken.Type != LangTokenType.Record)
+            throw CreateSyntaxError("期望 record 声明");
+        CurrentIndex++;
+
+        if (CurrentToken.Type != LangTokenType.Identifier)
+            throw CreateSyntaxError($"record 声明期望类型名称，但得到 {CurrentToken.Type}");
+        var classNamePosition = CreateSourcePosition(CurrentToken);
+        var className = CurrentToken.Value;
+        if (className == "_")
+            throw CreateSyntaxError("'_' 是弃元，不能作为类型名");
+        CurrentIndex++;
+
+        List<GenericParameter>? genericParameters = null;
+        if (CurrentToken.Type == LangTokenType.LessThan)
+            genericParameters = ParseGenericParameters();
+        if (CurrentToken.Type == LangTokenType.Where)
+            ParseWhereClause(ref genericParameters);
+
+        if (CurrentToken.Type == LangTokenType.Colon ||
+            CurrentToken.Type is LangTokenType.Extends or LangTokenType.Implements or LangTokenType.With)
+        {
+            throw CreateSyntaxError($"record 声明暂不支持继承或 mixin（'{className}'）");
+        }
+
+        Expect(LangTokenType.LeftParen);
+        var recordFields = new List<RecordFieldSyntax>();
+        var fieldNames = new HashSet<string>(StringComparer.Ordinal);
+        while (CurrentToken.Type != LangTokenType.RightParen)
+        {
+            if (CurrentToken.Type == LangTokenType.EndOfFile)
+                throw CreateSyntaxError("record 参数列表缺少右括号 ')'");
+            if (CurrentToken.Type != LangTokenType.Identifier)
+                throw CreateSyntaxError($"record 参数期望标识符，但得到 {CurrentToken.Type}");
+            var fieldPosition = CreateSourcePosition(CurrentToken);
+            var fieldName = CurrentToken.Value;
+            if (fieldName == "_")
+                throw CreateSyntaxError("'_' 不能作为 record 主字段名");
+            if (!fieldNames.Add(fieldName))
+                throw CreateSyntaxError($"record 主字段 '{fieldName}' 重复声明");
+            CurrentIndex++;
+
+            var fieldType = "Dynamic";
+            if (CurrentToken.Type == LangTokenType.Colon)
+            {
+                CurrentIndex++;
+                fieldType = functionParserFactory().ParseComplexTypeAnnotation();
+                if (string.IsNullOrEmpty(fieldType))
+                    throw CreateSyntaxError($"record 字段 '{fieldName}' 的类型注解不能为空");
+            }
+
+            LangExpression? defaultValue = null;
+            if (CurrentToken.Type == LangTokenType.Assignment)
+            {
+                CurrentIndex++;
+                defaultValue = expressionParserFactory().ParseExpression();
+            }
+
+            recordFields.Add(new RecordFieldSyntax(fieldName, fieldType, fieldPosition, defaultValue));
+            if (CurrentToken.Type == LangTokenType.Comma)
+            {
+                CurrentIndex++;
+                if (CurrentToken.Type == LangTokenType.RightParen)
+                    throw CreateSyntaxError("record 参数列表不允许尾随逗号");
+                continue;
+            }
+            break;
+        }
+        Expect(LangTokenType.RightParen);
+
+        var bodyBlock = ParseClassBlock();
+        var memberNames = new HashSet<string>(StringComparer.Ordinal);
+        ValidateRecordBody(bodyBlock, memberNames);
+        foreach (var field in recordFields)
+        {
+            if (memberNames.Contains(field.Name))
+                throw CreateSyntaxError($"record 成员 '{field.Name}' 与主字段重名");
+        }
+
+        var generated = new List<IOldLangTree>();
+        var initBodyStatements = new List<IOldLangTree>();
+        var initParams = new List<LangId>();
+        foreach (var field in recordFields)
+        {
+            var backingName = Old8Lang.AST.PropertyRuntime.BackingFieldName(field.Name);
+            var getterName = Old8Lang.AST.PropertyRuntime.GetterName(field.Name);
+            var backingId = new ClassMemberId(backingName, "", [AccessModifierType.Private], field.Position);
+            generated.Add(new ClassFieldSetStatement(backingId,
+                new ScalarLiteralExpression(LiteralSyntax.Null(field.Position)), field.Position));
+
+            var thisField = new Operation(new ThisExpression(field.Position), LangTokenType.Dot,
+                new LangId(backingName, position: field.Position), field.Position);
+            var getterFn = new FunctionSyntax(
+                new LangId(getterName, field.Type, position: field.Position),
+                [],
+                new BlockStatement([new ReturnStatement(thisField, field.Position)], field.Position),
+                null, null, null, false, field.Position);
+            generated.Add(new ClassFuncInitStatement(
+                new ClassMemberId(getterName, field.Type, [AccessModifierType.Public], field.Position),
+                getterFn, field.Position));
+
+            var paramId = new LangId(field.Name, field.Type, field.DefaultValue, position: field.Position);
+            initParams.Add(paramId);
+            initBodyStatements.Add(new SetStatement(
+                new Operation(new ThisExpression(field.Position), LangTokenType.Dot,
+                    new LangId(backingName, position: field.Position), field.Position),
+                new LangId(field.Name, field.Type, position: field.Position),
+                field.Position));
+        }
+
+        var initFn = new FunctionSyntax(
+            new LangId("init", "", position: classNamePosition),
+            initParams,
+            new BlockStatement(initBodyStatements, classNamePosition),
+            null, null, null, false, classNamePosition);
+        generated.Add(new ClassFuncInitStatement(
+            new ClassMemberId("init", "", [], classNamePosition), initFn, classNamePosition));
+
+        var allStatements = new List<IOldLangTree>(generated);
+        allStatements.AddRange(bodyBlock.ImportStatements);
+        allStatements.AddRange(bodyBlock.OtherStatements);
+        var mergedBody = new BlockStatement(allStatements, bodyBlock.Position, bodyBlock.EndPosition);
+
+        var syntax = new ClassSyntax(
+            className,
+            mergedBody,
+            parentClassName: null,
+            isMixin: false,
+            mixinNames: [],
+            implementsNames: [],
+            isInterface: false,
+            isAbstract: false,
+            genericParameters: genericParameters,
+            parentGenericTypeParameters: null,
+            docComment: docComment,
+            position: startPosition,
+            namePosition: classNamePosition,
+            baseTypeReferences: null,
+            inheritanceSyntaxKind: ClassInheritanceSyntaxKind.Keyword,
+            recordFields: recordFields,
+            isRecord: true);
+        return new ClassInit(syntax, startPosition);
+    }
+
+    private void ValidateRecordBody(BlockStatement body, HashSet<string> memberNames)
+    {
+        foreach (var stmt in body.ImportStatements.Concat(body.OtherStatements))
+        {
+            switch (stmt)
+            {
+                case ClassFieldSetStatement field:
+                    throw CreateSyntaxError(
+                        $"record 首版不支持可变实例字段或存储属性（'{field.Id.IdName}'）；请使用主字段或计算属性");
+                case ClassFuncInitStatement method:
+                    var propertyName = RecordComputedPropertyName(method.Id.IdName);
+                    if (propertyName is not null)
+                    {
+                        if (!memberNames.Add(propertyName))
+                            throw CreateSyntaxError($"record 成员 '{propertyName}' 重复声明");
+                        break;
+                    }
+                    ValidateRecordMethodName(method.Id.IdName, method.Position);
+                    if (!memberNames.Add(method.Id.IdName))
+                        throw CreateSyntaxError($"record 成员 '{method.Id.IdName}' 重复声明");
+                    break;
+                case FuncInit func:
+                    var funcName = func.Syntax.Id?.IdName;
+                    if (!string.IsNullOrEmpty(funcName))
+                    {
+                        ValidateRecordMethodName(funcName, func.Position);
+                        if (!memberNames.Add(funcName!))
+                            throw CreateSyntaxError($"record 成员 '{funcName}' 重复声明");
+                    }
+                    break;
+                case ClassInit nested:
+                    throw CreateSyntaxError($"record 首版不支持嵌套类型（'{nested.Syntax.ClassName}'）");
+                default:
+                    throw CreateSyntaxError("record 体首版只允许方法声明和计算属性");
+            }
+        }
+    }
+
+    private static string? RecordComputedPropertyName(string name) =>
+        name.StartsWith(Old8Lang.AST.PropertyRuntime.GetterPrefix, StringComparison.Ordinal)
+            ? name[Old8Lang.AST.PropertyRuntime.GetterPrefix.Length..]
+            : null;
+
+    private void ValidateRecordMethodName(string name, SourcePosition position)
+    {
+        if (name == "init")
+            throw CreateSyntaxError(position, name, "record 首版不支持自定义 init 构造器");
+        if (name == "_eq")
+            throw CreateSyntaxError(position, name, "record 首版不支持自定义相等重载 '_eq'");
+        if (name.StartsWith("__o8prop_", StringComparison.Ordinal))
+            throw CreateSyntaxError(position, name, $"record 成员名 '{name}' 为保留内部名称");
     }
 
     private List<BaseTypeReference> ParseColonBaseTypeReferences()
@@ -434,17 +641,30 @@ public class ClassParser(
                 // 保存当前位置，用于回滚
                 // var savedIndex = CurrentIndex;
 
-                // 尝试解析修饰符
+                // 尝试解析修饰符（required 为正式保留关键字，只按专用 Token 作为成员修饰符）
                 List<AccessModifierType> modifiers = [];
-                if (CurrentToken.Type is LangTokenType.Public or LangTokenType.Private or LangTokenType.Protected
-                    or LangTokenType.Static or LangTokenType.Abstract)
+                bool isRequired = false;
+                while (CurrentToken.Type is LangTokenType.Public or LangTokenType.Private or LangTokenType.Protected
+                           or LangTokenType.Static or LangTokenType.Abstract or LangTokenType.Required)
                 {
-                    modifiers = ParseAccessModifiers();
+                    if (CurrentToken.Type == LangTokenType.Required)
+                    {
+                        if (isRequired)
+                            throw CreateSyntaxError("重复的 required 修饰符");
+                        isRequired = true;
+                        CurrentIndex++;
+                    }
+                    else
+                    {
+                        modifiers.AddRange(ParseAccessModifiers());
+                    }
                 }
 
                 // 检查是否是抽象方法声明：[modifiers] abstract func identifier(...) -> returnType
                 if (modifiers.Any(m => m == AccessModifierType.Abstract) && CurrentToken.Type == LangTokenType.Func)
                 {
+                    if (isRequired)
+                        throw CreateSyntaxError("required 只能用于字段或属性");
                     var abstractMethodDeclaration = ParseAbstractMethodDeclaration(modifiers);
                     statements.Add(abstractMethodDeclaration);
                     continue;
@@ -458,10 +678,10 @@ public class ClassParser(
                         throw CreateSyntaxError("'_' 是弃元，不能作为类成员名");
                     }
 
-                    // `function` 不是关键字（EBNF 只有 func 或省略）。带修饰符时它会被
-                    // 当成未初始化字段、后面的标识符再按省略 func 的形式解析成实例方法，
-                    // 造成「静态方法静默退化为实例方法」。这里直接拒绝这种声明形态。
-                    if (CurrentToken.Value == "function" && Peek().Type == LangTokenType.Identifier)
+                    // `function` 不是语法关键字（EBNF 只有 func 或省略），这里仅对非法拼写做
+                    // 诊断提示；带修饰符时若不拦截会被当成未初始化字段加省略 func 的实例方法。
+                    if (CurrentToken.Value == "function" &&
+                        Peek().Type == LangTokenType.Identifier)
                     {
                         throw CreateSyntaxError("类成员声明不支持 'function'，请改用 'func'");
                     }
@@ -481,14 +701,14 @@ public class ClassParser(
                             tokenAfterColon.Type == LangTokenType.Question)  // 支持可空泛型类型参数（如 K?）
                         {
                             // 这是类型假注，解析字段声明列表
-                            var fieldDeclarations = ParseFieldDeclarationList(modifiers);
+                            var fieldDeclarations = ParseFieldDeclarationList(modifiers, isRequired);
                             statements.AddRange(fieldDeclarations);
                             continue;
                         }
                     }
                     // 3. 带修饰符但后面既没有赋值也没有函数调用，说明是未初始化字段
                     // 检查：有修饰符 && 后面不是赋值、冒号、左括号、逗号
-                    else if (modifiers.Count > 0 &&
+                    else if ((modifiers.Count > 0 || isRequired) &&
                              nextToken.Type != LangTokenType.Assignment &&
                              nextToken.Type != LangTokenType.Colon &&
                              nextToken.Type != LangTokenType.LeftParen &&
@@ -497,12 +717,16 @@ public class ClassParser(
                         // 带修饰符的未初始化字段
                         var fieldName = CurrentToken.Value;
                         var position = CreateSourcePosition(CurrentToken);
+                        if (isRequired)
+                            ValidateRequiredMember(modifiers);
                         CurrentIndex++;
 
                         var memberId = new ClassMemberId(fieldName, "", modifiers, position);
                         var defaultExpr = new ScalarLiteralExpression(LiteralSyntax.Null(position));
                         var classMemberStatement = new ClassFieldSetStatement(memberId, defaultExpr, position);
                         statements.Add(classMemberStatement);
+                        if (isRequired)
+                            statements.Add(CreateRequiredMarker(fieldName, true, position));
                         continue;
                     }
                     // 4. 无修饰符且后面不是赋值或函数调用，很可能是未初始化字段（但这种情况较少见）
@@ -526,7 +750,7 @@ public class ClassParser(
                 var statement = statementParserFactory().ParseStatement(modifiers);
 
                 // 根据语句类型和修饰符生成相应的类成员节点
-                if (modifiers.Count != 0)
+                if (modifiers.Count != 0 || isRequired)
                 {
                     OldStatement classMemberStatement;
 
@@ -534,12 +758,19 @@ public class ClassParser(
                     {
                         case SetStatement { Id: not null } setStmt:
                             // 带有修饰符的类字段声明
+                            if (isRequired)
+                                ValidateRequiredMember(modifiers);
                             var memberId = new ClassMemberId(setStmt.Id.IdName, setStmt.Id.AssumptionType, modifiers,
                                 setStmt.Position);
                             classMemberStatement =
                                 new ClassFieldSetStatement(memberId, setStmt.Value, setStmt.Position);
-                            break;
+                            statements.Add(classMemberStatement);
+                            if (isRequired)
+                                statements.Add(CreateRequiredMarker(setStmt.Id.IdName, false, setStmt.Position));
+                            continue;
                         case FuncInit funcInit when funcInit.Syntax.Id is not null:
+                            if (isRequired)
+                                throw CreateSyntaxError("required 只能用于字段或属性");
                             // 带有修饰符的类函数声明
                             var memberId2 = new ClassMemberId(funcInit.Syntax.Id!.IdName,
                                 funcInit.Syntax.Id.AssumptionType, modifiers, funcInit.Syntax.Id.Position);
@@ -547,6 +778,8 @@ public class ClassParser(
                                 new ClassFuncInitStatement(memberId2, funcInit.Syntax, funcInit.Position);
                             break;
                         default:
+                            if (isRequired)
+                                throw CreateSyntaxError("required 只能用于字段或属性");
                             classMemberStatement = statement;
                             break;
                     }
@@ -587,7 +820,7 @@ public class ClassParser(
     /// </summary>
     /// <param name="modifiers">访问修饰符列表</param>
     /// <returns>字段语句列表</returns>
-    private List<IOldLangTree> ParseFieldDeclarationList(List<AccessModifierType> modifiers)
+    private List<IOldLangTree> ParseFieldDeclarationList(List<AccessModifierType> modifiers, bool isRequired = false)
     {
         var fields = new List<IOldLangTree>();
         var fieldInfos = new List<(string name, string type, SourcePosition position)>();
@@ -626,6 +859,17 @@ public class ClassParser(
                 }
             }
 
+            // 属性声明：name:type { accessors } | name:type => expr
+            if (CurrentToken.Type is LangTokenType.LeftBrace or LangTokenType.FatArrow)
+            {
+                if (fieldInfos.Count != 0)
+                {
+                    throw CreateSyntaxError("属性声明不能与其他字段写在同一个逗号列表里");
+                }
+
+                return ParsePropertyDeclaration(fieldName, typeAnnotation, position, modifiers, isRequired);
+            }
+
             // 记录字段信息
             fieldInfos.Add((fieldName, typeAnnotation, position));
 
@@ -651,6 +895,9 @@ public class ClassParser(
             initValue = exprParser.ParseExpression();
         }
 
+        if (isRequired)
+            ValidateRequiredMember(modifiers);
+
         // 为每个字段创建 ClassFieldSetStatement
         foreach (var (name, type, position) in fieldInfos)
         {
@@ -658,9 +905,258 @@ public class ClassParser(
             var fieldValue = initValue ?? new ScalarLiteralExpression(LiteralSyntax.Null(position));
             var fieldStatement = new ClassFieldSetStatement(memberId, fieldValue, position);
             fields.Add(fieldStatement);
+            if (isRequired)
+                fields.Add(CreateRequiredMarker(name, initValue is null, position));
         }
 
         return fields;
+    }
+
+    private void ValidateRequiredMember(List<AccessModifierType> modifiers)
+    {
+        if (!modifiers.Contains(AccessModifierType.Public))
+            throw CreateSyntaxError("required 只能用于 public 实例成员");
+        if (modifiers.Contains(AccessModifierType.Static))
+            throw CreateSyntaxError("required 不能用于 static 成员");
+    }
+
+    private static ClassFieldSetStatement CreateRequiredMarker(string name, bool isMissing, SourcePosition position)
+    {
+        var markerId = new ClassMemberId(Old8Lang.AST.PropertyRuntime.RequiredMarkerName(name), "",
+            [AccessModifierType.Private], position);
+        return new ClassFieldSetStatement(markerId,
+            new ScalarLiteralExpression(LiteralSyntax.Bool(isMissing, position)), position);
+    }
+
+    private static List<AccessModifierType> MergeAccessorModifiers(
+        List<AccessModifierType> propertyModifiers,
+        List<AccessModifierType> accessorModifiers,
+        SourcePosition position)
+    {
+        var hasAccessorVisibility = accessorModifiers.Any(m => m is AccessModifierType.Public or AccessModifierType.Private or AccessModifierType.Protected);
+        var visibility = propertyModifiers.FirstOrDefault(m => m is AccessModifierType.Public or AccessModifierType.Private or AccessModifierType.Protected);
+        var accessorVisibility = accessorModifiers.FirstOrDefault(m => m is AccessModifierType.Public or AccessModifierType.Private or AccessModifierType.Protected);
+        var hasPropertyVisibility = propertyModifiers.Any(m => m is AccessModifierType.Public or AccessModifierType.Private or AccessModifierType.Protected);
+        var result = new List<AccessModifierType>();
+        if (hasAccessorVisibility)
+        {
+            if (propertyModifiers.Contains(AccessModifierType.Private) &&
+                accessorVisibility is AccessModifierType.Public or AccessModifierType.Protected)
+                throw new SyntaxError(position, "访问器权限不得高于属性");
+            if (propertyModifiers.Contains(AccessModifierType.Protected) && accessorVisibility == AccessModifierType.Public)
+                throw new SyntaxError(position, "访问器权限不得高于属性");
+            result.Add(accessorVisibility);
+        }
+        else if (hasPropertyVisibility)
+        {
+            result.Add(visibility);
+        }
+
+        foreach (var modifier in propertyModifiers.Concat(accessorModifiers))
+        {
+            if (modifier is AccessModifierType.Static && !result.Contains(modifier))
+                result.Add(modifier);
+        }
+
+        return result;
+    }
+
+    private BlockStatement ParseAccessorBlock(SourcePosition start, LangExpression? returnExpression)
+    {
+        if (returnExpression is not null)
+        {
+            return new BlockStatement([new ReturnStatement(returnExpression, returnExpression.Position)], start);
+        }
+
+        var statements = new List<IOldLangTree>();
+        Expect(LangTokenType.LeftBrace);
+        while (CurrentToken.Type != LangTokenType.RightBrace)
+        {
+            if (CurrentToken.Type == LangTokenType.EndOfFile)
+                throw CreateSyntaxError("属性访问器缺少右花括号 '}'");
+            statements.Add(statementParserFactory().ParseStatement([]));
+        }
+        Expect(LangTokenType.RightBrace);
+        return new BlockStatement(statements, start, CreateSourcePosition(CurrentToken));
+    }
+
+    private List<IOldLangTree> ParsePropertyDeclaration(
+        string name, string type, SourcePosition position,
+        List<AccessModifierType> modifiers, bool isRequired)
+    {
+        var result = new List<IOldLangTree>();
+        var backingName = Old8Lang.AST.PropertyRuntime.BackingFieldName(name);
+        var getterName = Old8Lang.AST.PropertyRuntime.GetterName(name);
+        var setterName = Old8Lang.AST.PropertyRuntime.SetterName(name);
+        var initSetterName = Old8Lang.AST.PropertyRuntime.InitSetterName(name);
+        var backingId = new ClassMemberId(backingName, "", [AccessModifierType.Private], position);
+        var fieldAccess = new Operation(new ThisExpression(position), LangTokenType.Dot, new LangId(backingName, position: position), position);
+        var valueId = new LangId("value", type, position: position);
+
+        if (isRequired)
+        {
+            if (!modifiers.Contains(AccessModifierType.Public))
+                throw CreateSyntaxError("required 只能用于 public 实例成员");
+            if (modifiers.Contains(AccessModifierType.Static))
+                throw CreateSyntaxError("required 不能用于 static 成员");
+        }
+
+        bool hasGetter = false, hasSetter = false, hasInit = false, computed = false;
+        BlockStatement? getterBody = null;
+        SourcePosition getterPos = position, setterPos = position;
+        var getterModifiers = new List<AccessModifierType>();
+        var effectiveSetterModifiers = new List<AccessModifierType>();
+
+        if (CurrentToken.Type == LangTokenType.FatArrow)
+        {
+            if (isRequired) throw CreateSyntaxError("required 不能用于计算属性");
+            CurrentIndex++;
+            var expr = expressionParserFactory().ParseExpression();
+            computed = true;
+            hasGetter = true;
+            getterBody = ParseAccessorBlock(position, expr);
+        }
+        else
+        {
+            Expect(LangTokenType.LeftBrace);
+            while (CurrentToken.Type != LangTokenType.RightBrace)
+            {
+                if (CurrentToken.Type == LangTokenType.EndOfFile)
+                    throw CreateSyntaxError("属性声明缺少右花括号 '}'");
+                if (CurrentToken.Type == LangTokenType.Semicolon) { CurrentIndex++; continue; }
+                var accessorPosition = CreateSourcePosition(CurrentToken);
+                var accessorModifiers = new List<AccessModifierType>();
+                while (CurrentToken.Type is LangTokenType.Public or LangTokenType.Private or LangTokenType.Protected)
+                {
+                    accessorModifiers.AddRange(ParseAccessModifiers());
+                }
+                var accessorIdentity = CurrentToken.ContextualKeyword;
+                if (CurrentToken.Type != LangTokenType.Identifier ||
+                    accessorIdentity is not (ContextualKeywordType.Get or ContextualKeywordType.Set or
+                        ContextualKeywordType.Init))
+                    throw CreateSyntaxError("属性访问器只能是 get、set 或 init");
+                var accessorKind = ContextualKeywordRegistry.GetSpelling(accessorIdentity.Value);
+                CurrentIndex++;
+                LangExpression? arrowExpr = null;
+                OldStatement? setterArrowStatement = null;
+                bool autoAccessor = false;
+                if (CurrentToken.Type == LangTokenType.FatArrow)
+                {
+                    CurrentIndex++;
+                    if (accessorIdentity == ContextualKeywordType.Get)
+                        arrowExpr = expressionParserFactory().ParseExpression();
+                    else
+                        setterArrowStatement = statementParserFactory().ParseStatement([]);
+                }
+                else if (CurrentToken.Type == LangTokenType.LeftBrace)
+                {
+                    // 手动访问器块：由下面分支解析
+                }
+                else if (CurrentToken.Type == LangTokenType.Semicolon)
+                {
+                    CurrentIndex++;
+                    autoAccessor = true;
+                }
+                else
+                {
+                    throw CreateSyntaxError($"访问器 '{accessorKind}' 缺少访问器体或 ';'");
+                }
+
+                if (accessorIdentity == ContextualKeywordType.Get)
+                {
+                    if (hasGetter) throw CreateSyntaxError("属性 getter 重复声明");
+                    hasGetter = true;
+                    getterPos = accessorPosition;
+                    getterModifiers = [..accessorModifiers];
+                    if (arrowExpr is not null)
+                        getterBody = ParseAccessorBlock(accessorPosition, arrowExpr);
+                    else if (autoAccessor)
+                        getterBody = ParseAccessorBlock(accessorPosition, fieldAccess);
+                    else
+                        getterBody = ParseAccessorBlock(accessorPosition, null);
+                }
+                else
+                {
+                    var isInit = accessorIdentity == ContextualKeywordType.Init;
+                    if ((isInit && hasInit) || (isInit && hasSetter && autoAccessor) || (!isInit && hasSetter) || (isInit && hasSetter))
+                    {
+                        if (!(isInit && hasInit)) throw CreateSyntaxError("属性 setter/init 重复声明");
+                        throw CreateSyntaxError("属性 init 访问器重复声明");
+                    }
+                    if (isInit) hasInit = true; else hasSetter = true;
+                    setterPos = accessorPosition;
+                    var effective = MergeAccessorModifiers(modifiers, accessorModifiers, accessorPosition);
+                    effectiveSetterModifiers = [..effective];
+                    var assignment = new SetStatement(new Operation(new ThisExpression(accessorPosition), LangTokenType.Dot,
+                        new LangId(backingName, position: accessorPosition), accessorPosition), valueId, accessorPosition);
+                    BlockStatement body;
+                    if (setterArrowStatement is not null)
+                        body = new BlockStatement([setterArrowStatement], accessorPosition);
+                    else if (autoAccessor)
+                        body = new BlockStatement([assignment], accessorPosition);
+                    else
+                        body = ParseAccessorBlock(accessorPosition, null);
+
+                    if (isRequired)
+                    {
+                        var markerClear = new SetStatement(new Operation(new ThisExpression(accessorPosition), LangTokenType.Dot,
+                            new LangId(Old8Lang.AST.PropertyRuntime.RequiredMarkerName(name), position: accessorPosition), accessorPosition),
+                            new ScalarLiteralExpression(LiteralSyntax.Bool(false, accessorPosition)), accessorPosition);
+                        body = new BlockStatement(body.OtherStatements.Cast<IOldLangTree>().Append(markerClear), accessorPosition);
+                    }
+                    var fn = new FunctionSyntax(
+                        new LangId(isInit ? initSetterName : setterName, "", position: accessorPosition),
+                        [valueId], body, null, null, null, false, accessorPosition);
+                    result.Add(new ClassFuncInitStatement(
+                        new ClassMemberId(isInit ? initSetterName : setterName, "", effective, accessorPosition),
+                        fn, accessorPosition));
+                    if (CurrentToken.Type == LangTokenType.Semicolon) CurrentIndex++;
+                }
+
+                if (CurrentToken.Type == LangTokenType.Semicolon) CurrentIndex++;
+            }
+            Expect(LangTokenType.RightBrace);
+        }
+
+        if (!hasGetter) throw CreateSyntaxError("属性必须声明可读的 get 访问器");
+        if (hasSetter && hasInit) throw CreateSyntaxError("属性不能同时声明 set 和 init");
+        if (isRequired)
+        {
+            if (!hasSetter && !hasInit)
+                throw CreateSyntaxError("required 属性必须声明 set 或 init 访问器");
+            if (!effectiveSetterModifiers.Contains(AccessModifierType.Public))
+                throw CreateSyntaxError("required 属性的 set/init 访问器必须为 public");
+        }
+
+        var hasExplicitInitial = false;
+        // 计算属性不生成存储；自动属性和手写访问器共用隐藏存储。
+        if (!computed)
+        {
+            LangExpression initial = new ScalarLiteralExpression(LiteralSyntax.Null(position));
+            if (CurrentToken.Type == LangTokenType.Assignment)
+            {
+                CurrentIndex++;
+                initial = expressionParserFactory().ParseExpression();
+                hasExplicitInitial = true;
+            }
+            result.Insert(0, new ClassFieldSetStatement(backingId, initial, position));
+        }
+        if (isRequired)
+        {
+            var markerId = new ClassMemberId(Old8Lang.AST.PropertyRuntime.RequiredMarkerName(name), "", [AccessModifierType.Private], position);
+            result.Add(new ClassFieldSetStatement(markerId,
+                new ScalarLiteralExpression(LiteralSyntax.Bool(!hasExplicitInitial, position)), position));
+        }
+
+        var getterFn = new FunctionSyntax(
+            new LangId(getterName, type, position: getterPos),
+            [], getterBody!, null, null, null, false, getterPos);
+        var effectiveGetterModifiers = MergeAccessorModifiers(modifiers, getterModifiers, getterPos);
+        // 自动属性和非计算属性需要能读取隐藏存储；private 字段访问由生成方法内部完成。
+        result.Add(new ClassFuncInitStatement(
+            new ClassMemberId(getterName, type, effectiveGetterModifiers, getterPos),
+            getterFn, getterPos));
+        return result;
     }
 
     /// <summary>
@@ -766,14 +1262,17 @@ public class ClassParser(
             }
         }
 
+        if (CurrentToken.Type == LangTokenType.FatArrow)
+        {
+            throw CreateSyntaxError("抽象方法返回类型请使用 '->'，不支持 '=>'");
+        }
+
         if (CurrentToken.Type == LangTokenType.Arrow)
         {
             if (!string.IsNullOrEmpty(returnType))
-            {
-                throw CreateSyntaxError("抽象方法不支持表达式函数体，且函数返回类型不能重复声明");
-            }
-
+                throw CreateSyntaxError("抽象方法不能重复声明返回类型");
             Expect(LangTokenType.Arrow);
+
             if (CurrentToken.Type == LangTokenType.Identifier)
             {
                 returnType = CurrentToken.Value;

@@ -1,0 +1,40 @@
+// 第二阶段 B1/B2 属性与初始化器语法正例
+maxCount : const <- 3
+PrintLine(maxCount)
+
+get <- 2
+set <- 3
+init <- 4
+value <- 5
+dsl <- 6
+function <- 7
+func keywordParams(init:int, dsl:int, function:int):int -> init + dsl + function
+PrintLine(init + get + set + value + dsl + function)
+PrintLine(keywordParams(7, 8, 9))
+
+class Account {
+    private _balance:double <- 10.0
+    public id:int { get; init; }
+    public name:string { get; private set; } <- "none"
+    public required token:string { get; init; }
+    public isEmpty:bool => this._balance == 0.0
+    public balance:double {
+        get { return this._balance }
+        set { this._balance <- value }
+    }
+    public func init() { }
+}
+
+class Inner {
+    public x:int { get; init; }
+}
+
+class Outer {
+    public required inner:Inner { get; init; }
+    public port:int { get; init; } <- 80
+}
+
+a <- Account() { id <- 1, token <- "t" }
+a.balance <- 20.0
+b <- Outer() { inner <- Inner() { x <- 9 }, port <- 81 }
+PrintLine(b.port)

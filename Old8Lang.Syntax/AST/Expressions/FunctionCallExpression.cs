@@ -7,6 +7,8 @@ namespace Old8Lang.AST.Expression;
 /// 例如：cla[0]("World"), obj.method()(args)
 /// 支持命名参数：func(a: 1, b: 2) 或混合使用：func(1, b: 2)
 /// </summary>
+public sealed record ObjectInitializerMember(string Name, LangExpression Value, SourcePosition Position);
+
 public partial class FunctionCallExpression : LangExpression
 {
     /// <inheritdoc />
@@ -20,12 +22,17 @@ public partial class FunctionCallExpression : LangExpression
     /// <summary>
     /// 函数调用参数列表（位置参数）
     /// </summary>
-    public readonly List<LangExpression> Arguments;
+    public List<LangExpression> Arguments { get; set; }
 
     /// <summary>
     /// 命名参数列表
     /// </summary>
     public readonly List<NamedArgument> NamedArguments;
+
+    /// <summary>
+    /// 构造调用后的对象初始化器成员（name &lt;- value 序列）。
+    /// </summary>
+    public List<ObjectInitializerMember>? Initializers { get; set; }
 
     /// <summary>
     /// 构造函数
@@ -64,7 +71,8 @@ public partial class FunctionCallExpression : LangExpression
         args.AddRange(Arguments.Select(arg => arg.ToString())!);
         args.AddRange(NamedArguments.Select(na => na.ToString()));
         var argsStr = string.Join(", ", args);
-        return $"{FunctionExpression}({argsStr})";
+        var init = Initializers is { Count: > 0 } ? " {" + string.Join(", ", Initializers.Select(i => $"{i.Name} <- {i.Value}")) + "}" : "";
+        return $"{FunctionExpression}({argsStr}){init}";
     }
 
 }

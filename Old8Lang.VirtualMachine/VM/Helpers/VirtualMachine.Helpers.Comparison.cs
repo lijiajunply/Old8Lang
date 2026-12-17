@@ -62,6 +62,12 @@ public partial class VirtualMachine
         // 热路径：整数相等优先判定，避免每次都先走运算符重载分支
         if (a is int fastIa && b is int fastIb) return fastIa == fastIb;
 
+        if ((a is BytecodeObjectInstance { Metadata: { IsRecord: true } }) ||
+            (b is BytecodeObjectInstance { Metadata: { IsRecord: true } }))
+        {
+            return RecordEquals(a, b);
+        }
+
         // 检查是否是 BytecodeObjectInstance（运算符重载）
         if (a is BytecodeObjectInstance objA)
         {
@@ -113,6 +119,13 @@ public partial class VirtualMachine
         }
 
         return object.Equals(a, b);
+    }
+
+    private bool RecordEquals(object? a, object? b)
+    {
+        if (a is not BytecodeObjectInstance left || b is not BytecodeObjectInstance right)
+            return false;
+        return left.Equals(right);
     }
 
     /// <summary>

@@ -19,6 +19,11 @@ public static class ObjectDestructuringRuntime
     /// </summary>
     public static object? GetField(object? target, string fieldName)
     {
+        if (RecordRuntime.TryGetRecordField(target, fieldName, out var recordValue))
+        {
+            return recordValue;
+        }
+
         switch (target)
         {
             case AnyLangValue any:

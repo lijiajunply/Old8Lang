@@ -1395,7 +1395,9 @@ public partial class VirtualMachine : IVirtualMachine
                         if (instruction.InlineCache is NewObjectInlineCache newObjCache &&
                             newObjCache.OwnerId == _globalsOwnerId)
                         {
-                            stack.PushRef(AllocateObjectInstanceFromLayout(newObjCache.Class, newObjCache.Layout));
+                            var createdInstance = AllocateObjectInstanceFromLayout(newObjCache.Class, newObjCache.Layout);
+                            frame.BeginObjectInitialization(ip - 1, createdInstance);
+                            stack.PushRef(createdInstance);
                             continue;
                         }
 
@@ -1914,6 +1916,7 @@ public partial class VirtualMachine : IVirtualMachine
         }
         finally
         {
+            frame.AbortAllObjectInitializations();
             try
             {
                 if (frame.HasDeferredInstructions)

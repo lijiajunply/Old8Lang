@@ -63,7 +63,7 @@ public class FunctionParser(
                 var arrowPos = CreateSourcePosition(CurrentToken);
                 Expect(LangTokenType.Arrow);
                 var (exprBlock, bodyArrow, bodyStart, bodyEnd) =
-                    ParseExpressionFunctionBody(arrowPos);
+                    ParseExpressionFunctionBodyInParameterScope(arrowPos, parameters);
                 arrowPosition = bodyArrow;
                 expressionBodyPosition = bodyStart;
                 expressionBodyEndPosition = bodyEnd;
@@ -114,7 +114,7 @@ public class FunctionParser(
 
                 Expect(LangTokenType.Arrow);
                 var (exprBlock, bodyArrow, bodyStart, bodyEnd) =
-                    ParseExpressionFunctionBody(arrowPos);
+                    ParseExpressionFunctionBodyInParameterScope(arrowPos, parameters);
                 arrowPosition = bodyArrow;
                 expressionBodyPosition = bodyStart;
                 expressionBodyEndPosition = bodyEnd;
@@ -464,6 +464,22 @@ public class FunctionParser(
     }
 
     private (BlockStatement Block, SourcePosition ArrowPosition, SourcePosition BodyStart, SourcePosition BodyEnd)
+        ParseExpressionFunctionBodyInParameterScope(SourcePosition arrowPosition, List<LangId> parameters)
+    {
+        Context.EnterDeclaredScope();
+        foreach (var parameter in parameters)
+            Context.RecordDeclaredName(parameter.IdName);
+        try
+        {
+            return ParseExpressionFunctionBody(arrowPosition);
+        }
+        finally
+        {
+            Context.ExitDeclaredScope();
+        }
+    }
+
+    private (BlockStatement Block, SourcePosition ArrowPosition, SourcePosition BodyStart, SourcePosition BodyEnd)
         ParseExpressionFunctionBody(SourcePosition arrowPosition)
     {
         if (CurrentToken.Line > arrowPosition.Line ||
@@ -605,14 +621,26 @@ public class FunctionParser(
 
         var exprParser = expressionParserFactory();
         bool hasSeenNamedArg = false;
+        bool hasSeenSpread = false;
 
         while (true)
         {
             var startPosition = new SourcePosition(CurrentToken.Line, CurrentToken.Column);
 
+            if (CurrentToken.Type == LangTokenType.Ellipsis)
+            {
+                if (hasSeenSpread)
+                    throw new SyntaxError(startPosition, "调用实参展开只允许一个末尾展开");
+                if (hasSeenNamedArg)
+                    throw new SyntaxError(startPosition, "命名参数之后不能再使用实参展开");
+                Expect(LangTokenType.Ellipsis);
+                var spreadExpr = exprParser.ParseExpression();
+                positionalArgs.Add(new SpreadElementExpression(spreadExpr, startPosition));
+                hasSeenSpread = true;
+            }
             // 检查是否是命名参数：identifier: expression
             // 我们需要预读来判断是否是命名参数
-            if (CurrentToken.Type == LangTokenType.Identifier)
+            else if (CurrentToken.Type == LangTokenType.Identifier)
             {
                 var savedIndex = CurrentIndex;
                 var identifierName = CurrentToken.Value;
@@ -638,6 +666,11 @@ public class FunctionParser(
                         throw new SyntaxError(startPosition,
                             "位置参数必须出现在所有命名参数之前");
                     }
+                    if (hasSeenSpread)
+                    {
+                        throw new SyntaxError(startPosition,
+                            "调用实参展开后不能再跟位置参数");
+                    }
 
                     var expr = exprParser.ParseExpression();
                     positionalArgs.Add(expr);
@@ -650,6 +683,11 @@ public class FunctionParser(
                 {
                     throw new SyntaxError(startPosition,
                         "位置参数必须出现在所有命名参数之前");
+                }
+                if (hasSeenSpread)
+                {
+                    throw new SyntaxError(startPosition,
+                        "调用实参展开后不能再跟位置参数");
                 }
 
                 var expr = exprParser.ParseExpression();

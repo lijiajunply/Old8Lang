@@ -301,14 +301,14 @@ public static partial class ClassInitRuntimeExtensions
             if (variate.Value is FuncLangValue funcValue)
             {
                 methodEntries.Add((variate.Key, funcValue,
-                    MethodAttributes.Public | MethodAttributes.Virtual | MethodAttributes.HideBySig));
+                    GetMethodAttributes(variate.Key, staticMethod: false)));
             }
             else if (variate.Value is MethodOverloadList overloadList)
             {
                 foreach (var overload in overloadList.Overloads)
                 {
                     methodEntries.Add((variate.Key, overload,
-                        MethodAttributes.Public | MethodAttributes.Virtual | MethodAttributes.HideBySig));
+                        GetMethodAttributes(variate.Key, staticMethod: false)));
                 }
             }
         }
@@ -320,7 +320,7 @@ public static partial class ClassInitRuntimeExtensions
             if (memberValue is FuncLangValue funcValue)
             {
                 methodEntries.Add((memberId, funcValue,
-                    MethodAttributes.Public | MethodAttributes.Static | MethodAttributes.HideBySig));
+                    GetMethodAttributes(memberId, staticMethod: true)));
             }
         }
 
@@ -355,6 +355,18 @@ public static partial class ClassInitRuntimeExtensions
         {
             EmitDeclaredMethodBody(typeBuilder, item, local);
         }
+    }
+
+    private static MethodAttributes GetMethodAttributes(ClassMemberId memberId, bool staticMethod)
+    {
+        var visibility = MethodAttributes.Public;
+        if (memberId.HasModifier(AccessModifierType.Private))
+            visibility = MethodAttributes.Private;
+        else if (memberId.HasModifier(AccessModifierType.Protected))
+            visibility = MethodAttributes.Family;
+        return visibility | (staticMethod
+            ? MethodAttributes.Static
+            : MethodAttributes.Virtual) | MethodAttributes.HideBySig;
     }
 
     private sealed record DeclaredClassMethod(
@@ -590,6 +602,7 @@ public static partial class ClassInitRuntimeExtensions
             CurrentConstructorBuilder = local.CurrentConstructorBuilder,
             Globals = local.Globals,
             BuildingClassMethods = local.BuildingClassMethods,
+            ClassMethodDefaults = local.ClassMethodDefaults,
             CompilationSession = local.CompilationSession,
             SessionModuleProvider = local.SessionModuleProvider,
             DynamicAssembly = local.DynamicAssembly,
@@ -780,6 +793,10 @@ public static partial class ClassInitRuntimeExtensions
                 funcValue.Id?.IdName ?? methodName, funcValue.Position)
             : LangErrorBridge.EmitBeginFunctionScope(methodIl);
 
+        var isInstanceInit = methodName == "init" && (attributes & MethodAttributes.Static) == 0;
+        if (isInstanceInit)
+            methodIl.BeginExceptionBlock();
+
         // 生成方法体的IL代码
         funcValue.BlockStatement.Accept(RuntimeVisitors.CreateCompiler(methodIl, methodLocal));
 
@@ -796,6 +813,17 @@ public static partial class ClassInitRuntimeExtensions
             }
 
             methodIl.Emit(OpCodes.Leave, methodLocal.ReturnLabel.Value);
+        }
+
+        if (isInstanceInit)
+        {
+            methodIl.BeginCatchBlock(typeof(Exception));
+            methodIl.Emit(OpCodes.Ldarg_0);
+            methodIl.Emit(OpCodes.Call,
+                typeof(Old8Lang.Execution.PropertyInitGuard).GetMethod(
+                    nameof(Old8Lang.Execution.PropertyInitGuard.End))!);
+            methodIl.Emit(OpCodes.Rethrow);
+            methodIl.EndExceptionBlock();
         }
 
         methodIl.BeginFinallyBlock();

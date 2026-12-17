@@ -3,6 +3,7 @@ using OmniSharp.Extensions.LanguageServer.Protocol.Document;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Old8Lang.LanguageServer.Services;
 using Old8Lang.GlobalFunctions.Core;
+using Old8Lang.LangParser;
 
 namespace Old8Lang.LanguageServer.Handlers;
 
@@ -46,8 +47,8 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
             }
         }
 
-        // 添加关键字补全
-        completionItems.AddRange(GetKeywordCompletions());
+        // 添加关键字补全（上下文关键字按光标语境过滤）
+        completionItems.AddRange(GetKeywordCompletions(document, request.Position));
 
         // 添加操作符补全
         completionItems.AddRange(GetOperatorCompletions());
@@ -384,9 +385,10 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
         });
     }
 
-    private static IEnumerable<CompletionItem> GetKeywordCompletions()
+    private static IEnumerable<CompletionItem> GetKeywordCompletions(
+        Models.DocumentParseResult? document, Position position)
     {
-        // 从 KeywordType 枚举动态获取所有关键字
+        // 从 KeywordType 枚举动态获取所有全局保留关键字
         var keywords = Enum.GetNames<LangParser.KeywordType>()
             .Select(name => name.ToLower())
             .ToList();
@@ -395,13 +397,29 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
         var typeKeywords = new[] { "int", "double", "string", "bool", "char", "void", "var", "any" };
         keywords.AddRange(typeKeywords);
 
-        return keywords.Distinct().Select(keyword => new CompletionItem
+        var completions = keywords.Distinct().Select(keyword => new CompletionItem
         {
             Label = keyword,
             Kind = CompletionItemKind.Keyword,
             Detail = "Old8Lang 关键字",
             InsertText = keyword
-        });
+        }).ToList();
+
+        // 上下文关键字只在特定语法位置生效，保留普通同名绑定，但补全里单独列出并标明语境
+        var allowedContextual = ContextualKeywordCompletionFilter.GetAllowed(document, position);
+        completions.AddRange(ContextualKeywordRegistry.Definitions
+            .Where(definition => !keywords.Contains(definition.Spelling) &&
+                                 allowedContextual.Contains(definition.Identity))
+            .Select(definition => new CompletionItem
+            {
+                Label = definition.Spelling,
+                Kind = CompletionItemKind.Keyword,
+                Detail = "Old8Lang 上下文关键字",
+                Documentation = definition.Context,
+                InsertText = definition.Spelling
+            }));
+
+        return completions;
     }
 
     private static CompletionItem CreateSnippet(string label, string detail, string documentation, string insertText)

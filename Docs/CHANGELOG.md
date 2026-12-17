@@ -9,6 +9,21 @@
 
 ---
 
+## 2026-12-17（第二阶段语言演进）
+
+**语法**
+
+- `record` 与 `required` 为正式保留关键字，不能再用作变量、参数、成员或函数名（不提供转义写法）；`get`/`set`/`init`/`nameof`/`dsl` 与调用约定继续按上下文关键字识别。
+- 类支持自动属性、手写 `get`/`set`/`init` 访问器、`=>` 计算属性与 `required` 必填属性；对象初始化器 `Type(args) { member <- value }` 按顺序初始化并校验必填项。
+- 新增 `record Name(fields)` 声明：按声明身份与字段值比较相等、可作字典键、`with { ... }` 浅复制、位置解构及 JSON 往返；记录体不允许存储字段或继承。
+- 元组支持命名元素 `(name: value, ...)` 并随赋值/返回/闭包传播；函数调用支持尾部实参展开 `...expr`（可位于命名实参之前）并与默认值、`params`、命名参数组合使用。
+
+**API**
+
+- 惰性序列新增链式实例方法 `DistinctBy`、`MinBy`、`MaxBy`、`OrderBy`/`OrderByDescending`、`ThenBy`/`ThenByDescending`、`CountBy`、`ToDictionary`、`ToLookup`、`WhereNotNull`、`SelectNotNull`、`Sum(selector)`、`OfType<T>()`、`Random`、`Shuffle`，经 `.AsLazy()` 调用，不新增同名全局函数。
+- 新增全局 `DateTime` / `TimeSpan` 值与 `DateTime.Now/UtcNow/Today/Parse/TryParse/SetClock/ClearClock`、日期运算与时区/格式化、`TimeSpan` 构造与时长运算；`Time` 模块新增 `FormatOffset`、`ConvertTimeBetweenZones`，旧字符串接口保留。
+- 新增 `Task.Retry(factory, attempts, delay, shouldRetry, token?)` 与 `task.WithTimeout(ms)`，区分业务失败、取消与超时；新增 `JsonDeserializeRecord(json, template)`。
+
 ## 2026-12-17（第一阶段开发体验）
 
 **语法**

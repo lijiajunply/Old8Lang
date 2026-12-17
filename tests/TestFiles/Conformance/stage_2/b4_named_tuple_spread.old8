@@ -1,0 +1,34 @@
+func info(prefix:string) -> tuple {
+    return (prefix: prefix + "!", age: 18)
+}
+u <- info("hi")
+PrintLine(u.prefix + "/" + u.age.ToStr())
+(tuPrefix, tuAge) <- u
+PrintLine(tuPrefix + "/" + tuAge.ToStr())
+m <- (1, (k: "v", j: "w"))
+PrintLine(m.Item2.k + "/" + m.Item2.j)
+(numX, inner) <- m
+PrintLine(numX.ToStr() + inner.k)
+func add(a:int, b: 10, c: 100) -> int { return a + b + c }
+args <- [2]
+PrintLine(add(...args))
+args2 <- [2, 3]
+PrintLine(add(...args2))
+func pick(a:int, b:int) -> int { return a * 10 + b }
+PrintLine(pick(1, ...[2]))
+PrintLine(pick(...[1], b: 2))
+func sumMany(first:int, params rest:array<int>) -> int {
+    total <- first
+    for item in rest { total <- total + item }
+    return total
+}
+PrintLine(sumMany(...[1, 2, 3]))
+class Box {
+    public base:int <- 0
+    public func init(v:int) { this.base <- v }
+    public func Add(a:int, b:int):int -> this.base + a + b
+}
+box <- Box(...[5])
+pair <- [2, 3]
+PrintLine(box.Add(...pair))
+PrintLine("B4_OK")

@@ -1072,6 +1072,9 @@ public partial class FuncLangValue
     /// </remarks>
     private static object? ConvertArgument(object value, Type targetType, SourcePosition position)
     {
+        if (value is DateTimeOffset && targetType == typeof(DateTime))
+            throw new ArgumentError(position,
+                "语言 DateTime 值带有偏移，不能隐式转换为无偏移的 CLR DateTime；请使用带偏移的 Time 适配入口或先在语言层转换为字符串");
         try
         {
             return Convert.ChangeType(value, targetType);

@@ -77,6 +77,17 @@ internal static class FuncLangValueIlCompilerExtensions
         foreach (var (key, value) in local.FieldVar)
             child.FieldVar.TryAdd(key, value);
 
+        // 闭包/匿名函数体里构造类或调用泛型函数时，需要看到外层已声明的类型与泛型绑定，
+        // 否则会退回解释器桥接，得到与 IL 类实例不兼容的值。
+        foreach (var (key, value) in local.ClassVar)
+            child.ClassVar.TryAdd(key, value);
+
+        foreach (var (key, value) in local.GenericFunctions)
+            child.GenericFunctions.TryAdd(key, value);
+
+        foreach (var (key, value) in local.GenericClasses)
+            child.GenericClasses.TryAdd(key, value);
+
         return child;
     }
 

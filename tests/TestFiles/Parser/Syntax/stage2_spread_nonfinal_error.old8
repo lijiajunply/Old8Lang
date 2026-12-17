@@ -1,0 +1,4 @@
+func f(a:int, b:int):int -> a + b
+xs <- [1, 2]
+f(...xs, 3)
+error

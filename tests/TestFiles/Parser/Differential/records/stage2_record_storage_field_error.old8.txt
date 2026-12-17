@@ -1,0 +1,35 @@
+parser-record v2
+file: stage2_record_storage_field_error.old8
+sha256: c63fd553a57713eb642040f66d50ab4947c0a12f2cfe90d563513d16be28cb34
+tokens: 16
+token: Record 1 0 "record"
+token: Identifier 1 7 "Bad"
+token: LeftParen 1 10 "("
+token: Identifier 1 11 "x"
+token: Colon 1 12 ":"
+token: Identifier 1 13 "int"
+token: RightParen 1 16 ")"
+token: LeftBrace 1 18 "{"
+token: Public 1 20 "public"
+token: Identifier 1 27 "y"
+token: Colon 1 28 ":"
+token: Identifier 1 29 "int"
+token: Assignment 1 33 "<-"
+token: Number 1 36 "0"
+token: RightBrace 1 38 "}"
+token: Identifier 2 0 "error"
+headers: 0
+docs: 0
+stage: parse
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 2
+error-column: 0
+error-token: "error"
+error-message: "record 首版不支持可变实例字段或存储属性（'y'）；请使用主字段或计算属性"
+error-context-start: 1
+error-context: 3
+error-context-line: "record Bad(x:int) { public y:int <- 0 }"
+error-context-line: "error"
+error-context-line: ""

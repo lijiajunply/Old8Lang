@@ -89,4 +89,61 @@ public static class LazySequenceLanguageRuntime
         VariateManager manager,
         params LangValueType[] arguments) =>
         callback.Run(manager, [.. arguments]);
+
+    public static bool IsFiniteSource(LangValueType source) =>
+        source is not LazySequenceLangValue { IsFinite: false } && source is not GeneratorLangValue;
+
+    public static LazySequenceLangValue OfType(
+        LangValueType source,
+        string typeName,
+        VariateManager manager,
+        SourcePosition position) =>
+        new(() => OfTypeIterator(source, typeName, manager), position, IsFiniteSource(source));
+
+    private static IEnumerable<LangValueType> OfTypeIterator(
+        LangValueType source,
+        string typeName,
+        VariateManager manager)
+    {
+        foreach (var item in EnumerateSource(source, manager))
+        {
+            if (OperationRuntimeExtensions.CheckIsInstance(item, typeName, manager))
+            {
+                yield return item;
+            }
+        }
+    }
+
+    public static LangValueType Random(LangValueType source, VariateManager manager, SourcePosition position)
+    {
+        EnsureFinite(source, "Random", position);
+        var items = LazySequenceOperations.ToList(() => EnumerateSource(source, manager));
+        if (items.Count == 0)
+        {
+            throw new InvalidOperationError(position, "无法对空序列进行聚合操作");
+        }
+
+        return items[LazySequenceRandom.NextIndex(items.Count)];
+    }
+
+    public static ListLangValue Shuffle(LangValueType source, VariateManager manager, SourcePosition position)
+    {
+        EnsureFinite(source, "Shuffle", position);
+        var items = LazySequenceOperations.ToList(() => EnumerateSource(source, manager));
+        for (var i = items.Count - 1; i > 0; i--)
+        {
+            var j = LazySequenceRandom.NextIndex(i + 1);
+            (items[i], items[j]) = (items[j], items[i]);
+        }
+
+        return new ListLangValue(items, null, position);
+    }
+
+    private static void EnsureFinite(LangValueType source, string operation, SourcePosition position)
+    {
+        if (!IsFiniteSource(source))
+        {
+            throw new InvalidOperationError(position, $"{operation} 仅支持有限序列");
+        }
+    }
 }

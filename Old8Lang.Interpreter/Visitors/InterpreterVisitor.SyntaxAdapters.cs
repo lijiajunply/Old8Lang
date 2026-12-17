@@ -55,11 +55,26 @@ public partial class InterpreterVisitor
         LiteralValues.GetValue(node, static n => ScalarLiteralRuntimeValueFactory.Create(n));
 
     /// <summary>访问简单函数调用。</summary>
-    public LangValueType VisitCallExpression(CallExpression node) => node.ToInstance().Accept(this);
+    public LangValueType VisitCallExpression(CallExpression node)
+    {
+        var result = node.ToInstance().Accept(this);
+        return ApplyObjectInitializers(node.Initializers, result);
+    }
 
     /// <summary>访问 lambda 表达式。</summary>
     public LangValueType VisitLambdaExpression(LambdaExpression node) =>
         LambdaExpressionRuntimeFactory.Create(node).Accept(this);
+
+    /// <summary>record with：克隆主字段后按顺序在调用方作用域求值并写入更新项。</summary>
+    public LangValueType VisitWithExpression(WithExpression node)
+    {
+        var target = node.Target.Accept(this);
+        var clone = RecordRuntime.CloneInterpreterRecord(target, node.Position);
+        var updates = new List<(string Name, LangValueType Value, SourcePosition Position)>(node.Updates.Count);
+        foreach (var update in node.Updates)
+            updates.Add((update.Name, update.Value.Accept(this), update.Position));
+        return RecordRuntime.ApplyInterpreterRecordUpdates(clone, updates);
+    }
 
     /// <summary>求值 nameof：只做名称解析，不执行目标。</summary>
     public LangValueType VisitNameOfExpression(NameOfExpression node) {

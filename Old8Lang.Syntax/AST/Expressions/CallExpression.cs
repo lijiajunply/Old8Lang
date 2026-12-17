@@ -23,6 +23,8 @@ public sealed class CallExpression(
     /// <summary>命名参数（可能为空）。</summary>
     public List<NamedArgument> NamedArguments { get; } = namedArguments ?? [];
 
+    public List<ObjectInitializerMember>? Initializers { get; set; }
+
     public override TResult Accept<TResult>(IVisitor<TResult> visitor) => visitor.VisitCallExpression(this);
 
     public override string ToString()

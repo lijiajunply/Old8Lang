@@ -2548,7 +2548,9 @@ public class BytecodeCompiler : IBytecodeCompiler
         SourcePosition position = default,
         bool hasExplicitInit = false,
         SourcePosition initPosition = default,
-        Dictionary<string, SourcePosition>? declaredMemberPositions = null)
+        Dictionary<string, SourcePosition>? declaredMemberPositions = null,
+        bool isRecord = false,
+        List<RecordFieldMetadata>? recordFields = null)
     {
         var classMetadata = new ClassMetadata
         {
@@ -2567,7 +2569,9 @@ public class BytecodeCompiler : IBytecodeCompiler
             InitPosition = initPosition,
             DeclaredMemberPositions = declaredMemberPositions != null
                 ? new Dictionary<string, SourcePosition>(declaredMemberPositions, StringComparer.Ordinal)
-                : new Dictionary<string, SourcePosition>(StringComparer.Ordinal)
+                : new Dictionary<string, SourcePosition>(StringComparer.Ordinal),
+            IsRecord = isRecord,
+            RecordFields = recordFields ?? []
         };
 
         // 处理实例字段

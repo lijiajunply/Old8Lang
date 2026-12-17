@@ -266,8 +266,36 @@ public partial class InterpreterVisitor
     /// <summary>
     /// 访问 Instance 节点
     /// </summary>
+    private List<LangExpression> ExpandSpreadArguments(List<LangExpression> arguments)
+    {
+        if (!CallSpreadRuntime.HasSpread(arguments)) return arguments;
+        var expanded = new List<LangExpression>();
+        foreach (var argument in arguments)
+        {
+            if (argument is SpreadElementExpression spread)
+            {
+                var value = spread.Expression.Accept(this);
+                expanded.AddRange(CallSpreadRuntime.ExtractValues(value, spread.Position));
+            }
+            else
+            {
+                expanded.Add(argument.Accept(this));
+            }
+        }
+        return expanded;
+    }
+
     public LangValueType VisitInstance(Instance node)
     {
+        if (CallSpreadRuntime.HasSpread(node.Ids))
+        {
+            var expanded = ExpandSpreadArguments(node.Ids);
+            var copy = new Instance(node.Id, expanded, node.NamedArgs, node.Position)
+            {
+                Initializers = node.Initializers
+            };
+            return VisitInstance(copy);
+        }
         // 未解析的标识符回退到内置错误构造；已解析的变量/函数/类保持原优先级，
         // 已解析但实参错误不会再次回退到这里。
         if (LangErrorTypes.IsConstructible(node.Id.IdName) && IsUnresolvedName(node.Id.IdName))
@@ -1420,6 +1448,11 @@ public partial class InterpreterVisitor
     /// <summary>
     /// 访问 TaskSchedulerClassLangValue 节点
     /// </summary>
+    public LangValueType VisitDateTimeLangValue(DateTimeLangValue node) => node;
+    public LangValueType VisitTimeSpanLangValue(TimeSpanLangValue node) => node;
+    public LangValueType VisitDateTimeClassLangValue(DateTimeClassLangValue node) => node;
+    public LangValueType VisitTimeSpanClassLangValue(TimeSpanClassLangValue node) => node;
+
     public LangValueType VisitTaskSchedulerClassLangValue(TaskSchedulerClassLangValue node)
     {
         // 迁移自 TaskSchedulerClassLangValue.Run()
@@ -1584,9 +1617,9 @@ public partial class InterpreterVisitor
                 instance.Init(manager.Interpreter);
 
                 // 调用用户定义的 init 构造函数
-                instance.CallInit(node.CallArguments!, manager);
+                instance.CallInit(node.CallArguments!, node.NamedArgs, manager);
 
-                return instance;
+                return ApplyObjectInitializers(node.Initializers, instance);
             }
 
             // 否则返回实例化的类模板
@@ -1640,7 +1673,10 @@ public partial class InterpreterVisitor
             // 调用实例化后的函数
             if (node.IsFunctionCall)
             {
-                return instantiatedFunc.Run(manager, node.CallArguments!);
+                var callArguments = CallSpreadRuntime.HasSpread(node.CallArguments!)
+                    ? ExpandSpreadArguments(node.CallArguments!)
+                    : node.CallArguments!;
+                return instantiatedFunc.Run(manager, callArguments, node.NamedArgs, node.Position);
             }
 
             // 返回实例化的函数（作为一等公民）

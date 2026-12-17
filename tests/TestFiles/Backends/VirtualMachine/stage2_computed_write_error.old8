@@ -1,0 +1,9 @@
+// B1：计算属性不可写，三端错误类型一致
+class Counter {
+    private v:int <- 1
+    public computed:int => this.v * 2
+}
+c <- Counter()
+c.computed <- 3
+PrintLine("unreachable")
+// error

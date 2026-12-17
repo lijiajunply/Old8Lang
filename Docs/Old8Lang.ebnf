@@ -28,6 +28,7 @@ statement = blockStatement
           | functionDeclaration
           | asyncFunctionDeclaration
           | classDeclaration
+          | recordDeclaration
           | enumDeclaration
           | mixinDeclaration
           | interfaceDeclaration
@@ -156,12 +157,24 @@ genericTypeArguments = "<" type ( "," type )* ">" ;
 
 (* Class & Mixin Declarations *)
 
+(* 保留关键字：record/required 使用专用 Token，不能作普通标识符且无转义语法；上下文关键字：get/set/init/nameof/dsl 仅在对应语法位置生效，仍可作普通标识符；value 是访问器隐式参数名，不是关键字；类成员误写 function 仅做诊断提示，不作为关键字 *)
 classDeclaration = accessModifier*
                   "class" identifier
                   genericTypeParameters?
                   ( "where" whereClause )?
                   ( colonBaseTypeList | legacyInheritanceClauses )?
                   classBlock ;
+
+(* 记录声明：主构造字段只能是字段名:类型，不允许存储字段、继承；可带方法和计算属性 *)
+recordDeclaration = accessModifier*
+                  "record" identifier
+                  genericTypeParameters?
+                  "(" recordFieldList? ")"
+                  ( "{" recordMember* "}" )? ;
+
+recordFieldList = recordField ( "," recordField )* ;
+recordField = identifier ":" type ;
+recordMember = accessModifier* ( functionDeclaration | propertyDeclaration ) ;
 
 colonBaseTypeList = ":" baseTypeRef ( "," baseTypeRef )* ;
 
@@ -181,7 +194,13 @@ mixinDeclaration = accessModifier*
 classBlock = "{" classMember* "}" ;
 
 (* 类型名与类成员名（字段/方法）不能是 "_" *)
-classMember = accessModifier* ( declarationStatement | functionDeclaration | importStatement ) ;
+classMember = accessModifier* ( declarationStatement | propertyDeclaration | functionDeclaration | importStatement ) ;
+
+(* 属性：自动属性可带初始化器；计算属性用 =>；手写访问器可含 get/set/init 块，set/init 内 value 为隐式参数 *)
+propertyDeclaration = accessModifier* ( "required" accessModifier* )? identifier ":" type
+                    ( ( "{" accessor* "}" ) | ( "=>" expression ) )
+                    ( "<-" expression )? ;
+accessor = ( "get" | "set" | "init" ) ( ";" | "=>" expression | blockStatement ) ;
 
 (* Enum Declarations *)
 
@@ -400,7 +419,10 @@ functionCall = identifier "(" argumentList? ")" ;
 
 genericInstantiation = identifier genericTypeArguments ( "(" argumentList? ")" )? ;
 
-classInstantiation = identifier "(" argumentList? ")" ;
+classInstantiation = identifier genericTypeArguments? "(" argumentList? ")"
+                    ( "{" objectInitializerItem ( "," objectInitializerItem )* "}" )? ;
+
+objectInitializerItem = identifier "<-" expression ;
 
 listLiteral = "{" ( listElement ( "," listElement )* )? "}" ;
 
@@ -415,7 +437,13 @@ arrayLiteral = "[" arrayElement ( "," arrayElement )* "]" ;
 
 arrayElement = expression | "..." expression ;
 
-tupleLiteral = "(" expression "," expression ( "," expression )* ")" ;
+tupleLiteral = "(" tupleElement "," tupleElement ( "," tupleElement )* ")" ;
+
+(* 命名元组元素：name: expression，名称随赋值、返回和闭包传播，可继续成员访问或按位置解构 *)
+tupleElement = [ identifier ":" ] expression ;
+
+(* record with 表达式：返回修改指定字段后的新实例，重复字段为解析期错误 *)
+recordWithExpression = expression "with" "{" ( identifier "<-" expression ) ( "," identifier "<-" expression )* "}" ;
 
 (* 圆括号惰性推导式：创建时不读取来源；每段 for 绑定单个变量，可跟多个 if（逻辑与） *)
 lazyComprehension = "(" expression "for" identifier "in" expression ( "if" expression )*
@@ -487,7 +515,10 @@ indexAccess = identifier "[" expression "]"
 
 (* ============== Helpers ============== *)
 
-argumentList = expression ( "," expression )* ;
+(* 实参支持位置参数、命名参数 name: expression 与尾部展开 ...expression；
+   展开可在命名实参之前，且每个展开实参只求值一次 *)
+argumentList = argument ( "," argument )* ;
+argument = [ identifier ":" ] expression | "..." expression ;
 
 identifierList = identifier ( "," identifier )* ;
 
@@ -522,7 +553,7 @@ EOF = End of input ;
 
 (* ============== Keywords ============== *)
 
-(* 与 KeywordType 枚举一一对应，共 69 个；spawn 不是关键字而是全局函数 *)
+(* 与 KeywordType 枚举一一对应，共 71 个；spawn 不是关键字而是全局函数 *)
 KEYWORDS = "not" | "null" | "true" | "false"
          | "if" | "elif" | "else" | "then" | "for" | "while" | "switch" | "case" | "default"
          | "func" | "class" | "enum" | "mixin" | "interface" | "extends" | "implements"
@@ -536,7 +567,8 @@ KEYWORDS = "not" | "null" | "true" | "false"
          | "async" | "await"
          | "match" | "select" | "orderby" | "ascending" | "descending"
          | "group" | "by" | "join" | "on" | "into" | "let"
-         | "lazy" | "dynamic" | "params" | "new" | "struct" | "extension" ;
+         | "lazy" | "dynamic" | "params" | "new" | "struct" | "extension"
+         | "record" | "required" ;
 
 (* ============== Operators ============== *)
 

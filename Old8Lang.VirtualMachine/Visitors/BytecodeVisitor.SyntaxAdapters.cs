@@ -50,7 +50,35 @@ public partial class BytecodeVisitor
         ScalarLiteralRuntimeValueFactory.Create(node).Accept(this);
 
     /// <summary>访问简单函数调用。</summary>
-    public Instruction? VisitCallExpression(CallExpression node) => node.ToInstance().Accept(this);
+    public Instruction? VisitCallExpression(CallExpression node)
+    {
+        var instruction = node.ToInstance().Accept(this);
+        if (node.Initializers is { Count: > 0 })
+        {
+            foreach (var member in node.Initializers)
+            {
+                Emit(OpCode.Dup);
+                member.Value.Accept(this);
+                Emit(OpCode.SetField, "\u0001" + member.Name);
+            }
+        }
+        Emit(OpCode.SetField, "\u0002__validate_required");
+        return instruction;
+    }
+
+    /// <summary>生成 record with 的字节码：克隆后按顺序求值更新项。</summary>
+    public Instruction? VisitWithExpression(WithExpression node)
+    {
+        node.Target.Accept(this);
+        Emit(OpCode.CallNative, new object[] { 1, "__record_clone" });
+        foreach (var update in node.Updates)
+        {
+            Emit(OpCode.LoadConst, _compiler.AddConstant(update.Name));
+            update.Value.Accept(this);
+        }
+        Emit(OpCode.CallNative, new object[] { 1 + node.Updates.Count * 2, "__record_with" });
+        return null;
+    }
 
     /// <summary>访问 lambda 表达式。</summary>
     public Instruction? VisitLambdaExpression(LambdaExpression node) =>

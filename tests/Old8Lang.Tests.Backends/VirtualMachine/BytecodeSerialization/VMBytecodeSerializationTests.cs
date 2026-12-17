@@ -96,7 +96,43 @@ public class VMBytecodeSerializationTests
     }
 
     [Fact]
-    public void ExceptionChain_NewThrowSyntax_RoundTripsThroughVersion20Bytecode()
+    public void LegacyClass_LoadsFrozenVersion20BytecodeAndExecutes()
+    {
+        var directory = FindRepositoryRoot();
+        var folder = Path.Combine(directory, "tests", "TestFiles", "Backends", "VirtualMachine", "bytecode");
+        var sourcePath = Path.Combine(folder, "legacy_class_v20.old8");
+        var bytecodePath = Path.Combine(folder, "legacy_class_v20.o8c");
+
+        Assert.Equal("b9aba5620bc05a5bf91a0e2db5baa4ca9b014cc1c0895ccd85bc0de5410fda96", Sha256(File.ReadAllBytes(sourcePath)));
+        var bytecodeBytes = File.ReadAllBytes(bytecodePath);
+        Assert.Equal(665, bytecodeBytes.Length);
+        Assert.Equal("21d188cfd357db9f823b5b4ad9fdb5e78137c9bffdfce1d8988610472ba5be2a", Sha256(bytecodeBytes));
+        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x00, 0x00 }, bytecodeBytes[..8]);
+
+        var bytecode = BytecodeFile.LoadFromFile(bytecodePath);
+        var legacyClass = Assert.Single(bytecode.Classes);
+        Assert.Equal("LegacyBox", legacyClass.Name);
+        Assert.False(legacyClass.IsRecord);
+        Assert.Empty(legacyClass.RecordFields);
+        Assert.False(legacyClass.HasExplicitInit);
+
+        var originalOut = Console.Out;
+        using var output = new StringWriter();
+        try
+        {
+            Console.SetOut(output);
+            new Bytecode.VM.VirtualMachine(bytecode).Execute();
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+
+        Assert.Equal("legacy:7", output.ToString().Trim());
+    }
+
+    [Fact]
+    public void ExceptionChain_NewThrowSyntax_RoundTripsThroughVersion21Bytecode()
     {
         const string code = """
             try {
@@ -130,7 +166,7 @@ public class VMBytecodeSerializationTests
         }
 
         var bytes = stream.ToArray();
-        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x00, 0x00 }, bytes[..8]);
+        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x01, 0x00 }, bytes[..8]);
         Assert.False(LegacyVersion12ReaderAccepts(bytes));
 
         stream.Position = 0;
@@ -173,7 +209,7 @@ public class VMBytecodeSerializationTests
 
     [Theory]
     [InlineData(3, 0)]
-    [InlineData(2, 1)]
+    [InlineData(2, 2)]
     [InlineData(1, 3)]
     public void BytecodeReader_RejectsUnknownVersions(ushort major, ushort minor)
     {

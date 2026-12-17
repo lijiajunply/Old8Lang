@@ -243,6 +243,8 @@ public partial class StatementParser
 
         // 创建初始的函数调用表达式
         LangExpression expr = new CallExpression(new LangId(funcName), positionalArgs, namedArgs);
+        if (expressionParser.IsObjectInitializerStart())
+            ((CallExpression)expr).Initializers = expressionParser.ParseObjectInitializerMembers();
 
         // 处理链式调用：spawn(worker).Start() 或 func().method().property
         expr = expressionParser.ParseDotExpr(expr);

@@ -1,5 +1,6 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.StaticValues;
+using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.Compiler;
 using Old8Lang.Error;
@@ -118,6 +119,8 @@ public class LangInterpreter : ILangInterpreter, ISourceContextProvider
 
         // 注册全局对象
         Manager.Set(new LangId("Task"), TaskClassLangValue.GetInstance());
+        Manager.Set(new LangId("DateTime"), DateTimeClassLangValue.GetInstance());
+        Manager.Set(new LangId("TimeSpan"), TimeSpanClassLangValue.GetInstance());
         Manager.Set(new LangId("Thread"), ThreadClassLangValue.GetInstance());
         Manager.Set(new LangId("TaskScheduler"), TaskSchedulerClassLangValue.GetInstance());
         Manager.Set(new LangId("CancellationTokenSource"), CancellationTokenSourceConstructor.GetInstance());

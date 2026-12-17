@@ -32,6 +32,9 @@ public partial class InterpreterVisitor
             var value = manager.GetValue(node);
             if (value is not null)
             {
+                // 异步函数作为值传递时需要捕获当前作用域，否则参数工厂里看不到调用方变量。
+                if (value is AsyncFuncLangValue { CapturedScope: null } valueAsyncFunc && !valueAsyncFunc.IsAsyncGenerator)
+                    return (AsyncFuncLangValue)valueAsyncFunc.Accept(this);
                 return value;
             }
 
@@ -39,7 +42,10 @@ public partial class InterpreterVisitor
             var anyValue = manager.GetAny(node);
             if (anyValue is not null)
             {
-                return anyValue as LangValueType ?? throw new NameError(node.Position, node.IdName);
+                var resolved = anyValue as LangValueType ?? throw new NameError(node.Position, node.IdName);
+                if (resolved is AsyncFuncLangValue { CapturedScope: null } asyncFunc && !asyncFunc.IsAsyncGenerator)
+                    return (AsyncFuncLangValue)asyncFunc.Accept(this);
+                return resolved;
             }
         }
 
@@ -184,6 +190,31 @@ public partial class InterpreterVisitor
             if (node.Opera == LangTokenType.QuestionDot && dotLeftResult is null or NullLangValue)
             {
                 return new NullLangValue(node.Position);
+            }
+
+            if (dotRight is Instance spreadCall && CallSpreadRuntime.HasSpread(spreadCall.Ids))
+            {
+                var expandedSpread = ExpandSpreadArguments(spreadCall.Ids);
+                dotRight = new Instance(spreadCall.Id, expandedSpread, spreadCall.NamedArgs, spreadCall.Position)
+                {
+                    Initializers = spreadCall.Initializers
+                };
+            }
+
+            if (dotLeftResult is LazySequenceLangValue lazySequence &&
+                dotRight is GenericInstanceExpression
+                {
+                    BaseExpression: LangId { IdName: "OfType" },
+                    IsFunctionCall: true
+                } ofType)
+            {
+                if (ofType.TypeArguments.Count != 1 || ofType.CallArguments is not { Count: 0 })
+                {
+                    throw new ArgumentError(node, "OfType<T>() 必须且只能提供一个类型参数且不接受调用实参");
+                }
+
+                return LazySequenceLanguageRuntime.OfType(lazySequence, ofType.TypeArguments[0], manager,
+                    node.Position);
             }
 
             if (dotLeftResult is AnyLangValue any)
@@ -652,6 +683,16 @@ public partial class InterpreterVisitor
     /// </summary>
     public LangValueType VisitFunctionCallExpression(FunctionCallExpression node)
     {
+        if (CallSpreadRuntime.HasSpread(node.Arguments))
+        {
+            var expanded = ExpandSpreadArguments(node.Arguments);
+            var copy = new FunctionCallExpression(node.FunctionExpression, expanded, node.NamedArguments, node.Position)
+            {
+                Initializers = node.Initializers
+            };
+            return VisitFunctionCallExpression(copy);
+        }
+
         if (node.FunctionExpression is LangId builtinId &&
             LangErrorTypes.IsConstructible(builtinId.IdName) &&
             IsUnresolvedName(builtinId.IdName))
@@ -734,12 +775,38 @@ public partial class InterpreterVisitor
         }
 
         // 4. 调用函数，传入位置参数和命名参数
-        return ShouldTraceUserCalls()
+        var result = ShouldTraceUserCalls()
             ? InvokeUserFunction(ResolveFunctionName(node, func), node.Position,
                 () => func.Run(manager, node.Arguments, node.NamedArguments, node.Position))
             : func.Run(manager, node.Arguments, node.NamedArguments, node.Position);
-    
-    
+        return ApplyObjectInitializers(node.Initializers, result);
+    }
+
+    private LangValueType ApplyObjectInitializers(List<ObjectInitializerMember>? initializers, LangValueType result)
+    {
+        if (result is not AnyLangValue instance) return result;
+        if (initializers is not { Count: > 0 })
+        {
+            instance.ValidateRequiredProperties();
+            return result;
+        }
+
+        instance.BeginObjectInitialization();
+        try
+        {
+            foreach (var member in initializers)
+            {
+                var value = member.Value.Accept(this);
+                instance.SetField(member.Name, value, manager);
+            }
+        }
+        finally
+        {
+            instance.EndObjectInitialization();
+        }
+
+        instance.ValidateRequiredProperties();
+        return result;
     }
 
     private static string ResolveFunctionName(FunctionCallExpression node, LangValueType functionValue)

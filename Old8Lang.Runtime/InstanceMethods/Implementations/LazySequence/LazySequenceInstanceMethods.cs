@@ -34,11 +34,15 @@ public abstract class LazySequenceInstanceMethodBase : BaseInstanceMethod, IIlNa
     public override string? Documentation => Descriptor.Documentation;
     public override Type? DeclaredReturnType => Descriptor.Name switch
     {
-        "Where" or "Select" or "SelectMany" or "Take" or "Skip" => typeof(NativeLazySequenceValue),
+        "Where" or "Select" or "SelectMany" or "Take" or "Skip" or "DistinctBy" or "WhereNotNull"
+            or "SelectNotNull" or "OrderBy" or "OrderByDescending" or "ThenBy" or "ThenByDescending"
+            => typeof(NativeLazySequenceValue),
         "ToList" => typeof(List<object?>),
         "Any" => typeof(bool),
-        "Fold" => typeof(object),
+        "Fold" or "MinBy" or "MaxBy" or "CountBy" or "ToDictionary" or "ToLookup" or "Sum" => typeof(object),
         "ForEach" => typeof(VoidLangValue),
+        "Random" => typeof(object),
+        "Shuffle" => typeof(List<object?>),
         _ => typeof(NativeLazySequenceValue)
     };
 
@@ -140,7 +144,8 @@ public sealed class AsLazyInstanceMethod(LazySequenceOperationDescriptor descrip
         if (instance is LazySequenceLangValue lazy) return lazy;
         return new LazySequenceLangValue(
             () => LazySequenceLanguageRuntime.EnumerateSource(instance, manager),
-            position);
+            position,
+            LazySequenceLanguageRuntime.IsFiniteSource(instance));
     }
 
     protected override void GenerateIlInternal(
@@ -183,7 +188,8 @@ public sealed class LazySequenceOperationInstanceMethod(LazySequenceOperationDes
                         () => LazySequenceLanguageRuntime.EnumerateSource(instance, manager),
                         item => LazySequenceLanguageRuntime.RequireBool(
                             predicate.Run(manager, [item]), position, "Where")),
-                    position);
+                    position,
+                    LazySequenceLanguageRuntime.IsFiniteSource(instance));
             }
             case "Select":
             {
@@ -192,7 +198,8 @@ public sealed class LazySequenceOperationInstanceMethod(LazySequenceOperationDes
                     () => LazySequenceOperations.Project(
                         () => LazySequenceLanguageRuntime.EnumerateSource(instance, manager),
                         item => selector.Run(manager, [item])),
-                    position);
+                    position,
+                    LazySequenceLanguageRuntime.IsFiniteSource(instance));
             }
             case "SelectMany":
             {
@@ -202,7 +209,8 @@ public sealed class LazySequenceOperationInstanceMethod(LazySequenceOperationDes
                         () => LazySequenceLanguageRuntime.EnumerateSource(instance, manager),
                         item => LazySequenceLanguageRuntime.EnumerateSource(
                             selector.Run(manager, [item]), manager)),
-                    position);
+                    position,
+                    LazySequenceLanguageRuntime.IsFiniteSource(instance));
             }
             case "Take":
             {
@@ -211,7 +219,8 @@ public sealed class LazySequenceOperationInstanceMethod(LazySequenceOperationDes
                 return new LazySequenceLangValue(
                     () => LazySequenceOperations.Take(
                         () => LazySequenceLanguageRuntime.EnumerateSource(instance, manager), count),
-                    position);
+                    position,
+                    LazySequenceLanguageRuntime.IsFiniteSource(instance));
             }
             case "Skip":
             {
@@ -220,7 +229,8 @@ public sealed class LazySequenceOperationInstanceMethod(LazySequenceOperationDes
                 return new LazySequenceLangValue(
                     () => LazySequenceOperations.Skip(
                         () => LazySequenceLanguageRuntime.EnumerateSource(instance, manager), count),
-                    position);
+                    position,
+                    LazySequenceLanguageRuntime.IsFiniteSource(instance));
             }
             case "ToList":
             {
@@ -260,8 +270,159 @@ public sealed class LazySequenceOperationInstanceMethod(LazySequenceOperationDes
                     item => action.Run(manager, [item]));
                 return VoidLangValue.Instance;
             }
+            case "DistinctBy":
+            {
+                var selector = LazySequenceLanguageRuntime.RequireFunction(values[0], position, "DistinctBy");
+                return new LazySequenceLangValue(
+                    () => DistinctByIterator(instance, selector, manager),
+                    position,
+                    LazySequenceLanguageRuntime.IsFiniteSource(instance));
+            }
+            case "MinBy":
+            case "MaxBy":
+            {
+                var isMax = Descriptor.Name == "MaxBy";
+                var selector = LazySequenceLanguageRuntime.RequireFunction(values[0], position, Descriptor.Name);
+                using var enumerator = LazySequenceLanguageRuntime.EnumerateSource(instance, manager).GetEnumerator();
+                if (!enumerator.MoveNext())
+                    throw new InvalidOperationError(position, "无法对空序列进行聚合操作");
+                var bestItem = enumerator.Current;
+                var bestKey = selector.Run(manager, [bestItem]);
+                while (enumerator.MoveNext())
+                {
+                    var item = enumerator.Current;
+                    var key = selector.Run(manager, [item]);
+                    var cmp = LazyOrderedSequenceLangValue.CompareKeys(key, bestKey);
+                    if ((isMax && cmp > 0) || (!isMax && cmp < 0))
+                    {
+                        bestItem = item;
+                        bestKey = key;
+                    }
+                }
+                return bestItem;
+            }
+            case "OrderBy":
+            case "OrderByDescending":
+            {
+                var selector = LazySequenceLanguageRuntime.RequireFunction(values[0], position, Descriptor.Name);
+                return new LazyOrderedSequenceLangValue(
+                    instance, [(selector, Descriptor.Name == "OrderByDescending")], manager, position);
+            }
+            case "ThenBy":
+            case "ThenByDescending":
+            {
+                if (instance is not LazyOrderedSequenceLangValue ordered)
+                    throw new InvalidOperationError(position,
+                        $"{Descriptor.Name} 只能用于 OrderBy 返回的有序序列");
+                var selector = LazySequenceLanguageRuntime.RequireFunction(values[0], position, Descriptor.Name);
+                return ordered.WithKey(selector, Descriptor.Name == "ThenByDescending");
+            }
+            case "CountBy":
+            {
+                var selector = LazySequenceLanguageRuntime.RequireFunction(values[0], position, "CountBy");
+                var keys = new List<LangValueType>();
+                var counts = new List<int>();
+                foreach (var item in LazySequenceLanguageRuntime.EnumerateSource(instance, manager))
+                {
+                    var key = selector.Run(manager, [item]);
+                    var index = keys.FindIndex(k => k.Equal(key));
+                    if (index < 0) { keys.Add(key); counts.Add(1); }
+                    else counts[index]++;
+                }
+                var tuples = new List<TupleLangValue>();
+                for (var i = 0; i < keys.Count; i++)
+                    tuples.Add(new TupleLangValue([keys[i], new IntLangValue(counts[i], position)], position));
+                return new DictionaryLangValue(tuples);
+            }
+            case "ToDictionary":
+            case "ToLookup":
+            {
+                var keySelector = LazySequenceLanguageRuntime.RequireFunction(values[0], position, Descriptor.Name);
+                var valueSelector = LazySequenceLanguageRuntime.RequireFunction(values[1], position, Descriptor.Name);
+                var keys = new List<LangValueType>();
+                var valuesByKey = new List<List<LangValueType>>();
+                foreach (var item in LazySequenceLanguageRuntime.EnumerateSource(instance, manager))
+                {
+                    var key = keySelector.Run(manager, [item]);
+                    var value = valueSelector.Run(manager, [item]);
+                    var index = keys.FindIndex(k => k.Equal(key));
+                    if (Descriptor.Name == "ToDictionary")
+                    {
+                        if (index >= 0) throw new InvalidOperationError(position, "ToDictionary 遇到重复键");
+                        keys.Add(key);
+                        valuesByKey.Add([value]);
+                    }
+                    else
+                    {
+                        if (index < 0) { keys.Add(key); valuesByKey.Add([]); index = keys.Count - 1; }
+                        valuesByKey[index].Add(value);
+                    }
+                }
+                var tuples = new List<TupleLangValue>();
+                for (var i = 0; i < keys.Count; i++)
+                {
+                    LangValueType entryValue = Descriptor.Name == "ToDictionary"
+                        ? valuesByKey[i][0]
+                        : new ListLangValue(valuesByKey[i], null, position);
+                    tuples.Add(new TupleLangValue([keys[i], entryValue], position));
+                }
+                return new DictionaryLangValue(tuples);
+            }
+            case "WhereNotNull":
+                return new LazySequenceLangValue(
+                    () => LazySequenceLanguageRuntime.EnumerateSource(instance, manager)
+                        .Where(item => item is not NullLangValue),
+                    position,
+                    LazySequenceLanguageRuntime.IsFiniteSource(instance));
+            case "SelectNotNull":
+            {
+                var selector = LazySequenceLanguageRuntime.RequireFunction(values[0], position, "SelectNotNull");
+                return new LazySequenceLangValue(
+                    () => SelectNotNullIterator(instance, selector, manager), position,
+                    LazySequenceLanguageRuntime.IsFiniteSource(instance));
+            }
+            case "Sum":
+            {
+                FuncLangValue? selector = values.Count == 1
+                    ? LazySequenceLanguageRuntime.RequireFunction(values[0], position, "Sum")
+                    : null;
+                LangValueType accumulator = new IntLangValue(0, position);
+                foreach (var item in LazySequenceLanguageRuntime.EnumerateSource(instance, manager))
+                {
+                    var value = selector is null ? item : selector.Run(manager, [item]);
+                    accumulator = accumulator.Plus(value);
+                }
+                return accumulator;
+            }
+            case "Random":
+                return LazySequenceLanguageRuntime.Random(instance, manager, position);
+            case "Shuffle":
+                return LazySequenceLanguageRuntime.Shuffle(instance, manager, position);
             default:
                 throw new InvalidOperationException($"未知的惰性序列操作: {Descriptor.Name}");
+        }
+    }
+
+    private static IEnumerable<LangValueType> DistinctByIterator(
+        LangValueType instance, FuncLangValue selector, VariateManager manager)
+    {
+        var seen = new List<LangValueType>();
+        foreach (var item in LazySequenceLanguageRuntime.EnumerateSource(instance, manager))
+        {
+            var key = selector.Run(manager, [item]);
+            if (seen.Any(k => k.Equal(key))) continue;
+            seen.Add(key);
+            yield return item;
+        }
+    }
+
+    private static IEnumerable<LangValueType> SelectNotNullIterator(
+        LangValueType instance, FuncLangValue selector, VariateManager manager)
+    {
+        foreach (var item in LazySequenceLanguageRuntime.EnumerateSource(instance, manager))
+        {
+            var value = selector.Run(manager, [item]);
+            if (value is not NullLangValue) yield return value;
         }
     }
 
@@ -291,6 +452,23 @@ public sealed class LazySequenceOperationInstanceMethod(LazySequenceOperationDes
                 : nameof(LazySequenceInstanceRuntime.AnyPredicate),
             "Fold" => nameof(LazySequenceInstanceRuntime.Fold),
             "ForEach" => nameof(LazySequenceInstanceRuntime.ForEach),
+            "DistinctBy" => nameof(LazySequenceInstanceRuntime.DistinctBy),
+            "MinBy" => nameof(LazySequenceInstanceRuntime.MinBy),
+            "MaxBy" => nameof(LazySequenceInstanceRuntime.MaxBy),
+            "OrderBy" => nameof(LazySequenceInstanceRuntime.OrderBy),
+            "OrderByDescending" => nameof(LazySequenceInstanceRuntime.OrderByDescending),
+            "ThenBy" => nameof(LazySequenceInstanceRuntime.ThenBy),
+            "ThenByDescending" => nameof(LazySequenceInstanceRuntime.ThenByDescending),
+            "CountBy" => nameof(LazySequenceInstanceRuntime.CountBy),
+            "ToDictionary" => nameof(LazySequenceInstanceRuntime.ToDictionary),
+            "ToLookup" => nameof(LazySequenceInstanceRuntime.ToLookup),
+            "WhereNotNull" => nameof(LazySequenceInstanceRuntime.WhereNotNull),
+            "SelectNotNull" => nameof(LazySequenceInstanceRuntime.SelectNotNull),
+            "Sum" => parameters.Count == 0
+                ? nameof(LazySequenceInstanceRuntime.SumNoSelector)
+                : nameof(LazySequenceInstanceRuntime.SumWithSelector),
+            "Random" => nameof(LazySequenceInstanceRuntime.Random),
+            "Shuffle" => nameof(LazySequenceInstanceRuntime.Shuffle),
             _ => throw new InvalidOperationException($"未知的惰性序列操作: {Descriptor.Name}")
         };
         ilGenerator.Emit(OpCodes.Call,
@@ -312,6 +490,23 @@ public sealed class LazySequenceOperationInstanceMethod(LazySequenceOperationDes
                 : LazySequenceInstanceRuntime.AnyPredicateVm(instance, arguments[0]),
             "Fold" => LazySequenceInstanceRuntime.FoldVm(instance, arguments[0]),
             "ForEach" => LazySequenceInstanceRuntime.ForEachVm(instance, arguments[0]),
+            "DistinctBy" => LazySequenceInstanceRuntime.DistinctByVm(instance, arguments[0]),
+            "MinBy" => LazySequenceInstanceRuntime.MinByVm(instance, arguments[0]),
+            "MaxBy" => LazySequenceInstanceRuntime.MaxByVm(instance, arguments[0]),
+            "OrderBy" => LazySequenceInstanceRuntime.OrderByVm(instance, arguments[0]),
+            "OrderByDescending" => LazySequenceInstanceRuntime.OrderByDescendingVm(instance, arguments[0]),
+            "ThenBy" => LazySequenceInstanceRuntime.ThenByVm(instance, arguments[0]),
+            "ThenByDescending" => LazySequenceInstanceRuntime.ThenByDescendingVm(instance, arguments[0]),
+            "CountBy" => LazySequenceInstanceRuntime.CountByVm(instance, arguments[0]),
+            "ToDictionary" => LazySequenceInstanceRuntime.ToDictionaryVm(instance, arguments[0], arguments[1]),
+            "ToLookup" => LazySequenceInstanceRuntime.ToLookupVm(instance, arguments[0], arguments[1]),
+            "WhereNotNull" => LazySequenceInstanceRuntime.WhereNotNullVm(instance),
+            "SelectNotNull" => LazySequenceInstanceRuntime.SelectNotNullVm(instance, arguments[0]),
+            "Sum" => arguments.Length == 0
+                ? LazySequenceInstanceRuntime.SumNoSelectorVm(instance)
+                : LazySequenceInstanceRuntime.SumWithSelectorVm(instance, arguments[0]),
+            "Random" => LazySequenceInstanceRuntime.RandomVm(instance),
+            "Shuffle" => LazySequenceInstanceRuntime.ShuffleVm(instance),
             _ => throw new InvalidOperationException($"未知的惰性序列操作: {Descriptor.Name}")
         };
     }

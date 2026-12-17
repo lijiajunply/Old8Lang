@@ -15,6 +15,7 @@ namespace Old8Lang.LanguageServer.Handlers;
 /// </summary>
 public class RenameHandler(DocumentManager documentManager, WorkspaceIndex? workspaceIndex = null) : IRenameHandler
 {
+    // 只有全局保留关键字禁止作为改名目标；get/set/init/nameof/dsl 等上下文词仍可作标识符
     private static readonly HashSet<string> KeywordNames = Enum.GetNames<KeywordType>()
         .Select(name => name.ToLowerInvariant())
         .ToHashSet(StringComparer.Ordinal);

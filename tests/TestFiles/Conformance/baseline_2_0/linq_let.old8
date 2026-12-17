@@ -1,0 +1,4 @@
+numbers <- [1, 2, 3, 4, 5]
+res <- from x in numbers let square <- x * x where square > 10 select square
+PrintLine(res.ToStr())
+PrintLine("LINQ_LET_BASELINE_OK")

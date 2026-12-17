@@ -105,18 +105,27 @@ public partial class StatementParser
         SourcePosition variablePosition = default;
         LangExpression resourceExpression;
 
-        // 检查是否是变量声明形式: using varName <- expr
-        if (CurrentToken.Type == LangTokenType.Identifier)
+        var previousSuppression = Context.EnterObjectInitializerSuppression();
+        try
         {
-            var nextToken = Peek();
-            if (nextToken.Type == LangTokenType.Assignment)
+            // 检查是否是变量声明形式: using varName <- expr
+            if (CurrentToken.Type == LangTokenType.Identifier)
             {
-                // using varName <- expr { ... }
-                variablePosition = CreateSourcePosition(CurrentToken);
-                variableName = CurrentToken.Value;
-                CurrentIndex++; // 消费标识符
-                Expect(LangTokenType.Assignment); // 消费 <-
-                resourceExpression = expressionParser.ParseExpression();
+                var nextToken = Peek();
+                if (nextToken.Type == LangTokenType.Assignment)
+                {
+                    // using varName <- expr { ... }
+                    variablePosition = CreateSourcePosition(CurrentToken);
+                    variableName = CurrentToken.Value;
+                    CurrentIndex++; // 消费标识符
+                    Expect(LangTokenType.Assignment); // 消费 <-
+                    resourceExpression = expressionParser.ParseExpression();
+                }
+                else
+                {
+                    // using expr { ... }
+                    resourceExpression = expressionParser.ParseExpression();
+                }
             }
             else
             {
@@ -124,10 +133,9 @@ public partial class StatementParser
                 resourceExpression = expressionParser.ParseExpression();
             }
         }
-        else
+        finally
         {
-            // using expr { ... }
-            resourceExpression = expressionParser.ParseExpression();
+            Context.ExitObjectInitializerSuppression(previousSuppression);
         }
 
         // 解析 using 块（ParseBlock 会自己处理花括号）
@@ -329,16 +337,9 @@ public partial class StatementParser
         var defaultCallingConvention = CallingConventionType.Cdecl;
         if (CurrentToken.Type == LangTokenType.Identifier)
         {
-            var conventionStr = CurrentToken.Value.ToLower();
-            if (conventionStr is "cdecl" or "stdcall" or "winapi")
+            if (ContextualKeywordRegistry.IsCallingConvention(CurrentToken))
             {
-                defaultCallingConvention = conventionStr switch
-                {
-                    "cdecl" => CallingConventionType.Cdecl,
-                    "stdcall" => CallingConventionType.StdCall,
-                    "winapi" => CallingConventionType.WinApi,
-                    _ => CallingConventionType.Cdecl
-                };
+                defaultCallingConvention = ToCallingConvention(CurrentToken.ContextualKeyword!.Value);
                 Expect(LangTokenType.Identifier);
             }
             // 检查是否是 C# 类名（用于 extern "C#:System" Math { ... } 或 extern "dotnetdll:MyLib.dll" MyClass { ... } 语法）
@@ -398,20 +399,10 @@ public partial class StatementParser
     {
         // 解析可选的调用约定
         var callingConvention = defaultConvention;
-        if (CurrentToken.Type == LangTokenType.Identifier)
+        if (ContextualKeywordRegistry.IsCallingConvention(CurrentToken))
         {
-            var conventionStr = CurrentToken.Value.ToLower();
-            if (conventionStr is "cdecl" or "stdcall" or "winapi")
-            {
-                callingConvention = conventionStr switch
-                {
-                    "cdecl" => CallingConventionType.Cdecl,
-                    "stdcall" => CallingConventionType.StdCall,
-                    "winapi" => CallingConventionType.WinApi,
-                    _ => defaultConvention
-                };
-                Expect(LangTokenType.Identifier);
-            }
+            callingConvention = ToCallingConvention(CurrentToken.ContextualKeyword!.Value);
+            Expect(LangTokenType.Identifier);
         }
 
         // 期望 func 关键字
@@ -479,13 +470,12 @@ public partial class StatementParser
         return new ExternFunctionDeclaration(functionName, funcSignature, alias, callingConvention, declNamePos);
     }
 
-    /// <summary>
-    /// 检查字符串是否是调用约定关键字
-    /// </summary>
-
-    private static bool IsCallingConvention(string value)
-    {
-        var lower = value.ToLower();
-        return lower is "cdecl" or "stdcall" or "winapi";
-    }
+    private static CallingConventionType ToCallingConvention(ContextualKeywordType identity) =>
+        identity switch
+        {
+            ContextualKeywordType.Cdecl => CallingConventionType.Cdecl,
+            ContextualKeywordType.StdCall => CallingConventionType.StdCall,
+            ContextualKeywordType.WinApi => CallingConventionType.WinApi,
+            _ => CallingConventionType.Cdecl
+        };
 }

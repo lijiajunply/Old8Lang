@@ -56,6 +56,10 @@ public interface IVirtualMachine
     /// <summary>按函数元数据执行函数并返回结果。</summary>
     object? ExecuteFunctionAndGetResult(FunctionMetadata function, object?[] args);
 
+    /// <summary>由运行库宿主辅助调用对象实例方法（如属性 getter 序列化）。</summary>
+    object? InvokeInstanceMethod(object instance, string methodName, object?[] args) =>
+        throw new NotSupportedException($"当前虚拟机不支持宿主调用实例方法 '{methodName}'");
+
     /// <summary>
     /// 枚举虚拟机后端的单次来源（生成器等）；返回 null 时交给通用来源规则。
     /// </summary>

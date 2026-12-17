@@ -54,6 +54,58 @@ public partial class CompilerVisitor
     /// <summary>访问简单函数调用。</summary>
     public object? VisitCallExpression(CallExpression node) => node.ToInstance().Accept(this);
 
+    /// <summary>生成 record with 的 IL：目标求值一次，克隆后按顺序求值更新值。</summary>
+    public object? VisitWithExpression(WithExpression node)
+    {
+        var targetType = node.Target.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+        node.Target.Accept(this);
+        if (targetType.IsValueType) ilGenerator.Emit(OpCodes.Box, targetType);
+        var targetLocal = ilGenerator.DeclareLocal(typeof(object));
+        ilGenerator.Emit(OpCodes.Stloc, targetLocal);
+
+        ilGenerator.Emit(OpCodes.Ldloc, targetLocal);
+        ilGenerator.Emit(OpCodes.Call, typeof(RecordRuntime).GetMethod(nameof(RecordRuntime.CloneIlRecord), [typeof(object)])!);
+        var cloneLocal = ilGenerator.DeclareLocal(typeof(object));
+        ilGenerator.Emit(OpCodes.Stloc, cloneLocal);
+
+        var names = ilGenerator.DeclareLocal(typeof(string[]));
+        ilGenerator.Emit(OpCodes.Ldc_I4, node.Updates.Count);
+        ilGenerator.Emit(OpCodes.Newarr, typeof(string));
+        ilGenerator.Emit(OpCodes.Stloc, names);
+        var values = ilGenerator.DeclareLocal(typeof(object[]));
+        ilGenerator.Emit(OpCodes.Ldc_I4, node.Updates.Count);
+        ilGenerator.Emit(OpCodes.Newarr, typeof(object));
+        ilGenerator.Emit(OpCodes.Stloc, values);
+
+        for (int i = 0; i < node.Updates.Count; i++)
+        {
+            var update = node.Updates[i];
+            ilGenerator.Emit(OpCodes.Ldloc, names);
+            ilGenerator.Emit(OpCodes.Ldc_I4, i);
+            ilGenerator.Emit(OpCodes.Ldstr, update.Name);
+            ilGenerator.Emit(OpCodes.Stelem_Ref);
+
+            ilGenerator.Emit(OpCodes.Ldloc, values);
+            ilGenerator.Emit(OpCodes.Ldc_I4, i);
+            var valueType = update.Value.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+            update.Value.Accept(this);
+            if (valueType.IsValueType) ilGenerator.Emit(OpCodes.Box, valueType);
+            ilGenerator.Emit(OpCodes.Stelem_Ref);
+        }
+
+        ilGenerator.Emit(OpCodes.Ldloc, cloneLocal);
+        ilGenerator.Emit(OpCodes.Ldloc, names);
+        ilGenerator.Emit(OpCodes.Ldloc, values);
+        ilGenerator.Emit(OpCodes.Call, typeof(RecordRuntime).GetMethod(nameof(RecordRuntime.ApplyIlRecordUpdates),
+            [typeof(object), typeof(string[]), typeof(object[])])!);
+        if (typeof(LangObject).IsAssignableFrom(targetType))
+        {
+            ilGenerator.Emit(OpCodes.Castclass, targetType);
+            return targetType;
+        }
+        return typeof(object);
+    }
+
     /// <summary>访问 lambda 表达式。</summary>
     public object? VisitLambdaExpression(LambdaExpression node) =>
         LambdaExpressionRuntimeFactory.Create(node).Accept(this);

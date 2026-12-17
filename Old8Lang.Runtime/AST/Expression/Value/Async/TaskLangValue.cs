@@ -570,21 +570,8 @@ public partial class TaskLangValue : LangValueType
     /// <summary>
     /// 为任务添加超时限制
     /// </summary>
-    public TaskLangValue WithTimeout(int timeoutMs)
-    {
-        var timeoutTask = System.Threading.Tasks.Task
-            .WhenAny(Task, System.Threading.Tasks.Task.Delay(timeoutMs, _cancellationToken))
-            .ContinueWith(t =>
-            {
-                if (t.Result != Task)
-                {
-                    throw new TimeoutException($"Task 等待超时（{timeoutMs}ms）");
-                }
-
-                return Task.Result;
-            }, _cancellationToken);
-        return new TaskLangValue(timeoutTask, _cancellationToken);
-    }
+    public TaskLangValue WithTimeout(int timeoutMs) =>
+        TaskAdvancedRuntime.WithTimeout(this, new IntLangValue(timeoutMs, Position), Position);
 
     /// <summary>
     /// 实现任务重试机制

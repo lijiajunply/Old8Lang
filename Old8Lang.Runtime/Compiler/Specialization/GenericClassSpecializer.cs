@@ -148,6 +148,8 @@ public static class GenericClassSpecializer
             var specializedType = typeBuilder.CreateType();
             local.CommitClassMethodDefaults(typeBuilder, specializedType);
             local.GenericClassSpecializations[specializationKey] = specializedType;
+            if (typeTemplate.IsRecord)
+                Runtime.RecordRuntime.RegisterIlRecord(specializedType, typeTemplate.RecordFields);
 
             // 接口/Mixin 不进入 CLR 继承关系，is/as 对接口目标按类元数据判定（见 IlInterfaceRegistry）。
             // 泛型特化会生成新的运行时类型，必须按模板重新登记类名/接口/Mixin，
@@ -706,6 +708,10 @@ public static class GenericClassSpecializer
                 funcValue.Id?.IdName ?? "anonymous", funcValue.Position)
             : LangErrorBridge.EmitBeginFunctionScope(methodIL);
 
+        var isInstanceInit = !isStatic && funcValue.Id?.IdName == "init";
+        if (isInstanceInit)
+            methodIL.BeginExceptionBlock();
+
         // 生成方法体的IL代码
         funcValue.BlockStatement.Accept(RuntimeVisitors.CreateCompiler(methodIL, methodLocal));
 
@@ -723,6 +729,17 @@ public static class GenericClassSpecializer
             }
 
             methodIL.Emit(OpCodes.Leave, endLabel);
+        }
+
+        if (isInstanceInit)
+        {
+            methodIL.BeginCatchBlock(typeof(Exception));
+            methodIL.Emit(OpCodes.Ldarg_0);
+            methodIL.Emit(OpCodes.Call,
+                typeof(Old8Lang.Execution.PropertyInitGuard).GetMethod(
+                    nameof(Old8Lang.Execution.PropertyInitGuard.End))!);
+            methodIL.Emit(OpCodes.Rethrow);
+            methodIL.EndExceptionBlock();
         }
 
         methodIL.BeginFinallyBlock();

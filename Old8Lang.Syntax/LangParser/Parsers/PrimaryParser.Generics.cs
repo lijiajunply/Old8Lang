@@ -26,31 +26,14 @@ public partial class PrimaryParser
         {
             // 有调用参数：Box<int>(...) 或 map<string>(...)
             Expect(LangTokenType.LeftParen);
-            var callArguments = new List<LangExpression>();
-
-            while (CurrentToken.Type != LangTokenType.RightParen)
-            {
-                if (CurrentToken.Type == LangTokenType.EndOfFile)
-                {
-                    throw CreateSyntaxError("意外的文件结束符，期望 ')'");
-                }
-
-                var arg = expressionParserFactory().ParseExpression();
-                callArguments.Add(arg);
-
-                if (CurrentToken.Type == LangTokenType.Comma)
-                {
-                    Expect(LangTokenType.Comma);
-                    continue;
-                }
-
-                break;
-            }
-
+            functionParser.ParseArgList(out var callArguments, out var namedArgs);
             Expect(LangTokenType.RightParen);
 
             // 返回泛型函数调用或类实例化
-            return new GenericInstanceExpression(baseExpression, typeArguments, callArguments, position);
+            var genericCall = new GenericInstanceExpression(baseExpression, typeArguments, callArguments, position, namedArgs);
+            if (CurrentToken.Type == LangTokenType.LeftBrace && IsObjectInitializerStart())
+                genericCall.Initializers = ParseObjectInitializerMembers();
+            return genericCall;
         }
         else
         {

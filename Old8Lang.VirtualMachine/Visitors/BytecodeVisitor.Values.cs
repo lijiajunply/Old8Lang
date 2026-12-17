@@ -8,6 +8,7 @@ using Old8Lang.AST.Statement;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Error.Enhanced;
 using Old8Lang.Error;
+using Old8Lang.Execution;
 using Old8Lang.GlobalFunctions.Implementations;
 using Old8Lang.Bytecode.Closures;
 using ClassMetadata = Old8Lang.Bytecode.Metadata.ClassMetadata;
@@ -153,6 +154,35 @@ public partial class BytecodeVisitor
     public Instruction? VisitSpreadElementExpression(SpreadElementExpression node) =>
         throw new InvalidOperationError(node, "展开元素 '...' 只能出现在数组或列表字面量中");
 
+    private void EmitRawCallArguments(IReadOnlyList<LangExpression> args)
+    {
+        foreach (var arg in args)
+        {
+            if (arg is SpreadElementExpression spread)
+                spread.Expression.Accept(this);
+            else
+                arg.Accept(this);
+        }
+    }
+
+    private static string BuildSpreadFlags(IReadOnlyList<LangExpression> args) =>
+        string.Concat(args.Select(arg => arg is SpreadElementExpression ? '1' : '0'));
+
+    private void EmitCallSpreadArguments(IReadOnlyList<LangExpression> args, IReadOnlyList<NamedArgument>? namedArgs,
+        string funcName, int functionIndex, bool dynamicKind)
+    {
+        EmitRawCallArguments(args);
+        var named = namedArgs ?? Array.Empty<NamedArgument>();
+        foreach (var namedArg in named)
+            namedArg.Value.Accept(this);
+        var namedNames = named.Count > 0 ? named.Select(na => na.Name).ToArray() : Array.Empty<string>();
+        Emit(OpCode.CallSpread, new object[]
+        {
+            dynamicKind ? 1 : 0, args.Count, named.Count, funcName, namedNames,
+            dynamicKind ? -1 : functionIndex, BuildSpreadFlags(args)
+        });
+    }
+
     public Instruction? VisitDictionaryLangValue(DictionaryLangValue node)
     {
         MarkPosition(node);
@@ -179,6 +209,12 @@ public partial class BytecodeVisitor
 
         // 创建元组，参数是元素数量
         Emit(OpCode.NewTuple, node.Elements.Count);
+        var fieldNames = node.GetFieldNames();
+        if (fieldNames is not null)
+        {
+            Emit(OpCode.Dup);
+            Emit(OpCode.SetField, "\u0003" + string.Join(",", fieldNames.Select(n => n ?? string.Empty)));
+        }
         return null;
     }
 
@@ -293,34 +329,51 @@ public partial class BytecodeVisitor
                 // 复制对象引用，因为 CallMethod 会消耗它
                 Emit(OpCode.Dup);
 
-                // 生成位置参数代码
-                foreach (var arg in node.Ids)
+                if (CallSpreadRuntime.HasSpread(node.Ids))
                 {
-                    arg.Accept(this);
-                }
-
-                // 生成命名参数的值
-                if (namedCount > 0)
-                {
+                    EmitRawCallArguments(node.Ids);
                     foreach (var namedArg in node.NamedArgs!)
-                    {
                         namedArg.Value.Accept(this);
-                    }
-                }
-
-                // 调用构造函数
-                // CallMethod 操作数: [argCount, methodName]
-                // argCount 包括对象本身 + 实际参数
-                int totalArgCount = positionalCount + namedCount + 1; // +1 for 'this'
-
-                if (namedCount > 0)
-                {
-                    var namedArgNames = node.NamedArgs!.Select(na => na.Name).ToArray();
-                    Emit(OpCode.CallMethod, new object[] { totalArgCount, constructorName, namedArgNames });
+                    var spreadNamedNames = namedCount > 0
+                        ? node.NamedArgs!.Select(na => na.Name).ToArray()
+                        : Array.Empty<string>();
+                    Emit(OpCode.CallSpread, new object[]
+                    {
+                        2, node.Ids.Count, namedCount, constructorName, spreadNamedNames,
+                        -1, BuildSpreadFlags(node.Ids)
+                    });
                 }
                 else
                 {
-                    Emit(OpCode.CallMethod, new object[] { totalArgCount, constructorName });
+                    // 生成位置参数代码
+                    foreach (var arg in node.Ids)
+                    {
+                        arg.Accept(this);
+                    }
+
+                    // 生成命名参数的值
+                    if (namedCount > 0)
+                    {
+                        foreach (var namedArg in node.NamedArgs!)
+                        {
+                            namedArg.Value.Accept(this);
+                        }
+                    }
+
+                    // 调用构造函数
+                    // CallMethod 操作数: [argCount, methodName]
+                    // argCount 包括对象本身 + 实际参数
+                    int totalArgCount = positionalCount + namedCount + 1; // +1 for 'this'
+
+                    if (namedCount > 0)
+                    {
+                        var namedArgNames = node.NamedArgs!.Select(na => na.Name).ToArray();
+                        Emit(OpCode.CallMethod, new object[] { totalArgCount, constructorName, namedArgNames });
+                    }
+                    else
+                    {
+                        Emit(OpCode.CallMethod, new object[] { totalArgCount, constructorName });
+                    }
                 }
 
 
@@ -374,25 +427,45 @@ public partial class BytecodeVisitor
                 _compiler.IsInstanceMethodInClassChain(enclosingClass, funcName))
             {
                 Emit(OpCode.LoadThis);
-                foreach (var arg in node.Ids)
+                if (CallSpreadRuntime.HasSpread(node.Ids))
                 {
-                    arg.Accept(this);
-                }
-
-                if (namedCount > 0)
-                {
-                    foreach (var namedArg in node.NamedArgs!)
+                    EmitRawCallArguments(node.Ids);
+                    if (namedCount > 0)
                     {
-                        namedArg.Value.Accept(this);
+                        foreach (var namedArg in node.NamedArgs!)
+                            namedArg.Value.Accept(this);
                     }
-
-                    var namedArgNames = node.NamedArgs!.Select(na => na.Name).ToArray();
-                    Emit(OpCode.CallMethod,
-                        new object[] { positionalCount + namedCount + 1, funcName, namedArgNames });
+                    var spreadNamedNames = namedCount > 0
+                        ? node.NamedArgs!.Select(na => na.Name).ToArray()
+                        : Array.Empty<string>();
+                    Emit(OpCode.CallSpread, new object[]
+                    {
+                        2, node.Ids.Count, namedCount, funcName, spreadNamedNames,
+                        -1, BuildSpreadFlags(node.Ids)
+                    });
                 }
                 else
                 {
-                    Emit(OpCode.CallMethod, new object[] { positionalCount + 1, funcName });
+                    foreach (var arg in node.Ids)
+                    {
+                        arg.Accept(this);
+                    }
+
+                    if (namedCount > 0)
+                    {
+                        foreach (var namedArg in node.NamedArgs!)
+                        {
+                            namedArg.Value.Accept(this);
+                        }
+
+                        var namedArgNames = node.NamedArgs!.Select(na => na.Name).ToArray();
+                        Emit(OpCode.CallMethod,
+                            new object[] { positionalCount + namedCount + 1, funcName, namedArgNames });
+                    }
+                    else
+                    {
+                        Emit(OpCode.CallMethod, new object[] { positionalCount + 1, funcName });
+                    }
                 }
             }
             // 如果是 Lambda 变量，使用 CallDynamic 指令
@@ -410,24 +483,33 @@ public partial class BytecodeVisitor
                     Emit(OpCode.LoadGlobal, funcName);
                 }
 
-                // 2. 生成参数代码（位置参数 + 命名参数）
-                foreach (var arg in node.Ids)
+                if (CallSpreadRuntime.HasSpread(node.Ids))
                 {
-                    arg.Accept(this);
+                    if (namedCount > 0)
+                        throw new Exception("字节码模式下的动态函数调用暂不支持命名参数");
+                    EmitCallSpreadArguments(node.Ids, null, funcName, -1, dynamicKind: true);
                 }
-
-                // 生成命名参数的值
-                if (namedCount > 0)
+                else
                 {
-                    foreach (var namedArg in node.NamedArgs!)
+                    // 2. 生成参数代码（位置参数 + 命名参数）
+                    foreach (var arg in node.Ids)
                     {
-                        namedArg.Value.Accept(this);
+                        arg.Accept(this);
                     }
-                }
 
-                // 3. 使用 CallDynamic 指令调用
-                int totalArgCount = positionalCount + namedCount;
-                Emit(OpCode.CallDynamic, totalArgCount);
+                    // 生成命名参数的值
+                    if (namedCount > 0)
+                    {
+                        foreach (var namedArg in node.NamedArgs!)
+                        {
+                            namedArg.Value.Accept(this);
+                        }
+                    }
+
+                    // 3. 使用 CallDynamic 指令调用
+                    int totalArgCount = positionalCount + namedCount;
+                    Emit(OpCode.CallDynamic, totalArgCount);
+                }
             }
             else if (resolvedOverloadIndex < 0 && _compiler.IsGenericFunction(funcName))
             {
@@ -449,6 +531,13 @@ public partial class BytecodeVisitor
                     ? SpawnFunction.TryCreateBoundMethodLambda(
                         node.Ids[0], node.Ids.Skip(1).ToList(), node.Position)
                     : null;
+
+                if (CallSpreadRuntime.HasSpread(node.Ids) && boundSpawnTarget is null)
+                {
+                    EmitCallSpreadArguments(node.Ids, node.NamedArgs, funcName,
+                        _compiler.GetFunctionIndex(funcName), dynamicKind: false);
+                    return null;
+                }
 
                 // 先生成位置参数
                 for (var i = 0; i < node.Ids.Count; i++)
@@ -1021,6 +1110,15 @@ public partial class BytecodeVisitor
 
     public Instruction? VisitTaskLangValue(TaskLangValue node) =>
         throw new VmUnsupportedError(node, "Task 实例");
+
+    public Instruction? VisitDateTimeLangValue(DateTimeLangValue node) =>
+        throw new VmUnsupportedError(node, "DateTime 实例");
+    public Instruction? VisitTimeSpanLangValue(TimeSpanLangValue node) =>
+        throw new VmUnsupportedError(node, "TimeSpan 实例");
+    public Instruction? VisitDateTimeClassLangValue(DateTimeClassLangValue node) =>
+        throw new VmUnsupportedError(node, "DateTime 静态 API");
+    public Instruction? VisitTimeSpanClassLangValue(TimeSpanClassLangValue node) =>
+        throw new VmUnsupportedError(node, "TimeSpan 静态 API");
 
     public Instruction? VisitTaskSchedulerClassLangValue(TaskSchedulerClassLangValue node) =>
         throw new VmUnsupportedError(node, "TaskScheduler");

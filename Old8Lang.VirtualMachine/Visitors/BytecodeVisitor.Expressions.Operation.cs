@@ -3,6 +3,7 @@ using Old8Lang.Runtime;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
+using Old8Lang.Error;
 using Old8Lang.LangParser;
 
 namespace Old8Lang.AST.Visitor;
@@ -383,11 +384,46 @@ public partial class BytecodeVisitor
     /// </summary>
     private void EmitDotAccessBody(LangExpression? dotRight, bool isSuperAccess)
     {
+        // 惰性序列 OfType<T>()：类型实参不进入运行时方法表，专用原生调用；
+        // 接收者已在栈顶，类型名通过常量入栈。
+        if (dotRight is GenericInstanceExpression
+            {
+                BaseExpression: LangId { IdName: "OfType" },
+                IsFunctionCall: true
+            } ofType)
+        {
+            if (ofType.TypeArguments.Count != 1 || ofType.CallArguments is not { Count: 0 })
+            {
+                throw new ArgumentError(dotRight, "OfType<T>() 必须且只能提供一个类型参数且不接受调用实参");
+            }
+
+            Emit(OpCode.LoadConst, _compiler.AddConstant(ofType.TypeArguments[0]));
+            Emit(OpCode.CallNative, new object[] { 2, "__lazy_of_type" });
+            return;
+        }
+
         // 检查右操作数是否是方法调用（Instance）
         if (dotRight is Instance instance)
         {
             // 这是方法调用：object.method(args) 或 super.method(args)
             // 左操作数（对象或super）已经在栈上
+
+            if (Old8Lang.Execution.CallSpreadRuntime.HasSpread(instance.Ids))
+            {
+                EmitRawCallArguments(instance.Ids);
+                var spreadNamed = instance.NamedArgs ?? [];
+                foreach (var namedArg in spreadNamed)
+                    namedArg.Value.Accept(this);
+                var spreadNamedNames = spreadNamed.Count > 0
+                    ? spreadNamed.Select(na => na.Name).ToArray()
+                    : Array.Empty<string>();
+                Emit(OpCode.CallSpread, new object[]
+                {
+                    isSuperAccess ? 3 : 2, instance.Ids.Count, spreadNamed.Count,
+                    instance.Id.IdName, spreadNamedNames, -1, BuildSpreadFlags(instance.Ids)
+                });
+                return;
+            }
 
             // 生成所有参数的代码（位置参数在前，命名参数的值紧随其后）
             foreach (var arg in instance.Ids)

@@ -4,6 +4,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
+using Old8Lang.Execution;
 using Old8Lang.Syntax;
 
 namespace Old8Lang.AST.Visitor;
@@ -150,7 +151,12 @@ public partial class BytecodeVisitor
             // BaseClassName 上溯，漏传会让 `class Derived<T> extends Base` 的特化看不到 Base 的成员。
             var parentClassName = ResolveSpecializedParentClassName(typeTemplate, typeMapping, specializedClassName);
             _compiler.DeclareClass(specializedClassName, fields, [], methods, parentClassName,
-                typeTemplate.ImplementsNames, typeTemplate.MixinNames, typeTemplate.Position);
+                typeTemplate.ImplementsNames, typeTemplate.MixinNames, typeTemplate.Position,
+                isRecord: typeTemplate.IsRecord,
+                recordFields: typeTemplate.IsRecord
+                    ? typeTemplate.RecordFields.Select(f => new RecordFieldMetadata
+                        { Name = f.Name, TypeName = ReplaceTypeParameters(f.Type, typeMapping) }).ToList()
+                    : null);
 
             // 让特化类与未特化类名的外壳共用同一份静态值存储，
             // 于是 Holder<int>.count、this.count、Holder.count 与另一个特化读写的是同一处。
@@ -1309,13 +1315,6 @@ public partial class BytecodeVisitor
     /// </summary>
     private void EmitImplicitGenericFunctionCall(Instance node, string funcName)
     {
-        if (node.NamedArgs is { Count: > 0 })
-        {
-            throw new InvalidOperationError(node,
-                $"泛型函数 '{funcName}' 暂不支持命名参数调用",
-                $"请使用位置参数调用，或改写为显式类型参数调用：{funcName}<int>(...)");
-        }
-
         var genericFunc = _compiler.GenericFunctions[funcName];
         var typeArguments = TryInferTypeArgumentNames(genericFunc.GenericParameters, genericFunc.Ids, node.Ids,
             out var usesDynamicPlaceholder);
@@ -1329,6 +1328,13 @@ public partial class BytecodeVisitor
         var specializedFuncName = $"{funcName}${string.Join("_", typeArguments)}";
         EnsureSpecializedFunction(genericFunc, typeArguments, specializedFuncName,
             skipConstraintValidation: usesDynamicPlaceholder);
+
+        if (CallSpreadRuntime.HasSpread(node.Ids) || node.NamedArgs is { Count: > 0 })
+        {
+            EmitCallSpreadArguments(node.Ids, node.NamedArgs, specializedFuncName,
+                _compiler.GetFunctionIndex(specializedFuncName), dynamicKind: false);
+            return;
+        }
 
         // 生成调用参数的字节码
         foreach (var argument in node.Ids)

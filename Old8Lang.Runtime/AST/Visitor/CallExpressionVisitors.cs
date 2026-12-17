@@ -30,5 +30,5 @@ public static class CallExpressionRuntimeExtensions
 {
     /// <summary>创建等价的运行时调用节点。</summary>
     public static Instance ToInstance(this CallExpression node) =>
-        new(node.Id, node.Arguments, node.NamedArguments, node.Position);
+        new(node.Id, node.Arguments, node.NamedArguments, node.Position) { Initializers = node.Initializers };
 }

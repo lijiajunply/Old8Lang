@@ -1,0 +1,27 @@
+record Pair(a:int, b:int) {}
+record Box<T>(value:T) {}
+record Nested(p:Pair, name:string) {}
+n1 <- Pair(1, 2)
+n2 <- Pair(1, 3)
+PrintLine((n1 == Pair(1, 2)) == true)
+PrintLine((n1 == n2) == false)
+PrintLine((n1 with { b <- 3 } == n2) == true)
+PrintLine(n1.b)
+m <- Dict()
+m[n1] <- "one"
+PrintLine(m[Pair(1, 2)])
+g1 <- Box<int>(1)
+g2 <- Box<int>(1)
+g3 <- Box<string>("1")
+PrintLine((g1 == g2) == true)
+PrintLine((g1 == g3) == false)
+PrintLine((g1 with { value <- 2 }).value)
+nr <- Nested(Pair(1, 2), "n")
+json <- JsonSerialize(nr)
+PrintLine(json)
+back <- JsonDeserializeRecord(json, Nested(Pair(0, 0), ""))
+PrintLine((back == nr) == true)
+PrintLine(back.p.b)
+printLineOk <- "ok"
+PrintLine(printLineOk)
+PrintLine("B3_OK")

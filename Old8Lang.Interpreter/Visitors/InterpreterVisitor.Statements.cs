@@ -2,6 +2,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
+using Old8Lang.Runtime;
 using Old8Lang.AsyncGeneration;
 using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
@@ -836,14 +837,34 @@ public partial class InterpreterVisitor
                 var propertiesStr = operation.Right?.ToString() ??
                                     throw new InvalidOperationError(node, "对象解构赋值需要有效的属性列表");
 
+                // 解析属性列表字符串，格式："name,age,id:userId"
+                var propStrs = propertiesStr.Split(',');
+
+                if (result is AnyLangValue { Metadata.IsRecord: true } recordValue)
+                {
+                    var stagedRecordTargets = new List<(string Name, LangValueType Value)>();
+                    foreach (var propStr in propStrs)
+                    {
+                        var propStrTrimmed = propStr.Trim();
+                        var parts = propStrTrimmed.Split(':');
+                        var propName = parts[0].Trim();
+                        var aliasName = parts.Length > 1 ? parts[1].Trim() : propName;
+                        if (!RecordRuntime.TryGetRecordField(recordValue, propName, out var recordFieldValue))
+                            throw new NameError(node, propName);
+                        if (aliasName != "_")
+                            stagedRecordTargets.Add((aliasName, (LangValueType)recordFieldValue!));
+                    }
+
+                    foreach (var (aliasName, recordFieldValue) in stagedRecordTargets)
+                        manager.Set(new LangId(aliasName), recordFieldValue);
+                    return new VoidLangValue();
+                }
+
                 // 获取右侧对象值
                 if (result is not AnyLangValue objectValue)
                 {
                     throw new TypeError(node, "对象解构赋值右侧必须是对象类型");
                 }
-
-                // 解析属性列表字符串，格式："name,age,id:userId"
-                var propStrs = propertiesStr.Split(',');
 
                 // 执行解构赋值
                 foreach (var propStr in propStrs)

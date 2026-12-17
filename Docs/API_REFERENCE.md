@@ -127,7 +127,8 @@ Regex.RegexIsMatch("a1", "\\d+", false)   // true
 
 | 函数 | 参数 | 说明 |
 |------|------|------|
-| `JsonSerialize` / `jsonSerialize` / `json` | `value` | 对象 → JSON 字符串 |
+| `JsonSerialize` / `jsonSerialize` / `json` | `value` | 对象 → JSON 字符串（记录保留字段名与类型） |
+| `JsonDeserializeRecord` | `json, template` | 按模板记录反序列化；缺字段、未知字段与字段类型为 `null` 时抛 `INVALID_OPERATION_ERROR` |
 | `JsonDeserialize` / `jsonDeserialize` | `json` | JSON 字符串 → 对象 |
 | `JsonSerializeToFile` | `obj, filePath` | 序列化到文件 |
 | `JsonDeserializeFromFile` | `filePath` | 从文件反序列化 |
@@ -284,7 +285,7 @@ IL 模式在编译期拒绝未知成员和错误的实参数量（`InvalidOperat
 
 ### 2.7 惰性序列
 
-圆括号惰性推导式 `(e for x in src if c)` 产生的惰性序列可直接传给下列函数；
+圆括号惰性推导式 `(e for x in src if c)` 产生的惰性序列可直接传给下列全局函数；
 它们同样接受数组、列表、范围与同步生成器。语法见
 [Old8Lang_Grammar.md §4.10](./Old8Lang_Grammar.md#410-圆括号惰性推导式)。
 
@@ -300,11 +301,29 @@ IL 模式在编译期拒绝未知成员和错误的实参数量（`InvalidOperat
 | `Fold` | `source, accumulator` | 按输入顺序以 `accumulator(acc, item)` 聚合；空序列报错 |
 | `ForEach` | `source, action` | 立即按顺序消费并执行动作，返回 void |
 
-同样的操作也可作为实例链式方法调用：`source.AsLazy()` 把列表、数组、范围或同步生成器转为惰性序列（惰性序列上幂等），随后支持 `.Where(predicate)`、`.Select(selector)`、`.SelectMany(selector)`、`.Take(count)`、`.Skip(count)`、`.ToList()`、`.Any(predicate?)`、`.Fold(accumulator)`、`.ForEach(action)`；旧全局函数签名保持不变。
+`source.AsLazy()` 把列表、数组、范围或同步生成器转为惰性序列（惰性序列上幂等），随后可在惰性序列上链式调用上述 9 个方法以及下列扩展方法。下列扩展只提供链式实例方法，不提供同名全局函数：
 
-- 创建不执行回调；过滤、投影与展开在消费时按需执行。
+| 实例方法 | 参数 | 说明 |
+|------|------|------|
+| `.DistinctBy(keySelector)` | `keySelector` | 按选择器键去重，首次出现的元素保留 |
+| `.MinBy(keySelector)` / `.MaxBy(keySelector)` | `keySelector` | 按选择器键取最小/最大元素；空序列报 `INVALID_OPERATION_ERROR` |
+| `.OrderBy(keySelector)` / `.OrderByDescending(keySelector)` | `keySelector` | 排序并惰性产出；排序键每个元素只计算一次，稳定排序 |
+| `.ThenBy(keySelector)` / `.ThenByDescending(keySelector)` | `keySelector` | 在前一级排序键相等时按新键排序；键同样只计算一次 |
+| `.CountBy(keySelector)` | `keySelector` | 立即统计每个键的出现次数，返回 `dict` |
+| `.ToDictionary(keySelector, valueSelector?)` | `keySelector, valueSelector?` | 立即构造字典；键重复报 `INVALID_OPERATION_ERROR` |
+| `.ToLookup(keySelector, valueSelector?)` | `keySelector, valueSelector?` | 立即按多值分组为 `Dictionary<K, List<V>>` |
+| `.WhereNotNull()` | — | 过滤 `null` |
+| `.SelectNotNull(selector)` | `selector` | 投影后过滤 `null` |
+| `.Sum(selector?)` | `selector?` | 按选择器求和（省略选择器对数值元素求和）；空序列返回 `0` |
+| `.OfType<T>()` | 泛型类型实参 | 只保留指定类型的元素，可为空序列；不支持以字符串类型名调用全局 `OfType` |
+| `.Random()` | — | 立即从序列中等概率取一个元素；空序列报 `INVALID_OPERATION_ERROR` |
+| `.Shuffle()` | — | 立即返回随机打乱后的列表（Fisher–Yates） |
+
+- 创建不执行回调；过滤、投影、排序与展开在消费时按需执行；`Take(0)` 不触碰上游。
 - 可重复来源每次消费重新执行；单次来源（生成器等）第二次遍历报 `INVALID_OPERATION_ERROR`。
-- 均支持命名参数，三种模式语义一致。
+- `Random()`/`Shuffle()` 结果随机；测试可通过运行时测试钩子 `LazySequenceRandom.UseControlledSource` 在进程内固定选择器并自动恢复。
+- 空序列上的 `DistinctBy`、`CountBy`、`ToLookup`、`WhereNotNull`、`OfType<T>` 均正常返回空结果。
+- 上述全局函数与链式方法均支持命名参数，三种模式语义一致。
 
 ### 2.8 集合容量
 
@@ -531,11 +550,13 @@ IsLower  IsPunctuation  IsSymbol  IsUpper  IsWhiteSpace  ToInt  ToLower  ToUpper
 
 ### 3.9 任务与线程（`Task` / `Thread`）
 
-`Task` 静态方法：`Delay` `FromResult` `FromException` `Run` `StartNew` `WhenAll` `WhenAny` `WaitAll` `WaitAny` `Completed`
+`Task` 静态方法：`Delay` `FromResult` `FromException` `Run` `StartNew` `WhenAll` `WhenAny` `WaitAll` `WaitAny` `Completed` `Retry`
 `Task` 静态属性：`Factory`（值对象，可调 `StartNew`，打印为 `TaskFactory`）
 `Task.Factory.StartNew(action, scheduler)`：第二实参必须是 `TaskScheduler`，命名实参为 `scheduler`
-`Task` 实例方法：`Await` `Catch` `ContinueWith` `Finally` `Then`
-`Thread`：`Cancel` `IsAlive` `Join` `Retry` `Start` `Then` `WithTimeout`
+`Task.Retry(factory, attempts, delay, shouldRetry, token?)`：调用异步任务工厂并重试，`attempts` 须大于 0，失败时调用 `shouldRetry(exception)` 决定是否继续，谓词拒绝或次数耗尽原样抛出最后一次业务错误；取消报 `OPERATION_CANCELLED_ERROR`，谓词回调失败报 `CUSTOM_ERROR`。支持命名参数。
+`task.WithTimeout(ms)`：等待任务最多 `ms` 毫秒；任务先完成则交付其结果，超时抛 `TIMEOUT_ERROR`，负数报 `ARGUMENT_ERROR`，已完成任务即使超时为 0 也优先交付结果。
+`Task` 实例方法：`Await` `Catch` `ContinueWith` `Finally` `Then` `WithTimeout`
+`Thread`：`Cancel` `IsAlive` `Join` `Retry` `Start` `Then` `WithTimeout`（旧 `Thread.Retry` / `Thread.WithTimeout` 行为保持不变）
 
 #### 3.9.1 TaskCompletionSource
 
@@ -656,6 +677,26 @@ try {
 }
 ```
 
+### 3.12 日期时间值（`DateTime` / `TimeSpan`）
+
+三种模式均支持全局静态类 `DateTime` 与 `TimeSpan`（无需导入）。
+
+`DateTime` 静态方法：
+
+| 方法 | 说明 |
+|------|------|
+| `DateTime.Now()` / `DateTime.UtcNow()` / `DateTime.Today()` | 当前本地/UTC 时间及本地当天零点，返回 `DateTime` 值 |
+| `DateTime.Parse(text[, mode])` | 解析 ISO 文本；带 `Z` 或 `±HH:mm` 偏移直接解析，带时间但无偏移时必须传 `"utc"` 或 `"local"` 模式；缺少偏移或模式时报 `ARGUMENT_ERROR` |
+| `DateTime.TryParse(text[, mode])` | 返回 `(success: bool, value: DateTime?)`，失败不抛异常 |
+| `DateTime.SetClock(value)` | 将当前时钟固定为 `DateTime` 值或 ISO 字符串（测试/回放用） |
+| `DateTime.ClearClock()` | 清除固定时钟，恢复系统时间 |
+
+`DateTime` 实例属性/方法：`Year`、`Month`、`Day`、`Hour`、`Minute`、`Second`、`Millisecond`、`Offset`、`OffsetMinutes`、`DayOfWeek`、`UnixTimeSeconds`、`UnixTimeMilliseconds`、`AddDays`、`AddMonths`、`AddYears`、`AddHours`、`AddMinutes`、`AddSeconds`、`AddMilliseconds`、`Format(format)`、`ToUnixTimeSeconds()`、`ToUnixTimeMilliseconds()`、`ToTimeZone(id)`、`ToUtc()`、`ToStr()`。`AddMonths`/`AddYears` 在月末自动截断（如 1 月 31 日加一个月为 2 月底），且不修改原值。比较与相等按 UTC 时刻。
+
+`TimeSpan` 静态方法：`TimeSpan.Zero`、`FromTicks`、`FromMilliseconds`、`FromSeconds`、`FromMinutes`、`FromHours`、`FromDays`。实例属性/方法：`TotalMilliseconds`、`TotalSeconds`、`TotalMinutes`、`TotalHours`、`TotalDays`、`Ticks`、`Days`、`Hours`、`Minutes`、`Seconds`、`Milliseconds`、`Add`、`Subtract`、`Negate`、`Duration`、`ToStr()`。
+
+`DateTime + TimeSpan`、`DateTime - DateTime -> TimeSpan`、`TimeSpan` 算术与比较均受支持。
+
 ---
 
 ## 4. 标准库模块
@@ -752,6 +793,8 @@ PrintLine(File.FileExists("/tmp/o8.txt").ToStr())
 | `TimeStamp` | `() -> string` |
 | `AddDays` / `AddHours` / `AddMinutes` / `AddSeconds` | `(dateTime: object, 数量: int, format?) -> string` |
 | `LocalToUtc` / `UtcToLocal` / `ConvertTimeBetweenTimeZones` / `Format` | 需要 `DateTime` 实参，**Old8Lang 侧受限** |
+| `FormatOffset` | `(DateTime 值, format) -> string`，按值自身偏移格式化（支持 `zzz` 等偏移占位符） |
+| `ConvertTimeBetweenZones` | `(DateTime 值, timeZoneId, format?) -> string`，按 `DateTimeOffset` 转换目标时区 |
 | `GetTimeNow` / `TimeStart` / `TimeStop` | 兼容旧版别名：分别等价于 `GetLocalTime(format)`、`StartTimer()`、`StopTimer()` |
 
 ```old8

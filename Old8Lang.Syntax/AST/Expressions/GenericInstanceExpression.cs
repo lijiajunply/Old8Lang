@@ -28,6 +28,16 @@ public partial class GenericInstanceExpression : LangExpression
     public List<LangExpression>? CallArguments { get; }
 
     /// <summary>
+    /// 命名实参（显式泛型函数调用）
+    /// </summary>
+    public List<NamedArgument>? NamedArgs { get; }
+
+    /// <summary>
+    /// 对象初始化器成员（泛型类构造后按书写顺序写入）。
+    /// </summary>
+    public List<ObjectInitializerMember>? Initializers { get; set; }
+
+    /// <summary>
     /// 构造函数（泛型类实例化）
     /// </summary>
     public GenericInstanceExpression(
@@ -38,6 +48,7 @@ public partial class GenericInstanceExpression : LangExpression
         BaseExpression = baseExpression;
         TypeArguments = typeArguments;
         CallArguments = null;
+        NamedArgs = null;
         Position = position;
     }
 
@@ -48,11 +59,13 @@ public partial class GenericInstanceExpression : LangExpression
         LangExpression baseExpression,
         List<string> typeArguments,
         List<LangExpression> callArguments,
-        SourcePosition position = default)
+        SourcePosition position = default,
+        List<NamedArgument>? namedArgs = null)
     {
         BaseExpression = baseExpression;
         TypeArguments = typeArguments;
         CallArguments = callArguments;
+        NamedArgs = namedArgs;
         Position = position;
     }
 

@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime;
 
 namespace Old8Lang.AST.Expression.Value;
 
@@ -10,10 +11,16 @@ namespace Old8Lang.AST.Expression.Value;
 /// 惰性序列值：持有按需枚举工厂，每次枚举重新执行工厂。
 /// 单次来源（生成器等）的重复消费由来源适配层在获取遍历器时拒绝。
 /// </summary>
-public partial class LazySequenceLangValue(Func<IEnumerable<LangValueType>> enumerate, SourcePosition position = default)
+public partial class LazySequenceLangValue(
+    Func<IEnumerable<LangValueType>> enumerate,
+    SourcePosition position = default,
+    bool isFinite = true)
     : LangValueType(position), ILangList, IEnumerable<LangValueType>
 {
     private readonly Func<IEnumerable<LangValueType>> _enumerate = enumerate;
+
+    /// <summary>是否为已知有限来源；生成器等单次来源为 false。</summary>
+    public bool IsFinite { get; } = isFinite;
 
     /// <summary>获取一次新的枚举；工厂本身不缓存元素。</summary>
     public IEnumerable<LangValueType> Enumerate() => _enumerate();
@@ -48,6 +55,91 @@ public partial class LazySequenceLangValue(Func<IEnumerable<LangValueType>> enum
     public override object GetValue() => this;
 
     public override string ToString() => "Sequence(...)";
+}
+
+/// <summary>解释器有序序列：保存待执行的排序键计划，首次消费时完整读取并稳定排序。</summary>
+public sealed class LazyOrderedSequenceLangValue : LazySequenceLangValue
+{
+    private readonly LangValueType _source;
+    private readonly IReadOnlyList<(FuncLangValue Selector, bool Descending)> _keys;
+    private readonly VariateManager _manager;
+    private readonly SourcePosition _position;
+
+    public LazyOrderedSequenceLangValue(
+        LangValueType source,
+        IReadOnlyList<(FuncLangValue Selector, bool Descending)> keys,
+        VariateManager manager,
+        SourcePosition position)
+        : base(() => EnumerateOrdered(source, keys, manager, position), position,
+            isFinite: source is not LazySequenceLangValue { IsFinite: false })
+    {
+        _source = source;
+        _keys = keys;
+        _manager = manager;
+        _position = position;
+    }
+
+    public LazyOrderedSequenceLangValue WithKey(FuncLangValue selector, bool descending) =>
+        new(_source, [.. _keys, (selector, descending)], _manager, _position);
+
+    private static IEnumerable<LangValueType> EnumerateOrdered(
+        LangValueType source,
+        IReadOnlyList<(FuncLangValue Selector, bool Descending)> keys,
+        VariateManager manager,
+        SourcePosition position)
+    {
+        var items = new List<LangValueType>();
+        foreach (var item in LazySequenceRuntime.EnumerateSource(source,
+                     s => LazySequenceLanguageRuntime.EnumerateSource(s, manager)))
+            items.Add(item);
+        if (items.Count == 0 || keys.Count == 0)
+        {
+            foreach (var item in items) yield return item;
+            yield break;
+        }
+        var keyValues = new LangValueType[items.Count][];
+        for (var i = 0; i < items.Count; i++)
+        {
+            keyValues[i] = new LangValueType[keys.Count];
+            for (var level = 0; level < keys.Count; level++)
+                keyValues[i][level] = keys[level].Selector.Run(manager, [items[i]]);
+        }
+        var order = Enumerable.Range(0, items.Count).ToArray();
+        Array.Sort(order, (a, b) =>
+        {
+            for (var level = 0; level < keys.Count; level++)
+            {
+                var cmp = CompareKeys(keyValues[a][level], keyValues[b][level]);
+                if (keys[level].Descending) cmp = -cmp;
+                if (cmp != 0) return cmp;
+            }
+            return a.CompareTo(b);
+        });
+        foreach (var index in order) yield return items[index];
+    }
+
+    public static int CompareKeys(LangValueType a, LangValueType b)
+    {
+        if (a is NullLangValue && b is NullLangValue) return 0;
+        if (a is NullLangValue) return -1;
+        if (b is NullLangValue) return 1;
+        if (a.Equal(b)) return 0;
+        var av = a.GetValue();
+        var bv = b.GetValue();
+        if (av is string sa && bv is string sb) return string.CompareOrdinal(sa, sb);
+        if (av is IConvertible && bv is IConvertible &&
+            av is not string && bv is not string &&
+            IsNumber(av) && IsNumber(bv))
+            return Convert.ToDouble(av).CompareTo(Convert.ToDouble(bv));
+        if (av is IComparable && bv is IComparable && av.GetType() == bv.GetType())
+        {
+            try { return ((IComparable)av).CompareTo(bv); } catch { }
+        }
+        return string.CompareOrdinal(a.ToString(), b.ToString());
+    }
+
+    private static bool IsNumber(object value) =>
+        value is int or long or double or float or decimal or short or byte or uint or ulong or ushort or sbyte;
 }
 
 /// <summary>惰性推导式的一层循环。</summary>

@@ -61,6 +61,7 @@ public static class GlobalFunctionInitializer
             // 注册 JSON 函数
             registry.Register(new JsonSerializeFunction());
             registry.Register(new JsonDeserializeFunction());
+            registry.Register(new JsonDeserializeRecordFunction());
             registry.Register(new JsonDeserializeFromFileFunction());
             registry.Register(new JsonSerializeToFileFunction());
             registry.Register(new JsonIsValidFunction());

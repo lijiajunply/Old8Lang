@@ -1,0 +1,48 @@
+parser-record v2
+file: stage2_spread_nonfinal_error.old8
+sha256: 595ca3994026d4797292bcd3b8e78290d003adbba1dcf681438957af1c89caef
+tokens: 32
+token: Func 1 0 "func"
+token: Identifier 1 5 "f"
+token: LeftParen 1 6 "("
+token: Identifier 1 7 "a"
+token: Colon 1 8 ":"
+token: Identifier 1 9 "int"
+token: Comma 1 12 ","
+token: Identifier 1 14 "b"
+token: Colon 1 15 ":"
+token: Identifier 1 16 "int"
+token: RightParen 1 19 ")"
+token: Colon 1 20 ":"
+token: Identifier 1 21 "int"
+token: Arrow 1 25 "->"
+token: Identifier 1 28 "a"
+token: Plus 1 30 "+"
+token: Identifier 1 32 "b"
+token: Identifier 2 0 "xs"
+token: Assignment 2 3 "<-"
+token: LeftBracket 2 6 "["
+token: Number 2 7 "1"
+token: Comma 2 8 ","
+token: Number 2 10 "2"
+token: RightBracket 2 11 "]"
+token: Identifier 3 0 "f"
+token: LeftParen 3 1 "("
+token: Ellipsis 3 2 "..."
+token: Identifier 3 5 "xs"
+token: Comma 3 7 ","
+token: Number 3 9 "3"
+token: RightParen 3 10 ")"
+token: Identifier 4 0 "error"
+headers: 0
+docs: 0
+stage: parse
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 3
+error-column: 9
+error-token: null
+error-message: "调用实参展开后不能再跟位置参数"
+error-context-start: 0
+error-context: 0

@@ -1,0 +1,47 @@
+record User(id:int, name:string, age:int, score:int) {}
+record UserDto(id:int, name:string) {}
+
+func PublicUsers(users:list<User>) -> list<UserDto> {
+    return users.AsLazy()
+        .Where((u:User) -> u.age >= 18)
+        .OrderByDescending((u:User) -> u.score)
+        .ThenBy((u:User) -> u.name)
+        .Select((u:User) -> UserDto(u.id, u.name))
+        .ToList()
+}
+
+users:list<User> <- {User(3, "Minor", 17, 100), User(1, "Zoe", 21, 90), User(2, "Alice", 18, 90)}
+dto <- PublicUsers(users)
+PrintLine(dto[0].id.ToStr() + ":" + dto[0].name)
+PrintLine(dto[1].id.ToStr() + ":" + dto[1].name)
+json <- JsonSerialize(dto[0])
+PrintLine(json)
+back <- JsonDeserializeRecord(json, UserDto(0, ""))
+PrintLine((back == dto[0]).ToStr())
+
+class ServiceConfig {
+    public required host:string { get; init; }
+    public port:int { get; init; } <- 8080
+}
+try {
+    (ServiceConfig() { port <- 9000 })
+    PrintLine("missing-ok")
+} catch (e) {
+    PrintLine("missing=" + e.Type)
+}
+cfg <- ServiceConfig() { host <- "svc", port <- 9000 }
+PrintLine(cfg.host + ":" + cfg.port.ToStr())
+
+attempts <- 0
+async func loadConfig() -> string {
+    attempts <- attempts + 1
+    if attempts < 3 { throw ValueError("temporary") }
+    return cfg.host + ":" + cfg.port.ToStr()
+}
+func retryPolicy(e) -> bool { return e.Type == "ValueError" }
+loaded <- await Task.Retry(loadConfig, attempts: 4, delay: 0, shouldRetry: retryPolicy).WithTimeout(1000)
+PrintLine(loaded + "/" + attempts.ToStr())
+
+copy <- dto[0] with { name <- "Alicia" }
+PrintLine(copy.name + "/" + dto[0].name)
+PrintLine("E2E_OK")

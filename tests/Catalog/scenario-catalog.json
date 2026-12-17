@@ -4,17 +4,17 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261217T031132Z-3235b5ff",
-    "catalogVersion": "ee314f9609e15879"
+    "inventoryRunId": "20261217T152851Z-ed759801",
+    "catalogVersion": "31443074ab78cece"
   },
   "summary": {
-    "entries": 860,
-    "declarationEntries": 82,
+    "entries": 909,
+    "declarationEntries": 131,
     "executableCases": 658,
     "applicableScenarios": 3044,
     "coveredScenarios": 2752,
     "declaredScenarios": 292,
-    "excludedDimensions": 465,
+    "excludedDimensions": 614,
     "uncoveredScenarios": 0,
     "extraScenarios": 267,
     "mappingRate": 0.9041
@@ -28771,6 +28771,274 @@
           "policy": "FullRegression"
         }
       ]
+    },
+    {
+      "id": "SYN-LEX-009",
+      "kind": "syntax",
+      "family": "LexicalAndPreprocessor",
+      "name": "关键字登记与分类（record/required 正式保留；get/set/init/nameof/dsl/cdecl/stdcall/winapi 上下文；function 仅诊断）",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "same_name_binding",
+        "case_insensitive_convention",
+        "diagnostic_function_misspelling"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "same_name_binding": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "case_insensitive_convention": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "diagnostic_function_misspelling": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "SYN-LEX-009:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-LEX-009:same_name_binding",
+          "dimension": "same_name_binding",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-LEX-009:case_insensitive_convention",
+          "dimension": "case_insensitive_convention",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-LEX-009:diagnostic_function_misspelling",
+          "dimension": "diagnostic_function_misspelling",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "SYN-OOP-008",
+      "kind": "syntax",
+      "family": "ClassesAndOOP",
+      "name": "属性声明、访问器与优化初始化（get/set/init、权限、required、=> 访问器）",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "effect_and_side_effect"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "negative_syntax": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "effect_and_side_effect": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "SYN-OOP-008:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-OOP-008:negative_syntax",
+          "dimension": "negative_syntax",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-OOP-008:effect_and_side_effect",
+          "dimension": "effect_and_side_effect",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "SYN-OOP-009",
+      "kind": "syntax",
+      "family": "ClassesAndOOP",
+      "name": "对象初始化器（含独立语句、空块、泛型类型与 required 校验）",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_block",
+        "generic_type",
+        "negative_syntax"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_block": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "generic_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "negative_syntax": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "SYN-OOP-009:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-OOP-009:empty_block",
+          "dimension": "empty_block",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-OOP-009:generic_type",
+          "dimension": "generic_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-OOP-009:negative_syntax",
+          "dimension": "negative_syntax",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "SYN-OOP-010",
+      "kind": "syntax",
+      "family": "ClassesAndOOP",
+      "name": "record 声明、with 非破坏性复制、位置解构与记录 JSON",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "negative_syntax"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "boundary": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "negative_syntax": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "SYN-OOP-010:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-OOP-010:boundary",
+          "dimension": "boundary",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-OOP-010:negative_syntax",
+          "dimension": "negative_syntax",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "SYN-COL-008",
+      "kind": "syntax",
+      "family": "CollectionsAndDestructuring",
+      "name": "命名元组、重复名称 last-wins 与实参展开（...）",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "duplicate_name_last_wins",
+        "negative_syntax"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "duplicate_name_last_wins": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "negative_syntax": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "SYN-COL-008:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-COL-008:duplicate_name_last_wins",
+          "dimension": "duplicate_name_last_wins",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-COL-008:negative_syntax",
+          "dimension": "negative_syntax",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
     },
     {
       "id": "API-GLB-001",
@@ -110590,6 +110858,2206 @@
           "dimension": "arg_validation_negative",
           "status": "declared",
           "reason": "进程级项目/包管理，见 Docs/CLI_GUIDE.md。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-GLB-132",
+      "kind": "api",
+      "family": "GlobalFunction",
+      "name": "JsonDeserializeRecord",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-GLB-132:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-GLB-132:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-GLB-132:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-401",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "AsLazy",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-401:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-401:empty_or_null_negative",
+          "dimension": "empty_or_null_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-401:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-402",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "Where",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-402:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-402:empty_or_null_negative",
+          "dimension": "empty_or_null_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-402:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-403",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "Select",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-403:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-403:empty_or_null_negative",
+          "dimension": "empty_or_null_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-403:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-404",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "SelectMany",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-404:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-404:empty_or_null_negative",
+          "dimension": "empty_or_null_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-404:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-405",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "Take",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-405:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-405:empty_or_null_negative",
+          "dimension": "empty_or_null_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-405:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-406",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "Skip",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-406:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-406:empty_or_null_negative",
+          "dimension": "empty_or_null_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-406:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-407",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "ToList",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-407:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-407:empty_or_null_negative",
+          "dimension": "empty_or_null_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-407:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-408",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "Any",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-408:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-408:empty_or_null_negative",
+          "dimension": "empty_or_null_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-408:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-409",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "Fold",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-409:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-409:empty_or_null_negative",
+          "dimension": "empty_or_null_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-409:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-410",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "ForEach",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-410:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-410:empty_or_null_negative",
+          "dimension": "empty_or_null_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-410:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-411",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "DistinctBy",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-411:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-411:empty_or_null_negative",
+          "dimension": "empty_or_null_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-411:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-412",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "MinBy",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-412:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-412:empty_or_null_negative",
+          "dimension": "empty_or_null_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-412:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-413",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "MaxBy",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-413:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-413:empty_or_null_negative",
+          "dimension": "empty_or_null_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-413:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-414",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "OrderBy",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-414:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-414:empty_or_null_negative",
+          "dimension": "empty_or_null_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-414:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-415",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "OrderByDescending",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-415:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-415:empty_or_null_negative",
+          "dimension": "empty_or_null_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-415:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-416",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "ThenBy",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-416:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-416:empty_or_null_negative",
+          "dimension": "empty_or_null_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-416:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-417",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "ThenByDescending",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-417:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-417:empty_or_null_negative",
+          "dimension": "empty_or_null_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-417:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-418",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "CountBy",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-418:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-418:empty_or_null_negative",
+          "dimension": "empty_or_null_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-418:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-419",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "ToDictionary",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-419:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-419:empty_or_null_negative",
+          "dimension": "empty_or_null_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-419:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-420",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "ToLookup",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-420:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-420:empty_or_null_negative",
+          "dimension": "empty_or_null_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-420:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-421",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "WhereNotNull",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-421:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-421:empty_or_null_negative",
+          "dimension": "empty_or_null_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-421:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-422",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "SelectNotNull",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-422:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-422:empty_or_null_negative",
+          "dimension": "empty_or_null_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-422:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-423",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "Sum",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-423:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-423:empty_or_null_negative",
+          "dimension": "empty_or_null_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-423:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-424",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "OfType",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-424:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-424:empty_or_null_negative",
+          "dimension": "empty_or_null_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-424:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-425",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "Random",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-425:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-425:empty_or_null_negative",
+          "dimension": "empty_or_null_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-425:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-426",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "Shuffle",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "empty_or_null_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-426:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-426:empty_or_null_negative",
+          "dimension": "empty_or_null_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-426:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-STC-064",
+      "kind": "api",
+      "family": "StaticClass",
+      "name": "Retry",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-STC-064:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-064:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-064:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-427",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "WithTimeout",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-427:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-427:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-427:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-STC-065",
+      "kind": "api",
+      "family": "StaticClass",
+      "name": "Now",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-STC-065:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-065:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-065:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-STC-066",
+      "kind": "api",
+      "family": "StaticClass",
+      "name": "UtcNow",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-STC-066:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-066:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-066:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-STC-067",
+      "kind": "api",
+      "family": "StaticClass",
+      "name": "Today",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-STC-067:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-067:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-067:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-STC-068",
+      "kind": "api",
+      "family": "StaticClass",
+      "name": "Parse",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-STC-068:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-068:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-068:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-STC-069",
+      "kind": "api",
+      "family": "StaticClass",
+      "name": "TryParse",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-STC-069:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-069:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-069:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-STC-070",
+      "kind": "api",
+      "family": "StaticClass",
+      "name": "SetClock",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-STC-070:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-070:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-070:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-STC-071",
+      "kind": "api",
+      "family": "StaticClass",
+      "name": "ClearClock",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-STC-071:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-071:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-071:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-428",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "DateTimeValue",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "boundary": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-428:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-428:boundary",
+          "dimension": "boundary",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-428:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-STC-072",
+      "kind": "api",
+      "family": "StaticClass",
+      "name": "FromTicks",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-STC-072:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-072:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-072:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-STC-073",
+      "kind": "api",
+      "family": "StaticClass",
+      "name": "FromMilliseconds",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-STC-073:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-073:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-073:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-STC-074",
+      "kind": "api",
+      "family": "StaticClass",
+      "name": "FromSeconds",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-STC-074:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-074:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-074:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-STC-075",
+      "kind": "api",
+      "family": "StaticClass",
+      "name": "FromMinutes",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-STC-075:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-075:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-075:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-STC-076",
+      "kind": "api",
+      "family": "StaticClass",
+      "name": "FromHours",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-STC-076:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-076:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-076:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-STC-077",
+      "kind": "api",
+      "family": "StaticClass",
+      "name": "FromDays",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-STC-077:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-077:invalid_args_negative",
+          "dimension": "invalid_args_negative",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-STC-077:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-429",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "TimeSpanValue",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "return_value_and_type"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "boundary": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "API-INS-429:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-429:boundary",
+          "dimension": "boundary",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "API-INS-429:return_value_and_type",
+          "dimension": "return_value_and_type",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
           "caseIds": []
         }
       ],

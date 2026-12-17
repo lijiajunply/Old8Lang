@@ -2456,6 +2456,34 @@ public partial class CompilerVisitor
 
                         if (fieldInfo is null)
                         {
+                            var thisSetter = DotOperatorILHelper.FindSyntheticPropertyAccessor(
+                                local.InClassEnv, memberId.IdName, isWrite: true, local, out var thisSetterInitOnly);
+                            if (thisSetter is not null)
+                            {
+                                DotOperatorILHelper.EnsureSyntheticAccessorAccessible(
+                                    thisSetter, local.InClassEnv, local, memberId.IdName, memberId.Position);
+                                new ThisExpression().Accept(new CompilerVisitor(ilGenerator, local));
+                                if (thisSetterInitOnly)
+                                {
+                                    ilGenerator.Emit(OpCodes.Dup);
+                                    ilGenerator.Emit(OpCodes.Ldstr, memberId.IdName);
+                                    ilGenerator.Emit(OpCodes.Call,
+                                        typeof(Old8Lang.Execution.PropertyInitGuard).GetMethod(
+                                            nameof(Old8Lang.Execution.PropertyInitGuard.EnsureInitializing))!);
+                                }
+                                node.Value.Accept(this);
+                                var setterValueType = node.Value.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+                                var setterParamType = DotOperatorILHelper.GetSyntheticAccessorParameterType(
+                                    thisSetter, local.InClassEnv, local);
+                                if (setterParamType == typeof(object) && setterValueType.IsValueType)
+                                    ilGenerator.Emit(OpCodes.Box, setterValueType);
+                                else if (setterParamType.IsValueType && setterValueType == typeof(object))
+                                    ilGenerator.Emit(OpCodes.Unbox_Any, setterParamType);
+                                ilGenerator.Emit(thisSetter.IsStatic ? OpCodes.Call : OpCodes.Callvirt, thisSetter);
+                                if (DotOperatorILHelper.GetSyntheticAccessorReturnType(thisSetter, local.InClassEnv, local) != typeof(void))
+                                    ilGenerator.Emit(OpCodes.Pop);
+                                return null;
+                            }
                             // 字段只能由类体声明；只在 init 里写 this.x <- ... 不创建字段。
                             // 以前这里会把 this 留在求值栈上直接 return，导致运行期
                             // “Common Language Runtime detected an invalid program”，
@@ -2506,6 +2534,11 @@ public partial class CompilerVisitor
                         EmitFieldValueConversion(fieldInfo.FieldType, thisFieldValueType);
 
                         ilGenerator.Emit(OpCodes.Stfld, fieldInfo);
+                        new ThisExpression().Accept(new CompilerVisitor(ilGenerator, local));
+                        ilGenerator.Emit(OpCodes.Ldstr, memberId.IdName);
+                        ilGenerator.Emit(OpCodes.Call,
+                            typeof(Old8Lang.Execution.ObjectInitializerRuntime).GetMethod(
+                                nameof(Old8Lang.Execution.ObjectInitializerRuntime.MarkMemberAssigned))!);
 
                         return null;
                     }
@@ -2518,6 +2551,8 @@ public partial class CompilerVisitor
                     FieldInfo? memberField = null;
                     PropertyInfo? memberProperty = null;
                     FieldInfo? pendingMember = null;
+                    MethodInfo? syntheticSetter = null;
+                    var syntheticSetterInitOnly = false;
                     // 持久化模式下 CreateType() 返回的仍是 TypeBuilder，IsCreated() 为 true 时可直接反射字段并发射 stfld。
                     if (LocalManager.CanUseTypeToken(leftType, local.IsPersistedAssemblyMode) && leftType != typeof(object))
                     {
@@ -2537,8 +2572,44 @@ public partial class CompilerVisitor
                         pendingMember = pendingField;
                     }
 
+                    if (memberField is null && memberProperty is null && pendingMember is null)
+                    {
+                        syntheticSetter = DotOperatorILHelper.FindSyntheticPropertyAccessor(
+                            leftType, memberId.IdName, isWrite: true, local, out syntheticSetterInitOnly);
+                        if (syntheticSetter is not null)
+                        {
+                            DotOperatorILHelper.EnsureSyntheticAccessorAccessible(
+                                syntheticSetter, leftType, local, memberId.IdName, memberId.Position);
+
+                        }
+                    }
+
                     // 加载左对象
                     operation.Left!.Accept(new CompilerVisitor(ilGenerator, local));
+
+                    if (syntheticSetter is not null)
+                    {
+                        if (syntheticSetterInitOnly)
+                        {
+                            ilGenerator.Emit(OpCodes.Dup);
+                            ilGenerator.Emit(OpCodes.Ldstr, memberId.IdName);
+                            ilGenerator.Emit(OpCodes.Call,
+                                typeof(Old8Lang.Execution.PropertyInitGuard).GetMethod(
+                                    nameof(Old8Lang.Execution.PropertyInitGuard.EnsureInitializing))!);
+                        }
+                        node.Value.Accept(this);
+                        var setterValueType = node.Value.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+                        var setterParamType = DotOperatorILHelper.GetSyntheticAccessorParameterType(
+                            syntheticSetter, leftType, local);
+                        if (setterParamType == typeof(object) && setterValueType.IsValueType)
+                            ilGenerator.Emit(OpCodes.Box, setterValueType);
+                        else if (setterParamType.IsValueType && setterValueType == typeof(object))
+                            ilGenerator.Emit(OpCodes.Unbox_Any, setterParamType);
+                        ilGenerator.Emit(syntheticSetter.IsStatic ? OpCodes.Call : OpCodes.Callvirt, syntheticSetter);
+                        if (DotOperatorILHelper.GetSyntheticAccessorReturnType(syntheticSetter, leftType, local) != typeof(void))
+                            ilGenerator.Emit(OpCodes.Pop);
+                        return null;
+                    }
 
                     if (memberField is not null)
                     {

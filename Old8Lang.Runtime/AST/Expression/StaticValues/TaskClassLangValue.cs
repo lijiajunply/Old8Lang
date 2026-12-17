@@ -48,6 +48,7 @@ public partial class TaskClassLangValue : LangValueType
                 "FromException" => FromException,
                 "Run" => Run,
                 "StartNew" => StartNew,
+                "Retry" => RetryInstance,
                 _ => null
             };
 
@@ -81,6 +82,7 @@ public partial class TaskClassLangValue : LangValueType
                 "FromException" => new TaskStaticMethodWrapper("FromException", FromException),
                 "Run" => new TaskStaticMethodWrapper("Run", Run),
                 "StartNew" => new TaskStaticMethodWrapper("StartNew", StartNew),
+                "Retry" => new TaskStaticMethodWrapper("Retry", RetryInstance),
                 "Factory" => new TaskFactoryClassLangValue(),
                 _ => throw new AttributeError(dotExpression.Position, methodName, "Task")
             };
@@ -91,6 +93,12 @@ public partial class TaskClassLangValue : LangValueType
     }
 
     /// <summary>
+    /// Task.Retry(factory, attempts, delay, shouldRetry, token) 静态方法实现
+    /// </summary>
+    internal LangValueType RetryInstance(List<LangValueType> args, SourcePosition position) =>
+        TaskAdvancedRuntime.RetryFromLangCallables(args, position);
+
+        /// <summary>
     /// WhenAll 静态方法实现
     /// </summary>
     internal static LangValueType WhenAll(List<LangValueType> args, SourcePosition position) =>

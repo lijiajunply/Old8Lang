@@ -10,6 +10,19 @@ namespace Old8Lang.LangParser.Parsers;
 /// </summary>
 public partial class StatementParser
 {
+    private LangExpression ParseHeaderExpression()
+    {
+        var previous = Context.EnterObjectInitializerSuppression();
+        try
+        {
+            return expressionParser.ParseExpression();
+        }
+        finally
+        {
+            Context.ExitObjectInitializerSuppression(previous);
+        }
+    }
+
     public IfStatement ParseIfStatement()
     {
         var ifToken = CurrentToken;
@@ -18,7 +31,7 @@ public partial class StatementParser
         Context.EnterIfCondition();
         try
         {
-            condition = expressionParser.ParseExpression();
+            condition = ParseHeaderExpression();
         }
         finally
         {
@@ -36,7 +49,7 @@ public partial class StatementParser
             Context.EnterIfCondition();
             try
             {
-                elifCondition = expressionParser.ParseExpression();
+                elifCondition = ParseHeaderExpression();
             }
             finally
             {
@@ -84,7 +97,7 @@ public partial class StatementParser
         Expect(LangTokenType.For);
         var set = ParseSet();
         Expect(LangTokenType.Comma);
-        var condition = expressionParser.ParseExpression();
+        var condition = ParseHeaderExpression();
         Expect(LangTokenType.Comma);
         var statement = ParseStatement();
         var block = ParseLoopBody();
@@ -124,7 +137,7 @@ public partial class StatementParser
         var identifiers = ParseForInIdentifiers();
 
         Expect(LangTokenType.In);
-        var expression = expressionParser.ParseExpression();
+        var expression = ParseHeaderExpression();
         var block = ParseLoopBody();
 
         var position = new SourcePosition(forToken.Line, forToken.Column);
@@ -149,7 +162,7 @@ public partial class StatementParser
         var identifiers = ParseForInIdentifiers();
 
         Expect(LangTokenType.In);
-        var expression = expressionParser.ParseExpression();
+        var expression = ParseHeaderExpression();
         var block = ParseLoopBody();
 
         var position = new SourcePosition(asyncForToken.Line, asyncForToken.Column);
@@ -170,7 +183,7 @@ public partial class StatementParser
     {
         var whileToken = CurrentToken;
         Expect(LangTokenType.While);
-        var condition = expressionParser.ParseExpression();
+        var condition = ParseHeaderExpression();
         var block = ParseLoopBody();
         var position = new SourcePosition(whileToken.Line, whileToken.Column);
         return new WhileStatement(condition, block, position);
@@ -182,7 +195,7 @@ public partial class StatementParser
     {
         var switchPos = CreateSourcePosition(CurrentToken);
         Expect(LangTokenType.Switch);
-        var expression = expressionParser.ParseExpression();
+        var expression = ParseHeaderExpression();
         Expect(LangTokenType.LeftBrace);
         var cases = new List<CaseStatement>();
         while (CurrentToken.Type == LangTokenType.Case)
@@ -213,7 +226,7 @@ public partial class StatementParser
         var caseToken = CurrentToken;
         var position = new SourcePosition(caseToken.Line, caseToken.Column, tokenValue: caseToken.Value);
         Expect(LangTokenType.Case);
-        var expression = expressionParser.ParseExpression();
+        var expression = ParseHeaderExpression();
         if (CurrentToken.Type == LangTokenType.Arrow)
         {
             throw CreateSyntaxError(

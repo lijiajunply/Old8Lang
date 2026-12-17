@@ -176,3 +176,13 @@
   - **来源**：`changes/2026-12-16-异常语法与API增强` S9/S10 门禁复跑（run `20261216T132602Z-31b10b6d`、`20261216T133452Z-cf401225`）。
   - **现象**：`retain-closures` 正常小规模运行返回 1，断言 `Assert.Equal(0, retainExit)` 失败；同一测试单跑通过，Integration 项目整跑 459/459 通过，完整门禁也出现过全绿（run `20261216T132959Z-d842ac84`）。失败指向 `tests/Old8Lang.Tests.Integration/Benchmarks/CompileChurnAcceptanceTests.cs:305`，与异常/任务改动无调用关系（`CompileChurnRunner` 未被本方案修改）。
   - **待办**：排查该验收在整项目并行/连续门禁下的 GC 与可收集程序集计数稳定性（隔离集合或放宽对进程级 GC 的依赖），不要通过跳过或删断言处理。
+
+## 第二阶段验证发现（2026-12-17）
+
+- [ ] **Parser 复合赋值临时名使用进程级计数器**：`StatementParser.CompoundAssignment.cs` 的 `<>__o8_compound_N` 编号跨解析调用递增，导致固定 Parser AST golden 依赖测试执行顺序；当前未改产品计数器，仅在第二阶段 Parser 正例语料中避免复合赋值（语义由 Backends 三模式测试覆盖），待评估解析器内部计数器按文档/解析上下文隔离或 golden 规范化。
+- [ ] **LSP 进程端到端用例在默认门禁中偶发收到旧诊断**：`Old8Lang.Tests.LanguageServer.Protocol.LspClientServerProcessEndToEndTests.RealLanguageServerProcess_HandlesFullClientLifecycleOverStdio` 在 run `20261217T141142Z-ceb18268` 的连续 `didChange` 后 `Assert.Empty(diagnostics)` 收到 5 条诊断失败；隔离复跑通过，随后完整默认门禁 run `20261217T141539Z-5eeb6d21` LanguageServer 723/723 通过。未改该用例或服务代码，疑似防抖发布与测试等待存在时序竞争，待单独定位，不能靠放宽断言或重试掩盖。
+
+
+## 最终验收对账发现（2026-12-18）
+
+- [ ] **测试跳过清单仍引用迁移前类名**：`tests/Catalog/known-defects.json` 的 skippedEntries 仍登记 `Compiler.Basic.ErrorHandlingTests` 两项与已去重的 `Compiler.EdgeCases.UnexpectedInputsTests.StackOverflow_CompilesAndExecutesCorrectly`，实际保留的两项位于 `Compiler.Error.Compilation.ErrorHandlingRetainedTests`。`reconcile_results.py --run-dir tests/artifacts/20261217T163758Z-1aa49e57` 退出 2，报告两项未声明跳过及三项声明未出现；默认七项目门禁本身退出 0，6979 通过、2 跳过、0 失败。已核对上述清单、测试源及对账脚本与 HEAD 151461bf 无差异，属于既有目录迁移台账问题，本次未修改跳过策略或测试实现。

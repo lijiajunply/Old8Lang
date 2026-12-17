@@ -157,7 +157,15 @@ public partial class StatementParser
                 var previousFilterDepth = Context.EnterCatchFilter();
                 try
                 {
-                    filter = expressionParser.ParseExpression();
+                    var previousSuppression = Context.EnterObjectInitializerSuppression();
+                    try
+                    {
+                        filter = expressionParser.ParseExpression();
+                    }
+                    finally
+                    {
+                        Context.ExitObjectInitializerSuppression(previousSuppression);
+                    }
                 }
                 finally
                 {

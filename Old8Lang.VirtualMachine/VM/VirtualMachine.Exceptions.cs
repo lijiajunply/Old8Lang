@@ -187,6 +187,12 @@ public partial class VirtualMachine
 
             if (inTryBlock || inCatchBlock)
             {
+                // 异常离开受保护区间后，区间内尚未完成的构造不能继续保持 init-only 写权限。
+                if (inCatchBlock && entry.CatchStart >= 0)
+                    frame.AbortObjectInitializationsInRange(entry.CatchStart, entry.CatchEnd);
+                if (inTryBlock)
+                    frame.AbortObjectInitializationsInRange(entry.TryStart, entry.TryEnd);
+
                 // 异常发生在 catch 块中且有 finally：先执行 finally，继续查找外层处理器
                 if (inCatchBlock && entry.FinallyStart >= 0)
                 {
@@ -320,6 +326,11 @@ public partial class VirtualMachine
 
             if (inTryBlock || inCatchBlock)
             {
+                if (inCatchBlock && entry.CatchStart >= 0)
+                    frame.AbortObjectInitializationsInRange(entry.CatchStart, entry.CatchEnd);
+                if (inTryBlock)
+                    frame.AbortObjectInitializationsInRange(entry.TryStart, entry.TryEnd);
+
                 // 如果异常发生在catch块中，且有finally块，先执行finally块
                 if (inCatchBlock && entry.FinallyStart >= 0)
                 {

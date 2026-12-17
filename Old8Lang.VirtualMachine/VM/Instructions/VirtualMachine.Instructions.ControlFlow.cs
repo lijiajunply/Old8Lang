@@ -146,6 +146,12 @@ public partial class VirtualMachine
             }
                 break;
 
+            case OpCode.CallSpread:
+            {
+                ExecuteCallSpreadInstruction(instruction, frame);
+            }
+                break;
+
             case OpCode.Return:
             {
                 // 返回值应该已经在栈上

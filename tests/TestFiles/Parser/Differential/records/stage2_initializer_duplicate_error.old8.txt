@@ -1,0 +1,44 @@
+parser-record v2
+file: stage2_initializer_duplicate_error.old8
+sha256: 48a2731eb759cced371431aa73d5a179f726aac8d80933bf697a8fcaa1271eda
+tokens: 25
+token: Class 1 0 "class"
+token: Identifier 1 6 "C"
+token: LeftBrace 1 8 "{"
+token: Public 1 10 "public"
+token: Identifier 1 17 "x"
+token: Colon 1 18 ":"
+token: Identifier 1 19 "int"
+token: Assignment 1 23 "<-"
+token: Number 1 26 "0"
+token: RightBrace 1 28 "}"
+token: Identifier 2 0 "c"
+token: Assignment 2 2 "<-"
+token: Identifier 2 5 "C"
+token: LeftParen 2 6 "("
+token: RightParen 2 7 ")"
+token: LeftBrace 2 9 "{"
+token: Identifier 2 11 "x"
+token: Assignment 2 13 "<-"
+token: Number 2 16 "1"
+token: Comma 2 17 ","
+token: Identifier 2 19 "x"
+token: Assignment 2 21 "<-"
+token: Number 2 24 "2"
+token: RightBrace 2 26 "}"
+token: Identifier 3 0 "error"
+headers: 0
+docs: 0
+stage: parse
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 2
+error-column: 21
+error-token: "<-"
+error-message: "对象初始化器成员 'x' 重复赋值"
+error-context-start: 1
+error-context: 3
+error-context-line: "class C { public x:int <- 0 }"
+error-context-line: "c <- C() { x <- 1, x <- 2 }"
+error-context-line: "error"

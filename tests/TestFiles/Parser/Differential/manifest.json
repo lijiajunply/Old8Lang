@@ -2,10 +2,10 @@
   "format": "parser-differential-manifest v1",
   "baseline": "670bab13",
   "corpus": "Parser/Syntax",
-  "fileCount": 132,
-  "successCount": 108,
-  "successTokenCount": 19701,
-  "failureCount": 24,
+  "fileCount": 140,
+  "successCount": 111,
+  "successTokenCount": 20204,
+  "failureCount": 29,
   "files": [
     {
       "name": "12_in_expression.old8",
@@ -285,7 +285,7 @@
     },
     {
       "name": "generic_nullable_types.old8",
-      "sha256": "84e3ee32c641d505d92fb913b3eeac2b49064948dd82185feeffbdfb53c39fe5",
+      "sha256": "e0b9d400fe18971e064db0e35759fed4b483b2646d646de80e2ea20793cd9c86",
       "expectedFailure": false,
       "tokens": 383
     },
@@ -534,6 +534,54 @@
       "sha256": "7c5df47b29f4f3669180800caa1a5b943533f02b193a82b88b6293c848b40d90",
       "expectedFailure": false,
       "tokens": 60
+    },
+    {
+      "name": "stage2_initializer_duplicate_error.old8",
+      "sha256": "48a2731eb759cced371431aa73d5a179f726aac8d80933bf697a8fcaa1271eda",
+      "expectedFailure": true,
+      "tokens": 25
+    },
+    {
+      "name": "stage2_named_tuple_spread_syntax.old8",
+      "sha256": "e5312897b089b24f929f271aa42d6672bdc60b20274e73e3b0a9eefd186c56c6",
+      "expectedFailure": false,
+      "tokens": 134
+    },
+    {
+      "name": "stage2_properties_required_syntax.old8",
+      "sha256": "894e73db04571dcdc5d9fee875f19ee4dde93dbf6e2fd3e937847aef5fb1013a",
+      "expectedFailure": false,
+      "tokens": 244
+    },
+    {
+      "name": "stage2_record_inheritance_error.old8",
+      "sha256": "5a51cd1ff96eebd6a7cbc5121734afa8b732151bb26dc40fb9153a82e60c9579",
+      "expectedFailure": true,
+      "tokens": 12
+    },
+    {
+      "name": "stage2_record_storage_field_error.old8",
+      "sha256": "c63fd553a57713eb642040f66d50ab4947c0a12f2cfe90d563513d16be28cb34",
+      "expectedFailure": true,
+      "tokens": 16
+    },
+    {
+      "name": "stage2_records_syntax.old8",
+      "sha256": "305ac7dbfebb11ee75faff125c860f6ee09dd2d8f45474503fbe115f6dab077b",
+      "expectedFailure": false,
+      "tokens": 125
+    },
+    {
+      "name": "stage2_spread_nonfinal_error.old8",
+      "sha256": "595ca3994026d4797292bcd3b8e78290d003adbba1dcf681438957af1c89caef",
+      "expectedFailure": true,
+      "tokens": 32
+    },
+    {
+      "name": "stage2_with_duplicate_update_error.old8",
+      "sha256": "f1a8bfdac6efa34d5b3a4229e54b11318a75c6df2eb7b4974030c328d9905881",
+      "expectedFailure": true,
+      "tokens": 26
     },
     {
       "name": "stage4_dynamic_collections.old8",

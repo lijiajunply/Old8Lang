@@ -102,6 +102,27 @@ public partial class VirtualMachine
         return ordered.ToArray();
     }
 
+    public object? InvokeInstanceMethod(object instance, string methodName, object?[] args)
+    {
+        if (instance is not Bytecode.Metadata.BytecodeObjectInstance bytecodeObject)
+            throw new NotSupportedException($"对象 '{instance.GetType().Name}' 不支持语言方法 '{methodName}'");
+        var className = bytecodeObject.Metadata?.Name ?? bytecodeObject.ClassName;
+        var classMetadata = bytecodeObject.Metadata ?? FindClassMetadata(className);
+        if (classMetadata is null)
+            throw new InvalidOperationException($"找不到类元数据 '{className}'");
+        var classFile = ResolveClassFile(classMetadata) ?? _bytecodeFile;
+        foreach (var (candidate, candidateFile) in GetClassHierarchyWithFiles(classMetadata, classFile))
+        {
+            var method = candidate.Methods.FirstOrDefault(m => m.Name == methodName && !m.IsStatic);
+            if (method is null) continue;
+            var methodArgs = new object?[args.Length + 1];
+            methodArgs[0] = bytecodeObject;
+            Array.Copy(args, 0, methodArgs, 1, args.Length);
+            return ExecuteFunctionAndGetResult(method.Function, methodArgs, candidateFile.ConstantPool);
+        }
+        throw new InvalidOperationException($"类 '{className}' 中找不到方法 '{methodName}'");
+    }
+
     private object? InvokeTypeMethod(object obj, string methodName, object?[] args,
         string[]? namedArgNames = null, object?[]? namedArgValues = null, SourcePosition callPosition = default)
     {

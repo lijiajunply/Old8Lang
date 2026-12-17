@@ -23,6 +23,15 @@ public sealed record BaseTypeReference(
     SourcePosition Position);
 
 /// <summary>
+/// record 主构造参数（同时生成公开只读属性和构造顺序）。声明语法保留在 Syntax，绑定阶段共享给各后端。
+/// </summary>
+public sealed record RecordFieldSyntax(
+    string Name,
+    string Type,
+    SourcePosition Position,
+    LangExpression? DefaultValue = null);
+
+/// <summary>
 /// 类/接口/混入声明的纯语法模型。
 /// </summary>
 /// <remarks>
@@ -43,7 +52,9 @@ public sealed class ClassSyntax(
     SourcePosition position = default,
     SourcePosition namePosition = default,
     List<BaseTypeReference>? baseTypeReferences = null,
-    ClassInheritanceSyntaxKind inheritanceSyntaxKind = ClassInheritanceSyntaxKind.Keyword) : IOldLangTree
+    ClassInheritanceSyntaxKind inheritanceSyntaxKind = ClassInheritanceSyntaxKind.Keyword,
+    List<RecordFieldSyntax>? recordFields = null,
+    bool isRecord = false) : IOldLangTree
 {
     /// <summary>类名。</summary>
     public string ClassName { get; } = className;
@@ -90,6 +101,12 @@ public sealed class ClassSyntax(
     /// <summary>结构化文档注释。</summary>
     public DocCommentInfo? DocComment { get; } = docComment;
 
+    /// <summary>是否为 record 声明。</summary>
+    public bool IsRecord { get; } = isRecord;
+
+    /// <summary>record 主字段（按声明顺序）。</summary>
+    public List<RecordFieldSyntax> RecordFields { get; } = recordFields ?? [];
+
     public SourcePosition Position { get; } = position;
 
     public TResult Accept<TResult>(Visitor.IVisitor<TResult> visitor) =>
@@ -97,6 +114,8 @@ public sealed class ClassSyntax(
 
     public override string ToString()
     {
+        if (IsRecord)
+            return $"record {ClassName}({string.Join(", ", RecordFields.Select(f => $"{f.Name}:{f.Type}"))}) {{ ... }}";
         var prefix = IsInterface ? "interface" : IsMixin ? "mixin" : IsAbstract ? "abstract class" : "class";
         return $"{prefix} {ClassName} {{ ... }}";
     }

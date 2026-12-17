@@ -1,0 +1,15 @@
+// 第二阶段 B3 record 声明的合法语法形态
+record User(id:int, name:string) {
+    public func Label():string -> this.name + "#" + this.id.ToStr()
+    public initial:string => this.name.Substring(0, 1)
+}
+
+record Box<T>(value:T) {}
+record Pair(left:User, right:User) {}
+
+u <- User(1, "Ada")
+v <- u with { name <- "Bob" }
+(id, name, _) <- v
+g <- Box<int>(2)
+p <- Pair(u, v)
+PrintLine(p.left.id)

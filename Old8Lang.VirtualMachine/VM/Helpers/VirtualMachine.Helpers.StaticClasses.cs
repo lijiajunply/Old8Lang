@@ -46,11 +46,22 @@ public partial class VirtualMachine
         string canonicalMethod = qualifiedName[(separator + 1)..];
         var position = new SourcePosition();
 
+        if (TimeValueRuntime.IsStaticClass(className))
+        {
+            var timeArguments = args.Select(ToStaticClassArgument).ToList();
+            result = TimeValueRuntime.InvokeStaticMember(className, canonicalMethod, timeArguments, position);
+            return true;
+        }
+
         switch (qualifiedName)
         {
             case "Task.Run":
             case "Task.StartNew":
                 result = InvokeTaskRun(args, position, qualifiedName);
+                return true;
+
+            case "Task.Retry":
+                result = InvokeTaskRetry(args, position);
                 return true;
 
             case "Task.Factory":
@@ -281,6 +292,70 @@ public partial class VirtualMachine
     }
 
     /// <summary>
+    /// <c>Task.Retry(factory, attempts, delay, shouldRetry, token)</c>：虚拟机函数值重试。
+    /// </summary>
+    private object? InvokeTaskRetry(object?[] args, SourcePosition position)
+    {
+        if (args.Length < 2 || args.Length > 5)
+            throw new ArgumentError(position,
+                $"Task.Retry 期望 2-5 个参数(factory, attempts, delay, shouldRetry, token)，但提供了 {args.Length} 个");
+
+        var factory = args[0];
+        if (factory is not (ClosureValue or FunctionMetadata))
+            throw new TypeError(position, "function", GetValueTypeName(factory));
+
+        var attemptsValue = ToStaticClassArgument(args[1]);
+        if (attemptsValue is not IntLangValue attempts)
+            throw new TypeError(position, "int", attemptsValue.TypeToString());
+        if (attempts.Value < 1)
+            throw new ArgumentError(position, "Task.Retry 的 attempts 必须至少为 1");
+
+        var delayMs = args.Length > 2
+            ? TaskAdvancedRuntime.RequireDelayMilliseconds(ToStaticClassArgument(args[2]), position)
+            : 0;
+
+        if (args.Length <= 3)
+            throw new ArgumentError(position, "Task.Retry 的 shouldRetry 谓词必填");
+        var predicate = args[3];
+        if (predicate is null or NullLangValue || ToStaticClassArgument(predicate) is NullLangValue)
+            throw new ArgumentError(position, "Task.Retry 的 shouldRetry 谓词必填");
+        if (predicate is not (ClosureValue or FunctionMetadata))
+            throw new TypeError(position, "function", GetValueTypeName(predicate));
+
+        var token = args.Length > 4
+            ? TaskAdvancedRuntime.ResolveToken(ToStaticClassArgument(args[4]), position)
+            : CancellationToken.None;
+
+        return TaskAdvancedRuntime.ExecuteRetry(
+            attempts.Value,
+            delayMs,
+            token,
+            position,
+            ct => Task.Run(async () =>
+            {
+                using var taskScope = Old8Lang.Error.Enhanced.LangErrorRuntime.BeginTaskScope();
+                ct.ThrowIfCancellationRequested();
+                var workerVm = CreateWorkerVirtualMachine();
+                var raw = workerVm.CallCallableAndGetResult(factory, []);
+                var value = workerVm.ConvertResultToLangValue(raw);
+                if (value is not TaskLangValue taskValue)
+                    throw new TypeError(position, "Task", value.TypeToString());
+                return await taskValue.AwaitAsync(ct);
+            }, CancellationToken.None),
+            (error, ct) => Task.Run(() =>
+            {
+                using var taskScope = Old8Lang.Error.Enhanced.LangErrorRuntime.BeginTaskScope();
+                ct.ThrowIfCancellationRequested();
+                var workerVm = CreateWorkerVirtualMachine();
+                var raw = workerVm.CallCallableAndGetResult(predicate, [error]);
+                var value = workerVm.ConvertResultToLangValue(raw);
+                if (value is BoolLangValue boolean)
+                    return boolean.Value;
+                throw new TypeError(position, "bool", value.TypeToString());
+            }, CancellationToken.None));
+    }
+
+        /// <summary>
     /// <c>Task.Factory.StartNew</c>：与 <c>Task.Run</c> 相同，额外接受一个可选的
     /// <see cref="TaskSchedulerLangValue"/>。（当前实现忽略调度器，语义与解释器一致。）
     /// </summary>
@@ -690,10 +765,10 @@ public partial class VirtualMachine
             case ClosureValue closure:
                 // 带上 ConstantPool：与 ExecuteCallDynamicInstruction 的动态调用路径一致
                 // （CallFunctionObject 会丢掉它）。
-                CallClosureFunction(closure.Function, args, closure.CapturedVariables, closure.ConstantPool);
+                InvokeResolvedFunction(closure.Function, args, closure.CapturedVariables, closure.ConstantPool);
                 break;
             case FunctionMetadata function:
-                CallFunction(function, args);
+                InvokeResolvedFunction(function, args, null, null);
                 break;
             default:
                 throw new TypeError(position, "function", GetValueTypeName(callable));

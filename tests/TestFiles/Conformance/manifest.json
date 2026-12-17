@@ -1678,6 +1678,272 @@
         "kind": "success",
         "stdout": "[v=3.0\npath=c:\\new]\nA9_D11_CRLF_OK\n"
       }
+    },
+    {
+      "id": "BASELINE20-SEQ",
+      "file": "baseline_2_0/seq_baseline.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "SEQ_BASELINE_OK\n"
+      }
+    },
+    {
+      "id": "BASELINE20-ASYNC-SEQ",
+      "file": "baseline_2_0/async_seq_baseline.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "ASYNC_SEQ_BASELINE_OK\n"
+      }
+    },
+    {
+      "id": "BASELINE20-WRITABLE-TARGET",
+      "file": "baseline_2_0/writable_target.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "WRITABLE_TARGET_OK\n"
+      }
+    },
+    {
+      "id": "BASELINE20-PATTERN-BINDING",
+      "file": "baseline_2_0/pattern_binding.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "TYPE_BIND_OK\nPATTERN_BINDING_OK\n"
+      }
+    },
+    {
+      "id": "BASELINE20-LINQ-LET",
+      "file": "baseline_2_0/linq_let.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "[16, 25]\nLINQ_LET_BASELINE_OK\n"
+      }
+    },
+    {
+      "id": "BASELINE20-DISCARD",
+      "file": "baseline_2_0/discard_baseline.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "DISCARD_BASELINE_OK\n"
+      }
+    },
+    {
+      "id": "BASELINE20-DEFAULT-DYNAMIC",
+      "file": "baseline_2_0/default_dynamic.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "41\ntext\n5\nab\nDEFAULT_DYNAMIC_OK\n"
+      }
+    },
+    {
+      "id": "BASELINE20-DISCARD-READ-ERROR",
+      "file": "baseline_2_0/discard_read_error.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Execute",
+        "errorCode": "NAME_ERROR"
+      },
+      "modeOverrides": {
+        "Il": {
+          "kind": "error",
+          "stage": "Compile",
+          "differenceDocAnchor": "Docs/MODE_SUPPORT.md#已知限制",
+          "exceptionType": "CompilerException"
+        }
+      }
+    },
+    {
+      "id": "STAGE2-B1-PROPERTIES",
+      "file": "stage_2/b1_properties_const.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "3\n20\nsg\n25\nsggsg\nAnn\nfalse\n9\n[16, 25]\nB1_OK\n"
+      }
+    },
+    {
+      "id": "STAGE2-B2-INITIALIZERS",
+      "file": "stage_2/b2_initializers_required.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "4\nb\ntrue\nh:9\nB2_OK\n"
+      }
+    },
+    {
+      "id": "STAGE2-B3-RECORDS",
+      "file": "stage_2/b3_records.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "true\ntrue\ntrue\n2\none\ntrue\ntrue\n2\n{\n  \"p\": {\n    \"a\": 1,\n    \"b\": 2\n  },\n  \"name\": \"n\"\n}\ntrue\n2\nok\nB3_OK\n"
+      }
+    },
+    {
+      "id": "STAGE2-B4-TUPLE-SPREAD",
+      "file": "stage_2/b4_named_tuple_spread.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "hi!/18\nhi!/18\nv/w\n1v\n112\n105\n12\n12\n6\n10\nB4_OK\n"
+      }
+    },
+    {
+      "id": "STAGE2-B5-LAZY-SEQUENCES",
+      "file": "stage_2/b5_lazy_sequences.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "{}\n[]\n[]\n[]\n{}\n0\n[false, 0, \"\"]\nkeys-before=0\n[1, 1, 2, 3]\nkeys-after=8\n[]/0\n[1, 2, 3]/3\nthen=InvalidOperationError\n[2, 1]\n1/2\n{2: 2, 1: 2}\n{0: [2, 2], 1: [1, 1]}\nB5_OK\n"
+      }
+    },
+    {
+      "id": "STAGE2-B6-TIME",
+      "file": "stage_2/b6_time.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "2024-02-29T23:30:00-05:00\n2025-02-28T00:00:00+00:00\n2028-02-29T00:00:00+00:00\n90\n12500\n2500\n2024/4/1/0\n8\n+00:00\nnooffset=err\nfalse/true\ntrue/+00:00\n2024-06-15T12:00:00+08:00\n2024-06-15T00:00:00+08:00\ntrue\n2024-01-01T08:00:00+08:00\n2024-01-01T00:00:00+00:00\n2024-01-01 08:00 +08:00\n2024-01-01 08:00 +08:00\ntrue\nB6_OK\n"
+      }
+    },
+    {
+      "id": "STAGE2-B7-ASYNC",
+      "file": "stage_2/b7_task_async.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "3/3\nValueError/1\nValueError/3\n5\nTimeoutError\nArgumentError\nB7_OK\n"
+      }
+    },
+    {
+      "id": "STAGE2-E2E-SERVICE",
+      "file": "stage_2/e2e_service.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "2:Alice\n1:Zoe\n{\n  \"id\": 2,\n  \"name\": \"Alice\"\n}\ntrue\nmissing=InvalidOperationError\nsvc:9000\nsvc:9000/3\nAlicia/Alice\nE2E_OK\n"
+      }
     }
   ],
   "resources": [

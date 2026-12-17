@@ -353,7 +353,7 @@ public static class ClosureAppBenchmarkRunner
         var code = $$"""
             class EventSink {
                 public total:int <- 0
-                public func record(v:int) -> int {
+                public func accumulate(v:int) -> int {
                     this.total <- this.total + v
                     return this.total
                 }
@@ -364,7 +364,7 @@ public static class ClosureAppBenchmarkRunner
                 calls:int <- 0
                 onEvent <- (delta:int) -> {
                     calls <- calls + 1
-                    return sink.record(delta)
+                    return sink.accumulate(delta)
                 }
                 dispatch <- (v:int) -> {
                     return onEvent(v)

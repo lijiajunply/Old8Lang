@@ -100,10 +100,13 @@ public class SemanticTokensHandler(DocumentManager documentManager) : SemanticTo
             return;
         }
 
-        // 遍历所有token，生成语义标记
-        foreach (var token in document.Tokens)
+        // 遍历所有token，生成语义标记；上下文词只在实际语法位置按关键字分类
+        var tokens = document.Tokens;
+        var contextualKeywordIndices = ContextualKeywordUsageAnalyzer.Analyze(document);
+        for (var tokenIndex = 0; tokenIndex < tokens.Count; tokenIndex++)
         {
-            var (tokenTypeIndex, modifiers) = ClassifyToken(token, document);
+            var token = tokens[tokenIndex];
+            var (tokenTypeIndex, modifiers) = ClassifyToken(token, tokenIndex, document, contextualKeywordIndices);
 
             if (tokenTypeIndex.HasValue && tokenTypeIndex.Value >= 0 && tokenTypeIndex.Value < TokenTypes.Length)
             {
@@ -135,7 +138,8 @@ public class SemanticTokensHandler(DocumentManager documentManager) : SemanticTo
     /// <summary>
     /// 对token进行分类，返回语义类型和修饰符
     /// </summary>
-    private (int? tokenType, SemanticTokenModifier[] modifiers) ClassifyToken(LangToken token, DocumentParseResult document)
+    private (int? tokenType, SemanticTokenModifier[] modifiers) ClassifyToken(
+        LangToken token, int tokenIndex, DocumentParseResult document, HashSet<int> contextualKeywordIndices)
     {
         var modifiers = new List<SemanticTokenModifier>();
 
@@ -166,6 +170,8 @@ public class SemanticTokensHandler(DocumentManager documentManager) : SemanticTo
             case LangTokenType.Using:
             case LangTokenType.Select:
             case LangTokenType.From:
+            case LangTokenType.Record:
+            case LangTokenType.Required:
                 return (Array.IndexOf(TokenTypes, SemanticTokenType.Keyword), modifiers.ToArray());
 
             // 修饰符
@@ -217,8 +223,10 @@ public class SemanticTokensHandler(DocumentManager documentManager) : SemanticTo
             case LangTokenType.Arrow:
                 return (Array.IndexOf(TokenTypes, SemanticTokenType.Operator), modifiers.ToArray());
 
-            // 标识符 - 需要根据符号表进一步分类
+            // 标识符 - 上下文关键字在相应语法位置按关键字高亮，其余仍按符号分类
             case LangTokenType.Identifier:
+                if (contextualKeywordIndices.Contains(tokenIndex))
+                    return (Array.IndexOf(TokenTypes, SemanticTokenType.Keyword), modifiers.ToArray());
                 return ClassifyIdentifier(token, document, modifiers);
 
             default:

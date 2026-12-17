@@ -158,9 +158,9 @@ public partial class PrimaryParser
                     var isGenericTypeParameter = potentialType.Length == 1 && char.IsUpper(potentialType[0]);
 
                     if (!supportedTypes.Contains(potentialType, StringComparer.OrdinalIgnoreCase) &&
-                        !isGenericTypeParameter)
+                        !isGenericTypeParameter && !IsLambdaArrowAhead())
                     {
-                        // 不是支持的类型，说明是命名元组
+                        // 不是支持的类型且括号后没有 ->，说明是命名元组
                         isLambda = false;
                     }
                 }
@@ -234,16 +234,26 @@ public partial class PrimaryParser
 
                     BlockStatement block;
 
-                    // 检查是块语句还是表达式
-                    if (CurrentToken.Type == LangTokenType.LeftBrace)
+                    // 检查是块语句还是表达式；Lambda 形参在当前 Lambda 体内可见
+                    Context.EnterDeclaredScope();
+                    foreach (var id in ids)
+                        Context.RecordDeclaredName(id.IdName);
+                    try
                     {
-                        // 块语句：(params):returnType -> { ... }（Lambda 体是 break / continue 的边界）
-                        block = ParseLambdaBody();
+                        if (CurrentToken.Type == LangTokenType.LeftBrace)
+                        {
+                            // 块语句：(params):returnType -> { ... }（Lambda 体是 break / continue 的边界）
+                            block = ParseLambdaBody();
+                        }
+                        else
+                        {
+                            // 表达式：(params):returnType -> expression
+                            block = ParseExpressionLambdaBody(position);
+                        }
                     }
-                    else
+                    finally
                     {
-                        // 表达式：(params):returnType -> expression
-                        block = ParseExpressionLambdaBody(position);
+                        Context.ExitDeclaredScope();
                     }
 
                     // 创建Lambda表达式，根据isAsync标志决定创建AsyncFuncLangValue还是FuncLangValue
@@ -517,6 +527,38 @@ public partial class PrimaryParser
         return new LangId("", returnTypeName, null, position: position);
     }
 
+    private bool IsLambdaArrowAhead()
+    {
+        var depth = 0;
+        for (var i = CurrentIndex; i < Tokens.Count; i++)
+        {
+            var type = Tokens[i].Type;
+            if (type == LangTokenType.LeftParen)
+            {
+                depth++;
+            }
+            else if (type == LangTokenType.RightParen)
+            {
+                if (depth > 0)
+                {
+                    depth--;
+                    continue;
+                }
+
+                var next = i + 1;
+                if (next < Tokens.Count && Tokens[next].Type == LangTokenType.Arrow)
+                    return true;
+                if (next + 1 < Tokens.Count && Tokens[next].Type == LangTokenType.Colon &&
+                    Tokens[next + 1].Type == LangTokenType.Identifier &&
+                    next + 2 < Tokens.Count && Tokens[next + 2].Type == LangTokenType.Arrow)
+                    return true;
+                return false;
+            }
+        }
+
+        return false;
+    }
+
     private LangId ParseLambdaParameter()
     {
         var identifierToken = CurrentToken;
@@ -548,17 +590,6 @@ public partial class PrimaryParser
                 typeAnnotation = CurrentToken.Value;
                 Expect(LangTokenType.Identifier);
 
-                // 验证是否为支持的类型
-                var supportedTypes = new[] { "int", "double", "string", "bool", "char", "void", "list", "array", "dict", "dictionary", "object", "any", "function" };
-                // 允许单个大写字母作为泛型类型参数（如 T, U, V）
-                var isGenericTypeParameter = typeAnnotation.Length == 1 && char.IsUpper(typeAnnotation[0]);
-
-                if (!supportedTypes.Contains(typeAnnotation, StringComparer.OrdinalIgnoreCase) &&
-                    !isGenericTypeParameter)
-                {
-                    throw CreateSyntaxError(
-                        $"不支持的类型注解: {typeAnnotation}。支持的类型: int, double, string, bool, char, void, list, array, dict, dictionary, object, function, any 或单个大写字母作为泛型类型参数");
-                }
             }
             else
             {

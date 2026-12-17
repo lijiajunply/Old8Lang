@@ -25,7 +25,9 @@ public static class ClassSyntaxRuntimeFactory
             syntax.IsAbstract,
             syntax.GenericParameters,
             syntax.ParentGenericTypeParameters,
-            syntax.Position);
+            syntax.Position,
+            isRecord: syntax.IsRecord,
+            recordFields: syntax.RecordFields);
 
         if (syntax.DocComment is not null) template.DocComment = syntax.DocComment;
         return template;
@@ -51,7 +53,9 @@ public static class ClassSyntaxRuntimeFactory
             syntax.IsAbstract,
             syntax.GenericParameters,
             inheritance.ParentGenericTypeParameters,
-            syntax.Position);
+            syntax.Position,
+            isRecord: syntax.IsRecord,
+            recordFields: syntax.RecordFields);
 
         if (syntax.DocComment is not null) template.DocComment = syntax.DocComment;
         return template;
@@ -110,7 +114,9 @@ public static partial class ClassInitRuntimeExtensions
             template.GenericParameters,
             template.ParentGenericTypeParameters,
             template.DocComment,
-            template.Position);
+            template.Position,
+            isRecord: template.IsRecord,
+            recordFields: template.RecordFields);
         var init = new ClassInit(syntax, template.Position);
         TemplateOverrides.Add(init, template);
         return init;

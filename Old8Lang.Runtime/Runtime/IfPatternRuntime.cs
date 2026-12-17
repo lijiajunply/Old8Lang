@@ -72,6 +72,10 @@ public static class IfPatternRuntime
         return TryMatch(node, value, RuntimeGlobalWriter.CurrentManager, out bindings);
     }
 
+    /// <summary>供惰性序列 OfType 等复用 is 语义的类型匹配入口。</summary>
+    public static bool IsTypeMatch(object? value, string typeName, VariateManager? manager = null) =>
+        MatchesType(value, typeName, manager);
+
     private static bool MatchesType(object? value, string typeName, VariateManager? manager)
     {
         var raw = value;
@@ -90,13 +94,19 @@ public static class IfPatternRuntime
                        (raw is IList && raw is not Array);
             case "array":
                 return raw is ArrayLangValue || raw is Array;
-            case "dictionary": return raw is DictionaryLangValue or IDictionary;
+            case "dictionary":
+            case "dict": return raw is DictionaryLangValue or IDictionary;
+            case "tuple": return raw is Tuple<object?, object?> || VmTupleShape.TryGetElements(raw, out _);
+            case "any":
+            case "object": return true;
             case "null": return raw is null or NullLangValue;
         }
 
         if (raw is BytecodeObjectInstance vmObject)
             return (vmObject.Layout is { } layout && layout.IsAssignableTo(typeName)) ||
                    ClassNameMatches(vmObject.ClassName, typeName);
+        if (IlInterfaceRegistry.IsInstanceOf(raw, typeName))
+            return true;
         if (raw is AnyLangValue any)
             return ClassNameMatches(any.ClassId.IdName, typeName) ||
                    (manager is not null && OperationRuntimeExtensions.CheckIsInstance(any, typeName, manager));

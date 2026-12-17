@@ -3,6 +3,7 @@ using Old8Lang.AST.Expression.Linq;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Error;
+using Old8Lang.Execution;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -416,7 +417,7 @@ public partial class BytecodeVisitor
     private void HandleGenericClassInstantiation(GenericInstanceExpression node, string className)
     {
         var typeArgNames = ResolveGenericTypeArgumentNames(node.TypeArguments);
-        EmitSpecializedClassInstantiation(className, className, typeArgNames, node.CallArguments);
+        EmitSpecializedClassInstantiation(className, className, typeArgNames, node.CallArguments, node.Initializers);
     }
 
     /// <summary>
@@ -470,7 +471,7 @@ public partial class BytecodeVisitor
                 $"请使用显式类型参数实例化，例如 {className}<int>(...)");
         }
 
-        EmitSpecializedClassInstantiation(className, className, typeArgNames, node.Ids);
+        EmitSpecializedClassInstantiation(className, className, typeArgNames, node.Ids, node.Initializers);
     }
 
     /// <summary>
@@ -480,7 +481,8 @@ public partial class BytecodeVisitor
     /// <param name="typeArgNames">已解析的类型实参名。</param>
     /// <param name="callArguments">构造实参；为 null 时不带参数。</param>
     private void EmitSpecializedClassInstantiation(string className, string constructorClassName,
-        List<string> typeArgNames, IReadOnlyList<LangExpression>? callArguments)
+        List<string> typeArgNames, IReadOnlyList<LangExpression>? callArguments,
+        IReadOnlyList<ObjectInitializerMember>? initializers = null)
     {
         // 获取泛型类模板
         var typeTemplate = _compiler.GenericClasses[className];
@@ -538,6 +540,17 @@ public partial class BytecodeVisitor
             // 构造函数自身的返回值（无返回值时是一个 VoidLangValue 占位）必须丢弃
             Emit(OpCode.Pop);
         }
+
+        if (initializers is { Count: > 0 })
+        {
+            foreach (var member in initializers)
+            {
+                Emit(OpCode.Dup);
+                member.Value.Accept(this);
+                Emit(OpCode.SetField, "\u0001" + member.Name);
+            }
+        }
+        Emit(OpCode.SetField, "\u0002__validate_required");
     }
 
     /// <summary>
@@ -558,6 +571,14 @@ public partial class BytecodeVisitor
 
         // 检查是否已经生成过特化函数（递归调用时内层直接按名字发指令，不重复生成）
         EnsureSpecializedFunction(genericFunc, typeArgNames, specializedFuncName);
+
+        if (node.CallArguments is not null &&
+            (CallSpreadRuntime.HasSpread(node.CallArguments) || node.NamedArgs is { Count: > 0 }))
+        {
+            EmitCallSpreadArguments(node.CallArguments!, node.NamedArgs, specializedFuncName,
+                _compiler.GetFunctionIndex(specializedFuncName), dynamicKind: false);
+            return;
+        }
 
         // 生成调用参数的字节码
         if (node.CallArguments != null)

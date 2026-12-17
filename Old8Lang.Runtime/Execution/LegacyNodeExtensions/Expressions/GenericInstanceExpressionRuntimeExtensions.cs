@@ -325,15 +325,20 @@ internal static class GenericInstanceExpressionRuntimeExtensions
                 }
             }
 
-            // 复制实例引用，用于调用 init 方法
-            ilGenerator.Emit(OpCodes.Dup);
+            var instanceLocal = ilGenerator.DeclareLocal(specializedType);
+            ilGenerator.Emit(OpCodes.Stloc, instanceLocal);
 
-            // 加载参数
+            // 先求值实参并存入局部变量，避免参数表达式求值期间持有未配对的守卫或栈操作数。
             var argTypes = new Type[argCount];
+            var argLocals = new LocalBuilder[argCount];
             for (int i = 0; i < argCount; i++)
             {
-                node.CallArguments![i].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-                argTypes[i] = node.CallArguments[i].Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+                var argument = node.CallArguments![i];
+                var argType = argument.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+                argTypes[i] = argType;
+                argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+                argLocals[i] = ilGenerator.DeclareLocal(argType);
+                ilGenerator.Emit(OpCodes.Stloc, argLocals[i]);
             }
 
             // 查找 init 方法
@@ -364,8 +369,29 @@ internal static class GenericInstanceExpressionRuntimeExtensions
                 // 显式类型实参与构造实参不匹配：与解释器/VM 一样在编译期报 TYPE_ERROR。
                 ValidateGenericArguments(node, initParams, typeMapping, initResolver, argTypes);
             }
+            else
+            {
+                try
+                {
+                    initParameterTypes = initMethod.GetParameters().Select(p => p.ParameterType).ToArray();
+                }
+                catch (NotSupportedException)
+                {
+                    initParameterTypes = null;
+                }
+            }
 
-            EmitInitArgumentConversions(ilGenerator, initMethod, argTypes, initParameterTypes);
+            ilGenerator.Emit(OpCodes.Ldloc, instanceLocal);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(Old8Lang.Execution.PropertyInitGuard).GetMethod(
+                    nameof(Old8Lang.Execution.PropertyInitGuard.Begin))!);
+            ilGenerator.Emit(OpCodes.Ldloc, instanceLocal);
+            for (int i = 0; i < argCount; i++)
+            {
+                ilGenerator.Emit(OpCodes.Ldloc, argLocals[i]);
+                if (initParameterTypes is not null && i < initParameterTypes.Length)
+                    EmitInitArgumentConversion(ilGenerator, argTypes[i], initParameterTypes[i]);
+            }
 
             ilGenerator.Emit(OpCodes.Callvirt, initMethod);
 
@@ -374,6 +400,12 @@ internal static class GenericInstanceExpressionRuntimeExtensions
             {
                 ilGenerator.Emit(OpCodes.Pop);
             }
+
+            ilGenerator.Emit(OpCodes.Ldloc, instanceLocal);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(Old8Lang.Execution.PropertyInitGuard).GetMethod(
+                    nameof(Old8Lang.Execution.PropertyInitGuard.End))!);
+            ilGenerator.Emit(OpCodes.Ldloc, instanceLocal);
         }
     }
 
@@ -424,26 +456,29 @@ internal static class GenericInstanceExpressionRuntimeExtensions
         for (var i = 0; i < argumentTypes.Length; i++)
         {
             ilGenerator.Emit(OpCodes.Ldloc, locals[i]);
-            var from = argumentTypes[i];
-            var to = parameterTypes[i];
-            if (from == to) continue;
+            EmitInitArgumentConversion(ilGenerator, argumentTypes[i], parameterTypes[i]);
+        }
+    }
 
-            if (to == typeof(object))
+    private static void EmitInitArgumentConversion(ILGenerator ilGenerator, Type from, Type to)
+    {
+        if (from == to) return;
+
+        if (to == typeof(object))
+        {
+            if (from.IsValueType) ilGenerator.Emit(OpCodes.Box, from);
+        }
+        else if (to.IsValueType)
+        {
+            if (from == typeof(object))
             {
-                if (from.IsValueType) ilGenerator.Emit(OpCodes.Box, from);
+                ilGenerator.Emit(OpCodes.Unbox_Any, to);
             }
-            else if (to.IsValueType)
+            else if (IsNumericInitType(from) && IsNumericInitType(to))
             {
-                if (from == typeof(object))
-                {
-                    ilGenerator.Emit(OpCodes.Unbox_Any, to);
-                }
-                else if (IsNumericInitType(from) && IsNumericInitType(to))
-                {
-                    ilGenerator.Emit(to == typeof(double) ? OpCodes.Conv_R8 :
-                        to == typeof(float) ? OpCodes.Conv_R4 :
-                        to == typeof(long) ? OpCodes.Conv_I8 : OpCodes.Conv_I4);
-                }
+                ilGenerator.Emit(to == typeof(double) ? OpCodes.Conv_R8 :
+                    to == typeof(float) ? OpCodes.Conv_R4 :
+                    to == typeof(long) ? OpCodes.Conv_I8 : OpCodes.Conv_I4);
             }
         }
     }

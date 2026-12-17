@@ -4,16 +4,12 @@ using System.Runtime.CompilerServices;
 namespace Old8Lang.Execution;
 
 /// <summary>
-/// 记录 CLR 元组对象的语言层直接元素。
+/// 记录 CLR 元组对象的语言层直接元素与命名字段。
 /// </summary>
-/// <remarks>
-/// VM 用右嵌套 <see cref="Tuple{T1,T2}"/> 表示多元素元组，宿主观察只看 <c>ITuple</c>
-/// 会读到嵌套结构。构造方登记扁平元素后，调试器与宿主观察按语言层语义展开；
-/// 弱键避免延长元组生命周期。
-/// </remarks>
 public static class TupleElementStore
 {
     private static readonly ConditionalWeakTable<object, object?[]> Elements = new();
+    private static readonly ConditionalWeakTable<object, string?[]> Names = new();
 
     public static void Register(object tuple, object?[] elements)
     {
@@ -24,5 +20,31 @@ public static class TupleElementStore
     {
         elements = null;
         return tuple is not null && Elements.TryGetValue(tuple, out elements);
+    }
+
+    public static void RegisterNames(object tuple, string?[] names)
+    {
+        Names.AddOrUpdate(tuple, names);
+    }
+
+    public static bool TryGetNames(object? tuple, [NotNullWhen(true)] out string?[]? names)
+    {
+        names = null;
+        return tuple is not null && Names.TryGetValue(tuple, out names);
+    }
+
+    public static bool TryGetNameIndex(object? tuple, string name, out int index)
+    {
+        index = -1;
+        if (!TryGetNames(tuple, out var names)) return false;
+        for (var i = names.Length - 1; i >= 0; i--)
+        {
+            if (names[i] == name)
+            {
+                index = i;
+                return true;
+            }
+        }
+        return false;
     }
 }

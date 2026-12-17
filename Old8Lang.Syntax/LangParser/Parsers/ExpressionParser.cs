@@ -552,6 +552,38 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
                 }
                 left = new Operation(left, dotKind, right, position);
             }
+            else if (CurrentToken.Type == LangTokenType.With && Peek().Type == LangTokenType.LeftBrace)
+            {
+                var withToken = CurrentToken;
+                var position = CreateSourcePosition(withToken);
+                Expect(LangTokenType.With);
+                Expect(LangTokenType.LeftBrace);
+                var updates = new List<WithUpdate>();
+                var names = new HashSet<string>(StringComparer.Ordinal);
+                while (CurrentToken.Type != LangTokenType.RightBrace)
+                {
+                    if (CurrentToken.Type == LangTokenType.EndOfFile)
+                        throw CreateSyntaxError("record with 更新块缺少右花括号 '}'");
+                    if (CurrentToken.Type is LangTokenType.Comma or LangTokenType.Semicolon)
+                    {
+                        CurrentIndex++;
+                        continue;
+                    }
+                    if (CurrentToken.Type != LangTokenType.Identifier)
+                        throw CreateSyntaxError("record with 更新必须是 name <- value");
+                    var nameToken = CurrentToken;
+                    var updatePosition = CreateSourcePosition(nameToken);
+                    CurrentIndex++;
+                    if (!names.Add(nameToken.Value))
+                        throw CreateSyntaxError(updatePosition, nameToken.Value,
+                            $"record with 更新成员 '{nameToken.Value}' 重复");
+                    Expect(LangTokenType.Assignment);
+                    var value = ParseExpression();
+                    updates.Add(new WithUpdate(nameToken.Value, value, updatePosition));
+                }
+                Expect(LangTokenType.RightBrace);
+                left = new WithExpression(left, updates, position);
+            }
             else if (CurrentToken.Type == LangTokenType.QuestionLeftBracket)
             {
                 if (CurrentIndex > 0 && CurrentToken.Line > Tokens[CurrentIndex - 1].Line)
@@ -701,7 +733,12 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
                 Expect(LangTokenType.RightParen);
 
                 // 创建函数调用表达式（支持命名参数）
-                left = new FunctionCallExpression(left, positionalArgs, namedArgs, position);
+                var callExpression = new FunctionCallExpression(left, positionalArgs, namedArgs, position);
+                if (CurrentToken.Type == LangTokenType.LeftBrace && IsObjectInitializerStart())
+                {
+                    callExpression.Initializers = ParseObjectInitializerMembers();
+                }
+                left = callExpression;
             }
             else
             {
@@ -710,6 +747,48 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
         }
 
         return left;
+    }
+
+    public bool IsObjectInitializerStart()
+    {
+        if (Context.IsObjectInitializerSuppressed) return false;
+        if (CurrentToken.Type != LangTokenType.LeftBrace) return false;
+        if (CurrentIndex + 1 < Tokens.Count && Tokens[CurrentIndex + 1].Type == LangTokenType.RightBrace)
+            return true;
+        if (CurrentIndex + 2 >= Tokens.Count) return false;
+        var name = Tokens[CurrentIndex + 1];
+        var op = Tokens[CurrentIndex + 2];
+        return name.Type == LangTokenType.Identifier && op.Type == LangTokenType.Assignment;
+    }
+
+    public List<ObjectInitializerMember> ParseObjectInitializerMembers()
+    {
+        var members = new List<ObjectInitializerMember>();
+        Expect(LangTokenType.LeftBrace);
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        while (CurrentToken.Type != LangTokenType.RightBrace)
+        {
+            if (CurrentToken.Type == LangTokenType.EndOfFile)
+                throw CreateSyntaxError("对象初始化器缺少右花括号 '}'");
+            if (CurrentToken.Type is LangTokenType.Comma or LangTokenType.Semicolon)
+            {
+                CurrentIndex++;
+                continue;
+            }
+            if (CurrentToken.Type != LangTokenType.Identifier)
+                throw CreateSyntaxError("对象初始化器成员必须是 name <- value");
+            var nameToken = CurrentToken;
+            var memberPosition = CreateSourcePosition(nameToken);
+            var memberName = nameToken.Value;
+            CurrentIndex++;
+            if (!names.Add(memberName))
+                throw CreateSyntaxError($"对象初始化器成员 '{memberName}' 重复赋值");
+            Expect(LangTokenType.Assignment);
+            var value = ParseExpression();
+            members.Add(new ObjectInitializerMember(memberName, value, memberPosition));
+        }
+        Expect(LangTokenType.RightBrace);
+        return members;
     }
 
     /// <summary>

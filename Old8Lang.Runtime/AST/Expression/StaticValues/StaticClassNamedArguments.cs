@@ -20,7 +20,7 @@ public static class StaticClassNamedArguments
     /// 支持命名参数的静态类名。
     /// </summary>
     public static bool IsStaticClass(string className) => className is
-        "Assert" or "Task" or "Thread" or "TaskScheduler" or "TestRunner" or "Mock";
+        "Assert" or "Task" or "Thread" or "TaskScheduler" or "TestRunner" or "Mock" or "DateTime" or "TimeSpan";
 
     /// <summary>
     /// Assert 的短名 → 规范名。其余静态类的方法名本身就是规范名。
@@ -102,7 +102,24 @@ public static class StaticClassNamedArguments
         ["Task.FromException"] = ["message"],
         ["Task.Run"] = ["action", "cancellationToken"],
         ["Task.StartNew"] = ["action", "cancellationToken"],
+        ["Task.Retry"] = ["factory", "attempts", "delay", "shouldRetry", "token"],
         ["Task.Factory.StartNew"] = ["action", "scheduler"],
+
+        // ===== DateTime / TimeSpan =====
+        ["DateTime.Now"] = [],
+        ["DateTime.UtcNow"] = [],
+        ["DateTime.Today"] = [],
+        ["DateTime.Parse"] = ["text", "mode"],
+        ["DateTime.TryParse"] = ["text", "mode"],
+        ["DateTime.SetClock"] = ["value"],
+        ["DateTime.ClearClock"] = [],
+        ["TimeSpan.Zero"] = [],
+        ["TimeSpan.FromMilliseconds"] = ["value"],
+        ["TimeSpan.FromSeconds"] = ["value"],
+        ["TimeSpan.FromMinutes"] = ["value"],
+        ["TimeSpan.FromHours"] = ["value"],
+        ["TimeSpan.FromDays"] = ["value"],
+        ["TimeSpan.FromTicks"] = ["value"],
 
         // ===== Thread =====
         ["Thread.Sleep"] = ["milliseconds"],

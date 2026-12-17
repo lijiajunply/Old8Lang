@@ -49,16 +49,16 @@ PrintLine($"测试3 - 泛型函数可空: null={result3.ToStr()}, 非null={resul
 
 // 4. 测试可空类型与非可空类型混合
 class Container<T, U?> {
-    required: T
+    requiredValue: T
     optional: U?
 
     func init(r: T, o: U?) {
-        this.required <- r
+        this.requiredValue <- r
         this.optional <- o
     }
 
     func getRequired() -> T {
-        return this.required
+        return this.requiredValue
     }
 
     func getOptional() -> U? {
@@ -69,7 +69,7 @@ class Container<T, U?> {
 container <- Container(100, "optional")
 req <- container.getRequired()
 opt <- container.getOptional()
-PrintLine($"测试4 - 混合容器: required={req.ToStr()}, optional={opt}")
+PrintLine($"测试4 - 混合容器: requiredValue={req.ToStr()}, optional={opt}")
 
 PrintLine("")
 PrintLine("所有运行时测试通过！✓")

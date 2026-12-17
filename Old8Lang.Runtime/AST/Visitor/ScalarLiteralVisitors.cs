@@ -26,6 +26,9 @@ public partial class TypeInferenceVisitor
     public Type? VisitTupleLiteralExpression(TupleLiteralExpression node) =>
         VisitTupleLangValue(LiteralCollectionRuntimeFactory.CreateTuple(node));
 
+    /// <summary>record with 保持左值的静态类型。</summary>
+    public Type? VisitWithExpression(WithExpression node) => node.Target.Accept(this);
+
     /// <summary>推断字典字面量的静态类型。</summary>
     public Type? VisitDictionaryLiteralExpression(DictionaryLiteralExpression node) => typeof(Dictionary<object, object>);
 

@@ -23,7 +23,7 @@ public partial class PrimaryParser(
     public LangExpression ParsePrimary()
     {
         // 原文 DSL 块：dsl <identifier> """ ... """（dsl 是上下文关键字，仅在完整前缀匹配时生效）
-        if (CurrentToken.Type == LangTokenType.Identifier && CurrentToken.Value == "dsl" &&
+        if (ContextualKeywordRegistry.HasIdentity(CurrentToken, ContextualKeywordType.Dsl) &&
             Peek().Type == LangTokenType.Identifier &&
             Peek(2).Type == LangTokenType.RawDslBlock)
         {
@@ -31,8 +31,11 @@ public partial class PrimaryParser(
         }
 
         // nameof 是上下文语法：存在同名用户函数时保留旧函数绑定。
-        if (CurrentToken.Type == LangTokenType.Identifier && CurrentToken.Value == "nameof" &&
-            Peek().Type == LangTokenType.LeftParen && !HasUserDefinedNameOfFunction())
+        if (ContextualKeywordRegistry.HasIdentity(CurrentToken, ContextualKeywordType.Nameof) &&
+            Peek().Type == LangTokenType.LeftParen &&
+            !(Context.CurrentIndex > 0 &&
+              Context.Tokens[Context.CurrentIndex - 1].Type is LangTokenType.Dot or LangTokenType.QuestionDot) &&
+            !HasUserDefinedNameOfFunction())
         {
             return ParseNameOfExpression();
         }

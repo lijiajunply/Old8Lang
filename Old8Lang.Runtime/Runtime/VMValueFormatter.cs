@@ -1,4 +1,6 @@
+using System.Collections;
 using System.Globalization;
+using Old8Lang.Execution;
 using Old8Lang.AST.Expression;
 using Old8Lang.Error;
 
@@ -74,6 +76,14 @@ public static class VMValueFormatter
                 $"{FormatValueForDisplay(kvp.Key)}: {FormatValueForDisplay(kvp.Value)}")) + "}";
         }
 
+        if (value is IDictionary anyDictionary)
+        {
+            var parts = new List<string>();
+            foreach (DictionaryEntry entry in anyDictionary)
+                parts.Add($"{FormatValueForDisplay(entry.Key)}: {FormatValueForDisplay(entry.Value)}");
+            return "{" + string.Join(", ", parts) + "}";
+        }
+
         if (value is object?[] array)
         {
             return "[" + string.Join(", ", array.Select(FormatValueForDisplay)) + "]";
@@ -95,6 +105,11 @@ public static class VMValueFormatter
         if (value is System.Collections.IList typedList)
         {
             return "[" + string.Join(", ", typedList.Cast<object?>().Select(FormatValueForDisplay)) + "]";
+        }
+
+        if (value is NamedTupleValue namedTuple)
+        {
+            return FormatNamedParts(namedTuple.Elements, namedTuple.Names);
         }
 
         if (IsTuple(value))
@@ -203,7 +218,8 @@ public static class VMValueFormatter
         }
 
         // 递归处理嵌套集合（强类型数组 / 非 object 元素的 List<T> 同样要按语言格式展开）
-        if (value is Dictionary<object, object?> || value is object?[] || value is List<object?> ||
+        if (value is Dictionary<object, object?> || value is IDictionary || value is NamedTupleValue ||
+            value is object?[] || value is List<object?> ||
             IsTuple(value) || value is System.Runtime.CompilerServices.ITuple ||
             value is Array || value is System.Collections.IList)
         {
@@ -246,7 +262,9 @@ public static class VMValueFormatter
     {
         if (VmTupleShape.TryGetElements(tuple, out var elements))
         {
-            return "(" + string.Join(", ", elements.Select(FormatValueForDisplay)) + ")";
+            return TupleElementStore.TryGetNames(tuple, out var names)
+                ? FormatNamedParts(elements, names)
+                : "(" + string.Join(", ", elements.Select(FormatValueForDisplay)) + ")";
         }
 
         var parts = new List<string>();
@@ -263,6 +281,18 @@ public static class VMValueFormatter
             parts.Add(FormatValueForDisplay(current));
         }
 
+        return "(" + string.Join(", ", parts) + ")";
+    }
+
+    private static string FormatNamedParts(IReadOnlyList<object?> elements, IReadOnlyList<string?> names)
+    {
+        var parts = new List<string>(elements.Count);
+        for (var i = 0; i < elements.Count; i++)
+        {
+            var text = FormatValueForDisplay(elements[i]);
+            var name = i < names.Count ? names[i] : null;
+            parts.Add(string.IsNullOrEmpty(name) ? text : $"{name}: {text}");
+        }
         return "(" + string.Join(", ", parts) + ")";
     }
 }

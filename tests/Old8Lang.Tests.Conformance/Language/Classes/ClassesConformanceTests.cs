@@ -1085,8 +1085,8 @@ public class ClassesConformanceTests
                         this.records <- {}
                     }
 
-                    func addRecord(record:dict) -> void {
-                        this.records.Add(record)
+                    func addRecord(item:dict) -> void {
+                        this.records.Add(item)
                     }
 
                     func getRecord(index:int) -> dict {

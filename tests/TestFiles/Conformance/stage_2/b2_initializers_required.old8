@@ -1,0 +1,19 @@
+class Base {
+    public required a:int { get; init; }
+}
+class Child extends Base {
+    public required b:string { get; init; }
+    public c:int { get; init; } <- 3
+}
+x <- Child() { a <- 1, b <- "b" }
+PrintLine(x.a + x.c)
+PrintLine(x.b)
+y <- Child() { a <- 2, b <- null }
+PrintLine(y.b == null)
+class Config {
+    public required host:string { get; init; }
+    public port:int { get; init; } <- 8080
+}
+cfg <- Config() { host <- "h", port <- 9 }
+PrintLine(cfg.host + ":" + cfg.port.ToStr())
+PrintLine("B2_OK")

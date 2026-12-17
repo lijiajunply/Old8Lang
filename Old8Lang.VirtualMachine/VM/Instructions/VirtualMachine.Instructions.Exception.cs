@@ -150,7 +150,6 @@ public partial class VirtualMachine
                 // 操作数: fieldName (string)
                 var obj = Stack.PopObject();
                 string fieldName = (string)instruction.Operand!;
-
                 if (obj == null)
                 {
                     throw new NullReferenceError(GetPosition(instruction), fieldName);
@@ -206,6 +205,15 @@ public partial class VirtualMachine
                 // 如果是 BytecodeObjectInstance（Old8Lang 对象）
                 else if (obj is BytecodeObjectInstance bytecodeObj)
                 {
+                    if (bytecodeObj.Metadata is { } propClassMeta &&
+                        FindPropertyGetterInHierarchy(propClassMeta, fieldName) is { } propAccessor)
+                    {
+                        var (propDeclaringClass, propGetter) = propAccessor;
+                        ValidatePropertyAccessorAccess(propDeclaringClass, propGetter, instruction, fieldName);
+                        var propResult = ExecuteFunction(propGetter.Function, [bytecodeObj]);
+                        Stack.PushObject(propResult);
+                        break;
+                    }
                     if (bytecodeObj.TryGetFieldVmValue(fieldName, out var vmVal))
                     {
                         ValidateFieldAccess(bytecodeObj.ClassName, fieldName, isStatic: false, instruction, bytecodeObj.Metadata);
@@ -321,66 +329,23 @@ public partial class VirtualMachine
                     var enumValue = enumTemplate.GetMemberValue(fieldName);
                     Stack.PushRef(enumValue);
                 }
-                else if (obj is Tuple<object?, object?> tuple)
+                else if (obj is Tuple<object?, object?>)
                 {
-                    if (fieldName == "Length")
+                    if (Old8Lang.Execution.TupleElementStore.TryGetNameIndex(obj, fieldName, out var namedIndex) &&
+                        Old8Lang.Runtime.VmTupleShape.TryGetElements(obj, out var namedElements) &&
+                        namedIndex < namedElements.Length)
                     {
-                        // 计算元组长度
-                        int length = 0;
-                        var traverseStack = new Stack<object?>();
-                        traverseStack.Push(tuple);
-
-                        while (traverseStack.Count > 0)
-                        {
-                            var current = traverseStack.Pop();
-                            if (current is Tuple<object?, object?> t)
-                            {
-                                traverseStack.Push(t.Item2);
-                                traverseStack.Push(t.Item1);
-                            }
-                            else if (current != null)
-                            {
-                                length++;
-                            }
-                        }
-
-                        Stack.PushInt(length);
+                        Stack.PushObject(namedElements[namedIndex]);
                     }
-                    else if (fieldName.StartsWith("Item") && int.TryParse(fieldName.Substring(4), out int itemNum))
+                    else if (fieldName == "Length")
                     {
-                        // ItemN 访问 (1-based)
-                        int idx = itemNum - 1;
-                        int currentIdx = 0;
-                        bool found = false;
-
-                        var traverseStack = new Stack<object?>();
-                        traverseStack.Push(tuple);
-
-                        while (traverseStack.Count > 0)
-                        {
-                            var current = traverseStack.Pop();
-                            if (current is Tuple<object?, object?> t)
-                            {
-                                traverseStack.Push(t.Item2);
-                                traverseStack.Push(t.Item1);
-                            }
-                            else if (current != null)
-                            {
-                                if (currentIdx == idx)
-                                {
-                                    Stack.PushObject(current);
-                                    found = true;
-                                    break;
-                                }
-
-                                currentIdx++;
-                            }
-                        }
-
-                        if (!found)
-                        {
-                            throw new AttributeError(GetPosition(instruction), fieldName, "Tuple");
-                        }
+                        Stack.PushInt(Old8Lang.Runtime.VmTupleShape.Count(obj));
+                    }
+                    else if (fieldName.StartsWith("Item") && int.TryParse(fieldName.Substring(4), out int itemNum) &&
+                             Old8Lang.Runtime.VmTupleShape.TryGetElements(obj, out var directElements) &&
+                             itemNum >= 1 && itemNum <= directElements.Length)
+                    {
+                        Stack.PushObject(directElements[itemNum - 1]);
                     }
                     else
                     {
@@ -436,6 +401,11 @@ public partial class VirtualMachine
                             throw new AttributeError(GetPosition(instruction), fieldName, DescribeValueType(obj));
                         }
                     }
+                }
+                else if (obj is TupleLangValue tupleLanguageValue &&
+                         tupleLanguageValue.TryGetFieldValue(fieldName, out var tupleFieldValue))
+                {
+                    Stack.PushObject(UnwrapToVmValue(tupleFieldValue));
                 }
                 // 锁定变量：.Value 读取内部值（R02），其余属性按解释器 Dot 语义转发给内部值
                 else if (obj is LockedVariableLangValue lockedVar)
@@ -506,9 +476,60 @@ public partial class VirtualMachine
             {
                 // 栈布局(从栈顶到栈底): value, object
                 // 操作数: fieldName (string)
+                if (instruction.Operand is string markerOperand && markerOperand.Length > 0 &&
+                    markerOperand[0] == '\u0002')
+                {
+                    var top = Stack.Peek();
+                    if (top.IsObject && top.AsObject is BytecodeObjectInstance checkInstance)
+                    {
+                        if (checkInstance.Layout is { } checkLayout && checkInstance.SlotCount > 0)
+                        {
+                            var fieldNames = checkLayout.FieldNames;
+                            for (int i = 0; i < fieldNames.Length; i++)
+                            {
+                                var name = fieldNames[i];
+                                if (!name.StartsWith(Old8Lang.AST.PropertyRuntime.RequiredMarkerPrefix, StringComparison.Ordinal))
+                                    continue;
+                                var markerVal = checkInstance.GetSlotUnchecked(i);
+                                if (markerVal.Kind == VmValueKind.Bool && markerVal.AsBool)
+                                    throw new InvalidOperationError(GetPosition(instruction),
+                                        $"缺少必填属性 '{name[Old8Lang.AST.PropertyRuntime.RequiredMarkerPrefix.Length..]}'");
+                            }
+                        }
+                        else if (checkInstance.HasFieldsDictionary)
+                        {
+                            foreach (var (name, fieldValue) in checkInstance.Fields)
+                            {
+                                if (name.StartsWith(Old8Lang.AST.PropertyRuntime.RequiredMarkerPrefix, StringComparison.Ordinal) &&
+                                    fieldValue is true)
+                                    throw new InvalidOperationError(GetPosition(instruction),
+                                        $"缺少必填属性 '{name[Old8Lang.AST.PropertyRuntime.RequiredMarkerPrefix.Length..]}'");
+                            }
+                        }
+                        frame.EndObjectInitialization(checkInstance);
+                    }
+                    break;
+                }
+                if (instruction.Operand is string tupleNamesOperand && tupleNamesOperand.Length > 0 &&
+                    tupleNamesOperand[0] == '\u0003')
+                {
+                    var namesValue = Stack.PopObject();
+                    var tupleObj = Stack.PopObject();
+                    if (tupleObj is not null)
+                    {
+                        var names = tupleNamesOperand.Substring(1).Split(',');
+                        var normalized = names.Select(n => n.Length == 0 ? (string?)null : n).ToArray();
+                        Old8Lang.Execution.TupleElementStore.RegisterNames(tupleObj, normalized);
+                    }
+                    if (namesValue is not null) Stack.PushObject(namesValue);
+                    break;
+                }
+                var allowInitOnly = instruction.Operand is string initializerOperand &&
+                                    initializerOperand.Length > 0 && initializerOperand[0] == '\u0001';
                 var value = Stack.PopObject();
                 var obj = Stack.PopObject();
                 string fieldName = (string)instruction.Operand!;
+                if (allowInitOnly) fieldName = fieldName[1..];
 
                 if (obj == null)
                 {
@@ -533,6 +554,19 @@ public partial class VirtualMachine
                 // 如果是 BytecodeObjectInstance（Old8Lang 对象）
                 else if (obj is BytecodeObjectInstance bytecodeObj)
                 {
+                    if (bytecodeObj.Metadata is { } propClassMeta &&
+                        FindPropertyAccessorInHierarchy(propClassMeta, fieldName) is { } propAccessor)
+                    {
+                        var (propDeclaringClass, propSetter) = propAccessor;
+                        var isInitOnly = propSetter.Name.StartsWith(
+                            Old8Lang.AST.PropertyRuntime.InitSetterPrefix, StringComparison.Ordinal);
+                        if (isInitOnly && !Old8Lang.Execution.PropertyInitGuard.IsInitializing(bytecodeObj))
+                            throw new InvalidOperationError(GetPosition(instruction),
+                                $"属性 '{fieldName}' 只能在构造阶段写入");
+                        ValidatePropertyAccessorAccess(propDeclaringClass, propSetter, instruction, fieldName);
+                        ExecuteFunction(propSetter.Function, [bytecodeObj, value]);
+                        break;
+                    }
                     if (BusinessErrorRuntime.IsBusinessException(bytecodeObj) &&
                         BusinessErrorRuntime.IsReservedMember(fieldName))
                     {
@@ -547,6 +581,9 @@ public partial class VirtualMachine
                         int slotIndex = bytecodeObj.Layout != null && bytecodeObj.Layout.TryGetSlotIndex(fieldName, out var sIdx) ? sIdx : -1;
                         RecordFieldInlineCache(instruction, bytecodeObj.Metadata, fieldName, isStatic: false, slotIndex);
                         bytecodeObj.TrySetFieldVmValue(fieldName, VmValue.FromObject(value));
+                        var markerName = Old8Lang.AST.PropertyRuntime.RequiredMarkerName(fieldName);
+                        if (bytecodeObj.HasField(markerName))
+                            bytecodeObj.TrySetFieldVmValue(markerName, VmValue.FromObject(false));
                     }
                     else if (bytecodeObj.Metadata is { } objClassMeta &&
                              FindStaticFieldOwnerInHierarchy(objClassMeta, fieldName) is { } staticOwner)
@@ -754,7 +791,9 @@ public partial class VirtualMachine
                 var classFile = FindClassModule(classMetadata)?.BytecodeFile ?? _bytecodeFile;
                 var layout = GetOrBuildClassLayout(classMetadata, classFile);
                 instruction.InlineCache = new NewObjectInlineCache(classMetadata, layout, _globalsOwnerId);
-                Stack.PushRef(AllocateObjectInstanceFromLayout(classMetadata, layout));
+                var createdInstance = AllocateObjectInstanceFromLayout(classMetadata, layout);
+                frame.BeginObjectInitialization(Math.Max(0, frame.IP - 1), createdInstance);
+                Stack.PushRef(createdInstance);
             }
                 break;
 
@@ -909,7 +948,9 @@ public partial class VirtualMachine
                             // 创建嵌套类的实例
                             // 首先创建对象
                             var nestedObj = new BytecodeObjectInstance(nestedClassName);
-
+                            Old8Lang.Execution.PropertyInitGuard.Begin(nestedObj);
+                            try
+                            {
                             // 初始化接口信息（包括父类实现的接口）
                             var allInterfaces = new HashSet<string>();
                             var currentClassForInterfaces = nestedClass;
@@ -979,6 +1020,11 @@ public partial class VirtualMachine
 
                             // 将对象实例压入栈
                             Stack.PushRef(nestedObj);
+                            }
+                            finally
+                            {
+                                Old8Lang.Execution.PropertyInitGuard.End(nestedObj);
+                            }
                         }
                         else
                         {

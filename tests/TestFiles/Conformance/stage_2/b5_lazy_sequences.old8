@@ -1,0 +1,30 @@
+empty <- [].AsLazy()
+PrintLine(empty.CountBy((x) -> x).ToStr())
+PrintLine(empty.DistinctBy((x) -> x).ToList().ToStr())
+PrintLine(empty.OfType<int>().ToList().ToStr())
+PrintLine(empty.WhereNotNull().ToList().ToStr())
+PrintLine(empty.ToLookup((x) -> x, (x) -> x).ToStr())
+PrintLine(empty.Sum((x) -> x))
+vals <- [null, false, 0, ""]
+PrintLine(vals.AsLazy().WhereNotNull().ToList().ToStr())
+keys <- 0
+func k1(x) { keys <- keys + 1; return x }
+func k2(x) { keys <- keys + 1; return x }
+data <- [3, 1, 2, 1]
+ordered <- data.AsLazy().OrderBy(k1).ThenBy(k2)
+PrintLine("keys-before=" + keys.ToStr())
+PrintLine(ordered.ToList().ToStr())
+PrintLine("keys-after=" + keys.ToStr())
+count <- 0
+func csel(x) { count <- count + 1; return x }
+src <- [1, 2, 3].AsLazy().Select(csel).OrderBy((x) -> x)
+PrintLine(src.Take(0).ToList().ToStr() + "/" + count.ToStr())
+PrintLine(src.ToList().ToStr() + "/" + count.ToStr())
+plain <- [1, 2, 3]
+try { plain.AsLazy().ThenBy((x) -> x).ToList(); PrintLine("thenbad") } catch (e) { PrintLine("then=" + e.Type) }
+first <- [2, 1, 2, 1]
+PrintLine(first.AsLazy().DistinctBy((x) -> x).ToList().ToStr())
+PrintLine(first.AsLazy().MinBy((x) -> x).ToStr() + "/" + first.AsLazy().MaxBy((x) -> x).ToStr())
+PrintLine(first.AsLazy().CountBy((x) -> x).ToStr())
+PrintLine(first.AsLazy().ToLookup((x) -> x % 2, (x) -> x).ToStr())
+PrintLine("B5_OK")

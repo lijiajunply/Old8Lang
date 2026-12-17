@@ -29,6 +29,7 @@ public interface IVisitor<out TResult>
 
     /// <summary>访问元组字面量表达式。</summary>
     TResult VisitTupleLiteralExpression(TupleLiteralExpression node);
+    TResult VisitWithExpression(WithExpression node);
 
     /// <summary>访问字典字面量表达式。</summary>
     TResult VisitDictionaryLiteralExpression(DictionaryLiteralExpression node);

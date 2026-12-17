@@ -1,0 +1,30 @@
+parser-record v2
+file: stage2_record_inheritance_error.old8
+sha256: 5a51cd1ff96eebd6a7cbc5121734afa8b732151bb26dc40fb9153a82e60c9579
+tokens: 12
+token: Record 1 0 "record"
+token: Identifier 1 7 "Bad"
+token: LeftParen 1 10 "("
+token: Identifier 1 11 "x"
+token: Colon 1 12 ":"
+token: Identifier 1 13 "int"
+token: RightParen 1 16 ")"
+token: Extends 1 18 "extends"
+token: Identifier 1 26 "Base"
+token: LeftBrace 1 31 "{"
+token: RightBrace 1 32 "}"
+token: Identifier 2 0 "error"
+headers: 0
+docs: 0
+stage: parse
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 1
+error-column: 18
+error-token: "extends"
+error-message: "语法错误：缺少左大括号 '{'。在 'extends' 处期望左大括号。 建议：检查是否缺少左大括号或大括号不匹配。"
+error-context-start: 1
+error-context: 2
+error-context-line: "record Bad(x:int) extends Base {}"
+error-context-line: "error"

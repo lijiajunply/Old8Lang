@@ -117,6 +117,108 @@ public static class LazySequenceInstanceRuntime
         return VoidLangValue.Instance;
     }
 
+    public static NativeLazySequenceValue DistinctBy(object? source, object? keySelector) =>
+        NativeLazySequenceRuntime.DistinctBy(source, keySelector);
+
+    public static object? MinBy(object? source, object? keySelector) =>
+        NativeLazySequenceRuntime.MinBy(source, keySelector);
+
+    public static object? MaxBy(object? source, object? keySelector) =>
+        NativeLazySequenceRuntime.MaxBy(source, keySelector);
+
+    public static NativeOrderedSequenceValue OrderBy(object? source, object? keySelector) =>
+        NativeLazySequenceRuntime.OrderBy(source, keySelector);
+
+    public static NativeOrderedSequenceValue OrderByDescending(object? source, object? keySelector) =>
+        NativeLazySequenceRuntime.OrderByDescending(source, keySelector);
+
+    public static NativeOrderedSequenceValue ThenBy(object? source, object? keySelector) =>
+        NativeLazySequenceRuntime.ThenBy(source, keySelector);
+
+    public static NativeOrderedSequenceValue ThenByDescending(object? source, object? keySelector) =>
+        NativeLazySequenceRuntime.ThenBy(source, keySelector, descending: true);
+
+    public static Dictionary<object, int> CountBy(object? source, object? keySelector) =>
+        NativeLazySequenceRuntime.CountBy(source, keySelector);
+
+    public static Dictionary<object, object?> ToDictionary(object? source, object? keySelector, object? valueSelector) =>
+        NativeLazySequenceRuntime.ToDictionary(source, keySelector, valueSelector);
+
+    public static Dictionary<object, object?> ToLookup(object? source, object? keySelector, object? valueSelector) =>
+        NativeLazySequenceRuntime.ToLookup(source, keySelector, valueSelector);
+
+    public static NativeLazySequenceValue WhereNotNull(object? source) =>
+        NativeLazySequenceRuntime.WhereNotNull(source);
+
+    public static NativeLazySequenceValue SelectNotNull(object? source, object? selector) =>
+        NativeLazySequenceRuntime.SelectNotNull(source, selector);
+
+    public static object SumNoSelector(object? source) =>
+        NativeLazySequenceRuntime.Sum(source);
+
+    public static object SumWithSelector(object? source, object? selector) =>
+        NativeLazySequenceRuntime.Sum(source, selector);
+
+    public static NativeLazySequenceValue DistinctByVm(object? source, object? keySelector) =>
+        NativeLazySequenceRuntime.DistinctBy(source, keySelector, VmInvoker(), VmSourceEnumerator());
+
+    public static object? MinByVm(object? source, object? keySelector) =>
+        NativeLazySequenceRuntime.MinBy(source, keySelector, VmInvoker(), VmSourceEnumerator());
+
+    public static object? MaxByVm(object? source, object? keySelector) =>
+        NativeLazySequenceRuntime.MaxBy(source, keySelector, VmInvoker(), VmSourceEnumerator());
+
+    public static NativeOrderedSequenceValue OrderByVm(object? source, object? keySelector) =>
+        NativeLazySequenceRuntime.OrderBy(source, keySelector, VmInvoker(), VmSourceEnumerator());
+
+    public static NativeOrderedSequenceValue OrderByDescendingVm(object? source, object? keySelector) =>
+        NativeLazySequenceRuntime.OrderByDescending(source, keySelector, VmInvoker(), VmSourceEnumerator());
+
+    public static NativeOrderedSequenceValue ThenByVm(object? source, object? keySelector) =>
+        NativeLazySequenceRuntime.ThenBy(source, keySelector, VmInvoker(), VmSourceEnumerator());
+
+    public static NativeOrderedSequenceValue ThenByDescendingVm(object? source, object? keySelector) =>
+        NativeLazySequenceRuntime.ThenBy(source, keySelector, VmInvoker(), VmSourceEnumerator(), descending: true);
+
+    public static Dictionary<object, int> CountByVm(object? source, object? keySelector) =>
+        NativeLazySequenceRuntime.CountBy(source, keySelector, VmInvoker(), VmSourceEnumerator());
+
+    public static Dictionary<object, object?> ToDictionaryVm(object? source, object? keySelector, object? valueSelector) =>
+        NativeLazySequenceRuntime.ToDictionary(source, keySelector, valueSelector, VmInvoker(), VmSourceEnumerator());
+
+    public static Dictionary<object, object?> ToLookupVm(object? source, object? keySelector, object? valueSelector) =>
+        NativeLazySequenceRuntime.ToLookup(source, keySelector, valueSelector, VmInvoker(), VmSourceEnumerator());
+
+    public static NativeLazySequenceValue WhereNotNullVm(object? source) =>
+        NativeLazySequenceRuntime.WhereNotNull(source, VmSourceEnumerator());
+
+    public static NativeLazySequenceValue SelectNotNullVm(object? source, object? selector) =>
+        NativeLazySequenceRuntime.SelectNotNull(source, selector, VmInvoker(), VmSourceEnumerator());
+
+    public static object SumNoSelectorVm(object? source) =>
+        NativeLazySequenceRuntime.Sum(source, null, VmInvoker(), VmSourceEnumerator());
+
+    public static object SumWithSelectorVm(object? source, object? selector) =>
+        NativeLazySequenceRuntime.Sum(source, selector, VmInvoker(), VmSourceEnumerator());
+
+    public static NativeLazySequenceValue OfType(object? source, string typeName) =>
+        NativeLazySequenceRuntime.OfType(source, typeName);
+
+    public static NativeLazySequenceValue OfTypeVm(object? source, string typeName) =>
+        NativeLazySequenceRuntime.OfType(source, typeName, VmSourceEnumerator());
+
+    public static object? Random(object? source) =>
+        NativeLazySequenceRuntime.Random(source);
+
+    public static object? RandomVm(object? source) =>
+        NativeLazySequenceRuntime.Random(source, VmSourceEnumerator());
+
+    public static List<object?> Shuffle(object? source) =>
+        NativeLazySequenceRuntime.Shuffle(source);
+
+    public static List<object?> ShuffleVm(object? source) =>
+        NativeLazySequenceRuntime.Shuffle(source, VmSourceEnumerator());
+
     public static bool IsLazyReceiver(object? receiver) =>
         receiver is NativeLazySequenceValue or Old8Lang.Compiler.Helpers.IlSyncGenerator;
 
@@ -136,6 +238,22 @@ public static class LazySequenceInstanceRuntime
             "Any" when arguments.Length == 1 => AnyPredicate(receiver, arguments[0]),
             "Fold" when arguments.Length == 1 => Fold(receiver, arguments[0]),
             "ForEach" when arguments.Length == 1 => ForEach(receiver, arguments[0]),
+            "DistinctBy" when arguments.Length == 1 => DistinctBy(receiver, arguments[0]),
+            "MinBy" when arguments.Length == 1 => MinBy(receiver, arguments[0]),
+            "MaxBy" when arguments.Length == 1 => MaxBy(receiver, arguments[0]),
+            "OrderBy" when arguments.Length == 1 => OrderBy(receiver, arguments[0]),
+            "OrderByDescending" when arguments.Length == 1 => OrderByDescending(receiver, arguments[0]),
+            "ThenBy" when arguments.Length == 1 => ThenBy(receiver, arguments[0]),
+            "ThenByDescending" when arguments.Length == 1 => ThenByDescending(receiver, arguments[0]),
+            "CountBy" when arguments.Length == 1 => CountBy(receiver, arguments[0]),
+            "ToDictionary" when arguments.Length == 2 => ToDictionary(receiver, arguments[0], arguments[1]),
+            "ToLookup" when arguments.Length == 2 => ToLookup(receiver, arguments[0], arguments[1]),
+            "WhereNotNull" when arguments.Length == 0 => WhereNotNull(receiver),
+            "SelectNotNull" when arguments.Length == 1 => SelectNotNull(receiver, arguments[0]),
+            "Sum" when arguments.Length == 0 => SumNoSelector(receiver),
+            "Sum" when arguments.Length == 1 => SumWithSelector(receiver, arguments[0]),
+            "Random" when arguments.Length == 0 => Random(receiver),
+            "Shuffle" when arguments.Length == 0 => Shuffle(receiver),
             _ => throw new MethodNotFoundError(new SourcePosition(), methodName,
                 receiver?.GetType().Name ?? "null")
         };
@@ -231,8 +349,7 @@ public static class LazySequenceInstanceRuntime
             return AsLazy(receiver);
         }
 
-        if (methodName is not ("Where" or "Select" or "SelectMany" or "Take" or "Skip" or "ToList" or "Any"
-                or "Fold" or "ForEach"))
+        if (!LazySequenceCatalog.TryGet(methodName, out _))
         {
             return InvokeDynamic(receiver, methodName, positional);
         }

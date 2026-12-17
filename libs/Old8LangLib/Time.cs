@@ -103,6 +103,12 @@ public static class Time
             var fromTimeZone = TimeZoneInfo.FindSystemTimeZoneById(fromTimeZoneId);
             var toTimeZone = TimeZoneInfo.FindSystemTimeZoneById(toTimeZoneId);
 
+            // 带命名时区的换算不能猜测 DST 重复或不存在的当地时间。
+            if (fromTimeZone.IsInvalidTime(time))
+                throw new ArgumentException($"源时区 '{fromTimeZoneId}' 中不存在当地时间 {time:yyyy-MM-dd HH:mm:ss}，拒绝隐式猜测", nameof(fromTimeZoneId));
+            if (fromTimeZone.IsAmbiguousTime(time))
+                throw new ArgumentException($"源时区 '{fromTimeZoneId}' 中当地时间 {time:yyyy-MM-dd HH:mm:ss} 存在重复，拒绝隐式猜测", nameof(fromTimeZoneId));
+
             var fromTime = new DateTimeOffset(time, fromTimeZone.GetUtcOffset(time));
             var toTime = TimeZoneInfo.ConvertTime(fromTime, toTimeZone);
 
@@ -289,6 +295,59 @@ public static class Time
         var result = dateTime.AddSeconds(seconds);
         return string.IsNullOrEmpty(format) ? result.ToString(CultureInfo.InvariantCulture) : result.ToString(format);
     }
+
+    // ========== 偏移时间点适配（语言 DateTime 值直传） ==========
+
+    /// <summary>格式化保留偏移的时间点。</summary>
+    public static string FormatOffset(DateTimeOffset dateTime, string format)
+    {
+        if (string.IsNullOrEmpty(format))
+            throw new ArgumentNullException(nameof(format), "时间格式不能为空");
+        return dateTime.ToString(format);
+    }
+
+    /// <summary>将带偏移的时间点转为 UTC 字符串。</summary>
+    public static string LocalToUtcOffset(DateTimeOffset localTime, string? format = null)
+    {
+        var utcTime = localTime.ToUniversalTime();
+        return string.IsNullOrEmpty(format) ? utcTime.ToString(CultureInfo.InvariantCulture) : utcTime.ToString(format);
+    }
+
+    /// <summary>将带偏移的时间点转为本地时间字符串。</summary>
+    public static string UtcToLocalOffset(DateTimeOffset utcTime, string? format = null)
+    {
+        var localTime = utcTime.ToLocalTime();
+        return string.IsNullOrEmpty(format) ? localTime.ToString(CultureInfo.InvariantCulture) : localTime.ToString(format);
+    }
+
+    /// <summary>在命名的目标时区格式化带偏移的时间点。</summary>
+    public static string ConvertTimeBetweenZones(DateTimeOffset time, string toTimeZoneId, string? format = null)
+    {
+        try
+        {
+            var toTimeZone = TimeZoneInfo.FindSystemTimeZoneById(toTimeZoneId);
+            var toTime = TimeZoneInfo.ConvertTime(time, toTimeZone);
+            return string.IsNullOrEmpty(format) ? toTime.ToString("O", CultureInfo.InvariantCulture) : toTime.ToString(format);
+        }
+        catch (TimeZoneNotFoundException ex) { throw new ArgumentException("无效的时区ID", ex); }
+        catch (InvalidTimeZoneException ex) { throw new ArgumentException("无效的时区", ex); }
+    }
+
+    /// <summary>带偏移时间点的日历加法适配。</summary>
+    public static string AddDaysOffset(DateTimeOffset dateTime, int days, string? format = null)
+        => FormatOffsetValue(dateTime.AddDays(days), format);
+
+    public static string AddHoursOffset(DateTimeOffset dateTime, int hours, string? format = null)
+        => FormatOffsetValue(dateTime.AddHours(hours), format);
+
+    public static string AddMinutesOffset(DateTimeOffset dateTime, int minutes, string? format = null)
+        => FormatOffsetValue(dateTime.AddMinutes(minutes), format);
+
+    public static string AddSecondsOffset(DateTimeOffset dateTime, int seconds, string? format = null)
+        => FormatOffsetValue(dateTime.AddSeconds(seconds), format);
+
+    private static string FormatOffsetValue(DateTimeOffset value, string? format) =>
+        string.IsNullOrEmpty(format) ? value.ToString("O", CultureInfo.InvariantCulture) : value.ToString(format);
 
     // ========== 兼容性方法 ==========
 

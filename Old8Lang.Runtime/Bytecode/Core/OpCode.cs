@@ -150,6 +150,12 @@ public enum OpCode : byte
     /// </summary>
     JumpIfFalseStrict = 0x4C,
 
+    /// <summary>
+    /// 带实参展开的函数调用 (操作数: kind, rawPositionalCount, namedCount, funcName, namedArgNames, funcIndex, spreadFlags)。
+    /// 运行期按 spreadFlags 展开原始位置参数后再沿用 Call/CallDynamic 绑定规则。
+    /// </summary>
+    CallSpread = 0x4D,
+
     // ===== 对象操作 (0x50-0x5F) =====
     /// <summary>创建新对象 (操作数: classNameIndex)</summary>
     NewObject = 0x50,

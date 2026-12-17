@@ -1,0 +1,95 @@
+新快照独立只读复审结论：不通过（保留字迁移本身通过，但既有未修 P1/P2 缺陷仍存在）
+  • 审核快照：master 151461bf 未提交工作树（含 record/required
+  保留字迁移）；全程只读，未修改任何文件、未运行写工作树测试、未调用其他代理、未提交推送。
+  • 核心判断：
+      1. record/required 正式保留字迁移：通过。词法、枚举编号、Registry、Parser、LSP、旧语料改造及差分均已完整落地。
+      2. 整体第二阶段验收：不通过。此前复审指出的 3 项 P1 真实缺陷（B5 虚构全局 API/Catalog、IL init/带默认值 record
+      及 TypeBuilder 吞错、VM IsWithinObjectInit 按方法名绕过 init-only 保护） 与 LSP
+      语境分类、抽象方法重复返回注解、MODE_SUPPORT 补注 均未被本轮修改，仍然存在。
+  ──────
+  一、逐项核验结论
+  1. record / required 正式保留字与其余 8 个上下文词迁移：通过
+  • 枚举与编号：LangTokenType.cs:539-550,622-643 确认 FatArrow=133、Record=134、Required=135 末尾追加，0–133
+  既有编号不变；KeywordType 追加 Record/Required（共 71 项）；ContextualKeywordType 删除 Record/Required 并保留 0/1
+  空位，剩余 8 项（Get=2, Set=3, Init=4, Nameof=5, Dsl=6, Cdecl=8, StdCall=9, WinApi=10）数值不变。
+  • Registry 与 Parser 分派：Old8Lang.Core/LangParser/ContextualKeywordRegistry.cs:16-42 仅登记 8
+  个上下文词（TryGet("record"/"required") 为 false，function
+  未登记）；Old8Lang.Syntax/LangParser/Parsers/StatementParser.Main.cs:348 与 ClassParser.cs:202,648,650 全部按专用
+  Token 分派；LSP Old8Lang.LanguageServer/Handlers/SemanticTokensHandler.cs:172-173 已直接高亮 LangTokenType.
+  Record/Required 为 Keyword。
+  • 附带收益：record Bad : Base(x:int) 现已直接进入 ParseRecordDeclaration() 并命中清晰诊断；class A { public
+  required } 不再与无类型字段产生歧义。
+  2. 首轮门禁 CompileChurnAcceptanceTests 失败与重跑有效性：重跑门禁有效
+  • 实查 tests/artifacts/20261217T144933Z-bf362420/Integration/results.trx:393-399：失败定位在
+  CompileChurnAcceptanceTests.cs:305（Expected: 0, Actual: 1），与 changes/Todo.md:175-179 自 2026-12-16 登记的既有
+  GC/可收集程序集竞态完全一致，且 RecordRuntime.IlRecords 已改用 ConditionalWeakTable。复跑完整门禁
+  20261217T145311Z-f57c6fe9（6954 通过 / 2 跳过 / 0 失败）有效。
+  3. init 默认参数 / 基类调用 / constructor 边界（独立对照 HEAD 151461bf）
+  • constructor 别名（既有缺口，无回归）：在 151461bf 时三后端均不以 constructor 作为运行期构造器，仅
+  FunctionParser.cs:58,110 禁止其使用表达式体；当前未改动。
+  • 基类 init 自动调用（无回归，验证不足）：三后端在 151461bf 与当前均沿继承链查找父类 init（AnyLangValue.
+  cs:851、CompilerVisitor.ExpressionsAndValues.cs:1889-1904、BytecodeVisitor.Values.cs:301），但缺少“基类含 required +
+  子类未写 init / 子类调用 super.init() + 对象初始化器”的三端组合回归。
+  • init 默认参数与带默认值 record 主字段（本阶段新增跨端分裂，不可豁免）：虽然 151461bf 的 IL 非业务异常 init
+  本就未填默认参，但本阶段 ClassParser.cs:62-68,128 新增了 record 主字段默认值语法并生成带默认值的
+  init，而本阶段改动的 CompilerVisitor.ExpressionsAndValues.cs:1797-1827,1906-1917 强制要求 GetParameters().Length
+  == node.Ids.Count，导致 record Config(host:string, port:int <- 8080) 在 -f/-vm 可用而在 -il 失败，且 TypeBuilder
+  分支 1801/1814 抛出的 ArgumentError 被 1880 行 catch {} 静默吞掉。
+  ──────
+  二、当前仍未解决的缺陷清单
+  P1（阻断验收）
+
+  1. B5 虚构全局函数文档与 Catalog（含 OfType(source, typeName)）仍未清理
+      • 位置：tests/Catalog/api-catalog.json:30928（多条 API-GLB-* 指向不存在的类
+      LazySequenceGlobalFunctions）、Docs/API_REFERENCE.md:304-318、Docs/CHANGELOG.md:22、changes/2026-12-16-第二至
+      第四阶段语言演进/test.md:33
+      • 复现：OfType([1, "a"].AsLazy(), "int") 或 DistinctBy([1, 1], (x) -> x) 在三端均报 NAME_ERROR（B5 仅实现了
+      AsLazy() 链式实例方法与 .OfType<T>()）。
+      • 最小修复：删除 api-catalog.json 中虚构的 LazySequenceGlobalFunctions 全局条目并重跑 update_scenario_catalog.
+      py；同步更正 API_REFERENCE.md、CHANGELOG.md、test.md §14.4。
+  2. IL 拒绝 record 默认主字段值与 init 命名参数，且 TypeBuilder 吞掉 ArgumentError
+      • 位置：CompilerVisitor.ExpressionsAndValues.cs:1797-1817,1827,1880-1883,1906-1917
+      • 复现：
+          • record Config(host:string, port:int <- 8080) {}; c <- Config("127.0.0.1")：-f/-vm 通过，-il 抛
+          ArgumentError。
+          • 类方法内调用自身错误实参个数 Self(1, 2, 3) 时，TypeBuilder 路径下 1801/1814 的 ArgumentError 被 1880 行
+          catch {} 吞掉。
+      • 最小修复：1880 行前加 catch (Old8Exception) { throw; }；为 IL init（含
+      record）补齐默认参数填充与命名参数重排（或三端统一禁止 record 主字段默认值）。
+  3. VM IsWithinObjectInit 按方法名 "init" 放行，可被普通同名函数或构造后 obj.init() 绕过 init-only 保护
+      • 位置：Old8Lang.VirtualMachine/VM/Helpers/VirtualMachine.Helpers.Validation.cs:123-134
+      • 复现：
+          • 顶层 func init(target) { target.id <- 999 } 传入已构造完成的对象 init(existingObj)：VM 允许修改 init-
+          only 属性，Interpreter/IL 拒绝。
+          • 构造完成后显式调用 existingObj.init(...)：VM 再次放开 init-only 写权限，与 Interpreter/IL 不一致。
+      • 最小修复：参照 Interpreter 的 _constructionDepth 与 IL 的 PropertyInitGuard，在 BytecodeObjectInstance（或
+      VM 实例侧弱表）维护构造期显式计数，仅在 NewObject/对象初始化器阶段开启并在 finally 关闭，不再按栈帧函数名
+      "init" 判定。
+
+  ──────
+  P2（质量与一致性修复）
+
+  4. LSP 剩余 8 个上下文关键字的语义高亮启发式仍有 FP/FN
+      • 位置：Old8Lang.LanguageServer/Handlers/SemanticTokensHandler.cs:236-280
+      • 复现：(a) FP：块首 { init; }、{ get; } 误高亮普通变量为关键字；cdecl/stdcall/winapi 未校验 extern/native
+      语境；(b) FN：多行属性体 get => this._v\n set { ... } 中第二个访问器 set 因前驱是 _v 漏高亮；类内 func
+      nameof() 导致同文件顶层 nameof(x) 高亮熄灭。
+      • 最小修复：基于 AST / 声明区间分类（或为属性体/成员起止/词法作用域补齐准确上下文判定）。
+  5. 抽象方法重复返回类型校验回归
+      • 位置：Old8Lang.Syntax/LangParser/Parsers/ClassParser.cs:1247-1255
+      • 复现：abstract class A { abstract func F():int -> string } 在 151461bf 报语法错误，当前静默覆盖为 string。
+      • 最小修复：在 1247 行 if (CurrentToken.Type == LangTokenType.Arrow) 内恢复 if (!string.
+      IsNullOrEmpty(returnType)) throw CreateSyntaxError(...)。
+  6. 少量边界与文档遗留
+      • ClassParser.cs:647-659,710：未拒绝重复 required required 修饰符，且无类型注解字段 public required x 未传递
+      isRequired。
+      • Docs/MODE_SUPPORT.md:148：仍未补注 IL 私有/受保护属性访问在编译期拒绝的阶段差异。
+      • 缺少“基类含 required + 子类继承 init / super.init() + 初始化器”的三端组合回归。
+
+
+  复审完毕，已停止。
+
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+>
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+? for shortcuts                                                                           auto · Gemini 4 Neon · medium

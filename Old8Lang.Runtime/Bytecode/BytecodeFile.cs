@@ -19,10 +19,14 @@ public class BytecodeFile
     // 2.0: 异常语法/API 增强。字节码含旧 VM 不认识的 __error_* 原生调用与异常分发语义，
     //      ClassMetadata 追加业务异常声明信息，FunctionMetadata 追加声明位置。
     //      1.x 加载器会以主版本不匹配拒绝 2.0；新加载器仍可读取 1.2。
+    // 2.1: 第二阶段语言演进。ClassMetadata 追加 IsRecord/RecordFields，OpCode 追加 CallSpread；
+    //      2.0 加载器无法解析这些字段/指令，2.1 加载器兼容读取 1.2 与 2.0。
     private const ushort MajorVersion = 2;
-    private const ushort MinorVersion = 0;
+    private const ushort MinorVersion = 1;
     private const ushort LegacyMajorVersion = 1;
     private const ushort LegacyMinorVersion = 2;
+    private const ushort ReadOnly20MajorVersion = 2;
+    private const ushort ReadOnly20MinorVersion = 0;
 
     /// <summary>常量池</summary>
     public ConstantPool ConstantPool { get; set; } = new();
@@ -206,21 +210,31 @@ public class BytecodeFile
         ushort minorVersion = reader.ReadUInt16();
 
         // 元数据按字段顺序定长写入：旧文件缺少新增字段，不能按新布局解析；
-        // 未知版本也不猜测布局，直接拒绝。1.2 由本加载器按旧布局兼容读取。
+        // 未知版本也不猜测布局，直接拒绝。1.2 与 2.0 由本加载器按各自旧布局兼容读取。
         bool legacyFormat;
+        bool hasClassRecordMetadata;
         if (majorVersion == LegacyMajorVersion && minorVersion == LegacyMinorVersion)
         {
             legacyFormat = true;
+            hasClassRecordMetadata = false;
+        }
+        else if (majorVersion == ReadOnly20MajorVersion && minorVersion == ReadOnly20MinorVersion)
+        {
+            legacyFormat = false;
+            hasClassRecordMetadata = false;
         }
         else if (majorVersion == MajorVersion && minorVersion == MinorVersion)
         {
             legacyFormat = false;
+            hasClassRecordMetadata = true;
         }
         else
         {
             throw new InvalidDataException(
                 $"不兼容的字节码版本: {majorVersion}.{minorVersion} " +
-                $"(支持: {MajorVersion}.{MinorVersion} 当前格式，{LegacyMajorVersion}.{LegacyMinorVersion} 只读兼容)");
+                $"(支持: {MajorVersion}.{MinorVersion} 当前格式，" +
+                $"{ReadOnly20MajorVersion}.{ReadOnly20MinorVersion} 与 " +
+                $"{LegacyMajorVersion}.{LegacyMinorVersion} 只读兼容；请用当前版本重新编译)");
         }
 
         var bytecodeFile = new BytecodeFile
@@ -242,7 +256,7 @@ public class BytecodeFile
         // 类列表
         int classCount = reader.ReadInt32();
         for (int i = 0; i < classCount; i++)
-            bytecodeFile.Classes.Add(ClassMetadata.ReadFrom(reader, legacyFormat));
+            bytecodeFile.Classes.Add(ClassMetadata.ReadFrom(reader, legacyFormat, hasClassRecordMetadata));
 
         // 接口列表
         int interfaceCount = reader.ReadInt32();

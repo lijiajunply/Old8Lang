@@ -31,11 +31,11 @@ PrintLine("测试2: 多个可空类型参数 - 通过")
 
 // 3. 测试混合可空和非可空类型参数
 class MixedContainer<T, U?> {
-    required: T
+    requiredValue: T
     optional: U?
 
     func init(r: T, o: U?) {
-        this.required <- r
+        this.requiredValue <- r
         this.optional <- o
     }
 }

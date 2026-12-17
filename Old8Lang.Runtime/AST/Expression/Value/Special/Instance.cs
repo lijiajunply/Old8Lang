@@ -12,9 +12,11 @@ namespace Old8Lang.AST.Expression.Value;
 /// </summary>
 public partial class Instance : LangValueType
 {
-    public readonly List<LangExpression> Ids;
+    public List<LangExpression> Ids { get; set; }
     public readonly LangId Id;
     public readonly List<NamedArgument> NamedArgs;
+
+    public List<Old8Lang.AST.Expression.ObjectInitializerMember>? Initializers { get; init; }
 
     public Instance(LangId langId, List<LangExpression> ids, SourcePosition position = default)
         : base(position)

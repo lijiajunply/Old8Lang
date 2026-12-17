@@ -5,6 +5,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
+using Old8Lang.Runtime;
 using Old8Lang.TypeSystem;
 
 namespace Old8Lang.Execution;
@@ -56,6 +57,19 @@ public static class RestDestructuringRuntime
     /// </summary>
     public static object?[] StageTupleFixed(object? value, int fixedCount, IOldLangTree? node = null)
     {
+        if (RecordRuntime.TryGetRecordPositionalItems(value, out var recordItems, out var recordName))
+        {
+            if (recordItems.Count != fixedCount)
+            {
+                var message = $"record 解构项数不一致：{recordName} 有 {recordItems.Count} 个主字段，模式有 {fixedCount} 项";
+                throw node is null
+                    ? new InvalidOperationError(new SourcePosition(), message)
+                    : new InvalidOperationError(node, message);
+            }
+
+            return TakeFixed(recordItems, fixedCount);
+        }
+
         if (!TryGetTupleItems(value, out var items))
         {
             throw node is null

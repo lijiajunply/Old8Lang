@@ -17,6 +17,11 @@ namespace Old8Lang.LangParser;
 public readonly record struct LangToken(string Value, LangTokenType Type, int Line = 0, int Column = 0)
 {
     /// <summary>
+    /// 上下文关键字身份；仅登记词在 Identifier Token 上携带，用于按统一身份分派而不改变同名绑定。
+    /// </summary>
+    public ContextualKeywordType? ContextualKeyword { get; init; }
+
+    /// <summary>
     /// 将标记转换为字符串表示
     /// </summary>
     /// <returns>包含标记值、类型、行号和列号的字符串</returns>
@@ -42,7 +47,9 @@ public readonly record struct LangToken(string Value, LangTokenType Type, int Li
         Optimization.StringCache? stringCache = null)
     {
         var cachedValue = stringCache?.GetOrAdd(value) ?? new string(value);
-        return new LangToken(cachedValue, type, line, column);
+        return type == LangTokenType.Identifier
+            ? ContextualKeywordRegistry.CreateIdentifier(cachedValue, line, column)
+            : new LangToken(cachedValue, type, line, column);
     }
 }
 
@@ -319,8 +326,8 @@ public static class LangTokenizer
                         var bodyText = code.Substring(region.BodyStart, region.BodyLength);
                         var bodyLine = line + region.BodyStartLineOffset;
 
-                        tokens.Add(new LangToken("dsl", LangTokenType.Identifier, line, i - column));
-                        tokens.Add(new LangToken(idText, LangTokenType.Identifier, line,
+                        tokens.Add(ContextualKeywordRegistry.CreateIdentifier(ContextualKeywordType.Dsl, line, i - column));
+                        tokens.Add(ContextualKeywordRegistry.CreateIdentifier(idText, line,
                             region.IdentifierStart - column));
                         tokens.Add(new LangToken(bodyText, LangTokenType.RawDslBlock, bodyLine, 0));
 
@@ -729,6 +736,12 @@ public static class LangTokenizer
 
             if (code[i] == '=')
             {
+                if (i + 1 < code.Length && code[i + 1] == '>')
+                {
+                    tokens.Add(new LangToken("=>", LangTokenType.FatArrow, line, i - column));
+                    i++;
+                    continue;
+                }
                 if (i + 1 >= code.Length || code[i + 1] != '=') continue;
                 tokens.Add(new LangToken("==", LangTokenType.Equals, line, i - column));
                 i++;
@@ -951,7 +964,7 @@ public static class LangTokenizer
 
                 // 使用 Span 切片，避免 StringBuilder
                 var identifierSpan = code.AsSpan(startIndex, i - startIndex + 1);
-                tokens.Add(new LangToken(new string(identifierSpan), LangTokenType.Identifier, line, startIndex - column));
+                tokens.Add(ContextualKeywordRegistry.CreateIdentifier(new string(identifierSpan), line, startIndex - column));
                 continue;
             }
 

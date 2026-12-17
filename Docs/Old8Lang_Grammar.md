@@ -157,7 +157,7 @@ class Calculator {
 
 **模式支持**: `[✅ | ✅ | ✅]`
 
-全部保留字来自 `KeywordType` 枚举（共 69 个，区分大小写）：小写关键字不可作为标识符使用，`IF`、`DEL` 等大写写法则是普通标识符。
+全部保留字来自 `KeywordType` 枚举（共 71 个，区分大小写）：小写关键字不可作为标识符使用，`IF`、`DEL` 等大写写法则是普通标识符。`record` 与 `required` 是正式保留关键字，不能作为变量、参数、成员或函数名，也没有任何转义写法。
 
 ```
 not null true false
@@ -170,7 +170,7 @@ in is isnot and or xor
 this super
 async await
 match select orderby ascending descending group by join on into let
-lazy dynamic params new struct extension
+lazy dynamic params new struct extension record required
 ```
 
 > `spawn` 不是关键字，它是全局函数（如 `spawn(worker).Start()`）。
@@ -414,6 +414,25 @@ dict["city"] <- "New York"  // 添加或更新
 tuple <- (1, "hello")
 tuple <- (10, 20, 30)
 // 访问方式：通过结构化模式或索引
+```
+
+命名元组可写为 `(name: "Ada", age: 30)`，名称会随赋值、返回值和闭包传递，可用 `u.name` 访问，也可按位置解构为 `(name, age) <- u`。
+
+```old8
+func info(prefix:string) -> tuple {
+    return (prefix: prefix + "!", age: 18)
+}
+u <- info("hi")
+PrintLine(u.prefix)       // hi!
+(p, age) <- u             // p = "hi!", age = 18
+```
+
+调用实参支持尾部展开 `...expr`，也必须出现在尾部，但可以位于命名实参之前；展开来源须为数组或列表，每个展开表达式只求值一次。命名元组与展开在三种模式均受支持。
+
+```old8
+func add(a:int, b:int, c:int) -> int => a + b + c
+add(1, ...[2, 3])
+add(...[1, 2], c: 3)
 ```
 
 注意：Old8Lang 中元组可以嵌套，如 `(1, ("a", true))`
@@ -2052,11 +2071,11 @@ result2 <- identity<int>(null)   // 返回 null
 
 // 混合可空和非可空类型参数
 class Container<T, U?> {
-    required: T    // 非可空类型
+    requiredValue: T    // 非可空类型
     optional: U?   // 可空类型
 
     func init(r: T, o: U?) {
-        this.required <- r
+        this.requiredValue <- r
         this.optional <- o
     }
 }
@@ -2845,6 +2864,51 @@ extension dict<K, V> where K: class, V: struct {
    - 多重约束：使用 `&` 组合多个约束
    - `where` 子句：用于更复杂的约束表达
 
+#### 5.7.9 属性、必填属性与对象初始化器
+
+**模式支持**: `[✅ | ✅ | ✅]`
+
+属性用类型注解和访问器声明，支持自动属性、`get/set/init`、`=>` 表达式访问器、计算属性和 `required`。`record`、`required` 是正式保留关键字，使用专用 Token，不能作为变量、参数、成员或函数名，也没有转义写法；`get`、`set`、`init`、`nameof`、`dsl` 是统一登记的上下文关键字，仍可作普通标识符；`value` 是 `set`/`init` 访问器内的隐式参数名，不是关键字。类成员误写 `function` 会在解析期提示改用 `func`，`function` 本身仍是类型名且可作普通标识符。`init` 只在构造及对象初始化器阶段可写，`set`/`init` 块内的隐式 `value` 表示传入值；计算属性（`=>`）只读，写入报 `FIELD_NOT_DECLARED_ERROR`。
+
+```old8
+class Account {
+    private _balance:double <- 10.0
+    public id:int { get; init; }
+    public name:string { get; private set; } <- "none"
+    public required token:string { get; init; }
+    public isEmpty:bool => this._balance == 0.0
+    public balance:double {
+        get { return this._balance }
+        set { this._balance <- value }
+    }
+}
+
+a <- Account() { id <- 1, token <- "t" }
+a.balance <- 20.0
+a.balance +< 5.0
+```
+
+对象初始化器写在构造调用之后：`Type(args) { member <- expr, ... }`。初始化项按书写顺序执行，重复成员为解析期错误；缺少 `required` 成员报 `INVALID_OPERATION_ERROR`。嵌套初始化可写为 `Outer() { inner <- Inner() { x <- 9 } }`。构造失败不会使已逸出的对象保持可写 `init` 状态。独立语句、空初始化器与泛型初始化器均受支持。类成员中的 `init` 方法仍是既有构造协议（`func init(...)` 或省略 `func` 的 `init(...)`），与属性访问器 `get/set/init` 共存于同一类而不改变各自语义。
+
+#### 5.7.10 记录（record）
+
+**模式支持**: `[✅ | ✅ | ✅]`
+
+记录用主构造字段声明数据成员，可带方法和计算属性，不允许继承，也不允许在记录体中声明存储字段（解析期错误）。记录按声明身份与字段值比较相等，可作字典键，支持 `with { ... }` 生成修改后的新实例、位置解构及 JSON 序列化/反序列化。
+
+```old8
+record User(id:int, name:string) {
+    public func Label() -> string => this.name + "#" + this.id.ToStr()
+}
+
+a <- User(1, "Ada")
+b <- a with { name <- "Bob" }
+(id, name) <- b
+PrintLine(a == User(1, "Ada"))  // true
+```
+
+泛型记录与泛型类一样显式指定类型实参：`record Box<T>(value:T) {}`，`Box<int>(1)` 与 `Box<string>("1")` 是不同类型。`with` 中重复更新同一字段为解析期错误。
+
 ### 5.8 枚举声明
 
 **模式支持**: `[✅ | ✅ | ✅]`
@@ -3151,6 +3215,19 @@ results <- await Task.WhenAll([
 // 等待第一个完成
 first <- await Task.WhenAny([asyncFunc1(), asyncFunc2()])
 ```
+
+#### 5.9.4 重试与超时
+
+**模式支持**: `[✅ | ✅ | ✅]`
+
+`Task.Retry(factory, attempts, delay, shouldRetry)` 调用异步任务工厂并重试失败任务；`task.WithTimeout(ms)` 可为等待设置超时，超时与业务异常、取消分别抛出 `TIMEOUT_ERROR`、原业务错误和 `OPERATION_CANCELLED_ERROR`。`attempts <= 0` 或负超时报 `ARGUMENT_ERROR`。
+
+```old8
+func retryable(e) -> bool => e.Type == "ValueError"
+result <- await Task.Retry(work, attempts: 3, delay: 100, shouldRetry: retryable).WithTimeout(2000)
+```
+
+已有 `Thread.Retry` 保持原有行为不变。
 
 ### 5.10 多线程编程
 
