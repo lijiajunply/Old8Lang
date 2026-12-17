@@ -534,3 +534,125 @@ Release 构建后以 `-s/-f/-il/-vm` 顺序运行 B6 探针（覆盖 `DateTime`/
 - `refresh_resource_index.py --check`（1389 文件）、`check_layout.py` 与 `git diff --check` 通过。
 - 额外执行 `reconcile_results.py --run-dir tests/artifacts/20261217T163758Z-1aa49e57` 退出 2。原因是 known-defects.json 的跳过声明仍使用迁移前类名，且包含已去重项；实际两项跳过与基线相同。已核对清单、对账脚本、测试源与 HEAD 151461bf 无差异，按 AGENTS 硬规则 6 记入 changes/Todo.md，不混入本阶段修改。该额外对账不能报告通过，不影响默认门禁进程已通过这一事实。
 - 保留第五轮复审的 P3 异常吞并边界，以本节开头说明为准。本地一次提交仅包含本阶段差异及规范/证据/待办，不推送，不启动第三、第四阶段。
+
+## 19. 2026-12-17 第三阶段 3.0 只读语义模型与旁路对照（分派 `OLD8-S3-0-PILOT-01`）
+
+基线核对：`master` 位于 `f42b461f1f28e8d1cb894d85268d89f7a5ca0c23`，开始前工作区干净。本轮仅实施 plan 3.0；未进入 3.1–3.6、第四阶段、VM 提速或独立 IDE 方案，未编辑 Codex 负责的说明性文件，未提交、推送、切分支、建工作树或调用其他代理。
+
+### 19.1 实现范围与复用边界
+
+- 新增 `Old8Lang.Runtime/Semantic/SemanticModelTypes.cs` 与 `SemanticModelRecords.cs`：只读结果模型含项目/配置/推断快照与缓存键、就绪度与原因、源范围、类型证据（类型名、证据种类、可空性、Unknown 原因与声明位置）、调用候选（身份、定义、参数映射、选中/歧义/拒绝、Unknown 原因）、模式限制、符号 occurrence、相关位置与聚合 Unknown 原因。Runtime 新文件仅使用 BCL，未增程序集引用。
+- 新增 `Old8Lang.LanguageServer/Services/ReadOnlySemanticModelBuilder.cs`：旁路读取项目上下文、配置存储、工作区索引与 `TypeInferenceConfig`，复用现有 `BindingResolver` 的绑定身份格式、`ProjectContextResolver` 项目快照、`DiagnosticCodes` 既有编号（`O8-SEM-001`、`O8-SEM-002`、`O8-SYN-001/002`、`O8-MODE-001`）、`CallResolutionService` 参数映射、`TypeResolver` 与既有 Gui 模式诊断文案和位置。模型自行计算但不调用 `ResolveToken`，不接管任何 LSP 请求或执行路径；仅对 `SemanticAnalyzer` 增加不改变行为的内置名称判定辅助（`IsBuiltInSymbolName`）。
+- 新增 `Old8Lang.LanguageServer/Services/SemanticBindingDifferential.cs`：对当前文档逐候选 token 调用真实 `BindingResolver.ResolveToken` 与模型 occurrence 对照，比较符号身份、引用身份、绑定来源与推测标记；差异带源码位置与原因，内置名称在既有绑定中的缺失标记为已解释，模型过期（URI/内部版本/客户端版本/项目键/同项目依赖导出版本变化）也逐项解释，无法解释的差异由 `HasUnexplainedDifferences` 暴露。
+- 就绪度区分 `Ready`/`Partial`/`Blocked`：解析失败为 Blocked 并带语法/解析诊断编号，非法 manifest 或工作区索引不完整/空根为 Partial 并带原因；模式未配置按 `ModeNotConfigured` 报告。模式限制仅按既有规则镜像 IL/VM 的 Gui 导入警告（解释模式支持；未知模式显式标记为无效配置来源）。
+
+### 19.2 回归用例（`tests/Old8Lang.Tests.LanguageServer/Services/ReadOnlySemanticModelTests.cs`）
+
+| 用例 | 覆盖 |
+|---|---|
+| `Readiness_ReadyForValidProject_WithTypeEvidenceAndCallMapping` | 合法项目 Ready、项目/模式快照、显式返回与声明类型证据、调用候选参数映射 |
+| `Readiness_BlockedWhenDocumentParseFails` | 语法失败 AST 为空、Blocked、ParseFailed 及既有语法/解析诊断编号 |
+| `Readiness_PartialWhenManifestInvalidOrSnapshotIncomplete` | 非法 manifest 与空根/索引含错文件 Partial、原因聚合且仍产出 occurrence |
+| `AmbiguityAndUnknown_ReportsCandidatesDiagnosticCodesAndDifferentialAlignment` | 跨文件同项目歧义候选与相关位置、`O8-SEM-001`、未定义 Unknown 原因，差异全部解释 |
+| `SpeculativeBinding_MatchesExistingBinding_AndExplainsBuiltInDifference` | 推测绑定身份与 `O8-SEM-002`、选中候选、内置名称 `MissingInExistingBinding` 显式解释 |
+| `UnknownTypes_ReportDynamicTypeAndDisabledInferenceReasons` | 动态类型与推断开关关闭的 Unknown 原因、推断快照与缓存键变化（配置恢复） |
+| `NonCallableTarget_IsReportedWithoutChangingBindingIdentity` | 非可调用目标原因与拒绝候选，绑定身份保持不变且无未解释差异 |
+| `ModeLimitations_MirrorExistingDiagnosticsAndIsolatePerProjectRoot` | IL/VM Gui 限制与既有诊断文案/行号列号一致、按项目根隔离、配置版本与显式/非法模式来源、解释模式无限制 |
+| `DifferentProjects_AreIsolatedInCandidatesIdentitiesConfigAndMode` | 两项目各自模式、配置、缓存键、依赖导出版本、候选与身份隔离，不串项目 |
+| `Differential_AlignsFeatureRichCode_DetectsTamperingAndExplainsStaleModel` | 别名/模块成员/局部函数调用、类型证据、确定性重建、既有诊断不变；篡改模型身份产生未解释 IdentityMismatch；文档更新后过期差异逐项解释并定位 |
+
+### 19.3 实测命令与结果（Release）
+
+| 命令 | 退出码与结果 |
+|---|---|
+| `dotnet test tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj -c Release --nologo --filter "FullyQualifiedName~ReadOnlySemanticModelTests"` | 0；10 通过，0 失败，0 跳过 |
+| `dotnet test tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj -c Release --nologo --filter "FullyQualifiedName~ProjectBindingResolverTests|FullyQualifiedName~SemanticAnalyzerTests|FullyQualifiedName~ProjectConfigurationAndInspectionTests"` | 0；20 通过，0 失败，0 跳过 |
+| `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj -c Release --nologo --filter "FullyQualifiedName~Old8Lang.Tests.Architecture"` | 0；74 通过，0 失败，0 跳过 |
+| `git diff --check` | 0；无尾空白问题 |
+
+### 19.4 未验证项与边界
+
+- 按分派约定未运行整套默认七项目门禁、性能档、完整 LanguageServer 全量测试或真实协议/UI 手工验证；整体门禁由 Codex 审核后执行。3.0 只读模型不涉及三端执行行为，未新增或修改 `.old8` 语料与 Catalog。
+- 既有非阻断项和本任务无关问题未修改、未新增到 `changes/Todo.md`；未勾选 C1–C5、3.5 或第四阶段任何条目。
+
+## 20. 2026-12-17 3.0 修复轮 R1（分派 `OLD8-S3-0-PILOT-01`）
+
+基线：`master` @ `f42b461f1f28e8d1cb894d85268d89f7a5ca0c23`。沿用原 3.0 范围，仅调整只读语义模型旁路与配置快照，不接管执行、不改变既有 LSP 行为，不进入 3.1–3.6/第四阶段/VM 提速/独立 IDE。审查 7 组问题逐项复现核实后均成立并修复：
+
+| 组 | 处理结论与实现 |
+|---|---|
+| 1 跨项目就绪度 | `ReadOnlySemanticModelBuilder.TryGetProjectCompleteness` 按 `projectContext.Key` 过滤 `HasError` 文件，仅检查当前文件、同项目文件与当前文件显式非动态 `ResolveImport` 目标；`status.IsTruncated`/`HasScanErrors` 仍作为不含具体路径的通用降级原因，其他项目错误不再污染健康项目也不泄漏 URI |
+| 2 对照器盲区 | `SemanticBindingDifferential` 独立遍历全部 `Identifier`/`This`/`Super` token 调 `ResolveToken`，不再复用 `IsCandidateSymbolToken`；取消跨 URI 预过滤，异 URI occurrence 直接报未解释 `ModelOccurrenceNotInCurrentDocument`；空 `Tokens` 仍遍历残留 occurrence；同位置重复项从第二条起报未解释 `DuplicateModelOccurrence` |
+| 3 依赖版本 | `ComputeDependencyExportVersion` 纳入导出符号签名摘要（Type、`HasExplicitTypeAnnotation`、参数类型/显式注解/默认值/params、泛型参数、基类/接口/mixin/flags/访问级别与递归成员，含防环）及未打开磁盘文件的 `LastWriteUtc.Ticks`/`Length`；同时纳入当前文件显式 import 解析到的外部/跨根目标文件 |
+| 4 诊断编号 | 动态接收者成员访问 `TargetTypeUnknown` 的 `DiagnosticCode` 置 `null`；标准库 import 说明符识别为 `BuiltIn` 且不报 `O8-SEM-001`；猜测绑定命中非可调用目标保留 `DiagnosticCodes.SpeculativeBinding`；`AddUnknown` 聚合透传 `occurrence.DiagnosticCode` |
+| 5 模式/缓存 | `WorkspaceProjectConfiguration.RawMode` 保留原始配置值，`ResolveModeSource` 区分 `explicit-unspecified`、`explicit-invalid`、`manifest-invalid`；Blocked 时 `ModeLimitations` 为空；`BuildCacheKey` 纳入 `IsValidManifest` 与 `ModeSource` |
+| 6 回归边界 | 新增/加强多项目隔离、依赖签名及跨根 import 变更、成员访问（类/super/this/命名参数键/record/init/动态接收者）、标准库导入与 Blocked Gui、显式配置省略 mode/非法 manifest runtime、对照器跨 URI/空文档/重复/ReferenceIdentity/BindingSource/Speculative 负例及 stale 下篡改；共 17 项测试 |
+| 7 清理分层 | 删除 `resolution.Symbol != null` 内不可达 `IsAmbiguous` 分支；`SemanticAnalyzer` 统一为缓存的 `BuiltInSymbolNames`（GlobalFunctionRegistry + NativeLibraryRegistry + BuiltInTypes + BuiltInRuntimeNamespaces），移除额外 `TypeResolver.IsBuiltInType` 差异；`SemanticBindingComparison` 显式暴露 `IsStale`/`StaleReason`，仅名称与位置漂移差异可由过期解释，Identity/Reference/BindingSource/Speculative 篡改仍为未解释差异 |
+
+### 20.1 新增/加强的回归用例
+
+在既有 10 项基础上新增 7 项，均位于 `tests/Old8Lang.Tests.LanguageServer/Services/ReadOnlySemanticModelTests.cs`：
+
+- `Readiness_BrokenFileInOtherProjectDoesNotContaminateReadyProject`
+- `DependencyExportVersion_TracksSignatureChangesAndExternalImports`
+- `MemberAccess_ReportsCandidatesAndTypesForClassesSuperThisRecordAndDynamicTargets`（含命名参数键过滤）
+- `StandardLibraryImport_IsBuiltInAndBlockedDocumentSkipsModeLimitations`
+- `ModeSource_DistinguishesUnspecifiedExplicitManifestInvalidAndCacheKeys`
+- `Differential_CoversCrossUriEmptyDocumentDuplicatesMismatchesAndStaleTampering`
+- `SpeculativeNonCallableTarget_RetainsSpeculativeDiagnosticCodeInAggregates`
+
+既有歧义/推测/类型/非可调用用例补充聚合 `UnknownReasons` 的 `DiagnosticCode` 透传断言。
+
+### 20.2 自测命令、退出码与结果（Debug，当前工作树）
+
+| 命令 | 退出码 | 结果 |
+|---|---:|---|
+| `dotnet test tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj --no-restore --filter "FullyQualifiedName~ReadOnlySemanticModelTests" -v:minimal` | 0 | 17 通过，0 失败，0 跳过 |
+| `dotnet test tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj --no-restore -v:minimal` | 0 | 746 通过，0 失败，0 跳过 |
+| `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --no-restore --filter "FullyQualifiedName~Old8Lang.Tests.Architecture" -v:minimal` | 0 | 74 通过，0 失败，0 跳过 |
+| `git diff --check` | 0 | 无尾空白问题 |
+
+### 20.3 未验证项与边界
+
+- 按分派约束未运行默认七项目整体门禁、性能档、真实协议/UI 手工验证，整体门禁留待 Codex 审核后执行；仅运行上述 3.0 专项、LanguageServer 全量及架构测试。未修改 `.old8` 语料与 Catalog，未改动执行与既有 LSP 行为。
+- 保持本地 `master` 工作树，未提交、推送、切分支、建工作树、调用其他代理或改全局配置；未编辑 `AGENTS.md` 等说明性文件，未勾选 C1–C5、3.5 或第四阶段条目。
+
+## 21. 2026-12-17 3.0 修复轮 R2（分派 `OLD8-S3-0-PILOT-01`）
+
+基线：`master` @ `f42b461f1f28e8d1cb894d85268d89f7a5ca0c23`，承接 R1 的 9 文件改动。Codex 核实的回归成立：R1 将 `SemanticAnalyzer` 的内置名单改为进程静态 `Lazy<HashSet<string>>`，首次构造后冻结 `GlobalFunctionRegistry.Instance.GetAllFunctionNames()`，运行期 `Register`/`RegisterRange`/`Clear` 后的新名单无法被后续 `Analyze`/`Build` 感知，且 `_builtInFunctions` 只写未读。
+
+### 21.1 修复内容
+
+- `Old8Lang.LanguageServer/Services/SemanticAnalyzer.cs`：删除静态 `BuiltInSymbolNames` 与 `IsBuiltInSymbolName`；新增 `ExtractBuiltInFunctionNames()`，每次调用先 `GlobalFunctionInitializer.EnsureInitialized()`，再从 `GlobalFunctionRegistry.Instance.GetAllFunctionNames()` 与 `NativeLibraryRegistry.GetAllFunctionNames()` 新建独立 `HashSet<string>`（`OrdinalIgnoreCase`）；`Analyze()` 每次执行 `_builtInFunctions = ExtractBuiltInFunctionNames()`；`ResolveIdentifier` 恢复为 `_builtInFunctions.Contains(name) || BuiltInTypes.Contains(name) || BuiltInRuntimeNamespaces.Contains(name)`，保持原每次初始化与取名语义。
+- `Old8Lang.LanguageServer/Services/SemanticAnalyzer.cs`：新增 `ExtractBuiltInSymbolNames()`，复用 `ExtractBuiltInFunctionNames()` 后并入 `BuiltInTypes` 与 `BuiltInRuntimeNamespaces`，每次返回新集合，仅供只读旁路按次取快照。
+- `Old8Lang.LanguageServer/Services/ReadOnlySemanticModelBuilder.cs`：`Build` 在构造 `SidecarState` 前调用一次 `SemanticAnalyzer.ExtractBuiltInSymbolNames()`，通过构造参数传给旁路会话；`ResolveSpeculativeOrBuiltIn` 仅查询该 Build 内快照，不跨调用缓存可变全局名单。
+
+### 21.2 安全隔离回归
+
+新增 `tests/Old8Lang.Tests.LanguageServer/Services/ReadOnlySemanticModelTests.cs` 中 `BuiltInSnapshot_TracksRuntimeGlobalFunctionRegistrationWithoutPollutingRegistry`：
+
+- 使用带 `Guid` 的唯一探测函数名，`try/finally` 中仅对注册的探测名调用 `GlobalFunctionRegistry.Instance.Unregister(probeName)`；不调用 `Clear()`、不覆盖或注销既有函数，避免影响并行测试的全局注册表。
+- 注册前：`SemanticAnalyzer.Analyze()` 与 `ReadOnlySemanticModelBuilder.Build()` 均报告未定义（`O8-SEM-001` / `NoBinding`）。
+- 注册后：同一 `SemanticAnalyzer` 实例再次 `Analyze()` 不再报告该名未定义，新 `Build()` 的 occurrence 为 `BuiltIn` 且 `UnknownReason.None`、无诊断编号，证明 `Analyze` 每次刷新且 `Build` 每次取新快照。
+- 注销后：重新 `Analyze()` 与 `Build()` 恢复未定义结论。
+
+### 21.3 自测命令、退出码与结果（Release）
+
+| 命令 | 退出码 | 结果 |
+|---|---:|---|
+| `dotnet test tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj -c Release --filter "FullyQualifiedName~ReadOnlySemanticModelTests" --no-restore` | 0 | 18 通过，0 失败，0 跳过 |
+| `dotnet test tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj -c Release --no-build --no-restore` | 0 | 747 通过，0 失败，0 跳过 |
+| `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj -c Release --filter "FullyQualifiedName~Old8Lang.Tests.Architecture" --no-restore` | 0 | 74 通过，0 失败，0 跳过 |
+| `git diff --check` | 0 | 无尾空白问题 |
+
+### 21.4 非阻塞边界与未验证项
+
+- agy 非阻塞边界：`SemanticBindingDifferential` 的过期解释仅覆盖名称漂移（`staleReason != null && occurrence.Name != tokenName`）；当依赖变化导致模型过期时，若同位置同名符号的身份/引用/来源/推测标记发生变化（`IdentityMismatch`/`ReferenceIdentityMismatch`/`BindingSourceMismatch`/`SpeculativeMismatch`），仍保持未解释差异，调用方需先重建模型后再对照。该边界不改动现行对照器行为，仅在此留痕。
+- 按分派约束未运行默认七项目整体门禁、性能档、真实协议/UI 手工验证，整体门禁留待 Codex 审核后执行；仅运行上述 3.0 专项、LanguageServer 全量及架构测试。未修改 `.old8` 语料、Catalog 或既有执行/LSP 行为。
+- 保持本地 `master` 工作树，仅改动本任务相关文件；未提交、推送、切分支、建工作树、调用其他代理或改全局配置，未编辑说明性文件，未进入 3.1–3.6/第四阶段。
+
+## 22. 2026-12-18 3.0 独立复审与整体门禁
+
+- 分派 `OLD8-S3-0-PILOT-01`。agy 首审的七组意见见 §20。R1 复审通过后，Codex 发现动态注册名单被静态缓存的问题，R2 按 §21 修复。agy 对完整九文件再次复审通过。复审提出的推断开关并行隔离疑虑已核对，`TypeInferenceConfig.EnableTypeInference` 使用 `AsyncLocal<bool?>`，用例在 finally 中恢复原值。
+- Codex 运行 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`。首次沙箱内 MSBuild 通信异常，终止该次运行（143）。沙箱外完整重跑退出 0，Release 构建 0 警告、0 错误。七项目 6997 通过、0 失败、2 跳过。Backends 跳过既有深递归与无限递归栈溢出用例。无基础设施错误。本地结果见 `tests/artifacts/20261217T174829Z-22f966b4/summary.json`。
+- 门禁前后九文件指纹一致。仅验收 3.0 旁路模型与对照，未跑性能档、环境依赖档或手工协议/UI 验证。过期模型的使用边界见 §21.4。

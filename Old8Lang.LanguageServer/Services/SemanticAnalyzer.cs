@@ -85,14 +85,7 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
         }
 
         // 确保全局函数注册表已初始化
-        GlobalFunctionInitializer.EnsureInitialized();
-        _builtInFunctions = new HashSet<string>(
-            GlobalFunctionRegistry.Instance.GetAllFunctionNames(),
-            StringComparer.OrdinalIgnoreCase);
-        foreach (var nativeName in NativeLibraryRegistry.GetAllFunctionNames())
-        {
-            _builtInFunctions.Add(nativeName);
-        }
+        _builtInFunctions = ExtractBuiltInFunctionNames();
 
         // 确保存在词法作用域树（兼容手工构造 DocumentParseResult 的旧单测）
         _rootScope = document.RootScope;
@@ -126,6 +119,30 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
         ReportNameOfFunctionConflict();
 
         return _diagnostics;
+    }
+
+    /// <summary>每次调用生成独立快照，反映 GlobalFunctionRegistry 的运行时注册/注销。</summary>
+    internal static HashSet<string> ExtractBuiltInFunctionNames()
+    {
+        GlobalFunctionInitializer.EnsureInitialized();
+        var names = new HashSet<string>(
+            GlobalFunctionRegistry.Instance.GetAllFunctionNames(),
+            StringComparer.OrdinalIgnoreCase);
+        foreach (var nativeName in NativeLibraryRegistry.GetAllFunctionNames())
+        {
+            names.Add(nativeName);
+        }
+
+        return names;
+    }
+
+    /// <summary>供只读语义模型按每次 Build 取一次的内置名称快照，包含语言内置类型与运行时命名空间。</summary>
+    internal static HashSet<string> ExtractBuiltInSymbolNames()
+    {
+        var names = ExtractBuiltInFunctionNames();
+        names.UnionWith(BuiltInTypes);
+        names.UnionWith(BuiltInRuntimeNamespaces);
+        return names;
     }
 
     /// <summary>
@@ -1751,7 +1768,7 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
                valueExpr.Position.Column == idPosition.Column;
     }
 
-    private static bool IsStandardOrBuiltinModule(string moduleName)
+    internal static bool IsStandardOrBuiltinModule(string moduleName)
     {
         return BuiltInRuntimeNamespaces.Contains(moduleName) ||
                StandardLibraryRegistry.GetLibraryInfo(moduleName) != null;

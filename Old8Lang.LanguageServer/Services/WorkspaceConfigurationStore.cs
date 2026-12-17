@@ -12,7 +12,11 @@ public sealed record WorkspaceProjectConfiguration(
     IReadOnlyDictionary<string, string> RuleSeverities,
     bool ParameterHintsEnabled,
     bool InferredTypeHintsEnabled,
-    bool CodeLensReferencesEnabled);
+    bool CodeLensReferencesEnabled)
+{
+    /// <summary>配置来源中提供的原始执行模式字符串（含未识别值），用于区分配置缺失与非法配置。</summary>
+    public string? RawMode { get; init; }
+}
 
 /// <summary>
 /// 按项目根保存编辑器配置，并从 <c>o8package.json</c> 的 <c>old8lang.runtime</c> 解析默认模式。
@@ -133,7 +137,10 @@ public sealed class WorkspaceConfigurationStore
                     rules,
                     parameterHints,
                     inferredTypes,
-                    codeLensReferences);
+                    codeLensReferences)
+                {
+                    RawMode = modeRaw
+                };
             }
         }
 
@@ -259,7 +266,7 @@ public sealed class WorkspaceConfigurationStore
             };
         }
 
-        var manifestMode = ReadManifestRuntime(context.ConfigPath);
+        var (manifestMode, manifestRawMode) = ReadManifestRuntime(context.ConfigPath);
         if (string.IsNullOrEmpty(rootKey))
         {
             return null;
@@ -274,25 +281,36 @@ public sealed class WorkspaceConfigurationStore
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
             true,
             false,
-            true);
+            true)
+        {
+            RawMode = manifestRawMode
+        };
     }
 
-    private static string? ReadManifestRuntime(string? manifestPath)
+    private static (string? Mode, string? RawMode) ReadManifestRuntime(string? manifestPath)
     {
         if (string.IsNullOrEmpty(manifestPath) || !File.Exists(manifestPath))
         {
-            return null;
+            return (null, null);
         }
 
         try
         {
             var json = JObject.Parse(File.ReadAllText(manifestPath));
-            var runtime = json["old8lang"]?["runtime"]?.Value<string>();
-            return NormalizeMode(runtime);
+            var runtimeToken = json["old8lang"]?["runtime"];
+            if (runtimeToken == null || runtimeToken.Type == JTokenType.Null)
+            {
+                return (null, null);
+            }
+
+            var raw = runtimeToken.Type == JTokenType.String
+                ? runtimeToken.Value<string>()
+                : runtimeToken.ToString();
+            return (NormalizeMode(raw), raw);
         }
         catch
         {
-            return null;
+            return (null, null);
         }
     }
 

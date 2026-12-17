@@ -28,6 +28,7 @@
 
 ## 第三阶段
 
+- [x] 3.0 复用已有绑定身份、项目快照和诊断编号，完成只读语义模型（类型证据、调用候选、Unknown 原因、模式限制）与旁路绑定对照及差异解释，不接管执行、不改变现有行为（`test.md §19`）。
 - [ ] C1 在现有推断/求解器上补调用上下文、候选隔离、Lambda 入参和泛型返回类型、递归停止条件。
 - [ ] C1 简写单独评审，记录接受或暂缓的证据。
 - [ ] C2 可空状态、控制流、失效规则、异常出口和安全修复。
@@ -114,3 +115,22 @@
 
 - [x] agy review5 对第二阶段完整差异独立只读复审通过，证据与非阻断边界见 test.md §18。
 - [x] Codex 复审后整体门禁通过，额外对账既有跳过清单漂移已记录（test.md §18.1）；按授权以本阶段完整差异作一次本地提交。
+
+## 2026-12-17 3.0 修复轮 R1（分派 `OLD8-S3-0-PILOT-01`）
+
+- [x] R1-1 按 `projectContext.Key` 隔离就绪度错误文件检查（同项目 + 当前文件显式非动态 import 目标）；截断/扫描错误仅作通用降级原因，不泄漏其他项目 URI。
+- [x] R1-2 旁路对照器独立遍历全部 Identifier/This/Super token 调 `ResolveToken`；移除跨 URI 预过滤；空文档仍检查残留 occurrence；同位置重复 occurrence 报未解释 `DuplicateModelOccurrence`。
+- [x] R1-3 `ComputeDependencyExportVersion` 纳入导出符号签名（类型/注解/参数默认值/params、泛型、继承/接口/flags/成员等）、磁盘快照 `LastWriteUtc`/`Length` 及显式 import 外部/跨根目标。
+- [x] R1-4 动态接收者 `TargetTypeUnknown` 不附 `O8-SEM-001`；标准库 import 识别为 BuiltIn；推测绑定非可调用目标保留 `O8-SEM-002`；`AddUnknown` 聚合透传诊断编号。
+- [x] R1-5 配置保留 `RawMode` 区分 `explicit-unspecified`/`explicit-invalid` 与 `manifest-invalid`；Blocked 不产出 `ModeLimitations`；缓存键纳入 `IsValidManifest` 与 `ModeSource`。
+- [x] R1-6 补齐多项目隔离、签名/外部依赖变更、成员访问（含命名参数键、record/init）、标准库/Blocked Gui、模式来源与对照器负例等边界回归；新增 7 项测试。
+- [x] R1-7 删除不可达 `IsAmbiguous` 分支；统一 `SemanticAnalyzer` 内置名称集合与缓存复用；`SemanticBindingComparison` 显式暴露 `IsStale`/`StaleReason`，仅位置漂移类差异可被过期解释。
+- [x] R1-自测：`ReadOnlySemanticModelTests` 17/17、LanguageServer 746/746、Architecture 74/74 均退出 0；详见 `test.md §20`。未进入 3.1–3.6/第四阶段，未提交推送或改全局配置，整体门禁留待 Codex 审核后运行。
+
+## 2026-12-17 3.0 修复轮 R2（分派 `OLD8-S3-0-PILOT-01`）
+
+- [x] R2-1 移除 `SemanticAnalyzer` 进程静态 `BuiltInSymbolNames` 缓存；`ExtractBuiltInFunctionNames()` 每次调用重新 `GlobalFunctionInitializer.EnsureInitialized()` 并从 `GlobalFunctionRegistry`/`NativeLibraryRegistry` 新建独立集合，`Analyze()` 每次初始化 `_builtInFunctions`，`ResolveIdentifier` 恢复读取 `_builtInFunctions` 加 `BuiltInTypes`/`BuiltInRuntimeNamespaces`，保持原取名与未定义判定语义。
+- [x] R2-2 `ReadOnlySemanticModelBuilder.Build` 每次取一次独立内置符号快照（`ExtractBuiltInSymbolNames()` 复用函数名提取方法并合并内置类型/命名空间），经 `SidecarState` 传给 `ResolveSpeculativeOrBuiltIn`，不跨 Build 缓存可变全局名单；移除 `IsBuiltInSymbolName` 静态入口。
+- [x] R2-3 新增安全隔离回归 `BuiltInSnapshot_TracksRuntimeGlobalFunctionRegistrationWithoutPollutingRegistry`：唯一随机探测名 + `try/finally` 仅 `Unregister` 该名，不清空注册表、不覆盖既有函数；覆盖注册前未定义、注册后同一 `SemanticAnalyzer` 再 `Analyze` 与新建 `Build` 识别为 BuiltIn、注销后恢复未定义。
+- [x] R2-4 记录 agy 非阻塞边界：`SemanticBindingDifferential` 的过期解释仅覆盖名称漂移（`occurrence.Name != tokenName`），依赖行号变化导致模型过期时若同位置同名身份差异（IdentityMismatch/Reference/BindingSource/Speculative）仍需先重建模型（详见 `test.md §21`）。
+- [x] R2-自测：`ReadOnlySemanticModelTests` 18/18、LanguageServer 747/747、Architecture 74/74、`git diff --check` 均退出 0；详见 `test.md §21`。未进入 3.0 以外阶段，未提交推送/切分支/建工作树/改全局配置。
