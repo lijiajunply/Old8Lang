@@ -1,0 +1,222 @@
+#!encoding utf-8
+#!author Old8Lang
+#!version 1.0.0
+#!date 2026-12-18
+#!description Old8Lang 扩展库示例：Vector、Database、Serialization、MachineLearning、Net、Gui
+
+// ============================================================
+// 使用说明：解释模式运行：
+//   dotnet run --project apps/Old8Lang.App -- -f Docs/examples/api-libraries.old8
+// 本文件会创建少量临时文件，运行结束会清理。
+// ============================================================
+
+import "Vector"
+import "Database"
+import "Serialization"
+import "MachineLearning"
+import "Net"
+import "Gui"
+import "File"
+
+// ============================================================
+// 1. Vector 模块（Vector2 / Vector3 / Vector4 / VectorN）
+// ============================================================
+
+demoV2A <- Vector.Vector2(3.0, 4.0)
+demoV2B <- Vector.Vector2(1.0, 2.0)
+PrintLine("vector2=" + demoV2A.Dot(demoV2B).ToStr() + "," + demoV2A.Cross(demoV2B).ToStr() + "," + Vector.Vector2(1.0, 0.0).Angle(Vector.Vector2(0.0, 1.0)).ToStr() + "," + demoV2A.Distance(Vector.Vector2(0.0, 0.0)).ToStr())
+PrintLine("vector2-ops=" + demoV2A.Divide(2.0).ToString() + "|" + demoV2A.Lerp(Vector.Vector2(5.0, 6.0), 0.5).ToString() + "|" + demoV2A.Multiply(2.0).ToString() + "|" + demoV2A.Project(Vector.Vector2(1.0, 0.0)).ToString() + "|" + demoV2A.Reflect(Vector.Vector2(0.0, 1.0)).ToString())
+PrintLine("vector2-eq=" + demoV2A.Equals(Vector.Vector2(3.0, 4.0)).ToStr() + "," + demoV2A.GetHashCode().ToString().Length().ToStr() + "," + demoV2A.ToString())
+demoV2Norm <- Vector.Vector2(3.0, 4.0)
+demoV2Norm.Normalize()
+PrintLine("vector2-norm=" + demoV2Norm.ToString())
+PrintLine("vector2-zero=" + Vector.Vector2.Zero.ToString())
+
+demoV3A <- Vector.Vector3(3.0, 4.0, 0.0)
+demoV3B <- Vector.Vector3(1.0, 2.0, 0.0)
+PrintLine("vector3=" + demoV3A.Dot(demoV3B).ToStr() + "," + demoV3A.Cross(demoV3B).ToString() + "," + demoV3A.Angle(demoV3B).ToStr() + "," + demoV3A.Distance(Vector.Vector3.Zero).ToStr())
+PrintLine("vector3-ops=" + demoV3A.Divide(2.0).ToString() + "|" + demoV3A.Lerp(demoV3A, 0.5).ToString() + "|" + demoV3A.Multiply(2.0).ToString() + "|" + demoV3A.Project(demoV3B).ToString() + "|" + demoV3A.Reflect(demoV3B).ToString() + "|" + demoV3A.Equals(Vector.Vector3(3.0, 4.0, 0.0)).ToStr())
+demoV3Norm <- Vector.Vector3(3.0, 4.0, 0.0)
+demoV3Norm.Normalize()
+PrintLine("vector3-norm=" + demoV3Norm.ToString())
+
+demoV4A <- Vector.Vector4(3.0, 4.0, 0.0, 0.0)
+demoV4B <- Vector.Vector4(1.0, 2.0, 0.0, 0.0)
+PrintLine("vector4=" + demoV4A.Dot(demoV4B).ToStr() + "," + demoV4A.Angle(demoV4B).ToStr() + "," + demoV4A.Distance(Vector.Vector4.Zero).ToStr())
+PrintLine("vector4-ops=" + demoV4A.Divide(2.0).ToString() + "|" + demoV4A.Lerp(demoV4A, 0.5).ToString() + "|" + demoV4A.Multiply(2.0).ToString() + "|" + demoV4A.Project(demoV4B).ToString() + "|" + demoV4A.Reflect(demoV4B).ToString() + "|" + demoV4A.Equals(Vector.Vector4(3.0, 4.0, 0.0, 0.0)).ToStr())
+demoV4Norm <- Vector.Vector4(3.0, 4.0, 0.0, 0.0)
+demoV4Norm.Normalize()
+PrintLine("vector4-norm=" + demoV4Norm.ToString())
+
+demoVn <- Vector.VectorN(3)
+PrintLine("vectorn=" + demoVn.Dot(demoVn).ToStr() + "," + demoVn.Angle(demoVn).ToStr() + "," + demoVn.Distance(demoVn).ToStr())
+PrintLine("vectorn-ops=" + demoVn.Divide(2.0).ToString() + "|" + demoVn.Lerp(demoVn, 0.5).ToString() + "|" + demoVn.Multiply(2.0).ToString() + "|" + demoVn.Project(demoVn).ToString() + "|" + demoVn.Reflect(demoVn).ToString() + "|" + demoVn.Equals(Vector.VectorN(3)).ToStr())
+PrintLine("vectorn-static=" + Vector.VectorN.Zero(3).ToString() + "|" + Vector.VectorN.Unit(3, 1).ToString() + "|" + Vector.VectorN(3.0, 4.0, 0.0).ToArray().Length.ToStr())
+demoVnNorm <- Vector.VectorN(3.0, 4.0, 0.0)
+demoVnNorm.Normalize()
+PrintLine("vectorn-norm=" + demoVnNorm.ToString())
+
+// ============================================================
+// 2. Database 模块（内存数据库 + SQLite + 事务）
+// ============================================================
+
+demoDb <- Database.CreateInMemoryConnection("demo")
+Database.OpenConnection(demoDb)
+Database.ExecuteNonQuery(demoDb, "DROP TABLE IF EXISTS users")
+Database.ExecuteNonQuery(demoDb, "CREATE TABLE users (Id INTEGER PRIMARY KEY, Name TEXT)")
+Database.ExecuteNonQuery(demoDb, "INSERT INTO users (Name) VALUES (@name)", {"name": "alice"})
+PrintLine("db-nonquery=" + Database.ExecuteNonQuery(demoDb, "INSERT INTO users (Name) VALUES (@name)", {"name": "bob"}).ToStr())
+demoDbRows <- Database.ExecuteQuery(demoDb, "SELECT Id, Name FROM users")
+PrintLine("db-query=" + demoDbRows.Length.ToStr() + "," + demoDbRows[0]["Name"].ToStr())
+PrintLine("db-scalar=" + Database.ExecuteScalar(demoDb, "SELECT COUNT(*) FROM users WHERE Name = @name", {"name": "alice"}).ToStr())
+demoDbStats <- Database.GetMemoryDatabaseStatistics(demoDb)
+PrintLine("db-stats=" + demoDbStats.TotalTables.ToStr() + "," + demoDbStats.TotalRecords.ToStr())
+demoDbOrm <- Database.CreateOrm(demoDb)
+PrintLine("db-orm=" + (demoDbOrm != null).ToStr())
+// ORM 的 Insert/Update/Delete/QueryAll/QueryById 需要宿主 CLR 类型，语言侧调用会被拒绝
+demoHostOnlyCount <- 0
+try { Database.Insert(demoDbOrm, {"name": "x"}) } catch (e) { demoHostOnlyCount <- demoHostOnlyCount + 1 }
+try { Database.Update(demoDbOrm, {"name": "x"}) } catch (e) { demoHostOnlyCount <- demoHostOnlyCount + 1 }
+try { Database.Delete(demoDbOrm, {"name": "x"}) } catch (e) { demoHostOnlyCount <- demoHostOnlyCount + 1 }
+try { Database.QueryAll(demoDbOrm, "User") } catch (e) { demoHostOnlyCount <- demoHostOnlyCount + 1 }
+try { Database.QueryById(demoDbOrm, "User", 1) } catch (e) { demoHostOnlyCount <- demoHostOnlyCount + 1 }
+PrintLine("db-host-only=" + demoHostOnlyCount.ToStr())
+
+demoDbTx1 <- Database.BeginTransaction(demoDb)
+Database.RollbackTransaction(demoDbTx1)
+demoDbTx2 <- Database.BeginTransaction(demoDb)
+Database.CommitTransaction(demoDbTx2)
+Database.ClearMemoryDatabase(demoDb)
+Database.ResetMemoryDatabase(demoDb)
+Database.CloseConnection(demoDb)
+PrintLine("db-tx=ok")
+
+demoDbSqlite <- Database.CreateSqliteConnection("Data Source=:memory:")
+Database.OpenConnection(demoDbSqlite)
+PrintLine("db-sqlite=" + Database.ExecuteScalar(demoDbSqlite, "SELECT 1").ToStr())
+Database.CloseConnection(demoDbSqlite)
+
+// ============================================================
+// 3. Serialization 模块
+// ============================================================
+
+demoSerBytes <- Serialization.MsgPackSerialize("hi")
+PrintLine("ser-msgpack=" + demoSerBytes.Length.ToStr() + "," + Serialization.MsgPackToJson(42))
+demoSerClone <- Serialization.DeepClone("hi")
+PrintLine("ser-clone=" + demoSerClone.ToStr())
+demoSerPath <- "o8_examples_serialization.msgpack"
+Serialization.MsgPackSerializeToFile("hi", demoSerPath)
+PrintLine("ser-file=" + (File.GetFileSize(demoSerPath) > 0).ToStr())
+File.DeleteFile(demoSerPath)
+// Protobuf 序列化要求被序列化对象是 protoc 生成的 IMessage：
+func DemoProtobufSerialization(obj) {
+    data <- Serialization.ProtobufSerialize(obj)
+    Serialization.ProtobufSerializeToFile(obj, "o8_examples.pb")
+    return data
+}
+// 反序列化入口（MsgPackDeserialize / MsgPackDeserializeFromFile /
+// ProtobufDeserialize / ProtobufDeserializeFromFile）需要宿主 System.Type，仅供宿主 C# 调用。
+
+// ============================================================
+// 4. MachineLearning 模块
+// ============================================================
+
+demoMlCsv <- "Feature1,Feature2,Feature3,Feature4,Label\n1,0,0,0,1\n0,1,0,0,2\n1,1,0,0,3\n0,0,1,0,4\n1,0,1,0,5\n0,1,1,0,6\n1,0,0,1,7\n0,1,0,1,8\n0,0,0,0,1\n1,1,2,3,0\n2,2,4,1,1\n3,0,6,4,0\n4,1,1,2,1\n0,2,3,0,0\n1,0,5,3,1\n2,1,0,1,0\n3,2,2,4,1\n4,0,4,2,0\n0,1,6,0,1\n1,2,1,3,0\n2,0,3,1,1\n3,1,5,4,0\n4,2,0,2,1\n0,0,2,0,0\n1,1,4,3,1\n2,2,6,1,0\n3,0,1,4,1\n4,1,3,2,0\n0,2,5,0,1\n1,0,0,3,0\n2,1,2,1,1\n3,2,4,4,0\n4,0,6,2,1\n0,1,1,0,0\n1,2,3,3,1\n2,0,5,1,0\n3,1,0,4,1\n4,2,2,2,0\n0,0,4,0,1\n1,1,6,3,0\n"
+demoMlPath <- "o8_examples_ml.csv"
+demoMlModelPath <- "o8_examples_ml_model.zip"
+File.FileWrite(demoMlPath, demoMlCsv)
+MachineLearning.InitMlContext(0)
+demoMlData <- MachineLearning.LoadDataFromCsv(demoMlPath)
+demoMlParts <- MachineLearning.SplitData(demoMlData, 0.25)
+PrintLine("ml-parts=" + demoMlParts.Length.ToStr())
+demoMlLogistic <- MachineLearning.TrainLogisticRegression(demoMlParts[0], "Label")
+MachineLearning.EvaluateBinaryClassification(demoMlLogistic, demoMlParts[1], "Label")
+MachineLearning.SaveModel(demoMlLogistic, demoMlParts[0], demoMlModelPath)
+demoMlRestored <- MachineLearning.LoadModel(demoMlModelPath)
+MachineLearning.EvaluateBinaryClassification(demoMlRestored, demoMlParts[1], "Label")
+demoMlFastTree <- MachineLearning.TrainFastTreeClassification(demoMlParts[0], "Label", 5, 5)
+MachineLearning.EvaluateBinaryClassification(demoMlFastTree, demoMlParts[1], "Label")
+demoMlSdca <- MachineLearning.TrainSdcaRegression(demoMlParts[0], "Label")
+MachineLearning.EvaluateRegression(demoMlSdca, demoMlParts[1], "Label")
+demoMlFastTreeReg <- MachineLearning.TrainFastTreeRegression(demoMlParts[0], "Label", 5, 5)
+MachineLearning.EvaluateRegression(demoMlFastTreeReg, demoMlParts[1], "Label")
+demoMlKMeans <- MachineLearning.TrainKMeans(demoMlParts[0], 2)
+MachineLearning.EvaluateClustering(demoMlKMeans, demoMlParts[1])
+PrintLine("ml-chain=ok")
+File.DeleteFile(demoMlPath)
+File.DeleteFile(demoMlModelPath)
+
+// ============================================================
+// 5. Net 模块（WebApiServer）
+// ============================================================
+
+demoWebApp <- Net.WebApiServer()
+demoWebApp2 <- Net.WebApiServer()
+func DemoWebNamedHandler(request) {
+    return {"ok": true}
+}
+demoWebApp.Get("/health", DemoWebNamedHandler)
+demoWebApp.Post("/echo", (request) -> {
+    return request.Json()
+})
+// 重复注册与非法处理器在注册点抛出可捕获错误
+demoWebDupCaught <- false
+try {
+    demoWebApp.Get("/health", DemoWebNamedHandler)
+} catch (e) {
+    demoWebDupCaught <- e.ErrorCode == "INVALID_OPERATION_ERROR"
+}
+demoWebBadTypeCaught <- false
+try {
+    demoWebApp.Get("/bad-type", 123)
+} catch (e) {
+    demoWebBadTypeCaught <- e.ErrorCode == "ARGUMENT_ERROR"
+}
+demoWebBadSigCaught <- false
+try {
+    demoWebApp.Get("/bad-signature", (a, b) -> b)
+} catch (e) {
+    demoWebBadSigCaught <- e.ErrorCode == "ARGUMENT_ERROR"
+}
+demoWebApp2.Get("/health", DemoWebNamedHandler)
+PrintLine("net-webapi=" + demoWebDupCaught.ToStr() + "," + demoWebBadTypeCaught.ToStr() + "," + demoWebBadSigCaught.ToStr())
+// 真正启动服务会阻塞，放在未调用函数中展示入口：
+func DemoWebApiRunAndStop(app) {
+    app.Run("127.0.0.1", 8080)
+    app.Stop()
+    app.Dispose()
+}
+// DemoWebApiRunAndStop(demoWebApp)  // 会阻塞并监听端口，不自动调用
+// 回调的 request 提供 Method / Path / ContentType / Body / Json()
+// Net 模块还注册了需要连接外部端点的类：
+//   Net.SocketClient / Net.HttpWebClient / Net.MqttClientWrapper /
+//   Net.WebSocketClient / Net.WebApiClient
+
+// ============================================================
+// 6. Gui 模块（视图描述与状态；Gui.Run 打开窗口故不在此调用）
+// ============================================================
+
+demoGuiName <- Gui.State("")
+demoGuiBinding <- demoGuiName.Bind()
+demoGuiBinding.Set("小明")
+demoGuiCount <- Gui.State(0)
+demoGuiCount.Set(demoGuiCount.Get() + 1)
+func DemoGuiIncrement() {
+    demoGuiCount.Set(demoGuiCount.Get() + 1)
+}
+demoGuiText <- Gui.Text("点击次数 " + demoGuiCount.Get().ToStr()).FontSize(24)
+demoGuiField <- Gui.TextField("姓名", demoGuiBinding).Key("name")
+demoGuiButton <- Gui.Button("加一", DemoGuiIncrement)
+demoGuiStack <- Gui.VStack([demoGuiText, demoGuiField, demoGuiButton]).Spacing(16).Padding(24)
+demoGuiRow <- Gui.HStack([demoGuiStack]).Spacing(8)
+PrintLine("gui=" + demoGuiName.Get() + "," + demoGuiCount.Get().ToStr() + "," + demoGuiText.Text + "," + demoGuiField.Hint + "," + (demoGuiRow != null).ToStr())
+// 打开窗口的真实入口（需要桌面环境，放在未调用函数中展示）：
+func DemoGuiBody() {
+    return demoGuiRow
+}
+func DemoGuiLaunch() {
+    Gui.Run("Counter", DemoGuiBody)
+}
+// DemoGuiLaunch()  // 会打开桌面窗口，不自动调用
+
+PrintLine("api-libraries-ok")

@@ -1,0 +1,280 @@
+#!encoding utf-8
+#!author Old8Lang
+#!version 1.0.0
+#!date 2026-12-18
+#!description Old8Lang 值 API 示例：Task/Thread、TaskCompletionSource、错误对象、DateTime 与 TimeSpan
+
+// ============================================================
+// 使用说明：解释模式运行：
+//   dotnet run --project apps/Old8Lang.App -- -f Docs/examples/api-values.old8
+// ============================================================
+
+// ============================================================
+// 1. Task 静态方法
+// ============================================================
+
+demoFromResult <- Task.FromResult("hi")
+PrintLine("task-from=" + demoFromResult.Result.ToStr())
+demoFromException <- Task.FromException("boom")
+PrintLine("task-fromexception=" + demoFromException.Catch((x) -> "caught:" + x).Await().ToStr())
+PrintLine("task-delay=" + Task.Delay(1).Await().ToStr())
+PrintLine("task-run=" + Task.Run(() -> 3).Result.ToStr())
+PrintLine("task-startnew=" + Task.StartNew(() -> 4).Result.ToStr())
+PrintLine("task-factory=" + Task.Factory.StartNew(() -> 5).Result.ToStr())
+PrintLine("task-factory-named=" + Task.Factory.StartNew(action: () -> 6, scheduler: TaskScheduler.Default).Result.ToStr())
+
+// 等待全部 / 任一
+demoTaskAll <- Task.WhenAll([Task.FromResult(1), Task.FromResult(2)])
+PrintLine("task-whenall=" + demoTaskAll.Result.ToStr())
+demoTaskAny <- Task.WhenAny([Task.FromResult("a"), Task.FromResult("b")])
+PrintLine("task-whenany=" + demoTaskAny.Result.ToStr())
+Task.WaitAll([Task.FromResult(1), Task.FromResult(2)])
+demoWaitAny <- Task.WaitAny([Task.FromResult(1), Task.FromResult(2)])
+PrintLine("task-waitany=" + demoWaitAny.ToStr())
+PrintLine("task-completed=" + Task.Completed().IsCompleted.ToStr())
+
+// Task.Retry：失败重试
+demoRetryAttempts <- 0
+async func DemoRetryWork() -> string {
+    demoRetryAttempts <- demoRetryAttempts + 1
+    if demoRetryAttempts < 3 {
+        throw ValueError("operation failed")
+    }
+    return "success"
+}
+func DemoRetryPredicate(e) -> bool {
+    return e.Type == "ValueError"
+}
+demoRetryResult <- await Task.Retry(DemoRetryWork, attempts: 4, delay: 1, shouldRetry: DemoRetryPredicate)
+PrintLine("task-retry=" + demoRetryResult + ",attempts=" + demoRetryAttempts.ToStr())
+
+// ============================================================
+// 2. Task 实例方法与 TaskCompletionSource
+// ============================================================
+
+demoTaskThen <- Task.FromResult("hi")
+PrintLine("task-await=" + demoTaskThen.Await().ToStr())
+Task.FromResult("then-input").Then((s) -> PrintLine("task-then=" + s)).Await()
+Task.FromException("catch-input").Catch((m) -> PrintLine("task-catch=" + m)).Await()
+Task.FromResult("continue-input").ContinueWith((s) -> PrintLine("task-continue=" + s)).Await()
+Task.FromResult("x").Finally(() -> PrintLine("task-finally")).Await()
+PrintLine("task-timeout=" + (await Task.FromResult(5).WithTimeout(0)).ToStr())
+
+// TaskCompletionSource
+demoTcs1 <- TaskCompletionSource()
+demoTcs1.SetResult(41)
+PrintLine("tcs-result=" + demoTcs1.Task.Result.ToStr())
+PrintLine("tcs-trydup=" + demoTcs1.TrySetResult(43).ToStr())
+demoTcs2 <- TaskCompletionSource()
+PrintLine("tcs-try1=" + demoTcs2.TrySetResult(5).ToStr() + ",try2=" + demoTcs2.TrySetResult(6).ToStr())
+demoTcs3 <- TaskCompletionSource()
+demoTcs3.SetException("boom")
+PrintLine("tcs-tryexc=" + demoTcs3.TrySetException("x").ToStr())
+demoTcs4 <- TaskCompletionSource()
+PrintLine("tcs-trycanc=" + demoTcs4.TrySetCanceled().ToStr())
+demoTcs5 <- TaskCompletionSource()
+demoTcs5.SetCanceled()
+PrintLine("tcs-cancel-tryresult=" + demoTcs5.TrySetResult(1).ToStr())
+
+// ============================================================
+// 3. Thread 静态与实例方法
+// ============================================================
+
+Thread.Sleep(1)
+PrintLine("thread-sleep=ok")
+PrintLine("thread-current=" + (Thread.CurrentThread() != null).ToStr())
+PrintLine("thread-scheduler=" + TaskScheduler.Default.ToStr())
+
+func DemoValueWork() -> int {
+    return 7
+}
+demoValueThread1 <- spawn(DemoValueWork)
+demoValueThread1.Start()
+PrintLine("thread-join=" + demoValueThread1.Join().ToStr() + ",alive=" + demoValueThread1.IsAlive().ToStr())
+demoValueThread2 <- spawn(DemoValueWork).Retry(1)
+demoValueThread2.Start()
+PrintLine("thread-retry=" + demoValueThread2.Join().ToStr())
+demoValueThread3 <- spawn(DemoValueWork)
+demoValueThread3.Start()
+demoValueThreadCancel <- demoValueThread3.Cancel()
+PrintLine("thread-cancel=ok")
+demoValueThread4 <- spawn(DemoValueWork)
+demoValueThread4.Start()
+demoValueThreadTimeout <- demoValueThread4.WithTimeout(1000)
+demoValueThreadTimeout.Start()
+PrintLine("thread-timeout=" + demoValueThreadTimeout.Join().ToStr())
+demoValueThread5 <- spawn(DemoValueWork)
+demoValueThread5.Start()
+demoValueThreadThen <- demoValueThread5.Then((r:int) -> spawn(DemoValueWork))
+demoValueThreadThen.Start()
+demoValueThreadThen.Join()
+PrintLine("thread-then=ok")
+
+// ============================================================
+// 4. 错误对象（语言异常值）
+// ============================================================
+
+// 内置错误构造与基本成员
+try {
+    throw ValueError("演示错误", "DEMO_CODE")
+} catch (ValueError e) {
+    PrintLine("error-basic=" + e.Message + "," + e.ErrorCode + "," + e.Type + "," + (e.Line > 0).ToStr())
+    e.AddNote("note-1")
+    e.AddNote("note-1")
+    e.Data["k"] <- 1
+    PrintLine("error-members=" + e.Notes.Count.ToStr() + "," + e.Data["k"].ToStr() + "," + e.Position + "," + e.Column.ToStr() + "," + (e.Cause == null).ToStr() + "," + (e.Context == null).ToStr())
+    PrintLine("error-diagnostics=" + e.GetChain().Count.ToStr() + "," + e.GetRootCause().Message + "," + e.Frames.Count.ToStr() + "," + (e.Timestamp != null).ToStr() + "," + (e.RequestId != null).ToStr() + "," + (e.Suggestion == null).ToStr())
+    PrintLine("error-format=" + e.Format().Contains("演示错误").ToStr() + "," + e.ToDict().Count.ToStr())
+}
+
+// 其他内置错误、HttpError 与 Exception.Wrap
+try {
+    throw TypeError("类型错误")
+} catch (TypeError e) {
+    PrintLine("error-type=" + e.ErrorCode)
+}
+try {
+    throw RuntimeError("运行时错误")
+} catch (RuntimeError e) {
+    PrintLine("error-runtime=" + e.ErrorCode)
+}
+try {
+    throw HttpError("not found", statusCode: 404)
+} catch (HttpError e) {
+    PrintLine("error-http=" + e.Message + "," + e.StatusCode.ToStr() + "," + e.ErrorCode)
+}
+demoWrapped <- Exception.Wrap("raw payload")
+PrintLine("error-wrap=" + demoWrapped.Message + "," + demoWrapped.Value.ToStr() + "," + demoWrapped.ErrorCode)
+demoWrappedNull <- Exception.Wrap(null)
+PrintLine("error-wrap-null=" + (demoWrappedNull.Value == null).ToStr())
+
+// 因果链
+try {
+    try {
+        throw ValueError("root")
+    } catch (e) {
+        throw TypeError("outer") from e
+    }
+} catch (TypeError e) {
+    PrintLine("error-chain=" + e.Cause.Message + "," + e.GetChain().Count.ToStr() + "," + e.GetRootCause().ErrorCode)
+}
+try {
+    try {
+        throw ValueError("captured")
+    } catch (inner) {
+        throw TypeError("with-context")
+    }
+} catch (e) {
+    PrintLine("error-context=" + e.Context.Message)
+}
+
+// AggregateError
+demoAgg <-
+    AggregateError("many", [ValueError("a"), TypeError("b")])
+PrintLine("error-aggregate=" + demoAgg.Type + "," + demoAgg.Count.ToStr() + "," + demoAgg.Errors.ToStr() + "," + demoAgg.ErrorCode)
+demoNestedAgg <- AggregateError("outer", [AggregateError("inner", [ValueError("v1"), ValueError("v2")]), TypeError("t1")])
+demoFlatAgg <- demoNestedAgg.Flatten()
+PrintLine("error-flatten=" + demoFlatAgg.Count.ToStr() + "," + demoFlatAgg.Errors.ToStr())
+try {
+    throw demoAgg
+} catch (AggregateError e) {
+    PrintLine("error-aggregate-catch=" + e.Count.ToStr())
+}
+
+// ArgumentError 静态校验方法
+try {
+    ArgumentError.ThrowIfNull(null)
+} catch (ArgumentError e) {
+    PrintLine("arg-null=" + e.ErrorCode + "," + (e.Line > 0).ToStr())
+}
+try {
+    ArgumentError.ThrowIfNull("ok")
+    PrintLine("arg-null-ok=true")
+} catch (e) {
+    PrintLine("arg-null-ok=false")
+}
+try {
+    ArgumentError.ThrowIfEmpty("")
+} catch (ArgumentError e) {
+    PrintLine("arg-empty=" + e.ErrorCode)
+}
+try {
+    ArgumentError.ThrowIfNegative(-1)
+} catch (ArgumentError e) {
+    PrintLine("arg-negative=" + e.ErrorCode)
+}
+try {
+    ArgumentError.ThrowIfOutOfRange(5, 1, 3)
+} catch (ArgumentError e) {
+    PrintLine("arg-range=" + e.ErrorCode)
+}
+
+// 业务异常可直接继承内置错误
+class DemoPaymentError : RuntimeError { }
+try {
+    throw DemoPaymentError("支付失败")
+} catch (RuntimeError e) {
+    PrintLine("error-business=" + e.Message + "," + e.ErrorCode + "," + e.Type)
+}
+
+// ============================================================
+// 5. DateTime 与 TimeSpan（无需导入）
+// ============================================================
+
+// DateTime 静态方法
+demoNow <- DateTime.Now()
+demoUtcNow <- DateTime.UtcNow()
+demoToday <- DateTime.Today()
+PrintLine("datetime-now=" + (demoNow.Year > 2000).ToStr() + "," + (demoUtcNow.OffsetMinutes == 0).ToStr() + "," + demoToday.Hour.ToStr())
+
+demoParsed <- DateTime.Parse("2024-01-31T23:30:00-05:00")
+demoParsedLocal <- DateTime.Parse("2024-04-01T08:00:00", "local")
+demoParsedUtc <- DateTime.Parse("2024-04-01T08:00:00", "utc")
+demoTryOk <- DateTime.TryParse("2024-04-01")
+demoTryBad <- DateTime.TryParse("not-a-date")
+PrintLine("datetime-parse=" + demoParsed.ToStr() + "|" + demoTryOk.Item1.ToStr() + "," + demoTryBad.Item1.ToStr() + "," + (demoTryBad.Item2 == null).ToStr())
+
+// 实例属性
+PrintLine("datetime-props=" + demoParsedLocal.Year.ToStr() + "," + demoParsedLocal.Month.ToStr() + "," + demoParsedLocal.Day.ToStr() + "," + demoParsedLocal.Hour.ToStr() + "," + demoParsedLocal.Minute.ToStr() + "," + demoParsedLocal.Second.ToStr() + "," + demoParsedLocal.Millisecond.ToStr())
+PrintLine("datetime-props2=" + demoParsedLocal.Offset + "," + demoParsedLocal.OffsetMinutes.ToStr() + "," + demoParsedLocal.DayOfWeek + "," + demoParsedLocal.UnixTimeSeconds.ToStr() + "," + demoParsedLocal.UnixTimeMilliseconds.ToStr())
+
+// 加减与转换（不修改原值）
+demoAdded <- demoParsedLocal.AddDays(1).AddMonths(1).AddYears(1).AddHours(1).AddMinutes(1).AddSeconds(1).AddMilliseconds(1)
+PrintLine("datetime-add=" + demoAdded.Format("yyyy-MM-dd HH:mm:ss") + "," + demoParsedLocal.AddMonths(1).Day.ToStr())
+PrintLine("datetime-format=" + demoParsedLocal.Format("yyyy/MM/dd HH:mm") + "|" + demoParsedLocal.ToStr())
+PrintLine("datetime-unix=" + demoParsedLocal.ToUnixTimeSeconds().ToStr() + "," + demoParsedLocal.ToUnixTimeMilliseconds().ToStr())
+PrintLine("datetime-zone=" + demoParsed.ToTimeZone("Asia/Shanghai").Offset + "|" + demoParsed.ToUtc().Offset)
+
+// 固定时钟（测试/回放用）
+DateTime.SetClock("2024-06-15T12:00:00+08:00")
+PrintLine("datetime-clock=" + DateTime.Now().ToStr() + "|" + DateTime.Today().ToStr())
+DateTime.ClearClock()
+PrintLine("datetime-clock-cleared=" + (DateTime.Now().Year > 2000).ToStr())
+
+// TimeSpan 静态方法
+demoZero <- TimeSpan.Zero
+demoTsSeconds <- TimeSpan.FromSeconds(90)
+demoTsTicks <- TimeSpan.FromTicks(10000000)
+demoTsMs <- TimeSpan.FromMilliseconds(1500)
+demoTsMin <- TimeSpan.FromMinutes(2)
+demoTsHours <- TimeSpan.FromHours(1)
+demoTsDays <- TimeSpan.FromDays(1)
+PrintLine("timespan-create=" + demoZero.TotalSeconds.ToStr() + "," + demoTsSeconds.TotalSeconds.ToStr() + "," + demoTsTicks.TotalSeconds.ToStr() + "," + demoTsMs.TotalMilliseconds.ToStr() + "," + demoTsMin.TotalMinutes.ToStr() + "," + demoTsHours.TotalHours.ToStr() + "," + demoTsDays.TotalDays.ToStr())
+
+// TimeSpan 实例属性与方法
+demoTs <- TimeSpan.FromSeconds(90061.234)
+PrintLine("timespan-props=" + demoTs.TotalMilliseconds.ToStr() + "," + demoTs.TotalSeconds.ToStr() + "," + demoTs.TotalMinutes.ToStr() + "," + demoTs.TotalHours.ToStr() + "," + demoTs.TotalDays.ToStr())
+PrintLine("timespan-parts=" + demoTs.Ticks.ToStr() + "," + demoTs.Days.ToStr() + "," + demoTs.Hours.ToStr() + "," + demoTs.Minutes.ToStr() + "," + demoTs.Seconds.ToStr() + "," + demoTs.Milliseconds.ToStr())
+demoTs2 <- TimeSpan.FromSeconds(30)
+PrintLine("timespan-ops=" + demoTs2.Add(TimeSpan.FromSeconds(10)).TotalSeconds.ToStr() + "," + demoTs2.Subtract(TimeSpan.FromSeconds(5)).TotalSeconds.ToStr() + "," + demoTs2.Negate().TotalSeconds.ToStr() + "," + demoTs2.Duration().TotalSeconds.ToStr() + "," + TimeSpan.FromSeconds(-90).Duration().TotalSeconds.ToStr() + "," + demoTs2.ToStr())
+
+// 日期与时长运算
+demoDateTimePlus <- demoParsedLocal + TimeSpan.FromHours(2)
+demoTimeSpanDiff <- demoParsedLocal.AddDays(1) - demoParsedLocal
+PrintLine("datetime-arith=" + demoDateTimePlus.Hour.ToStr() + "," + demoTimeSpanDiff.TotalHours.ToStr())
+// TimeSpan 算术与比较
+demoSpanA <- TimeSpan.FromSeconds(5)
+demoSpanB <- TimeSpan.FromSeconds(2)
+PrintLine("timespan-arith=" + (demoSpanA + demoSpanB).TotalSeconds.ToStr() + "," + (demoSpanA - demoSpanB).TotalSeconds.ToStr() + "," + (demoSpanA * 2.5).TotalMilliseconds.ToStr() + "," + (demoSpanA / 2).TotalMilliseconds.ToStr() + "," + (demoSpanA > demoSpanB).ToStr() + "," + (demoSpanA == demoSpanB).ToStr())
+
+PrintLine("api-values-ok")

@@ -1,0 +1,147 @@
+#!encoding utf-8
+#!author Old8Lang
+#!version 1.0.0
+#!date 2026-12-18
+#!description Old8Lang 内置静态类 API 示例：Assert、TestRunner、Mock（无需 import）
+
+// ============================================================
+// 使用说明：解释模式运行：
+//   dotnet run --project apps/Old8Lang.App -- -f Docs/examples/api-testing.old8
+// Assert / TestRunner / Mock / TaskScheduler 是内置静态类，直接写 类名.方法(...)。
+// ============================================================
+
+// ============================================================
+// 1. Assert 断言类（24 个方法 + 别名）
+// ============================================================
+
+Assert.Equal(1, 1)
+Assert.NotEqual(1, 2)
+Assert.True(1 < 2)
+Assert.False(1 > 2)
+Assert.Null(null)
+Assert.NotNull(1)
+Assert.Greater(2, 1)
+Assert.GreaterOrEqual(2, 2)
+Assert.Less(1, 2)
+Assert.LessOrEqual(2, 2)
+Assert.Contains("hello world", "lo")
+Assert.NotContains("hello", "zz")
+Assert.StartsWith("hello", "he")
+Assert.EndsWith("hello", "lo")
+Assert.Matches("abc123", "^[a-z]+[0-9]+$")
+Assert.ContainsItem({1, 2, 3}, 2)
+Assert.NotContainsItem({1, 2}, 9)
+Assert.Empty({})
+Assert.NotEmpty({1})
+Assert.Length({1, 2, 3}, 3)
+Assert.Throws(() -> { throw "boom" })
+Assert.NotThrows(() -> { x <- 1 })
+Assert.InstanceOf(1, "Int")
+Assert.NotInstanceOf(1, "String")
+
+// 别名形式
+Assert.AssertEqual(1, 1)
+Assert.AssertNotEqual(1, 2)
+Assert.AssertTrue(true)
+Assert.AssertFalse(false)
+Assert.AssertNull(null)
+Assert.AssertNotNull(1)
+Assert.AssertGreater(2, 1)
+Assert.AssertGreaterOrEqual(2, 2)
+Assert.AssertLess(1, 2)
+Assert.AssertLessOrEqual(2, 2)
+Assert.AssertContains("hello", "lo")
+Assert.AssertNotContains("hello", "zz")
+Assert.AssertStartsWith("hello", "he")
+Assert.AssertEndsWith("hello", "lo")
+Assert.AssertMatches("abc123", "[0-9]+")
+Assert.AssertContainsItem({1, 2}, 2)
+Assert.AssertNotContainsItem({1, 2}, 9)
+Assert.AssertEmpty({})
+Assert.AssertNotEmpty({1})
+Assert.AssertLength({1, 2}, 2)
+Assert.AssertThrows(() -> { throw "boom" })
+Assert.AssertNotThrows(() -> { x <- 1 })
+Assert.AssertInstanceOf(1, "Int")
+Assert.AssertNotInstanceOf(1, "String")
+
+// 失败示例：抛 AssertionError，可被 try/catch 捕获；最后一个参数可传自定义消息
+try {
+    Assert.Equal(1, 2, "自定义断言消息")
+} catch (AssertionError e) {
+    PrintLine("assert-fail=" + e.ErrorCode + "," + e.Message.Contains("自定义断言消息").ToStr())
+}
+try {
+    Assert.True("not-bool")
+} catch (TypeError e) {
+    PrintLine("assert-type=" + e.ErrorCode)
+}
+PrintLine("assert=ok")
+
+// ============================================================
+// 2. TestRunner 测试运行器
+// ============================================================
+
+TestRunner.Clear()
+TestRunner.Describe("math-suite", () -> {
+    TestRunner.It("add works", () -> {
+        Assert.Equal(4, 2 + 2)
+    })
+    TestRunner.Test("mul works", () -> {
+        Assert.Equal(6, 2 * 3)
+    })
+})
+PrintLine("runner-counts=" + TestRunner.GetSuiteCount().ToStr() + "," + TestRunner.GetTestCount().ToStr())
+
+demoSoloResult <- TestRunner.RunTest("solo", () -> {
+    Assert.True(true)
+})
+demoAllResults <- TestRunner.RunAll()
+demoSuiteResults <- TestRunner.RunSuite("math-suite")
+demoStats <- TestRunner.GetStatistics(demoAllResults)
+PrintLine("runner-run=" + demoSoloResult["passed"].ToStr() + "," + demoAllResults.Count().ToStr() + "," + demoSuiteResults.Count().ToStr() + "," + demoStats.Count().ToStr())
+TestRunner.PrintSummary(demoAllResults)
+TestRunner.PrintDetailed(demoAllResults)
+TestRunner.RunAllWithReport()
+TestRunner.Clear()
+PrintLine("runner-after-clear=" + TestRunner.GetTestCount().ToStr())
+
+// ============================================================
+// 3. Mock 模拟对象
+// ============================================================
+
+// 创建模拟对象并记录调用
+demoMock <- Mock.CreateMock("m")
+demoMock.Call("foo", 1, 2)
+demoMock.Call("foo", 3, 4)
+Mock.VerifyCalled(demoMock, "foo")
+Mock.VerifyNotCalled(demoMock, "bar")
+Mock.VerifyCallCount(demoMock, "foo", 2)
+Mock.VerifyLastCallArgs(demoMock, "foo", 3, 4)
+PrintLine("mock-summary=" + TypeOf(Mock.GetCallSummary(demoMock)).ToStr())
+Mock.PrintCalls(demoMock, "foo")
+
+// 桩对象与预设返回值
+demoStub <- Mock.CreateStub("stub")
+Mock.StubReturns(demoStub, {"foo": 42})
+PrintLine("mock-stub=" + demoStub.Call("foo").ToStr())
+demoMockWithReturns <- Mock.CreateMockWithReturns("returns", {"baz": 7})
+PrintLine("mock-returns=" + demoMockWithReturns.Call("baz").ToStr())
+demoSpy <- Mock.CreateSpy("spy")
+demoSpy.Call("bar", 9)
+Mock.VerifyCalledOnce(demoSpy, "bar")
+PrintLine("mock-spy=ok")
+// 已知限制：验证失败当前抛宿主 Exception（语言级 try/catch 不可捕获）；
+// IL 的 CreateMock 与 VM 的 MockObject.Call 见 changes/Todo.md。
+PrintLine("mock=ok")
+
+// ============================================================
+// 4. TaskScheduler
+// ============================================================
+
+demoScheduler <- TaskScheduler.Default
+PrintLine("scheduler=" + demoScheduler.ToStr())
+demoFactoryTask <- Task.Factory.StartNew(() -> 5, demoScheduler)
+PrintLine("scheduler-task=" + demoFactoryTask.Result.ToStr())
+
+PrintLine("api-testing-ok")

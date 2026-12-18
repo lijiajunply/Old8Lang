@@ -1,0 +1,245 @@
+#!encoding utf-8
+#!author Old8Lang
+#!version 1.0.0
+#!date 2026-12-18
+#!description Old8Lang 实例方法 API 示例：通用值方法、字符串、列表、字典、数组、元组、字符、类型值
+
+// ============================================================
+// 使用说明：解释模式运行：
+//   dotnet run --project apps/Old8Lang.App -- -f Docs/examples/api-collections.old8
+// ============================================================
+
+// ============================================================
+// 1. 通用实例方法（所有值可用）
+// ============================================================
+
+demoNum <- 42
+PrintLine("value-convert=" + demoNum.ToInt().ToStr() + "," + demoNum.ToDouble().ToStr() + "," + demoNum.ToBool().ToStr() + "," + demoNum.ToChar().ToStr() + "," + demoNum.ToStr())
+PrintLine("value-more=" + demoNum.ToType().ToStr() + "," + demoNum.ToHash().ToStr() + "," + demoNum.Equal(42).ToStr() + "," + demoNum.Equal(43).ToStr() + "," + (16).Sqrt().ToStr())
+PrintLine("value-gettype=" + TypeOf(42).ToStr() + "," + (42).GetType().Name + "," + typeof(42).Name)
+PrintLine("value-container-tostr=" + {1, 2}.ToStr() + "|" + [1, 2].ToStr() + "|" + {"a": 1}.ToStr() + "|" + (1, 2).ToStr())
+
+// ============================================================
+// 2. 字符串（String）实例方法
+// ============================================================
+
+demoStr <- "Hello World"
+PrintLine("str-basic=" + demoStr.Count().ToStr() + "," + demoStr.Length().ToStr() + "," + demoStr.IndexOf("World").ToStr() + "," + demoStr.Contains("lo").ToStr() + "," + demoStr.StartsWith("He").ToStr() + "," + demoStr.EndsWith("ld").ToStr())
+PrintLine("str-case=" + demoStr.ToUpper() + "," + demoStr.ToLower() + "," + demoStr.Replace("World", "O8"))
+PrintLine("str-sub=" + demoStr.Substring(1, 4) + "|" + demoStr.Substring(6) + "|" + demoStr.Split(",").Count().ToStr())
+PrintLine("str-trim=[" + "  x  ".Trim() + "][" + "  x  ".TrimStart() + "][" + "  x  ".TrimEnd() + "]")
+PrintLine("str-pad=[" + "7".PadLeft(5, "0") + "][" + "x".PadRight(3, "*") + "]")
+PrintLine("str-misc=" + "abc".Reverse() + "," + "ab".Repeat(3) + "," + "ab".ToCharArray().Count().ToStr())
+PrintLine("str-base64=" + "hi".ToBase64() + "|" + "aGk=".FromBase64())
+
+// 安全转换
+PrintLine("safe-int=" + "42".ToIntOrNull().ToStr() + "," + " 42 ".ToIntOrNull().ToStr() + "," + "abc".ToIntOrNull().ToStr())
+PrintLine("safe-double=" + "3.5e2".ToDoubleOrNull().ToStr() + "," + "NaN".ToDoubleOrNull().ToStr())
+PrintLine("safe-bool=" + " TRUE ".ToBoolOrNull().ToStr() + "," + "yes".ToBoolOrNull().ToStr())
+PrintLine("try=" + "42".TryToInt().ToStr() + "|" + " x ".TryToInt().ToStr() + "|" + " 1.5 ".TryToDouble().ToStr() + "|" + "tRuE".TryToBool().ToStr())
+
+// 文本辅助方法
+PrintLine("text=" + "".IsBlank().ToStr() + "," + " \t".IsBlank().ToStr() + "," + "AbC".EqualsIgnoreCase("aBc").ToStr() + "," + "abc".ContainsIgnoreCase("BC").ToStr())
+PrintLine("prefix-suffix=" + "prefix-data".RemovePrefix("prefix-") + "|" + "data-suffix".RemoveSuffix("-suffix"))
+PrintLine("before-after=" + "a:b:c".SubstringBefore(":") + "|" + "a:b:c".SubstringAfter(":"))
+demoLines <- "a\r\nb\nc\r".Lines()
+PrintLine("lines=" + demoLines.Count().ToStr() + ":" + demoLines.Join("|"))
+PrintLine("indent=" + "a\n\nb".Indent(2).Replace("\n", "\\n"))
+PrintLine("truncate=" + "😀a".Truncate(1) + "|" + ("abc".Truncate(0) == "").ToStr())
+
+// ============================================================
+// 3. 列表（List）实例方法
+// ============================================================
+
+demoListA <- {5, 1, 4, 2, 3}
+demoListA.Add(6)
+PrintLine("list-add=" + demoListA.ToStr())
+demoListB <- {1, 2, 3}
+demoListB.AddList({4, 5})
+demoListB.Insert(1, 9)
+PrintLine("list-addlist-insert=" + demoListB.ToStr())
+demoListC <- {1, 2, 3, 4}
+demoListC.Remove(2)
+demoListC.RemoveAt(1)
+demoPop <- demoListC.Pop()
+PrintLine("list-remove=" + demoListC.ToStr() + ",pop=" + demoPop.ToStr())
+demoListD <- {1, 2}
+demoListD.Clear()
+PrintLine("list-clear=" + demoListD.Count().ToStr())
+demoListE <- {5, 1, 4, 2, 3}
+PrintLine("list-slice=" + demoListE.Slice(1, 3).ToStr() + "|" + demoListE.ElementAtOrDefault(9, -1).ToStr() + "|" + demoListE.ElementAt(2).ToStr())
+PrintLine("list-single=" + {7}.Single().ToStr() + "," + {}.SingleOrDefault(0).ToStr() + "," + {}.IsEmpty().ToStr())
+PrintLine("list-take=" + {1, 2, 3}.TakeLast(6).ToStr() + "," + {1, 2, 3}.SkipLast(1).ToStr() + "," + {1, 2, 3}.TakeLast(2).ToStr())
+PrintLine("list-while=" + {1, 2, 5, 1}.TakeWhile((x) -> x < 3).ToStr() + "|" + {1, 2, 5, 1}.SkipWhile((x) -> x < 3).ToStr())
+PrintLine("list-while-indexed=" + {10, 20, 30}.TakeWhileIndexed((x, i) -> i < 2).ToStr() + "|" + {10, 20, 30}.SkipWhileIndexed((x, i) -> i < 1).ToStr())
+demoChunks <- {1, 2, 3, 4, 5}.Chunk(2)
+PrintLine("list-chunk=" + demoChunks.ToStr())
+PrintLine("list-partition=" + {1, 2, 3, 4}.Partition((x) -> x % 2 == 0).ToStr())
+PrintLine("list-pairwise=" + {1, 2, 3}.Pairwise().ToStr())
+PrintLine("list-flatmap=" + {1, 2}.FlatMap((x) -> [x, x * 10]).ToStr())
+PrintLine("list-window=" + {1, 2, 3}.Window(2).ToStr())
+PrintLine("list-flatten=" + {1, {2, 3}, {4}}.Flatten().ToStr() + "|" + {1, {2, {3, 4}}}.FlattenDeep().ToStr())
+PrintLine("list-symdiff=" + {1, 2, 3}.SymmetricExcept({3, 4}).ToStr())
+PrintLine("list-subset=" + {1, 2}.IsSubsetOf({1, 2, 3}).ToStr() + "," + {1, 2, 3}.IsSupersetOf({2, 3}).ToStr())
+PrintLine("list-findall=" + {1, 2, 3, 4}.FindAll((x) -> x % 2 == 0).ToStr() + "|" + {1, 2, 1, 3}.LastIndexOf(1).ToStr())
+PrintLine("list-withindex=" + {10, 20}.WithIndex().ToStr())
+PrintLine("list-cartesian=" + {1, 2}.CartesianProduct({3, 4}).ToStr())
+PrintLine("list-combinations=" + {1, 2, 3}.Combinations(2).Count().ToStr() + "|" + {1, 2, 3}.Permutations().Count().ToStr())
+demoGroupAdj <- {1, 1, 2, 2, 1}.GroupAdjacent()
+demoGroupAdjBy <- {1, 3, 2, 5, 4}.GroupAdjacentBy((x) -> x % 2)
+PrintLine("list-groupadj=" + demoGroupAdj.ToStr() + "|" + demoGroupAdjBy.ToStr())
+PrintLine("list-setops=" + {1, 2, 3}.SetEquals({3, 2, 1}).ToStr() + "," + {1, 2}.Overlaps({2, 9}).ToStr())
+PrintLine("list-sortwith=" + {3, 1, 2}.SortWith((a, b) -> a - b).ToStr() + "|" + {3, 1, 2}.SortBy((x) -> x).ToStr() + "|" + {3, 1, 2}.Sort().ToStr())
+PrintLine("list-sorts=" + {3, 1, 2}.QuickSort().ToStr() + "|" + {3, 1, 2}.MergeSort().ToStr() + "|" + {3, 1, 2}.BubbleSort().ToStr() + "|" + {3, 1, 2}.SelectionSort().ToStr() + "|" + {3, 1, 2}.InsertionSort().ToStr() + "|" + {3, 1, 2}.HeapSort().ToStr())
+PrintLine("list-aggregate=" + {1, 2, 3}.Aggregate((a, x) -> a + x).ToStr())
+
+// 列表的高阶/通用方法
+demoGenerics <- {1, 2, 3, 4}
+PrintLine("list-generic-basic=" + demoGenerics.Map((x) -> x * 2).ToStr() + "|" + demoGenerics.Filter((x) -> x > 2).ToStr() + "|" + demoGenerics.Reduce((a, x) -> a + x, 0).ToStr())
+PrintLine("list-generic-agg=" + demoGenerics.Sum().ToStr() + "," + demoGenerics.Average().ToStr() + "," + demoGenerics.Min().ToStr() + "," + demoGenerics.Max().ToStr() + "," + demoGenerics.Count().ToStr())
+PrintLine("list-generic-pred=" + demoGenerics.All((x) -> x > 0).ToStr() + "," + demoGenerics.Any((x) -> x > 3).ToStr() + "," + demoGenerics.Contains(2).ToStr() + "," + demoGenerics.IndexOf(2).ToStr())
+PrintLine("list-generic-select=" + demoGenerics.First().ToStr() + "," + demoGenerics.FirstOrDefault(0).ToStr() + "," + demoGenerics.Last().ToStr() + "," + demoGenerics.LastOrDefault(0).ToStr() + "," + demoGenerics.Find((x) -> x > 2).ToStr())
+PrintLine("list-generic-seq=" + demoGenerics.Skip(1).ToStr() + "," + demoGenerics.Take(2).ToStr() + "," + demoGenerics.Reverse().ToStr() + "," + demoGenerics.Distinct().ToStr())
+PrintLine("list-generic-set=" + {1, 2}.Union({2, 3}).ToStr() + "|" + {1, 2, 3}.Intersect({2, 3}).ToStr() + "|" + {1, 2, 3}.Except({2}).ToStr())
+PrintLine("list-generic-join=" + {1, 2, 3}.Join("-") + "|" + {4, 5}.Join())
+demoZip <- {1, 2}.Zip({10, 20})
+demoZip3 <- {1, 2}.Zip3({10, 20}, {100, 200})
+PrintLine("list-generic-zip=" + demoZip.ToStr() + "|" + demoZip3.ToStr() + "|" + {1, 2, 3, 4}.GroupBy((x) -> x % 2).ToStr() + "|" + {1, 2, 3}.IsSorted().ToStr())
+PrintLine("list-generic-more=" + {1, 2}.SelectMany((x) -> [x, x + 10]).ToStr() + "|" + {1, 2, 3}.Concat({4}).ToStr() + "|" + {1, 2}.ElementAt(1).ToStr() + "|" + {3, 1, 2}.Sort().ToStr())
+PrintLine("list-generic-selector=" + {1, 2, 3}.Sum((x) -> x * 2).ToStr() + "," + {1, 2}.Average((x) -> x * 3).ToStr() + "," + {3, 1, 2}.Min((x) -> -x).ToStr() + "," + {3, 1, 2}.Max((x) -> -x).ToStr())
+PrintLine("list-generic-conv=" + {1, 2}.ToList().ToStr() + "|" + {1, 2}.ToArray().ToStr() + "|" + {1, 2}.ToTuple().ToStr() + "|" + {{"a", 1}, {"b", 2}}.ToDict().ToStr())
+demoForEachList <- {}
+demoForEachSource <- {1, 2, 3}
+demoForEachSource.ForEach((x) -> demoForEachList.Add(x * 2))
+PrintLine("list-foreach=" + demoForEachList.ToStr())
+
+// ============================================================
+// 4. 字典（Dictionary）实例方法
+// ============================================================
+
+demoDictA <- {"a": 1, "b": 2}
+PrintLine("dict-basic=" + demoDictA.Count().ToStr() + "," + demoDictA.IsEmpty().ToStr() + "," + demoDictA.ContainsKey("a").ToStr() + "," + demoDictA.ContainsValue(2).ToStr())
+PrintLine("dict-get=" + demoDictA.GetValue("a").ToStr() + "," + demoDictA.GetOrElse("z", 7).ToStr() + "," + demoDictA.GetOrNull("z").ToStr() + "," + demoDictA.GetOrNull("a").ToStr())
+PrintLine("dict-kv=" + demoDictA.Keys().ToStr() + "," + demoDictA.Values().ToStr())
+demoDictA.Add("c", 3)
+demoDictA.Update("a", 30)
+demoDictA.Update({"b": 9, "d": 4})
+PrintLine("dict-update=" + demoDictA.ToStr())
+PrintLine("dict-try=" + demoDictA.TryGetValue("a").ToStr() + "," + demoDictA.TryGetValue("missing").ToStr())
+PrintLine("dict-tryadd=" + demoDictA.TryAdd("e", 5).ToStr() + "," + demoDictA.TryAdd("a", 99).ToStr())
+PrintLine("dict-tryremove=" + demoDictA.TryRemove("e").ToStr() + "," + demoDictA.TryRemove("e").ToStr())
+PrintLine("dict-tryget=" + demoDictA.TryGet("a", 7).ToStr() + "," + demoDictA.TryGet("missing", 7).ToStr())
+demoFactoryCalls <- 0
+func DemoDictFactory() -> int {
+    demoFactoryCalls <- demoFactoryCalls + 1
+    return 77
+}
+PrintLine("dict-getoradd=" + demoDictA.GetOrAdd("newKey", DemoDictFactory).ToStr() + "," + demoDictA.GetOrAdd("newKey", DemoDictFactory).ToStr() + ",calls=" + demoFactoryCalls.ToStr())
+demoDictClone <- demoDictA.Clone()
+demoDictClone.Update("a", 999)
+PrintLine("dict-clone=" + demoDictA["a"].ToStr() + "," + demoDictClone["a"].ToStr())
+demoDictMap <- {"x": 1, "y": 2}
+PrintLine("dict-map-filter=" + demoDictMap.Map((v) -> v * 2).ToStr() + "|" + demoDictMap.Filter((k, v) -> v > 1).ToStr())
+demoDictForEach <- {}
+demoDictMap.ForEach((k, v) -> demoDictForEach.Add(k + "=" + v.ToStr()))
+PrintLine("dict-foreach=" + demoDictForEach.ToStr())
+demoDictMerged <- demoDictMap.Merge({"z": 3})
+PrintLine("dict-merge=" + demoDictMerged.ToStr() + "|orig=" + demoDictMap.ToStr())
+PrintLine("dict-remove=" + demoDictMap.Remove("x").ToStr() + "," + demoDictMap.ToStr())
+demoDictMap.Clear()
+PrintLine("dict-clear=" + demoDictMap.Count().ToStr())
+demoDictConv <- {"k": 1, "m": 2}
+PrintLine("dict-conv=" + demoDictConv.ToList().Count().ToStr() + "," + demoDictConv.ToDict().Count().ToStr())
+// 跨模式行为存在差异的转换方法（解释器可用）
+demoDictConv2 <- {"k": 1}
+demoDictToArray <- demoDictConv2.ToArray()
+demoDictToTuple <- demoDictConv2.ToTuple()
+PrintLine("dict-conv2=" + demoDictToArray.ToStr() + "|" + demoDictToTuple.ToStr())
+
+// ============================================================
+// 5. 数组（Array）实例方法
+// ============================================================
+
+demoArrayA <- [5, 1, 4, 2, 3]
+PrintLine("array-basic=" + demoArrayA.Count().ToStr() + "," + demoArrayA.Length.ToStr() + "," + demoArrayA.Get(0).ToStr() + "," + demoArrayA.Get(-1).ToStr())
+demoArrayB <- [1, 2, 3]
+demoArrayB.Set(1, 9)
+PrintLine("array-set=" + demoArrayB.ToStr())
+PrintLine("array-slice=" + demoArrayA.Slice(1, 3).ToStr() + "|" + demoArrayA.Contains(4).ToStr() + "|" + demoArrayA.IndexOf(5).ToStr())
+PrintLine("array-seq=" + demoArrayA.Filter((x) -> x > 2).ToStr() + "|" + demoArrayA.Map((x) -> x * 2).ToStr() + "|" + demoArrayA.Reverse().ToStr() + "|" + demoArrayA.Skip(1).ToStr() + "|" + demoArrayA.Take(2).ToStr())
+PrintLine("array-pred=" + [2, 4].All((x) -> x % 2 == 0).ToStr() + "|" + [1, 2].Any((x) -> x > 1).ToStr() + "|" + [].Any().ToStr() + "|" + [1].Any().ToStr())
+PrintLine("array-first=" + demoArrayA.First().ToStr() + "|" + demoArrayA.Last().ToStr() + "|" + [].FirstOrDefault(7).ToStr() + "|" + [].LastOrDefault(8).ToStr())
+PrintLine("array-agg=" + demoArrayA.Sum().ToStr() + "," + [2, 4].Average().ToStr() + "," + demoArrayA.Min().ToStr() + "," + demoArrayA.Max().ToStr())
+PrintLine("array-more=" + demoArrayA.Find((x) -> x > 3).ToStr() + "|" + [1, 2].Concat([3]).ToStr() + "|" + [1, 2, 1].Distinct().ToStr())
+PrintLine("array-setops=" + [1, 2].Union([2, 3]).ToStr() + "|" + [1, 2, 3].Intersect([2, 3]).ToStr() + "|" + [1, 2, 3].Except([2]).ToStr())
+PrintLine("array-group=" + [1, 2, 3, 4].GroupBy((x) -> x % 2).ToStr() + "|" + [1, 2].Zip([10, 20]).ToStr() + "|" + [1, 2].Zip3([10, 20], [100, 200]).ToStr())
+PrintLine("array-sort=" + [3, 1, 2].Sort().ToStr() + "|" + [1, 2].IsSorted().ToStr())
+demoArraySort <- [3, 1, 2]
+PrintLine("array-sorts=" + demoArraySort.QuickSort().ToStr() + "|" + demoArraySort.MergeSort().ToStr() + "|" + demoArraySort.BubbleSort().ToStr() + "|" + demoArraySort.SelectionSort().ToStr() + "|" + demoArraySort.InsertionSort().ToStr() + "|" + demoArraySort.HeapSort().ToStr())
+PrintLine("array-extra=" + [1, 2, 3].SetEquals([3, 2, 1]).ToStr() + "|" + [1, 2].Overlaps([2, 9]).ToStr() + "|" + [1, 2].Permutations().Count().ToStr() + "|" + [1, 1, 2].GroupAdjacent().ToStr() + "|" + [1, 3, 2].GroupAdjacentBy((x) -> x % 2).ToStr())
+PrintLine("array-conv=" + demoArrayA.ToList().ToStr() + "|" + [1, 2].ToArray().ToStr() + "|" + [1, 2].ToTuple().ToStr() + "|" + [["a", 1]].ToDict().ToStr())
+PrintLine("array-selector=" + [1, 2].SelectMany((x) -> [x, x + 10]).ToStr() + "|" + [1, 2, 3].Sum((x) -> x * 2).ToStr() + "|" + [1, 2].Average((x) -> x * 3).ToStr() + "|" + [3, 1, 2].Min((x) -> -x).ToStr() + "|" + [3, 1, 2].Max((x) -> -x).ToStr())
+demoArrayForEach <- {}
+demoArrayForEachSource <- [1, 2, 3]
+demoArrayForEachSource.ForEach((x) -> demoArrayForEach.Add(x))
+PrintLine("array-foreach=" + demoArrayForEach.ToStr())
+
+// ============================================================
+// 6. 元组（Tuple）实例方法
+// ============================================================
+
+demoTupleA <- (5, 1, 4, 2, 3)
+PrintLine("tuple-basic=" + demoTupleA.Count().ToStr() + "," + demoTupleA.Get(0).ToStr() + "," + demoTupleA.ToList().ToStr() + "," + demoTupleA.Slice(1, 3).ToStr() + "," + demoTupleA.Join("-") + "," + demoTupleA.ElementAt(2).ToStr())
+PrintLine("tuple-pred=" + demoTupleA.Contains(4).ToStr() + "," + (1, 2).Any((x) -> x > 1).ToStr() + "," + (2, 4).All((x) -> x % 2 == 0).ToStr() + "," + demoTupleA.Find((x) -> x > 3).ToStr())
+PrintLine("tuple-seq=" + demoTupleA.Reverse().ToStr() + "|" + demoTupleA.Filter((x) -> x > 2).ToStr() + "|" + demoTupleA.Map((x) -> x * 2).ToStr() + "|" + demoTupleA.Skip(1).ToStr() + "|" + demoTupleA.Take(2).ToStr())
+PrintLine("tuple-first=" + demoTupleA.First().ToStr() + "," + demoTupleA.Last().ToStr() + "," + (0,).FirstOrDefault(7).ToStr() + "," + (0,).LastOrDefault(8).ToStr())
+PrintLine("tuple-agg=" + demoTupleA.Sum().ToStr() + "," + (2, 4).Average().ToStr() + "," + demoTupleA.Min().ToStr() + "," + demoTupleA.Max().ToStr() + "," + (1, 2, 3).Reduce((a, x) -> a + x).ToStr())
+PrintLine("tuple-sets=" + (1, 2).Union((2, 3)).ToStr() + "|" + (1, 2, 3).Intersect((2, 3, 4)).ToStr() + "|" + (1, 2, 3).Except((2,)).ToStr() + "|" + (1, 2, 1, 3).Distinct().ToStr())
+PrintLine("tuple-concat-index=" + (1, 2).Concat((3, 4)).ToStr() + "|" + demoTupleA.IndexOf(4).ToStr())
+PrintLine("tuple-zip=" + (1, 2).Zip([10, 20]).ToStr() + "|" + (1, 2).Zip3([10, 20], [100, 200]).ToStr() + "|" + (1, 2, 3, 4).GroupBy((x) -> x % 2).ToStr())
+PrintLine("tuple-sort=" + (3, 1, 2).Sort().ToStr() + "|" + (3, 1, 2).SortBy((x) -> x).ToStr() + "|" + (1, 2, 3).IsSorted().ToStr() + "|" + (1, 2).SelectMany((x) -> [x, x + 10]).ToStr())
+PrintLine("tuple-conv=" + (1, 2).ToArray().ToStr() + "|" + (1, 2).ToList().ToStr() + "|" + (1, 2).ToTuple().ToStr() + "|" + (("a", 1),).ToDict().ToStr())
+PrintLine("tuple-selector=" + (1, 2, 3).Sum((x) -> x * 2).ToStr() + "|" + (1, 2).Average((x) -> x * 3).ToStr() + "|" + (3, 1, 2).Min((x) -> -x).ToStr() + "|" + (3, 1, 2).Max((x) -> -x).ToStr())
+demoTupleForEach <- {}
+demoTupleA.ForEach((x) -> demoTupleForEach.Add(x))
+PrintLine("tuple-foreach=" + demoTupleForEach.ToStr())
+
+// ============================================================
+// 7. 字符（Char）实例方法
+// ============================================================
+
+PrintLine("char-case=" + 'a'.ToUpper() + "," + 'A'.ToLower() + "," + 'a'.IsUpper().ToStr() + "," + 'a'.IsLower().ToStr())
+PrintLine("char-class=" + '5'.IsDigit().ToStr() + "," + 'a'.IsLetter().ToStr() + "," + 'a'.IsLetterOrDigit().ToStr() + "," + ' '.IsWhiteSpace().ToStr())
+PrintLine("char-class2=" + '!'.IsPunctuation().ToStr() + "," + '+'.IsSymbol().ToStr() + "," + '\n'.IsControl().ToStr())
+PrintLine("char-value=" + 'A'.ToInt().ToStr() + "," + '7'.GetNumericValue().ToStr() + "," + 'a'.CompareTo('b').ToStr())
+
+// ============================================================
+// 8. 类型值（TypeLangValue）实例方法与属性
+// ============================================================
+
+interface DemoApiDrawable {
+    public func draw()
+}
+interface DemoApiMovable {
+    public func move()
+}
+class DemoApiAnimal {
+    public species <- "unknown"
+}
+class DemoApiDog extends DemoApiAnimal implements DemoApiDrawable, DemoApiMovable {
+    public breed <- "unknown"
+    private secret <- 7
+    public func bark() {}
+    public func draw() {}
+    public func move() {}
+}
+demoDogType <- GetType("DemoApiDog")
+demoCalcType <- GetType("DemoApiDog")
+PrintLine("typevalue=" + demoDogType.ToStr() + "|" + demoDogType.Name + "|" + demoDogType.Value + "|" + (TypeOf(42).Name == "Int").ToStr())
+PrintLine("typevalue-flags=" + demoDogType.IsClass().ToStr() + "," + demoDogType.IsInterface().ToStr() + "," + demoDogType.IsPrimitive().ToStr() + "," + demoDogType.IsGeneric().ToStr() + "," + TypeOf(42).IsPrimitive().ToStr())
+PrintLine("typevalue-base=" + demoDogType.GetBaseType().ToStr() + "|ifaces=" + demoDogType.GetInterfaces().Count().ToStr() + "|assign=" + GetType("DemoApiAnimal").IsAssignableFrom(demoDogType).ToStr() + "," + demoDogType.IsAssignableFrom(GetType("DemoApiAnimal")).ToStr() + "," + demoDogType.IsAssignableFrom(demoDogType).ToStr())
+demoDogFields <- demoDogType.GetFieldNames()
+demoDogMethods <- demoDogType.GetMethodNames()
+PrintLine("typevalue-members=" + demoDogFields.Contains("species").ToStr() + "," + demoDogFields.Contains("breed").ToStr() + "," + demoDogFields.Contains("secret").ToStr() + "|" + demoDogMethods.Contains("bark").ToStr() + "," + demoDogMethods.Contains("draw").ToStr() + "," + demoDogMethods.Contains("move").ToStr())
+
+PrintLine("api-collections-ok")

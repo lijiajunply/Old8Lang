@@ -1,0 +1,585 @@
+#!encoding utf-8
+#!author Old8Lang
+#!version 1.0.0
+#!date 2026-12-18
+#!description Old8Lang 语言基础示例：词法、数据类型、表达式、语句、类型系统
+
+// ============================================================
+// 使用说明：本文件是「语言基础」示例，可用解释模式运行：
+//   dotnet run --project apps/Old8Lang.App -- -f Docs/examples/language-basics.old8
+// 其余示例见 Docs/examples/examples.old8 中的目录。
+// ============================================================
+
+// ============================================================
+// 1. 词法规则
+// ============================================================
+
+// 单行注释使用 //
+/// 文档注释使用三条斜线，可写在函数、类、接口声明之前
+/// 演示加法
+func DemoDocAdd(a:int, b:int) -> int {
+    return a + b  // 行尾注释
+}
+
+// 标识符：字母或下划线开头，可含数字和下划线，区分大小写
+demoIdentifier <- "old8"
+DemoIdentifier <- "Old8"
+_privateName <- 1
+
+// 整数字面量（注：文档所述数字下划线分隔符当前版本未生效，示例不写分隔符）
+demoInt1 <- 123
+demoInt2 <- -456
+demoInt3 <- 999999999
+
+// 浮点数字面量：支持科学计数法
+demoDouble1 <- 3.14
+demoDouble2 <- 1.23e3
+demoDouble3 <- 1.23E-4
+demoDouble4 <- 2e10
+
+// 字符串字面量与转义
+demoString1 <- "hello world"
+demoString2 <- "line1\nline2\t\"quoted\"\\backslash"
+
+// 原始字符串：三引号定界符各占一行，结束行缩进为公共前缀
+demoRawText <- """
+    line1
+      indented
+    c:\temp\new
+    """
+
+// 字符串模板：$"...{表达式:C#格式}"，{{ 与 }} 输出字面花括号
+demoName <- "Alice"
+demoPrice <- 19.9
+demoRatio <- 0.125
+demoId <- 42
+PrintLine($"name={demoName}, price={demoPrice:F2}, ratio={demoRatio:P1}, id={demoId:D6}")
+PrintLine($"hex={demoId:X4}, brace={{ok}}, left=[" + $"{demoName,-6}" + "]")
+demoRawTemplate <- $"""
+    value={demoPrice:F2}
+    brace={{ok}}
+    """
+
+// 字符、布尔、空值
+demoChar <- 'A'
+demoBool <- true
+demoNull <- null
+
+// 算术运算符
+PrintLine("arith=" + (5 + 3).ToStr() + "," + (5 - 3).ToStr() + "," + (5 * 3).ToStr() + "," + (6 / 2).ToStr() + "," + (7 % 3).ToStr() + "," + (2 ^ 3).ToStr())
+// 比较运算符
+PrintLine("cmp=" + (5 == 5).ToStr() + "," + (5 != 3).ToStr() + "," + (3 < 5).ToStr() + "," + (5 > 3).ToStr() + "," + (3 <= 5).ToStr() + "," + (5 >= 5).ToStr())
+// 逻辑运算符：and/&&、or/||、xor、not/!
+PrintLine("logic=" + (true and false).ToStr() + "," + (true && true).ToStr() + "," + (true or false).ToStr() + "," + (false || true).ToStr() + "," + (true xor false).ToStr() + "," + (not false).ToStr() + "," + (!false).ToStr())
+
+// ============================================================
+// 2. 数据类型
+// ============================================================
+
+// 数组（方括号，长度固定）
+demoArr <- [1, 2, 3, 4, 5]
+demoArrMixed <- [1, "two", 3.0]
+PrintLine("array=" + demoArr[0].ToStr() + "," + demoArrMixed[1])
+
+// 数组展开：[...items]
+demoSpreadItems <- [2, 3]
+demoCombinedArr <- [1, ...demoSpreadItems, 4]
+demoCopiedArr <- [...demoSpreadItems]
+
+// 列表（花括号，可增长）
+demoList <- {1, 2, 3}
+demoList.Add(4)
+demoList.Remove(2)
+PrintLine("list=" + demoList.ToStr() + "," + demoList[0].ToStr())
+
+// 列表展开
+demoMergedList <- {0, ...[1, 2], 4}
+demoFromList <- [0, ...{8, 9}, 10]
+
+// 字典（花括号 + 键值冒号）
+demoDict <- {"name": "Alice", "age": 30}
+demoDict["city"] <- "New York"
+demoNumDict <- {1: "one", 2: "two"}
+PrintLine("dict=" + demoDict["name"] + "," + demoDict["city"] + "," + demoNumDict[1])
+
+// 元组（圆括号）
+demoTuple <- (1, "hello")
+demoNestedTuple <- (1, ("a", true))
+
+// 命名元组：名称随赋值、返回值和闭包传递
+func DemoMakeNamed(prefix:string) -> tuple {
+    return (prefix: prefix + "!", age: 18)
+}
+demoNamedTuple <- DemoMakeNamed("hi")
+PrintLine("named=" + demoNamedTuple.prefix + "," + demoNamedTuple.age.ToStr())
+
+// 元组解构：支持嵌套，右侧只求值一次
+(demoTx, demoTy) <- [4, 5, 6]
+(demoTa, (demoTb, demoTc)) <- (1, (2, 3))
+(demoPrefix, demoAge) <- demoNamedTuple
+PrintLine("destructure=" + demoPrefix + "," + demoAge.ToStr())
+
+// 剩余解构：[head, ..tail]
+[demoHead, ..demoTail] <- [1, 2, 3, 4]
+[demoFirstRest, demoSecondRest, ..demoRest] <- [10, 20, 30]
+[demoEqA, demoEqB, .._] <- [7, 8]
+[..demoAll] <- [4, 5]
+
+// 弃元 `_`：求值但不绑定、不可读取
+_ <- DemoDocAdd(1, 2)
+(demoDiscardValue, _) <- (10, 20)
+
+// 范围表达式：返回数组，默认步长 1
+demoRange1 <- [1~10]
+demoRange2 <- [1~<10]
+demoRange3 <- [1>~10]
+demoRange4 <- [1>~<10]
+demoRange5 <- [1~10:2]
+demoRange6 <- [9~1:2]
+demoRange7 <- ['A'~'Z']
+demoRange8 <- ['A'~'F':2]
+PrintLine("range=" + demoRange1.ToStr() + "|" + demoRange2.ToStr() + "|" + demoRange5.ToStr() + "|" + demoRange6.ToStr() + "|" + demoRange8.ToStr())
+
+// ============================================================
+// 3. 表达式
+// ============================================================
+
+// 成员访问、安全成员访问、索引访问、安全索引
+demoFirstItem <- demoArr[0]
+demoDictName <- demoDict["name"]
+demoNullableObj <- null
+demoSafeMember <- demoNullableObj?.name
+demoNonNullObj <- {"k": 1}
+demoSafeMember2 <- demoNonNullObj?.k
+demoNullableArr <- null
+demoSafeIndex <- demoNullableArr?[0]
+demoSafeIndex2 <- demoArr?[1]
+PrintLine("safe=" + (demoSafeMember == null).ToStr() + "," + demoSafeMember2.ToStr() + "," + (demoSafeIndex == null).ToStr() + "," + demoSafeIndex2.ToStr())
+
+// 切片（左闭右开）
+demoSlice <- demoArr[1:3]
+
+// 显式类型转换 as
+demoCastDouble <- 123 as double
+demoCastInt <- demoCastDouble as int
+demoCastString <- demoCastInt as string
+PrintLine("cast=" + demoCastDouble.ToStr() + "," + demoCastInt.ToStr() + "," + demoCastString)
+
+// 三元表达式与空值合并
+demoMaxValue <- 10 > 5 ? 10 : 5
+demoCoalesce <- demoNull ?? "fallback"
+PrintLine("ternary=" + demoMaxValue.ToStr() + "," + demoCoalesce)
+
+// nameof：编译/解析期取名字末段字符串
+demoNameOfLocal <- 1
+PrintLine("nameof=" + nameof(demoNameOfLocal) + "," + nameof(DemoDocAdd))
+
+// 三段式赋值与复合赋值（语句级）
+demoCount <- 1
+demoCount +< 2
+demoCount -< 1
+demoCount *< 3
+demoCount /< 2
+demoCount %< 3
+demoNullableValue <- null
+demoNullableValue ??< 99
+PrintLine("compound=" + demoCount.ToStr() + "," + demoNullableValue.ToStr())
+
+// ============================================================
+// 4. Switch / Match 表达式（9 类模式）
+// ============================================================
+
+// 值匹配 + 默认分支
+demoMatchVal <- switch 2 {
+    case 0 -> "zero"
+    case 1 -> "one"
+    case 2 -> "two"
+    default -> "other"
+}
+
+// match 是等价别名
+demoMatchAlias <- match 9 {
+    case 1 -> "one"
+    case _ -> "other"
+}
+
+// 变量绑定与通配符
+demoMatchBind <- match 42 {
+    case 0 -> "zero"
+    case x -> "value=" + x.ToStr()
+}
+
+// 范围匹配
+func DemoGrade(score:int) -> string {
+    return match score {
+        case [90~100] -> "A"
+        case [60~<90] -> "Pass"
+        case [0~<60] -> "Fail"
+        case _ -> "OutOfRange"
+    }
+}
+
+// 元组解构
+func DemoPairMatch(pair:tuple) -> string {
+    return match pair {
+        case (x, 0) -> "second-zero:" + x.ToStr()
+        case (0, y) -> "first-zero:" + y.ToStr()
+        case (_, _) -> "both-nonzero"
+    }
+}
+
+// 类型匹配 + 守卫
+func DemoTypeGuard(value) -> string {
+    return match value {
+        case n:int if n > 0 -> "positive-int"
+        case n:int -> "non-positive-int"
+        case s:string -> "string"
+        case _ -> "other"
+    }
+}
+
+// 列表模式：完全匹配与 ..tail 剩余捕获
+func DemoListMatch(values) -> string {
+    return match values {
+        case [] -> "empty"
+        case [only] -> "one:" + only.ToStr()
+        case [head, ..tail] -> "head=" + head.ToStr() + ",rest=" + tail.Count().ToStr()
+    }
+}
+
+// 对象模式：按字段名读取类实例或字典
+class DemoPoint {
+    public name:string <- ""
+    public age:int <- 0
+    func init(n:string, a:int) {
+        this.name <- n
+        this.age <- a
+    }
+}
+func DemoObjectMatch(person) -> string {
+    return match person {
+        case {name: n, age: a} if a >= 18 -> "adult:" + n
+        case {name: n} -> "underage:" + n
+    }
+}
+demoPointObj <- DemoPoint("Ada", 21)
+PrintLine("match=" + demoMatchVal + "," + demoMatchAlias + "," + demoMatchBind + "," + DemoGrade(95) + "," + DemoPairMatch((3, 0)) + "," + DemoTypeGuard(5) + "," + DemoListMatch([1, 2, 3]) + "," + DemoObjectMatch(demoPointObj))
+
+// 语句位置使用带括号的 switch 表达式
+(switch 1 {
+    case 1 -> PrintLine("switch-expr-in-statement")
+    default -> PrintLine("other")
+})
+
+// 圆括号惰性推导式：创建时不求值，消费时按需计算
+demoLazySeq <- (x * 2 for x in [1, 2, 3] if x % 2 == 1)
+PrintLine("lazy=" + demoLazySeq.ToList().ToStr())
+demoLazyPairs <- (x + y for x in [1, 2] for y in [10, 20])
+PrintLine("lazy-pairs=" + demoLazyPairs.ToList().ToStr())
+
+// 方括号列表推导式保持立即求值
+demoEagerList <- [x * 2 for x in [1, 2, 3]]
+
+// ============================================================
+// 5. 语句与控制流
+// ============================================================
+
+// 块语句
+{
+    demoBlockA <- 1
+    demoBlockB <- 2
+    demoBlockC <- demoBlockA + demoBlockB
+}
+
+// 变量声明与类型注解
+demoTypedInt:int <- 10
+demoTypedDouble:double <- 3.14
+demoTypedString:string <- "hello"
+// 可空类型注解
+demoNullableInt:int? <- null
+demoNullableString:string? <- "ok"
+// 联合类型注解
+demoUnion: int | string <- 123
+demoUnion <- "hello"
+// 只读绑定
+demoConst : const <- 3
+
+// if / elif / else：条件必须是 bool
+demoIfValue <- 7
+if demoIfValue > 10 {
+    PrintLine("if: >10")
+} elif demoIfValue > 5 {
+    PrintLine("if: >5")
+} else {
+    PrintLine("if: <=5")
+}
+
+// 条件模式绑定：类型/对象/列表模式可在 and 左侧绑定
+class DemoUserInfo {
+    public name:string <- ""
+    public age:int <- 0
+    func init(name:string, age:int) {
+        this.name <- name
+        this.age <- age
+    }
+}
+func DemoIsAdult(user) -> bool {
+    if user is {name: n, age: a} and a >= 18 {
+        return n.Length() > 0
+    }
+    return false
+}
+demoRawTextValue <- "abc"
+if demoRawTextValue is text:string and text.Length() == 3 {
+    PrintLine("pattern-if=" + text)
+}
+demoUserObj <- DemoUserInfo("Ada", 21)
+PrintLine("pattern-object=" + DemoIsAdult(demoUserObj).ToStr())
+demoPairsForPattern <- [[10, 20]]
+if demoPairsForPattern is [[_, second]] {
+    PrintLine("pattern-list=" + second.ToStr())
+}
+demoNilValue <- null
+if demoNilValue is null {
+    PrintLine("is-null")
+}
+if demoRawTextValue is not null {
+    PrintLine("is-not-null")
+}
+
+// for 条件循环（支持 ++ / -- 或完整赋值）
+demoSum <- 0
+for i <- 0, i < 5, i++ {
+    demoSum <- demoSum + i
+}
+demoCountdown <- ""
+for i <- 3, i > 0, i-- {
+    demoCountdown <- demoCountdown + i.ToStr()
+}
+PrintLine("for=" + demoSum.ToStr() + "," + demoCountdown)
+
+// while 循环
+demoWhile <- 1
+while demoWhile < 8 {
+    demoWhile <- demoWhile * 2
+}
+PrintLine("while=" + demoWhile.ToStr())
+
+// for-in：列表、字典、循环变量可重新赋值
+demoForItems <- {1, 2, 3}
+demoForResult <- 0
+for item in demoForItems {
+    item <- item + 1       // 只影响本轮绑定
+    demoForResult <- demoForResult + item
+}
+demoForDict <- {"a": 1, "b": 2}
+demoDictText <- ""
+for key, value in demoForDict {
+    demoDictText <- demoDictText + key + "=" + value.ToStr() + ";"
+}
+demoDictSingle <- ""
+for pair in demoForDict {
+    demoDictSingle <- demoDictSingle + pair[0] + ":" + pair[1].ToStr() + ";"
+}
+// 循环变量弃元 `_`
+demoDiscardLoopCount <- 0
+for _ in {1, 2, 3} {
+    demoDiscardLoopCount <- demoDiscardLoopCount + 1
+}
+PrintLine("forin=" + demoForResult.ToStr() + "|" + demoDictText + "|" + demoDictSingle + "|" + demoDiscardLoopCount.ToStr())
+
+// switch 语句（块分支）
+demoSwitchStmt <- 2
+switch demoSwitchStmt {
+    case 1 {
+        PrintLine("switch-stmt: one")
+    }
+    case 2 {
+        PrintLine("switch-stmt: two")
+    }
+    default {
+        PrintLine("switch-stmt: other")
+    }
+}
+
+// break 与 continue
+demoLoopText <- ""
+for i <- 0, i < 10, i++ {
+    if i == 5 {
+        break
+    }
+    if i % 2 == 0 {
+        continue
+    }
+    demoLoopText <- demoLoopText + i.ToStr()
+}
+PrintLine("break-continue=" + demoLoopText)
+
+// ============================================================
+// 6. 异常处理（try / catch / finally / throw）
+// ============================================================
+
+// 基础 try-catch-finally
+try {
+    demoDivZero <- 10 / 0
+} catch (e) {
+    PrintLine("catch-all=" + Type(e).ToStr())
+} finally {
+    PrintLine("finally")
+}
+
+// 类型化 catch：按类型名与继承链匹配，catch (Exception e) 兜底非语言异常
+try {
+    throw ValueError("bad value")
+} catch (ZeroDivisionError e) {
+    PrintLine("unreachable")
+} catch (ValueError e) {
+    PrintLine("typed-catch=" + e.ErrorCode)
+} catch (Exception e) {
+    PrintLine("host-error")
+}
+
+// 联合捕获、省略变量、弃元、where 过滤
+try {
+    throw ValueError("bad")
+} catch (ValueError | TypeError e) where e.Message != "" {
+    PrintLine("union-catch=" + e.ErrorCode)
+} catch (KeyError) {
+    PrintLine("key")
+} catch (RuntimeError _) {
+    PrintLine("runtime")
+}
+
+// try ... else ... finally：else 仅 try 正常完成时执行
+try {
+    PrintLine("try-ok")
+} catch (ValueError e) {
+    PrintLine("caught")
+} else {
+    PrintLine("else-branch")
+} finally {
+    PrintLine("finally-2")
+}
+
+// finally 内的 return 覆盖正常完成的待返回值
+func DemoFinallyReturn() -> int {
+    try {
+        return 1
+    } finally {
+        return 2
+    }
+}
+PrintLine("finally-return=" + DemoFinallyReturn().ToStr())
+
+// 裸 throw 重抛当前捕获的记录
+try {
+    try {
+        throw ValueError("origin")
+    } catch (ValueError e) {
+        throw
+    }
+} catch (ValueError e) {
+    PrintLine("rethrow=" + e.Message)
+}
+
+// 显式原因 from，from null 表示显式不关联原因
+try {
+    throw TypeError("outer") from ValueError("why")
+} catch (TypeError e) {
+    PrintLine("cause=" + e.Cause.Message)
+}
+try {
+    throw AttributeError("suppressed") from null
+} catch (AttributeError e) {
+    PrintLine("cause-null=" + (e.Cause == null).ToStr())
+}
+
+// throw 表达式：可用于 ?? 末项、三元结果位、match 结果位（仅在分支执行时求值）
+func DemoThrowExpressions() {
+    demoMissing <- null
+    try {
+        demoThrowExpr1 <- demoMissing ?? throw ValueError("missing")
+    } catch (ValueError e) {
+        PrintLine("throw-expr-coalesce=" + e.Message)
+    }
+    demoOk <- true
+    demoStatus <- demoOk ? "ready" : throw StateError("denied")
+    PrintLine("throw-expr-ternary=" + demoStatus)
+    demoCode <- 0
+    demoMessage <- match demoCode {
+        case 0 -> "ok"
+        case _ -> throw HttpError("failed", statusCode: 500)
+    }
+    PrintLine("throw-expr-match=" + demoMessage)
+}
+DemoThrowExpressions()
+
+// throw 任意值（非错误对象也可抛出）
+try {
+    throw "Something went wrong"
+} catch (e) {
+    PrintLine("throw-string=" + e.ToStr())
+}
+
+// ============================================================
+// 7. 类型系统
+// ============================================================
+
+// 动态类型：变量可改变类型
+demoDyn <- 10
+demoDyn <- "hello"
+demoDyn <- 3.14
+
+// 泛型集合类型注解
+demoIntList:list<int> <- {1, 2, 3}
+demoStringList:list<string> <- {"Alice", "Bob"}
+demoIntArray:array<int> <- [1, 2, 3]
+demoDoubleArray:array<double> <- [1.5, 2.5]
+demoAges:dict<string, int> <- {"Alice": 30, "Bob": 25}
+demoMapping:dict<int, string> <- {1: "one", 2: "two"}
+demoMatrix:list<list<int>> <- {{1, 2}, {3, 4}}
+demoGroups:dict<string, list<int>> <- {"a": {1, 2}, "b": {3, 4}}
+demoNestedArr:list<array<int>> <- {[1, 2], [3, 4]}
+
+// 联合类型：值可以是多个类型之一
+demoUnionFn: int | string <- 123
+demoUnionFn <- "hello"
+
+// 交叉类型：类型必须同时满足多个接口
+interface DemoIReadable {
+    func read() -> string
+}
+interface DemoIWritable {
+    func write(text:string) -> void
+}
+class DemoReadWriteHandler implements DemoIReadable, DemoIWritable {
+    public last:string <- ""
+    func read() -> string {
+        return this.last
+    }
+    func write(text:string) -> void {
+        this.last <- text
+    }
+}
+demoHandler: DemoIReadable & DemoIWritable <- DemoReadWriteHandler()
+demoHandler.write("hello")
+PrintLine("intersection=" + demoHandler.read())
+
+// 函数参数与返回值支持联合类型
+func DemoUnionProcess(x: int | string) -> void {
+    PrintLine("union-param=" + x.ToStr())
+}
+DemoUnionProcess(123)
+DemoUnionProcess("hello")
+func DemoUnionGetValue(flag: bool) -> int | string {
+    if flag {
+        return 123
+    } else {
+        return "hello"
+    }
+}
+PrintLine("union-return=" + DemoUnionGetValue(true).ToStr() + "," + DemoUnionGetValue(false).ToString())
+
+// 数组取长度：len / .Count() / .Length（三模式一致）
+PrintLine("length=" + Len(demoArr).ToStr() + "," + demoArr.Count().ToStr() + "," + demoArr.Length.ToStr())
+PrintLine("language-basics-ok")

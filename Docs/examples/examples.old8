@@ -1,0 +1,65 @@
+#!encoding utf-8
+#!author Old8Lang
+#!version 1.0.0
+#!date 2026-12-18
+#!description Old8Lang 语法与 API 示例总览（其余示例按主题拆分在 Docs/examples/ 下）
+
+// ============================================================
+// Old8Lang 示例总览
+//
+// 所有示例均为可直接运行的 .old8 文件，统一用解释模式运行：
+//   dotnet run --project apps/Old8Lang.App -- -f Docs/examples/<文件名>
+//
+// 文件目录：
+//   language-basics.old8             词法、字面量、数据类型、表达式、模式匹配、控制流、语句、类型系统
+//   language-functions-classes.old8  函数、Lambda、泛型、装饰器、类、继承、接口、mixin、
+//                                    运算符重载、扩展方法、属性、record、枚举
+//   language-advanced.old8           导入、using、select、defer、del、yield、async/await、
+//                                    异步流、多线程、外部互操作语法
+//   language-preprocessor.old8       预编译指令 #define/#undef/#if/#elif/#else/#endif
+//   api-globals.old8                 全局函数：输出/类型/JSON/反射/并发原语/Lock/
+//                                    惰性序列/异步数据流/集合容量
+//   api-collections.old8             实例方法：通用值、String、List、Dictionary、Array、
+//                                    Tuple、Char、TypeLangValue
+//   api-values.old8                  值 API：Task/Thread、TaskCompletionSource、
+//                                    错误对象、DateTime、TimeSpan
+//   api-stdlib.old8                  标准库模块：Math、Time、File、Csv、Crypto、
+//                                    Regex、OS、Terminal、ColorfulTerminal、TemplateEngine
+//   api-libraries.old8               扩展库：Vector、Database、Serialization、
+//                                    MachineLearning、Net(WebApiServer)、Gui
+//   api-testing.old8                 内置静态类：Assert、TestRunner、Mock、TaskScheduler
+//
+// 三种执行模式：
+//   -f   解释模式（全部示例均可运行）
+//   -il  IL 模式（要求完整类型注解）
+//   -vm  虚拟机模式
+// ============================================================
+
+// 最小可运行示例：Hello World
+PrintLine("Hello, Old8Lang!")
+
+// 变量与函数
+demoAdd <- (a:int, b:int) -> a + b
+PrintLine("1 + 2 = " + demoAdd(1, 2).ToStr())
+
+// 类与对象
+class DemoGreeter {
+    public name:string <- ""
+    func init(name:string) {
+        this.name <- name
+    }
+    func greet() -> string {
+        return "Hello, " + this.name + "!"
+    }
+}
+demoGreeter <- DemoGreeter("Old8Lang")
+PrintLine(demoGreeter.greet())
+
+// 循环与集合
+demoTotal <- 0
+for demoItem in [1, 2, 3, 4, 5] {
+    demoTotal <- demoTotal + demoItem
+}
+PrintLine("sum(1..5) = " + demoTotal.ToStr())
+
+PrintLine("examples-index-ok")

@@ -1,0 +1,362 @@
+#!encoding utf-8
+#!author Old8Lang
+#!version 1.0.0
+#!date 2026-12-18
+#!description Old8Lang 全局函数 API 示例：输出/类型/JSON/反射/并发原语/惰性序列/异步数据流
+
+// ============================================================
+// 使用说明：解释模式运行：
+//   dotnet run --project apps/Old8Lang.App -- -f Docs/examples/api-globals.old8
+// ============================================================
+
+import "File"
+
+// ============================================================
+// 1. 输出与输入
+// ============================================================
+
+Print("Print-")                 // 输出不换行
+print("print-")
+PrintLine("PrintLine")          // 输出并换行
+printLine("printLine")
+Error("Error 输出到错误流")      // 输出到 stderr
+error("error 输出到错误流")
+// 交互式/终端函数（调用会等待输入或清屏，放在未调用函数中展示语法）：
+func DemoInteractiveGlobalApis() {
+    line1 <- ReadLine()
+    line2 <- readLine()
+    line3 <- Input("请输入: ")
+    line4 <- input("请输入: ")
+    PrintLine(line1 + line2 + line3 + line4)
+    Clear()
+    clear()
+}
+// DemoInteractiveGlobalApis()  // 需要交互控制台，不自动调用
+
+// ============================================================
+// 2. 类型与转换
+// ============================================================
+
+PrintLine("type=" + Type(42) + "|" + type("x") + "|" + Type({1, 2}) + "|" + Type(null))
+PrintLine("len=" + Len("hello").ToStr() + "|" + len({1, 2, 3}).ToStr())
+PrintLine("conv=" + int("42").ToStr() + "|" + Int("7").ToStr() + "|" + double("2.5").ToStr() + "|" + Double("3.5").ToStr() + "|" + bool("true").ToStr() + "|" + Bool("false").ToStr() + "|" + char(65) + "|" + Char(66))
+DemoToObjJson <- ToObj("{\"a\":1}")
+demoToObjJson2 <- toObj("[1,2,3]")
+PrintLine("toobj=" + DemoToObjJson["a"].ToStr() + "|" + demoToObjJson2.ToStr())
+
+demoEmptyDict <- Dict()
+demoEmptyDict.Add("k", 1)
+demoEmptyDict2 <- dict()
+demoEmptyDict2.Add("k", 2)
+demoEmptyTuple <- Tuple()
+demoEmptyTuple2 <- tuple()
+PrintLine("empty-collections=" + demoEmptyDict["k"].ToStr() + "," + demoEmptyDict2["k"].ToStr() + "," + demoEmptyTuple.Count().ToStr() + "," + demoEmptyTuple2.Count().ToStr())
+
+PrintLine("range=" + Range(1, 5, 1).ToStr() + "|" + range(1, 6, 2).ToStr())
+PrintLine("isnull=" + IsNullOrEmpty(null).ToStr() + "," + IsNullOrEmpty("").ToStr() + "," + IsNullOrEmpty("x").ToStr() + "|" + IsNullOrWhiteSpace("   ").ToStr() + "," + IsNullOrWhiteSpace("x").ToStr())
+
+// ============================================================
+// 3. JSON
+// ============================================================
+
+demoJsonObj <- {"a": 1, "b": {2, 3}}
+demoJson1 <- JsonSerialize(demoJsonObj)
+demoJson2 <- jsonSerialize({"x": 1})
+demoJson3 <- json({"y": 2})
+PrintLine("json-serialize=" + demoJson1.Contains("\"a\"") + "," + demoJson2.Contains("\"x\"") + "," + demoJson3.Contains("\"y\""))
+
+demoJsonParsed <- JsonDeserialize(demoJson1)
+demoJsonParsed2 <- jsonDeserialize("[1,2,3]")
+PrintLine("json-deserialize=" + demoJsonParsed["a"].ToStr() + "," + demoJsonParsed2.Count().ToStr())
+PrintLine("json-valid=" + JsonIsValid(demoJson1).ToStr() + "," + JsonIsValid("not json").ToStr())
+PrintLine("json-prettify=" + JsonPrettify("{\"x\":1}"))
+PrintLine("json-minify=" + JsonMinify("{ \"x\" : 1 }"))
+PrintLine("json-compare=" + JsonCompare("{\"a\":1,\"b\":2}", "{\"b\":2,\"a\":1}").ToStr())
+PrintLine("json-merge=" + JsonMerge("{\"a\":1}", "{\"b\":2}").Replace("\n", "").Replace(" ", ""))
+PrintLine("json-get=" + JsonGetValue(demoJson1, "a").ToStr() + "," + JsonGetValue(demoJson1, "b[0]").ToStr())
+
+// JSON 文件读写
+demoJsonPath <- "o8_examples_api_global.json"
+JsonSerializeToFile({"k": 1, "s": "v"}, demoJsonPath)
+demoJsonFromFile <- JsonDeserializeFromFile(demoJsonPath)
+PrintLine("json-file=" + demoJsonFromFile["k"].ToStr() + "," + demoJsonFromFile["s"])
+File.DeleteFile(demoJsonPath)
+
+// 按 record 模板反序列化
+record DemoJsonRec(name:string, age:int) {}
+demoRecJson <- JsonSerialize(DemoJsonRec("Ada", 30))
+demoRecBack <- JsonDeserializeRecord(demoRecJson, DemoJsonRec("", 0))
+PrintLine("json-record=" + demoRecBack.name + "," + demoRecBack.age.ToStr())
+
+// ============================================================
+// 4. 反射
+// ============================================================
+
+class DemoReflectFoo {
+    public x:int <- 1
+    private secret:int <- 5
+    public func bar() -> int {
+        return this.x + 1
+    }
+    public func add(a:int, b:int) -> int {
+        return this.x + a + b
+    }
+}
+func DemoReflectFn(value:int) -> int {
+    return value * 2
+}
+
+demoFoo <- DemoReflectFoo()
+demoAllTypes <- GetAllTypes()
+demoTypeValue <- GetType("DemoReflectFoo")
+demoTypeOfFoo <- TypeOf(demoFoo)
+demoTypeOfInt <- TypeOf(42)
+PrintLine("reflection-type=" + demoAllTypes.Count().ToStr() + "|" + demoTypeValue.ToStr() + "|" + demoTypeOfFoo.ToStr() + "|" + demoTypeOfInt.ToStr())
+
+demoTypeInfo <- GetTypeInfo("DemoReflectFoo")
+demoClassInfo <- GetClassInfo(demoFoo)
+PrintLine("typeinfo=" + demoTypeInfo["name"] + "," + demoTypeInfo["isInterface"].ToStr() + "," + demoTypeInfo["isAbstract"].ToStr() + "," + demoTypeInfo["methods"].Count().ToStr())
+PrintLine("classinfo=" + demoClassInfo["className"] + "," + demoClassInfo["fields"].ToStr())
+
+demoGlobalFnInfo <- GetFunctionInfo("PrintLine")
+demoClassFnInfo <- GetFunctionInfo(demoFoo, "bar")
+PrintLine("fninfo=" + demoGlobalFnInfo["type"] + "," + demoGlobalFnInfo["name"] + "|" + demoClassFnInfo["type"] + "," + demoClassFnInfo["name"])
+
+demoMethodInfo <- GetMemberInfo(demoFoo, "bar")
+demoFieldInfo <- GetMemberInfo(demoFoo, "x")
+PrintLine("memberinfo=" + demoMethodInfo["type"] + "," + demoMethodInfo["name"] + "," + demoMethodInfo["isPublic"].ToStr() + "|" + demoFieldInfo["type"] + "," + demoFieldInfo["name"])
+
+PrintLine("hasmember=" + HasMember(demoFoo, "x").ToStr() + "," + HasMember(demoFoo, "nope").ToStr())
+PrintLine("getfield=" + GetField(demoFoo, "x").ToStr() + "," + GetField(demoFoo, "secret").ToStr())
+SetField(demoFoo, "x", 10)
+PrintLine("setfield=" + GetField(demoFoo, "x").ToStr() + "," + InvokeMethod(demoFoo, "bar", {}).ToStr() + "," + InvokeMethod(demoFoo, "add", {2, 3}).ToStr())
+
+demoCreated <- CreateInstance("DemoReflectFoo", {})
+PrintLine("createinstance=" + demoCreated.x.ToStr() + "," + (IsInstanceOf(demoFoo, "DemoReflectFoo")).ToStr() + "," + (IsInstanceOf(demoFoo, "Other")).ToStr())
+
+// ============================================================
+// 5. 进程与执行
+// ============================================================
+
+Sleep(1)
+PrintLine("process=" + GetCurrentThreadId().ToStr() + "," + GetProcessorCount().ToStr())
+PrintLine("getenv=" + (GetEnv("PATH") != null).ToStr() + "," + (getEnv("PATH") != null).ToStr())
+
+// Exec 动态执行一段 Old8Lang 代码
+Exec("demoExecValue <- 40 + 2")
+PrintLine("exec=" + demoExecValue.ToStr())
+// Compiler 编译代码字符串（无参数时安全返回）
+Compiler()
+PrintLine("compiler=ok")
+
+// 全局 Assert(actual, expected)：失败抛 AssertionError
+PrintLine("assert=" + Assert(1 + 1, 2).ToStr() + "," + assert({1, 2}, {1, 2}).ToStr())
+
+// ============================================================
+// 6. 并发原语
+// ============================================================
+
+// Mutex
+demoMutex <- MutexCreate()
+MutexLock(demoMutex)
+demoMutexLocked <- MutexTryLock(demoMutex, 10)
+MutexUnlock(demoMutex)
+demoMutexTry <- MutexTryLock(demoMutex, 100)
+MutexUnlock(demoMutex)
+MutexDispose(demoMutex)
+PrintLine("mutex=ok," + demoMutexTry.ToStr())
+
+// Semaphore
+demoSem <- SemaphoreCreate(1, 2)
+SemaphoreAcquire(demoSem)
+SemaphoreRelease(demoSem)
+demoSemTry <- SemaphoreTryAcquire(demoSem, 100)
+SemaphoreRelease(demoSem)
+SemaphoreDispose(demoSem)
+PrintLine("semaphore=" + demoSemTry.ToStr())
+
+// AtomicInt
+demoAtomic <- AtomicIntCreate(10)
+PrintLine("atomic=" + AtomicIntGet(demoAtomic).ToStr())
+AtomicIntSet(demoAtomic, 20)
+PrintLine("atomic-inc=" + AtomicIntIncrement(demoAtomic).ToStr() + "," + AtomicIntDecrement(demoAtomic).ToStr() + "," + AtomicIntAdd(demoAtomic, 5).ToStr())
+PrintLine("atomic-cas=" + AtomicIntCompareAndSet(demoAtomic, 25, 30).ToStr() + "," + AtomicIntCompareAndSet(demoAtomic, 1, 99).ToStr() + "," + AtomicIntGet(demoAtomic).ToStr())
+AtomicIntDispose(demoAtomic)
+
+// Channel
+demoChannel <- ChannelCreate()
+demoSent1 <- ChannelTrySend(demoChannel, 5, 100)
+demoRecv1 <- ChannelReceive(demoChannel)
+demoSent2 <- ChannelTrySend(demoChannel, 6, 100)
+demoRecv2 <- ChannelTryReceive(demoChannel, 100)
+ChannelClose(demoChannel)
+ChannelDispose(demoChannel)
+demoBoundedChannel <- ChannelCreateBounded(1)
+ChannelSend(demoBoundedChannel, 9)
+demoBoundedRecv <- ChannelReceive(demoBoundedChannel)
+ChannelDispose(demoBoundedChannel)
+PrintLine("channel=" + demoSent1.ToStr() + "," + demoRecv1.ToStr() + "," + demoSent2.ToStr() + "," + demoRecv2.ToStr() + "," + demoBoundedRecv.ToStr())
+
+// ReadWriteLock
+demoRw <- ReadWriteLockCreate()
+ReadLockAcquire(demoRw)
+ReadLockRelease(demoRw)
+demoReadTry <- ReadLockTryAcquire(demoRw, 100)
+ReadLockRelease(demoRw)
+WriteLockAcquire(demoRw)
+WriteLockRelease(demoRw)
+demoWriteTry <- WriteLockTryAcquire(demoRw, 100)
+WriteLockRelease(demoRw)
+ReadWriteLockDispose(demoRw)
+PrintLine("rwlock=" + demoReadTry.ToStr() + "," + demoWriteTry.ToStr())
+
+// CountDownLatch
+demoLatch <- CountDownLatchCreate(2)
+CountDownLatchCountDown(demoLatch)
+demoLatchCount1 <- CountDownLatchGetCount(demoLatch)
+demoLatchTimeout <- CountDownLatchWaitTimeout(demoLatch, 10)
+CountDownLatchCountDown(demoLatch)
+CountDownLatchWait(demoLatch)
+demoLatchCount2 <- CountDownLatchGetCount(demoLatch)
+CountDownLatchDispose(demoLatch)
+PrintLine("latch=" + demoLatchCount1.ToStr() + "," + demoLatchTimeout.ToStr() + "," + demoLatchCount2.ToStr())
+
+// CyclicBarrier
+demoBarrier <- CyclicBarrierCreate(3)
+PrintLine("barrier=" + CyclicBarrierGetParticipantCount(demoBarrier).ToStr() + "," + CyclicBarrierGetWaitingCount(demoBarrier).ToStr() + "," + CyclicBarrierAwaitTimeout(demoBarrier, 10).ToStr())
+CyclicBarrierDispose(demoBarrier)
+demoBarrier2 <- CyclicBarrierCreate(1)
+CyclicBarrierAwait(demoBarrier2)
+CyclicBarrierAwait(demoBarrier2)   // 循环栅栏可重复使用
+CyclicBarrierDispose(demoBarrier2)
+PrintLine("barrier-await=ok")
+
+// CancellationTokenSource
+demoCts <- CreateCancellationTokenSource()
+CancelAfter(demoCts, 50)
+Cancel(demoCts)
+DisposeCancellationTokenSource(demoCts)
+PrintLine("cts=ok")
+
+// Lock(value) 返回的锁定包装器
+demoLocked <- Lock(10)
+demoLocked.Increment()
+demoLocked.Decrement()
+demoLocked.Add(5)
+demoLocked.Set(20)
+demoLockedUpdate <- demoLocked.Update((x) -> x * 2)
+PrintLine("lock=" + demoLocked.Value.ToStr() + "," + demoLocked.Get().ToStr() + "," + demoLockedUpdate.ToStr())
+
+// Spawn 线程（创建后必须 Start）
+demoSpawnThread <- Spawn((x) -> x * 2, 21)
+demoSpawnThread.Start()
+PrintLine("spawn=" + demoSpawnThread.Join().ToStr())
+
+// ============================================================
+// 7. 惰性序列全局函数
+// ============================================================
+
+demoLazySource <- {1, 2, 3, 4, 5}
+demoWhere <- ToList(Where(demoLazySource, (x) -> x % 2 == 0))
+demoSelect <- ToList(Select(demoLazySource, (x) -> x * 10))
+demoSelectMany <- ToList(SelectMany(demoLazySource, (x) -> [x, x + 100]))
+demoTake <- ToList(Take(demoLazySource, 2))
+demoSkip <- ToList(Skip(demoLazySource, 3))
+demoAny1 <- Any(demoLazySource)
+demoAny2 <- Any(demoLazySource, (x) -> x > 4)
+demoAny3 <- Any(demoLazySource, (x) -> x > 9)
+demoFold <- Fold(demoLazySource, (acc, x) -> acc + x)
+demoForEachResult <- {}
+ForEach(demoLazySource, (x) -> demoForEachResult.Add(x * 2))
+PrintLine("lazy-global=" + demoWhere.ToStr() + "|" + demoSelect.ToStr() + "|" + demoSelectMany.ToStr() + "|" + demoTake.ToStr() + "|" + demoSkip.ToStr() + "|" + demoAny1.ToStr() + "," + demoAny2.ToStr() + "," + demoAny3.ToStr() + "|" + demoFold.ToStr() + "|" + demoForEachResult.ToStr())
+
+// ============================================================
+// 8. 惰性序列链式方法（source.AsLazy()）
+// ============================================================
+
+demoChainSource <- [3, 1, 2, 1, null, "text", 2]
+demoChainFiltered <- demoChainSource.AsLazy()
+    .Where((x) -> x != null)
+    .Select((x) -> x.ToStr())
+    .DistinctBy((x) -> x)
+    .ToList()
+PrintLine("lazy-chain=" + demoChainFiltered.ToStr())
+
+demoNumbers <- [3, 1, 2, 1]
+PrintLine("lazy-minmax=" + demoNumbers.AsLazy().MinBy((x) -> x).ToStr() + "," + demoNumbers.AsLazy().MaxBy((x) -> x).ToStr())
+demoOrdered <- demoNumbers.AsLazy().OrderBy((x) -> x).ThenByDescending((x) -> x).ToList()
+demoOrderedDesc <- demoNumbers.AsLazy().OrderByDescending((x) -> x).ToList()
+PrintLine("lazy-order=" + demoOrdered.ToStr() + "|" + demoOrderedDesc.ToStr())
+PrintLine("lazy-countby=" + demoNumbers.AsLazy().CountBy((x) -> x).ToStr())
+PrintLine("lazy-todict=" + demoNumbers.AsLazy().DistinctBy((x) -> x).ToDictionary((x) -> x, (x) -> x * 10).ToStr())
+PrintLine("lazy-tolookup=" + demoNumbers.AsLazy().ToLookup((x) -> x % 2, (x) -> x).ToStr())
+demoNulls <- [null, 1, null, 2, "x"].AsLazy()
+PrintLine("lazy-notnull=" + demoNulls.WhereNotNull().ToList().ToStr() + "|" + demoNulls.SelectNotNull((x) -> x == 2 ? null : x).ToList().ToStr())
+PrintLine("lazy-sum=" + demoNumbers.AsLazy().Sum().ToStr() + "|" + demoNumbers.AsLazy().Sum((x) -> x * 10).ToStr())
+demoMixedTypes <- [1, "a", 2, true].AsLazy()
+PrintLine("lazy-oftype=" + demoMixedTypes.OfType<int>().ToList().ToStr())
+demoRandomPick <- demoNumbers.AsLazy().Random()
+demoShuffled <- demoNumbers.AsLazy().Shuffle()
+PrintLine("lazy-random=" + (demoRandomPick != null).ToStr() + "," + demoShuffled.Count().ToStr())
+// 链式上的通用方法（Where/Select/SelectMany/Take/Skip/ToList/Any/Fold/ForEach）
+demoChain2 <- demoNumbers.AsLazy().SelectMany((x) -> [x, x * 10]).Skip(1).Take(4)
+PrintLine("lazy-chain2=" + demoChain2.ToList().ToStr() + "|any=" + demoNumbers.AsLazy().Any((x) -> x > 2).ToStr() + "|fold=" + demoNumbers.AsLazy().Fold((a, x) -> a + x).ToStr())
+demoLazyForEach <- {}
+demoNumbers.AsLazy().ForEach((x) -> demoLazyForEach.Add(x))
+PrintLine("lazy-chain-foreach=" + demoLazyForEach.ToStr())
+
+// ============================================================
+// 9. 集合容量
+// ============================================================
+
+demoCapList <- ListWithCapacity(10)
+demoCapList.Add(1)
+demoHintList <- ListWithCapacityHint(100, 4)
+demoHintList.Add(7)
+demoHintList2 <- ListWithCapacityHint(10)
+demoHintList2.Add(8)
+PrintLine("capacity=" + demoCapList.Count().ToStr() + "," + demoCapList[0].ToStr() + "," + demoHintList.Count().ToStr() + "," + demoHintList2[0].ToStr())
+
+// ============================================================
+// 10. 异步数据流
+// ============================================================
+
+async func DemoAsyncTwice(x:int) -> int {
+    await Task.Delay(1)
+    return x * 2
+}
+async func DemoAsyncNoop(x:int) -> int {
+    await Task.Delay(1)
+    return x
+}
+
+async func DemoAsyncDataflow() {
+    demoFlow <- ParallelMap({1, 2, 3}, DemoAsyncTwice, 2, 2, true)
+    demoFlowList <- await ToListAsync(demoFlow)
+    demoBuffered <- Buffer({1, 2, 3}, 2)
+    demoBufferedList <- await ToListAsync(demoBuffered)
+    demoToken <- CreateCancellationTokenSource()
+    demoGuarded <- WithCancellation({4, 5}, demoToken)
+    demoGuardedList <- await ToListAsync(demoGuarded)
+    DisposeCancellationTokenSource(demoToken)
+    await ForEachAsync({7, 8}, DemoAsyncNoop)
+    PrintLine("async-flow=" + demoFlowList.ToStr() + "|" + demoBufferedList.ToStr() + "|" + demoGuardedList.ToStr())
+
+    // 链式异步入口
+    demoChainList <- await {1, 2, 3}.AsAsync()
+        .ParallelMap(DemoAsyncTwice, concurrency: 2, capacity: 2, ordered: true)
+        .Buffer(2)
+        .ToListAsync()
+    demoChainSeen <- {}
+    await {4, 5}.AsAsync().ForEachAsync(async (x) -> demoChainSeen.Add(x * 10))
+    demonToken <- CreateCancellationTokenSource()
+    demoChainGuarded <- await {6, 7}.AsAsync().WithCancellation(demonToken).ToListAsync()
+    DisposeCancellationTokenSource(demonToken)
+    PrintLine("async-chain=" + demoChainList.ToStr() + "|" + demoChainSeen.ToStr() + "|" + demoChainGuarded.ToStr())
+}
+await DemoAsyncDataflow()
+
+// ShowValues() 转储当前全局变量（调试用）
+ShowValues()
+
+PrintLine("api-globals-ok")

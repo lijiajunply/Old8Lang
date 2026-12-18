@@ -187,6 +187,13 @@
 
 - [ ] **测试跳过清单仍引用迁移前类名**：`tests/Catalog/known-defects.json` 的 skippedEntries 仍登记 `Compiler.Basic.ErrorHandlingTests` 两项与已去重的 `Compiler.EdgeCases.UnexpectedInputsTests.StackOverflow_CompilesAndExecutesCorrectly`，实际保留的两项位于 `Compiler.Error.Compilation.ErrorHandlingRetainedTests`。`reconcile_results.py --run-dir tests/artifacts/20261217T163758Z-1aa49e57` 退出 2，报告两项未声明跳过及三项声明未出现；默认七项目门禁本身退出 0，6979 通过、2 跳过、0 失败。已核对上述清单、测试源及对账脚本与 HEAD 151461bf 无差异，属于既有目录迁移台账问题，本次未修改跳过策略或测试实现。
 
+## 文档示例编写中发现（2026-12-18）
+
+- [ ] **数字字面量下划线分隔符与语法文档不符**：`Docs/Old8Lang_Grammar.md §2.5.1` 宣称支持 `999_999_999`，实际 `-f` 解析报 `SYNTAX_ERROR`（将 `_999_999` 识别为独立表达式）。示例中暂写为无分隔符数字并加注，待确认是恢复词法支持还是修订文档。
+- [ ] **惰性序列 `ToDictionary` / `ToLookup` 选择器参数与 API 文档不符**：`Docs/API_REFERENCE.md §2.7` 写 `ToDictionary(keySelector, valueSelector?)` 的 `valueSelector` 可选，`LazySequenceCatalog` 中两项均为 `MinParameterCount=2, MaxParameterCount=2`，单参调用在解释器下失败；示例按双选择器调用。
+- [ ] **`Exec` 全局函数文档描述与实现不符**：`Docs/API_REFERENCE.md §2.6` 写 `Exec(code)` 为「执行系统命令」，实现 `ExecFunction` 实际把字符串作为 Old8Lang 代码动态解析并执行（`Compiler` 为静态编译字符串入口）；示例按实现行为展示。
+- [ ] **赋值目标为标识符的解构后紧跟以 `(` 开头的语句时解析器误判**：连续写 `(a, b) <- payload` 后下一行以 `(` 开始（如另一条元组解构）会被当作续接表达式并报 `SYNTAX_ERROR`（值为 `<-`，如 `无法识别的主表达式类型 'Assignment'`）；中间插入普通语句可规避。文档示例中已通过调整顺序规避，待查语句换行/ASI 判断。
+
 ## 第三阶段验证中发现（2026-12-18）
 
 - [ ] **枚举未声明数值在 IL 与解释/VM 间行为不一致（既有问题，未在第三阶段修改）**：`func Label(c: Color) -> string` 传入原始整数 `99` 时，解释模式与 VM 运行时报类型错误，IL 因既有隐式 int↔enum 转换而接受；`99 as Color` 在解释/VM 得到 null，IL 报空引用；`Color(99)` 三方报错信息不同。静态分析按开放域处理枚举并要求兜底分支（`DomainClosed=false`），未断言具体未声明数值的运行结果。待产品决定枚举是否封闭/校验数值成员及各模式统一策略，本轮保持既有行为并记录，不自行修改运行时或编码不一致语义。

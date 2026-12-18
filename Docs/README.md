@@ -73,17 +73,14 @@
 
 ## 快速开始
 
-运行一个 Old8Lang 脚本（示例见 [`examples/`](./examples/)）：
+运行一个 Old8Lang 脚本（语法与 API 示例见 [`examples/`](./examples/)，总目录为
+[`examples/examples.old8`](./examples/examples.old8)）：
 
 ```bash
-dotnet run --project apps/Old8Lang.App -- -f Docs/examples/interpretation_mode_example.old8
+dotnet run --project apps/Old8Lang.App -- -f Docs/examples/examples.old8
 ```
 
-另外两种模式：
-
-```bash
-dotnet run --project apps/Old8Lang.App -- -il Docs/examples/compilation_mode_example.old8
-dotnet run --project apps/Old8Lang.App -- -vm Docs/examples/vm_mode_example.old8
-```
+其余示例按主题拆分在 `Docs/examples/` 下（语言基础、函数与类、进阶语法、预编译指令、
+全局 API、集合实例方法、值 API、标准库、扩展库、测试静态类），均可用 `-f` 运行。
 
 更多命令请参考 [CLI 指南](./CLI_GUIDE.md)。

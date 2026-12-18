@@ -1,0 +1,206 @@
+#!encoding utf-8
+#!author Old8Lang
+#!version 1.0.0
+#!date 2026-12-18
+#!description Old8Lang 标准库模块示例：Math、Time、File、Csv、Crypto、Regex、OS、Terminal、ColorfulTerminal、TemplateEngine
+
+// ============================================================
+// 使用说明：解释模式运行：
+//   dotnet run --project apps/Old8Lang.App -- -f Docs/examples/api-stdlib.old8
+// 本文件会在当前目录创建临时文件，运行结束会清理。
+// ============================================================
+
+import "Math"
+import "Time"
+import "File"
+import "Csv"
+import "Crypto"
+import "Regex"
+import "OS"
+import "Terminal"
+import "ColorfulTerminal"
+import "TemplateEngine"
+
+// ============================================================
+// 1. Math 模块（53 个方法）
+// ============================================================
+
+PrintLine("math-basic=" + Math.Sqrt(16.0).ToStr() + "," + Math.Pow(2.0, 10.0).ToStr() + "," + Math.Abs(-2.5).ToStr() + "," + Math.Ceil(2.1).ToStr() + "," + Math.Floor(2.9).ToStr() + "," + Math.Round(2.6).ToStr() + "," + Math.Trunc(-2.9).ToStr())
+PrintLine("math-log=" + Math.Log(1.0).ToStr() + "," + Math.Log10(100.0).ToStr() + "," + Math.Exp(0.0).ToStr() + "," + Math.LogBase(8.0, 2.0).ToStr() + "," + Math.Sign(-4.2).ToStr() + "," + Math.Factorial(5).ToStr() + "," + Math.Max(3.0, 7.0).ToStr() + "," + Math.Min(3.0, 7.0).ToStr())
+PrintLine("math-trig=" + Math.Sin(0.0).ToStr() + "," + Math.Cos(0.0).ToStr() + "," + Math.Tan(0.0).ToStr() + "," + Math.Asin(0.0).ToStr() + "," + Math.Acos(1.0).ToStr() + "," + Math.Atan(0.0).ToStr() + "," + Math.Atan2(0.0, 1.0).ToStr())
+PrintLine("math-hyper=" + Math.Sinh(0.0).ToStr() + "," + Math.Cosh(0.0).ToStr() + "," + Math.Tanh(0.0).ToStr())
+PrintLine("math-const=" + Math.GetPi().ToStr() + "," + Math.GetE().ToStr() + "," + Math.Gamma(5.0).ToStr() + "," + Math.Beta(2.0, 3.0).ToStr())
+demoMathRandom <- Math.Random()
+demoMathRandomInt <- Math.RandomInt(2, 5)
+PrintLine("math-random=" + (demoMathRandom >= 0.0 && demoMathRandom < 1.0).ToStr() + "," + (demoMathRandomInt >= 2 && demoMathRandomInt <= 5).ToStr())
+PrintLine("math-convert=" + Math.DegreesToRadians(180.0).ToStr() + "," + Math.RadiansToDegrees(3.141592653589793).ToStr() + "," + Math.CelsiusToFahrenheit(0.0).ToStr() + "," + Math.FahrenheitToCelsius(32.0).ToStr() + "," + Math.MetersToFeet(1.0).ToStr() + "," + Math.FeetToMeters(1.0).ToStr() + "," + Math.KilogramsToPounds(1.0).ToStr() + "," + Math.PoundsToKilograms(1.0).ToStr())
+PrintLine("math-vector=" + Math.VectorMagnitude([3.0, 4.0]).ToStr() + "," + Math.VectorDotProduct([1.0, 2.0], [3.0, 4.0]).ToStr() + "," + Math.VectorAdd([[1.0, 2.0], [3.0, 4.0]]).ToStr() + "," + Math.VectorSubtract([1.0, 2.0], [3.0, 4.0]).ToStr())
+PrintLine("math-vector2=" + Math.VectorMultiply([1.0, 2.0], 2.0).ToStr() + "," + Math.VectorNormalize([3.0, 4.0]).ToStr() + "," + Math.VectorAngle([1.0, 0.0], [0.0, 1.0]).ToStr())
+PrintLine("math-vector3=" + Math.VectorSin([0.0]).ToStr() + "," + Math.VectorCos([0.0]).ToStr() + "," + Math.VectorTan([0.0]).ToStr() + "," + Math.VectorExp([0.0]).ToStr() + "," + Math.VectorLog([1.0]).ToStr() + "," + Math.VectorAbs([-1.0]).ToStr() + "," + Math.VectorSqrt([4.0]).ToStr())
+
+// ============================================================
+// 2. Time 模块
+// ============================================================
+
+PrintLine("time-basic=" + (Time.GetLocalTime().Length() > 0).ToStr() + "," + (Time.GetUtcTime().Length() > 0).ToStr() + "," + (Time.GetTimeInTimeZone("UTC").Length() > 0).ToStr())
+PrintLine("time-unix=" + (Time.GetUnixTimeSeconds() > 1000000000).ToStr() + "," + (Time.GetUnixTimeMilliseconds() > 1000000000000).ToStr())
+PrintLine("time-fromunix=" + Time.FromUnixTimeSeconds(0, "yyyy-MM-dd HH:mm:ss") + "|" + Time.FromUnixTimeMilliseconds(0, "yyyy-MM-dd HH:mm:ss"))
+PrintLine("time-format=" + Time.GetCommonFormats().Length().ToStr() + "," + Time.TimeFormat().Length().ToStr() + "," + (Time.TimeStamp().Length() > 0).ToStr() + "," + (Time.GetTimeNow("yyyy").Length() == 4).ToStr())
+Time.StartTimer()
+Time.ResetTimer()
+PrintLine("time-elapsed=" + (Time.GetElapsedMilliseconds() >= 0.0).ToStr() + "," + (Time.StopTimer() >= 0.0).ToStr())
+Time.TimeStart()
+PrintLine("time-timer-alias=" + (Time.TimeStop() >= 0.0).ToStr())
+PrintLine("time-add=" + Time.AddDays("2020-01-01", 1, "yyyy-MM-dd") + "," + Time.AddHours("2020-01-01 00:00:00", 2, "yyyy-MM-dd HH:mm:ss") + "," + Time.AddMinutes("2020-01-01 00:00:00", 30, "yyyy-MM-dd HH:mm:ss") + "," + Time.AddSeconds("2020-01-01 00:00:00", 45, "yyyy-MM-dd HH:mm:ss"))
+PrintLine("time-zone=" + Time.LocalToUtc("2020-01-01 00:00:00", "yyyy-MM-dd HH:mm:ss") + "|" + Time.UtcToLocal("2020-01-01 00:00:00", "yyyy-MM-dd HH:mm:ss") + "|" + Time.ConvertTimeBetweenTimeZones("2020-01-01 00:00:00", "UTC", "UTC", "yyyy-MM-dd HH:mm:ss"))
+PrintLine("time-formatdt=" + Time.Format("2020-01-01", "yyyy-MM-dd"))
+demoTimeOffset <- DateTime.Parse("2024-01-01T08:00:00+08:00")
+PrintLine("time-offset=" + Time.FormatOffset(demoTimeOffset, "yyyy-MM-dd HH:mm zzz") + "|" + Time.ConvertTimeBetweenZones(demoTimeOffset, "UTC", "yyyy-MM-dd HH:mm zzz"))
+
+// ============================================================
+// 3. File 模块（方法名带 File 前缀）
+// ============================================================
+
+demoFileBase <- "o8_examples_file"
+if File.DirectoryExists(demoFileBase) {
+    File.DeleteDirectory(demoFileBase, true)
+}
+if File.FileExists(demoFileBase + ".zip") {
+    File.DeleteFile(demoFileBase + ".zip")
+}
+File.CreateDirectory(demoFileBase)
+
+demoFilePath <- demoFileBase + "/a.txt"
+File.FileWrite(demoFilePath, "hello")
+File.FileAppend(demoFilePath, "!")
+PrintLine("file-read=" + File.FileRead(demoFilePath) + "," + File.FileExists(demoFilePath).ToStr() + "," + File.GetFileSize(demoFilePath).ToStr())
+File.FileWriteLines(demoFileBase + "/b.txt", ["x", "y"])
+File.FileAppendLines(demoFileBase + "/b.txt", ["z"])
+PrintLine("file-lines=" + File.FileReadLines(demoFileBase + "/b.txt").ToStr())
+
+File.CopyFile(demoFilePath, demoFileBase + "/c.txt")
+File.RenameFile(demoFileBase + "/c.txt", demoFileBase + "/d.txt")
+PrintLine("file-copy-rename=" + File.FileExists(demoFileBase + "/d.txt").ToStr() + "," + File.FileExists(demoFileBase + "/c.txt").ToStr())
+
+File.WriteAllBytes(demoFileBase + "/e.bin", [65, 66, 67])
+File.AppendAllBytes(demoFileBase + "/e.bin", [68])
+PrintLine("file-bytes=" + File.ReadAllBytes(demoFileBase + "/e.bin").Length.ToStr())
+
+PrintLine("file-info=" + File.GetDirectoryInfo(demoFileBase).Contains(demoFileBase).ToStr() + "," + File.GetFileInfo(demoFilePath).Contains("a.txt").ToStr())
+PrintLine("file-enum=" + File.GetDirectories(demoFileBase).Length.ToStr() + "," + File.GetFiles(demoFileBase).Length.ToStr())
+
+File.WriteXml(demoFileBase + "/x.xml", "<root><a>1</a></root>")
+PrintLine("file-xml=" + File.ReadXml(demoFileBase + "/x.xml"))
+File.WriteYaml(demoFileBase + "/y.yaml", {"name": "bob"})
+PrintLine("file-yaml=" + File.ReadYaml(demoFileBase + "/y.yaml").ToStr())
+
+File.CompressZip(demoFileBase, demoFileBase + ".zip")
+File.UnpackZip(demoFileBase + ".zip", demoFileBase + "/unz")
+PrintLine("file-zip=" + File.ZipReadAll(demoFileBase + ".zip").Length.ToStr() + "," + File.FileExists(demoFileBase + "/unz/a.txt").ToStr())
+
+File.SetLastWriteTime(demoFilePath, File.GetLastWriteTime(demoFilePath))
+PrintLine("file-time=ok")
+
+File.CreateDirectory(demoFileBase + "/m1")
+File.MoveDirectory(demoFileBase + "/m1", demoFileBase + "/m2")
+PrintLine("file-move-dir=" + File.DirectoryExists(demoFileBase + "/m2").ToStr() + "," + File.DirectoryExists(demoFileBase + "/m1").ToStr())
+
+File.DeleteFile(demoFilePath)
+PrintLine("file-delete=" + File.FileExists(demoFilePath).ToStr())
+File.DeleteDirectory(demoFileBase + "/unz", true)
+File.DeleteDirectory(demoFileBase, true)
+File.DeleteFile(demoFileBase + ".zip")
+
+// ============================================================
+// 4. Csv 模块
+// ============================================================
+
+PrintLine("csv-parse=" + Csv.ParseCsvLine("a,\"b,c\",d").ToStr() + "|" + Csv.ParseCsvContent("a,b\n1,2\n").ToStr())
+PrintLine("csv-format=" + Csv.FormatCsvLine(["a", "b,c"]))
+demoCsvJson <- Csv.ConvertCsvToJson("a,b\n1,2\n")
+demoCsvBack <- Csv.ConvertJsonToCsv(demoCsvJson)
+PrintLine("csv-json=" + demoCsvJson + "|" + demoCsvBack.Length().ToStr())
+
+demoCsvIn <- "o8_examples_csv_in.csv"
+demoCsvOutJson <- "o8_examples_csv_out.json"
+demoCsvOutCsv <- "o8_examples_csv_out.csv"
+demoCsvWrite <- "o8_examples_csv_write.csv"
+demoCsvDictWrite <- "o8_examples_csv_dict.csv"
+File.FileWrite(demoCsvIn, "name,age\nbob,3\nalice,4\n")
+PrintLine("csv-read=" + Csv.ReadCsv(demoCsvIn).Length.ToStr() + "|" + Csv.ReadCsvAsDictionary(demoCsvIn)[1]["name"].ToStr())
+Csv.ConvertCsvToJsonFile(demoCsvIn, demoCsvOutJson)
+Csv.ConvertJsonToCsvFile(demoCsvOutJson, demoCsvOutCsv)
+PrintLine("csv-file=" + File.FileExists(demoCsvOutJson).ToStr() + "," + File.FileRead(demoCsvOutCsv).Contains("bob").ToStr())
+Csv.WriteCsv(demoCsvWrite, [["a", "2"], ["b", "3"]], ["c1", "c2"])
+Csv.WriteCsvFromDictionary(demoCsvDictWrite, [{"h1": "a", "h2": 2}, {"h1": "c"}])
+PrintLine("csv-write=" + File.FileRead(demoCsvWrite).Contains("c1,c2").ToStr() + "," + Csv.ReadCsvAsDictionary(demoCsvDictWrite)[0]["h1"].ToStr())
+File.DeleteFile(demoCsvIn)
+File.DeleteFile(demoCsvOutJson)
+File.DeleteFile(demoCsvOutCsv)
+File.DeleteFile(demoCsvWrite)
+File.DeleteFile(demoCsvDictWrite)
+
+// ============================================================
+// 5. Crypto 模块
+// ============================================================
+
+PrintLine("crypto-b64=" + Crypto.Base64Encode("hello") + "|" + Crypto.Base64Decode("aGVsbG8="))
+PrintLine("crypto-hash=" + Crypto.Sha256Hash("hello") + "|" + Crypto.Sha512Hash("hello"))
+PrintLine("crypto-hmac=" + Crypto.HmacSha256Hash("hello", "key") + "|" + Crypto.HmacSha512Hash("hello", "key"))
+demoXor <- Crypto.XorEncrypt("secret", "k")
+PrintLine("crypto-xor=" + Crypto.XorDecrypt(demoXor, "k"))
+demoAes <- Crypto.AesEncrypt("hello", "1234567890123456", "1234567890123456")
+PrintLine("crypto-aes=" + Crypto.AesDecrypt(demoAes, "1234567890123456", "1234567890123456"))
+demoRsaKey <- "<RSAKeyValue><Modulus>ymiPCoQRBtTrdG2ufXyuUWVpbj3fLRgaSRG1BDRy3ZSXfDMDg68sZ+RnuwbN30ia5OXNCuF60Jsl0aIZivoXTFVBI0/QsymJGsxfynrkKyUHvAxDg0VGO+RNiSZRyc+7glN03sfokIx4FDh+lXWfno/tuBRM4z7UsJBYbE7prMIATxEq4L5bNIIUVXtOL4W0np4YX5S/qXA9OkPq1CAgJCPBev1m23+vAFDrxJrYLlwJ8P/qdQyiswu7OA6csXtFqdQDfiZVVuyfIrQFgd7ZHe1yhvF4TbGiCG+3LfpbLf8na96AFhr2c8OFnbINCOIZ4IgbsTGHiBVZqEcT1Ek0DQ==</Modulus><Exponent>AQAB</Exponent><P>8aDXszL1x3Tk7TVyJOLou+S0L1THiOk1PXtQ6oZsLFaajUdbKf/pQHMs7byPdrsbdGmhigQJNfeu6R7Ah3/WL3y72kLBK70AedPuOLIfVyZWvS8DMp2IEKDs14Jb7yyt32T6tMii60CWAqF4ftvjVh/wt4jCCXNP8Nl2+K5c5As=</P><Q>1nKIyHgqIf0WQURo1opCzH47+LZ7SQwgEZOfZABRk1YzNUmewNasldG1EyytAwnYuH3lLUPo6vu7t4mwlcz7Pwf2163N60yac/FmJ/DbJ8FgjMBUMdychS1TSuDCfRDeqgaoJHD4OqIkq6sVd9VmKcLJ/wgWC5gkwv6HW8h9/0c=</Q><DP>pri4nKk49Vsu6o3KKLF4rMztlwsEcu+XEMkZ1/jQgvduxLTLrnsp0pKmGZPV2bLZCsYn9Dc8s8QnKCtT5SrL+xAx/jO5XhiXT3hwEya0gUmu5/KcXjxcOj0PrtP/41QM1Ou0ITGfWHvEBiSsI7xNbIu1aK4wVJ0AN8uVT5nf9mk=</DP><DQ>EzbP6qZZoBH9HHv0qMRal9f3p6EyCql7dhe0AFHG/VyL2gpunvidHg9cGgu2tL79HAqrrhKXm/ZSK2+60rE7Ebq08z4vZRXIAPtwG8QI3tcEv5e783vAym31OJBK3MnWKYXPKvS0SQyeHIOHuOT18mfxkVg4IXHQWWhU2HRuVaE=</DQ><InverseQ>QaHS+peRtvKWU6DiYaAJd0q6Zmz7PExosRAYXc35dmzoi9oujM0uN9N6w1dwYwyCLYaM2bzeh9Udeu6dqJw7th0fNuh8JV5kCse47wfTy6FjojvXgIh39oejyLX1zr7Etyss3Igo0W1Qi+20UO9+FWH332/kxzk1dMqgLvxF3ts=</InverseQ><D>SmHqTx8BctVEQeEcwpjTJq5x9EVggp3c6wVK1GTB4ZP9p3LH09jIJNXXGPADMA7qfTvGAj2ieI7LcyJy6JPHhBHAgk2OkIivDd4VRb+rof9VvFF1bgRDLzdTFxex7swcSGSLCmPEn3o/lo68VgiHxCl4XrF3H/uzBb/F/udxED8Da0we10GG5MnWJsPgJfQlVTkynIoPJKTQ6bMsOXPxp2k+6JinNtcJArhcLombgHjezeBwYh7fl6CItkZWzpNrsQVxhusRxjBDUeEYIaEhVdLJUA0bRB8NY0ShFXuFb29viP5i75049FOfbP4qB77YuGCGzUCRxiLzTHuvd5JWsQ==</D></RSAKeyValue>"
+demoRsa <- Crypto.RsaEncrypt("hello", demoRsaKey)
+PrintLine("crypto-rsa=" + Crypto.RsaDecrypt(demoRsa, demoRsaKey))
+
+// ============================================================
+// 6. Regex 模块（输入在前、模式在后）
+// ============================================================
+
+PrintLine("regex-match=" + Regex.RegexIsMatch("abc123", "^[a-z]+[0-9]+$").ToStr() + "," + Regex.RegexMatch("abc123", "[0-9]+") + "," + Regex.RegexMatches("a1b2", "[0-9]").ToStr())
+PrintLine("regex-replace=" + Regex.RegexReplace("a1b2", "[0-9]", "#") + "," + Regex.RegexIsMatch("ABC", "^[a-z]+$", true).ToStr())
+
+// ============================================================
+// 7. OS 模块
+// ============================================================
+
+demoOsInfo <- OS.OsInfo()
+PrintLine("os-info=" + (demoOsInfo.Contains("MachineName") && demoOsInfo.Contains("UserName")).ToStr())
+PrintLine("os-process=" + OS.Process("echo o8-examples-os"))
+
+// ============================================================
+// 8. Terminal 模块
+// ============================================================
+
+Terminal.Title("Old8Lang Examples")
+PrintLine("terminal-title=ok")
+// 交互/平台相关方法（避免阻塞与平台差异，统一放在未调用函数中展示）：
+func DemoTerminalInteractive() {
+    demoTitle <- Terminal.Title("Old8Lang")
+    demoAscii <- Terminal.ReadAscii()
+    demoKey <- Terminal.ReadKey()
+    Terminal.Beep()
+    Terminal.BeepWindow(800, 200)   // 仅 Windows
+}
+// DemoTerminalInteractive()  // 需要交互控制台，不自动调用
+
+// ============================================================
+// 9. ColorfulTerminal 模块
+// ============================================================
+
+ColorfulTerminal.PrintColorful("A", "Red")
+ColorfulTerminal.PrintLineColorful("B", "Green")
+ColorfulTerminal.PrintAscii("C")
+ColorfulTerminal.PrintAsciiColorful("D", "Blue")
+PrintLine("colorful-terminal-ok")
+
+// ============================================================
+// 10. TemplateEngine 模块
+// ============================================================
+
+PrintLine("template-html=" + TemplateEngine.RenderHtml("<h1>{{title}}</h1>", {"title": "Old8"}))
+PrintLine("template-config=" + TemplateEngine.RenderConfig("n={{n}}", {"n": 7}))
+
+PrintLine("api-stdlib-ok")

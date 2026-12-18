@@ -1,0 +1,355 @@
+#!encoding utf-8
+#!author Old8Lang
+#!version 1.0.0
+#!date 2026-12-18
+#!description Old8Lang 进阶语法示例：资源管理、select、defer、del、生成器、异步、多线程、导入与外部互操作
+
+// ============================================================
+// 使用说明：解释模式运行：
+//   dotnet run --project apps/Old8Lang.App -- -f Docs/examples/language-advanced.old8
+// ============================================================
+
+// ============================================================
+// 1. 导入语句（三种形式）
+// ============================================================
+
+// 简单导入：字符串或裸模块名
+import "Math"
+import Math
+// 命名导入：只引入指定成员
+import { Sqrt } from "Math"
+// 带别名导入
+import Math as DemoMathAlias
+
+PrintLine("import=" + Math.Sqrt(16.0).ToStr() + "," + Sqrt(9.0).ToStr() + "," + DemoMathAlias.Abs(-2.0).ToStr())
+
+// ============================================================
+// 2. using 语句（资源管理）
+// ============================================================
+
+// 形式 1：创建并自动释放
+using demoUsingMutex <- MutexCreate() {
+    MutexLock(demoUsingMutex)
+    PrintLine("using-lock")
+    MutexUnlock(demoUsingMutex)
+}   // 块结束时自动调用 MutexDispose
+
+// 形式 2：管理已有变量
+demoUsingChannel <- ChannelCreate()
+using demoUsingChannel {
+    ChannelSend(demoUsingChannel, 123)
+    demoUsingValue <- ChannelReceive(demoUsingChannel)
+    PrintLine("using-channel=" + demoUsingValue.ToStr())
+}   // 块结束时自动调用 ChannelDispose
+
+// 可用 using 自动释放的资源：
+// Mutex / Semaphore / AtomicInt / Channel / ReadWriteLock /
+// CountDownLatch / CyclicBarrier / CancellationTokenSource
+
+// ============================================================
+// 3. select 语句（Channel 多路选择）
+// ============================================================
+
+demoSelectCh1 <- ChannelCreateBounded(1)
+demoSelectCh2 <- ChannelCreateBounded(1)
+demoSelectCh3 <- ChannelCreate()
+ChannelSend(demoSelectCh3, 999)
+
+select {
+    case demoSelectCh1 <- 100 -> {
+        PrintLine("select: sent 100")
+    }
+    case value from demoSelectCh3 -> {
+        PrintLine("select: received " + value.ToStr())
+    }
+    default -> {
+        PrintLine("select: default")
+    }
+}
+ChannelDispose(demoSelectCh1)
+ChannelDispose(demoSelectCh2)
+ChannelDispose(demoSelectCh3)
+
+// ============================================================
+// 4. defer 语句（延迟执行，LIFO）
+// ============================================================
+
+func DemoDeferExample() {
+    PrintLine("defer: begin")
+    defer PrintLine("defer-1")
+    defer {
+        PrintLine("defer-2")
+    }
+    demoDeferVar <- "初始值"
+    defer PrintLine("defer sees: " + demoDeferVar)
+    demoDeferVar <- "修改后的值"
+    PrintLine("defer body: " + demoDeferVar)
+}
+DemoDeferExample()
+
+func DemoDeferWithReturn() -> int {
+    defer PrintLine("defer before return")
+    return 42
+}
+PrintLine("defer-return=" + DemoDeferWithReturn().ToStr())
+
+// ============================================================
+// 5. del 语句（删除变量绑定）
+// ============================================================
+
+func DemoDelExample() {
+    demoDelData <- "data"
+    demoDelAlias <- demoDelData
+    del demoDelData
+    try {
+        PrintLine(demoDelData)   // 读取已删除变量报错
+    } catch (e) {
+        PrintLine("del-read=" + Type(e).ToStr())
+    }
+    PrintLine("del-alias=" + demoDelAlias)
+    demoDelData <- "restored"    // 重新赋值恢复绑定
+    PrintLine("del-restored=" + demoDelData)
+}
+DemoDelExample()
+
+// ============================================================
+// 6. 生成器函数（yield）
+// ============================================================
+
+func DemoGenerateNumbers() {
+    yield 1
+    yield 2
+    yield 3
+}
+
+demoGenerated <- ""
+for num in DemoGenerateNumbers() {
+    demoGenerated <- demoGenerated + num.ToStr()
+}
+PrintLine("generator=" + demoGenerated)
+
+// 生成器与 try/finally：提前终止时清理
+func DemoCleanupGenerator() {
+    try {
+        yield 10
+        yield 20
+    } finally {
+        PrintLine("generator-cleanup")
+    }
+}
+demoGenFirst <- ""
+for item in DemoCleanupGenerator() {
+    demoGenFirst <- item.ToStr()
+    break
+}
+PrintLine("generator-break=" + demoGenFirst)
+
+// ============================================================
+// 7. 异步编程：async / await / 异步流
+// ============================================================
+
+async func DemoFetchData() -> string {
+    await Task.Delay(1)
+    return "Data from server"
+}
+
+async func DemoAsyncAdd(x:int, y:int) -> int {
+    await Task.Delay(1)
+    return x + y
+}
+
+async func DemoAsyncMain() {
+    data <- await DemoFetchData()
+    PrintLine("async=" + data)
+    // 等待多个任务
+    results <- await Task.WhenAll([
+        DemoAsyncAdd(1, 2),
+        DemoAsyncAdd(3, 4),
+        DemoAsyncAdd(5, 6)
+    ])
+    PrintLine("async-whenall=" + results.ToStr())
+    // 等待第一个完成的任务
+    first <- await Task.WhenAny([DemoAsyncAdd(7, 8), DemoAsyncAdd(9, 10)])
+    PrintLine("async-whenany=" + first.ToStr())
+    // 延迟
+    await Task.Delay(1)
+    // 任务状态与结果属性
+    t <- Task.FromResult(5)
+    PrintLine("task-props=" + t.Result.ToStr() + "," + t.IsCompleted.ToStr())
+}
+await DemoAsyncMain()
+
+// 异步生成器：结合 yield 与 async
+async func DemoCountAsync() {
+    i <- 1
+    while i <= 3 {
+        await Task.Delay(1)
+        yield i
+        i <- i + 1
+    }
+}
+
+async func DemoProcessAsyncStream() {
+    stream <- DemoCountAsync()
+    collected <- ""
+    async for num in stream {
+        collected <- collected + num.ToStr()
+    }
+    PrintLine("async-generator=" + collected)
+}
+await DemoProcessAsyncStream()
+
+// Task.Retry 与 WithTimeout
+demoRetryCount <- 0
+async func DemoFlaky() -> int {
+    demoRetryCount <- demoRetryCount + 1
+    if demoRetryCount < 3 {
+        throw ValueError("boom")
+    }
+    return demoRetryCount
+}
+func DemoAlwaysRetry(e) -> bool {
+    return true
+}
+demoRetried <- await Task.Retry(DemoFlaky, attempts: 4, delay: 1, shouldRetry: DemoAlwaysRetry).WithTimeout(2000)
+PrintLine("retry=" + demoRetried.ToStr())
+
+// ============================================================
+// 8. 多线程编程（spawn 创建线程，必须 Start 才会执行）
+// ============================================================
+
+func DemoSpawnWorker(id:int) -> string {
+    return "worker-" + id.ToStr()
+}
+
+demoThread <- spawn(DemoSpawnWorker, 1)
+demoThread.Start()
+PrintLine("spawn=" + demoThread.Join().ToStr() + ",alive=" + demoThread.IsAlive().ToStr())
+
+// 直接传入闭包
+demoClosureThread <- spawn(() -> {
+    return "closure-ran"
+})
+demoClosureThread.Start()
+PrintLine("spawn-closure=" + demoClosureThread.Join().ToStr())
+
+// 线程管理的其他方法
+func DemoThreadWork() -> int {
+    return 7
+}
+demoThread2 <- spawn(DemoThreadWork)
+demoThread2.Start()
+PrintLine("thread-join=" + demoThread2.Join().ToStr())
+
+demoThreadRetry <- spawn(DemoThreadWork).Retry(1)
+demoThreadRetry.Start()
+PrintLine("thread-retry=" + demoThreadRetry.Join().ToStr())
+
+demoThreadForTimeout <- spawn(DemoThreadWork)
+demoThreadForTimeout.Start()
+demoThreadTimeout <- demoThreadForTimeout.WithTimeout(1000)
+demoThreadTimeout.Start()
+PrintLine("thread-timeout=" + demoThreadTimeout.Join().ToStr())
+
+demoThreadForThen <- spawn(DemoThreadWork)
+demoThreadForThen.Start()
+demoThreadThen <- demoThreadForThen.Then((r:int) -> spawn(DemoThreadWork))
+demoThreadThen.Start()
+demoThreadThen.Join()
+PrintLine("thread-then=ok")
+
+demoThreadCancel <- spawn(DemoThreadWork)
+demoThreadCancel.Start()
+demoThreadCancel.Cancel()
+PrintLine("thread-cancel=ok")
+
+// 当前线程信息与休眠
+PrintLine("thread-id=" + GetCurrentThreadId().ToStr() + ",processors=" + GetProcessorCount().ToStr())
+Sleep(1)
+
+// ============================================================
+// 9. 外部互操作语法（依赖运行环境，以下为语法示例）
+// ============================================================
+// 这些语法只在特定环境可用，未直接执行，以免依赖外部 DLL / Python / DSL 插件。
+
+// 9.1 原生库导入（P/Invoke）
+// extern "msvcrt.dll" func abs(x:int) -> int
+// extern "msvcrt.dll" cdecl func printf(format:string) -> int
+// extern "kernel32.dll" stdcall func GetCurrentThreadId() -> int
+// extern "user32.dll" winapi func MessageBoxA(hWnd:int, text:string, caption:string, type:int) -> int
+// extern "kernel32.dll" func GetCurrentProcessId() -> int as GetProcId
+// extern "user32.dll" {
+//     func MessageBoxA(hWnd:int, text:string, caption:string, type:int) -> int,
+//     func MessageBoxW(hWnd:int, text:string, caption:string, type:int) -> int
+// }
+// extern "kernel32.dll" stdcall {
+//     func Sleep(milliseconds:int) -> void as SleepMs,
+//     cdecl func GetCurrentThreadId() -> int as GetTid
+// }
+
+// 9.2 托管 .NET DLL 导入
+// extern "C#:System" Math {
+//     func Pow(x:double, y:double) -> double,
+//     func Sqrt(x:double) -> double,
+//     func Abs(value:double) -> double
+// }
+// extern "C#:System" Math {
+//     func Pow(x:double, y:double) -> double as Power
+// }
+// extern "dotnetdll:MyLibrary.dll" MyMathClass {
+//     func Add(a:int, b:int) -> int,
+//     func Multiply(a:int, b:int) -> int
+// }
+// result <- Pow(y: 3.0, x: 2.0)   // 命名参数支持
+
+// 9.3 原生库旧式导入
+// extern "Old8LangLib" MathLib Sqrt sqrt
+// extern "Old8LangLib" MathLib *
+// extern "Old8LangLib" Time { GetTimeNow, TimeStamp }
+// extern "Math.dll" MathLib as ML
+
+// 9.4 Python 函数导入（解释模式支持）
+// extern "math_utils.py" {
+//     func add(a:int, b:int) -> int,
+//     func subtract(a:int, b:int) -> int as sub,
+//     func greet(name:string) -> string
+// }
+// extern "pymodule:math" {
+//     func sqrt(x:double) -> double,
+//     func pow(base:double, exp:double) -> double
+// }
+
+// 9.5 原文嵌入 DSL 块（需要项目启用对应 DSL 插件，如 Sonqelra 的 dsl se）
+// import TestDsl
+// piece <- dsl echo """
+// line1
+// // 原文：不是注释，也不是预处理指令
+// """
+// PrintLine(TestDsl.PayloadText(piece))
+// PrintLine(piece.TypeToString())   // object
+// Sonqelra 插件模块（需按包启用）：
+//   Sonqelra.Summary(piece) / ExportCount(piece) /
+//   Export(piece) / ExportTo(piece, baseDirectory)
+
+// ============================================================
+// 10. 预编译指令语法说明
+// ============================================================
+// 预编译指令必须在行首，支持 #define / #undef / #if / #elif / #else / #endif：
+//
+//   #define DEBUG
+//   #define FEATURE_A
+//   #if DEBUG && (FEATURE_A || FEATURE_B)
+//       PrintLine("enabled")
+//   #elif RELEASE
+//       PrintLine("release")
+//   #else
+//       PrintLine("disabled")
+//   #endif
+//   #undef DEBUG
+//
+// 命令行可用 -D SYMBOL 预定义符号：
+//   dotnet run --project apps/Old8Lang.App -- -f file.old8 -D DEBUG -D FEATURE_A
+//
+// 完整可运行示例见 Docs/examples/language-preprocessor.old8。
+
+PrintLine("language-advanced-ok")
