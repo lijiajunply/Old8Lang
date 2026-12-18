@@ -1,0 +1,78 @@
+=== -s ===
+------------------
+Syntax Test Result
+Parser Build Time : 28.6418ms
+------------------
+func MapList(items, selector)
+{ out <- {}
+Old8Lang.AST.Statement.ForInStatement
+return out
+ }
+
+func ForwardDirect(items, fn)
+{ return MapList(items, fn)
+ }
+
+func ForwardMap(items, fn)
+{ return MapList(items, (x) -> return fn(x)
+)
+ }
+
+func DoubleForward(items, fn)
+{ return ForwardDirect(items, fn)
+ }
+
+func DoubleForwardMap(items, fn)
+{ return ForwardMap(items, fn)
+ }
+
+nums <- {1, 2, 3}
+PrintLine(ForwardDirect(nums, (x) -> return x+1
+))
+PrintLine(ForwardMap(nums, (x) -> return x+1
+))
+PrintLine(ForwardDirect<int, int>(nums, (x) -> return x+1
+))
+PrintLine(ForwardMap<int, int>(nums, (x) -> return x+1
+))
+PrintLine(DoubleForward(nums, (x) -> return x+1
+))
+PrintLine(DoubleForwardMap(nums, (x) -> return x+1
+))
+
+EXIT:0
+=== -f ===
+[2, 3, 4]
+[2, 3, 4]
+[2, 3, 4]
+[2, 3, 4]
+[2, 3, 4]
+[2, 3, 4]
+EXIT:0
+=== -il ===
+[编译信息] 编译成功
+[679184608, 679184736, 679184808]
+[679188024, 679188176, 679188272]
+[679189032, 679189160, 679189232]
+[679190112, 679190264, 679190360]
+[679191120, 679191272, 679191344]
+[679192224, 679192376, 679192472]
+------------------
+Parser Build Time : 71.649ms
+IL Compile Time : 61.5621ms
+Process Run Time : 5.9875ms
+Total : 139.1986ms
+EXIT:0
+=== -vm ===
+[2, 3, 4]
+[2, 3, 4]
+[2, 3, 4]
+[2, 3, 4]
+[2, 3, 4]
+[2, 3, 4]
+------------------
+Parser Build Time : 72.2919ms
+Bytecode Compile Time : 26.0034ms
+VM Execution Time : 25.1613ms
+Total : 123.4566ms
+EXIT:0

@@ -1735,6 +1735,7 @@ public partial class CompilerVisitor
         MethodInfo? matchingMethod = null;
         List<LangId>? funcParams = null;
         string? matchedDelegateKey = null;
+        Dictionary<string, ITypeInfo>? inferredTypeArgumentInfos = null;
         // 形参个数匹配、但实参静态类型全部不兼容的候选：泛型也接不住时用它报 TYPE_ERROR。
         (MethodInfo Method, List<LangId>? FuncParams)? pendingOverloadMismatch = null;
 
@@ -1825,16 +1826,27 @@ public partial class CompilerVisitor
 
         if (matchingMethod is null && local.GenericFunctions.TryGetValue(node.Id.IdName, out var genericFunc))
         {
-            var argTypes = node.Ids.Select(id => id.Accept(new TypeInferenceVisitor(local)) ?? typeof(object)).ToList();
-            var typeArgs = GenericMethodSpecializer.InferTypeArguments(genericFunc, argTypes, local);
+            var inferred = GenericMethodSpecializer.InferTypeArgumentsDetailed(genericFunc, node.Ids, local);
 
-            if (typeArgs != null)
+            if (inferred != null)
             {
+                inferredTypeArgumentInfos = new Dictionary<string, ITypeInfo>(StringComparer.Ordinal);
+                foreach (var (name, sourceName) in inferred.SourceNames)
+                {
+                    inferredTypeArgumentInfos[name] = new PrimitiveTypeInfo(sourceName);
+                }
+
                 // 创建特化版本
-                matchingMethod = GenericMethodSpecializer.CreateSpecialization(genericFunc, typeArgs, local);
+                matchingMethod = GenericMethodSpecializer.CreateSpecialization(
+                    genericFunc, inferred.Types, local, inferred.SourceNames);
                 // 使用函数定义的 Ids 作为参数信息
                 funcParams = genericFunc.Ids;
-                matchedDelegateKey = $"{node.Id.IdName}${string.Join("_", typeArgs.Values.Select(t => t.Name))}";
+                matchedDelegateKey = GenericMethodSpecializer.BuildSpecializationKey(
+                    node.Id.IdName,
+                    genericFunc.GenericParameters!.Select(p =>
+                        inferred.SourceNames.TryGetValue(p.Name, out var sourceName)
+                            ? sourceName
+                            : inferred.Types[p.Name].Name));
             }
         }
 
@@ -1868,8 +1880,7 @@ public partial class CompilerVisitor
                     sm.EmitCheckDeletionValid(ilGenerator, node.Id.IdName);
                 }
 
-                EmitInvokeFunctionValueCall(ilGenerator, local, node.Ids);
-                return null;
+                return EmitInvokeFunctionValueCallTyped(ilGenerator, local, node);
             }
 
             // 闭包捕获的函数值：lambda 里调用外层变量（如装饰器的 f）时，
@@ -1877,8 +1888,7 @@ public partial class CompilerVisitor
             if (local.TryGetCapturedLocal(node.Id.IdName, out var capturedFunction))
             {
                 local.EmitLoadCapturedLocalGuarded(ilGenerator, node.Id.IdName, capturedFunction);
-                EmitInvokeFunctionValueCall(ilGenerator, local, node.Ids);
-                return typeof(object);
+                return EmitInvokeFunctionValueCallTyped(ilGenerator, local, node);
             }
 
             // 函数参数调用（高阶函数）：命名函数的参数记录在 ArgumentIndices 里，
@@ -1887,8 +1897,7 @@ public partial class CompilerVisitor
             {
                 local.EmitCheckDeletionFlag(ilGenerator, node.Id.IdName);
                 ilGenerator.Emit(OpCodes.Ldarg, parameterIndex);
-                EmitInvokeFunctionValueCall(ilGenerator, local, node.Ids);
-                return typeof(object);
+                return EmitInvokeFunctionValueCallTyped(ilGenerator, local, node);
             }
 
             // 异步状态机内部定义的局部函数值（如嵌套 async lambda）存储在状态机字段中
@@ -1897,8 +1906,7 @@ public partial class CompilerVisitor
             {
                 local.AsyncStateMachineGenerator.EmitCheckDeletionValid(ilGenerator, node.Id.IdName);
 
-                EmitInvokeFunctionValueCall(ilGenerator, local, node.Ids);
-                return typeof(object);
+                return EmitInvokeFunctionValueCallTyped(ilGenerator, local, node);
             }
 
             // 顶层全局槽位保存的函数值（如顶层 lambda 在具名函数内被调用）
@@ -1907,8 +1915,7 @@ public partial class CompilerVisitor
                 Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitLoadGlobal(
                     ilGenerator, local, globalSlots.ResolveSlotName(node.Id.IdName),
                     globalSlots.GetScopedType(node.Id.IdName));
-                EmitInvokeFunctionValueCall(ilGenerator, local, node.Ids);
-                return typeof(object);
+                return EmitInvokeFunctionValueCallTyped(ilGenerator, local, node);
             }
 
             // 类方法体内的裸实例方法调用（隐式 this，Todo 1598）：解释器/VM 在无同名
@@ -2274,7 +2281,8 @@ public partial class CompilerVisitor
             {
                 var id = node.Ids[i];
                 Type[]? expectedLambdaParams = null;
-                if (id is FuncLangValue && i < matchingParams.Length)
+                IReadOnlyList<ITypeInfo?>? expectedLambdaParamTypeInfos = null;
+                if ((id is FuncLangValue or LambdaExpression) && i < matchingParams.Length)
                 {
                     var targetParamType = matchingParams[i].ParameterType;
                     if (typeof(Delegate).IsAssignableFrom(targetParamType) && targetParamType != typeof(Delegate))
@@ -2287,9 +2295,25 @@ public partial class CompilerVisitor
                     }
                 }
 
+                if ((id is FuncLangValue or LambdaExpression) && i < funcParams?.Count)
+                {
+                    var resolvedParameterTypes = GenericTypeInference.ResolveFunctionParameterTypes(
+                        funcParams[i].AssumptionType, inferredTypeArgumentInfos);
+                    if (resolvedParameterTypes is not null)
+                    {
+                        expectedLambdaParamTypeInfos = resolvedParameterTypes
+                            .Select(typeName => (ITypeInfo?)new PrimitiveTypeInfo(typeName))
+                            .ToList();
+                    }
+                }
+
                 if (expectedLambdaParams != null)
                 {
                     local.ExpectedLambdaParamTypes.Push(expectedLambdaParams);
+                }
+                if (expectedLambdaParamTypeInfos != null)
+                {
+                    local.ExpectedLambdaParamTypeInfos.Push(expectedLambdaParamTypeInfos);
                 }
 
                 try
@@ -2298,6 +2322,10 @@ public partial class CompilerVisitor
                 }
                 finally
                 {
+                    if (expectedLambdaParamTypeInfos != null)
+                    {
+                        local.ExpectedLambdaParamTypeInfos.Pop();
+                    }
                     if (expectedLambdaParams != null)
                     {
                         local.ExpectedLambdaParamTypes.Pop();
@@ -2779,6 +2807,32 @@ public partial class CompilerVisitor
         {
             ilGenerator.Emit(OpCodes.Box, argumentType);
         }
+    }
+
+    private static Type EmitInvokeFunctionValueCallTyped(
+        ILGenerator ilGenerator,
+        LocalManager local,
+        Instance node)
+    {
+        EmitInvokeFunctionValueCall(ilGenerator, local, node.Ids);
+        if (!new TypeInferenceVisitor(local).TryGetDeclaredFunctionReturnType(node, out var returnType) ||
+            returnType == typeof(object) ||
+            returnType == typeof(void) ||
+            returnType == typeof(VoidLangValue))
+        {
+            return typeof(object);
+        }
+
+        if (returnType.IsValueType)
+        {
+            ilGenerator.Emit(OpCodes.Unbox_Any, returnType);
+        }
+        else
+        {
+            ilGenerator.Emit(OpCodes.Castclass, returnType);
+        }
+
+        return returnType;
     }
 
     private static void EmitInvokeFunctionValueCall(ILGenerator ilGenerator, LocalManager local, List<LangExpression> args)

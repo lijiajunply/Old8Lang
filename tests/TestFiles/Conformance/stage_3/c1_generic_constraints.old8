@@ -1,0 +1,50 @@
+// 第三阶段 C1 R2：泛型推断参数顺序、集合元素类型保留、嵌套与空集合
+record User(name:string, age:int) {}
+
+func MapRev<T, U>(selector:function<T, U>, value:T) -> U {
+    return selector(value)
+}
+
+func MapList<T, U>(items:list<T>, selector:function<T, U>) -> list<U> {
+    out <- {}
+    for item in items { out.Add(selector(item)) }
+    return out
+}
+
+func MapListRev<T, U>(selector:function<T, U>, items:list<T>) -> list<U> {
+    out <- {}
+    for item in items { out.Add(selector(item)) }
+    return out
+}
+
+func ApplyRev<T, U>(f:function<T, U>, value:T, g:function<U, U>) -> U {
+    return g(f(value))
+}
+
+func NamesNested(groups:list<list<User>>) -> list<list<string>> {
+    return MapList(groups, (g) -> MapList(g, (u) -> u.name))
+}
+
+func KeepOuter(groups:list<list<User>>) -> list<list<string>> {
+    out <- {}
+    for row in groups {
+        out.Add(MapList(row, (user) -> user.name))
+    }
+    return out
+}
+
+u <- User("Alice", 20)
+PrintLine(MapRev((x) -> x.name, u))
+PrintLine(MapRev<User, string>((x:User) -> x.name, u))
+PrintLine(MapList({u}, (x) -> x.name))
+PrintLine(MapList({u}, (x:User) -> x.name))
+PrintLine(MapListRev((x) -> x.name, {u}))
+PrintLine(ApplyRev((x) -> x.name, u, (s) -> s + "!"))
+PrintLine(MapList({{u}}, (g) -> MapList(g, (u) -> u.name)))
+emptyUsers:list<User> <- {}
+emptyGroups:list<list<User>> <- {}
+PrintLine(MapList(emptyUsers, (x) -> x.name))
+PrintLine(NamesNested(emptyGroups))
+PrintLine(MapList<User, string>({u}, (x) -> x.name))
+PrintLine(KeepOuter({{u}}))
+PrintLine("STAGE3_C1_CONSTRAINTS_OK")

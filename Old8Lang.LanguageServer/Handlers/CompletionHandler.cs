@@ -290,6 +290,18 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
             {
                 modifiers.Add("static");
             }
+            if (member.IsRequired)
+            {
+                modifiers.Add("required");
+            }
+            if (member.IsRecordField && !member.IsSynthetic)
+            {
+                modifiers.Add("record field");
+            }
+            else if (member.IsSynthetic)
+            {
+                modifiers.Add("tuple field");
+            }
             if (member.Parent != null && member.Parent.Name != chain.TargetType.Name)
             {
                 modifiers.Add($"from {member.Parent.Name}");
@@ -485,7 +497,7 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
             Models.SymbolKind.Function or Models.SymbolKind.Method => CreateSymbolCompletion(
                 symbol, BuildFunctionSignature(symbol), $"{symbol.Name}($0)", isSnippet: true),
             Models.SymbolKind.Class => CreateSymbolCompletion(
-                symbol, $"class {symbol.Name}", symbol.Name, isSnippet: false),
+                symbol, $"{(symbol.IsRecord ? "record" : "class")} {symbol.Name}", symbol.Name, isSnippet: false),
             _ => CreateSymbolCompletion(symbol, symbol.Type ?? symbol.Kind.ToString(), symbol.Name, isSnippet: false)
         });
     }

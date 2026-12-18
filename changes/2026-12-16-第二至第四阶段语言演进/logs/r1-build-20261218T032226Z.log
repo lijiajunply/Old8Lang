@@ -1,0 +1,13 @@
+/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/LangParser/Parsers/StatementParser.Main.cs(20,18): warning CS9107: Parameter 'ParserContext context' is captured into the state of the enclosing type and its value is also passed to the base constructor. The value might be captured by the base class as well. [/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/Old8Lang.Syntax.csproj]
+/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Compiler/Visitors/CompilerVisitor.ExpressionsAndValues.cs(3043,9): warning CS0162: Unreachable code detected [/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Compiler/Old8Lang.Compiler.csproj]
+/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.LanguageServer/Handlers/Editing/DocumentFormattingHandlerTests.cs(311,9): warning xUnit2013: Do not use Assert.Equal() to check for collection size. Use Assert.Single instead. (https://xunit.net/xunit.analyzers/rules/xUnit2013) [/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj]
+
+Build succeeded.
+
+/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/LangParser/Parsers/StatementParser.Main.cs(20,18): warning CS9107: Parameter 'ParserContext context' is captured into the state of the enclosing type and its value is also passed to the base constructor. The value might be captured by the base class as well. [/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/Old8Lang.Syntax.csproj]
+/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Compiler/Visitors/CompilerVisitor.ExpressionsAndValues.cs(3043,9): warning CS0162: Unreachable code detected [/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Compiler/Old8Lang.Compiler.csproj]
+/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.LanguageServer/Handlers/Editing/DocumentFormattingHandlerTests.cs(311,9): warning xUnit2013: Do not use Assert.Equal() to check for collection size. Use Assert.Single instead. (https://xunit.net/xunit.analyzers/rules/xUnit2013) [/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj]
+    3 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:06.65

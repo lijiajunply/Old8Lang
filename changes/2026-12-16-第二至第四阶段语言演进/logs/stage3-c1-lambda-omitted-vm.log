@@ -1,0 +1,6 @@
+["Alice"]
+------------------
+Parser Build Time : 51.9359ms
+Bytecode Compile Time : 23.1769ms
+VM Execution Time : 42.641ms
+Total : 117.75379999999998ms

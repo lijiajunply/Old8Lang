@@ -93,6 +93,11 @@ public class StandardLibraryInfo
     /// </summary>
     public bool InterpreterOnly { get; internal set; }
 
+    /// <summary>
+    /// 静态检查是否将该模块视为仅解释模式可用；不影响运行时后端导入。
+    /// </summary>
+    public bool StaticInterpreterOnly { get; internal set; }
+
     // 私有构造函数，强制使用工厂方法
     private StandardLibraryInfo(
         Assembly? assembly,

@@ -6,6 +6,7 @@ using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
 using Old8Lang.Execution;
 using Old8Lang.Syntax;
+using Old8Lang.TypeSystem;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -842,12 +843,7 @@ public partial class BytecodeVisitor
             newIds = new List<LangId>();
             foreach (var param in originalMethod.Ids)
             {
-                var paramType = param.AssumptionType ?? "";
-                // 替换泛型类型参数
-                if (!string.IsNullOrEmpty(paramType) && typeMapping.TryGetValue(paramType, out var mappedType))
-                {
-                    paramType = mappedType;
-                }
+                var paramType = ReplaceTypeParameters(param.AssumptionType ?? "", typeMapping);
                 // 创建新的参数，使用替换后的类型
                 var newParam = new LangId(param.IdName, paramType, param.DefaultValue, param.IsParams, param.Position);
                 newIds.Add(newParam);
@@ -855,11 +851,7 @@ public partial class BytecodeVisitor
         }
 
         // 替换返回类型
-        var returnType = originalMethod.Id?.AssumptionType ?? "";
-        if (!string.IsNullOrEmpty(returnType) && typeMapping.TryGetValue(returnType, out var mappedReturnType))
-        {
-            returnType = mappedReturnType;
-        }
+        var returnType = ReplaceTypeParameters(originalMethod.Id?.AssumptionType ?? "", typeMapping);
 
         // 创建新的函数值，使用替换后的参数和返回类型
         var newId = originalMethod.Id != null
@@ -1074,14 +1066,7 @@ public partial class BytecodeVisitor
                 return GetCallReturnTypeName(call);
             case LangId id:
             {
-                var typeName = id.AssumptionType;
-                if (string.IsNullOrEmpty(typeName) && _compiler.IsLocalVariable(id.IdName))
-                    typeName = _compiler.GetLocalType(id.IdName);
-                if (string.IsNullOrEmpty(typeName))
-                    typeName = _compiler.GetParameterType(id.IdName);
-                if (string.IsNullOrEmpty(typeName) && _compiler.IsGlobalVariable(id.IdName))
-                    typeName = _compiler.GetGlobalVariableType(id.IdName);
-                if (string.IsNullOrEmpty(typeName))
+                if (!TryGetIdentifierStaticTypeName(id, out var typeName))
                     return null;
 
                 // 泛型函数体里形参注解仍是 T，按当前特化映射换成实际类型（T -> double）
@@ -1115,20 +1100,27 @@ public partial class BytecodeVisitor
     /// 这里先按同一套规则推断内层调用的类型实参，再把返回注解里的 T 换成实际类型，
     /// 使 <c>wrap(identity(42))</c> 这类嵌套调用也能作为推断来源。
     /// </remarks>
-    private string? GetCallReturnTypeName(Instance call) => GetCallReturnTypeName(call.Id.IdName, call.Ids);
+    private string? GetCallReturnTypeName(Instance call) =>
+        GetCallReturnTypeName(call.Id.IdName, call.Ids, call.Id.AssumptionType);
 
     /// <summary>
     /// 把 <see cref="CallExpression"/> 的返回类型注解解析成静态类型名；推断不出时返回 <c>null</c>。
     /// </summary>
     private string? GetCallReturnTypeName(CallExpression call) =>
-        GetCallReturnTypeName(call.Id.IdName, call.Arguments);
+        GetCallReturnTypeName(call.Id.IdName, call.Arguments, call.Id.AssumptionType);
 
-    private string? GetCallReturnTypeName(string functionName, IReadOnlyList<LangExpression>? arguments)
+    private string? GetCallReturnTypeName(
+        string functionName,
+        IReadOnlyList<LangExpression>? arguments,
+        string callAnnotation = "")
     {
         // 构造函数调用 Class(...) 的静态类型就是类名本身。
         // 这里先于函数表查询，与调用生成时「类构造优先」的判定保持一致。
         if (_compiler.GetClassMetadata(functionName) is { } classMetadata)
             return classMetadata.Name;
+
+        if (TryGetDeclaredCallableReturnTypeName(functionName, arguments?.Count, callAnnotation) is { } callableReturn)
+            return callableReturn;
 
         var returnType = _compiler.GetFunctionReturnType(functionName);
         if (!string.IsNullOrEmpty(returnType))
@@ -1153,6 +1145,69 @@ public partial class BytecodeVisitor
             mapping[genericFunc.GenericParameters[i].Name] = typeArguments[i];
 
         return ResolveSimpleTypeName(ReplaceTypeParameters(annotation, mapping));
+    }
+
+    private string? TryGetDeclaredCallableReturnTypeName(string name, int? argumentCount, string annotation)
+    {
+        if (!TryGetIdentifierStaticTypeName(new LangId(name, annotation), out var typeName))
+            return null;
+
+        typeName = ReplaceTypeParameters(typeName.Trim(), _compiler.CurrentTypeParameterMapping);
+        if (!TypeChecker.TryGetFunctionReturnType(typeName, argumentCount, out var returnType))
+            return null;
+
+        return ResolveSimpleTypeName(ReplaceTypeParameters(returnType, _compiler.CurrentTypeParameterMapping));
+    }
+
+    /// <summary>
+    /// 按最近绑定解析标识符的静态类型注解；无注解的局部/形参/捕获变量仍遮蔽外层与全局同名绑定。
+    /// </summary>
+    private bool TryGetIdentifierStaticTypeName(LangId id, out string typeName)
+    {
+        var name = id.IdName;
+        typeName = id.AssumptionType ?? "";
+        if (!string.IsNullOrEmpty(typeName))
+            return true;
+
+        if (_compiler.IsLocalVariable(name))
+        {
+            typeName = _compiler.GetLocalType(name);
+            if (!string.IsNullOrEmpty(typeName))
+                return true;
+            if (_compiler.IsParameter(name))
+            {
+                typeName = _compiler.GetParameterType(name);
+                if (!string.IsNullOrEmpty(typeName))
+                    return true;
+            }
+
+            typeName = _compiler.GetLocalBindingNameOfTypeHint(name);
+            return !string.IsNullOrEmpty(typeName);
+        }
+
+        if (_compiler.IsCapturedVariable(name))
+        {
+            typeName = _compiler.GetCapturedVariableType(name);
+            return !string.IsNullOrEmpty(typeName);
+        }
+
+        if (_compiler.IsParameter(name))
+        {
+            typeName = _compiler.GetParameterType(name);
+            return !string.IsNullOrEmpty(typeName);
+        }
+
+        if (_compiler.IsGlobalVariable(name))
+        {
+            typeName = _compiler.GetGlobalVariableType(name);
+            if (!string.IsNullOrEmpty(typeName))
+                return true;
+            typeName = _compiler.GetNameOfTypeHint(name);
+            return !string.IsNullOrEmpty(typeName);
+        }
+
+        typeName = _compiler.GetNameOfTypeHint(name);
+        return !string.IsNullOrEmpty(typeName);
     }
 
     /// <summary>
@@ -1241,6 +1296,115 @@ public partial class BytecodeVisitor
     }
 
     /// <summary>
+    /// 复用共享泛型推断：VM 侧补上类/record 元数据与现有静态类型名兜底，
+    /// 使 Lambda 形参/成员访问和 record 实参参与同一套模式匹配。
+    /// </summary>
+    private List<string>? TryInferTypeArgumentNamesShared(
+        IReadOnlyList<GenericParameter> genericParameters,
+        IReadOnlyList<LangId> parameterIds,
+        IReadOnlyList<LangExpression> arguments)
+    {
+        var fallbackTypes = new List<ITypeInfo?>(arguments.Count);
+        foreach (var argument in arguments)
+        {
+            var staticTypeName = TryGetStaticTypeName(argument);
+            fallbackTypes.Add(string.IsNullOrWhiteSpace(staticTypeName)
+                ? null
+                : new PrimitiveTypeInfo(staticTypeName));
+        }
+
+        var inference = new GenericTypeInference(
+            new TypeAnnotationManager(new Old8Lang.Interpreter.VariateManager()))
+        {
+            ClassTypeResolver = name =>
+                _compiler.GetClassMetadata(name) is not null ? new ClassTypeInfo(name) : null,
+            MemberTypeResolver = (owner, member) => ResolveVmMemberType(owner.Name, member),
+            IdentifierTypeResolver = id =>
+            {
+                var typeName = TryGetStaticTypeName(id);
+                return string.IsNullOrWhiteSpace(typeName) ? null : new PrimitiveTypeInfo(typeName);
+            },
+            FunctionResolver = name =>
+                _compiler.GenericFunctions.TryGetValue(name, out var function) ? function : null,
+            CallReturnTypeResolver = (name, arguments, _) =>
+            {
+                var returnTypeName = GetCallReturnTypeName(name, arguments);
+                return string.IsNullOrWhiteSpace(returnTypeName) ? null : new PrimitiveTypeInfo(returnTypeName);
+            }
+        };
+        var mapping = inference.InferTypeArgumentsFromSyntax(
+            genericParameters,
+            parameterIds,
+            arguments.ToList(),
+            null,
+            fallbackTypes);
+        if (mapping is null)
+        {
+            return null;
+        }
+
+        var genericParameterNames = genericParameters.Select(p => p.Name).ToHashSet();
+        var typeArguments = new List<string>(genericParameters.Count);
+        foreach (var parameter in genericParameters)
+        {
+            if (!mapping.TryGetValue(parameter.Name, out var typeInfo) ||
+                string.IsNullOrWhiteSpace(typeInfo.Name) ||
+                genericParameterNames.Contains(typeInfo.Name))
+            {
+                return null;
+            }
+
+            typeArguments.Add(typeInfo.Name);
+        }
+
+        return typeArguments;
+    }
+
+    private ITypeInfo? ResolveVmMemberType(string ownerName, string memberName)
+    {
+        var genericStart = ownerName.IndexOf('<');
+        var baseName = genericStart > 0 ? ownerName[..genericStart].Trim() : ownerName.Trim();
+        var metadata = _compiler.GetClassMetadata(baseName);
+        if (metadata is null)
+        {
+            return null;
+        }
+
+        foreach (var field in metadata.RecordFields)
+        {
+            if (field.Name == memberName)
+            {
+                return string.IsNullOrWhiteSpace(field.TypeName) || field.TypeName == "Dynamic"
+                    ? new PrimitiveTypeInfo("any")
+                    : new PrimitiveTypeInfo(field.TypeName);
+            }
+        }
+
+        foreach (var field in metadata.Fields)
+        {
+            if (field.Name == memberName || field.Name == PropertyRuntime.BackingFieldName(memberName))
+            {
+                if (!string.IsNullOrWhiteSpace(field.TypeName) && field.TypeName != "Dynamic")
+                {
+                    return new PrimitiveTypeInfo(field.TypeName);
+                }
+            }
+        }
+
+        var getterName = PropertyRuntime.GetterName(memberName);
+        foreach (var method in metadata.Methods)
+        {
+            if (method.Name == getterName && !string.IsNullOrWhiteSpace(method.Function.ReturnType) &&
+                method.Function.ReturnType != "Dynamic")
+            {
+                return new PrimitiveTypeInfo(method.Function.ReturnType);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// 按形参注解与实参静态类型推断一套类型实参名；推断不完整时返回 <c>null</c>。
     /// </summary>
     /// <param name="usesDynamicPlaceholder">
@@ -1254,6 +1418,12 @@ public partial class BytecodeVisitor
         usesDynamicPlaceholder = false;
         if (genericParameters is not { Count: > 0 } || parameterIds is null)
             return null;
+
+        var sharedResult = TryInferTypeArgumentNamesShared(genericParameters, parameterIds, arguments);
+        if (sharedResult is not null)
+        {
+            return sharedResult;
+        }
 
         var genericParameterNames = genericParameters.Select(parameter => parameter.Name).ToHashSet();
         var mapping = new Dictionary<string, string>();
@@ -1337,9 +1507,45 @@ public partial class BytecodeVisitor
         }
 
         // 生成调用参数的字节码
-        foreach (var argument in node.Ids)
+        IReadOnlyDictionary<string, ITypeInfo>? inferredTypeInfos = null;
+        if (genericFunc.GenericParameters is not null)
         {
-            argument.Accept(this);
+            var mapping = new Dictionary<string, ITypeInfo>(StringComparer.Ordinal);
+            for (var i = 0; i < genericFunc.GenericParameters.Count && i < typeArguments.Count; i++)
+            {
+                mapping[genericFunc.GenericParameters[i].Name] = new PrimitiveTypeInfo(typeArguments[i]);
+            }
+
+            inferredTypeInfos = mapping;
+        }
+
+        for (var i = 0; i < node.Ids.Count; i++)
+        {
+            var argument = node.Ids[i];
+            List<string>? expectedLambdaParamTypes = null;
+            if (argument is FuncLangValue or LambdaExpression &&
+                genericFunc.Ids is not null && i < genericFunc.Ids.Count)
+            {
+                expectedLambdaParamTypes = GenericTypeInference.ResolveFunctionParameterTypes(
+                    genericFunc.Ids[i].AssumptionType, inferredTypeInfos);
+            }
+
+            if (expectedLambdaParamTypes is not null)
+            {
+                _compiler.ExpectedLambdaParamTypeNames.Push(expectedLambdaParamTypes);
+            }
+
+            try
+            {
+                argument.Accept(this);
+            }
+            finally
+            {
+                if (expectedLambdaParamTypes is not null)
+                {
+                    _compiler.ExpectedLambdaParamTypeNames.Pop();
+                }
+            }
         }
 
         // 生成函数调用字节码（与显式类型参数调用一致：按特化函数名发 Call）

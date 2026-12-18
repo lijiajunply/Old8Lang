@@ -80,10 +80,11 @@ public partial class MatchCase
     /// <summary>
     /// 构造函数 - 值匹配模式
     /// </summary>
-    public MatchCase(LangExpression pattern, LangExpression resultExpression)
+    public MatchCase(LangExpression pattern, LangExpression resultExpression, LangExpression? guardCondition = null)
     {
         Type = PatternType.Value;
         Pattern = pattern;
+        GuardCondition = guardCondition;
         ResultExpression = resultExpression;
     }
 

@@ -1,0 +1,6 @@
+[type-check] level=strict; source=CliOverride: 命令行 --type-check strict
+EXIT:0
+[type-check] level=strict; source=CliOverride: 命令行 --type-check strict
+TARGET_IL_EXIT:0
+[type-check] level=strict; source=CliOverride: 命令行 --type-check strict
+TARGET_VM_EXIT:0

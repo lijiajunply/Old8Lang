@@ -122,4 +122,144 @@ public class GenericInferenceRetainedTests
         Assert.Equal(Expected, Capture(() =>
             new Old8Lang.Bytecode.VM.VirtualMachine(new BytecodeCompiler().Compile(vmInterp.Build(Code))).Execute()));
     }
+
+    private const string ForwardedCode = """
+        func MapList<A, B>(items:list<A>, fn:function<A, B>) -> list<B> {
+            out <- {}
+            for item in items { out.Add(fn(item)) }
+            return out
+        }
+
+        func ForwardDirect<A, B>(items:list<A>, fn:function<A, B>) -> list<B> {
+            return MapList(items, fn)
+        }
+
+        func ForwardMap<A, B>(items:list<A>, fn:function<A, B>) -> list<B> {
+            return MapList(items, (x) -> fn(x))
+        }
+
+        func ForwardTwice<A, B, C>(items:list<A>, f:function<A, B>, g:function<B, C>) -> list<C> {
+            middle:list<B> <- ForwardDirect(items, f)
+            return ForwardDirect(middle, g)
+        }
+
+        func ForwardMapTwice<A, B, C>(items:list<A>, f:function<A, B>, g:function<B, C>) -> list<C> {
+            middle:list<B> <- ForwardMap(items, f)
+            return ForwardMap(middle, g)
+        }
+
+        func ApplyFn<A, B>(fn:function<A, B>, value:A) -> B {
+            return fn(value)
+        }
+
+        func ApplyWrapper<A, B>(fn:function<A, B>, value:A) -> B {
+            return ApplyFn(fn, value)
+        }
+
+        func UseLocal(nums:list<int>) -> list<int> {
+            step:function<int, int> <- (x:int) -> x + 5
+            return ForwardDirect(nums, step)
+        }
+
+        func DynApply(fn, value) {
+            return fn(value)
+        }
+
+        nums:list<int> <- {1, 2, 3}
+        words:list<string> <- {"a", "b"}
+        inc:function<int, int> <- (x:int) -> x + 1
+        shout:function<string, string> <- (s:string) -> s + "!"
+
+        PrintLine(ForwardDirect(nums, inc))
+        PrintLine(ForwardDirect(nums, (x) -> x + 1))
+        PrintLine(ForwardMap(nums, (x) -> x + 1))
+        PrintLine(ForwardDirect(words, shout))
+        PrintLine(ForwardMap(words, (s) -> s + "!"))
+        PrintLine(ForwardTwice(nums, inc, (x) -> x * 2))
+        PrintLine(ForwardMapTwice(words, shout, (s) -> s + "?"))
+        PrintLine(ApplyFn(inc, 10))
+        PrintLine(ApplyWrapper((x) -> x * 3, 4))
+        PrintLine(ForwardDirect<int, int>(nums, (x:int) -> x + 2))
+        PrintLine(ForwardMap<string, string>(words, (s:string) -> s + "?"))
+        PrintLine(UseLocal(nums))
+        PrintLine(DynApply((x) -> x + 1, 1))
+        PrintLine("R3_FORWARD_OK")
+        """;
+
+    private const string ForwardedExpected = "[2, 3, 4]\n[2, 3, 4]\n[2, 3, 4]\n[\"a!\", \"b!\"]\n" +
+        "[\"a!\", \"b!\"]\n[4, 6, 8]\n[\"a!?\", \"b!?\"]\n11\n12\n[3, 4, 5]\n" +
+        "[\"a?\", \"b?\"]\n[6, 7, 8]\n2\nR3_FORWARD_OK\n";
+
+    private static string FilterIlOutput(string output) =>
+        string.Join('\n', output.Split('\n').Where(line =>
+            !line.StartsWith("[DEBUG]") && !line.StartsWith("[编译信息]")));
+
+    [Fact]
+    public void ForwardedFunctionTypes_DirectWrappedTwiceAndDynamicFallback_AllModes()
+    {
+        var interp = new LangInterpreter();
+        Assert.Equal(ForwardedExpected, Capture(() => interp.Build(ForwardedCode).Run(interp.Manager)));
+
+        var ilInterp = new LangInterpreter();
+        Assert.Equal(ForwardedExpected, FilterIlOutput(Capture(() =>
+            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(ForwardedCode), "test", ilInterp)())));
+
+        var vmInterp = new LangInterpreter();
+        Assert.Equal(ForwardedExpected, Capture(() =>
+            new Old8Lang.Bytecode.VM.VirtualMachine(new BytecodeCompiler().Compile(vmInterp.Build(ForwardedCode))).Execute()));
+    }
+
+    [Fact]
+    public void ForwardedFunctionTypes_UnannotatedGenericForwarding_RejectsConservativelyInAllModes()
+    {
+        const string code = """
+            func MapList<T, U>(items:list<T>, selector:function<T, U>) -> list<U> {
+                out <- {}
+                for item in items { out.Add(selector(item)) }
+                return out
+            }
+
+            func ForwardDyn(items, fn) {
+                return MapList(items, fn)
+            }
+
+            nums:list<int> <- {1, 2, 3}
+            PrintLine(ForwardDyn(nums, (x) -> x + 1))
+            """;
+
+        var interpreter = new LangInterpreter();
+        var interpreterError = CaptureError(() => interpreter.Build(code).Run(interpreter.Manager));
+        Assert.Contains("无法推断泛型函数", interpreterError.ToString());
+
+        var ilInterpreter = new LangInterpreter();
+        var ilError = CaptureError(() =>
+            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter)());
+        Assert.Contains("无法推断泛型函数", ilError.ToString());
+
+        var vmInterpreter = new LangInterpreter();
+        var vmError = CaptureError(() =>
+            new Old8Lang.Bytecode.VM.VirtualMachine(new BytecodeCompiler().Compile(vmInterpreter.Build(code))).Execute());
+        Assert.Contains("无法推断泛型函数", vmError.ToString());
+    }
+
+    private static Exception CaptureError(Action action)
+    {
+        var original = Console.Out;
+        var writer = new StringWriter();
+        Console.SetOut(writer);
+        try
+        {
+            action();
+        }
+        catch (Exception ex)
+        {
+            return ex;
+        }
+        finally
+        {
+            Console.SetOut(original);
+        }
+
+        throw new InvalidOperationException("期望泛型转发保守拒绝，但执行成功。");
+    }
 }

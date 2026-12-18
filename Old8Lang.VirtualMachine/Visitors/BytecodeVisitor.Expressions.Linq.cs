@@ -4,6 +4,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Error;
 using Old8Lang.Execution;
+using Old8Lang.TypeSystem;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -583,9 +584,45 @@ public partial class BytecodeVisitor
         // 生成调用参数的字节码
         if (node.CallArguments != null)
         {
-            foreach (var arg in node.CallArguments)
+            IReadOnlyDictionary<string, ITypeInfo>? explicitTypeArguments = null;
+            if (genericFunc.GenericParameters is not null)
             {
-                arg.Accept(this);
+                var mapping = new Dictionary<string, ITypeInfo>(StringComparer.Ordinal);
+                for (var i = 0; i < genericFunc.GenericParameters.Count && i < typeArgNames.Count; i++)
+                {
+                    mapping[genericFunc.GenericParameters[i].Name] = new PrimitiveTypeInfo(typeArgNames[i]);
+                }
+
+                explicitTypeArguments = mapping;
+            }
+
+            for (var i = 0; i < node.CallArguments.Count; i++)
+            {
+                var arg = node.CallArguments[i];
+                List<string>? expectedLambdaParamTypes = null;
+                if (arg is FuncLangValue or LambdaExpression &&
+                    genericFunc.Ids is not null && i < genericFunc.Ids.Count)
+                {
+                    expectedLambdaParamTypes = GenericTypeInference.ResolveFunctionParameterTypes(
+                        genericFunc.Ids[i].AssumptionType, explicitTypeArguments);
+                }
+
+                if (expectedLambdaParamTypes is not null)
+                {
+                    _compiler.ExpectedLambdaParamTypeNames.Push(expectedLambdaParamTypes);
+                }
+
+                try
+                {
+                    arg.Accept(this);
+                }
+                finally
+                {
+                    if (expectedLambdaParamTypes is not null)
+                    {
+                        _compiler.ExpectedLambdaParamTypeNames.Pop();
+                    }
+                }
             }
         }
 

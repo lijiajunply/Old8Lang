@@ -115,6 +115,50 @@ public partial class FuncLangValue : ImportInfo
     public Dictionary<string, ITypeInfo>? TypeArgumentMapping { get; set; }
 
     /// <summary>
+    /// 形参/变量绑定写入的运行时函数签名（如 function&lt;int, int&gt;）。
+    /// 绑定通过浅克隆闭包写入，避免同一闭包在不同泛型调用间互相污染。
+    /// </summary>
+    internal string? DeclaredFunctionType { get; init; }
+
+    /// <summary>
+    /// 返回带声明函数签名的闭包副本；捕获环境与函数体共享，不修改原闭包。
+    /// </summary>
+    internal FuncLangValue WithDeclaredFunctionType(string functionType)
+    {
+        if (string.IsNullOrWhiteSpace(functionType) ||
+            string.Equals(DeclaredFunctionType, functionType.Trim(), StringComparison.Ordinal))
+        {
+            return this;
+        }
+
+        var cloned = new FuncLangValue(
+            Id,
+            Ids is null ? [] : new List<LangId>(Ids),
+            BlockStatement,
+            GenericParameters,
+            Position,
+            IsLambda)
+        {
+            DeclaredFunctionType = functionType.Trim(),
+            TypeArgumentMapping = TypeArgumentMapping,
+            CapturedScope = CapturedScope,
+            CapturedHomeManager = CapturedHomeManager,
+            CapturedHomeTokens = CapturedHomeTokens,
+            CapturedHomeThreadId = CapturedHomeThreadId,
+            CapturedFrame = CapturedFrame,
+            DeclaringManager = DeclaringManager,
+            StaticDeclaringClassName = StaticDeclaringClassName,
+            CachedDefaultValues = CachedDefaultValues,
+            DocComment = DocComment,
+            Decorators = Decorators,
+            IsDeclarationOnly = IsDeclarationOnly
+        };
+        cloned._decoratedFunc = _decoratedFunc;
+        cloned._decoratorsApplied = _decoratorsApplied;
+        return cloned;
+    }
+
+    /// <summary>
     /// 文档注释内容
     /// 存储通过 /// 语法编写的函数文档注释（结构化）
     /// </summary>

@@ -44,7 +44,7 @@ public class SignatureHelpHandler(DocumentManager documentManager, WorkspaceInde
 
         if (resolution.Target != null)
         {
-            var signature = BuildSignatureInformation(resolution.Target);
+            var signature = BuildSignatureInformation(resolution.Target, resolution.TargetDisplayName);
             return Task.FromResult<SignatureHelp?>(new SignatureHelp
             {
                 Signatures = new Container<SignatureInformation>(signature),
@@ -71,10 +71,10 @@ public class SignatureHelpHandler(DocumentManager documentManager, WorkspaceInde
         return Task.FromResult<SignatureHelp?>(null);
     }
 
-    private static SignatureInformation BuildSignatureInformation(Models.SymbolInfo functionSymbol)
+    private static SignatureInformation BuildSignatureInformation(Models.SymbolInfo functionSymbol, string? displayName = null)
     {
         var parameters = new List<ParameterInformation>();
-        var signatureLabel = $"{functionSymbol.Name}(";
+        var signatureLabel = $"{displayName ?? functionSymbol.Name}(";
         var paramSymbols = functionSymbol.Parameters;
 
         for (int i = 0; i < paramSymbols.Count; i++)

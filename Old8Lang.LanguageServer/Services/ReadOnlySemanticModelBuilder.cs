@@ -555,57 +555,26 @@ public static class ReadOnlySemanticModelBuilder
         SemanticTargetMode? mode)
     {
         var limitations = new List<SemanticModeLimitation>();
-        if (mode is not (SemanticTargetMode.Il or SemanticTargetMode.Vm))
+        if (mode is null || document.Ast is null)
         {
             return limitations;
         }
 
-        if (!TryFindGuiImport(document.Tokens, out var guiToken))
+        foreach (var restriction in StaticModeCompatibility.FindImportRestrictions(document.Ast, mode))
         {
-            return limitations;
+            var line = Math.Max(0, restriction.Line - 1);
+            var column = Math.Max(0, restriction.Column);
+            var span = SemanticSourceSpan.At(document.Uri, line, column, restriction.Length);
+            limitations.Add(new SemanticModeLimitation(
+                mode.Value,
+                restriction.Feature,
+                false,
+                restriction.DiagnosticCode,
+                restriction.Reason,
+                span));
         }
 
-        var modeLabel = mode == SemanticTargetMode.Il ? "IL" : "VM";
-        var line = Math.Max(0, guiToken.Line - 1);
-        var span = SemanticSourceSpan.At(document.Uri, line, guiToken.Column, guiToken.Value?.Length ?? 0);
-        limitations.Add(new SemanticModeLimitation(
-            mode.Value,
-            "Gui",
-            false,
-            DiagnosticCodes.UnsupportedModeFeature,
-            $"{modeLabel} 模式不支持 Gui 模块（仅解释模式可用）；请显式切换到解释模式（-f）。",
-            span));
         return limitations;
-    }
-
-    private static bool TryFindGuiImport(List<LangToken>? tokens, out LangToken guiToken)
-    {
-        guiToken = default;
-        if (tokens == null)
-        {
-            return false;
-        }
-
-        for (var i = 0; i + 1 < tokens.Count; i++)
-        {
-            if (tokens[i].Type == LangTokenType.Import &&
-                tokens[i + 1].Type == LangTokenType.String &&
-                string.Equals(tokens[i + 1].Value, "Gui", StringComparison.Ordinal))
-            {
-                guiToken = tokens[i + 1];
-                return true;
-            }
-
-            if (tokens[i].Type == LangTokenType.From &&
-                tokens[i + 1].Type == LangTokenType.String &&
-                string.Equals(tokens[i + 1].Value, "Gui", StringComparison.Ordinal))
-            {
-                guiToken = tokens[i + 1];
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private static void AddUnknown(

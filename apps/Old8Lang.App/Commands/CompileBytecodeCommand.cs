@@ -2,6 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using Old8Lang.LangParser;
 using Old8Lang.TypeSystem;
+using Old8Lang.Semantic;
 
 namespace Old8Lang.App.Commands;
 
@@ -23,6 +24,19 @@ public class CompileBytecodeCommand : ICommand
             return 1;
         }
 
+        var typeCheckOption = TypeCheckCli.Parse(args);
+        if (typeCheckOption.MissingValue)
+        {
+            Console.WriteLine("错误: --type-check 缺少取值");
+            return 1;
+        }
+        args = typeCheckOption.RemainingArgs;
+        if (args.Length < 2)
+        {
+            Console.WriteLine("错误: 缺少参数");
+            Console.WriteLine(Help);
+            return 1;
+        }
         var inputFile = args[0];
         var outputFile = args[1];
         var symbols = new List<string>();
@@ -85,8 +99,20 @@ public class CompileBytecodeCommand : ICommand
             PreprocessorSymbols preprocessorSymbols = new PreprocessorSymbols(symbols);
 
             // 解析AST
+            var sourceText = Apis.FromFile(inputFile);
+            var semantic = TypeCheckCli.AnalyzeFile(inputFile, sourceText, SemanticTargetMode.Vm,
+                typeCheckOption.OverrideValue, typeInferenceEnabled: enableTypeInference, legacyNoTypeCheck: typeCheckOption.HasLegacyNoTypeCheck,
+                preprocessorSymbols: preprocessorSymbols);
+            if (TypeCheckCli.ShouldReportDiagnostics(semantic, typeCheckOption.HasExplicitOverride))
+            {
+                TypeCheckCli.WriteDiagnostics(semantic, Console.Out, inputFile);
+            }
+            if (TypeCheckCli.ShouldBlockBeforeExecution(semantic))
+            {
+                return 1;
+            }
             var interpreter = new LangInterpreter();
-            var ast = interpreter.Build(Apis.FromFile(inputFile), inputFile, preprocessorSymbols);
+            var ast = interpreter.Build(sourceText, inputFile, preprocessorSymbols);
 
             // 编译为字节码
             var compiler = new BytecodeCompiler

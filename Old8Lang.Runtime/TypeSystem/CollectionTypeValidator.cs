@@ -89,25 +89,41 @@ public static class CollectionTypeValidator
         // IL 模式下的 `{...}` / `[...]` 是字面量表达式节点，不是解释器的 ListLangValue；
         // 两种表示都要接受，否则带元素类型的注解会被判成「实际值不是列表」。
         ListLangValue? listValue = value as ListLangValue;
-        IReadOnlyList<LangExpression> elements = value switch
+        IReadOnlyList<LangExpression>? elements = value switch
         {
             ListLangValue list => list.Value,
             ListLiteralExpression literal => literal.Elements,
             ArrayLiteralExpression arrayLiteral => arrayLiteral.Elements,
-            _ => throw new CompilerException(
-                $"变量 '{variableName}' 类型注解为 {parsedAnnotation.GetFullName()},但实际值不是列表。期望类型: {parsedAnnotation.GetFullName()}, 实际类型: {GetExpressionTypeName(value)}",
-                position
-            )
+            _ => null
         };
 
-        // 空列表跳过元素验证
-        if (elements.Count == 0)
+        if (elements is null)
         {
+            if (IsDefinitelyNonCollection(value))
+            {
+                throw new CompilerException(
+                    $"变量 '{variableName}' 类型注解为 {parsedAnnotation.GetFullName()},但实际值不是列表。期望类型: {parsedAnnotation.GetFullName()}, 实际类型: {GetExpressionTypeName(value)}",
+                    position
+                );
+            }
+
+            // 函数调用/变量等表达式的集合形状由求值结果决定（如泛型 MapList 返回 list<string>），
+            // 不能仅因 AST 不是字面量就判成非列表。
             return;
         }
 
-        // 获取期望的元素类型
+        // 获取期望的元素类型（空列表仍需保留显式元素类型证据）
         var expectedElementType = parsedAnnotation.GenericArguments![0];
+
+        // 空列表跳过元素验证，但保留注解中的元素类型元数据
+        if (elements.Count == 0)
+        {
+            if (listValue is not null)
+            {
+                listValue.ElementType = expectedElementType.GetFullName();
+            }
+            return;
+        }
 
         // 验证每个元素
         for (int i = 0; i < elements.Count; i++)
@@ -149,25 +165,39 @@ public static class CollectionTypeValidator
         TypeAnnotationManager typeAnnotationManager)
     {
         ArrayLangValue? arrayValue = value as ArrayLangValue;
-        IReadOnlyList<LangExpression> arrayElements = value switch
+        IReadOnlyList<LangExpression>? arrayElements = value switch
         {
             ArrayLangValue array => array.Values,
             ArrayLiteralExpression literal => literal.Elements,
             ListLiteralExpression listLiteral => listLiteral.Elements,
-            _ => throw new CompilerException(
-                $"变量 '{variableName}' 类型注解为 {parsedAnnotation.GetFullName()},但实际值不是数组。期望类型: {parsedAnnotation.GetFullName()}, 实际类型: {GetExpressionTypeName(value)}",
-                position
-            )
+            _ => null
         };
 
-        // 空数组跳过元素验证
-        if (arrayElements.Count == 0)
+        if (arrayElements is null)
         {
+            if (IsDefinitelyNonCollection(value))
+            {
+                throw new CompilerException(
+                    $"变量 '{variableName}' 类型注解为 {parsedAnnotation.GetFullName()},但实际值不是数组。期望类型: {parsedAnnotation.GetFullName()}, 实际类型: {GetExpressionTypeName(value)}",
+                    position
+                );
+            }
+
             return;
         }
 
-        // 获取期望的元素类型
+        // 获取期望的元素类型（空数组仍需保留显式元素类型证据）
         var expectedElementType = parsedAnnotation.GenericArguments![0];
+
+        // 空数组跳过元素验证，但保留注解中的元素类型元数据
+        if (arrayElements.Count == 0)
+        {
+            if (arrayValue is not null)
+            {
+                arrayValue.ElementType = expectedElementType.GetFullName();
+            }
+            return;
+        }
 
         // 验证每个元素
         for (int i = 0; i < arrayElements.Count; i++)
@@ -210,7 +240,7 @@ public static class CollectionTypeValidator
     {
         // IL 模式下的 `{k: v}` 是 DictionaryLiteralExpression，同样要接受。
         var dictValue = value as DictionaryLangValue;
-        List<(LangExpression Key, LangExpression Value)> entries = value switch
+        List<(LangExpression Key, LangExpression Value)>? entries = value switch
         {
             DictionaryLangValue runtime => runtime.Tuples
                 .Select(tuple => (tuple.Elements[0], tuple.Elements[1]))
@@ -218,21 +248,36 @@ public static class CollectionTypeValidator
             DictionaryLiteralExpression literal => literal.Entries
                 .Select(entry => (entry.Key, entry.Value))
                 .ToList(),
-            _ => throw new CompilerException(
-                $"变量 '{variableName}' 类型注解为 {parsedAnnotation.GetFullName()},但实际值不是字典。期望类型: {parsedAnnotation.GetFullName()}, 实际类型: {GetExpressionTypeName(value)}",
-                position
-            )
+            _ => null
         };
 
-        // 空字典跳过元素验证
-        if (entries.Count == 0)
+        if (entries is null)
         {
+            if (IsDefinitelyNonCollection(value))
+            {
+                throw new CompilerException(
+                    $"变量 '{variableName}' 类型注解为 {parsedAnnotation.GetFullName()},但实际值不是字典。期望类型: {parsedAnnotation.GetFullName()}, 实际类型: {GetExpressionTypeName(value)}",
+                    position
+                );
+            }
+
             return;
         }
 
         // 获取期望的键值类型
         var expectedKeyType = parsedAnnotation.GenericArguments![0];
         var expectedValueType = parsedAnnotation.GenericArguments[1];
+
+        // 空字典跳过元素验证，但保留注解中的键值类型元数据
+        if (entries.Count == 0)
+        {
+            if (dictValue is not null)
+            {
+                dictValue.KeyType = expectedKeyType.GetFullName();
+                dictValue.ValueType = expectedValueType.GetFullName();
+            }
+            return;
+        }
 
         // 验证每个键值对
         for (int i = 0; i < entries.Count; i++)
@@ -280,6 +325,10 @@ public static class CollectionTypeValidator
             dictValue.ValueType = expectedValueType.GetFullName();
         }
     }
+
+    private static bool IsDefinitelyNonCollection(LangExpression expr) =>
+        expr is IntLangValue or DoubleLangValue or StringLangValue or BoolLangValue or
+            CharLangValue or NullLangValue or ScalarLiteralExpression;
 
     /// <summary>
     /// 获取表达式的类型名称

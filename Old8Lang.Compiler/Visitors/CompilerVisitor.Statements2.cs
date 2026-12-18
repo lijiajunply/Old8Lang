@@ -313,6 +313,19 @@ public partial class CompilerVisitor
             var paramType = parameterTypes[i];
             // 存储参数类型，用于后续推断返回类型
             funcLocal.LocalVarTypes[id.IdName] = paramType!;
+            var annotation = id.AssumptionType;
+            if (!string.IsNullOrWhiteSpace(annotation))
+            {
+                var resolvedAnnotation = local.CurrentGenericTypeResolver?.ResolveAnnotation(annotation) ?? annotation;
+                funcLocal.LocalVarAnnotations[id.IdName] = resolvedAnnotation;
+                funcLocal.LogicalVarTypes[id.IdName] =
+                    ResolveAnnotationTypeInfo(resolvedAnnotation, local) ??
+                    ClrTypeLowering.FromClrType(paramType);
+            }
+            else
+            {
+                funcLocal.LogicalVarTypes[id.IdName] = ClrTypeLowering.FromClrType(paramType);
+            }
         }
 
         // 判断是否为异步生成器（函数体内含 yield）：返回 IAsyncEnumerable<object>，否则返回 Task<object>
@@ -2437,6 +2450,19 @@ public partial class CompilerVisitor
             // 注意：这里我们不能使用真正的LocalBuilder，因为还没有创建ILGenerator
             // 所以我们使用一个占位符，稍后会替换
             funcLocal.LocalVarTypes[id.IdName] = paramType!;
+            var annotation = id.AssumptionType;
+            if (!string.IsNullOrWhiteSpace(annotation))
+            {
+                var resolvedAnnotation = local.CurrentGenericTypeResolver?.ResolveAnnotation(annotation) ?? annotation;
+                funcLocal.LocalVarAnnotations[id.IdName] = resolvedAnnotation;
+                funcLocal.LogicalVarTypes[id.IdName] =
+                    ResolveAnnotationTypeInfo(resolvedAnnotation, local) ??
+                    ClrTypeLowering.FromClrType(paramType);
+            }
+            else
+            {
+                funcLocal.LogicalVarTypes[id.IdName] = ClrTypeLowering.FromClrType(paramType);
+            }
         }
 
         // 优先使用显式声明的返回类型

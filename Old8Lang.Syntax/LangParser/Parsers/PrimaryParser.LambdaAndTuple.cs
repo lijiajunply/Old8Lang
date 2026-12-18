@@ -305,6 +305,7 @@ public partial class PrimaryParser
 
         var elements = new List<LangExpression>();
         var fieldNames = new List<string?>(); // 字段名列表，null表示未命名
+        var fieldNamePositions = new List<SourcePosition>();
         bool hasAnyFieldName = false; // 标记是否有任何命名字段
 
         // 空括号情况：()
@@ -317,9 +318,10 @@ public partial class PrimaryParser
         }
 
         // 解析第一个元素（可能是命名字段）
-        var firstElement = ParseTupleElementWithOptionalName(out string? firstName);
+        var firstElement = ParseTupleElementWithOptionalName(out string? firstName, out var firstNamePosition);
         elements.Add(firstElement);
         fieldNames.Add(firstName);
+        fieldNamePositions.Add(firstNamePosition);
         if (firstName is not null) hasAnyFieldName = true;
 
         // 惰性推导式：(projection for id in source [if cond] ...)
@@ -343,9 +345,10 @@ public partial class PrimaryParser
                 break;
             }
 
-            var element = ParseTupleElementWithOptionalName(out string? fieldName);
+            var element = ParseTupleElementWithOptionalName(out string? fieldName, out var fieldNamePosition);
             elements.Add(element);
             fieldNames.Add(fieldName);
+            fieldNamePositions.Add(fieldNamePosition);
             if (fieldName is not null) hasAnyFieldName = true;
         }
 
@@ -374,7 +377,7 @@ public partial class PrimaryParser
         if (hasAnyFieldName)
         {
             // 有命名字段，使用命名元组构造函数
-            return new TupleLiteralExpression(elements, fieldNames, position);
+            return new TupleLiteralExpression(elements, fieldNames, position, fieldNamePositions);
         }
         else
         {
@@ -451,9 +454,10 @@ public partial class PrimaryParser
     /// <param name="fieldName">输出参数，字段名（如果有）</param>
     /// <returns>元组元素表达式</returns>
 
-    private LangExpression ParseTupleElementWithOptionalName(out string? fieldName)
+    private LangExpression ParseTupleElementWithOptionalName(out string? fieldName, out SourcePosition fieldNamePosition)
     {
         fieldName = null;
+        fieldNamePosition = default;
 
         // 尝试预读：检查模式是否为 identifier: expression
         int savedIndex = CurrentIndex;
@@ -462,6 +466,7 @@ public partial class PrimaryParser
         if (CurrentToken.Type == LangTokenType.Identifier)
         {
             string potentialFieldName = CurrentToken.Value;
+            var potentialFieldPosition = new SourcePosition(CurrentToken.Line, CurrentToken.Column);
             CurrentIndex++; // 移动到下一个token
 
             // 检查是否紧跟冒号
@@ -470,6 +475,7 @@ public partial class PrimaryParser
                 // 确认是命名元组语法：name: expression
                 Expect(LangTokenType.Colon);
                 fieldName = potentialFieldName;
+                fieldNamePosition = potentialFieldPosition;
 
                 // 解析冒号后的表达式
                 return expressionParserFactory().ParseExpression();

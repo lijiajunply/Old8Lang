@@ -167,6 +167,12 @@ public static class TypeResolver
         WorkspaceIndex? workspaceIndex = null,
         string? preferredUri = null)
     {
+        var tupleSymbol = TryResolveNamedTupleTypeSymbol(typeName, preferredUri);
+        if (tupleSymbol != null)
+        {
+            return tupleSymbol;
+        }
+
         var normalized = NormalizeTypeName(typeName);
         if (string.IsNullOrEmpty(normalized))
         {
@@ -202,6 +208,171 @@ public static class TypeResolver
         }
 
         return BuiltInErrorSupport.TryGetTypeSymbol(normalized);
+    }
+
+    /// <summary>
+    /// 解析具名元组类型表达式 <c>tuple(x: int, y: string)</c> 并合成带字段成员的元组符号。
+    /// 未命名字段仍可用 <c>ItemN</c> 访问；普通 <c>tuple</c> 不合成成员。
+    /// </summary>
+    private static SymbolInfo? TryResolveNamedTupleTypeSymbol(string? rawType, string? preferredUri)
+    {
+        if (string.IsNullOrWhiteSpace(rawType))
+        {
+            return null;
+        }
+
+        var text = rawType.Trim();
+        if (text.StartsWith("static ", StringComparison.Ordinal))
+        {
+            text = text["static ".Length..].Trim();
+        }
+        while (text.EndsWith('?'))
+        {
+            text = text[..^1].Trim();
+        }
+
+        if (!text.StartsWith("tuple(", StringComparison.OrdinalIgnoreCase) || !text.EndsWith(')'))
+        {
+            return null;
+        }
+
+        var inner = text["tuple(".Length..^1].Trim();
+        if (inner.Length == 0)
+        {
+            return null;
+        }
+
+        var parts = SplitTopLevelTypeList(inner);
+        if (parts.Count == 0)
+        {
+            return null;
+        }
+
+        var fields = new List<(string? Name, string Type)>();
+        var hasNamedField = false;
+        foreach (var part in parts)
+        {
+            var colon = FindTopLevelColon(part);
+            if (colon > 0)
+            {
+                var name = part[..colon].Trim();
+                var type = part[(colon + 1)..].Trim();
+                if (IsIdentifier(name) && !string.IsNullOrEmpty(type))
+                {
+                    fields.Add((name, type));
+                    hasNamedField = true;
+                    continue;
+                }
+            }
+
+            fields.Add((null, part.Trim()));
+        }
+
+        if (!hasNamedField)
+        {
+            return null;
+        }
+
+        var uri = preferredUri ?? string.Empty;
+        var tupleSymbol = new SymbolInfo
+        {
+            Name = text,
+            Kind = SymbolKind.Class,
+            Location = new SourceLocation { Uri = uri, Line = 0, Column = 0 },
+            IsSynthetic = true
+        };
+
+        for (var i = 0; i < fields.Count; i++)
+        {
+            var (name, type) = fields[i];
+            AddTupleMember(tupleSymbol, name ?? $"Item{i + 1}", type, uri, preferredUri != null);
+        }
+
+        for (var i = 0; i < fields.Count; i++)
+        {
+            if (fields[i].Name != null)
+            {
+                AddTupleMember(tupleSymbol, $"Item{i + 1}", fields[i].Type, uri, preferredUri != null);
+            }
+        }
+
+        if (!tupleSymbol.Members.ContainsKey("Length"))
+        {
+            AddTupleMember(tupleSymbol, "Length", "int", uri, preferredUri != null);
+        }
+
+        return tupleSymbol;
+    }
+
+    private static void AddTupleMember(SymbolInfo tupleSymbol, string name, string type, string uri, bool synthetic)
+    {
+        if (tupleSymbol.Members.ContainsKey(name))
+        {
+            return;
+        }
+
+        tupleSymbol.Members[name] = new SymbolInfo
+        {
+            Name = name,
+            Kind = SymbolKind.Property,
+            Type = type,
+            Location = new SourceLocation { Uri = uri, Line = 0, Column = 0 },
+            Parent = tupleSymbol,
+            IsRecordField = true,
+            IsSynthetic = true
+        };
+    }
+
+    private static List<string> SplitTopLevelTypeList(string text)
+    {
+        var result = new List<string>();
+        var depth = 0;
+        var start = 0;
+        for (var i = 0; i < text.Length; i++)
+        {
+            var c = text[i];
+            if (c is '(' or '<' or '[' or '{') depth++;
+            else if (c is ')' or '>' or ']' or '}') depth--;
+            else if (c == ',' && depth == 0)
+            {
+                var piece = text[start..i].Trim();
+                if (piece.Length > 0) result.Add(piece);
+                start = i + 1;
+            }
+        }
+
+        var tail = text[start..].Trim();
+        if (tail.Length > 0) result.Add(tail);
+        return result;
+    }
+
+    private static int FindTopLevelColon(string text)
+    {
+        var depth = 0;
+        for (var i = 0; i < text.Length; i++)
+        {
+            var c = text[i];
+            if (c is '(' or '<' or '[' or '{') depth++;
+            else if (c is ')' or '>' or ']' or '}') depth--;
+            else if (c == ':' && depth == 0) return i;
+        }
+
+        return -1;
+    }
+
+    private static bool IsIdentifier(string text)
+    {
+        if (string.IsNullOrEmpty(text) || !(char.IsLetter(text[0]) || text[0] == '_'))
+        {
+            return false;
+        }
+
+        for (var i = 1; i < text.Length; i++)
+        {
+            if (!(char.IsLetterOrDigit(text[i]) || text[i] == '_')) return false;
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -553,7 +724,24 @@ public static class TypeResolver
             case DictionaryLangValue:
                 return "dict";
 
-            case TupleLiteralExpression:
+            case TupleLiteralExpression tupleLiteral:
+            {
+                if (tupleLiteral.FieldNames is { } names && names.Any(n => n != null))
+                {
+                    var parts = new List<string>();
+                    for (var i = 0; i < tupleLiteral.Elements.Count; i++)
+                    {
+                        var elementType = InferExpressionType(tupleLiteral.Elements[i], scope, localSymbols, workspaceIndex, preferredUri) ?? "any";
+                        var name = i < names.Count ? names[i] : null;
+                        parts.Add(name != null ? $"{name}: {elementType}" : elementType);
+                    }
+
+                    return $"tuple({string.Join(", ", parts)})";
+                }
+
+                return "tuple";
+            }
+
             case TupleLangValue:
                 return "tuple";
 

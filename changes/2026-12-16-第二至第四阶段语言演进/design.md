@@ -328,3 +328,18 @@ IL 通过状态机保存待交付值、异常和释放进度，禁止在 finally
 | function | 类型名或非法声明诊断拼写 | 保留类型名与误写提示，不登记关键字 |
 
 Qoder 负责迁移保留词 Token、Parser、编辑器及测试，旧 Token 数值不能漂移。补保留词声明/引用拒绝、词边界、字符串注释隔离、其余上下文词同名兼容与 init 双用途三端测试。受影响旧语料应明确登记，不通过错误回退或新增未经授权的转义写法掩盖兼容变化。完成停写后与第二阶段其他修复一起交 agy 复审。
+
+## 第三阶段 3.6 Lambda 简写评审结论（2026-12-18）
+
+按 C1 第 6 条单独评审，不改动语法、不新增保留字或 Token；结论为**暂缓引入 `u => expr` 简写，继续使用 `(u) -> expr`**。
+
+- 现状证据：`=>`（`FatArrow`）已由类计算/初始化属性访问器占用，`->`（`Arrow`）承担函数声明与表达式体、Lambda、match/switch 分支及返回类型等语境；Parser 语料与既有语法说明中 Lambda 标准形式为 `(u) -> expr`，没有 `u => expr` 用法。
+- 冲突与收益：无括号单品名简写需在实参、命名参数、D4 具名函数体、属性箭头与 switch 分支之间消歧；缺少语法硬需要，收益仅省略括号。新增语法会扩大 Parser 与编辑器边界并须单独登记/迁移验证，而 C1 调用上下文推断对简写无依赖，显式与省略注解的 `(u) ->` 两版已在三模式输出一致。
+- 处理：保持旧语料零变化；如后续需要，须作为独立语法评审携带消歧规则与迁移方案，不在本阶段实施。
+
+## 第三阶段 R1 审核修复决定（2026-12-18）
+
+- **共享语义而非平行求解**：静态分析只补跨语句/编辑期分析层，类型合并与模式匹配继续调用 `TypeConstraintSolver`、`TypeUnifier.FindLogicalCommonType`、`GenericTypeInference`（公开只读包装 `TryMatchTypePattern`/`InferTypeArgumentsFromPatterns`）及 `TypeAnnotationManager`；符号身份从 3.0 `SemanticAnalysisSnapshot` 解析。执行后端接收同一调用上下文推断结果，解释器经共享运行时推断入口、IL 经 `GenericMethodSpecializer`/`CompilerVisitor`、VM 经 `BytecodeVisitor.Generics`/`BytecodeCompiler`。
+- **Parser Golden 零漂移**：表达式 Lambda 合成块不增加 `EndPosition`（保持基线 AST 记录）；LSP 所需 Lambda 作用域结束位置由 `SymbolTableBuilder` 在持有 token 时计算。具名元组字段位置作为 Syntax 内部元数据暴露给 LanguageServer（`InternalsVisibleTo`），不进入公共 AST 记录。
+- **枚举匹配**：枚举常量模式可带 `if` 守卫；解释器与 VM 对常量模式同样计算守卫。枚举仍按开放域要求兜底分支，未声明数值跨模式既有差异留待产品决定。
+- **LSP 入口**：C5 复用既有补全/签名/悬停/重命名处理器与绑定/类型解析服务，新增语义通过 `Stage3SemanticService` 适配；`ValidateQuickFix` 应用后复验并拒绝引入错误或破坏语义的修复。

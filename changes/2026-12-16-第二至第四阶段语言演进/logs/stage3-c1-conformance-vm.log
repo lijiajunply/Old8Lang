@@ -1,0 +1,8 @@
+["Alice"]
+["Alice"]
+STAGE3_LAMBDA_CONTEXT_OK
+------------------
+Parser Build Time : 52.1275ms
+Bytecode Compile Time : 23.1036ms
+VM Execution Time : 41.2829ms
+Total : 116.514ms

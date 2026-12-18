@@ -101,6 +101,26 @@ dotnet run --project apps/Old8Lang.App -- -s <文件路径>
 语法检查不读取 `o8package.json` 的插件配置，也不实例化 DSL 插件；`dsl <id> """…"""`
 只校验原文块边界，DSL 内部内容交给运行期插件。
 
+### 3.1 无执行语义检查与检查级别
+
+`check` 读取文件或目录并检查静态语义，不执行脚本、静态初始化或 DSL 插件。
+`--target` 选择需要检查的后端，取值为 `f`、`il` 或 `vm`。
+
+```bash
+dotnet run --project apps/Old8Lang.App -- check script.old8 --target il --type-check strict
+dotnet run --project apps/Old8Lang.App -- -f script.old8 --type-check checked
+```
+
+检查级别独立于执行模式。`dynamic` 为默认值，保留既有动态行为与后端限制。
+`checked` 将新增的确定契约问题作为警告，`strict` 在执行前拒绝确定的契约错误。
+缺乏类型证据时会保留未知原因，不能据此保证程序不存在运行时错误。
+
+有效级别按显式 `--type-check`、当前文件的 `#!typecheck`、就近项目
+`o8package.json` 中的 `old8lang.typeCheck`、默认 `dynamic` 依次选择。
+导入文件使用自己的配置上下文。旧 `--no-type-check` 映射为新增检查策略的
+`dynamic`，与显式级别同时指定时报告冲突并以显式级别为准。
+推断开关继续决定是否寻找类型证据。`-s` 始终只做解析。
+
 ### 4. 虚拟机模式 (Virtual Machine Mode)
 使用 Old8Lang 虚拟机执行字节码（实验性功能）。
 

@@ -9,6 +9,20 @@
 
 ---
 
+## 2026-12-18（第三阶段语言检查与编辑工具接入）
+
+**语法**
+
+- `match` / `switch` 的常量模式支持枚举成员（如 `case Color.Red -> ...`）及枚举成员守卫（`case Color.Red if cond -> ...`），三模式结果一致。
+- 新增文件头配置 `#!typecheck dynamic|checked|strict`；默认 `dynamic` 保持原有行为。
+- 新增语义诊断编号 `O8-TYPE-001/002/003`、`O8-NULL-001`、`O8-EXH-001`、`O8-UNR-001`、`O8-MODE-001`、`O8-SEM-003` 与配置诊断 `O8-CONFIG-001`。
+
+**API**
+
+- 新增命令行 `check` 子命令（无执行语义检查，可用 `--target f|il|vm` 指定目标后端）；`-f`/`-il`/`-vm`/`-c` 支持 `--type-check dynamic|checked|strict`，原有 `--no-type-check` 映射到 `dynamic`，显式 CLI 配置优先于文件头与项目配置；`-s` 仍为纯语法解析。
+- `o8package.json` 支持 `old8lang.typeCheck` / `type-check` 配置检查级别；无效或冲突配置报告 `O8-CONFIG-001`，`strict` 下的确定契约错误在执行前阻止运行。
+- 语言服务器在现有诊断、补全、签名帮助、悬停、内联类型提示、代码操作与重命名中接入第三阶段语义结果：提供集合回调成员补全、record/具名元组重命名，以及缺少分支、空值守卫、安全访问、缺少必填字段、显式动态类型等版本化修复；模式切换会重新分析已打开文档，过期文档版本与只读文件不写入修复。
+
 ## 2026-12-17（第二阶段语言演进）
 
 **语法**

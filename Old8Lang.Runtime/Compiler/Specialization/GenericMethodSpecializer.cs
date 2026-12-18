@@ -1,6 +1,9 @@
 using System.Reflection;
 using System.Reflection.Emit;
+using Old8Lang.AST;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.AST.Expression;
+using Old8Lang.Syntax;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
@@ -14,6 +17,10 @@ namespace Old8Lang.Compiler.Specialization;
 /// <summary>
 /// 泛型方法特化器，用于为泛型函数创建具体的类型特化版本
 /// </summary>
+public sealed record InferredGenericTypeArguments(
+    Dictionary<string, Type> Types,
+    Dictionary<string, string> SourceNames);
+
 public static class GenericMethodSpecializer
 {
     /// <summary>
@@ -57,6 +64,253 @@ public static class GenericMethodSpecializer
         }
 
         return typeArgMapping;
+    }
+
+    /// <summary>
+    /// 基于调用 AST 复用共享泛型推断（含 Lambda 签名与 record/类成员），
+    /// 并返回保留集合元素类型的源类型名，避免 IL 侧 CLR 容器降级丢失 list&lt;User&gt;。
+    /// </summary>
+    public static InferredGenericTypeArguments? InferTypeArgumentsDetailed(
+        FuncLangValue funcValue,
+        List<LangExpression> callArguments,
+        LocalManager local)
+    {
+        if (!funcValue.IsGeneric || funcValue.GenericParameters is null)
+        {
+            return null;
+        }
+
+        var fallbackTypes = new List<ITypeInfo?>(callArguments.Count);
+        foreach (var argument in callArguments)
+        {
+            if (argument is LambdaExpression)
+            {
+                fallbackTypes.Add(null);
+                continue;
+            }
+
+            var inferredType = argument.Accept(new TypeInferenceVisitor(local));
+            fallbackTypes.Add(inferredType is null ? null : ClrTypeLowering.FromClrType(inferredType));
+        }
+
+        var manager = local.Interpreter?.TypeAnnotationManager ??
+                      new TypeAnnotationManager(local.Interpreter?.Manager ??
+                                                new Old8Lang.Interpreter.VariateManager());
+        var inference = new GenericTypeInference(manager)
+        {
+            ClassTypeResolver = name =>
+                local.ClassVar.TryGetValue(name, out var classType)
+                    ? ClrTypeLowering.FromClrType(classType)
+                    : null,
+            IdentifierTypeResolver = id => ResolveLocalSourceType(local, id),
+            MemberTypeResolver = (owner, member) => ResolveClrMemberType(local, owner.Name, member),
+            FunctionResolver = name =>
+                local.GenericFunctions.TryGetValue(name, out var function) ? function : null
+        };
+        var syntaxMapping = inference.InferTypeArgumentsFromSyntax(
+            funcValue.GenericParameters,
+            funcValue.Ids,
+            callArguments,
+            local.Interpreter?.Manager,
+            fallbackTypes);
+        if (syntaxMapping is null)
+        {
+            return null;
+        }
+
+        var result = new Dictionary<string, Type>();
+        var sourceNames = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var genericParameter in funcValue.GenericParameters)
+        {
+            if (!syntaxMapping.TryGetValue(genericParameter.Name, out var inferredTypeInfo))
+            {
+                return null;
+            }
+
+            var sourceName = FormatSourceTypeName(inferredTypeInfo);
+            sourceNames[genericParameter.Name] = sourceName;
+            result[genericParameter.Name] = ResolveClrTypeName(sourceName, local);
+        }
+
+        return new InferredGenericTypeArguments(result, sourceNames);
+    }
+
+    /// <summary>
+    /// 兼容旧调用点：只返回 CLR 类型映射。
+    /// </summary>
+    public static Dictionary<string, Type>? InferTypeArguments(
+        FuncLangValue funcValue,
+        List<LangExpression> callArguments,
+        LocalManager local) =>
+        InferTypeArgumentsDetailed(funcValue, callArguments, local)?.Types;
+
+    /// <summary>
+    /// 从 IL 局部元数据还原调用实参的源类型（含显式注解与逻辑集合元素类型）。
+    /// </summary>
+    private static ITypeInfo? ResolveLocalSourceType(LocalManager local, LangId id)
+    {
+        if (local.NarrowedVarTypes.TryGetValue(id.IdName, out var narrowed))
+        {
+            return ClrTypeLowering.FromClrType(narrowed);
+        }
+
+        var annotation = local.GetEffectiveLocalAnnotation(id.IdName);
+        if (string.IsNullOrWhiteSpace(annotation) &&
+            local.Globals is { } globals &&
+            globals.IsGlobalScoped(id.IdName))
+        {
+            annotation = globals.GetScopedAnnotation(id.IdName);
+        }
+
+        if (!string.IsNullOrWhiteSpace(annotation))
+        {
+            return ResolveSourceAnnotation(annotation, local);
+        }
+
+        if (local.LogicalVarTypes.TryGetValue(id.IdName, out var logical))
+        {
+            return logical;
+        }
+
+        if (local.LocalVarTypes.TryGetValue(id.IdName, out var localType))
+        {
+            return ClrTypeLowering.FromClrType(localType);
+        }
+
+        return null;
+    }
+
+    private static ITypeInfo ResolveSourceAnnotation(string annotation, LocalManager local)
+    {
+        var trimmed = annotation.Trim();
+        if (trimmed.StartsWith("const ", StringComparison.OrdinalIgnoreCase))
+        {
+            trimmed = trimmed["const".Length..].Trim();
+        }
+
+        return local.Interpreter?.TypeAnnotationManager?.GetTypeFamily().GetType(trimmed)
+               ?? new PrimitiveTypeInfo(trimmed);
+    }
+
+    private static string FormatSourceTypeName(ITypeInfo typeInfo)
+    {
+        switch (typeInfo)
+        {
+            case GenericTypeInfo { IsGenericInstance: true, TypeArguments: not null } generic:
+            {
+                var ordered = generic.TypeParameters
+                    .Where(generic.TypeArguments.ContainsKey)
+                    .Select(parameter => FormatSourceTypeName(generic.TypeArguments[parameter]))
+                    .ToList();
+                if (ordered.Count == generic.TypeParameters.Count && ordered.Count > 0)
+                {
+                    return $"{generic.Name}<{string.Join(", ", ordered)}>";
+                }
+
+                return $"{generic.Name}<{string.Join(", ", generic.TypeArguments.Values.Select(FormatSourceTypeName))}>";
+            }
+            case NullableTypeInfo nullable:
+                return $"{FormatSourceTypeName(nullable.UnderlyingType)}?";
+            case UnionTypeInfo union:
+                return string.Join(" | ", union.Members.Select(FormatSourceTypeName));
+            case PrimitiveTypeInfo primitive:
+                return primitive.Name;
+            case ClassTypeInfo classInfo:
+                return classInfo.Name;
+            case InterfaceTypeInfo interfaceInfo:
+                return interfaceInfo.Name;
+            default:
+                return typeInfo.Name;
+        }
+    }
+
+    public static string BuildSpecializationKey(
+        string funcName,
+        IEnumerable<string> typeArgNames) =>
+        $"{funcName}${string.Join("_", typeArgNames)}";
+
+    private static Type ResolveClrTypeName(string typeName, LocalManager local)
+    {
+        var trimmed = typeName.Trim();
+        var nullableIndex = trimmed.IndexOf('?');
+        if (nullableIndex > 0)
+        {
+            trimmed = trimmed[..nullableIndex].Trim();
+        }
+
+        var genericStart = trimmed.IndexOf('<');
+        var baseName = genericStart > 0 ? trimmed[..genericStart].Trim() : trimmed;
+        if (local.ClassVar.TryGetValue(baseName, out var classType))
+        {
+            return classType;
+        }
+
+        if (genericStart > 0)
+        {
+            return baseName.ToLowerInvariant() switch
+            {
+                "list" => typeof(List<object>),
+                "array" => typeof(object[]),
+                "dict" or "dictionary" => typeof(Dictionary<object, object>),
+                _ => typeof(object)
+            };
+        }
+
+        var lowered = ClrTypeLowering.ToClrType(new PrimitiveTypeInfo(trimmed));
+        return lowered == typeof(object) && baseName != "object"
+            ? typeof(object)
+            : lowered;
+    }
+
+    private static ITypeInfo? ResolveClrMemberType(LocalManager local, string ownerName, string memberName)
+    {
+        var genericStart = ownerName.IndexOf('<');
+        var baseName = genericStart > 0 ? ownerName[..genericStart].Trim() : ownerName.Trim();
+        if (!local.ClassVar.TryGetValue(baseName, out var ownerType) &&
+            !local.ClassVar.TryGetValue(ownerName, out ownerType))
+        {
+            return null;
+        }
+
+        try
+        {
+            if (ownerType is TypeBuilder pendingOwner &&
+                local.BuildingClassMethods.TryGetValue(pendingOwner, out var pendingMethods))
+            {
+                var pendingGetter = pendingMethods.FirstOrDefault(method =>
+                    method.Name == PropertyRuntime.GetterName(memberName));
+                if (pendingGetter is not null)
+                {
+                    return ClrTypeLowering.FromClrType(pendingGetter.ReturnType);
+                }
+
+                var pendingField = local.FieldVar.GetValueOrDefault(memberName);
+                return pendingField is null ? null : ClrTypeLowering.FromClrType(pendingField.FieldType);
+            }
+
+            var getter = ownerType.GetMethod(PropertyRuntime.GetterName(memberName),
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static,
+                null, Type.EmptyTypes, null);
+            if (getter is not null)
+            {
+                return ClrTypeLowering.FromClrType(getter.ReturnType);
+            }
+
+            var field = ownerType.GetField(memberName,
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static);
+            if (field is not null)
+            {
+                return ClrTypeLowering.FromClrType(field.FieldType);
+            }
+
+            var property = ownerType.GetProperty(memberName,
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static);
+            return property is null ? null : ClrTypeLowering.FromClrType(property.PropertyType);
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     /// <summary>
@@ -197,7 +451,20 @@ public static class GenericMethodSpecializer
         {
             for (var i = 0; i < funcValue.Ids.Count && i < parameterTypes.Length; i++)
             {
-                inferenceLocal.LocalVarTypes[funcValue.Ids[i].IdName] = parameterTypes[i];
+                var parameterId = funcValue.Ids[i];
+                inferenceLocal.LocalVarTypes[parameterId.IdName] = parameterTypes[i];
+                var parameterAnnotation = resolver.ResolveAnnotation(parameterId.AssumptionType);
+                if (!string.IsNullOrWhiteSpace(parameterAnnotation))
+                {
+                    inferenceLocal.LocalVarAnnotations[parameterId.IdName] = parameterAnnotation;
+                    inferenceLocal.LogicalVarTypes[parameterId.IdName] =
+                        ResolveSourceAnnotation(parameterAnnotation, local);
+                }
+                else
+                {
+                    inferenceLocal.LogicalVarTypes[parameterId.IdName] =
+                        ClrTypeLowering.FromClrType(parameterTypes[i]);
+                }
             }
         }
 
@@ -266,18 +533,25 @@ public static class GenericMethodSpecializer
     public static MethodInfo CreateSpecialization(
         FuncLangValue funcValue, 
         Dictionary<string, Type> typeArguments, 
-        LocalManager local)
+        LocalManager local,
+        IReadOnlyDictionary<string, string>? sourceTypeNames = null)
     {
         if (!funcValue.IsGeneric || funcValue.GenericParameters is null)
         {
             throw new ArgumentException("函数必须是泛型函数");
         }
 
-        // 构建特化键
+        // 构建特化键：优先使用源类型名，避免 list<User> 与 list<int> 都下沉为 List<object> 后冲突。
         var typeArgNames = funcValue.GenericParameters
-            .Select(p => typeArguments.TryGetValue(p.Name, out var type) ? type.Name : "object")
+            .Select(p =>
+            {
+                if (sourceTypeNames is not null && sourceTypeNames.TryGetValue(p.Name, out var sourceName))
+                    return sourceName;
+                return typeArguments.TryGetValue(p.Name, out var type) ? type.Name : "object";
+            })
             .ToArray();
-        var specializationKey = $"{funcValue.Id?.IdName ?? "anonymous"}${string.Join("_", typeArgNames)}";
+        var specializationKey = BuildSpecializationKey(
+            funcValue.Id?.IdName ?? "anonymous", typeArgNames);
 
         // 检查是否已经存在特化
         if (local.GenericSpecializations.TryGetValue(specializationKey, out var existingMethod))
@@ -286,7 +560,7 @@ public static class GenericMethodSpecializer
         }
 
         // 创建类型解析器
-        var resolver = new GenericTypeResolver(typeArguments, local, local.Interpreter);
+        var resolver = new GenericTypeResolver(typeArguments, local, local.Interpreter, sourceTypeNames);
 
         // 验证泛型约束（使用新的约束验证器）
         if (funcValue.GenericParameters != null)
@@ -342,6 +616,17 @@ public static class GenericMethodSpecializer
                 var localVar = methodIl.DeclareLocal(paramType);
                 funcLocal.AddLocalVar(id.IdName, localVar);
                 funcLocal.LocalVarTypes[id.IdName] = paramType;
+                var parameterAnnotation = resolver.ResolveAnnotation(id.AssumptionType);
+                if (!string.IsNullOrWhiteSpace(parameterAnnotation))
+                {
+                    funcLocal.LocalVarAnnotations[id.IdName] = parameterAnnotation;
+                    funcLocal.LogicalVarTypes[id.IdName] =
+                        ResolveSourceAnnotation(parameterAnnotation, local);
+                }
+                else
+                {
+                    funcLocal.LogicalVarTypes[id.IdName] = ClrTypeLowering.FromClrType(paramType);
+                }
                 
                 // 加载参数并存储到局部变量
                 methodIl.Emit(OpCodes.Ldarg, i);

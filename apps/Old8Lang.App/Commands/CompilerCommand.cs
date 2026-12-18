@@ -5,6 +5,7 @@ using Old8Lang.App.Testing;
 using Old8Lang.Interpreter;
 using Old8Lang.LangParser;
 using Old8Lang.Profiler;
+using Old8Lang.Semantic;
 
 namespace Old8Lang.App.Commands;
 
@@ -25,6 +26,30 @@ public class CompilerCommand : ICommand
 
     public int Execute(string[] args)
     {
+        if (args.Length < 1)
+        {
+            Console.WriteLine("错误: 缺少文件参数");
+            Console.WriteLine(Help);
+            return 1;
+        }
+
+        var typeCheckOption = TypeCheckCli.Parse(args);
+        if (typeCheckOption.MissingValue)
+        {
+            Console.WriteLine("错误: --type-check 缺少取值");
+            return 1;
+        }
+        args = typeCheckOption.RemainingArgs;
+        if (typeCheckOption.MissingTargetValue)
+        {
+            Console.WriteLine("错误: --target 缺少取值，可选值: f / il / vm");
+            return 1;
+        }
+        if (typeCheckOption.InvalidTargetValue)
+        {
+            Console.WriteLine("错误: --target 取值无效，可选值: f / il / vm");
+            return 1;
+        }
         if (args.Length < 1)
         {
             Console.WriteLine("错误: 缺少文件参数");
@@ -79,6 +104,17 @@ public class CompilerCommand : ICommand
             // 测量解析时间
             stopwatch.Start();
             var sourceCode = Apis.FromFile(fileName);
+            var semantic = TypeCheckCli.AnalyzeFile(fileName, sourceCode, SemanticTargetMode.Il,
+                typeCheckOption.OverrideValue, typeInferenceEnabled: true, legacyNoTypeCheck: typeCheckOption.HasLegacyNoTypeCheck,
+                preprocessorSymbols: preprocessorSymbols);
+            if (TypeCheckCli.ShouldReportDiagnostics(semantic, typeCheckOption.HasExplicitOverride))
+            {
+                TypeCheckCli.WriteDiagnostics(semantic, Console.Out, fileName);
+            }
+            if (TypeCheckCli.ShouldBlockBeforeExecution(semantic))
+            {
+                return 1;
+            }
             testSession = TestModeSession.BeginForFile(fileName, sourceCode);
             var ast = interpreter.Build(sourceCode, fileName, preprocessorSymbols);
             stopwatch.Stop();

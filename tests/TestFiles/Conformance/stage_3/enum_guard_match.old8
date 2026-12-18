@@ -1,0 +1,15 @@
+// 第三阶段 C3：枚举常量模式守卫在三模式下输出一致
+enum Color { Red, Blue }
+
+func Label(c: Color, flag: bool) -> string {
+    return match c {
+        case Color.Red if flag -> "red-guard"
+        case Color.Red -> "red-default"
+        case Color.Blue -> "blue"
+    }
+}
+
+PrintLine(Label(Color.Red, true))
+PrintLine(Label(Color.Red, false))
+PrintLine(Label(Color.Blue, true))
+PrintLine("STAGE3_ENUM_GUARD_OK")

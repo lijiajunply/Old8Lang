@@ -1,0 +1,15 @@
+Test run for /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Integration/bin/Release/net10.0/Old8Lang.Tests.Integration.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:06.20]     Old8Lang.Tests.ProjectManagement.Stage3CliIntegrationTests.CheckImportModeRestriction_SharedAcrossTargetsAndLevels_IsSideEffectFree [FAIL]
+  Failed Old8Lang.Tests.ProjectManagement.Stage3CliIntegrationTests.CheckImportModeRestriction_SharedAcrossTargetsAndLevels_IsSideEffectFree [993 ms]
+  Error Message:
+   Assert.DoesNotContain() Failure: Sub-string found
+                                           ↓ (pos 251)
+String: ···"r.txt", "written")\nPrintLine("RAN_GUI")\n\n"
+Found:  "RAN_GUI"
+  Stack Trace:
+     at Old8Lang.Tests.ProjectManagement.Stage3CliIntegrationTests.CheckImportModeRestriction_SharedAcrossTargetsAndLevels_IsSideEffectFree() in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Integration/ProjectSystem/Stage3CliIntegrationTests.cs:line 308
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+
+Failed!  - Failed:     1, Passed:     4, Skipped:     0, Total:     5, Duration: 8 s - Old8Lang.Tests.Integration.dll (net10.0)

@@ -1,0 +1,22 @@
+Test run for /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.LanguageServer/bin/Release/net10.0/Old8Lang.Tests.LanguageServer.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:01.33]     Old8Lang.Tests.LanguageServer.Protocol.Stage3LspProtocolTests.CodeAction_EnumQualifiedFix_OnCrLfWithBracesInLiterals_AppliesCleanlyAndUndoes [FAIL]
+  Failed Old8Lang.Tests.LanguageServer.Protocol.Stage3LspProtocolTests.CodeAction_EnumQualifiedFix_OnCrLfWithBracesInLiterals_AppliesCleanlyAndUndoes [18 ms]
+  Error Message:
+   Assert.DoesNotContain() Failure: Filter matched in collection
+             ↓ (pos 0)
+Collection: [[[[···]], [[···]], [[···]], [[···]]]]
+  Stack Trace:
+     at Old8Lang.Tests.LanguageServer.Protocol.Stage3LspProtocolTests.CodeAction_EnumQualifiedFix_OnCrLfWithBracesInLiterals_AppliesCleanlyAndUndoes() in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.LanguageServer/Protocol/Stage3LspProtocolTests.cs:line 723
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:01.70]     Old8Lang.Tests.LanguageServer.Protocol.Stage3LspProtocolTests.Completion_InCollectionCallback_ResolvesOmittedLambdaParameterMembers [FAIL]
+  Failed Old8Lang.Tests.LanguageServer.Protocol.Stage3LspProtocolTests.Completion_InCollectionCallback_ResolvesOmittedLambdaParameterMembers [31 ms]
+  Error Message:
+   Assert.Contains() Failure: Item not found in collection
+Collection: ["not", "null", "true", "false", "if", ···]
+Not found:  "name"
+  Stack Trace:
+     at Old8Lang.Tests.LanguageServer.Protocol.Stage3LspProtocolTests.Completion_InCollectionCallback_ResolvesOmittedLambdaParameterMembers() in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.LanguageServer/Protocol/Stage3LspProtocolTests.cs:line 655
+--- End of stack trace from previous location ---
+
+Failed!  - Failed:     2, Passed:     9, Skipped:     0, Total:    11, Duration: 1 s - Old8Lang.Tests.LanguageServer.dll (net10.0)

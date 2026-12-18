@@ -84,7 +84,7 @@ public static class OfficialModules
             registry.Register(new StandardLibraryModuleDescriptor("Database", "Old8Lang.DatabaseLib",
                 [StandardLibraryTypeExport.StaticClass(typeof(DatabaseLibBinding))]));
             registry.Register(new StandardLibraryModuleDescriptor("Gui", "Old8Lang.Modules.Official",
-                [StandardLibraryTypeExport.StaticClass(typeof(Gui))]));
+                [StandardLibraryTypeExport.StaticClass(typeof(Gui))], StaticInterpreterOnly: true));
         }
     }
 }

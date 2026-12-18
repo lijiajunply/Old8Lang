@@ -284,7 +284,7 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
         FindClassTokenRange(className);
 
         var documentation = syntax.DocComment != null ? FormatDocComment(syntax.DocComment) : null;
-        var prefix = syntax.IsInterface ? "interface" : syntax.IsMixin ? "mixin" : "class";
+        var prefix = syntax.IsInterface ? "interface" : syntax.IsMixin ? "mixin" : syntax.IsRecord ? "record" : "class";
 
         var classSymbol = new SymbolInfo
         {
@@ -299,6 +299,7 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
             IsInterface = syntax.IsInterface,
             IsAbstract = syntax.IsAbstract,
             IsMixin = syntax.IsMixin,
+            IsRecord = syntax.IsRecord,
             GenericParameters = syntax.GenericParameters?.Select(g => g.Name).ToList() ?? []
         };
 
@@ -315,7 +316,7 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
             CreateDeclarationBlockRange(classInit.Position, syntax.Body),
             ownerSymbol: classSymbol);
 
-        VisitClassMembers(classSymbol, typeTemplate, classScope);
+        VisitClassMembers(classSymbol, typeTemplate, classScope, syntax);
 
         _currentClassStartTokenIndex = -1;
         _currentClassEndTokenIndex = -1;
@@ -324,34 +325,73 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
     /// <summary>
     /// 访问类的成员（方法和属性）并为其方法建立独立方法作用域
     /// </summary>
-    private void VisitClassMembers(SymbolInfo classSymbol, TypeTemplate typeTemplate, SymbolScope classScope)
+    private void VisitClassMembers(
+        SymbolInfo classSymbol,
+        TypeTemplate typeTemplate,
+        SymbolScope classScope,
+        ClassSyntax syntax)
     {
+        var requiredMarkers = CollectRequiredMarkers(syntax);
+        var recordFields = syntax.IsRecord
+            ? syntax.RecordFields.ToDictionary(field => field.Name, StringComparer.Ordinal)
+            : new Dictionary<string, RecordFieldSyntax>(StringComparer.Ordinal);
+        var hiddenGetterNames = new HashSet<string>(StringComparer.Ordinal);
+
         // 第一遍：先注册所有字段和属性，以便方法体内部引用字段时即可获取准确类型
         foreach (var (memberId, memberExpr) in typeTemplate.Variates)
         {
-            if (memberExpr is not FuncLangValue && memberExpr is not MethodOverloadList)
+            if (IsVisibleValueMember(memberId, memberExpr))
             {
                 var prop = CreatePropertySymbol(memberId, memberExpr, isStatic: false, classScope);
+                if (requiredMarkers.Contains(memberId.IdName))
+                {
+                    prop.IsRequired = true;
+                }
+
                 prop.Parent = classSymbol;
                 classSymbol.Members[memberId.IdName] = prop;
                 classScope.Declare(prop);
+            }
+            else if (memberExpr is FuncLangValue getter && IsHiddenGetter(memberId))
+            {
+                hiddenGetterNames.Add(memberId.IdName);
+                RegisterVisiblePropertyFromGetter(
+                    classSymbol, classScope, memberId, getter, isStatic: false,
+                    requiredMarkers, recordFields);
             }
         }
 
         foreach (var (memberId, memberExpr) in typeTemplate.StaticVariates)
         {
-            if (memberExpr is not FuncLangValue && memberExpr is not MethodOverloadList)
+            if (IsVisibleValueMember(memberId, memberExpr))
             {
                 var prop = CreatePropertySymbol(memberId, memberExpr, isStatic: true, classScope);
+                if (requiredMarkers.Contains(memberId.IdName))
+                {
+                    prop.IsRequired = true;
+                }
+
                 prop.Parent = classSymbol;
                 classSymbol.Members[memberId.IdName] = prop;
                 classScope.Declare(prop);
+            }
+            else if (memberExpr is FuncLangValue getter && IsHiddenGetter(memberId))
+            {
+                hiddenGetterNames.Add(memberId.IdName);
+                RegisterVisiblePropertyFromGetter(
+                    classSymbol, classScope, memberId, getter, isStatic: true,
+                    requiredMarkers, recordFields);
             }
         }
 
         // 第二遍：注册实例方法与静态方法并遍历方法体作用域
         foreach (var (memberId, memberExpr) in typeTemplate.Variates)
         {
+            if (hiddenGetterNames.Contains(memberId.IdName) || PropertyRuntime.IsHiddenName(memberId.IdName))
+            {
+                continue;
+            }
+
             if (memberExpr is FuncLangValue funcValue)
             {
                 RegisterMethod(classSymbol, classScope, memberId, funcValue, isStatic: false);
@@ -367,6 +407,11 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
 
         foreach (var (memberId, memberExpr) in typeTemplate.StaticVariates)
         {
+            if (hiddenGetterNames.Contains(memberId.IdName) || PropertyRuntime.IsHiddenName(memberId.IdName))
+            {
+                continue;
+            }
+
             if (memberExpr is FuncLangValue funcValue)
             {
                 RegisterMethod(classSymbol, classScope, memberId, funcValue, isStatic: true);
@@ -379,6 +424,158 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
                 }
             }
         }
+
+        // record 主字段若没有生成 getter（异常或旧语法路径），也要在符号表中可见
+        foreach (var field in recordFields.Values)
+        {
+            if (classSymbol.Members.ContainsKey(field.Name))
+            {
+                continue;
+            }
+
+            var property = new SymbolInfo
+            {
+                Name = field.Name,
+                Kind = SymbolKind.Property,
+                Type = string.IsNullOrWhiteSpace(field.Type) ? "var" : field.Type,
+                Location = CreateLocation(field.Position, field.Name.Length, field.Position),
+                Parent = classSymbol,
+                AccessModifier = AccessModifier.Public,
+                HasExplicitTypeAnnotation = !string.IsNullOrWhiteSpace(field.Type),
+                IsRecordField = true,
+                IsRequired = field.DefaultValue == null,
+                Documentation = FormatMemberDocumentation(field.Name)
+            };
+            classSymbol.Members[field.Name] = property;
+            classScope.Declare(property);
+        }
+    }
+
+    private static bool IsVisibleValueMember(ClassMemberId memberId, LangExpression memberExpr)
+    {
+        return memberExpr is not FuncLangValue
+            and not MethodOverloadList
+            and not TypeTemplate
+            && !PropertyRuntime.IsHiddenName(memberId.IdName);
+    }
+
+    private static bool IsHiddenGetter(ClassMemberId memberId) =>
+        memberId.IdName.StartsWith(PropertyRuntime.GetterPrefix, StringComparison.Ordinal);
+
+    private static HashSet<string> CollectRequiredMarkers(ClassSyntax syntax)
+    {
+        var required = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var statement in syntax.Body.OtherStatements.Concat(syntax.Body.ImportStatements))
+        {
+            if (statement is not ClassFieldSetStatement field ||
+                !field.Id.IdName.StartsWith(PropertyRuntime.RequiredMarkerPrefix, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (field.Value is ScalarLiteralExpression scalar &&
+                scalar.LiteralValue is bool value && value)
+            {
+                required.Add(field.Id.IdName[PropertyRuntime.RequiredMarkerPrefix.Length..]);
+            }
+        }
+
+        return required;
+    }
+
+    private void RegisterVisiblePropertyFromGetter(
+        SymbolInfo classSymbol,
+        SymbolScope classScope,
+        ClassMemberId getterMemberId,
+        FuncLangValue getter,
+        bool isStatic,
+        HashSet<string> requiredMarkers,
+        Dictionary<string, RecordFieldSyntax> recordFields)
+    {
+        var propertyName = getterMemberId.IdName[PropertyRuntime.GetterPrefix.Length..];
+        if (string.IsNullOrEmpty(propertyName) || classSymbol.Members.ContainsKey(propertyName))
+        {
+            return;
+        }
+
+        recordFields.TryGetValue(propertyName, out var recordField);
+        var isRecordField = recordField != null;
+        var declaredType = !string.IsNullOrWhiteSpace(getterMemberId.AssumptionType)
+            ? getterMemberId.AssumptionType
+            : !string.IsNullOrWhiteSpace(getter.Id?.AssumptionType)
+                ? getter.Id!.AssumptionType
+                : null;
+        var hasExplicit = !string.IsNullOrWhiteSpace(declaredType);
+        var propertyType = declaredType ?? InferGetterType(getter, classScope) ?? "var";
+
+        var accessModifier = AccessModifier.Public;
+        if (getterMemberId.HasModifier(AccessModifierType.Private))
+            accessModifier = AccessModifier.Private;
+        else if (getterMemberId.HasModifier(AccessModifierType.Protected))
+            accessModifier = AccessModifier.Protected;
+
+        var position = recordField?.Position ?? getterMemberId.Position;
+        if (position.Line == 0 && getter.Position.Line > 0)
+        {
+            position = getter.Position;
+        }
+
+        var property = new SymbolInfo
+        {
+            Name = propertyName,
+            Kind = SymbolKind.Property,
+            Type = $"{(isStatic ? "static " : "")}{propertyType}",
+            Location = CreateLocation(position, propertyName.Length, getter.Position),
+            Parent = classSymbol,
+            AccessModifier = accessModifier,
+            IsStatic = isStatic,
+            HasExplicitTypeAnnotation = hasExplicit,
+            IsRecordField = isRecordField,
+            IsRequired = requiredMarkers.Contains(propertyName) ||
+                         (isRecordField && recordField!.DefaultValue == null),
+            Documentation = FormatMemberDocumentation(propertyName)
+        };
+        classSymbol.Members[propertyName] = property;
+        classScope.Declare(property);
+
+        // 计算属性 getter 可能包含用户表达式（含嵌套 lambda），仍为其建立方法作用域
+        if (getter.BlockStatement != null)
+        {
+            var getterScope = CreateChildScope(
+                ScopeKind.Method,
+                classScope,
+                CreateDeclarationBlockRange(getter.Position, getter.BlockStatement),
+                ownerSymbol: property);
+            VisitBlockStatement(getter.BlockStatement, getterScope);
+        }
+    }
+
+    private static string? InferGetterType(FuncLangValue getter, SymbolScope classScope)
+    {
+        if (getter.BlockStatement == null)
+        {
+            return null;
+        }
+
+        foreach (var statement in getter.BlockStatement.OtherStatements.Concat(getter.BlockStatement.ImportStatements))
+        {
+            if (statement is ReturnStatement { Expression: not null } returnStatement)
+            {
+                var inferred = TypeResolver.InferExpressionType(returnStatement.Expression, classScope, classScope.Symbols);
+                if (!string.IsNullOrEmpty(inferred) && inferred != "null")
+                {
+                    return inferred;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private string? FormatMemberDocumentation(string memberName)
+    {
+        var docComment = FindDocCommentForMember(memberName);
+        return docComment != null ? FormatDocComment(docComment) : null;
     }
 
     private void RegisterMethod(
@@ -1044,7 +1241,7 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
                 var lambdaScope = CreateChildScope(
                     ScopeKind.Lambda,
                     scope,
-                    CreateDeclarationBlockRange(lambda.Position, lambda.Body));
+                    CreateLambdaRange(lambda));
 
                 foreach (var param in lambda.Parameters)
                 {
@@ -1335,6 +1532,102 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
         var startCol = Math.Max(0, start.Column);
         var endLine = Math.Max(startLine, end.Line - 1);
         var endCol = end.Line > 0 ? Math.Max(0, end.Column) + 1 : int.MaxValue;
+
+        if (endLine == startLine && endCol < startCol)
+        {
+            endCol = int.MaxValue;
+        }
+
+        return new SourceLocation
+        {
+            Uri = uri,
+            Line = startLine,
+            Column = startCol,
+            EndLine = endLine,
+            EndColumn = endCol
+        };
+    }
+
+    private SourceLocation CreateLambdaRange(LambdaExpression lambda)
+    {
+        if (lambda.Body.EndPosition.Line > 0 || _tokens == null || lambda.Position.Line <= 0)
+        {
+            return CreateDeclarationBlockRange(lambda.Position, lambda.Body);
+        }
+
+        var startTokenIndex = -1;
+        for (var i = 0; i < _tokens.Count; i++)
+        {
+            var token = _tokens[i];
+            if (token.Line == lambda.Position.Line && token.Column == lambda.Position.Column)
+            {
+                startTokenIndex = i;
+                break;
+            }
+        }
+
+        if (startTokenIndex < 0)
+        {
+            return CreateDeclarationBlockRange(lambda.Position, lambda.Body);
+        }
+
+        var arrowIndex = -1;
+        for (var i = startTokenIndex + 1; i < _tokens.Count; i++)
+        {
+            var token = _tokens[i];
+            if (token.Type == LangTokenType.Arrow)
+            {
+                arrowIndex = i;
+                break;
+            }
+
+            if (token.Line > lambda.Position.Line + 1)
+            {
+                break;
+            }
+        }
+
+        if (arrowIndex < 0)
+        {
+            return CreateDeclarationBlockRange(lambda.Position, lambda.Body);
+        }
+
+        var lastToken = _tokens[arrowIndex];
+        var depth = 0;
+        for (var i = arrowIndex + 1; i < _tokens.Count; i++)
+        {
+            var token = _tokens[i];
+            if (depth == 0 && token.Type is LangTokenType.Comma or LangTokenType.RightParen
+                or LangTokenType.RightBracket or LangTokenType.RightBrace or LangTokenType.Semicolon)
+            {
+                break;
+            }
+
+            if (depth == 0 && token.Line > lastToken.Line)
+            {
+                break;
+            }
+
+            lastToken = token;
+            switch (token.Type)
+            {
+                case LangTokenType.LeftParen or LangTokenType.LeftBracket or LangTokenType.LeftBrace:
+                    depth++;
+                    break;
+                case LangTokenType.RightParen or LangTokenType.RightBracket or LangTokenType.RightBrace:
+                    depth--;
+                    break;
+            }
+        }
+
+        var end = new SourcePosition(
+            lastToken.Line,
+            lastToken.Column + Math.Max(0, lastToken.Value.Length),
+            tokenValue: lastToken.Value);
+        var startLine = Math.Max(0, lambda.Position.Line - 1);
+        var startCol = Math.Max(0, lambda.Position.Column);
+        var endLine = Math.Max(startLine, end.Line - 1);
+        var endCol = Math.Max(0, end.Column) + 1;
 
         if (endLine == startLine && endCol < startCol)
         {

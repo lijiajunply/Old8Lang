@@ -1,0 +1,22 @@
+CMD: apps/Old8Lang.App/bin/Release/net10.0/Old8Lang.App --log-level error -vm tests/TestFiles/Conformance/stage_3/c1_forwarded_function_types.old8
+[2, 3, 4]
+[2, 3, 4]
+[2, 3, 4]
+[2, 3, 4]
+[2, 3, 4]
+["a!", "b!"]
+["a!", "b!"]
+[4, 6, 8]
+["a!?", "b!?"]
+11
+12
+[3, 4, 5]
+["a?", "b?"]
+[6, 7, 8]
+STAGE3_C1_FORWARD_OK
+------------------
+Parser Build Time : 76.5047ms
+Bytecode Compile Time : 26.3035ms
+VM Execution Time : 27.2041ms
+Total : 130.0123ms
+EXIT:0

@@ -7,6 +7,7 @@ using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Execution;
 using Old8Lang.Runtime;
+using Old8Lang.TypeSystem;
 
 namespace Old8Lang.AST.Expression.Value;
 
@@ -92,7 +93,51 @@ internal static class FuncLangValueIlCompilerExtensions
     }
 
     /// <summary>
-    /// 把匿名函数 / lambda 编译成 <see cref="DynamicMethod"/>（不注册到 DelegateVar）。
+    /// 把调用点函数签名模式解析出的源类型写到 Lambda 形参注解/逻辑类型，
+    /// 让 Lambda 体内的嵌套泛型调用能看到 list&lt;User&gt; 这类被 CLR 擦除的元素类型。
+    /// </summary>
+    internal static void ApplyLambdaParameterSourceTypes(
+        FuncLangValue func,
+        LocalManager funcLocal,
+        IReadOnlyList<ITypeInfo?>? expectedTypeInfos)
+    {
+        if (func.Ids is null)
+        {
+            return;
+        }
+
+        for (var i = 0; i < func.Ids.Count; i++)
+        {
+            if (func.IsDiscardLambdaParameter(i))
+            {
+                continue;
+            }
+
+            var parameter = func.Ids[i];
+            var sourceType = i < expectedTypeInfos?.Count ? expectedTypeInfos![i] : null;
+            var annotation = !string.IsNullOrWhiteSpace(parameter.AssumptionType)
+                ? parameter.AssumptionType.Trim()
+                : sourceType?.Name;
+            if (string.IsNullOrWhiteSpace(annotation))
+            {
+                continue;
+            }
+
+            funcLocal.LocalVarAnnotations[parameter.IdName] = annotation;
+            if (sourceType is not null &&
+                string.Equals(sourceType.Name, annotation, StringComparison.Ordinal))
+            {
+                funcLocal.LogicalVarTypes[parameter.IdName] = sourceType;
+            }
+            else
+            {
+                funcLocal.LogicalVarTypes[parameter.IdName] = new PrimitiveTypeInfo(annotation);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 把 anonymous 函数 / lambda 编译成 <see cref="DynamicMethod"/>（不注册到 DelegateVar）。
     /// </summary>
     internal static DynamicMethod BuildLambdaDynamicMethod(
         this FuncLangValue func,
@@ -140,6 +185,9 @@ internal static class FuncLangValueIlCompilerExtensions
                 funcLocal.LocalVarTypes[func.Ids[i].IdName] = parameterTypes[i]!;
             }
         }
+
+        ApplyLambdaParameterSourceTypes(func, funcLocal,
+            local.ExpectedLambdaParamTypeInfos.Count > 0 ? local.ExpectedLambdaParamTypeInfos.Peek() : null);
 
         // 获取返回类型
         var returnType = FuncLangValue.GetItemType(func.BlockStatement, funcLocal);

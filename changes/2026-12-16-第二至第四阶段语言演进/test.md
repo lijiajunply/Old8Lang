@@ -1,5 +1,13 @@
 # 方案二测试设计与分阶段验收报告
 
+## 27. Codex 最终验收检查（2026-12-18，通过）
+
+- Codex 直接安排 agy 四轮完整差异审核，报告见 `evidence/stage3-review-r1.md` 至 `stage3-review-r4.md`。R4 零阻断通过，R3 中高阶函数跨模式差异已继续修复并复审。
+- Codex 亲跑默认七项目门禁，命令为 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`。首轮 `20261218T060323Z-ef4f9513` 退出 1，仅失败既有间歇项 `CompileChurnAcceptanceTests.Run_EndToEnd_BudgetStopReturnsNonZeroAndNormalRunReturnsZero`，无基础设施错误。完整日志 `logs/codex-final-gate.log`。该问题此前已见 §23.7，未修改无关实现。
+- 同用例隔离重跑退出 0，1/1 通过，见 `logs/codex-compile-churn-targeted.log`。完整重跑 `20261218T061017Z-2d750dc7` 退出 0，日志 `logs/codex-final-gate-2.log`，产物 `tests/artifacts/20261218T061017Z-2d750dc7/`。七项目 7107 通过、0 失败、2 既有跳过，构建 0 警告、0 错误，无基础设施错误。Parser 1319、Conformance 1251、Runtime 401、Backends 2743 通过与 2 跳过、Libraries 170、LanguageServer 758、Integration 465，全部项目退出 0。
+- 审后源码指纹核对无变化。Codex 仅补充 `Docs/CLI_GUIDE.md` 的 check/级别/优先级入口和 `Docs/Old8Lang_Grammar.md` 的文件头说明。原始测试日志保留原样，部分日志包含工具输出尾空白，源码与文档的暂存差异空白检查通过。
+- 用户编写的 `Docs/README.md`、`Docs/examples/*` 及 Todo 文档示例段排除在本阶段暂存范围外，Todo 只暂存本阶段发现。实际 VS Code Extension Host 与 Avalonia 窗口 UI 未验收，协议和实进程结果不能替代窗口验收。未运行性能档、环境档或真实用户数据。
+
 [需求](spec.md) · [设计](design.md) · [路线](plan.md) · [清单](task.md)
 
 **当前状态** 2026-12-16 完成现有能力复核，结论见 design §0，实测记录见 §7；2026-12-17 执行 plan 2.0，只读冻结与冲突台账见 `2.0-conflict-ledger.md`，命令和结果见 §8。2026-12-17 用户更新执行安排：连续完成第二阶段 2.0–2.8 后再统一交 Codex 审核，过程和结果继续追加到本文件；2.0 合成 `.old8` 迁入正式测试语料目录后保留证据摘要。下列矩阵仅表示尚待实施的增量及组合回归，不将已有能力重复立项；已运行的基础能力回归不代表未来功能已通过。
@@ -86,7 +94,7 @@ python3 tests/Tools/run_tests.py --profile performance --gate strict
 |---|---|---|---|---|
 | 2.0 | master `151461bf`；Release 构建；定向 Parser/Conformance/Backends/Runtime/Task 测试；8 个合成样本 `-s/-f/-il/-vm` | 基线干净；96/244/67/16/9 通过；7 个功能样本三端全通过；`discard_read_error` 止于 `-f`（`2:11 NAME_ERROR`）；详见 §8 | 无（全量门禁、性能、LS、模板生成未跑，见 §8.4） | 2.0 完成；未改运行时 |
 | 2.1–2.8 | Release；Parser/Backends/Conformance/LSP/序列化定向 + 默认七项目门禁；审核修复与关键字迁移后复跑 | B1–B7、2.8 e2e、关键字/init 与审核回归全部通过；默认七项目门禁见 §14 | 无阻塞；遗留项与产品歧义见 §14.4 | 第二阶段完成（待 Codex 交复审） |
-| 3.0–3.6 | 本变更未执行 | 未开始 | 不属本轮范围 | 未进入 |
+| 3.1–3.6 | Release；Parser/Runtime/Conformance/LanguageServer/Integration/桌面/VS Code 专项 + 默认七项目门禁 | C1–C5 与 3.6 评审完成；默认 Dynamic 保留旧行为；实测见 §23 | 枚举未声明数值跨模式差异、实际 VS Code/桌面 UI 未验（见 §23.5–§23.6） | 第三阶段完成（待 Codex 统一安排复审） |
 | 4.1–4.6 | 本变更未执行 | 未开始 | 不属本轮范围 | 未进入 |
 
 ## 6. 2026-12-16 方案修订核验
@@ -656,3 +664,370 @@ Release 构建后以 `-s/-f/-il/-vm` 顺序运行 B6 探针（覆盖 `DateTime`/
 - 分派 `OLD8-S3-0-PILOT-01`。agy 首审的七组意见见 §20。R1 复审通过后，Codex 发现动态注册名单被静态缓存的问题，R2 按 §21 修复。agy 对完整九文件再次复审通过。复审提出的推断开关并行隔离疑虑已核对，`TypeInferenceConfig.EnableTypeInference` 使用 `AsyncLocal<bool?>`，用例在 finally 中恢复原值。
 - Codex 运行 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`。首次沙箱内 MSBuild 通信异常，终止该次运行（143）。沙箱外完整重跑退出 0，Release 构建 0 警告、0 错误。七项目 6997 通过、0 失败、2 跳过。Backends 跳过既有深递归与无限递归栈溢出用例。无基础设施错误。本地结果见 `tests/artifacts/20261217T174829Z-22f966b4/summary.json`。
 - 门禁前后九文件指纹一致。仅验收 3.0 旁路模型与对照，未跑性能档、环境依赖档或手工协议/UI 验证。过期模型的使用边界见 §21.4。
+
+## 23. 2026-12-18 第三阶段 3.1–3.6 开发与自测证据（分派 `OLD8-S3-31-36-01`，R1 修复前历史记录）
+
+> 本节为 R1 审核修复前的开发记录，审后确认存在 P0/P1/P2 缺陷；其中专项数量（7 项 LSP、3 项 CLI、62 项 Runtime 等）与 §23.7 旧门禁 `20261218T010124Z-f90b8ef4` 均已作废，不得作为验收依据。修复后的有效实现、回归矩阵与门禁见 §24。
+
+基线 `master` HEAD `1f30de1ffe78eb9506f4c7fbefa0de9f73dbd8c3`；3.0 已验收内容不重做。默认检查级别 `dynamic` 保持旧行为，所有改动位于本地未提交工作树；未进入第四阶段、VM 独立提速、IDE 独立方案或调用其他代理，未使用真实用户/生产数据。日志目录：`changes/2026-12-16-第二至第四阶段语言演进/logs/`。工作树中 `Docs/README.md`、`Docs/examples/*` 与 `changes/Todo.md` 已有非本任务改动保留未动，不纳入第三阶段 diff 结论。
+
+### 23.1 复用 3.0 只读语义与推断适配路径
+
+- `Old8Lang.Runtime/Semantic/StaticSemanticAnalyzer` 复用 `SemanticAnalysisSnapshot`（经 `ResolveSnapshotIdentity` 按 URI/行列/名称与 `ReferenceIdentity ?? SymbolIdentity` 解析身份）、`TypeConstraint`/`TypeConstraintSolver`、`TypeUnifier.FindLogicalCommonType`、`TypeAnnotationManager` 与 `GenericTypeInference`。`StaticType.ToTypeInfo`/`FromTypeInfo` 作为现有 `ITypeInfo` 系列桥接。
+- `GenericTypeInference` 仅新增公共包装 `TryMatchTypePattern(pattern, actualType, mapping, out reason)` 与 `InferTypeArgumentsFromPatterns(constraints, seed)`，内部复用既有私有匹配器；`StaticSemanticAnalyzer.Expressions.cs` 的 `Unify` 使用 `InferTypeArgumentsFromPatterns` 在匹配后更新泛型映射，未建立平行约束求解器。
+- LSP `Stage3SemanticService.AnalyzeAndAttach` 调用既有 `ReadOnlySemanticModelBuilder.Build`，写入 `document.SemanticSnapshot`，解析配置后向 `StaticSemanticOptions` 注入 `Snapshot` 与绑定推断实例，再复用 `StaticSemanticAnalyzer`；诊断编号/严重度复用 `DiagnosticCodes`，未新建诊断体系。`ValidateQuickFix` 在应用编辑后重新解析并复用同一快照/推断/配置复验，拒绝引入新的语法/模式错误。
+
+### 23.2 阶段矩阵逐项结果
+
+| 矩阵 ID | 覆盖用例/实测 | 结论与证据 |
+|---|---|---|
+| C1.1 | `Stage3MatrixTests`：`C1_ExplicitAndOmittedFunctionLambda_ProduceSameInferredParameter`、`C1_ExplicitAndOmittedLambda_AllFourPositionsShareEvidence`、`C1_GenericIdentity_AndNestedGenericEvidence`、`C1_NestedGenerics_AreSolvedFromCallContext`、`C1_Shadowing_...`；`Stage3StaticSemanticTests`：`C1_ExplicitLambdaAnnotation_AndOmitted_ProduceSameResult`、`C1_LambdaContext_GenericProjection_InfersListString`；正式语料 `Conformance/stage_3/c1_lambda_context.old8`（显式 `(u:User)` 与省略 `(u)` 两版） | 通过。两版推断证据与三模式输出一致，均输出两行 `["Alice"]` 与 `STAGE3_LAMBDA_CONTEXT_OK`；`-s/-f/-il/-vm` 均退出 0（`stage3-c1-conformance-{s,f,il,vm}.log`） |
+| C1.2 | `C1_AmbiguousOverload_ReportsCandidateDetails`、`C1_OverloadSelection_DoesNotLeakTrialDiagnostics`、`C1_MutualRecursion_TerminatesWithoutFalseDiagnostics`、`C1_ReturnExpectedBackConstraint_ReportsMismatch`、`C1_EmptyListAndNullYieldUnknownNotFakeType`、`C1_DynamicBoundaryMember_NoFakeMemberError`、`C1_Ambiguity_ReportsMissingEvidenceNotSelectedCandidate`、`C1_ExplicitLambdaParameterConflict_ReportsAtParameter` | 通过。递归终止、候选隔离、歧义报告缺失证据、空列表/null/动态边界不伪造类型或成员 |
+| C2 | `Stage3MatrixTests` C2 系列：早退 throw 证明、`or` 假分支双非空、`xor` 不证明、while 条件、catch/finally 写入撤回、await 撤回可变证明保留只读参数、安全访问/coalesce 保留可空结果、内部 nested if 写入撤回、双支合并恢复证明、重复 getter 安全修复单次求值；`Stage3StaticSemanticTests`：早退无误报、可空解引用报错、重赋值撤回、`and` 短路前提、循环内重赋值撤回 | 通过。可空状态失效与修复不重复求值符合预期 |
+| C3 | `Stage3StaticSemanticTests`：bool 漏分支/穷尽、guard 不覆盖、枚举开放域需兜底、有默认无报错、wildcard 后不可达、旧 switch 允许部分分支；`Stage3MatrixTests`：可空 bool、枚举别名同值不重复缺项、开放域修复补默认与缺项、已有默认加成员不报错、重复标签不可达、guard 真不误判后支、可空枚举缺 null 与成员、guarded 枚举缺项与开放域、跨文件新枚举成员使缓存模块摘要失效 | 通过。枚举按开放域要求兜底；枚举成员模式正式语料 `enum_member_match.old8` 通过 `-s/-f/-il/-vm` 退出 0 输出 `red/green/blue/switch-red/STAGE3_ENUM_MATCH_OK`（`stage3-enum-match-{s,f,il,vm}.log`） |
+| C4.1 | `Stage3MatrixTests.C4_LevelsAcrossAllThreeModes_HaveConsistentSeverityAndRanges`、`Stage3StaticSemanticTests.Dynamic_SuppressesProofDiagnostics/Checked_ProofError_IsWarning`；`Stage3CliIntegrationTests.ThreeLevels_ThreeModes_FourInputs_BehaviorMatrix`（3 级别 × 3 执行模式 × 合法/类型冲突/漏分支/动态四类） | 通过。动态抑制新增诊断保留旧运行；Checked 报 warning；Strict 报 error 并在执行前阻止确定契约错误；三模式严重度/范围/运行结果一致 |
+| C4.2 | `C4_ConfigPrecedence_CliOverHeaderOverProject`、`C4_ProjectManifest_AliasAndConflictAndInvalid`、`C4_InvalidCliOverride_ReportedAndInvalidFlag`、`C4_ProjectIsolation_SameNamedFilesDifferentProjects`、`C4_LegacyNoTypeCheck_MapsToDynamic_ExplicitCliWins`、`C4_ImportedFileOwnHeader_NotInheritedFromEntry`、`C4_ExternalModule_NotExecutedAndReported`、`C4_ModuleProvider_UsesProvidedSourceAndSelection`；`Stage3CliIntegrationTests.ConfigPrecedence_LegacySwitch_ProjectIsolation_AndImportContext`、`CheckAndSyntaxParse_AreSideEffectFree_AndInvalidConfigIsReported` | 通过。CLI > 文件头 > 最近 `o8package.json` > Dynamic，冲突/非法配置报 `O8-CONFIG-001`，`--no-type-check` 映射 Dynamic 且显式 CLI 优先；不同项目同名文件不串用；导入文件独立文件头与提供者源码；外部模块不执行并报告；`check` 与 `-s` 无脚本副作用，`-s` 仅解析 |
+| C5 | `Stage3LspProtocolTests` 共 7 项：打开/修改诊断版本与修复清空、快速连续 didChange 只发布最新版本、语义快速修复版本化且单次撤销恢复诊断、配置切换重分析清模式诊断、内联类型提示随项目配置、重命名版本化跳过注释/字符串、只读文件与过期范围禁用修复且无编辑；`IdeFormattingAndCodeActionTests.LspClient_RealProcess_Stage3SemanticFix_ConfigSwitch_AndRename`；`vscode-old8lang` node harness | 通过。诊断/位置/编号对齐；过期版本不可写，单次撤销恢复；真实协议与桌面 LspClient 实进程、VS Code 扩展协议客户端互操作通过；实际 UI 未验证见 §23.6 |
+| 3.5 兼容 | 旧默认 Dynamic 抑制新增诊断；既有 LSP 诊断编号/处理器回归；`Stage3LspProtocolTests` 与 `vscode-old8lang` 旧协议/E2E 测试 | 通过。保留旧行为与默认策略，未重建通用编辑器功能；实际 UI 边界见 §23.6 |
+| 3.6 评审 | design 末尾评审记录与源码/语料检索：`=>` 用于属性访问器、`->` 用于 Lambda/函数/match 分支；语料无 `u => expr` | 暂缓简写，继续 `(u) -> expr`，不新增语法；C1 不依赖简写 |
+
+补充定向回归与命令结果（全部 Release，日志位于本 change `logs/`）：
+
+| 命令/范围 | 退出码 | 结果与日志 |
+|---|---:|---|
+| `dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj --configuration Release --filter "FullyQualifiedName~EnumDeclarationTests"` | 0 | 18 通过 / 0 失败 / 0 跳过（`stage3-parser-enum.log`） |
+| `dotnet test tests/Old8Lang.Tests.Runtime/Old8Lang.Tests.Runtime.csproj --configuration Release --filter "FullyQualifiedName~Semantic"` | 0 | 62 通过 / 0 失败 / 0 跳过（`stage3-runtime-semantic-4.log`，在最终推断适配修改后重跑） |
+| `dotnet test tests/Old8Lang.Tests.Conformance/Old8Lang.Tests.Conformance.csproj --configuration Release --filter "FullyQualifiedName~FileConformanceBridgeTests"` | 0 | 213 通过 / 0 失败 / 0 跳过（`stage3-conformance-filebridge-2.log`，含新增两句法语料与刷新索引后） |
+| `dotnet test tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj --configuration Release --filter "FullyQualifiedName~Stage3LspProtocolTests"` | 0 | 7 通过 / 0 失败 / 0 跳过（`stage3-lsp-protocol-3.log`，含快速连改用例） |
+| `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --configuration Release --filter "FullyQualifiedName~Stage3CliIntegrationTests"` | 0 | 3 通过 / 0 失败 / 0 跳过（`stage3-cli-integration.log`） |
+| `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --configuration Release --filter "FullyQualifiedName~LspClient_RealProcess_Stage3SemanticFix_ConfigSwitch_AndRename"` | 0 | 1 通过 / 0 失败 / 0 跳过（`stage3-desktop-lsp.log`） |
+| `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --configuration Release --filter "FullyQualifiedName~ProcessRunner_ReportsOneBasedEditorLocation"` | 0 | 4 通过 / 0 失败 / 0 跳过（`stage3-ide-location-fix.log`；修复 `-s` 解析错误在 `OLD8_EDITOR_DIAGNOSTICS=1` 下输出完整路径、stderr 与 1-based 列后回归） |
+| `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --configuration Release --filter "FullyQualifiedName~Old8Lang.Tests.Architecture"` | 0 | 74 通过 / 0 失败 / 0 跳过（`stage3-architecture.log`） |
+| `npm test`（`vscode-old8lang`，内含 `tsc -p ./ && node test/run-tests.js`） | 0 | 语法/解析契约/设置信任/发现协议/签名重命名预览/workspace index/LSP stdio E2E/重启/重复关闭/DAP E2E 全部通过（`stage3-vscode-node.log`） |
+| `python3 tests/Tools/refresh_resource_index.py` | 0 | `entries 1195, migrated 1049, new 342, removedTargets []`（`stage3-refresh-resource-index-2.log`） |
+| `python3 tests/Tools/check_layout.py` | 0 | 布局检查通过（`stage3-check-layout-2.log`） |
+| `git diff --check` | 0 | 无尾空白问题（`stage3-diff-check.log`；仅工作树卫生检查，不作为测试通过替代） |
+
+### 23.3 三模式顺序与正式语料
+
+新增/涉及语法按 Parser→解释→IL→VM 顺序验证：
+- 枚举成员模式：Parser 单测 `EnumDeclarationTests` 18 通过；正式语料 `stage_3/enum_member_match.old8` 以 `-s`→`-f`→`-il`→`-vm` 逐级退出 0（`stage3-enum-match-{s,f,il,vm}.log`）。
+- Lambda 调用上下文显式/省略：Parser 语料 `stage_3/c1_lambda_context.old8` 经 `-s`→`-f`→`-il`→`-vm` 逐级退出 0，三模式输出相同（`stage3-c1-conformance-{s,f,il,vm}.log`）；`FileConformanceBridgeTests` 213 项覆盖 manifest/resource 契约。
+- 三模式诊断矩阵与执行前阻止由 `Stage3CliIntegrationTests.ThreeLevels_ThreeModes_FourInputs_BehaviorMatrix` 实跑覆盖。
+
+### 23.4 3.6 Lambda 简写评审
+
+结论见 design 末尾与 plan §8：暂缓 `u => expr`，保留 `(u) -> expr`。依据 `FatArrow` 已用于类访问器、`Arrow` 已用于函数/Lambda/RETURN 类型/分支，缺少消歧规则与显著收益；未新增关键字/Token/语法，旧语料零变化，C1 推断不依赖简写。
+
+### 23.5 产品待决与既有差异（未自行改义）
+
+- **枚举未声明数值跨模式行为不一致（既有问题，记录于 `changes/Todo.md`）**：向 `func Label(c: Color)` 传入原始整数 `99`，解释/VM 运行时报类型错误而 IL 因既有隐式 int↔enum 转换接受；`99 as Color` 解释/VM 为 null 而 IL 报空引用；`Color(99)` 三方报错文案不同。静态分析保持枚举开放域并要求 `default` 兜底，未断言未声明数值的具体运行结果。此为既有运行时差异，本轮未修改运行时或统一语义，待产品决定枚举封闭性与三模式统一策略。
+- 未观察到需要产品选择的新增歧义；默认 `dynamic` 行为保持。
+
+### 23.6 未验证 UI 与边界
+
+- 已跑真实协议/进程路径：LSP 进程测试、桌面 `LspClient` 实进程（`IdeFormattingAndCodeActionTests`）、VS Code 的 `vscode-old8lang/test/run-tests.js`（真实 LanguageServer/App 二进制经 vscode-jsonrpc/stdio 通信）。
+- **未验证**：未启动实际 VS Code Extension Host 窗口进行手工交互（补全/内联提示/快速修复/撤销的可视 UI），未启动桌面 Avalonia IDE 窗口进行手工 UI 验收，未在真实用户/生产数据上验证。`vscode-old8lang` 的 node harness 与桌面实进程测试只证明协议与客户端发送/接收/应用逻辑，不等于 UI 手工验收；不将单测冒充实际 UI 结果。
+- 未运行性能档/环境依赖档；性能阈值与冷启动/暖编辑数字未作为本轮验收依据。
+
+### 23.7 默认七项目门禁（R1 前旧结果，已作废）
+
+> 以下结果早于 R1 修复，不再代表当前工作树；当前有效门禁见 §24.4。
+
+- 命令：`python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`
+- 最终结果：退出码 `0`（`logs/stage3-default-gate.exit` 记录 `0`；完整输出 `logs/stage3-default-gate.log`），runId `20261218T010124Z-f90b8ef4`，产物目录 `tests/artifacts/20261218T010124Z-f90b8ef4/`（`summary.json`、各项目 `results.trx`/`console.log`）。
+- 七项目汇总：总计 7077，通过 7075，失败 0，跳过 2。Parser 1319/1319；Conformance 1243/1243；Runtime 385/385；Backends 2743 总计、2741 通过、2 跳过（既有栈溢出深递归/无限递归跳过）；Libraries 170/170；LanguageServer 754/754；Integration 463/463。`knownFailures`/`failures`/`infrastructureErrors` 均为空，Release 构建 0 警告 0 错误。
+- 首轮门禁（`logs/stage3-default-gate-run1-failed.{log,exit}`，退出码 1）暴露 `ProcessRunner_ReportsOneBasedEditorLocation` 失败：`SyntaxTestCommand` 在 `OLD8_EDITOR_DIAGNOSTICS=1` 时错误输出到 stdout、使用相对路径且列未转为 1-based。已修复为 stderr + 完整路径 + `Column + 1`，定向回归 `logs/stage3-ide-location-fix.log` 4/4 通过。
+- 第二轮门禁（`logs/stage3-default-gate-run2-failed.{log,exit}`，退出码 1，runId `20261218T005725Z-aca0bc1a`）仅失败既有间歇项 `CompileChurnAcceptanceTests.Run_EndToEnd_BudgetStopReturnsNonZeroAndNormalRunReturnsZero`（`CompileChurnRunner` 进程级可收集程序集计数受并行影响，已在 `changes/Todo.md`「门禁稳定性观察（2026-12-16）」登记）；该用例隔离重跑通过（`logs/stage3-compile-churn-targeted.log`，退出码 0，1/1），未修改该无关测试。第三轮完整门禁全绿即上述结果。
+- 未以旧 3.0 门禁代替；`git diff --check` 仅为工作树卫生检查，不作为测试通过证据。
+
+## 24. 2026-12-18 第三阶段审核修复 R1（分派 `OLD8-S3-31-36-01`）
+
+审核报告：`evidence/stage3-review-r1.md`（Codex 直接安排的 agy 全量只读审核）。已逐项复现核实并修复全部 P0/P1/P2；修复后未提交、未推送、未切分支/建工作树、未调用其他代理或进入第四阶段/VM 独立提速/IDE 独立方案，未修改用户拥有的 `Docs/README.md`、`Docs/examples/*` 与 `changes/Todo.md` 文档示例段。默认检查级别仍为 `dynamic`，保留旧行为；Lambda 简写仍暂缓。
+
+### 24.1 审核问题对应修复与回归
+
+| 审核项 | 核实与修复 | 回归证据 |
+|---|---|---|
+| P0-1 平行语义系统/C1 后端未接通 | 静态分析改为实际调用共享 `TypeConstraint`/`TypeConstraintSolver`、`TypeUnifier.FindLogicalCommonType`、`GenericTypeInference.TryMatchTypePattern`/`InferTypeArgumentsFromPatterns`、`TypeAnnotationManager`，以 `StaticType.ToTypeInfo`/`FromTypeInfo` 桥接共享 `ITypeInfo`；符号身份经 `ResolveSnapshotIdentity` 读取 3.0 `SemanticAnalysisSnapshot`；LSP `Stage3SemanticService` 复用 `ReadOnlySemanticModelBuilder.Build` 并把快照与绑定推断注入 `StaticSemanticOptions`。C1 调用上下文推断接入解释/IL/VM 实际路径（`GenericMethodSpecializer`、`BytecodeVisitor.Generics`、`BytecodeCompiler`、`TypeInferenceVisitor`、`CompilerVisitor`），新增 `STAGE3-C1-GENERIC-LAMBDA`/`STAGE3-C1-LAMBDA-CONTEXT`/`STAGE3-ENUM-MATCH`/`STAGE3-ENUM-GUARD` 正式语料。 | `Stage3MatrixTests` 55/55 通过（含 `C1_GenericFunctionWithLambda_UsesCallContextAndSharedConstraintSolution`）；Conformance 全量 1247/1247 通过（三模式执行泛型 Lambda 显式/省略注解对照、`MapOne(u, (x) -> x.name)` IL/VM 均通过）。 |
+| P0-2 `const` 全面误报 | 解析 `name : const <- expr` 为只读绑定，不把 `const` 当类型名；修正局部/参数可变性与闭包失效规则。 | `C2_ConstReadonlyBinding_ValidDeclarationAndReassignmentRejected`、`C2_WhileExit_TryExceptionEdge_AndDelayedClosure_AllWithdrawNullProof` 通过；CLI 3 级 × 3 模式矩阵通过。 |
+| P0-3 枚举缺支快速修复破坏语义 | 缺支修复生成 `Color.Blue` 限定成员；`ValidateQuickFix` 重新解析并复验无新增错误/不可达破坏。 | `Stage3LspProtocolTests` 11/11，含 `CodeAction_EnumQualifiedFix_OnCrLfWithBracesInLiterals_AppliesCleanlyAndUndoes`；`C3_EnumQualifiedQuickFix_ReanalysisHasNoNewWarnings` 通过。 |
+| P1-1 Lambda 重载恒歧义 | `TrialCandidate` 按实际参数/返回冲突与 Lambda 分析结果返回有效性与原因，候选试验诊断回滚不泄漏。 | `C1_LambdaOverload_ExplicitTypesSelectDistinctCandidates`、`C1_OverloadSelection_DoesNotLeakTrialDiagnostics` 通过。 |
+| P1-2 C2 三类健全性漏洞 | 修复 `while` 退出：条件前提只在循环体应用、退出合并不将真条件证明带入；`try/catch` 异常边撤销块内已发生写入；闭包定义与后续调用撤销捕获可变量证明。 | `C2_WhileExit_TryExceptionEdge_AndDelayedClosure_AllWithdrawNullProof`、`C2_CatchWrite_WithdrawsProof`、`C2_FinallyWrite_WithdrawsProof` 通过。 |
+| P1-3 枚举前缀剥离/缓存只写不读/LSP 未注入模块 | 枚举模式标签保留限定类型，跨枚举同名成员不互相覆盖；`StaticSemanticAnalysisCache.TryGetModule` 真正读取并随模块摘要内容变更失效；LSP 注入支持未保存文本的 `ModuleProvider`。 | `C3_CrossEnumQualifiedLabels_DoNotCoverOtherEnumMembers`、`C3_CrossFileNewEnumMember_InvalidatesCachedModuleSummary`、`C4_ModuleSummaryCache_HitsOnUnchangedAndInvalidatesOnContentChange`；`Stage3LspProtocolTests.UnsavedImportedModule_OpenAndChangeAreReflectedInDiagnostics`。 |
+| P1-4 C5 补全/签名/悬停/required/record/名元组重命名缺口 | 复用既有 `CompletionHandler`/`SignatureHelpHandler`/`HoverHandler`/`RenameHandler` 与 `BindingResolver`/`TypeResolver`/`CallResolutionService`/`StructuralRenameService`；集合回调省略 Lambda 参数成员补全；签名与悬停展示 record/required/具名元组信息；重命名覆盖 record 字段、`with` 更新/初始化器与具名元组标签并做版本化编辑和一次撤销；静态分析补 `required` 对象初始化器与 record `with` 更新类型检查；具名元组源码位置在 LSP 层通过内部元数据读取（`FieldNamePositions` 为 `internal` + `InternalsVisibleTo("Old8Lang.LanguageServer")`），不改变 Parser AST Golden。 | `Stage3MatrixTests.C5_RequiredPropertyAndRecordWith_ReportMismatchesAndAllowValidForms`；`Stage3LspProtocolTests` 11/11（含 `Completion_InCollectionCallback_ResolvesOmittedLambdaParameterMembers`、`RecordNamedTupleCompletionHoverSignatureAndStructuralRename_EndToEnd`、`Rename_...`）；门禁 Integration 464/464 含真实 LSP 进程测试。 |
+| P1-5 CLI 缺文件名崩溃 | `-f`/`-il`/`-vm`/`-c` 统一校验缺失文件参数，输出明确中文错误并退出 1，无未处理异常。 | `Stage3CliIntegrationTests.MissingFileArguments_CheckTargetAndCompilerAlias_AreHandledExplicitly` 通过（共 4 项 CLI 集成测试）。 |
+| P2-1 CRLF/括号扫描 | 快速修复扫描按规范化前偏移与 token 扫描跳过字符串/注释/brace。 | `CodeAction_EnumQualifiedFix_OnCrLfWithBracesInLiterals_AppliesCleanlyAndUndoes` 通过。 |
+| P2-2 诊断零宽区间 | 诊断根据源码范围和关键字/参数位置生成非零宽度范围。 | `P2_DiagnosticRangesHaveNonZeroWidth` 通过。 |
+| P2-3 纯互递归绕过环检测 | 推断前不提前写入已分析集合，环检测 `_activeInferenceKeys` 正确触发 `O8-TYPE-003`。 | `P2_PureMutualRecursionWithoutAnnotations_ReportsInferenceCycle` 通过。 |
+| P2-4 枚举常量模式守卫 | `PrimaryParser.PatternMatching.cs` 支持 `case Color.Red if cond -> ...`；解释器 `MatchCaseRuntimeExtensions` 与 VM `BytecodeVisitor.Expressions.Conditional` 对 `PatternType.Value` 真正计算守卫；新增正式语料 `Conformance/stage_3/enum_guard_match.old8`（`STAGE3-ENUM-GUARD`）。 | Parser Guard 解析测试通过；Conformance 1247/1247 三模式输出 `red-guard`、`red-default`、`blue`、`STAGE3_ENUM_GUARD_OK`，退出 0。 |
+| P2-5 `check --target` 与显式目标 | `CheckCommand` 支持 `--target f|il|vm`，缺失/非法值报错；`ExplicitTargetRequested` 传入分析器，在 Dynamic/Strict 下启用模式诊断。 | `Stage3CliIntegrationTests` 4/4（`check --target f/il/vm`、缺失/非法 target）；`C4_ExplicitTarget_EnablesModeDiagnosticsInDynamicAndStrict`。 |
+
+补充说明：
+- 首轮 R1 完整门禁 `r1-default-gate-20261218T031356Z.log` 退出 1，原因一是此前为 LSP 补全在 Parser 表达式 Lambda `BlockStatement` 写入 `EndPosition` 导致 Parser Golden 11 个文件漂移，原因二是既有已知间歇 `CompileChurnAcceptanceTests.Run_EndToEnd_BudgetStopReturnsNonZeroAndNormalRunReturnsZero`。已撤回 Parser `EndPosition` 改动，改为 `StructuralRenameService` 元组位置内部可见且 `SymbolTableBuilder.CreateLambdaRange` 在 LSP 层按 token 计算表达式 Lambda 作用域范围，Parser Golden 恢复 8/8 通过；`CompileChurn` 为无关既有间歇项（`changes/Todo.md` 已有登记），未修改该测试。最终门禁重新运行全绿。
+- `SymbolTableBuilder.cs` 的 record 字段/属性/方法可见性与 `Stage3SemanticService` 的语义接入为 R1 改动；`Docs/CHANGELOG.md` 仅记录语法/API 外部可见变化。
+
+### 24.2 阶段矩阵逐项回归（R1 修复后）
+
+| 矩阵 | 验证内容 | 结果 |
+|---|---|---|
+| C1 显式/省略注解对照、调用上下文、泛型/Lambda/返回/重载/递归 | `Stage3MatrixTests` R1 新增：泛型 Lambda 调用上下文、显式类型 Lambda 重载唯一性、嵌套泛型、递归终止/纯互递归环报告；Conformance 三模式 `STAGE3-C1-LAMBDA-CONTEXT` / `STAGE3-C1-GENERIC-LAMBDA`。 | 通过，三模式输出一致；Parser Golden 无变化。 |
+| C2 const、可空流、while/try/catch/闭包失效、修复 | `Stage3MatrixTests` C2 系列含早退、or/xor、while 退出发起、catch/finally 异常边、延后闭包、nested if、merge、repeated getter、安全访问/合并；`C2_ConstReadonlyBinding_...`。 | 通过。 |
+| C3 穷尽性、guard、不可达、枚举开放域、跨枚举隔离、quickfix | `Stage3MatrixTests` C3 系列；`C3_EnumConstantPatternGuard_ParsesAndParticipatesInCoverage`；Conformance `STAGE3-ENUM-MATCH` 与 `STAGE3-ENUM-GUARD`（解释/IL/VM 均实跑）。 | 通过，缺支快速修复应用后复验无新增诊断。 |
+| C4 3 级 × 3 模式、配置优先级、旧开关、导入、项目隔离、无执行检查、纯解析、`--target` | `Stage3MatrixTests` C4 系列；`Stage3CliIntegrationTests` 4 个测试覆盖真实 CLI 进程矩阵（Dynamic/Checked/Strict × `-f`/`-il`/`-vm`、合法/冲突/漏分支/动态边界、CLI/文件头/项目配置优先级、`--no-type-check` 与显式冲突、项目 A/B 隔离、导入独立文件头与模块提供者、`check`/`-s` 无副作用、`--target`、`-c` 别名）。 | 通过，退出码与输出/诊断严重度符合矩阵；`-s` 纯解析不执行。 |
+| C5 补全/签名/悬停/内联/修复/重命名/版本/撤销 | `Stage3LspProtocolTests` 11 项覆盖回调成员补全、签名帮助、悬停、record/required 初始化器、record with、具名元组重命名、诊断版本化、快速连续修改、模式切换、只读/过期拒绝、撤销；`IdeFormattingAndCodeActionTests` 真实 LSP 进程；`vscode-old8lang npm test` 协议/语法/E2E。 | 通过；实际 UI 见 §24.6。 |
+| 3.5 兼容与旧行为 | 默认 `dynamic` 不产生新拒绝，旧 LSP/CLI/语法测试全量通过，`#！typecheck` 等语法登记未新增关键字/Token。 | 通过（全量门禁各项目 0 失败）。 |
+| 3.6 Lambda 简写评审 | 仅评审暂缓，无新语法。 | 保持暂缓，见 design 与 §23.4。 |
+
+### 24.3 专项与最终门禁记录（Release）
+
+| 命令 | 退出码 | 结果与日志/产物 |
+|---|---:|---|
+| `dotnet build Old8Lang.slnx -c Release -v:q` | 0 | 构建成功，0 错误（`logs/r1-build-20261218T032226Z.log`） |
+| `dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj -c Release --no-build --filter "FullyQualifiedName~ParserDifferentialTests"` | 0 | 8/8 通过（`logs/r1-parser-differential-20261218T032235Z.log`） |
+| `dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj -c Release --no-build --filter "FullyQualifiedName~EnumDeclarationTests"` | 0 | 18/18 通过（`logs/r1-parser-20261218T031100Z.log`） |
+| `dotnet test tests/Old8Lang.Tests.Runtime/Old8Lang.Tests.Runtime.csproj -c Release --no-build --filter "FullyQualifiedName~Stage3MatrixTests"` | 0 | 55/55 通过（`logs/r1-runtime-20261218T031101Z.log`） |
+| `dotnet test tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj -c Release --no-build --filter "FullyQualifiedName~Stage3LspProtocolTests"` | 0 | 11/11 通过（`logs/r1-lsp-stage3-20261218T032237Z.log`） |
+| `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj -c Release --no-build --filter "FullyQualifiedName~Stage3CliIntegrationTests"` | 0 | 4/4 通过（`logs/r1-cli-20261218T031105Z.log`） |
+| `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj -c Release --no-build --filter "FullyQualifiedName~LspClient_RealProcess_Stage3SemanticFix_ConfigSwitch_AndRename"` | 0 | 1/1 通过（`logs/r1-desktop-lsp-20261218T031335Z.log`） |
+| `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj -c Release --no-build --filter "FullyQualifiedName~Old8Lang.Tests.Architecture"` | 0 | 74/74 通过（`logs/r1-architecture-20261218T031337Z.log`） |
+| `dotnet test tests/Old8Lang.Tests.Conformance/Old8Lang.Tests.Conformance.csproj -c Release --no-build` | 0 | 1247/1247 通过（`logs/r1-conformance-20261218T032241Z.log`，含 `STAGE3-ENUM-GUARD`） |
+| `(cd vscode-old8lang && npm test)` | 0 | 语法/解析契约/设置信任/发现协议/签名重命名预览/workspace index/LSP stdio E2E/重启/重复关闭/DAP E2E 全部通过（`logs/r1-vscode-node-20261218T032752Z.log`） |
+| `python3 tests/Tools/refresh_resource_index.py --check` | 0 | 资源索引校验通过：1393 个文件（`logs/r1-final-checks` 仅见命令行输出；索引已刷新并登记 `STAGE3-ENUM-GUARD`） |
+| `python3 tests/Tools/check_layout.py` | 0 | 布局检查通过 |
+| `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` | 0 | 最终门禁全绿，runId `20261218T032411Z-179e5945`，产物 `tests/artifacts/20261218T032411Z-179e5945/`；日志 `logs/r1-default-gate-20261218T032411Z.log`、`.exit`=0 |
+
+最终门禁七项目汇总（`summary.json`）：
+
+| 项目 | Total | Passed | Failed | Skipped |
+|---|---:|---:|---:|---:|
+| Parser | 1319 | 1319 | 0 | 0 |
+| Conformance | 1247 | 1247 | 0 | 0 |
+| Runtime | 397 | 397 | 0 | 0 |
+| Backends | 2743 | 2741 | 0 | 2（既有深递归栈溢出跳过） |
+| Libraries | 170 | 170 | 0 | 0 |
+| LanguageServer | 758 | 758 | 0 | 0 |
+| Integration | 464 | 464 | 0 | 0 |
+| 合计 | 7098 | 7096 | 0 | 2 |
+
+`knownFailures`、`failures`、`knownDefectRecovered`、`emptyProjects`、`infrastructureErrors` 均为空；最终门禁退出码 `0`。
+
+### 24.4 更正此前声明
+
+- §23 的 R1 前记录中，`Stage3LspProtocolTests` 7 项、`Stage3CliIntegrationTests` 3 项、Runtime Semantic 62 项等为实际执行过的旧版本计数，R1 后对应专项已扩展为 `Stage3LspProtocolTests` 11 项、`Stage3CliIntegrationTests` 4 项、`Stage3MatrixTests` 55 项；最终门禁 Runtime 共 397 项全部通过。不再将 §23 的 7/3/62 作为最终覆盖数。
+- §23.7 旧门禁 `20261218T010124Z-f90b8ef4` 与 R1 首轮失败门禁 `20261218T031356Z` 均不得替代 §24.3 最终门禁；当前验收只认最终门禁 `20261218T032411Z-179e5945` 与对应专项。
+- 未再使用 `git diff --check` 作为测试通过证据；工作树卫生仅作为辅助核对。
+
+### 24.5 未验证项（禁止以单测冒充实际 UI）
+
+- 已实际执行：真实 LSP stdio 协议（`Stage3LspProtocolTests` 与 `vscode-old8lang` node harness）、桌面集成测试中的真实 `Old8Lang.App`/LSP 进程与 `LspClient`（`IdeFormattingAndCodeActionTests`）、真实 CLI 进程矩阵（`Stage3CliIntegrationTests`）。
+- **仍未验证**：实际 VS Code Extension Host 窗口手工交互 UI（补全列表呈现、悬停/签名弹窗、快速修复与一次撤销的可视行为）、桌面 Avalonia IDE 窗口手工 UI 验收、真实用户/生产数据。上述 proto/进程测试仅验证协议与客户端逻辑，不声明等价 UI 验收。
+- 未运行性能档/环境依赖档；未修改全局配置、未切分支/工作树、未调用其他代理/审核、未提交/推送。
+
+### 24.6 产品待决项
+
+- **枚举未声明数值跨模式既有差异**：`99`/`99 as Color`/`Color(99)` 在解释/VM 与 IL 行为不同（详见 §23.5 与 `changes/Todo.md` 第三阶段验证段）。静态分析按开放域要求兜底分支，未自行修改运行时或统一语义；需产品决定枚举封闭性、未声明数值是否报错及三模式统一策略。
+- **Lambda 简写 `u => expr`**：结论仍为暂缓，保持 `(u) -> expr`，未新增语法；若未来启用需独立评审消歧规则与迁移方案。
+- 除此之外未发现需要产品选择的新增歧义；R1 范围内用户拥有的并发文档改动保持未动。
+
+## 25. 2026-12-18 第三阶段审核修复 R2（分派 `OLD8-S3-31-36-01`）
+
+审核报告：`evidence/stage3-review-r2.md`（Codex 直接安排的 agy 对 R1 修复后完整最终 diff 的全量只读复审）。R1 原 3 项 P0、5 项 P1、5 项 P2 反例均复验通过，R2 新暴露 2 项 P1 阻断与 1 项 P2；本轮逐项复现核实、按根因统一修复并补回归。默认 `dynamic` 行为不变；未修改用户拥有的 `Docs/README.md`、`Docs/examples/*` 与 `changes/Todo.md` 文档示例段；未调用其他代理、审核、提交、推送、建分支/工作树，未进入第四阶段/VM 独立提速/IDE 独立方案。R1 门禁 `20261218T032411Z-179e5945` 早于 R2 修改，不再作为当前工作树验收证据。
+
+### 25.1 R2 三项修复与根因
+
+| 审核项 | 复现与根因 | 统一修复 | 回归证据 |
+|---|---|---|---|
+| R2-P1-1（P1）泛型推断未先非 Lambda 后 Lambda；`list<User>` 泛型投影解释/IL 失败而 VM 通过 | 复现：`MapRev((x) -> x.name, u)` 三模式失败；`Names({User...})` 经 `MapList(users, (u) -> u.name)` 仅 VM 输出 `["Alice", "Bob"]`，解释/IL 报无法推断 `MapList`。根因：`GenericTypeInference.InferTypeArgumentsFromParameters` 单趟从左到右遍历未区分非 Lambda/Lambda；解释器 `ListLangValue` 未携带元素类型；IL `GenericMethodSpecializer` 经 `TypeInferenceVisitor` 将 `list<User>` 降级为 CLR `List<object>`→`list<any>`；`FuncLangValue.InstantiateGeneric` 未保留类型实参映射与外层作用域/闭包元数据。 | `GenericTypeInference` 两阶段约束（先非 Lambda/receiver，后 Lambda）并采用事务性试用映射与候选隔离；`ListLangValue`/`ArrayLangValue` 增加元素类型元数据，`CollectionTypeValidator`、`GenericTypeInference`、`GenericMethodSpecializer` 保留 `list<T>`/数组元素类型与源码类型名（CLR 类型仅作回退）；`FuncLangValue.InstantiateGeneric` 保留 `TypeArgumentMapping`、声明类、捕获作用域/管理器/帧等；`GenericTypeResolver.ResolveSourceTypeName` 在嵌套显式泛型调用（如特化函数体内 `identityExplicit<T>`）中把当前泛型上下文的类型参数解析为实际源码类型名，避免 `identityExplicit$T` 跨实例共享错误特化；`StaticSemanticAnalyzer.Expressions.cs` 复用同一共享推断，按候选隔离推断映射并回滚试用诊断/证据/计数。新增 `STAGE3-C1-CONSTRAINTS` 语料覆盖先 Lambda/后 Lambda、反转参数 `MapListRev`、中段 Lambda `ApplyRev`、嵌套 `list<list<User>>`、空集合及显式/省略注解对照、同名内外作用域；Runtime 测试断言 `MapRev`→`string`、`MapList`/`MapListRev`→`list<string>`、`ApplyRev`→`string`、`NamesNested`→`list<list<string>>`、参数 `x`→`User`/`s`→`string`/`g`→`list<User>`、`emptyUsers`→`list<User>`，显式 `x` 证据为 `ExplicitAnnotation`、省略不为 `ExplicitAnnotation`。 | 正式语料 `-s`/`-f`/`-il`/`-vm` 逐级退出 0 且三模式输出一致（含 `STAGE3_C1_CONSTRAINTS_OK`）；`R2_C1_GenericInference_NonLambdaFirstAndCollectionElementTypes_PreserveEvidence` 通过；全量 Conformance 纳入门禁。 |
+| R2-P1-2（P1）CLI `check --target il` 对 `import "Gui"` 未报 `O8-MODE-001`，与 LSP 不一致 | 复现：`check script --target il --type-check strict` 退出 0 无 `O8-MODE-001`，LSP 同源码报告。根因：CLI `StaticSemanticAnalyzer.ProcessImport` 未共享 LSP/3.0 的后端受限模块规则，且 LSP 模式诊断范围由 token 扫描与 CLI 原字段不一致。 | 新增共享 `Old8Lang.Runtime/Semantic/StaticModeCompatibility`，从 `StandardLibraryRegistry` 元数据读取 `InterpreterOnly`/`StaticInterpreterOnly` 模块并统一产生规则（模块名、模式、`O8-MODE-001`、来源 `Old8Lang Mode`、类别 `mode`、消息与范围 `Column + Length`）；CLI `StaticSemanticAnalyzer.ProcessImport` 与 LSP `ReadOnlySemanticModelBuilder.BuildModeLimitations` 均通过 `GetImportRestriction`/`FindImportRestrictions` 复用，不复制模块名单。LSP `DiagnosticInfo` 新增可选 `EndLine`/`EndColumn`，`Stage3SemanticService.AppendDiagnostics` 写入共享诊断范围，`DiagnosticRangeMapper.GetRange` 优先使用显式范围（含跨行、行尾钳制与旧 token 回退）。 | `CheckImportModeRestriction_SharedAcrossTargetsAndLevels_IsSideEffectFree`：3 目标（`f`/`il`/`vm`）× 3 级别（`dynamic`/`checked`/`strict`）真实 CLI 进程；`f` 不报 `O8-MODE-001` 且退出 0；`il`/`vm` 在 strict 退出 1 报 `error O8-MODE-001`、dynamic/checked 退出 0 报 `warning O8-MODE-001`，精确匹配目标消息与 `(1:7)`，且标记文件未生成、无 `RAN_GUI`；`-s` 退出 0 纯解析不报模式诊断无副作用。LSP 协议测试断言单条 `O8-MODE-001`、来源 `Old8Lang Mode`、IL/VM 精确消息、范围 `(0,7)..(0,10)`，切回 `interpreter` 后清空。 |
+| R2-P2-1（P2）无守卫 `Color.Red` 后同标签带 guard 分支未报不可达 | 复现：`case Color.Red -> 1; case Color.Red if flag -> 2; case _ -> 0` 未报 `O8-UNR-001`。根因：`StaticSemanticAnalyzer.Checks.cs` 对已覆盖标签判断带 `!info.HasGuard` 豁免，遮蔽了后续同标签分支无论是否有守卫均不可达的事实。 | 移除 `!HasGuard` 豁免；仅当标签未被无守卫分支覆盖时才允许后续分支可达；反向 `case Color.Red if flag` 在前、无守卫在后时不误报。 | `R2_C3_UnguardedThenGuardedSameEnumLabel_ReportsUnreachableAcrossLevels`：无守卫后带守卫恰报 1 条 `O8-UNR-001`，Strict 为 Warning（第 5 行）、Checked 为 Information、Dynamic 不报；反向顺序无不可达且无错误。 |
+
+### 25.2 阶段矩阵逐项复核（R2 修复后）
+
+| 矩阵项 | 验证内容与证据 | 结论 |
+|---|---|---|
+| 显式/省略注解对照、参数顺序、嵌套/空集合、明确类型证据 | `Stage3MatrixTests` R2 测试 + `STAGE3-C1-CONSTRAINTS` 三模式输出；显式 `(x:User)` 与省略 `(x)` 均可解且证据区分 `ExplicitAnnotation`，空 `list<User>` 保留元素类型，嵌套 `list<list<User>>` 投影保留嵌套类型 | 通过 |
+| 泛型 Lambda 三后端元数据流与解释/IL/VM 一致性 | 正式语料 `-s`→`-f`→`-il`→`-vm` 逐级退出 0；`MapList`/`MapListRev`/`MapRev`/`ApplyRev`/`NamesNested` 解释、IL、VM 输出与预期一致；IL 不再降级 `list<User>` 为 `list<any>` | 通过 |
+| 递归、重载候选隔离与终止/歧义 | R1 既有 `C1_...` 与 R2 同一 `StaticSemanticAnalyzer.Expressions.cs` 候选试用映射/回滚路径；全量 `Stage3MatrixTests` 通过 | 通过 |
+| 可空流失效 | R1 既有 C2 系列测试与 CLI 3 级 × 3 模式矩阵继续通过 | 通过 |
+| 穷尽性、guard、不可达与枚举开放值 | R2 无守卫后带守卫不可达三级别回归 + R1 既有 C3 穷尽/guard/开放域/跨枚举/quickfix 回归 | 通过 |
+| CLI `check --target` 与 LSP 模式诊断一致性/诊断身份范围 | CLI 3×3 目标×级别实测与 LSP 协议精确消息/来源/范围断言；共享 `StaticModeCompatibility`，无模块名单复制 | 通过 |
+| 3 级 × 3 模式、旧开关优先级、配置与项目隔离、导入上下文 | `Stage3CliIntegrationTests` 5 项全部通过（含 `Dynamic/Checked/Strict × -f/-il/-vm` 四类输入矩阵、`#!typecheck`/`o8package.json`/`--type-check`/`--no-type-check` 优先级与冲突、项目隔离、导入文件独立文件头与模块提供者） | 通过 |
+| `-s` 纯解析与 `check` 无副作用 | CLI 集成测试断言 `check`/`-s` 不执行脚本、不写标记文件；`-s` 对 `import "Gui"` 不产生 `O8-MODE-001` | 通过 |
+| 真实 LSP 协议、桌面实进程、VS Code 协议入口 | `Stage3LspProtocolTests` 11/11、`IdeFormattingAndCodeActionTests` 9/9、`vscode-old8lang npm test` 全部通过；实际 UI 未验证项同 §24.5 | 协议/入口通过，UI 未验证 |
+| 3.6 Lambda 简写 | 仍暂缓，无新语法/关键字/Token，未修改 `Old8Lang.Core` | 保持暂缓 |
+
+### 25.3 定向自测命令、退出码与日志（Release）
+
+| 命令/范围 | 退出码 | 结果与日志（`logs/`） |
+|---|---:|---|
+| `dotnet build Old8Lang.slnx -c Release` | 0 | 构建成功，2 既有警告，0 错误（`stage3-r2-build-release.log`） |
+| `dotnet test tests/Old8Lang.Tests.Runtime/Old8Lang.Tests.Runtime.csproj -c Release --filter "FullyQualifiedName~R2_"` | 0 | 2/2 通过（`stage3-r2-runtime-targeted.log`） |
+| `dotnet test tests/Old8Lang.Tests.Runtime/Old8Lang.Tests.Runtime.csproj -c Release --filter "FullyQualifiedName~Semantic"` | 0 | 76/76 通过（首次 `stage3-r2-runtime-semantic-all.log`；泛型解析修复后重跑 `stage3-r2-runtime-semantic-all-2.log`，76/76） |
+| `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj -c Release --filter "FullyQualifiedName~Stage3CliIntegrationTests"` | 0 | 首次因测试误断言 `-s` 输出不含字符串字面量而失败（`stage3-r2-cli-targeted.log`），修正测试断言后 5/5 通过（`stage3-r2-cli-targeted-2.log`）；泛型解析修复后重跑 5/5（`stage3-r2-cli-targeted-3.log`） |
+| `dotnet test tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj -c Release --filter "FullyQualifiedName~Stage3LspProtocolTests"` | 0 | 11/11 通过（`stage3-r2-lsp-targeted.log`；泛型解析修复后重跑 `stage3-r2-lsp-targeted-2.log`，11/11） |
+| `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj -c Release --filter "FullyQualifiedName~IdeFormattingAndCodeActionTests"` | 0 | 9/9 通过（`stage3-r2-desktop-lsp-targeted.log`；修复后重跑 `stage3-r2-desktop-lsp-targeted-2.log`，9/9） |
+| `dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj -c Release --filter "FullyQualifiedName~GenericInferenceRetainedTests"` | 0 | 1/1 通过（首轮门禁回归修复后定向验证，`stage3-r2-backends-generic-retained.log`） |
+| `dotnet test tests/Old8Lang.Tests.Conformance/Old8Lang.Tests.Conformance.csproj -c Release --filter "FullyQualifiedName~ScenarioInventoryTests"` | 0 | 1/1 通过（`stage3-r2-scenario-inventory.log`） |
+| `python3 tests/Tools/update_scenario_catalog.py` | 0 | 场景目录已更新（`stage3-r2-update-scenario-catalog.log`） |
+| `python3 tests/Tools/refresh_resource_index.py` | 0 | 资源索引已刷新（`stage3-r2-refresh-resource-index.log`） |
+| `python3 tests/Tools/refresh_resource_index.py --check` | 0 | 资源索引校验通过：1394 个文件（`stage3-r2-refresh-resource-index-check.log`） |
+| `python3 tests/Tools/check_layout.py` | 0 | 布局检查通过（`stage3-r2-check-layout.log`） |
+| `(cd vscode-old8lang && npm test)` | 0 | 全部 node 协议/语法/E2E 测试通过（`stage3-r2-vscode-node.log`；修复后重跑 `stage3-r2-vscode-node-2.log`） |
+
+说明：`stage3-r2-conformance-constraints.log` 的筛选未匹配到用例（退出 0 但无测试执行），不作为证据；`STAGE3-C1-CONSTRAINTS` 由以下直接运行与最终门禁 Conformance 项目覆盖。
+
+### 25.4 正式语料 `STAGE3-C1-CONSTRAINTS` 顺序实测
+
+文件：`tests/TestFiles/Conformance/stage_3/c1_generic_constraints.old8`，登记于 `manifest.json`（模式 `Interpreter`/`Il`/`Vm`），期望输出：
+
+```text
+Alice
+Alice
+["Alice"]
+["Alice"]
+["Alice"]
+Alice!
+[["Alice"]]
+[]
+[]
+["Alice"]
+[["Alice"]]
+STAGE3_C1_CONSTRAINTS_OK
+```
+
+逐级实测记录（手动直接运行 Release 产物，日志见 `stage3-r2-constraints-{s,f,il,vm}.log`）：`-s`、`-f`、`-il`、`-vm` 均退出 0；三种执行模式输出与期望完全一致。
+
+### 25.5 首轮门禁失败与回归修复
+
+- 首轮完整门禁 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`（日志 `logs/stage3-r2-full-gate.log`，runId `20261218T042542Z-2115cbb4`）退出码 1：Parser 1319/1319、Conformance 1249/1249、Runtime 399/399、Libraries 170/170、LanguageServer 758/758、Integration 465/465 全部通过，Backends 失败 1 项（2740 通过、1 失败、2 既有跳过）：`Old8Lang.Tests.Compiler.Types.GenericInferenceRetainedTests.ImplicitTypeArguments_RecursiveAndForwardingTiers_AllModes`，`relay("hi")` 触发 `InvalidProgramException`（`relay_string`）。
+- 根因：R2 为保留 `list<User>` 源类型名引入特化键后，特化函数体内的显式泛型调用 `identityExplicit<T>` 直接以 AST 字面量 `T` 生成 `sourceTypeNames`，导致 `identityExplicit$T` 被不同外层实例（int/string）共享并复用错误签名的特化方法。
+- 修复：`GenericTypeResolver.ResolveSourceTypeName` 按当前泛型上下文解析类型实参（`T`→外层实际 `int`/`string`，`list<T>`→`list<...>`），`HandleGenericFunctionCall` 在构建 `sourceTypeNames` 时优先通过 `local.CurrentGenericTypeResolver` 解析。
+- 复验：上述 Backends 用例定向通过（`logs/stage3-r2-backends-generic-retained.log`），并重跑 `STAGE3-C1-CONSTRAINTS` 四级与 Runtime/CLI/LSP/桌面/VS Code 专项均退出 0；首轮失败门禁不得作为验收证据，最终门禁见 §25.6。
+
+### 25.6 R2 最终门禁与停写交接
+
+- 命令：`python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`
+- 结果：退出码 `0`；日志 `logs/stage3-r2-full-gate-2.log`（末尾 `EXIT:0`）；runId `20261218T043105Z-9070f6af`；产物目录 `tests/artifacts/20261218T043105Z-9070f6af/`（含 `summary.json`、`run-plan.json` 及各项目 `results.trx`/`console.log`）。
+- Release 构建：0 警告、0 错误。
+- 七项目汇总（`summary.json`）：
+
+| 项目 | Total | Passed | Failed | Skipped |
+|---|---:|---:|---:|---:|
+| Parser | 1319 | 1319 | 0 | 0 |
+| Conformance | 1249 | 1249 | 0 | 0 |
+| Runtime | 399 | 399 | 0 | 0 |
+| Backends | 2743 | 2741 | 0 | 2（既有深递归/无限递归栈溢出跳过） |
+| Libraries | 170 | 170 | 0 | 0 |
+| LanguageServer | 758 | 758 | 0 | 0 |
+| Integration | 465 | 465 | 0 | 0 |
+| 合计 | 7103 | 7101 | 0 | 2 |
+
+`knownFailures`、`failures`、`knownDefectRecovered`、`emptyProjects`、`infrastructureErrors` 均为空；最终门禁退出码 `0`。该门禁覆盖 R2 全部修改（生成于最后一次代码写入之后），包含 `STAGE3-C1-CONSTRAINTS` 三模式 Conformance、R2 新增 Runtime/CLI/LSP 回归及首轮回归的 `GenericInferenceRetainedTests`。
+
+### 25.7 R2 未验证项、产品待决与停写声明
+
+- 实际验证：真实 CLI 进程 3 级 × 3 模式矩阵与 `check`/`-s` 无副作用、真实 LSP 协议 `Stage3LspProtocolTests`、桌面 `LspClient` 实进程集成（`IdeFormattingAndCodeActionTests`）、VS Code node 协议/E2E harness、Parser→解释→IL→VM 正式语料顺序实测及默认七项目门禁。
+- **未验证**：实际 VS Code Extension Host 窗口手工交互 UI（补全列表、悬停/签名弹窗、快速修复与一次撤销的可视行为）、桌面 Avalonia IDE 窗口手工 UI 验收、真实用户/生产数据；未运行性能档/环境依赖档。单测/协议测试不冒充实际 UI 验收（同 §24.5）。
+- **产品待决项**（未自行改义）：
+  - `Gui` 等模块元数据存在 `InterpreterOnly` 与 `StaticInterpreterOnly` 两个标志；本轮共享规则同时尊重两者，保持 LSP 既有 `O8-MODE-001` 行为。若产品意图区分“运行期仅解释”与“静态仅解释”，需明确元数据口径。
+  - 枚举未声明数值跨模式既有差异（§23.5、`changes/Todo.md`）；静态分析保持枚举开放域并要求兜底。
+  - Lambda 简写 `u => expr` 仍按 3.6 评审暂缓，未新增语法/关键字/Token；若启用需独立评审消歧与迁移。
+- 停写声明：R2 全部问题已处理并完成定向自测与新门禁；未提交、未推送、未建分支/工作树、未调用其他代理/审核、未修改全局配置、未进入第四阶段/VM 独立提速/IDE 独立方案；用户拥有的 `Docs/README.md`、`Docs/examples/*` 与 `changes/Todo.md` 文档示例段保持未修改。现已停止写入，交 Codex 直接安排 agy 全量只读复审。
+
+---
+
+## 26. 第三阶段审核修复 R3（2026-12-18，分派 `OLD8-S3-31-36-01`）
+
+审核输入：`evidence/stage3-review-r3.md`。Codex 不接受将 C1 范围内跨模式失败直接移入 Todo 验收，唯一剩余项 R3-P2-1（高阶泛型函数内转发 `function<A, B>`）在本轮 C1 范围内修复并完成回归，未写入 `changes/Todo.md`。
+
+### 26.1 复现范围与根因
+
+反例均为 C1 调用上下文泛型/函数值签名证据：
+- `ForwardDirect<A, B>(items:list<A>, fn:function<A, B>) { return MapList(items, fn) }`：`check`/IL/VM 通过、解释失败。
+- `ForwardMap<A, B>(items:list<A>, fn:function<A, B>) { return MapList(items, (x) -> fn(x)) }`：三端失败。
+- 根因贯穿同一证据链，不是单个包装或示例：
+  1. 共享参数绑定未把 `function<A, B>` 注解固化为运行时函数值的可查询签名元数据，传入的 Lambda/函数变量在泛型推断中丢失返回类型证据。
+  2. `FunctionTypeDescription`/`GenericTypeInference` 未从函数值显式签名、包装调用与 Lambda 体调用返回值中恢复调用结果类型，导致外层 `MapList` 的 `B` 无法从内层 `fn(x)` 绑定；在嵌套 Lambda 转发时两阶段 Lambda 推断拿不到参数期望类型。
+  3. Lambda 期望上下文的泛型替换/绑定未在 `StaticSemanticAnalyzer` 完整传播，显式注解对照与省略注解路径不一致。
+  4. 三后端未共享保存并读取同一签名元数据：IL/VM 对无注解局部/全局函数变量缺少类型提示来源，VM 同名遮蔽查询可能穿透父作用域，声明可调用返回类型与 Lambda 参数期望类型未贯通调用点；解释器裸具名函数推断不能放宽（需保持默认 Dynamic 旧行为）。
+
+### 26.2 统一修复
+
+- Runtime 共享契约：
+  - `TypeChecker.ApplyDeclaredTypeMetadata` 在实参/绑定匹配 `function<...>` 声明时写入 `FuncLangValue.DeclaredFunctionType`（含集合/数组元素与泛型实参校验路径回写）；`FuncLangValue.WithDeclaredFunctionType` 浅克隆保留捕获环境/闭包并记录签名，泛型实例化保留元数据。
+  - 新增/使用 `FunctionTypeDescription.TryParseInvocationSignature` 统一解析函数类型参数与返回签名；`GenericTypeInference` 通过 `TryGetCallableSignatureTypeInfo` 从显式签名、函数值绑定、调用表达与 Lambda 返回恢复类型证据，保留先非 Lambda 后 Lambda 的两阶段推断与事务性试用映射，候选之间不泄漏绑定；`GetTypeInfoFromValue` 仅对带显式 `DeclaredFunctionType` 的函数值恢复函数类型，保持裸具名函数 `identity(add)` 的既有拒绝。
+  - `StaticSemanticAnalyzer.Expressions.cs` 为 Lambda 期望参数/返回推导及泛型绑定传播补齐约束，省略/显式 Lambda 注解共享同一推导。
+- 后端与编译期：
+  - Compiler/TypeInferenceVisitor/GenericMethodSpecializer 透传函数值注解与声明签名，并在局部为空时使用全局注解兜底；`CompilerVisitor` 绑定/调用路径保留声明函数返回证据。
+  - VM `BytecodeCompiler.Scope` 增加最近绑定名称类型提示查询（不沿父作用域穿透同名遮蔽），`BytecodeVisitor.Generics.cs` 在标识符静态类型解析中读取参数/最近绑定/全局提示，并解析声明可调用返回类型与调用点 Lambda 参数期望类型。
+- 正式语料与回归：
+  - 新增 `tests/TestFiles/Conformance/stage_3/c1_forwarded_function_types.old8`，并在 `tests/TestFiles/Conformance/manifest.json` 登记 `STAGE3-C1-FORWARDED-FUNCTIONS`（Interpreter/Il/Vm 三模式、15 行期望输出），覆盖 `MapList`、`ForwardDirect`、`ForwardWrap`、`ForwardTwice`、`ForwardWrapTwice`、`ApplyFn`、`ApplyWrap`、`UseLocal`、显式类型实参、显式/省略 Lambda 注解、int/string 多类型与多函数候选。
+  - Runtime 新增 `R3_C1_ForwardedFunctionTypes_KeepReturnEvidenceAndExplicitContext`（省略/显式注解均检查 `inc`、`fn`、调用结果 `list<int>`/`int` 与 Lambda 参数 `int` 的证据，并区分 `ExplicitAnnotation` 与非显式证据）及 `R3_C1_UnannotatedGenericForwarding_StrictReportsUnknownEvidence_DynamicKeepsOldBehavior`（无注解 `ForwardDyn` 在 Strict 报 `UnknownEvidence` 且指向 Lambda 参数，Dynamic 不报错保持旧行为）。
+  - Backends `GenericInferenceRetainedTests` 新增 `ForwardedFunctionTypes_DirectWrappedTwiceAndDynamicFallback_AllModes`（直接/包装/二次转发、局部函数变量、显式类型实参、`DynApply` 动态退路三模式一致）与 `ForwardedFunctionTypes_UnannotatedGenericForwarding_RejectsConservativelyInAllModes`（无注解泛型转发三模式均报 `无法推断泛型函数`）。
+- R3 不新增语法/API/关键字/Token，未修改默认 `dynamic` 行为，未再改 `Docs/CHANGELOG.md`；`changes/Todo.md` 自有第三阶段段无 R3-P2-1 条目。
+
+### 26.3 正式语料逐级测试（Parser→解释→IL→VM）
+
+按顺序在最终 Release 产物上执行，日志均位于 `logs/`：
+
+| 用例 | 命令入口 | 日志 | 结果 |
+|---|---|---|---|
+| `STAGE3-C1-FORWARDED-FUNCTIONS` Parser | `apps/Old8Lang.App` `-s tests/TestFiles/Conformance/stage_3/c1_forwarded_function_types.old8` | `stage3-r3-final-forwarded-s.log` | 退出 0 |
+| 同上 解释 | `-f` 同文件 | `stage3-r3-final-forwarded-f.log` | 退出 0，输出 15 行含 `STAGE3_C1_FORWARD_OK` |
+| 同上 IL | `-il` 同文件 | `stage3-r3-final-forwarded-il.log` | 退出 0 |
+| 同上 VM | `-vm` 同文件 | `stage3-r3-final-forwarded-vm.log` | 退出 0 |
+| `STAGE3-C1-CONSTRAINTS` 四级 | `-s`/`-f`/`-il`/`-vm` 同语料 | `stage3-r3-final-c1_generic_constraints-{s,f,il,vm}.log` | 逐项退出 0 |
+| `STAGE3-C1-GENERIC-LAMBDA` 四级 | `-s`/`-f`/`-il`/`-vm` 同语料 | `stage3-r3-final-c1_generic_lambda-{s,f,il,vm}.log` | 逐项退出 0 |
+| strict 无执行检查（默认/IL/VM 目标） | `apps/Old8Lang.App check --type-check strict [--target il\|--target vm] tests/TestFiles/Conformance/stage_3/c1_forwarded_function_types.old8` | `stage3-r3-final-forwarded-check-strict-2.log` | 三个目标均退出 0，仅输出 `[type-check] level=strict; source=CliOverride`，无程序打印（无执行副作用） |
+
+注：R3 最终代码修改后的 strict 检查重跑日志为 `-2.log`；较早 `stage3-r3-final-forwarded-check-strict.log` 为同一检查在最终一行 `GenericTypeInference` 收紧前的记录，仅作过程留痕。
+
+### 26.4 定向回归、工具与 UI/协议入口
+
+| 验证项 | 命令/环境 | 日志 | 结果 |
+|---|---|---|---|
+| Release 构建 | `dotnet build Old8Lang.slnx -c Release` | `stage3-r3-build-10.log` | 退出 0，0 Warning / 0 Error |
+| Runtime 语义全量（含 R3 两回归） | `dotnet test tests/Old8Lang.Tests.Runtime/Old8Lang.Tests.Runtime.csproj -c Release --filter "FullyQualifiedName~Semantic"` | `stage3-r3-final-runtime-semantic.log` | 78/78 通过，退出 0 |
+| Backends 泛型推断回归（含 R3 两回归） | `dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj -c Release --filter "FullyQualifiedName~GenericInferenceRetainedTests"` | `stage3-r3-final-backends-generic.log` | 3/3 通过，退出 0 |
+| Backends 旧实参形状回归 | `dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj -c Release --filter "FullyQualifiedName~GenericInferenceArgumentShapesRetainedTests"` | `stage3-r3-final-backends-legacy-shapes.log` | 3/3 通过，退出 0 |
+| CLI 集成（3 级 × 3 模式、旧开关优先级、`-s` 纯解析、`check` 无副作用） | `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj -c Release --filter "FullyQualifiedName~Stage3CliIntegrationTests"` | `stage3-r3-final-cli.log` | 5/5 通过，退出 0 |
+| 真实 LSP 协议（配置切换/诊断/撤销） | `dotnet test tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj -c Release --filter "FullyQualifiedName~Stage3LspProtocolTests"` | `stage3-r3-final-lsp.log` | 11/11 通过，退出 0 |
+| 桌面 `LspClient` 实进程入口 | `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj -c Release --filter "FullyQualifiedName~IdeFormattingAndCodeActionTests"` | `stage3-r3-final-desktop.log` | 9/9 通过，退出 0 |
+| VS Code node 协议/E2E harness | `vscode-old8lang npm test`（node harness） | `stage3-r3-final-vscode-node.log` | 全部 PASS，退出 0 |
+| Scenario 清单 | `dotnet test tests/Old8Lang.Tests.Conformance/Old8Lang.Tests.Conformance.csproj -c Release --filter "FullyQualifiedName~ScenarioInventoryTests"` | `stage3-r3-final-scenario-inventory.log` | 1/1 通过，退出 0 |
+| 刷新 Catalog | `python3 tests/Tools/update_scenario_catalog.py` | `stage3-r3-final-update-scenario-catalog.log` | 退出 0，909 entries，uncovered 0 |
+| 刷新资源索引及校验 | `python3 tests/Tools/refresh_resource_index.py` 与 `--check` | `stage3-r3-final-refresh-resource-index.log`、`stage3-r3-final-refresh-resource-index-check.log` | 退出 0，1049 migrated / 346 new / 0 removed；校验 1395 文件通过 |
+| 布局检查 | `python3 tests/Tools/check_layout.py` | `stage3-r3-final-check-layout.log` | 退出 0，布局通过 |
+
+说明：桌面与 VS Code 项验证实际进程/协议入口可运行，不替代手工窗口 UI 验收（见 §26.6）。
+
+### 26.5 最终默认七项目门禁
+
+- 首次门禁（`logs/stage3-r3-full-gate.log`，runId `20261218T051602Z-a1c83877`）退出 1：仅 Backends 失败 1 项 `GenericInferenceArgumentShapesRetainedTests.UninferableFunctionArgument_InterpreterRequiresExplicitTypeArguments`。根因：`GetTypeInfoFromValue` 对带完整注解的裸具名函数也返回函数类型，改变了 `identity(add)` 在解释器默认 Dynamic 下的既有拒绝行为。修复后限制仅恢复带显式 `DeclaredFunctionType` 的函数值，回归通过；首轮失败门禁不作验收证据。
+- 最终命令：`python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`
+- 最终日志：`logs/stage3-r3-full-gate-2.log`（末尾 `EXIT:0`）；runId `20261218T052015Z-c91efd39`；产物目录 `tests/artifacts/20261218T052015Z-c91efd39/`（含 `summary.json`、`run-plan.json` 及各项目 `results.trx`/`console.log`）。
+- Release 构建：0 警告、0 错误。
+
+| 项目 | Total | Passed | Failed | Skipped |
+|---|---:|---:|---:|---:|
+| Parser | 1319 | 1319 | 0 | 0 |
+| Conformance | 1251 | 1251 | 0 | 0 |
+| Runtime | 401 | 401 | 0 | 0 |
+| Backends | 2745 | 2743 | 0 | 2（既有深递归/无限递归栈溢出跳过） |
+| Libraries | 170 | 170 | 0 | 0 |
+| LanguageServer | 758 | 758 | 0 | 0 |
+| Integration | 465 | 465 | 0 | 0 |
+| 合计 | 7109 | 7107 | 0 | 2 |
+
+`knownFailures`、`failures`、`knownDefectRecovered`、`emptyProjects`、`infrastructureErrors` 均为空；最终门禁退出码 `0`。该门禁生成于最后一次代码写入之后，包含 `STAGE3-C1-FORWARDED-FUNCTIONS` 三模式 Conformance、R3 Runtime/Backends 回归及 `UninferableFunctionArgument_InterpreterRequiresExplicitTypeArguments` 旧行为回归。
+
+### 26.6 R3 未验证项、产品待决与停写声明
+
+- 实际验证：真实 CLI 进程 `-s/-f/-il/-vm`、strict `check` 默认及 `--target il/vm` 无程序执行、真实 LSP 协议、桌面 `LspClient` 实进程集成、VS Code node 协议/E2E harness、Parser→解释→IL→VM 四级正式语料和默认七项目门禁。
+- **未验证**：实际 VS Code Extension Host 窗口手工 UI 交互（补全/悬停/快速修复/一次撤销的可见行为）、桌面 Avalonia IDE 窗口手工 UI 验收、真实用户/生产数据；未运行性能档/环境依赖档。单测/协议测试不冒充实际 UI 验收。
+- **产品待决项**（未自行改义，沿用前轮）：
+  - `Gui` 等模块元数据存在 `InterpreterOnly` 与 `StaticInterpreterOnly` 两个标志；当前共享规则同时尊重两者以保持既有 LSP `O8-MODE-001` 行为，若产品意图区分“运行期仅解释”与“静态仅解释”需明确口径。
+  - 枚举未声明数值跨模式既有差异（§23.5、`changes/Todo.md`）；静态分析保持枚举开放域并要求兜底。
+  - Lambda 简写 `u => expr` 仍按 3.6 评审暂缓，未新增语法/关键字/Token；若启用需独立评审消歧与迁移。
+- 停写声明：R3-P2-1 已按根因修复并完成全部回归、专项与最终七项目门禁；未提交、未推送、未建分支/工作树、未调用其他代理或审核、未修改全局配置、未进入第四阶段/VM 独立提速/IDE 独立方案；用户拥有的 `Docs/README.md`、`Docs/examples/*` 与 `changes/Todo.md` 文档示例段保持未修改。现已停止写入，交 Codex 直接安排 agy 全量只读复审。

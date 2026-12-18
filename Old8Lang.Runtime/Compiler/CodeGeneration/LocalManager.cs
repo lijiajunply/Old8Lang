@@ -1127,6 +1127,12 @@ public class LocalManager
     public Stack<Type[]?> ExpectedLambdaParamTypes { get; } = new();
 
     /// <summary>
+    /// 与 <see cref="ExpectedLambdaParamTypes"/> 同步压入的源类型参数信息（如 list&lt;User&gt;）。
+    /// IL 的 CLR 类型会擦除集合元素类型，Lambda 形参需保留调用点推断出的源类型做后续泛型推断。
+    /// </summary>
+    public Stack<IReadOnlyList<ITypeInfo?>?> ExpectedLambdaParamTypeInfos { get; } = new();
+
+    /// <summary>
     /// 是否处于持久化 CLI DLL 编译模式（PersistedAssemblyBuilder）。
     /// 启用时，顶层函数、全局变量、闭包与状态机均发射到持久程序集，脱离内存 DynamicMethod / RuntimeGlobals。
     /// </summary>

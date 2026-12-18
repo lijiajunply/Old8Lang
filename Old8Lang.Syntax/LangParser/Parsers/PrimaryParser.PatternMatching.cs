@@ -120,7 +120,15 @@ public partial class PrimaryParser
                 var resultExpr = ParseMatchResultExpression();
                 cases.Add(new MatchCase(tuplePattern, resultExpr));
             }
-            // 4. 类型匹配（带可选守卫）: case x:int [if condition] -> expression
+            // 4. 常量成员表达式（如枚举 Color.Red）与类型匹配
+            else if (CurrentToken.Type == LangTokenType.Identifier && Peek().Type == LangTokenType.Dot)
+            {
+                var pattern = expressionParserFactory().ParseExpression();
+                var guard = ParseOptionalStructuralGuard();
+                ExpectMatchArrow(isSwitchSyntax);
+                var resultExpr = ParseMatchResultExpression();
+                cases.Add(new MatchCase(pattern, resultExpr, guard));
+            }
             else if (CurrentToken.Type == LangTokenType.Identifier)
             {
                 var varName = CurrentToken.Value;
@@ -184,9 +192,10 @@ public partial class PrimaryParser
             else
             {
                 var pattern = expressionParserFactory().ParseExpression();
+                var guard = ParseOptionalStructuralGuard();
                 ExpectMatchArrow(isSwitchSyntax);
                 var resultExpr = ParseMatchResultExpression();
-                cases.Add(new MatchCase(pattern, resultExpr));
+                cases.Add(new MatchCase(pattern, resultExpr, guard));
             }
         }
 

@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Old8Lang.Core\Old8Lang.Core.csproj" />
+    <InternalsVisibleTo Include="Old8Lang.LanguageServer" />
   </ItemGroup>
 
 </Project>

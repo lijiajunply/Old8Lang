@@ -17,15 +17,46 @@ public class TypeInferenceConfig
     /// </summary>
     public static TypeInferenceConfig Instance { get; } = new();
 
+    private bool _isScoped;
+    private bool _enableTypeInference = true;
+    private bool _inferParameterTypesFromCalls = true;
+    private bool _inferReturnTypesFromBody = true;
+    private bool _fallbackToDynamic = true;
+    private double _minimumConfidence = 0.5;
+    private bool _debugOutput;
+
     private TypeInferenceConfig() { }
+
+    /// <summary>
+    /// 创建与调用选项绑定的独立配置，避免分析过程读写全局异步上下文配置。
+    /// </summary>
+    public static TypeInferenceConfig CreateScoped(
+        bool enableTypeInference,
+        bool inferParameterTypesFromCalls = true,
+        bool inferReturnTypesFromBody = true,
+        bool fallbackToDynamic = true,
+        double minimumConfidence = 0.5,
+        bool debugOutput = false)
+    {
+        return new TypeInferenceConfig
+        {
+            _isScoped = true,
+            _enableTypeInference = enableTypeInference,
+            _inferParameterTypesFromCalls = inferParameterTypesFromCalls,
+            _inferReturnTypesFromBody = inferReturnTypesFromBody,
+            _fallbackToDynamic = fallbackToDynamic,
+            _minimumConfidence = minimumConfidence,
+            _debugOutput = debugOutput
+        };
+    }
 
     /// <summary>
     /// 是否启用渐进式类型推断（默认：true；按异步执行上下文隔离，避免并发测试串味）
     /// </summary>
     public bool EnableTypeInference
     {
-        get => EnableTypeInferenceState.Value ?? true;
-        set => EnableTypeInferenceState.Value = value;
+        get => _isScoped ? _enableTypeInference : EnableTypeInferenceState.Value ?? true;
+        set { if (_isScoped) _enableTypeInference = value; else EnableTypeInferenceState.Value = value; }
     }
 
     /// <summary>
@@ -33,8 +64,8 @@ public class TypeInferenceConfig
     /// </summary>
     public bool InferParameterTypesFromCalls
     {
-        get => InferParameterTypesFromCallsState.Value ?? true;
-        set => InferParameterTypesFromCallsState.Value = value;
+        get => _isScoped ? _inferParameterTypesFromCalls : InferParameterTypesFromCallsState.Value ?? true;
+        set { if (_isScoped) _inferParameterTypesFromCalls = value; else InferParameterTypesFromCallsState.Value = value; }
     }
 
     /// <summary>
@@ -42,8 +73,8 @@ public class TypeInferenceConfig
     /// </summary>
     public bool InferReturnTypesFromBody
     {
-        get => InferReturnTypesFromBodyState.Value ?? true;
-        set => InferReturnTypesFromBodyState.Value = value;
+        get => _isScoped ? _inferReturnTypesFromBody : InferReturnTypesFromBodyState.Value ?? true;
+        set { if (_isScoped) _inferReturnTypesFromBody = value; else InferReturnTypesFromBodyState.Value = value; }
     }
 
     /// <summary>
@@ -51,8 +82,8 @@ public class TypeInferenceConfig
     /// </summary>
     public bool FallbackToDynamic
     {
-        get => FallbackToDynamicState.Value ?? true;
-        set => FallbackToDynamicState.Value = value;
+        get => _isScoped ? _fallbackToDynamic : FallbackToDynamicState.Value ?? true;
+        set { if (_isScoped) _fallbackToDynamic = value; else FallbackToDynamicState.Value = value; }
     }
 
     /// <summary>
@@ -60,8 +91,8 @@ public class TypeInferenceConfig
     /// </summary>
     public double MinimumConfidence
     {
-        get => MinimumConfidenceState.Value ?? 0.5;
-        set => MinimumConfidenceState.Value = value;
+        get => _isScoped ? _minimumConfidence : MinimumConfidenceState.Value ?? 0.5;
+        set { if (_isScoped) _minimumConfidence = value; else MinimumConfidenceState.Value = value; }
     }
 
     /// <summary>
@@ -69,7 +100,7 @@ public class TypeInferenceConfig
     /// </summary>
     public bool DebugOutput
     {
-        get => DebugOutputState.Value ?? false;
-        set => DebugOutputState.Value = value;
+        get => _isScoped ? _debugOutput : DebugOutputState.Value ?? false;
+        set { if (_isScoped) _debugOutput = value; else DebugOutputState.Value = value; }
     }
 }

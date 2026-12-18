@@ -1,0 +1,10 @@
+red
+green
+blue
+switch-red
+STAGE3_ENUM_MATCH_OK
+------------------
+Parser Build Time : 44.2381ms
+Bytecode Compile Time : 18.6117ms
+VM Execution Time : 33.0267ms
+Total : 95.8765ms

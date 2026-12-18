@@ -13,7 +13,8 @@ namespace Old8Lang.TypeSystem;
 public class GenericTypeResolver(
     Dictionary<string, Type> typeMapping,
     LocalManager local,
-    ILangInterpreter? interpreter = null)
+    ILangInterpreter? interpreter = null,
+    IReadOnlyDictionary<string, string>? sourceTypeNames = null)
 {
     /// <summary>
     /// 按特化映射替换注解里的类型参数（T -> int），保留可空、泛型与联合结构。
@@ -26,8 +27,29 @@ public class GenericTypeResolver(
 
         var languageTypes = typeMapping.ToDictionary(
             pair => pair.Key,
-            pair => (ITypeInfo)new PrimitiveTypeInfo(IlTypeErrors.TypeName(pair.Value)));
+            pair => (ITypeInfo)new PrimitiveTypeInfo(
+                sourceTypeNames is not null && sourceTypeNames.TryGetValue(pair.Key, out var sourceName)
+                    ? sourceName
+                    : IlTypeErrors.TypeName(pair.Value)));
         return FuncLangValue.ReplaceGenericTypeParameters(annotation, languageTypes);
+    }
+
+    /// <summary>
+    /// 解析类型文本对应的源码类型名：把当前泛型上下文中的类型参数（或引用它们的组合类型）
+    /// 替换为实际类型名，供嵌套泛型调用的特化键与注解保持一致。
+    /// </summary>
+    public string ResolveSourceTypeName(string typeName)
+    {
+        var trimmed = typeName.Trim();
+        if (typeMapping.TryGetValue(trimmed, out var mapped))
+        {
+            return sourceTypeNames is not null && sourceTypeNames.TryGetValue(trimmed, out var sourceName)
+                ? sourceName
+                : IlTypeErrors.TypeName(mapped);
+        }
+
+        var resolved = ResolveAnnotation(trimmed);
+        return string.IsNullOrWhiteSpace(resolved) ? trimmed : resolved;
     }
 
     /// <summary>
@@ -210,15 +232,16 @@ public class GenericTypeResolver(
         var trimmed = returnTypeAnnotation.Trim();
         if (trimmed.EndsWith('?') && !trimmed.Contains('|') && !trimmed.Contains('&'))
         {
-            var baseResolved = ResolveType(trimmed[..^1].Trim());
+            var baseAnnotation = ResolveAnnotation(trimmed[..^1].Trim()) ?? trimmed[..^1].Trim();
+            var baseResolved = ResolveType(baseAnnotation);
             if (baseResolved == typeof(object))
             {
                 return null;
             }
 
-            return $"{InstanceMethods.Core.IlTypeErrors.TypeName(baseResolved)}?";
+            return $"{baseAnnotation}?";
         }
 
-        return trimmed;
+        return ResolveAnnotation(trimmed) ?? trimmed;
     }
 }

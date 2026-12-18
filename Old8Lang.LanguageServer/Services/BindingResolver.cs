@@ -60,7 +60,8 @@ public sealed class BindingResult
 
     /// <summary>声明身份（定义 URI + 位置 + 种类 + 名称）</summary>
     public string Identity =>
-        $"{Symbol.Location.Uri}|{Symbol.Location.Line}:{Symbol.Location.Column}|{Symbol.Kind}|{Symbol.Name}";
+        Old8Lang.Semantic.SemanticSymbolIdentity.Build(
+            Symbol.Location.Uri, Symbol.Location.Line, Symbol.Location.Column, Symbol.Kind.ToString(), Symbol.Name);
 
     /// <summary>引用目标身份：导入别名指向被导入的导出声明，其余等同 Identity。</summary>
     public string ReferenceIdentity => CanonicalIdentity ?? Identity;
@@ -80,7 +81,8 @@ public sealed class BindingResult
     }
 
     public static string BuildIdentity(SymbolInfo symbol) =>
-        $"{symbol.Location.Uri}|{symbol.Location.Line}:{symbol.Location.Column}|{symbol.Kind}|{symbol.Name}";
+        Old8Lang.Semantic.SemanticSymbolIdentity.Build(
+            symbol.Location.Uri, symbol.Location.Line, symbol.Location.Column, symbol.Kind.ToString(), symbol.Name);
 }
 
 /// <summary>

@@ -204,6 +204,12 @@ public class Old8LangConfig
     public string Runtime { get; set; } = "interpreter";
 
     /// <summary>
+    /// 第三阶段类型检查级别：dynamic / checked / strict（默认 dynamic）。
+    /// </summary>
+    [JsonPropertyName("typeCheck")]
+    public string TypeCheck { get; set; } = "dynamic";
+
+    /// <summary>
     /// 环境配置
     /// </summary>
     [JsonPropertyName("environments")]

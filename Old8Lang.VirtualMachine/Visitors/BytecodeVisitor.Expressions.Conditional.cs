@@ -85,6 +85,18 @@ public partial class BytecodeVisitor
                     matchCase.Pattern!.Accept(this);
                     Emit(OpCode.Equal);
 
+                    if (matchCase.GuardCondition != null)
+                    {
+                        int skipGuardJump = GetCurrentPosition();
+                        Emit(OpCode.JumpIfFalse, -1);
+                        matchCase.GuardCondition.Accept(this);
+                        int guardEndJump = GetCurrentPosition();
+                        Emit(OpCode.Jump, -1);
+                        PatchJump(skipGuardJump, GetCurrentPosition());
+                        Emit(OpCode.LoadFalse);
+                        PatchJump(guardEndJump, GetCurrentPosition());
+                    }
+
                     // 如果匹配，跳转到对应的 case
                     int jumpIfTrueIndex = GetCurrentPosition();
                     Emit(OpCode.JumpIfTrue, -1); // 占位，稍后修补

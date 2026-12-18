@@ -1,0 +1,9 @@
+/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.LanguageServer/Handlers/Editing/DocumentFormattingHandlerTests.cs(311,9): warning xUnit2013: Do not use Assert.Equal() to check for collection size. Use Assert.Single instead. (https://xunit.net/xunit.analyzers/rules/xUnit2013) [/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj]
+
+Build succeeded.
+
+/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.LanguageServer/Handlers/Editing/DocumentFormattingHandlerTests.cs(311,9): warning xUnit2013: Do not use Assert.Equal() to check for collection size. Use Assert.Single instead. (https://xunit.net/xunit.analyzers/rules/xUnit2013) [/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj]
+    1 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:02.24

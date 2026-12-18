@@ -1,15 +1,15 @@
-using System.Diagnostics;
 using Old8Lang.Interpreter;
+using Old8Lang.Semantic;
 
 namespace Old8Lang.App.Commands;
 
 /// <summary>
-/// 语法测试命令
+/// 语法测试命令（-s 保持纯解析：不加载插件、不执行脚本、不产生文件/外部进程副作用）。
 /// </summary>
 public class SyntaxTestCommand : ICommand
 {
     public string Name => "-s";
-    public string Description => "对指定的 .old8 或 .ol 文件进行语法测试";
+    public string Description => "对指定的 .old8 或 .ol 文件进行语法测试（纯解析）";
     public string Help => "使用: Old8Lang.App -s <文件名>";
 
     public int Execute(string[] args)
@@ -21,7 +21,6 @@ public class SyntaxTestCommand : ICommand
             return 1;
         }
 
-        // 验证文件扩展名
         var ext = Path.GetExtension(args[0]).ToLower();
         if (ext != ".old8" && ext != ".ol")
         {
@@ -31,17 +30,42 @@ public class SyntaxTestCommand : ICommand
 
         try
         {
-            var interpreter = new LangInterpreter();
-            var stopwatch = new Stopwatch();
-            stopwatch.Start();
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             var code = Apis.FromFile(args[0]);
-            var ast = interpreter.Build(code, args[0]);
+            var uri = TypeCheckConfig.ToFileUri(args[0]);
+            var parsed = StaticSemanticFrontend.Parse(code, uri, args[0]);
             stopwatch.Stop();
             var parseTime = stopwatch.Elapsed.TotalMilliseconds;
 
+            if (parsed.Error is not null || parsed.Ast is null)
+            {
+                if (parsed.Error is not null)
+                {
+                    var line = Math.Max(1, parsed.Error.Line);
+                    var column = Math.Max(1, parsed.Error.Column + 1);
+                    var fullPath = Path.GetFullPath(args[0]);
+                    var message = parsed.Error.Message.Split('\n', '\r')[0];
+                    var diagnosticLine = $"[Old8Lang] {fullPath}({line}:{column}): [{parsed.Error.Code}] {message}";
+                    if (Environment.GetEnvironmentVariable("OLD8_EDITOR_DIAGNOSTICS") == "1")
+                    {
+                        Console.Error.WriteLine(diagnosticLine);
+                    }
+                    else
+                    {
+                        Console.WriteLine(diagnosticLine);
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("解析失败：未生成 AST");
+                }
+
+                return 1;
+            }
+
             Console.WriteLine(
                 $"------------------\nSyntax Test Result\nParser Build Time : {parseTime}ms\n------------------");
-            Console.WriteLine(ast.ToCode());
+            Console.WriteLine(parsed.Ast.ToCode());
 
             return 0;
         }

@@ -52,6 +52,29 @@ public class RenameHandler(DocumentManager documentManager, WorkspaceIndex? work
         var column = (int)request.Position.Character;
         var effectiveWorkspace = workspaceIndex ?? _documentManager.WorkspaceIndex;
 
+        // 第三阶段新增符号位置：record 字段（含 with/对象初始化器/命名参数）与具名元组字段
+        var structuralStatus = StructuralRenameService.TryPlan(
+            document, line, column, uri, request.NewName, effectiveWorkspace,
+            out var structuralLocations, out _);
+        if (structuralStatus == StructuralRenameService.PlanStatus.Rejected)
+        {
+            return Task.FromResult<WorkspaceEdit?>(null);
+        }
+
+        if (structuralStatus == StructuralRenameService.PlanStatus.Planned)
+        {
+            if (document.DocumentVersion is { } currentVersion &&
+                document.Version > 0 &&
+                _documentManager.GetLatestDocumentVersion(uri) is { } latestVersion &&
+                latestVersion != currentVersion)
+            {
+                return Task.FromResult<WorkspaceEdit?>(null);
+            }
+
+            return Task.FromResult<WorkspaceEdit?>(BuildVersionedWorkspaceEdit(
+                structuralLocations, request.NewName, document, uri));
+        }
+
         // 受限参数改名：仅当目标为非导出、无逃逸的顶层函数参数时允许；
         // 任一不确定/未解析绑定或冲突整组拒绝并保持零编辑，不回退到宽泛重命名。
         var parameterPlan = ChangeSignatureAnalyzer.PlanParameterRenameAtCursor(

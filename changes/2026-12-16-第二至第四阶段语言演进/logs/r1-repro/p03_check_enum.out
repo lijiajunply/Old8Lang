@@ -1,0 +1,2 @@
+[type-check] level=strict; source=FileHeader: 文件头 #!typecheck strict (/tmp/r1_p03.old8:1:1 (#!typecheck))
+[Old8Lang] /tmp/r1_p03.old8(3:32): error O8-EXH-001: Color 的匹配不穷尽：缺少分支: Blue

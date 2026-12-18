@@ -5,7 +5,9 @@ using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.LangParser;
 
+using Old8Lang.Semantic;
 using Old8Lang.AST.Visitor;
+using Old8Lang.AST.Statement;
 
 namespace Old8Lang.TypeSystem;
 
@@ -15,6 +17,21 @@ namespace Old8Lang.TypeSystem;
 /// </summary>
 public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
 {
+    /// <summary>可选成员类型解析器（由调用后端提供类/record 元数据来源）。</summary>
+    public Func<ITypeInfo, string, ITypeInfo?>? MemberTypeResolver { get; init; }
+
+    /// <summary>可选类名解析器（IL/VM 等无解释器变量表的后端登记已知类）。</summary>
+    public Func<string, ITypeInfo?>? ClassTypeResolver { get; init; }
+
+    /// <summary>可选标识符类型解析器（IL 等后端从局部注解/逻辑类型提供源类型名）。</summary>
+    public Func<LangId, ITypeInfo?>? IdentifierTypeResolver { get; init; }
+
+    /// <summary>可选泛型/用户函数解析器（IL/VM 后端从函数表提供 AST 声明）。</summary>
+    public Func<string, FuncLangValue?>? FunctionResolver { get; init; }
+
+    /// <summary>可选用函数调用返回类型解析器（后端按既有元数据补充非内置函数的返回注解）。</summary>
+    public Func<string, IReadOnlyList<LangExpression>, IReadOnlyDictionary<string, ITypeInfo>?, ITypeInfo?>? CallReturnTypeResolver { get; init; }
+
     /// <summary>
     /// 从函数调用参数推断泛型类型
     /// </summary>
@@ -26,8 +43,9 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
     public Dictionary<string, ITypeInfo>? InferFunctionTypeArguments(
         FuncLangValue funcValue,
         List<LangExpression> callArguments,
-        Interpreter.VariateManager manager,
-        SourcePosition position)
+        Interpreter.VariateManager? manager,
+        SourcePosition position,
+        IReadOnlyDictionary<string, ITypeInfo>? outerLocals = null)
     {
         if (!funcValue.IsGeneric)
         {
@@ -38,7 +56,82 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
             funcValue.GenericParameters!,
             funcValue.Ids,
             callArguments,
-            manager);
+            manager,
+            outerLocals: outerLocals);
+    }
+
+    /// <summary>
+    /// 供 execution 后端直接基于调用 AST 推断泛型参数，可接收 CLR 侧兜底类型。
+    /// </summary>
+    public Dictionary<string, ITypeInfo>? InferTypeArgumentsFromSyntax(
+        IReadOnlyList<GenericParameter> genericParameters,
+        IReadOnlyList<LangId>? parameters,
+        List<LangExpression> callArguments,
+        Interpreter.VariateManager? manager = null,
+        IReadOnlyList<ITypeInfo?>? fallbackArgumentTypes = null,
+        IReadOnlyDictionary<string, ITypeInfo>? outerLocals = null) =>
+        InferTypeArgumentsFromParameters(genericParameters, parameters, callArguments, manager,
+            fallbackArgumentTypes, outerLocals);
+
+    /// <summary>
+    /// 解析函数类型模式（如 function&lt;list&lt;T&gt;, U&gt;）的形参类型，并用已推断的类型实参替换。
+    /// 供 IL/VM 将调用点的函数签名上下文传回 Lambda 形参元数据，保持各后端同一套模式解析。
+    /// </summary>
+    public static List<string>? ResolveFunctionParameterTypes(
+        string? functionTypePattern,
+        IReadOnlyDictionary<string, ITypeInfo>? typeArguments = null)
+    {
+        if (string.IsNullOrWhiteSpace(functionTypePattern) ||
+            !TryParseFunctionPattern(functionTypePattern, out var parameters, out _))
+        {
+            return null;
+        }
+
+        if (typeArguments is not { Count: > 0 })
+        {
+            return parameters;
+        }
+
+        var mapping = new Dictionary<string, ITypeInfo>(StringComparer.Ordinal);
+        foreach (var (name, type) in typeArguments)
+        {
+            mapping[name] = type;
+        }
+
+        return parameters
+            .Select(parameter => FuncLangValue.ReplaceGenericTypeParameters(parameter.Trim(), mapping))
+            .ToList();
+    }
+
+    /// <summary>提取集合类型（list&lt;T&gt; / array&lt;T&gt;）的元素类型文本；非集合形状返回 null。</summary>
+    public static string? ResolveCollectionElementType(string? collectionType)
+    {
+        if (string.IsNullOrWhiteSpace(collectionType))
+        {
+            return null;
+        }
+
+        var trimmed = collectionType.Trim();
+        if (trimmed.EndsWith('?'))
+        {
+            trimmed = trimmed[..^1].Trim();
+        }
+
+        var open = trimmed.IndexOf('<');
+        if (open <= 0 || !trimmed.EndsWith('>'))
+        {
+            return null;
+        }
+
+        var baseName = trimmed[..open].Trim();
+        if (!baseName.Equals("list", StringComparison.OrdinalIgnoreCase) &&
+            !baseName.Equals("array", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var inner = trimmed[(open + 1)..^1].Trim();
+        return inner.Length == 0 ? null : inner;
     }
 
     /// <summary>
@@ -53,7 +146,9 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
         IReadOnlyList<GenericParameter> genericParameters,
         IReadOnlyList<LangId>? parameters,
         List<LangExpression> callArguments,
-        Interpreter.VariateManager manager)
+        Interpreter.VariateManager? manager,
+        IReadOnlyList<ITypeInfo?>? fallbackArgumentTypes = null,
+        IReadOnlyDictionary<string, ITypeInfo>? outerLocals = null)
     {
         if (parameters is null)
         {
@@ -69,40 +164,100 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
             return null; // 参数数量不匹配，无法推断
         }
 
-        // 创建类型参数映射
-        var typeArgMapping = new Dictionary<string, ITypeInfo>();
+        // 创建类型参数映射；先约束所有非 Lambda 实参，再基于已确定的映射推断 Lambda 签名。
+        // 这样依赖顺序（例如 MapRev(f:function<T, U>, item:T)）不再受形参书写顺序影响。
+        var typeArgMapping = new Dictionary<string, ITypeInfo>(StringComparer.Ordinal);
+        var genericParameterNames = genericParameters.Select(p => p.Name).ToHashSet(StringComparer.Ordinal);
+        var argCount = Math.Min(callArguments.Count, totalParamCount);
 
-        // 遍历函数参数，尝试从调用参数推断类型
-        for (int i = 0; i < callArguments.Count && i < totalParamCount; i++)
+        bool TryApplyConstraint(int index, bool lambdaPass)
         {
-            var paramId = parameters[i];
-            var callArg = callArguments[i];
-
-            // 获取参数的类型注解
+            var paramId = parameters[index];
+            var callArg = callArguments[index];
             var paramTypeAnnotation = paramId.AssumptionType;
             if (string.IsNullOrEmpty(paramTypeAnnotation))
             {
-                continue; // 没有类型注解，跳过
+                return true;
             }
 
-            // 解析参数类型注解，提取泛型参数
-            var genericParamsInType = ExtractGenericParametersFromType(paramTypeAnnotation);
-            if (genericParamsInType.Count == 0)
+            if (ExtractGenericParametersFromType(paramTypeAnnotation, genericParameterNames).Count == 0)
             {
-                continue; // 没有泛型参数，跳过
+                return true;
             }
 
-            // 推断调用参数的类型
-            var argType = InferArgumentType(callArg, manager);
+            ITypeInfo? argType;
+            if (callArg is LambdaExpression lambdaArg)
+            {
+                if (!lambdaPass)
+                {
+                    return true;
+                }
+
+                argType = InferLambdaArgumentType(lambdaArg, paramTypeAnnotation, typeArgMapping, manager,
+                    outerLocals);
+                if (argType is null && fallbackArgumentTypes is not null && index < fallbackArgumentTypes.Count)
+                {
+                    argType = fallbackArgumentTypes[index];
+                }
+            }
+            else
+            {
+                if (lambdaPass)
+                {
+                    return true;
+                }
+
+                argType = InferArgumentType(callArg, manager, outerLocals);
+                if (argType is null && fallbackArgumentTypes is not null && index < fallbackArgumentTypes.Count)
+                {
+                    argType = fallbackArgumentTypes[index];
+                }
+            }
+
             if (argType is null)
             {
-                continue; // 无法推断参数类型，跳过
+                return true;
             }
 
-            // 匹配泛型参数
-            if (!MatchTypePattern(paramTypeAnnotation, argType, typeArgMapping))
+            // 单条约束在副本上试验，只有完整匹配成功才提交，避免部分嵌套映射污染后续约束。
+            var trialMapping = new Dictionary<string, ITypeInfo>(typeArgMapping, StringComparer.Ordinal);
+            if (!MatchTypePattern(paramTypeAnnotation, argType, trialMapping))
             {
-                return null; // 类型不匹配，推断失败
+                return false;
+            }
+
+            typeArgMapping.Clear();
+            foreach (var pair in trialMapping)
+            {
+                typeArgMapping[pair.Key] = pair.Value;
+            }
+
+            return true;
+        }
+
+        for (var i = 0; i < argCount; i++)
+        {
+            if (callArguments[i] is LambdaExpression)
+            {
+                continue;
+            }
+
+            if (!TryApplyConstraint(i, lambdaPass: false))
+            {
+                return null;
+            }
+        }
+
+        for (var i = 0; i < argCount; i++)
+        {
+            if (callArguments[i] is not LambdaExpression)
+            {
+                continue;
+            }
+
+            if (!TryApplyConstraint(i, lambdaPass: true))
+            {
+                return null;
             }
         }
 
@@ -123,27 +278,42 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
     /// 从类型注解字符串中提取泛型参数名称
     /// 例如: "List&lt;T>" -> ["T"], "Dictionary&lt;K, V>" -> ["K", "V"]
     /// </summary>
-    private HashSet<string> ExtractGenericParametersFromType(string typeAnnotation)
+    private HashSet<string> ExtractGenericParametersFromType(string typeAnnotation,
+        IReadOnlySet<string>? genericParameterNames = null)
     {
         var result = new HashSet<string>();
+        var trimmedAnnotation = typeAnnotation.Trim();
+        if (trimmedAnnotation.Length == 0)
+        {
+            return result;
+        }
+
+        string RemoveNullable(string text)
+        {
+            var t = text.Trim();
+            return t.EndsWith('?') ? t[..^1].Trim() : t;
+        }
+
+        var normalized = RemoveNullable(trimmedAnnotation);
+        if (genericParameterNames is not null
+                ? genericParameterNames.Contains(normalized)
+                : normalized.Length > 0 && char.IsUpper(normalized[0]) && normalized.Length <= 3)
+        {
+            result.Add(normalized);
+            return result;
+        }
 
         // 简单解析：查找 < 和 > 之间的内容
-        var startIndex = typeAnnotation.IndexOf('<');
-        var endIndex = typeAnnotation.LastIndexOf('>');
+        var startIndex = trimmedAnnotation.IndexOf('<');
+        var endIndex = trimmedAnnotation.LastIndexOf('>');
 
         if (startIndex == -1 || endIndex == -1 || startIndex >= endIndex)
         {
-            // 检查是否是单个类型参数（如 "T"）
-            if (char.IsUpper(typeAnnotation[0]) && typeAnnotation.Length <= 3)
-            {
-                result.Add(typeAnnotation);
-            }
-
             return result;
         }
 
         // 提取 < > 之间的内容
-        var genericPart = typeAnnotation.Substring(startIndex + 1, endIndex - startIndex - 1);
+        var genericPart = trimmedAnnotation.Substring(startIndex + 1, endIndex - startIndex - 1);
 
         // 按逗号分割（需要考虑嵌套泛型）
         var parts = SplitGenericArguments(genericPart);
@@ -152,7 +322,7 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
         {
             var trimmed = part.Trim();
             // 递归提取嵌套泛型参数
-            var nested = ExtractGenericParametersFromType(trimmed);
+            var nested = ExtractGenericParametersFromType(trimmed, genericParameterNames);
             foreach (var n in nested)
             {
                 result.Add(n);
@@ -171,7 +341,8 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
     /// <summary>
     /// 推断表达式的类型
     /// </summary>
-    private ITypeInfo? InferArgumentType(LangExpression expr, Interpreter.VariateManager manager)
+    private ITypeInfo? InferArgumentType(LangExpression expr, Interpreter.VariateManager? manager,
+        IReadOnlyDictionary<string, ITypeInfo>? locals = null)
     {
         // 调用语法在类型推断内部统一按运行时 Instance 处理（与 Dot/静态类分派保持一致）。
         if (expr is CallExpression callExpression) expr = callExpression.ToInstance();
@@ -209,29 +380,53 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
                 case CharLangValue:
                     return typeAnnotationManager.GetTypeFamily().GetType("char");
 
-                // 容器字面量不执行即可确定类型名：数组/列表/字典字面量分别对应
-                // 运行期的 array / list / dict（与 TypeChecker.GetLangValueType 的口径一致）。
-                case ArrayLiteralExpression:
-                    return GetNamedTypeInfo("array");
+                // 容器字面量递归保留元素类型（list<User>、list<list<int>> 等）；
+                // 空集合或无法统一元素类型时只返回基础名，由明确注解/运行时元数据补充证据。
+                case ArrayLiteralExpression arrayLiteral:
+                    return InferCollectionLiteralType("array", arrayLiteral.Elements, manager, locals);
 
-                case ListLiteralExpression:
-                    return GetNamedTypeInfo("list");
+                case ListLiteralExpression listLiteral:
+                    return InferCollectionLiteralType("list", listLiteral.Elements, manager, locals);
 
-                case DictionaryLiteralExpression:
-                    return GetNamedTypeInfo("dict");
+                case DictionaryLiteralExpression dictLiteral:
+                    return InferDictionaryLiteralType(dictLiteral, manager, locals);
+
+                case ListLangValue or ArrayLangValue or DictionaryLangValue or TupleLangValue:
+                    var literalValueType = (LangExpression)expr;
+                    return GetTypeInfoFromValue((LangValueType)literalValueType);
 
                 // 二元/一元运算按操作数的已知类型静态推断结果类型；
                 // 不执行表达式，避免带副作用的实参被求值两次。
                 case Operation operation:
-                    return InferOperationType(operation, manager);
+                    if (operation.Opera == LangTokenType.Dot && operation.Left is not null &&
+                        operation.Right is LangId memberId)
+                    {
+                        var ownerType = InferArgumentType(operation.Left, manager, locals);
+                        return ownerType is null
+                            ? null
+                            : ResolveMemberType(ownerType, memberId.IdName, manager);
+                    }
+
+                    return InferOperationType(operation, manager, locals);
 
                 case NullLangValue:
                     // null 可以匹配任何引用类型
                     return null;
 
                 case LangId id:
+                    // 局部（Lambda 形参）优先于运行时变量表
+                    if (locals is not null && locals.TryGetValue(id.IdName, out var localType))
+                    {
+                        return localType;
+                    }
+
+                    if (IdentifierTypeResolver?.Invoke(id) is { } declaredType)
+                    {
+                        return declaredType;
+                    }
+
                     // 查找变量类型
-                    var value = manager.GetValue(id);
+                    var value = manager?.GetValue(id);
                     if (value is not null)
                     {
                         return GetTypeInfoFromValue(value);
@@ -241,15 +436,43 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
 
                 case Instance instance:
                     // 类实例化：直接按类名推断，避免为了推断类型而把构造函数执行两次
-                    var calleeValue = manager.GetValue(instance.Id) ?? manager.GetAny(instance.Id);
+                    var calleeValue = manager?.GetValue(instance.Id) ?? manager?.GetAny(instance.Id);
                     if (calleeValue is TypeTemplate typeTemplate)
                     {
                         return new ClassTypeInfo(typeTemplate.ClassName);
                     }
 
+                    if (calleeValue is null)
+                    {
+                        if (ClassTypeResolver?.Invoke(instance.Id.IdName) is { } resolvedClass)
+                        {
+                            return resolvedClass;
+                        }
+
+                        if (TypeTemplate.FindType(instance.Id.IdName) is { } registeredTemplate)
+                        {
+                            return new ClassTypeInfo(registeredTemplate.ClassName);
+                        }
+                    }
+
                     // 函数调用只按返回注解静态推断。这里不再「试执行」实参表达式：
                     // 实参会被求值两次（推断一次、真正调用一次），带副作用的表达式会出错。
-                    var funcValue = calleeValue as FuncLangValue;
+                    var funcValue = calleeValue as FuncLangValue ?? FunctionResolver?.Invoke(instance.Id.IdName);
+                    var callArguments = instance.Ids ?? [];
+
+                    // 函数类型变量/形参/闭包携带的完整签名是调用返回类型的直接证据：
+                    // function<A, B> 绑定到 fn 后，fn(x) 的返回类型按签名解析为 B 的实参。
+                    // 优先采用显式绑定元数据（locals/静态注解/运行时闭包签名），不执行表达式。
+                    if (TryGetCallableSignatureTypeInfo(instance, calleeValue, funcValue, locals) is { } signatureType &&
+                        TypeChecker.TryGetFunctionReturnType(signatureType.Name, callArguments.Count, out var signatureReturn))
+                    {
+                        var resolvedSignatureReturn = ResolveNamedType(signatureReturn);
+                        if (resolvedSignatureReturn is not null)
+                        {
+                            return resolvedSignatureReturn;
+                        }
+                    }
+
                     var returnTypeAnnotation = funcValue?.Id?.AssumptionType;
                     if (!string.IsNullOrEmpty(returnTypeAnnotation))
                     {
@@ -258,23 +481,46 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
                         var returnTypePart = arrowIndex != -1
                             ? returnTypeAnnotation.Substring(arrowIndex + 2).Trim()
                             : returnTypeAnnotation.Trim();
-                        var returnType = typeAnnotationManager.GetTypeFamily().GetType(returnTypePart);
-                        if (returnType is not null)
+                        var genericNames = funcValue?.GenericParameters?
+                            .Select(parameter => parameter.Name)
+                            .ToHashSet(StringComparer.Ordinal);
+                        var returnContainsGeneric = genericNames is { Count: > 0 } &&
+                            ExtractGenericParametersFromType(returnTypePart, genericNames).Count > 0;
+                        if (!returnContainsGeneric)
                         {
-                            return returnType;
+                            var returnType = typeAnnotationManager.GetTypeFamily().GetType(returnTypePart);
+                            if (returnType is not null)
+                            {
+                                return returnType;
+                            }
                         }
 
-                        // 返回注解本身是泛型参数（如 identity<T>(x:T) -> T）：
-                        // 先按该函数自己的实参推断出映射，再把 T 换成具体类型。
-                        if (funcValue is { IsGeneric: true } &&
-                            funcValue.GenericParameters!.Any(parameter => parameter.Name == returnTypePart))
+                        // 返回注解引用泛型参数（如 identity<T>(x:T) -> T 或 map<T, U>(...) -> list<U>）：
+                        // 先按该函数自己的实参推断出映射，再把注解中的类型参数替换为具体类型。
+                        if (funcValue is { IsGeneric: true } && returnContainsGeneric)
                         {
-                            var innerMapping = InferFunctionTypeArguments(
-                                funcValue, instance.Ids ?? [], manager, instance.Position);
-                            if (innerMapping is not null && innerMapping.TryGetValue(returnTypePart, out var mappedType))
+                            var innerMapping = InferTypeArgumentsFromParameters(
+                                funcValue.GenericParameters!, funcValue.Ids, callArguments, manager,
+                                outerLocals: locals);
+                            if (innerMapping is not null)
                             {
-                                return mappedType;
+                                var substituted = FuncLangValue.ReplaceGenericTypeParameters(returnTypePart, innerMapping);
+                                return ResolveNamedType(substituted);
                             }
+                        }
+                    }
+
+                    if (CallReturnTypeResolver?.Invoke(instance.Id.IdName, callArguments, locals) is { } customReturn)
+                    {
+                        return customReturn;
+                    }
+
+                    if (RuntimeSemanticBridge.HasGlobalFunction(instance.Id.IdName))
+                    {
+                        var builtinReturn = RuntimeSemanticBridge.ResolveGlobalReturnType(instance.Id.IdName, callArguments);
+                        if (!builtinReturn.IsUnknown && !builtinReturn.IsDynamic)
+                        {
+                            return builtinReturn.ToTypeInfo();
                         }
                     }
 
@@ -292,6 +538,315 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
         }
     }
 
+    private ITypeInfo InferCollectionLiteralType(
+        string baseName,
+        IReadOnlyList<LangExpression> elements,
+        Interpreter.VariateManager? manager,
+        IReadOnlyDictionary<string, ITypeInfo>? locals)
+    {
+        if (elements.Count == 0)
+        {
+            return GetNamedTypeInfo(baseName);
+        }
+
+        var commonElementType = InferCommonType(elements, manager, locals);
+        return commonElementType is null
+            ? GetNamedTypeInfo(baseName)
+            : new PrimitiveTypeInfo($"{baseName}<{commonElementType.Name}>");
+    }
+
+    private ITypeInfo InferDictionaryLiteralType(
+        DictionaryLiteralExpression literal,
+        Interpreter.VariateManager? manager,
+        IReadOnlyDictionary<string, ITypeInfo>? locals)
+    {
+        if (literal.Entries.Count == 0)
+        {
+            return GetNamedTypeInfo("dict");
+        }
+
+        var commonKeyType = InferCommonType(literal.Entries.Select(entry => entry.Key).ToList(), manager, locals);
+        var commonValueType = InferCommonType(literal.Entries.Select(entry => entry.Value).ToList(), manager, locals);
+        return commonKeyType is null || commonValueType is null
+            ? GetNamedTypeInfo("dict")
+            : new PrimitiveTypeInfo($"dict<{commonKeyType.Name}, {commonValueType.Name}>");
+    }
+
+    private ITypeInfo? InferCommonType(
+        IReadOnlyList<LangExpression> expressions,
+        Interpreter.VariateManager? manager,
+        IReadOnlyDictionary<string, ITypeInfo>? locals)
+    {
+        ITypeInfo? common = null;
+        foreach (var expression in expressions)
+        {
+            var inferred = InferArgumentType(expression, manager, locals);
+            if (inferred is null)
+            {
+                return null;
+            }
+
+            if (common is null)
+            {
+                common = inferred;
+                continue;
+            }
+
+            if (string.Equals(common.Name, inferred.Name, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var promoted = PromoteNumeric(common, inferred);
+            if (promoted is null)
+            {
+                return null;
+            }
+
+            common = promoted;
+        }
+
+        return common;
+    }
+
+    /// <summary>
+    /// 结合形参泛型模式（如 function&lt;T, U&gt;）静态推断 Lambda 的签名类型。
+    /// 不执行 Lambda 或实参，避免重复副作用；无法确定时返回 null。
+    /// </summary>
+    private ITypeInfo? InferLambdaArgumentType(
+        LambdaExpression lambda,
+        string pattern,
+        Dictionary<string, ITypeInfo> typeArgMapping,
+        Interpreter.VariateManager? manager,
+        IReadOnlyDictionary<string, ITypeInfo>? outerLocals = null)
+    {
+        var parameterTypes = new List<ITypeInfo>();
+        ITypeInfo? expectedReturn = null;
+
+        if (TryParseFunctionPattern(pattern, out var patternParameters, out var patternReturn))
+        {
+            if (patternParameters.Count != lambda.Parameters.Count)
+            {
+                return null;
+            }
+
+            foreach (var patternParameter in patternParameters)
+            {
+                var resolved = ResolvePatternType(patternParameter, typeArgMapping);
+                if (resolved is null)
+                {
+                    return null;
+                }
+
+                parameterTypes.Add(resolved);
+            }
+
+            expectedReturn = ResolvePatternType(patternReturn, typeArgMapping);
+        }
+
+        var locals = outerLocals is null
+            ? new Dictionary<string, ITypeInfo>(StringComparer.Ordinal)
+            : new Dictionary<string, ITypeInfo>(outerLocals, StringComparer.Ordinal);
+        for (var i = 0; i < lambda.Parameters.Count; i++)
+        {
+            var parameter = lambda.Parameters[i];
+            if (!string.IsNullOrWhiteSpace(parameter.AssumptionType))
+            {
+                var annotated = ResolveNamedType(parameter.AssumptionType);
+                if (annotated is null)
+                {
+                    return null;
+                }
+
+                locals[parameter.IdName] = annotated;
+            }
+            else if (i < parameterTypes.Count)
+            {
+                locals[parameter.IdName] = parameterTypes[i];
+            }
+            else
+            {
+                return null;
+            }
+        }
+
+        var returnType = InferLambdaReturnType(lambda, locals, manager, expectedReturn);
+        if (returnType is null)
+        {
+            return null;
+        }
+
+        var parameterPart = string.Join(", ", lambda.Parameters.Select(p => locals[p.IdName].Name));
+        var functionTypeName = parameterPart.Length == 0
+            ? $"function<{returnType.Name}>"
+            : $"function<{parameterPart}, {returnType.Name}>";
+        return new PrimitiveTypeInfo(functionTypeName);
+    }
+
+    private ITypeInfo? InferLambdaReturnType(
+        LambdaExpression lambda,
+        IReadOnlyDictionary<string, ITypeInfo> locals,
+        Interpreter.VariateManager? manager,
+        ITypeInfo? expectedReturn)
+    {
+        if (lambda.Id is { AssumptionType: { Length: > 0 } returnAnnotation })
+        {
+            return ResolvePatternType(returnAnnotation, new Dictionary<string, ITypeInfo>(), locals);
+        }
+
+        foreach (var statement in Enumerable.Reverse(lambda.Body.OtherStatements))
+        {
+            if (statement is ReturnStatement { Expression: not null } returnStatement)
+            {
+                var inferred = InferArgumentType(returnStatement.Expression, manager, locals);
+                if (inferred is not null)
+                {
+                    return inferred;
+                }
+
+                return expectedReturn;
+            }
+        }
+
+        return expectedReturn;
+    }
+
+    private static bool TryParseFunctionPattern(
+        string pattern,
+        out List<string> parameters,
+        out string returnType)
+    {
+        parameters = [];
+        returnType = string.Empty;
+        var trimmed = pattern.Trim();
+        if (!trimmed.StartsWith("function<", StringComparison.OrdinalIgnoreCase) || !trimmed.EndsWith('>'))
+        {
+            return false;
+        }
+
+        var genericPart = trimmed["function<".Length..^1];
+        var parts = GenericArgumentTextSplitter.Split(genericPart);
+        if (parts.Count < 2)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < parts.Count - 1; i++)
+        {
+            parameters.Add(parts[i].Trim());
+        }
+
+        returnType = parts[^1].Trim();
+        return true;
+    }
+
+    private ITypeInfo? ResolvePatternType(
+        string pattern,
+        Dictionary<string, ITypeInfo> typeArgMapping,
+        IReadOnlyDictionary<string, ITypeInfo>? locals = null)
+    {
+        var trimmed = pattern.Trim();
+        var nullable = trimmed.EndsWith('?');
+        if (nullable)
+        {
+            trimmed = trimmed[..^1].Trim();
+        }
+
+        ITypeInfo? resolved;
+        if (locals is not null && locals.TryGetValue(trimmed, out var localType))
+        {
+            resolved = localType;
+        }
+        else if (typeArgMapping.TryGetValue(trimmed, out var mapped))
+        {
+            resolved = mapped;
+        }
+        else if (IsGenericParameterPattern(trimmed))
+        {
+            return null;
+        }
+        else
+        {
+            resolved = ResolveNamedType(trimmed);
+        }
+
+        if (resolved is null)
+        {
+            return null;
+        }
+
+        return nullable ? new PrimitiveTypeInfo($"{resolved.Name}?") : resolved;
+    }
+
+    private static bool IsGenericParameterPattern(string typeName) =>
+        typeName.Length > 0 && typeName.Length <= 3 && char.IsUpper(typeName[0]) &&
+        !typeName.Contains('<');
+
+    private ITypeInfo? ResolveNamedType(string typeName)
+    {
+        var trimmed = typeName.Trim();
+        if (trimmed.Length == 0)
+        {
+            return null;
+        }
+
+        return typeAnnotationManager.GetTypeFamily().GetType(trimmed) ??
+               new PrimitiveTypeInfo(trimmed);
+    }
+
+    private ITypeInfo? ResolveMemberType(
+        ITypeInfo ownerType,
+        string memberName,
+        Interpreter.VariateManager? manager)
+    {
+        if (MemberTypeResolver?.Invoke(ownerType, memberName) is { } custom)
+        {
+            return custom;
+        }
+
+        var baseName = ownerType.Name;
+        var genericIndex = baseName.IndexOf('<');
+        if (genericIndex > 0)
+        {
+            baseName = baseName[..genericIndex];
+        }
+
+        var template = manager?.ResolveTypeTemplate(baseName) ?? TypeTemplate.FindType(baseName);
+        if (template is null)
+        {
+            return null;
+        }
+
+        foreach (var field in template.RecordFields)
+        {
+            if (field.Name == memberName)
+            {
+                return string.IsNullOrWhiteSpace(field.Type) || field.Type == "Dynamic"
+                    ? GetNamedTypeInfo("any")
+                    : ResolveNamedType(field.Type);
+            }
+        }
+
+        foreach (var (id, expr) in template.Variates)
+        {
+            if (id.IdName == memberName || id.IdName == PropertyRuntime.GetterName(memberName))
+            {
+                if (!string.IsNullOrWhiteSpace(id.AssumptionType) && id.AssumptionType != "Dynamic")
+                {
+                    return ResolveNamedType(id.AssumptionType);
+                }
+
+                if (expr is FuncLangValue { Id.AssumptionType: { Length: > 0 } returnType } &&
+                    returnType != "Dynamic")
+                {
+                    return ResolveNamedType(returnType);
+                }
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>
     /// 推断二元/一元运算表达式的静态结果类型。
     /// </summary>
@@ -300,10 +855,11 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
     /// 实参随后还会真正求值一次，执行会带来重复副作用。
     /// 静态判不准的组合（如 <c>^</c> 幂运算的 int/double 分歧）返回 null。
     /// </remarks>
-    private ITypeInfo? InferOperationType(Operation operation, Interpreter.VariateManager manager)
+    private ITypeInfo? InferOperationType(Operation operation, Interpreter.VariateManager? manager,
+        IReadOnlyDictionary<string, ITypeInfo>? locals = null)
     {
-        var leftType = operation.Left is null ? null : InferArgumentType(operation.Left, manager);
-        var rightType = operation.Right is null ? null : InferArgumentType(operation.Right, manager);
+        var leftType = operation.Left is null ? null : InferArgumentType(operation.Left, manager, locals);
+        var rightType = operation.Right is null ? null : InferArgumentType(operation.Right, manager, locals);
 
         // 一元运算：! 得到 bool，负号保持操作数的数值类型
         if (operation.Left is null)
@@ -386,26 +942,169 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
     /// <summary>
     /// 从运行时值获取类型信息
     /// </summary>
+    private ITypeInfo? TryGetCallableSignatureTypeInfo(
+        Instance instance,
+        LangValueType? calleeValue,
+        FuncLangValue? funcValue,
+        IReadOnlyDictionary<string, ITypeInfo>? locals)
+    {
+        static bool IsDetailedFunctionType(ITypeInfo? typeInfo) =>
+            typeInfo is not null &&
+            FunctionTypeDescription.TryParseInvocationSignature(typeInfo.Name, out _, out _);
+
+        var calleeName = instance.Id.IdName;
+        if (locals is not null &&
+            locals.TryGetValue(calleeName, out var localType) &&
+            IsDetailedFunctionType(localType))
+        {
+            return localType;
+        }
+
+        if (!string.IsNullOrWhiteSpace(funcValue?.DeclaredFunctionType) &&
+            FunctionTypeDescription.TryParseInvocationSignature(
+                funcValue.DeclaredFunctionType, out _, out _))
+        {
+            return new PrimitiveTypeInfo(funcValue.DeclaredFunctionType.Trim());
+        }
+
+        if (calleeValue is FuncLangValue calleeFunc &&
+            !string.IsNullOrWhiteSpace(calleeFunc.DeclaredFunctionType) &&
+            FunctionTypeDescription.TryParseInvocationSignature(
+                calleeFunc.DeclaredFunctionType, out _, out _))
+        {
+            return new PrimitiveTypeInfo(calleeFunc.DeclaredFunctionType.Trim());
+        }
+
+        if (IdentifierTypeResolver?.Invoke(instance.Id) is { } declaredType &&
+            IsDetailedFunctionType(declaredType))
+        {
+            return declaredType;
+        }
+
+        // 注入了完整参数/返回注解的具名函数闭包也可作为调用签名证据；
+        // 未实例化的泛型函数保留原有泛型推断路径，避免把裸类型参数当具体类型。
+        if (funcValue is { IsGeneric: false } &&
+            FunctionTypeDescription.TryParseInvocationSignature(
+                FunctionTypeDescription.Describe(funcValue), out _, out _))
+        {
+            return new PrimitiveTypeInfo(FunctionTypeDescription.Describe(funcValue));
+        }
+
+        if (calleeValue is FuncLangValue { IsGeneric: false } calleeClosure &&
+            FunctionTypeDescription.TryParseInvocationSignature(
+                FunctionTypeDescription.Describe(calleeClosure), out _, out _))
+        {
+            return new PrimitiveTypeInfo(FunctionTypeDescription.Describe(calleeClosure));
+        }
+
+        return null;
+    }
+
     private ITypeInfo? GetTypeInfoFromValue(LangValueType value)
     {
         return value switch
         {
             IntLangValue => typeAnnotationManager.GetTypeFamily().GetType("int"),
+            FuncLangValue funcValue when !funcValue.IsGeneric &&
+                !string.IsNullOrWhiteSpace(funcValue.DeclaredFunctionType) &&
+                FunctionTypeDescription.TryParseInvocationSignature(
+                    funcValue.DeclaredFunctionType, out _, out _) =>
+                new PrimitiveTypeInfo(funcValue.DeclaredFunctionType.Trim()),
             DoubleLangValue => typeAnnotationManager.GetTypeFamily().GetType("double"),
             StringLangValue => typeAnnotationManager.GetTypeFamily().GetType("string"),
             BoolLangValue => typeAnnotationManager.GetTypeFamily().GetType("bool"),
             CharLangValue => typeAnnotationManager.GetTypeFamily().GetType("char"),
-            // 容器值按运行期类型族里的名字映射：list / array / dict / tuple。
-            // 只取基础名（不带元素类型），特化后的注解与 TypeChecker 的兼容规则一致。
-            ListLangValue => GetNamedTypeInfo("list"),
-            ArrayLangValue => GetNamedTypeInfo("array"),
-            DictionaryLangValue => GetNamedTypeInfo("dict"),
+            // 容器值保留已登记的元素类型；未登记时按当前元素值推导公共类型，
+            // 空集合仍退回基础名，等待显式注解/形参绑定补齐元数据。
+            ListLangValue list => GetCollectionTypeInfo("list", list.ElementType,
+                list.Values.Count > 0 ? list.Values.Select(v => (LangValueType?)v) : null),
+            ArrayLangValue array => GetCollectionTypeInfo("array", array.ElementType,
+                array.RunResult.Length > 0 ? array.RunResult.Select(v => (LangValueType?)v) : null),
+            DictionaryLangValue dict => GetDictionaryTypeInfo(dict),
             TupleLangValue => GetNamedTypeInfo("tuple"),
             // 用户定义类的实例：类型族里通常没有登记，直接按类名构造类型信息
             AnyLangValue anyValue => new ClassTypeInfo(anyValue.ClassId.IdName),
             TypeTemplate template => new ClassTypeInfo(template.ClassName),
             _ => null
         };
+    }
+
+    private ITypeInfo GetCollectionTypeInfo(string baseName, string? declaredElementType,
+        IEnumerable<LangValueType?>? elements)
+    {
+        if (!string.IsNullOrWhiteSpace(declaredElementType))
+        {
+            return new PrimitiveTypeInfo($"{baseName}<{declaredElementType.Trim()}>");
+        }
+
+        if (elements is null)
+        {
+            return GetNamedTypeInfo(baseName);
+        }
+
+        ITypeInfo? common = null;
+        foreach (var element in elements)
+        {
+            if (element is null)
+            {
+                return GetNamedTypeInfo(baseName);
+            }
+
+            var elementType = GetTypeInfoFromValue(element);
+            if (elementType is null)
+            {
+                return GetNamedTypeInfo(baseName);
+            }
+
+            if (common is null)
+            {
+                common = elementType;
+                continue;
+            }
+
+            if (string.Equals(common.Name, elementType.Name, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var promoted = PromoteNumeric(common, elementType);
+            if (promoted is null)
+            {
+                return GetNamedTypeInfo(baseName);
+            }
+
+            common = promoted;
+        }
+
+        return common is null
+            ? GetNamedTypeInfo(baseName)
+            : new PrimitiveTypeInfo($"{baseName}<{common.Name}>");
+    }
+
+    private ITypeInfo GetDictionaryTypeInfo(DictionaryLangValue dict)
+    {
+        if (!string.IsNullOrWhiteSpace(dict.KeyType) && !string.IsNullOrWhiteSpace(dict.ValueType))
+        {
+            return new PrimitiveTypeInfo($"dict<{dict.KeyType.Trim()}, {dict.ValueType.Trim()}>");
+        }
+
+        if (dict.Value.Count == 0)
+        {
+            return GetNamedTypeInfo("dict");
+        }
+
+        var keyType = GetCollectionTypeInfo("dict-key", null,
+            dict.Value.Select(pair => (LangValueType?)pair.Key));
+        var valueType = GetCollectionTypeInfo("dict-value", null,
+            dict.Value.Select(pair => (LangValueType?)pair.Value));
+        if (keyType.Name.StartsWith("dict-key<", StringComparison.Ordinal) &&
+            valueType.Name.StartsWith("dict-value<", StringComparison.Ordinal))
+        {
+            return new PrimitiveTypeInfo(
+                $"dict<{keyType.Name["dict-key<".Length..^1]}, {valueType.Name["dict-value<".Length..^1]}>");
+        }
+
+        return GetNamedTypeInfo("dict");
     }
 
     /// <summary>
@@ -428,6 +1127,51 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
         }
 
         return leftRank >= rightRank ? left : right;
+    }
+
+    /// <summary>
+    /// 按既有泛型注解模式规则匹配并推断泛型实参，供不执行脚本的静态语义分析复用。
+    /// </summary>
+    public bool TryMatchTypePattern(
+        string pattern,
+        ITypeInfo actualType,
+        Dictionary<string, ITypeInfo> typeArgMapping,
+        out string reason)
+    {
+        if (MatchTypePattern(pattern, actualType, typeArgMapping))
+        {
+            reason = string.Empty;
+            return true;
+        }
+
+        reason = $"类型模式 '{pattern}' 与实参类型 '{actualType.Name}' 不匹配";
+        return false;
+    }
+
+    /// <summary>
+    /// 从一组类型模式约束推断泛型参数映射；任一模式不匹配时返回 null。
+    /// </summary>
+    public Dictionary<string, ITypeInfo>? InferTypeArgumentsFromPatterns(
+        IReadOnlyList<(string Pattern, ITypeInfo ActualType)> constraints,
+        IReadOnlyDictionary<string, ITypeInfo>? seed = null)
+    {
+        var mapping = seed is null
+            ? new Dictionary<string, ITypeInfo>(StringComparer.Ordinal)
+            : new Dictionary<string, ITypeInfo>(seed, StringComparer.Ordinal);
+        foreach (var (pattern, actualType) in constraints)
+        {
+            if (string.IsNullOrWhiteSpace(pattern))
+            {
+                continue;
+            }
+
+            if (!MatchTypePattern(pattern, actualType, mapping))
+            {
+                return null;
+            }
+        }
+
+        return mapping;
     }
 
     /// <summary>

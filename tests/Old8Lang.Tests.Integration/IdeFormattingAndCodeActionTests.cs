@@ -56,13 +56,16 @@ public class IdeFormattingAndCodeActionTests
     }
 
     private static async Task<LspPublishDiagnosticsParams> WaitForDiagnosticsAsync(
-        LspClient client, string file, int version)
+        LspClient client, string file, int version, Func<LspPublishDiagnosticsParams, bool>? predicate = null)
     {
         var tcs = new TaskCompletionSource<LspPublishDiagnosticsParams>(TaskCreationOptions.RunContinuationsAsynchronously);
         var uri = LspClient.ToDocumentUri(file);
         client.DiagnosticsReceived += update =>
         {
-            if (update.Uri == uri && update.Version == version) tcs.TrySetResult(update);
+            if (update.Uri == uri && update.Version == version && (predicate == null || predicate(update)))
+            {
+                tcs.TrySetResult(update);
+            }
         };
         return await tcs.Task.WaitAsync(TimeSpan.FromSeconds(15));
     }
@@ -295,6 +298,106 @@ public class IdeFormattingAndCodeActionTests
             Assert.True(disabled.IsDisabled);
             Assert.False(disabled.IsExecutable);
             Assert.False(string.IsNullOrWhiteSpace(disabled.DisabledReason));
+            await client.StopAsync();
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task LspClient_RealProcess_Stage3SemanticFix_ConfigSwitch_AndRename()
+    {
+        var dir = Directory.CreateTempSubdirectory("old8-ide-stage3-").FullName;
+        try
+        {
+            await using var client = new LspClient(new ToolPathsResolver());
+            await client.StartAsync(dir);
+
+            var matchFile = Path.Combine(dir, "match.old8");
+            const string matchSource = """
+                                       #!typecheck strict
+                                       func flag(b: bool) -> string {
+                                           return match b {
+                                               case true -> "yes"
+                                           }
+                                       }
+                                       """;
+            var matchDiagnosticsTask = WaitForDiagnosticsAsync(client, matchFile, 1);
+            await client.DidOpenAsync(matchFile, matchSource, 1);
+            var first = await matchDiagnosticsTask;
+            var nonExhaustive = Assert.Single(first.Diagnostics,
+                d => d.Code?.GetString() == "O8-EXH-001");
+            Assert.Equal(1, nonExhaustive.Severity);
+
+            var actions = await client.RequestCodeActionsAsync(
+                matchFile, nonExhaustive.Range, [nonExhaustive], only: ["quickfix"]);
+            var fix = Assert.Single(actions,
+                a => a.Title.Contains("补充", StringComparison.Ordinal));
+            Assert.True(fix.IsExecutable);
+            var change = Assert.Single(fix.Edit!.EffectiveDocumentChanges);
+            Assert.Equal(1, change.Version);
+            Assert.True(TextEditApplier.TryApplyEdits(matchSource, change.Edits, out var fixedSource, out var applyError), applyError);
+            Assert.Contains("false", fixedSource);
+
+            var fixedDiagnosticsTask = WaitForDiagnosticsAsync(client, matchFile, 2);
+            await client.DidChangeAsync(matchFile, fixedSource, 2);
+            var fixedUpdate = await fixedDiagnosticsTask;
+            Assert.DoesNotContain(fixedUpdate.Diagnostics, d => d.Code?.GetString() == "O8-EXH-001");
+
+            var renameFile = Path.Combine(dir, "rename.old8");
+            const string renameSource = """
+                                        target <- 1
+                                        PrintLine(target)
+                                        // target comment
+                                        PrintLine("target string")
+                                        """;
+            var renameDiagnosticsTask = WaitForDiagnosticsAsync(client, renameFile, 1);
+            await client.DidOpenAsync(renameFile, renameSource, 1);
+            await renameDiagnosticsTask;
+            var edit = await client.RequestRenameAsync(renameFile, 0, 0, "renamed");
+            Assert.NotNull(edit);
+            var renameChange = Assert.Single(edit!.EffectiveDocumentChanges);
+            Assert.Equal(1, renameChange.Version);
+            Assert.Equal(2, renameChange.Edits.Count);
+            Assert.Equal(new[] { 0, 1 }, renameChange.Edits.Select(e => e.Range.Start.Line).OrderBy(x => x));
+
+            var guiFile = Path.Combine(dir, "gui.old8");
+            const string guiSource = "import \"Gui\"\nPrintLine(1)\n";
+            var guiInitialTask = WaitForDiagnosticsAsync(client, guiFile, 1);
+            await client.DidOpenAsync(guiFile, guiSource, 1);
+            await guiInitialTask;
+
+            var ilDiagnosticsTask = WaitForDiagnosticsAsync(client, guiFile, 1,
+                d => d.Diagnostics.Any(x => x.Code?.GetString() == "O8-MODE-001"));
+            await client.DidChangeConfigurationAsync(new
+            {
+                old8lang = new
+                {
+                    projects = new[]
+                    {
+                        new { rootUri = dir, mode = "il" }
+                    }
+                }
+            });
+            var ilUpdate = await ilDiagnosticsTask;
+            Assert.Contains(ilUpdate.Diagnostics, d => d.Code?.GetString() == "O8-MODE-001");
+
+            var clearedTask = WaitForDiagnosticsAsync(client, guiFile, 1,
+                d => d.Diagnostics.All(x => x.Code?.GetString() != "O8-MODE-001"));
+            await client.DidChangeConfigurationAsync(new
+            {
+                old8lang = new
+                {
+                    projects = new[]
+                    {
+                        new { rootUri = dir, mode = "interpreter" }
+                    }
+                }
+            });
+            var cleared = await clearedTask;
+            Assert.DoesNotContain(cleared.Diagnostics, d => d.Code?.GetString() == "O8-MODE-001");
             await client.StopAsync();
         }
         finally

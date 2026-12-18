@@ -1,0 +1,24 @@
+=== Parser Enum ===
+Test run for /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Parser/bin/Release/net10.0/Old8Lang.Tests.Parser.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    18, Skipped:     0, Total:    18, Duration: 27 ms - Old8Lang.Tests.Parser.dll (net10.0)
+PARSER_EXIT=0
+=== Runtime Stage3 ===
+Test run for /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Runtime/bin/Release/net10.0/Old8Lang.Tests.Runtime.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    62, Skipped:     0, Total:    62, Duration: 94 ms - Old8Lang.Tests.Runtime.dll (net10.0)
+RUNTIME_EXIT=0
+=== LSP Stage3 Protocol ===
+Test run for /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.LanguageServer/bin/Release/net10.0/Old8Lang.Tests.LanguageServer.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     8, Skipped:     0, Total:     8, Duration: 1 s - Old8Lang.Tests.LanguageServer.dll (net10.0)
+LSP_EXIT=0
+=== CLI Stage3 Integration ===
+Test run for /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Integration/bin/Release/net10.0/Old8Lang.Tests.Integration.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     3, Skipped:     0, Total:     3, Duration: 6 s - Old8Lang.Tests.Integration.dll (net10.0)
+CLI_EXIT=0

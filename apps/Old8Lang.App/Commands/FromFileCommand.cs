@@ -5,6 +5,7 @@ using Old8Lang.ProjectManagement;
 using Old8Lang.Execution;
 
 using Old8Lang.Profiler;
+using Old8Lang.Semantic;
 
 namespace Old8Lang.App.Commands;
 
@@ -15,10 +16,34 @@ public class FromFileCommand : ICommand
 {
     public string Name => "-f";
     public string Description => "解释执行指定的 .old8 或 .ol 文件";
-    public string Help => "使用: Old8Lang.App -f <文件名> [-D SYMBOL1] ... [--env <environment>] [--perf] [--perf-detailed] [--perf-output <file>]";
+    public string Help => "使用: Old8Lang.App -f <文件名> [-D SYMBOL1] ... [--env <environment>] [--type-check <dynamic|checked|strict>] [--perf] [--perf-detailed] [--perf-output <file>]";
 
     public int Execute(string[] args)
     {
+        if (args.Length < 1)
+        {
+            Console.WriteLine("错误: 缺少文件参数");
+            Console.WriteLine(Help);
+            return 1;
+        }
+
+        var typeCheckOption = TypeCheckCli.Parse(args);
+        if (typeCheckOption.MissingValue)
+        {
+            Console.WriteLine("错误: --type-check 缺少取值");
+            return 1;
+        }
+        args = typeCheckOption.RemainingArgs;
+        if (typeCheckOption.MissingTargetValue)
+        {
+            Console.WriteLine("错误: --target 缺少取值，可选值: f / il / vm");
+            return 1;
+        }
+        if (typeCheckOption.InvalidTargetValue)
+        {
+            Console.WriteLine("错误: --target 取值无效，可选值: f / il / vm");
+            return 1;
+        }
         if (args.Length < 1)
         {
             Console.WriteLine("错误: 缺少文件参数");
@@ -87,6 +112,17 @@ public class FromFileCommand : ICommand
         try
         {
             var code = Apis.FromFile(fileName);
+            var semantic = TypeCheckCli.AnalyzeFile(fileName, code, SemanticTargetMode.Interpreter,
+                typeCheckOption.OverrideValue, typeInferenceEnabled: true, legacyNoTypeCheck: typeCheckOption.HasLegacyNoTypeCheck,
+                preprocessorSymbols: preprocessorSymbols);
+            if (TypeCheckCli.ShouldReportDiagnostics(semantic, typeCheckOption.HasExplicitOverride))
+            {
+                TypeCheckCli.WriteDiagnostics(semantic, Console.Out, fileName);
+            }
+            if (TypeCheckCli.ShouldBlockBeforeExecution(semantic))
+            {
+                return 1;
+            }
             testSession = TestModeSession.BeginForFile(fileName, code);
             var ast = langInterpreter.Build(code, fileName, preprocessorSymbols);
             ExecutionModeDispatcher.Execute(ast, langInterpreter.Manager);

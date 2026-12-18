@@ -95,6 +95,10 @@ public static class TypeChecker
                         $"参数 '{parameter.IdName}' 类型不匹配"
                     );
                 }
+
+                // 形参注解是明确的类型证据（包括空集合/字面量和函数签名），写入运行时值元数据，
+                // 供后续泛型调用与跨函数推断复用，避免仅依赖实参字面量当时的推断结果。
+                argumentValues[i] = ApplyDeclaredTypeMetadata(expectedType, argumentValue);
             }
         }
     }
@@ -129,17 +133,17 @@ public static class TypeChecker
             return typeAnnotation;
         }
 
-        var mappingKey = typeAnnotation;
-        var nullableSuffix = "";
-        if (mappingKey.EndsWith('?'))
+        var prefix = "";
+        var body = typeAnnotation;
+        if (body.StartsWith("const ", StringComparison.OrdinalIgnoreCase))
         {
-            mappingKey = mappingKey[..^1];
-            nullableSuffix = "?";
+            prefix = body[..6];
+            body = body[6..].Trim();
         }
 
-        return typeArgumentMapping.TryGetValue(mappingKey, out var value)
-            ? value.Name + nullableSuffix
-            : typeAnnotation;
+        // 统一递归替换：T、T?、list<T>、function<A, B> 等嵌套注解都按同一映射解析。
+        var replaced = FuncLangValue.ReplaceGenericTypeParameters(body, typeArgumentMapping);
+        return string.IsNullOrWhiteSpace(replaced) ? typeAnnotation : prefix + replaced;
     }
 
     /// <summary>
@@ -573,14 +577,14 @@ public static class TypeChecker
     /// <param name="variableName">变量名</param>
     /// <param name="isInitialAssignment">是否为首次赋值（声明时赋值）</param>
     /// <exception cref="TypeError">当类型不匹配时抛出</exception>
-    public static void ValidateVariableAssignment(
+    public static LangValueType ValidateVariableAssignment(
         string? expectedType,
         LangValueType actualValue,
         IOldLangTree node,
         string variableName,
         bool isInitialAssignment = false)
     {
-        if (string.IsNullOrEmpty(expectedType)) return; // 没有类型注解，跳过检查
+        if (string.IsNullOrEmpty(expectedType)) return actualValue; // 没有类型注解，跳过检查
 
         var actualType = GetLangValueType(actualValue);
         var isConstDeclaration = expectedType.StartsWith("const ", StringComparison.OrdinalIgnoreCase) ||
@@ -619,7 +623,7 @@ public static class TypeChecker
         // 对于 const 变量，跳过进一步的类型兼容性检查
         if (isConstDeclaration)
         {
-            return;
+            return actualValue;
         }
 
         // 首先尝试赋值方向的兼容性检查，然后回退到基本兼容性检查
@@ -636,6 +640,103 @@ public static class TypeChecker
         // 对显式泛型集合注解（list<T> / array<T> / dict<K, V>）递归校验实际元素类型，
         // 使解释器与 IL / VM 的集合元素类型约束保持一致。
         ValidateGenericCollectionRuntimeElements(expectedType, actualValue, node, variableName);
+        return ApplyDeclaredTypeMetadata(expectedType, actualValue);
+    }
+
+    /// <summary>
+    /// 把显式绑定注解中的类型证据写入运行时值：集合保留元素类型，函数值保留完整签名，
+    /// 嵌套结构递归应用；函数值返回带签名的新闭包副本，避免共享闭包被跨调用污染。
+    /// </summary>
+    public static LangValueType ApplyDeclaredTypeMetadata(string? expectedType, LangValueType actualValue)
+    {
+        if (string.IsNullOrWhiteSpace(expectedType)) return actualValue;
+        var trimmed = expectedType.Trim();
+        if (trimmed.StartsWith("const ", StringComparison.OrdinalIgnoreCase))
+        {
+            trimmed = trimmed[6..].Trim();
+        }
+        if (trimmed.EndsWith('?'))
+        {
+            if (actualValue is NullLangValue) return actualValue;
+            trimmed = trimmed[..^1].Trim();
+        }
+        if (actualValue is NullLangValue) return actualValue;
+
+        if (actualValue is FuncLangValue funcValue &&
+            FunctionTypeDescription.TryParseInvocationSignature(trimmed, out _, out _))
+        {
+            return funcValue.Method is null
+                ? funcValue.WithDeclaredFunctionType(trimmed)
+                : actualValue;
+        }
+
+        var openIdx = trimmed.IndexOf('<');
+        var closeIdx = trimmed.LastIndexOf('>');
+        if (openIdx <= 0 || closeIdx != trimmed.Length - 1) return actualValue;
+
+        var baseName = trimmed[..openIdx].Trim().ToLowerInvariant();
+        var innerSpec = trimmed[(openIdx + 1)..closeIdx].Trim();
+
+        switch (actualValue)
+        {
+            case ListLangValue listVal when baseName == "list":
+                listVal.ElementType = innerSpec;
+                for (var i = 0; i < listVal.Values.Count; i++)
+                {
+                    listVal.Values[i] = ApplyDeclaredTypeMetadata(innerSpec, listVal.Values[i]);
+                }
+                break;
+            case ArrayLangValue arrayVal when baseName == "array":
+                arrayVal.ElementType = innerSpec;
+                for (var i = 0; i < arrayVal.RunResult.Length; i++)
+                {
+                    arrayVal.RunResult[i] = ApplyDeclaredTypeMetadata(innerSpec, arrayVal.RunResult[i]);
+                }
+                break;
+            case DictionaryLangValue dictVal when baseName == "dict":
+            {
+                var typeArgs = SplitTopLevelGenericArgs(innerSpec);
+                if (typeArgs.Count != 2) break;
+                dictVal.KeyType = typeArgs[0];
+                dictVal.ValueType = typeArgs[1];
+                for (var i = 0; i < dictVal.Value.Count; i++)
+                {
+                    var (key, value) = dictVal.Value[i];
+                    dictVal.Value[i] = (
+                        ApplyDeclaredTypeMetadata(typeArgs[0], key),
+                        ApplyDeclaredTypeMetadata(typeArgs[1], value));
+                }
+                break;
+            }
+        }
+
+        return actualValue;
+    }
+
+    /// <summary>
+    /// 从完整的函数类型签名中提取调用返回类型（可选校验实参个数）。
+    /// </summary>
+    public static bool TryGetFunctionReturnType(
+        string? functionType,
+        int? argumentCount,
+        out string returnType)
+    {
+        returnType = string.Empty;
+        if (!FunctionTypeDescription.TryParseInvocationSignature(
+                functionType,
+                out var parameters,
+                out var parsedReturn))
+        {
+            return false;
+        }
+
+        if (argumentCount.HasValue && parameters.Count != argumentCount.Value)
+        {
+            return false;
+        }
+
+        returnType = parsedReturn;
+        return true;
     }
 
     private static void ValidateGenericCollectionRuntimeElements(

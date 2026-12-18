@@ -1,0 +1,1 @@
+[type-check] level=strict; source=CliOverride: 命令行 --type-check strict

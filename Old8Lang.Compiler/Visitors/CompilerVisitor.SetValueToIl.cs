@@ -46,13 +46,16 @@ public partial class CompilerVisitor
                 return;
             }
             case FuncLangValue func:
+                RecordFunctionBindingAnnotation(idName, annotation);
                 EmitFuncSetValueToIl(func, idName);
                 return;
             case AsyncFuncLangValue asyncFunc:
+                RecordFunctionBindingAnnotation(idName, annotation);
                 EmitAsyncFuncSetValueToIl(asyncFunc, idName);
                 return;
             case LambdaExpression lambda:
             {
+                RecordFunctionBindingAnnotation(idName, annotation);
                 var created = LambdaExpressionRuntimeFactory.Create(lambda);
                 if (created is AsyncFuncLangValue asyncLambda)
                 {
@@ -73,6 +76,20 @@ public partial class CompilerVisitor
                 ForgetDelegateSignature(idName);
                 return;
         }
+    }
+
+    private void RecordFunctionBindingAnnotation(string idName, string? annotation)
+    {
+        var declaredAnnotation = DeletionAnalysis.IsConstAnnotation(annotation)
+            ? annotation!["const".Length..].Trim()
+            : annotation;
+        if (string.IsNullOrEmpty(declaredAnnotation))
+        {
+            return;
+        }
+
+        local.LocalVarAnnotations[idName] = declaredAnnotation;
+        local.EmitMarkAnnotationActive(ilGenerator, idName);
     }
 
     private void ForgetDelegateSignature(string idName)
@@ -231,6 +248,57 @@ public partial class CompilerVisitor
         }
 
         return resolver.ResolveAnnotation(annotation);
+    }
+
+    internal static ITypeInfo? ResolveAnnotationTypeInfo(string? annotation, LocalManager local)
+    {
+        if (string.IsNullOrWhiteSpace(annotation))
+        {
+            return null;
+        }
+
+        var trimmed = annotation.Trim();
+        if (trimmed.StartsWith("const ", StringComparison.OrdinalIgnoreCase))
+        {
+            trimmed = trimmed["const".Length..].Trim();
+        }
+
+        if (trimmed.Length == 0)
+        {
+            return null;
+        }
+
+        return local.Interpreter?.TypeAnnotationManager?.GetTypeFamily().GetType(trimmed)
+               ?? new PrimitiveTypeInfo(trimmed);
+    }
+
+    private static ITypeInfo ResolveAssignedLogicalType(
+        LangExpression expression,
+        LocalManager local,
+        string? effectiveAnnotation)
+    {
+        var inferred = LogicalTypeResolver.Resolve(expression, local);
+        if (string.IsNullOrWhiteSpace(effectiveAnnotation))
+        {
+            return inferred;
+        }
+
+        var normalized = effectiveAnnotation.Trim();
+        if (normalized.StartsWith("const ", StringComparison.OrdinalIgnoreCase))
+        {
+            normalized = normalized["const".Length..].Trim();
+        }
+
+        if (normalized.Contains('<') &&
+            (inferred is AnyTypeInfo or VoidTypeInfo ||
+             inferred.Name is "list" or "array" or "dict" or "dictionary" ||
+             inferred.Name.Contains("<any>", StringComparison.Ordinal) ||
+             inferred.Name.Contains("<void>", StringComparison.Ordinal)))
+        {
+            return ResolveAnnotationTypeInfo(normalized, local) ?? inferred;
+        }
+
+        return inferred;
     }
 
     private void EmitDefaultSetValueToIl(LangExpression expression, string idName, string? annotation = null)
@@ -442,8 +510,8 @@ public partial class CompilerVisitor
             }
         }
 
-        // 记录逻辑类型（联合类型、集合元素类型）；逻辑类型变了说明窄化前提已失效。
-        var logicalType = LogicalTypeResolver.Resolve(expression, local);
+        // 记录逻辑类型（联合类型、集合元素类型）；显式注解为空集合提供更精确的元素类型。
+        var logicalType = ResolveAssignedLogicalType(expression, local, effectiveAnnotation);
         local.LogicalVarTypes[idName] = logicalType;
         if (local.NarrowedVarTypes.TryGetValue(idName, out var narrowedType) &&
             ClrTypeLowering.ToClrType(logicalType) != narrowedType)

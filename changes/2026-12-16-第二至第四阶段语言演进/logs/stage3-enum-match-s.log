@@ -1,0 +1,16 @@
+------------------
+Syntax Test Result
+Parser Build Time : 22.8797ms
+------------------
+func Label(c)
+{ return match c { 4 cases }
+ }
+
+enum Color { Red, Green, Blue }
+PrintLine(Label(Color.Red))
+PrintLine(Label(Color.Green))
+PrintLine(Label(Color.Blue))
+value <- Color.Red
+PrintLine(match value { 3 cases })
+PrintLine("STAGE3_ENUM_MATCH_OK")
+

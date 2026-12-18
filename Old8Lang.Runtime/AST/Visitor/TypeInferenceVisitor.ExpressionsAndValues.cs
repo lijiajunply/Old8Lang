@@ -1294,19 +1294,24 @@ return typeof(object);
             return localDelegateReturnType;
         }
 
+        if (TryGetDeclaredFunctionReturnType(node, out var declaredFunctionReturnType))
+        {
+            return declaredFunctionReturnType;
+        }
+
         // 尝试泛型类型推断
         if (local.GenericFunctions.TryGetValue(node.Id.IdName, out var genericFunc))
         {
             // 注意：OutputType 不应该有副作用，也不应该修改 AST
             // 我们只需要推断返回类型
-            var argTypes = node.Ids.Select(id => id.Accept(this) ?? typeof(object)).ToList();
-            var typeArgs = GenericMethodSpecializer.InferTypeArguments(genericFunc, argTypes, local);
+            var inferred = GenericMethodSpecializer.InferTypeArgumentsDetailed(genericFunc, node.Ids, local);
 
-            if (typeArgs != null)
+            if (inferred != null)
             {
                 // 使用 GenericTypeResolver 解析返回类型；特化方法的签名由
                 // GenericMethodSpecializer 决定，这里必须与发射端一致。
-                var resolver = new GenericTypeResolver(typeArgs, local, local.Interpreter);
+                var resolver = new GenericTypeResolver(
+                    inferred.Types, local, local.Interpreter, inferred.SourceNames);
                 var returnType = GenericMethodSpecializer.ResolveSpecializedReturnType(genericFunc, resolver, local);
 
                 // 发射端在 void 调用点补压 VoidLangValue 单例（语言层 void 是值，不是空栈），
@@ -1457,6 +1462,51 @@ return typeof(object);
 
 return node.Value.GetType();
     
+    }
+
+    internal bool TryGetDeclaredFunctionReturnType(Instance node, out Type returnType)
+    {
+        returnType = typeof(object);
+        var annotation = local.GetEffectiveLocalAnnotation(node.Id.IdName);
+        if (string.IsNullOrWhiteSpace(annotation) &&
+            local.Globals is { } globals &&
+            globals.IsGlobalScoped(node.Id.IdName))
+        {
+            annotation = globals.GetScopedAnnotation(node.Id.IdName);
+        }
+
+        if (string.IsNullOrWhiteSpace(annotation) &&
+            local.LogicalVarTypes.TryGetValue(node.Id.IdName, out var logicalType))
+        {
+            annotation = logicalType.Name;
+        }
+
+        if (string.IsNullOrWhiteSpace(annotation))
+        {
+            return false;
+        }
+
+        if (!TypeChecker.TryGetFunctionReturnType(annotation, node.Ids?.Count, out var returnTypeName) ||
+            string.IsNullOrWhiteSpace(returnTypeName))
+        {
+            return false;
+        }
+
+        var resolved = new LangId("__declared_function_return", returnTypeName.Trim()).Accept(this);
+        if (resolved is null)
+        {
+            return false;
+        }
+
+        if (resolved == typeof(object) &&
+            !string.Equals(returnTypeName.Trim(), "object", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(returnTypeName.Trim(), "any", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        returnType = resolved == typeof(void) ? typeof(VoidLangValue) : resolved;
+        return true;
     }
 
     public Type VisitLangListItem(LangListItem node)

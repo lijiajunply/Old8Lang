@@ -45,7 +45,14 @@ internal static class MatchCaseRuntimeExtensions
                 if (node.Pattern is not null)
                 {
                     var patternValue = node.Pattern.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                    return value.Equal(patternValue);
+                    if (!value.Equal(patternValue))
+                        return false;
+                    if (node.GuardCondition is not null)
+                    {
+                        var guardResult = node.GuardCondition.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                        return guardResult is BoolLangValue { Value: true };
+                    }
+                    return true;
                 }
                 return false;
 

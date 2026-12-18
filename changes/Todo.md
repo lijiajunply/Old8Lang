@@ -186,3 +186,7 @@
 ## 最终验收对账发现（2026-12-18）
 
 - [ ] **测试跳过清单仍引用迁移前类名**：`tests/Catalog/known-defects.json` 的 skippedEntries 仍登记 `Compiler.Basic.ErrorHandlingTests` 两项与已去重的 `Compiler.EdgeCases.UnexpectedInputsTests.StackOverflow_CompilesAndExecutesCorrectly`，实际保留的两项位于 `Compiler.Error.Compilation.ErrorHandlingRetainedTests`。`reconcile_results.py --run-dir tests/artifacts/20261217T163758Z-1aa49e57` 退出 2，报告两项未声明跳过及三项声明未出现；默认七项目门禁本身退出 0，6979 通过、2 跳过、0 失败。已核对上述清单、测试源及对账脚本与 HEAD 151461bf 无差异，属于既有目录迁移台账问题，本次未修改跳过策略或测试实现。
+
+## 第三阶段验证中发现（2026-12-18）
+
+- [ ] **枚举未声明数值在 IL 与解释/VM 间行为不一致（既有问题，未在第三阶段修改）**：`func Label(c: Color) -> string` 传入原始整数 `99` 时，解释模式与 VM 运行时报类型错误，IL 因既有隐式 int↔enum 转换而接受；`99 as Color` 在解释/VM 得到 null，IL 报空引用；`Color(99)` 三方报错信息不同。静态分析按开放域处理枚举并要求兜底分支（`DomainClosed=false`），未断言具体未声明数值的运行结果。待产品决定枚举是否封闭/校验数值成员及各模式统一策略，本轮保持既有行为并记录，不自行修改运行时或编码不一致语义。

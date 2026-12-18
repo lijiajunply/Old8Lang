@@ -40,12 +40,19 @@ internal static class LogicalTypeResolver
                     _ => AnyTypeInfo.Instance
                 };
 
-            // 集合字面量：物理容器仍是 List<object>，逻辑元素类型取所有元素的合并。
+            // 集合字面量：物理容器仍是 List<object>/object[]，逻辑元素类型取所有元素的合并。
             case ListLiteralExpression list:
             {
                 var elementType = TypeUnifier.FindLogicalCommonType(
                     list.Elements.Select(element => Resolve(element, local)));
                 return GenericOf("list", elementType);
+            }
+
+            case ArrayLiteralExpression array:
+            {
+                var elementType = TypeUnifier.FindLogicalCommonType(
+                    array.Elements.Select(element => Resolve(element, local)));
+                return GenericOf("array", elementType);
             }
 
             case DictionaryLiteralExpression dictionary:

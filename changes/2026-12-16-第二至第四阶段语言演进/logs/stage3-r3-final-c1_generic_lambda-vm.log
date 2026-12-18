@@ -1,0 +1,8 @@
+Alice
+3
+STAGE3_GENERIC_LAMBDA_OK
+------------------
+Parser Build Time : 71.7804ms
+Bytecode Compile Time : 26.7521ms
+VM Execution Time : 23.7784ms
+Total : 122.3109ms

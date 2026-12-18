@@ -167,6 +167,10 @@ public partial class FuncLangValue
                 var regularArgExpressions = argumentExpressions.Take(regularParamCount).ToList();
                 var regularParamValues = paramValues.Take(regularParamCount).ToList();
                 ValidateParameterTypes(regularArgExpressions, regularParamValues, executionManager);
+                for (var i = 0; i < regularParamValues.Count; i++)
+                {
+                    paramValues[i] = regularParamValues[i];
+                }
             }
 
             // 3. 处理 params 参数：将剩余的参数打包成数组

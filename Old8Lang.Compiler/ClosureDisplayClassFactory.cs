@@ -84,6 +84,9 @@ internal static class ClosureDisplayClassFactory
             }
         }
 
+        FuncLangValueIlCompilerExtensions.ApplyLambdaParameterSourceTypes(func, funcLocal,
+            local.ExpectedLambdaParamTypeInfos.Count > 0 ? local.ExpectedLambdaParamTypeInfos.Peek() : null);
+
         var returnType = FuncLangValue.GetItemType(func.BlockStatement, funcLocal);
 
         Type delegateType;

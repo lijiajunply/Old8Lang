@@ -1,6 +1,7 @@
 using Old8Lang.LangParser;
 using Old8Lang.LanguageServer.Models;
 using Old8Lang.LanguageServer.Services;
+using Old8Lang.Semantic;
 using OmniSharp.Extensions.LanguageServer.Protocol;
 using OmniSharp.Extensions.LanguageServer.Protocol.Client.Capabilities;
 using OmniSharp.Extensions.LanguageServer.Protocol.Document;
@@ -28,11 +29,16 @@ public class CodeActionHandler : ICodeActionHandler
 
     private readonly DocumentManager _documentManager;
     private readonly ClientCapabilityStore? _capabilityStore;
+    private readonly WorkspaceIndex? _workspaceIndex;
 
-    public CodeActionHandler(DocumentManager documentManager, ClientCapabilityStore? capabilityStore = null)
+    public CodeActionHandler(
+        DocumentManager documentManager,
+        ClientCapabilityStore? capabilityStore = null,
+        WorkspaceIndex? workspaceIndex = null)
     {
         _documentManager = documentManager;
         _capabilityStore = capabilityStore;
+        _workspaceIndex = workspaceIndex;
     }
 
     public CodeActionRegistrationOptions GetRegistrationOptions(
@@ -245,6 +251,12 @@ public class CodeActionHandler : ICodeActionHandler
             return actions;
         }
 
+        if (current.QuickFix is { Edits.Count: > 0 } semanticFix)
+        {
+            AddSemanticQuickFix(document, incoming, current, semanticFix, preferredSupport, actions);
+            return actions;
+        }
+
         var symbol = TryGetSymbol(document, current);
         if (symbol == null)
         {
@@ -281,6 +293,115 @@ public class CodeActionHandler : ICodeActionHandler
 
         AddAutoImportFixes(document, incoming, current, symbolName, actions);
         return actions;
+    }
+
+    private void AddSemanticQuickFix(
+        DocumentParseResult document,
+        Diagnostic incoming,
+        DiagnosticInfo current,
+        StaticQuickFix fix,
+        bool preferredSupport,
+        List<CodeAction> actions)
+    {
+        CodeAction BuildDisabled(string reason)
+        {
+            // 外层按客户端 disabledSupport 能力过滤或把编辑降级为禁用项。
+            return new CodeAction
+            {
+                Title = fix.Title,
+                Kind = CodeActionKind.QuickFix,
+                Diagnostics = new Container<Diagnostic>(incoming),
+                Disabled = new CodeActionDisabled { Reason = reason }
+            };
+        }
+
+        if (!_documentManager.IsLatestVersion(document.Uri, document))
+        {
+            actions.Add(BuildDisabled("文档版本已更新，请基于最新内容重新请求修复。"));
+            return;
+        }
+
+        var filePath = TryGetSemanticFilePath(document.Uri);
+        if (filePath != null && File.Exists(filePath))
+        {
+            try
+            {
+                var attributes = File.GetAttributes(filePath);
+                if ((attributes & FileAttributes.ReadOnly) != 0)
+                {
+                    actions.Add(BuildDisabled("当前文件只读，无法应用修复。"));
+                    return;
+                }
+            }
+            catch
+            {
+                // 只读属性探测失败时继续走内容重检。
+            }
+        }
+
+        var (allowed, reason) = Stage3SemanticService.ValidateQuickFix(
+            document,
+            fix,
+            document.Diagnostics,
+            workspaceIndex: _workspaceIndex ?? _documentManager.WorkspaceIndex);
+        if (!allowed)
+        {
+            actions.Add(BuildDisabled(reason ?? "应用修复后重新检查未通过。"));
+            return;
+        }
+
+        // 只允许改写当前文档；跨文件或只读依赖上的修复不提供。
+        var uri = OmniSharp.Extensions.LanguageServer.Protocol.DocumentUri.From(document.Uri).ToString();
+        var edits = new List<TextEdit>();
+        foreach (var edit in fix.Edits)
+        {
+            if (!string.Equals(edit.Uri, document.Uri, StringComparison.Ordinal) &&
+                !string.Equals(edit.Uri, uri, StringComparison.Ordinal))
+            {
+                actions.Add(BuildDisabled("该修复涉及其他文件或只读依赖，已关闭自动编辑。"));
+                return;
+            }
+
+            edits.Add(new TextEdit
+            {
+                Range = new Range(
+                    new Position(Math.Max(0, edit.StartLine - 1), Math.Max(0, edit.StartColumn)),
+                    new Position(Math.Max(0, edit.EndLine - 1), Math.Max(0, edit.EndColumn))),
+                NewText = edit.NewText
+            });
+        }
+
+        if (edits.Count == 0)
+        {
+            return;
+        }
+
+        var action = new CodeAction
+        {
+            Title = fix.Title,
+            Kind = CodeActionKind.QuickFix,
+            Diagnostics = new Container<Diagnostic>(incoming),
+            Edit = CreateWorkspaceEdit(document, edits.ToArray()),
+            IsPreferred = preferredSupport
+        };
+        actions.Add(action);
+    }
+
+    private static string? TryGetSemanticFilePath(string uri)
+    {
+        if (!uri.StartsWith("file://", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        try
+        {
+            return DocumentUri.From(uri).GetFileSystemPath();
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private static DiagnosticInfo? ResolveCurrentDiagnostic(

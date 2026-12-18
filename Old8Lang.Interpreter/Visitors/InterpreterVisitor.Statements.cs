@@ -771,7 +771,7 @@ public partial class InterpreterVisitor
             {
                 // 注解为 dict 的空字面量 `{}` 按空字典解释（与 IL 的静态判定一致）。
                 result = TypeChecker.CoerceEmptyCollectionLiteral(declaredType, node.Value, result);
-                TypeChecker.ValidateVariableAssignment(declaredType, result, node, node.Id.IdName, isInitialAssignment);
+                result = TypeChecker.ValidateVariableAssignment(declaredType, result, node, node.Id.IdName, isInitialAssignment);
             }
             else if (!isInitialAssignment)
             {

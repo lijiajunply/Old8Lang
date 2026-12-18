@@ -1,3 +1,5 @@
+using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Statement;
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
@@ -268,6 +270,45 @@ enum Temperature {
         Assert.Equal(1, program.Count);
         var enumDecl = Assert.IsType<EnumInit>(program[0]);
         Assert.Equal(4, enumDecl.Members.Count);
+    }
+
+    /// <summary>
+    /// 枚举成员作为 match 常量模式（Color.Red）应解析为值模式而非变量绑定或类型匹配
+    /// </summary>
+    [Fact]
+    public void ParseProgram_MatchWithEnumMemberPattern_ParsesAsValueOperation()
+    {
+        var code = """
+            result <- match c {
+                case Color.Red -> "red"
+                case Color.Green -> "green"
+                case other -> "other"
+            }
+            """;
+        var tokens = ParserTestHost.Tokenize(code);
+        var parser = new Old8Lang.LangParser.LangParser(tokens, code);
+
+        var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
+
+        var setStmt = Assert.IsType<SetStatement>(Assert.Single(program.OtherStatements));
+        var matchExpr = Assert.IsType<MatchExpression>(setStmt.Value);
+        Assert.Equal(3, matchExpr.Cases.Count);
+
+        var first = matchExpr.Cases[0];
+        Assert.Equal(PatternType.Value, first.Type);
+        var firstPattern = Assert.IsType<Operation>(first.Pattern);
+        Assert.Equal(Old8Lang.LangParser.LangTokenType.Dot, firstPattern.Opera);
+        Assert.Equal("Color", Assert.IsType<LangId>(firstPattern.Left).IdName);
+        Assert.Equal("Red", Assert.IsType<LangId>(firstPattern.Right).IdName);
+
+        var second = matchExpr.Cases[1];
+        Assert.Equal(PatternType.Value, second.Type);
+        var secondPattern = Assert.IsType<Operation>(second.Pattern);
+        Assert.Equal(Old8Lang.LangParser.LangTokenType.Dot, secondPattern.Opera);
+
+        Assert.Equal(PatternType.VariableBinding, matchExpr.Cases[2].Type);
+        Assert.Equal("other", matchExpr.Cases[2].BindingVariable);
     }
 
     #endregion

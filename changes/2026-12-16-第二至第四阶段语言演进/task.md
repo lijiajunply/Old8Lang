@@ -29,14 +29,48 @@
 ## 第三阶段
 
 - [x] 3.0 复用已有绑定身份、项目快照和诊断编号，完成只读语义模型（类型证据、调用候选、Unknown 原因、模式限制）与旁路绑定对照及差异解释，不接管执行、不改变现有行为（`test.md §19`）。
-- [ ] C1 在现有推断/求解器上补调用上下文、候选隔离、Lambda 入参和泛型返回类型、递归停止条件。
-- [ ] C1 简写单独评审，记录接受或暂缓的证据。
-- [ ] C2 可空状态、控制流、失效规则、异常出口和安全修复。
-- [ ] C3 有限域、guard、不可达与补全分支。
-- [ ] C4 检查级别与已有 --no-type-check / 推断开关的映射，新增 CLI 和文件头、配置优先级、无执行语义检查。
-- [ ] C4 后端能力差异、未知覆盖范围、项目隔离与模式切换。
-- [ ] C5 扩展已有成员提示、内联类型、签名、代码操作与重命名服务，补新增语义及版本/撤销回归，不重建通用功能。
-- [ ] 3.5 使用旧代码、误报样本与实际协议验证兼容性，记录默认策略。
+- [x] C1 在现有推断/求解器上补调用上下文、候选隔离、Lambda 入参和泛型返回类型、递归停止条件（`test.md §23`）。
+- [x] C1 简写单独评审，记录接受或暂缓的证据（暂缓，保留 `(u) -> expr`，见 `test.md §23.4` / design §2 C1）。
+- [x] C2 可空状态、控制流、失效规则、异常出口和安全修复（`test.md §23`）。
+- [x] C3 有限域、guard、不可达与补全分支（枚举开放值跨模式既有差异见 `test.md §23.5`，保留开放域并要求兜底）。
+- [x] C4 检查级别与已有 --no-type-check / 推断开关的映射，新增 CLI 和文件头、配置优先级、无执行语义检查（`test.md §23`）。
+- [x] C4 后端能力差异、未知覆盖范围、项目隔离与模式切换（`test.md §23`）。
+- [x] C5 扩展已有成员提示、内联类型、签名、代码操作与重命名服务，补新增语义及版本/撤销回归，不重建通用功能（`test.md §23`）。
+- [x] 3.5 使用旧代码、误报样本与实际协议验证兼容性，记录默认策略（实际 UI 未验证项见 `test.md §23.6`）。
+- [x] 3.6 仅完成 Lambda 简写收益评审，结论暂缓且未新增语法（`test.md §23.4`）。
+
+> 3.1–3.6 原始开发记录见 `test.md §23`，之后经历 R1–R3 修复与四轮全量独立审核。最新 Codex 最终验收门禁见 `test.md §27`，实际窗口 UI 未验证边界一并保留。
+
+### 2026-12-18 第三阶段审核修复 R1（分派 `OLD8-S3-31-36-01`，审核报告 `evidence/stage3-review-r1.md`）
+
+- [x] P0-1 静态分析接入共享类型系统（`TypeConstraint`/`TypeConstraintSolver`/`TypeUnifier.FindLogicalCommonType`/`GenericTypeInference`/`TypeAnnotationManager`），四类符号统一登记身份，LSP 复用 `ReadOnlySemanticModelBuilder.Build` 快照；C1 调用上下文推断接入解释/IL/VM 实际执行路径，泛型 Lambda 正式语料三模式一致。
+- [x] P0-2 `name : const <- expr` 只读绑定不再误报 `O8-TYPE-001`，可变性/只读参数与闭包失效规则修正。
+- [x] P0-3 枚举缺支快速修复生成限定成员（如 `Color.Blue`）并避免引入 `O8-UNR-001`；应用后复验无新增错误。
+- [x] P1-1 重载试用 `TrialCandidate` 按实际冲突判定，显式类型 Lambda 可唯一定位候选，候选试验诊断不泄漏。
+- [x] P1-2 修复 `while` 退出、`try`/`catch` 异常边、延后闭包调用三类可空流健全性漏洞。
+- [x] P1-3 枚举模式按限定标签区分不同枚举同名成员；模块摘要缓存真正读取并随内容失效；LSP `Stage3SemanticService` 注入包含未保存文本的 `ModuleProvider`。
+- [x] P1-4 C5 接入既有补全/签名帮助/悬停/内联提示/代码操作/重命名入口：集合回调省略参数成员补全、`required` 与对象初始化器、record `with` 更新类型检查、record 字段与具名元组重命名（版本化编辑、跳过注释字符串、一次撤销）。
+- [x] P1-5 `-f`/`-il`/`-vm`/`-c` 缺少文件参数给出明确错误与退出码 1，不再抛 `IndexOutOfRangeException`。
+- [x] P2-1 快速修复跨 CRLF、字符串和注释扫描括号/偏移正确；P2-2 诊断区间非零宽度；P2-3 无注解纯互递归报 `O8-TYPE-003`；P2-4 枚举常量模式支持 `if` 守卫并在 Parser、解释、IL、VM 一致（新语料 `STAGE3-ENUM-GUARD`）；P2-5 `check --target` 与显式目标模式诊断生效。
+- [x] R1-回归与门禁：Parser Golden 与全量、解释/IL/VM、Conformance 1247、Runtime 397、LanguageServer 758、Integration 464、架构 74、VS Code node harness 全部通过；默认七项目门禁 `r1-default-gate-20261218T032411Z.log` 退出码 0（7096 通过 / 2 既有跳过），产物 `tests/artifacts/20261218T032411Z-179e5945/`。
+- [x] 更正记录：`test.md §23` 中 R1 前 7 项 LSP、3 项 CLI、62 项 Runtime 与旧门禁 `20261218T010124Z-f90b8ef4` 标注为历史并作废；未修改用户拥有的 `Docs/README.md`、`Docs/examples/*` 与 `changes/Todo.md` 文档示例段。
+- [x] 已停写待 Codex 安排复审：未提交、未推送、未建分支/工作树、未调用其他代理、未进入第四阶段/VM 独立提速/IDE 独立方案；未验证 UI 与产品待决项见 `test.md §24.5–§24.6`。
+
+### 2026-12-18 第三阶段审核修复 R2（分派 `OLD8-S3-31-36-01`，审核报告 `evidence/stage3-review-r2.md`）
+
+- [x] R2-P1-1 泛型/ Lambda 推断根因修复：共享 `GenericTypeInference` 改为两阶段（先非 Lambda 实参/接收者，后 Lambda 实参）与事务性试用映射；解释器/IL/VM 保留 `list<T>`/数组元素类型元数据（`ListLangValue`/`ArrayLangValue.ElementType`、`CollectionTypeValidator`、`GenericMethodSpecializer`、`FuncLangValue.InstantiateGeneric` 保留类型实参映射与外层作用域），三后端不再把 `list<User>` 降级为 `list<any>`；覆盖参数先 Lambda/后 Lambda、反转参数、嵌套与空集合及显式/省略注解证据。
+- [x] R2-P1-2 CLI 与 LSP 模式限制共享：新增 `StaticModeCompatibility` 从 `StandardLibraryRegistry` 元数据读取后端受限模块，CLI `check --target f|il|vm` 与 LSP `ReadOnlySemanticModelBuilder.BuildModeLimitations` 共用同一规则/诊断编号/来源/消息；`DiagnosticInfo` 增加显式 `EndLine`/`EndColumn` 并由 `DiagnosticRangeMapper` 优先采用，LSP 与 CLI 对 `import "Gui"` 均报告 `O8-MODE-001` 于 `(1:7)` 起、列宽一致。
+- [x] R2-P2-1 无守卫同标签后带守卫分支：移除 `!HasGuard` 豁免，`case Color.Red` 后 `case Color.Red if flag` 在 Strict 报 Warning、Checked 报 Information、Dynamic 不报 `O8-UNR-001`；反向 guard 在前无守卫在后不误报。
+- [x] R2 正式语料与回归：新增 `tests/TestFiles/Conformance/stage_3/c1_generic_constraints.old8`（`STAGE3-C1-CONSTRAINTS`，三模式一致）；新增 Runtime 测试 `R2_C1_GenericInference_NonLambdaFirstAndCollectionElementTypes_PreserveEvidence` 与 `R2_C3_UnguardedThenGuardedSameEnumLabel_ReportsUnreachableAcrossLevels`；CLI 集成测试 `CheckImportModeRestriction_SharedAcrossTargetsAndLevels_IsSideEffectFree`；加强 LSP 配置切换测试断言模式诊断来源/完整范围/切换清除，确保协议/桌面实进程与 VS Code node harness 回归通过；刷新 `resource-index.json`、`scenario-catalog.json` 并通过布局检查。
+- [x] R2 定向自测：Release 构建退出 0（2 既有警告 0 错误）；Runtime 语义 76/76、R2 新增 2/2、CLI 集成 5/5、LSP 协议 11/11、桌面 LSP 集成 9/9、Scenario Inventory 1/1、`vscode-old8lang npm test`、资源索引与布局检查均退出 0（日志见 `test.md §25.3`）。
+- [x] R2 完整门禁与停写：重跑默认七项目门禁 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` 退出码 0，runId `20261218T043105Z-9070f6af`，产物 `tests/artifacts/20261218T043105Z-9070f6af/`，日志 `logs/stage3-r2-full-gate-2.log`（7103 总计、7101 通过、0 失败、2 既有跳过，Release 构建 0 警告 0 错误）；首轮失败门禁 `20261218T042542Z-2115cbb4` 暴露的 `relay("hi")` 泛型转发特化回归已修复并复验（§25.5）。现已停写交接 Codex 安排全量复审；未提交、未推送、未建分支/工作树、未调用其他代理、未进入第四阶段/VM 独立提速/IDE 独立方案。
+
+### 2026-12-18 第三阶段审核修复 R3（分派 `OLD8-S3-31-36-01`，审核报告 `evidence/stage3-review-r3.md`）
+
+- [x] R3-P2-1 根因修复（C1 高阶泛型函数内转发 `function<A, B>`，不特判包装/示例）：`TypeChecker.ApplyDeclaredTypeMetadata` 把匹配声明的函数值写入 `FuncLangValue.DeclaredFunctionType`，`WithDeclaredFunctionType` 浅克隆保留捕获环境与签名，泛型实例化和参数校验路径保留元数据；`FunctionTypeDescription` 解析调用签名，共享 `GenericTypeInference` 从声明函数类型/调用返回恢复参数与返回证据，并保持两阶段试用映射候选隔离；`StaticSemanticAnalyzer` 为 Lambda 期望参数/返回与泛型绑定传播证据；Compiler/TypeInferenceVisitor/GenericMethodSpecializer 透传函数注解；VM 最近绑定名称类型提示（不穿透父作用域同名遮蔽）与声明可调用返回证据支撑无注解 Lambda 实参推断。`GetTypeInfoFromValue` 仅对带显式 `DeclaredFunctionType` 的函数值恢复类型，保持裸具名函数 `identity(add)` 在默认 Dynamic 下的既有拒绝行为。
+- [x] R3 回归与正式语料：覆盖 `ForwardDirect`、Lambda 包装 `ForwardMap`、二次转发 `ForwardTwice`/`ForwardWrapTwice`、函数变量/局部函数变量、`ApplyFn`/`ApplyWrap`、`UseLocal`，显式/省略 Lambda 注解对照、显式类型实参、多类型（int/string）候选隔离与无注解转发 `ForwardDyn` 三模式保守拒绝、动态 `DynApply` 退路；新增 `tests/TestFiles/Conformance/stage_3/c1_forwarded_function_types.old8`（`STAGE3-C1-FORWARDED-FUNCTIONS`，三模式一致），新增 Runtime `R3_C1_ForwardedFunctionTypes_KeepReturnEvidenceAndExplicitContext`、`R3_C1_UnannotatedGenericForwarding_StrictReportsUnknownEvidence_DynamicKeepsOldBehavior` 与 Backends `ForwardedFunctionTypes_DirectWrappedTwiceAndDynamicFallback_AllModes`、`ForwardedFunctionTypes_UnannotatedGenericForwarding_RejectsConservativelyInAllModes`。
+- [x] R3 定向自测（最终代码后）：Release 构建 0 警告 0 错误（`logs/stage3-r3-build-10.log`）；正式转发语料 `-s/-f/-il/-vm` 逐级退出 0；`c1_generic_constraints` 与 `c1_generic_lambda` 四级回归退出 0；strict `check` 默认/`--target il`/`--target vm` 均退出 0 且无程序执行输出（`logs/stage3-r3-final-forwarded-check-strict-2.log`）；Runtime 语义 78/78、Backends 泛型回归 3/3 与旧实参形状回归 3/3、CLI 集成 5/5、LSP 协议 11/11、桌面实进程集成 9/9、VS Code node harness 全部 PASS、Scenario Inventory 1/1、Catalog/资源索引/布局检查均退出 0（§26.4）。
+- [x] R3 完整门禁与停写：最终默认七项目门禁 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` 退出码 0，runId `20261218T052015Z-c91efd39`，产物 `tests/artifacts/20261218T052015Z-c91efd39/`，日志 `logs/stage3-r3-full-gate-2.log`（7109 总计、7107 通过、0 失败、2 既有跳过，Release 构建 0 警告 0 错误；首轮失败门禁 `20261218T051602Z-a1c83877` 的 `UninferableFunctionArgument_InterpreterRequiresExplicitTypeArguments` 回归已修复并复验，§26.5）。R3 未改变默认 Dynamic 旧行为，未新增语法/API；现已停止写入，交接 Codex 安排 agy 全量只读审核；未提交、未推送、未建分支/工作树、未调用其他代理或审核、未改全局配置、未进入第四阶段/VM 独立提速/IDE 独立方案，未修改用户拥有的 `Docs/README.md`、`Docs/examples/*` 与 `changes/Todo.md` 文档示例段。
 
 ## 第四阶段
 

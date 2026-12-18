@@ -1,4 +1,3 @@
-using System.Reflection;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using Old8Lang.TypeSystem;
@@ -88,17 +87,16 @@ public partial class FuncLangValue
         {
             // 设置类型参数映射
             TypeArgumentMapping = typeArguments,
+            DeclaredFunctionType = DeclaredFunctionType,
             // 泛型静态方法实例化后仍属于声明类（批次 47）
-            StaticDeclaringClassName = StaticDeclaringClassName
+            StaticDeclaringClassName = StaticDeclaringClassName,
+            CapturedScope = CapturedScope,
+            CapturedHomeManager = CapturedHomeManager,
+            CapturedHomeTokens = CapturedHomeTokens,
+            CapturedHomeThreadId = CapturedHomeThreadId,
+            CapturedFrame = CapturedFrame,
+            DeclaringManager = DeclaringManager
         };
-
-        // 复制闭包环境（如果有）
-        if (CapturedScope is not null)
-        {
-            typeof(FuncLangValue)
-                .GetProperty("CapturedScope", BindingFlags.NonPublic | BindingFlags.Instance)?
-                .SetValue(instantiated, CapturedScope);
-        }
 
         return instantiated;
     }

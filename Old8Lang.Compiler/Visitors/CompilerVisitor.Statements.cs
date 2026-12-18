@@ -515,6 +515,7 @@ public partial class CompilerVisitor
     {
 
         var ty = node.Expression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+        var loopElementSourceType = ResolveCollectionElementSourceType(node.Expression);
 
         // 对于字典类型，使用特殊处理
         if (ty == typeof(Dictionary<object, object>))
@@ -632,7 +633,7 @@ public partial class CompilerVisitor
             ilGenerator.Emit(OpCodes.Stloc, enumerator);
 
             // 循环变量用独立局部槽位遮蔽同名外层/全局绑定，循环结束后恢复（与解释器、VM 一致）。
-            var loopVarShadow = BeginForInVariableShadow(node);
+            var loopVarShadow = BeginForInVariableShadow(node, loopElementSourceType);
 
             // 函数体的 return 平时直接 ret；包 try/finally 后必须经 leave 才能触发 finally。
             // 顶层/异步回退编译已自带 ReturnLabel，直接复用；普通函数在此临时建立返回标签。
@@ -739,6 +740,55 @@ public partial class CompilerVisitor
         }
     }
 
+    private sealed class ForInVariableShadowState
+    {
+        public string Name = "";
+        public LocalBuilder? LoopLocal;
+        public LocalBuilder? PreviousLocal;
+        public bool HadPreviousLocal;
+        public Type? PreviousType;
+        public bool HadPreviousType;
+        public string? PreviousAnnotation;
+        public bool HadPreviousAnnotation;
+        public ITypeInfo? PreviousLogical;
+        public bool HadPreviousLogical;
+    }
+
+    /// <summary>
+    /// 从集合表达式的源类型注解/逻辑类型提取元素类型（如 list&lt;list&lt;User&gt;&gt; → list&lt;User&gt;），
+    /// 让循环体内的嵌套泛型调用保留集合元素类型证据。
+    /// </summary>
+    private string? ResolveCollectionElementSourceType(LangExpression expression)
+    {
+        if (expression is not LangId id)
+        {
+            return null;
+        }
+
+        var annotation = local.GetEffectiveLocalAnnotation(id.IdName);
+        var elementType = GenericTypeInference.ResolveCollectionElementType(annotation);
+        if (elementType is not null)
+        {
+            return elementType;
+        }
+
+        if (local.LogicalVarTypes.TryGetValue(id.IdName, out var logical))
+        {
+            elementType = GenericTypeInference.ResolveCollectionElementType(logical.Name);
+            if (elementType is not null)
+            {
+                return elementType;
+            }
+        }
+
+        if (local.NarrowedVarTypes.TryGetValue(id.IdName, out var narrowed))
+        {
+            return GenericTypeInference.ResolveCollectionElementType(narrowed.Name);
+        }
+
+        return null;
+    }
+
     /// <summary>
     /// 为同步 for-in 循环变量建立独立局部槽位，遮蔽同名外层/全局绑定。
     /// </summary>
@@ -746,8 +796,7 @@ public partial class CompilerVisitor
     /// 循环结束后由 <see cref="EndForInVariableShadow"/> 恢复外层绑定；
     /// 异步状态机里的循环变量是方法级字段，无法用局部槽位遮蔽，保持既有绑定。
     /// </remarks>
-    private (string Name, LocalBuilder? LoopLocal, LocalBuilder? PreviousLocal, bool HadPreviousLocal,
-        Type? PreviousType, bool HadPreviousType)? BeginForInVariableShadow(ForInStatement node)
+    private ForInVariableShadowState? BeginForInVariableShadow(ForInStatement node, string? elementSourceType)
     {
         if (node.Ids.Count == 0 || local.AsyncStateMachineGenerator is not null)
         {
@@ -763,20 +812,45 @@ public partial class CompilerVisitor
         var loopLocal = ilGenerator.DeclareLocal(typeof(object));
         var hadPreviousLocal = local.LocalVar.TryGetValue(name, out var previousLocal);
         var hadPreviousType = local.LocalVarTypes.TryGetValue(name, out var previousType);
+        var hadPreviousAnnotation = local.LocalVarAnnotations.TryGetValue(name, out var previousAnnotation);
+        var hadPreviousLogical = local.LogicalVarTypes.TryGetValue(name, out var previousLogical);
         local.LocalVar[name] = loopLocal;
         local.LocalVarTypes[name] = typeof(object);
-        return (name, loopLocal, previousLocal, hadPreviousLocal, previousType, hadPreviousType);
+        if (!string.IsNullOrWhiteSpace(elementSourceType))
+        {
+            local.LocalVarAnnotations[name] = elementSourceType;
+            local.LogicalVarTypes[name] =
+                ResolveAnnotationTypeInfo(elementSourceType, local) ?? new PrimitiveTypeInfo(elementSourceType);
+        }
+        else
+        {
+            local.LocalVarAnnotations.Remove(name);
+            local.LogicalVarTypes.Remove(name);
+        }
+
+        return new ForInVariableShadowState
+        {
+            Name = name,
+            LoopLocal = loopLocal,
+            PreviousLocal = previousLocal,
+            HadPreviousLocal = hadPreviousLocal,
+            PreviousType = previousType,
+            HadPreviousType = hadPreviousType,
+            PreviousAnnotation = previousAnnotation,
+            HadPreviousAnnotation = hadPreviousAnnotation,
+            PreviousLogical = previousLogical,
+            HadPreviousLogical = hadPreviousLogical
+        };
     }
 
-    private void EndForInVariableShadow(
-        (string Name, LocalBuilder? LoopLocal, LocalBuilder? PreviousLocal, bool HadPreviousLocal,
-            Type? PreviousType, bool HadPreviousType)? shadow)
+    private void EndForInVariableShadow(ForInVariableShadowState? shadow)
     {
-        if (shadow is not { } info)
+        if (shadow is null)
         {
             return;
         }
 
+        var info = shadow;
         if (info.HadPreviousLocal && info.PreviousLocal is not null)
         {
             local.LocalVar[info.Name] = info.PreviousLocal;
@@ -793,6 +867,24 @@ public partial class CompilerVisitor
         else
         {
             local.LocalVarTypes.Remove(info.Name);
+        }
+
+        if (info.HadPreviousAnnotation && info.PreviousAnnotation is not null)
+        {
+            local.LocalVarAnnotations[info.Name] = info.PreviousAnnotation;
+        }
+        else
+        {
+            local.LocalVarAnnotations.Remove(info.Name);
+        }
+
+        if (info.HadPreviousLogical && info.PreviousLogical is not null)
+        {
+            local.LogicalVarTypes[info.Name] = info.PreviousLogical;
+        }
+        else
+        {
+            local.LogicalVarTypes.Remove(info.Name);
         }
     }
 
@@ -2174,7 +2266,8 @@ public partial class CompilerVisitor
                 (resolvedAnnotation.Equals("dict", StringComparison.OrdinalIgnoreCase) ||
                  resolvedAnnotation.Equals("dictionary", StringComparison.OrdinalIgnoreCase)))
             {
-                EmitSetValueToIl(new DictionaryLangValue(position: node.Value.Position), node.Id.IdName);
+                EmitSetValueToIl(new DictionaryLangValue(position: node.Value.Position), node.Id.IdName,
+                    resolvedAnnotation);
             }
             // 未加类型注解的空花括号可能在首次索引写入时成为列表或字典。以 object
             // 保存，避免先固定为 List<object> 后再以字符串键写入而生成无效 IL。
@@ -2184,6 +2277,16 @@ public partial class CompilerVisitor
                 node.Value.Accept(this);
                 var target = local.GetOrCreateLocalVar(ilGenerator, node.Id.IdName, typeof(object));
                 ilGenerator.Emit(OpCodes.Stloc, target);
+                if (!string.IsNullOrEmpty(resolvedAnnotation))
+                {
+                    var emptyAnnotation = DeletionAnalysis.IsConstAnnotation(resolvedAnnotation)
+                        ? resolvedAnnotation["const".Length..].Trim()
+                        : resolvedAnnotation.Trim();
+                    local.LocalVarAnnotations[node.Id.IdName] = emptyAnnotation;
+                    if (ResolveAnnotationTypeInfo(emptyAnnotation, local) is { } emptyType)
+                        local.LogicalVarTypes[node.Id.IdName] = emptyType;
+                    local.EmitMarkAnnotationActive(ilGenerator, node.Id.IdName);
+                }
                 local.EmitMarkDeletionFlagValid(ilGenerator, node.Id.IdName);
             }
             else

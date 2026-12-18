@@ -8,6 +8,7 @@ using Old8Lang.ModuleSystem.StandardLibrary;
 using Old8Lang.Profiler;
 using Old8Lang.Runtime.Dsl;
 using Old8Lang.TypeSystem;
+using Old8Lang.Semantic;
 
 namespace Old8Lang.App.Commands;
 
@@ -18,11 +19,35 @@ public class VMCommand : ICommand
 {
     public string Name => "-vm";
     public string Description => "使用虚拟机模式编译并执行指定的 .old8 或 .ol 文件";
-    public string Help => "使用: Old8Lang.App -vm <文件名> [-D SYMBOL1] [-D SYMBOL2] ... [--env <environment>] [--debug] [--disasm] [--profile] [--perf] [--perf-detailed] [--perf-output 文件] [--debug-session] [--break 行号] [--no-type-check] [--no-type-inference] [--type-inference-debug]\n" +
+    public string Help => "使用: Old8Lang.App -vm <文件名> [-D SYMBOL1] [-D SYMBOL2] ... [--env <environment>] [--debug] [--disasm] [--profile] [--perf] [--perf-detailed] [--perf-output 文件] [--debug-session] [--break 行号] [--type-check <dynamic|checked|strict>] [--no-type-check] [--no-type-inference] [--type-inference-debug]\n" +
                           "--env           选择项目环境（默认读取 OLD8_ENV 或 development）；";
 
     public int Execute(string[] args)
     {
+        if (args.Length < 1)
+        {
+            Console.WriteLine("错误: 缺少文件参数");
+            Console.WriteLine(Help);
+            return 1;
+        }
+
+        var typeCheckOption = TypeCheckCli.Parse(args);
+        if (typeCheckOption.MissingValue)
+        {
+            Console.WriteLine("错误: --type-check 缺少取值");
+            return 1;
+        }
+        args = typeCheckOption.RemainingArgs;
+        if (typeCheckOption.MissingTargetValue)
+        {
+            Console.WriteLine("错误: --target 缺少取值，可选值: f / il / vm");
+            return 1;
+        }
+        if (typeCheckOption.InvalidTargetValue)
+        {
+            Console.WriteLine("错误: --target 取值无效，可选值: f / il / vm");
+            return 1;
+        }
         if (args.Length < 1)
         {
             Console.WriteLine("错误: 缺少文件参数");
@@ -120,6 +145,17 @@ public class VMCommand : ICommand
             // 测量解析时间
             stopwatch.Start();
             var sourceCode = Apis.FromFile(fileName);
+            var semantic = TypeCheckCli.AnalyzeFile(fileName, sourceCode, SemanticTargetMode.Vm,
+                typeCheckOption.OverrideValue, typeInferenceEnabled: enableTypeInference, legacyNoTypeCheck: typeCheckOption.HasLegacyNoTypeCheck,
+                preprocessorSymbols: preprocessorSymbols);
+            if (TypeCheckCli.ShouldReportDiagnostics(semantic, typeCheckOption.HasExplicitOverride))
+            {
+                TypeCheckCli.WriteDiagnostics(semantic, Console.Out, fileName);
+            }
+            if (TypeCheckCli.ShouldBlockBeforeExecution(semantic))
+            {
+                return 1;
+            }
             testSession = TestModeSession.BeginForFile(fileName, sourceCode);
             var ast = interpreter.Build(sourceCode, fileName, preprocessorSymbols);
             stopwatch.Stop();

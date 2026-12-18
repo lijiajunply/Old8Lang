@@ -83,3 +83,12 @@ B3 + B5 → E5
 ## 7. 审核修复与关键字迁移（2026-12-17 补充）
 
 在 2.0–2.8 完成后按 Codex 独立审核结论执行修复：先写设计决定（design 末尾补充），再按 P0 字节码兼容、时间/数值、B1/B2/B4 语义、文档/样例/资源隔离，随后按 `keyword-audit.md` 迁移上下文关键字（Core 统一登记与 Token 身份 → Parser 分派 → LSP 消费者 → 文档/差分/Catalog；其中 `function` 仅保留类成员误写诊断，不登记为关键字），并补 Parser→解释→IL→VM、LSP、序列化与跨时区/隔离确定性测试，最后重跑专项与默认七项目门禁。只写本 change、产品与测试所需文件，完成后停写汇报。
+
+## 8. 第三阶段执行记录（2026-12-18，分派 `OLD8-S3-31-36-01`）
+
+- 在 3.0 已验收快照/身份/诊断与旁路语义模型之上继续 C1→C2/C3→C4→C5，全部改动保留在当前 `master` 工作树，未提交/推送/建分支/工作树，未调用其他代理或进入第四阶段/VM 独立提速/IDE 独立方案/真实数据。
+- 分析与推断复用：`StaticSemanticAnalyzer` 复用 `TypeConstraint`/`TypeConstraintSolver`、`TypeUnifier.FindLogicalCommonType`、`GenericTypeInference` 公共包装 `TryMatchTypePattern` 与 `InferTypeArgumentsFromPatterns`、`TypeAnnotationManager` 与 `StaticType.ToTypeInfo`/`FromTypeInfo`；快照身份由 `ResolveSnapshotIdentity` 从 `SemanticAnalysisSnapshot` 的 occurrence 解析，不建立平行符号表或诊断体系。LSP `Stage3SemanticService` 调用既有 `ReadOnlySemanticModelBuilder.Build`，将 `Snapshot` 与绑定推断对象注入 `StaticSemanticOptions` 后复用 `StaticSemanticAnalyzer`。
+- 3.6 评审暂缓 Lambda 简写，仍用 `(u) -> expr`，详见 design 末尾；默认 `dynamic` 保留旧行为。实测命令、退出码、验收矩阵、未验证 UI 与产品待决项见 `test.md §23`。
+- R1（2026-12-18）：按 `evidence/stage3-review-r1.md` 逐项复现并修复 P0-1..P2-5，回退会漂移 Parser Golden 的表达式 Lambda `EndPosition` 改动，改在 `SymbolTableBuilder` 按 token 计算 Lambda 作用域范围；具名元组字段位置改为 Syntax 内部可见元数据。新增枚举守卫正式语料与多项 R1 回归；最终有效证据、命令退出码与默认七项目门禁（退出 0，产物 `tests/artifacts/20261218T032411Z-179e5945/`）见 `test.md §24`，§23 审前计数与旧门禁已标注作废。已停写待 Codex 安排复审。
+- R2（2026-12-18）：按 `evidence/stage3-review-r2.md` 修复全部 3 项（R2-P1-1 泛型+Lambda 两阶段推断与集合元素类型元数据跨三后端保留、R2-P1-2 CLI `check --target` 与 LSP 共享 `StaticModeCompatibility` 模式限制及同一诊断身份范围、R2-P2-1 无守卫后同标签带守卫分支不可达）；新增 `STAGE3-C1-CONSTRAINTS` 正式语料与 Runtime/CLI/LSP 回归。R1 门禁 `20261218T032411Z-179e5945` 不覆盖 R2 修改，R2 完成后重跑默认七项目门禁并以其为唯一有效门禁；证据与退出码见 `test.md §25`。
+- R3（2026-12-18）：按 `evidence/stage3-review-r3.md` 从共享参数绑定→函数值签名元数据→调用返回证据→候选推断→三后端根因修复 R3-P2-1（高阶泛型函数内转发 `function<A, B>`）：运行时闭包/函数变量记录并保留显式函数签名，泛型推断从声明签名恢复调用/返回证据并保留两阶段候选隔离，静态分析为 Lambda 期望上下文传播泛型绑定，三后端透传注解/最近绑定类型提示/可调用返回证据；无注解泛型转发保持保守拒绝，默认 Dynamic 旧行为不变。R3-P2-1 已在 C1 范围内修复而非移入 `changes/Todo.md`；新增 `STAGE3-C1-FORWARDED-FUNCTIONS` 正式语料与 Runtime/Backends 回归，最终默认七项目门禁（退出 0，产物 `tests/artifacts/20261218T052015Z-c91efd39/`）及证据见 `test.md §26`。

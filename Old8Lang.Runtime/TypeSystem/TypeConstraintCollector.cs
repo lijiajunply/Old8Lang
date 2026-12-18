@@ -192,19 +192,37 @@ public class TypeConstraintCollector(TypeInferenceContext context, LocalManager 
     /// </remarks>
     public void CollectFromCallArguments(IReadOnlyList<LangExpression> arguments, string targetFuncName)
     {
-        // 记录调用信息，用于反向推断参数类型
-        var argTypes = new List<Type>();
+        CollectFromCallArguments(
+            arguments,
+            targetFuncName,
+            arg => arg.Accept(new TypeInferenceVisitor(localManager)));
+    }
 
+    /// <summary>
+    /// 使用调用方已推断的实参类型收集约束，供不执行脚本的静态语义分析复用。
+    /// </summary>
+    public void CollectFromCallArguments(
+        IReadOnlyList<LangExpression> arguments,
+        string targetFuncName,
+        Func<LangExpression, Type?> argumentTypeResolver)
+    {
+        var argTypes = new List<Type>();
         for (int i = 0; i < arguments.Count; i++)
         {
             var arg = arguments[i];
-            var argType = arg.Accept(new TypeInferenceVisitor(localManager));
+            Type? argType;
+            try
+            {
+                argType = argumentTypeResolver(arg);
+            }
+            catch
+            {
+                argType = null;
+            }
 
             if (argType is not null)
             {
                 argTypes.Add(argType);
-
-                // 创建约束：函数的第i个参数应该兼容这个类型
                 var paramName = TypeInferenceKeys.Param(targetFuncName, i);
                 context.AddConstraint(new TypeConstraint(
                     TypeConstraintKind.Call,
@@ -216,7 +234,6 @@ public class TypeConstraintCollector(TypeInferenceContext context, LocalManager 
             }
         }
 
-        // 记录函数调用信息
         if (!context.FunctionCallInfo.ContainsKey(targetFuncName))
         {
             context.FunctionCallInfo[targetFuncName] = (argTypes, typeof(object));

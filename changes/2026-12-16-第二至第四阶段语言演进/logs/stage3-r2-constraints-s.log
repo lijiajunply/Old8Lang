@@ -1,0 +1,65 @@
+------------------
+Syntax Test Result
+Parser Build Time : 30.9988ms
+------------------
+record User(name:string, age:int) { ... }
+func MapRev(selector, value)
+{ return selector(value)
+ }
+
+func MapList(items, selector)
+{ out <- {}
+Old8Lang.AST.Statement.ForInStatement
+return out
+ }
+
+func MapListRev(selector, items)
+{ out <- {}
+Old8Lang.AST.Statement.ForInStatement
+return out
+ }
+
+func ApplyRev(f, value, g)
+{ return g(f(value))
+ }
+
+func NamesNested(groups)
+{ return MapList(groups, (g) -> return MapList(g, (u) -> return u.name
+)
+)
+ }
+
+func KeepOuter(groups)
+{ out <- {}
+Old8Lang.AST.Statement.ForInStatement
+return out
+ }
+
+u <- User("Alice", 20)
+PrintLine(MapRev((x) -> return x.name
+, u))
+PrintLine(MapRev<User, string>((x) -> return x.name
+, u))
+PrintLine(MapList({u}, (x) -> return x.name
+))
+PrintLine(MapList({u}, (x) -> return x.name
+))
+PrintLine(MapListRev((x) -> return x.name
+, {u}))
+PrintLine(ApplyRev((x) -> return x.name
+, u, (s) -> return s+"!"
+))
+PrintLine(MapList({{u}}, (g) -> return MapList(g, (u) -> return u.name
+)
+))
+emptyUsers <- {}
+emptyGroups <- {}
+PrintLine(MapList(emptyUsers, (x) -> return x.name
+))
+PrintLine(NamesNested(emptyGroups))
+PrintLine(MapList<User, string>({u}, (x) -> return x.name
+))
+PrintLine(KeepOuter({{u}}))
+PrintLine("STAGE3_C1_CONSTRAINTS_OK")
+
+EXIT:0

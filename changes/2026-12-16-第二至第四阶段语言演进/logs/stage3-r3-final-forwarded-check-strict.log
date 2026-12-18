@@ -1,0 +1,9 @@
+CMD: apps/Old8Lang.App/bin/Release/net10.0/Old8Lang.App check --type-check strict tests/TestFiles/Conformance/stage_3/c1_forwarded_function_types.old8
+[type-check] level=strict; source=CliOverride: 命令行 --type-check strict
+EXIT:0
+CMD: apps/Old8Lang.App/bin/Release/net10.0/Old8Lang.App check --type-check strict --target il tests/TestFiles/Conformance/stage_3/c1_forwarded_function_types.old8
+[type-check] level=strict; source=CliOverride: 命令行 --type-check strict
+TARGET_IL_EXIT:0
+CMD: apps/Old8Lang.App/bin/Release/net10.0/Old8Lang.App check --type-check strict --target vm tests/TestFiles/Conformance/stage_3/c1_forwarded_function_types.old8
+[type-check] level=strict; source=CliOverride: 命令行 --type-check strict
+TARGET_VM_EXIT:0

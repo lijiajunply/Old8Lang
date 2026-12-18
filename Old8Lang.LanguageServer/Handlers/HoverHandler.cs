@@ -162,6 +162,14 @@ public class HoverHandler(DocumentManager documentManager, WorkspaceIndex? works
         {
             modifiers.Add("static");
         }
+        if (symbol.IsRequired)
+        {
+            modifiers.Add("required");
+        }
+        if (symbol.IsRecordField && !symbol.IsSynthetic)
+        {
+            modifiers.Add("record field");
+        }
 
         // 构建显示类型 - 优先使用符号类型信息
         string displayType;
@@ -175,8 +183,9 @@ public class HoverHandler(DocumentManager documentManager, WorkspaceIndex? works
         }
         else if (!string.IsNullOrEmpty(symbol.Type))
         {
-            // 对于变量和参数，显示 "名称: 类型" 的格式
-            displayType = symbol.Kind is Models.SymbolKind.Variable or Models.SymbolKind.Parameter
+            // 对于变量、参数与具名元组字段，显示 "名称: 类型" 的格式
+            displayType = symbol.Kind is Models.SymbolKind.Variable or Models.SymbolKind.Parameter ||
+                          (symbol.Kind == Models.SymbolKind.Property && symbol.IsSynthetic)
                 ? $"{symbol.Name}: {symbol.Type}"
                 : symbol.Type;
         }
@@ -225,10 +234,12 @@ public class HoverHandler(DocumentManager documentManager, WorkspaceIndex? works
         lines.Add("```");
         lines.Add("");
 
-        // 如果是成员，显示所属类
+        // 如果是成员，显示所属类；合成元组成员没有真实源码位置。
         if (symbol.Parent != null)
         {
-            lines.Add($"*属于类: `{symbol.Parent.Name}`*");
+            lines.Add(symbol.Parent.IsSynthetic
+                ? $"*属于具名元组: `{symbol.Parent.Name}`*"
+                : $"*属于类: `{symbol.Parent.Name}`*");
             lines.Add("");
         }
 
@@ -239,8 +250,11 @@ public class HoverHandler(DocumentManager documentManager, WorkspaceIndex? works
             lines.Add("");
         }
 
-        // 添加位置信息
-        lines.Add($"*定义于 {symbol.Location.Uri}:{symbol.Location.Line + 1}*");
+        // 添加位置信息（合成符号没有源码定义位置）
+        if (!symbol.IsSynthetic)
+        {
+            lines.Add($"*定义于 {symbol.Location.Uri}:{symbol.Location.Line + 1}*");
+        }
 
         return string.Join("\n", lines);
     }

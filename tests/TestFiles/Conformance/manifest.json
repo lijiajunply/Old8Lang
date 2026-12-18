@@ -1944,6 +1944,102 @@
         "kind": "success",
         "stdout": "2:Alice\n1:Zoe\n{\n  \"id\": 2,\n  \"name\": \"Alice\"\n}\ntrue\nmissing=InvalidOperationError\nsvc:9000\nsvc:9000/3\nAlicia/Alice\nE2E_OK\n"
       }
+    },
+    {
+      "id": "STAGE3-C1-LAMBDA-CONTEXT",
+      "file": "stage_3/c1_lambda_context.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "[\"Alice\"]\n[\"Alice\"]\nSTAGE3_LAMBDA_CONTEXT_OK\n"
+      }
+    },
+    {
+      "id": "STAGE3-ENUM-MATCH",
+      "file": "stage_3/enum_member_match.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "red\ngreen\nblue\nswitch-red\nSTAGE3_ENUM_MATCH_OK\n"
+      }
+    },
+    {
+      "id": "STAGE3-C1-GENERIC-LAMBDA",
+      "file": "stage_3/c1_generic_lambda.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "Alice\n3\nSTAGE3_GENERIC_LAMBDA_OK\n"
+      }
+    },
+    {
+      "id": "STAGE3-C1-CONSTRAINTS",
+      "file": "stage_3/c1_generic_constraints.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "Alice\nAlice\n[\"Alice\"]\n[\"Alice\"]\n[\"Alice\"]\nAlice!\n[[\"Alice\"]]\n[]\n[]\n[\"Alice\"]\n[[\"Alice\"]]\nSTAGE3_C1_CONSTRAINTS_OK\n"
+      }
+    },
+    {
+      "id": "STAGE3-C1-FORWARDED-FUNCTIONS",
+      "file": "stage_3/c1_forwarded_function_types.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "[2, 3, 4]\n[2, 3, 4]\n[2, 3, 4]\n[2, 3, 4]\n[2, 3, 4]\n[\"a!\", \"b!\"]\n[\"a!\", \"b!\"]\n[4, 6, 8]\n[\"a!?\", \"b!?\"]\n11\n12\n[3, 4, 5]\n[\"a?\", \"b?\"]\n[6, 7, 8]\nSTAGE3_C1_FORWARD_OK\n"
+      }
+    },
+    {
+      "id": "STAGE3-ENUM-GUARD",
+      "file": "stage_3/enum_guard_match.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "red-guard\nred-default\nblue\nSTAGE3_ENUM_GUARD_OK\n"
+      }
     }
   ],
   "resources": [

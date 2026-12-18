@@ -1,5 +1,6 @@
 using Old8Lang.LangParser;
 using Old8Lang.LanguageServer.Models;
+using Old8Lang.Semantic;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using SymbolInfo = Old8Lang.LanguageServer.Models.SymbolInfo;
 using SymbolKind = Old8Lang.LanguageServer.Models.SymbolKind;
@@ -26,7 +27,8 @@ public class MemberChainAnalyzer(
     SymbolScope? rootScope = null,
     WorkspaceIndex? workspaceIndex = null,
     string? documentUri = null,
-    TokenLineIndex? tokenIndex = null)
+    TokenLineIndex? tokenIndex = null,
+    StaticSemanticResult? semanticResult = null)
 {
     public MemberChainAnalyzer(
         DocumentParseResult document,
@@ -39,7 +41,8 @@ public class MemberChainAnalyzer(
             document.RootScope,
             workspaceIndex,
             document.Uri,
-            document.TokenIndex)
+            document.TokenIndex,
+            document.SemanticResult)
     {
     }
 
@@ -510,9 +513,59 @@ public class MemberChainAnalyzer(
             return null;
         }
 
+        if (!string.IsNullOrEmpty(symbol.Type) && !TypeResolver.IsDynamicType(symbol.Type))
+        {
+            return ResolveTypeSymbolOrSequence(symbol.Type);
+        }
+
+        var evidenceType = TryResolveSemanticEvidenceType(symbol);
+        if (evidenceType != null)
+        {
+            return evidenceType;
+        }
+
         if (!string.IsNullOrEmpty(symbol.Type))
         {
             return ResolveTypeSymbolOrSequence(symbol.Type);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// 未注解的 Lambda 参数或流推断变量复用第三阶段只读语义证据中的高置信类型。
+    /// </summary>
+    private SymbolInfo? TryResolveSemanticEvidenceType(SymbolInfo symbol)
+    {
+        if (semanticResult is null || semanticResult.Evidence.Count == 0)
+        {
+            return null;
+        }
+
+        if (symbol.Kind is not (SymbolKind.Parameter or SymbolKind.Variable))
+        {
+            return null;
+        }
+
+        var line = symbol.Location.Line + 1;
+        var column = symbol.Location.Column;
+        foreach (var evidence in semanticResult.Evidence)
+        {
+            if (!evidence.IsKnown ||
+                evidence.Line != line ||
+                evidence.Column != column ||
+                !string.Equals(evidence.Name, symbol.Name, StringComparison.Ordinal) ||
+                evidence.Kind is not ("lambda-parameter" or "parameter" or "identifier"))
+            {
+                continue;
+            }
+
+            if (evidence.TypeName is "unknown" or "dynamic" or "any" or "object" or "obj" or "void" or "null")
+            {
+                continue;
+            }
+
+            return ResolveTypeSymbolOrSequence(evidence.TypeName);
         }
 
         return null;

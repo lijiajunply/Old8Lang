@@ -1,0 +1,221 @@
+Test run for /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Conformance/bin/Release/net10.0/Old8Lang.Tests.Conformance.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:27.76]     Old8Lang.Tests.Conformance.FileBridge.FileConformanceBridgeTests.SharedFiles_PassThreeModes(caseId: "STAGE3-C1-GENERIC-LAMBDA", caseDef: ConformanceCase { CaseId = STAGE3-C1-GENERIC-LAMBDA, FeatureIds = <>z__ReadOnlySingleElementList`1[System.String], ApiIds = System.String[], ScenarioKind = Normal, ScenarioIds = System.String[], SourceCode = // 第三阶段 C1：泛型高阶函数回调的调用上下文推断在三模式下输出一致\nrecord User(name:string, age:int) {}\n\nfunc MapOne<T, U>(item: T, f: function<T, U>) -> U {\n    return f(item)\n}\n\nu <- User("Alice", 20)\nPrintLine(MapOne(u, (x) -> x.name))\nPrintLine(MapOne(2, (n) -> n + 1))\nPrintLine("STAGE3_GENERIC_LAMBDA_OK")\n, FileName = stage_3/c1_generic_lambda.old8, SupportFiles = System.Collections.Generic.Dictionary`2[System.String,System.String], StandardInput = , ObservedGlobals = System.String[], ObservedFiles = System.String[], CommonExpectation = ModeExpectation { OutcomeKind = Success, ExpectedStdout = Alice\n3\nSTAGE3_GENERIC_LAMBDA_OK\n, ExpectedStderr = , ExpectedGlobals = System.Collections.Generic.Dictionary`2[System.String,Old8Lang.Tests.TestInfrastructure.ObservedValue], ExpectedFiles = System.Collections.Generic.Dictionary`2[System.String,System.String], FloatTolerance = , AllowNaNEquality = False, DistinguishNegativeZero = True, Error = , DifferenceDocAnchor = , CustomVerifier = , HasAnySuccessObservation = True }, ModeOverrides = System.Collections.Generic.Dictionary`2[Old8Lang.Tests.TestInfrastructure.ExecutionMode,Old8Lang.Tests.TestInfrastructure.ModeExpectation], EnvironmentDependencies = System.Collections.Generic.List`1[System.String], KnownDefectLink = , IsolationLevel = SequentialConsole, Timeout = 00:01:00, Seed = , IncludeVmRoundTrip = False, Policy = FullRegression, ProcessStateCleanup =  }) [FAIL]
+[xUnit.net 00:00:27.77]     Old8Lang.Tests.Conformance.FileBridge.FileConformanceBridgeTests.SharedFiles_PassThreeModes(caseId: "STAGE3-C1-CONSTRAINTS", caseDef: ConformanceCase { CaseId = STAGE3-C1-CONSTRAINTS, FeatureIds = <>z__ReadOnlySingleElementList`1[System.String], ApiIds = System.String[], ScenarioKind = Normal, ScenarioIds = System.String[], SourceCode = // 第三阶段 C1 R2：泛型推断参数顺序、集合元素类型保留、嵌套与空集合\nrecord User(name:string, age:int) {}\n\nfunc MapRev<T, U>(selector:function<T, U>, value:T) -> U {\n    return selector(value)\n}\n\nfunc MapList<T, U>(items:list<T>, selector:function<T, U>) -> list<U> {\n    out <- {}\n    for item in items { out.Add(selector(item)) }\n    return out\n}\n\nfunc MapListRev<T, U>(selector:function<T, U>, items:list<T>) -> list<U> {\n    out <- {}\n    for item in items { out.Add(selector(item)) }\n    return out\n}\n\nfunc ApplyRev<T, U>(f:function<T, U>, value:T, g:function<U, U>) -> U {\n    return g(f(value))\n}\n\nfunc NamesNested(groups:list<list<User>>) -> list<list<string>> {\n    return MapList(groups, (g) -> MapList(g, (u) -> u.name))\n}\n\nfunc KeepOuter(groups:list<list<User>>) -> list<list<string>> {\n    out <- {}\n    for row in groups {\n        out.Add(MapList(row, (user) -> user.name))\n    }\n    return out\n}\n\nu <- User("Alice", 20)\nPrintLine(MapRev((x) -> x.name, u))\nPrintLine(MapRev<User, string>((x:User) -> x.name, u))\nPrintLine(MapList({u}, (x) -> x.name))\nPrintLine(MapList({u}, (x:User) -> x.name))\nPrintLine(MapListRev((x) -> x.name, {u}))\nPrintLine(ApplyRev((x) -> x.name, u, (s) -> s + "!"))\nPrintLine(MapList({{u}}, (g) -> MapList(g, (u) -> u.name)))\nemptyUsers:list<User> <- {}\nemptyGroups:list<list<User>> <- {}\nPrintLine(MapList(emptyUsers, (x) -> x.name))\nPrintLine(NamesNested(emptyGroups))\nPrintLine(MapList<User, string>({u}, (x) -> x.name))\nPrintLine(KeepOuter({{u}}))\nPrintLine("STAGE3_C1_CONSTRAINTS_OK")\n, FileName = stage_3/c1_generic_constraints.old8, SupportFiles = System.Collections.Generic.Dictionary`2[System.String,System.String], StandardInput = , ObservedGlobals = System.String[], ObservedFiles = System.String[], CommonExpectation = ModeExpectation { OutcomeKind = Success, ExpectedStdout = Alice\nAlice\n["Alice"]\n["Alice"]\n["Alice"]\nAlice!\n[["Alice"]]\n[]\n[]\n["Alice"]\n[["Alice"]]\nSTAGE3_C1_CONSTRAINTS_OK\n, ExpectedStderr = , ExpectedGlobals = System.Collections.Generic.Dictionary`2[System.String,Old8Lang.Tests.TestInfrastructure.ObservedValue], ExpectedFiles = System.Collections.Generic.Dictionary`2[System.String,System.String], FloatTolerance = , AllowNaNEquality = False, DistinguishNegativeZero = True, Error = , DifferenceDocAnchor = , CustomVerifier = , HasAnySuccessObservation = True }, ModeOverrides = System.Collections.Generic.Dictionary`2[Old8Lang.Tests.TestInfrastructure.ExecutionMode,Old8Lang.Tests.TestInfrastructure.ModeExpectation], EnvironmentDependencies = System.Collections.Generic.List`1[System.String], KnownDefectLink = , IsolationLevel = SequentialConsole, Timeout = 00:01:00, Seed = , IncludeVmRoundTrip = False, Policy = FullRegression, ProcessStateCleanup =  }) [FAIL]
+  Failed Old8Lang.Tests.Conformance.FileBridge.FileConformanceBridgeTests.SharedFiles_PassThreeModes(caseId: "STAGE3-C1-GENERIC-LAMBDA", caseDef: ConformanceCase { CaseId = STAGE3-C1-GENERIC-LAMBDA, FeatureIds = <>z__ReadOnlySingleElementList`1[System.String], ApiIds = System.String[], ScenarioKind = Normal, ScenarioIds = System.String[], SourceCode = // 第三阶段 C1：泛型高阶函数回调的调用上下文推断在三模式下输出一致
+record User(name:string, age:int) {}
+
+func MapOne<T, U>(item: T, f: function<T, U>) -> U {
+    return f(item)
+}
+
+u <- User("Alice", 20)
+PrintLine(MapOne(u, (x) -> x.name))
+PrintLine(MapOne(2, (n) -> n + 1))
+PrintLine("STAGE3_GENERIC_LAMBDA_OK")
+, FileName = stage_3/c1_generic_lambda.old8, SupportFiles = System.Collections.Generic.Dictionary`2[System.String,System.String], StandardInput = , ObservedGlobals = System.String[], ObservedFiles = System.String[], CommonExpectation = ModeExpectation { OutcomeKind = Success, ExpectedStdout = Alice
+3
+STAGE3_GENERIC_LAMBDA_OK
+, ExpectedStderr = , ExpectedGlobals = System.Collections.Generic.Dictionary`2[System.String,Old8Lang.Tests.TestInfrastructure.ObservedValue], ExpectedFiles = System.Collections.Generic.Dictionary`2[System.String,System.String], FloatTolerance = , AllowNaNEquality = False, DistinguishNegativeZero = True, Error = , DifferenceDocAnchor = , CustomVerifier = , HasAnySuccessObservation = True }, ModeOverrides = System.Collections.Generic.Dictionary`2[Old8Lang.Tests.TestInfrastructure.ExecutionMode,Old8Lang.Tests.TestInfrastructure.ModeExpectation], EnvironmentDependencies = System.Collections.Generic.List`1[System.String], KnownDefectLink = , IsolationLevel = SequentialConsole, Timeout = 00:01:00, Seed = , IncludeVmRoundTrip = False, Policy = FullRegression, ProcessStateCleanup =  }) [9 ms]
+  Error Message:
+   === Conformance Report: STAGE3-C1-GENERIC-LAMBDA ===
+Scenario: Normal | Policy: FullRegression | Isolation: SequentialConsole | Outcome: Failed
+Features: STAGE3-C1-GENERIC-LAMBDA
+Scenarios: STAGE3-C1-GENERIC-LAMBDA:normal
+--- Mode: Interpreter | Passed: True | Status: Succeeded | Stage: Observe | Duration: 3.2ms ---
+  Stdout: Alice\n3\nSTAGE3_GENERIC_LAMBDA_OK\n
+--- Mode: Il | Passed: True | Status: Succeeded | Stage: Observe | Duration: 4.7ms ---
+  Stdout: Alice\n3\nSTAGE3_GENERIC_LAMBDA_OK\n
+--- Mode: Vm | Passed: False | Status: LanguageError | Stage: Compile | Duration: 1.0ms ---
+  Diagnostic: [Compile] InvalidOperationError (Code=INVALID_OPERATION_ERROR, Line=9): 无法推断泛型函数 'MapOne' 的类型参数
+  FAILURE: 预期成功，但实际状态为 LanguageError（阶段 Compile）: InvalidOperationError (Code=INVALID_OPERATION_ERROR): 无法推断泛型函数 'MapOne' 的类型参数
+
+  Stack Trace:
+     at Old8Lang.Tests.TestInfrastructure.ConformanceAssert.Pass(ConformanceReport report) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Conformance/Infrastructure/ConformanceRunner.cs:line 672
+   at Old8Lang.Tests.Conformance.ConformanceHarness.Verify(ConformanceCase caseDef, ConformanceRunner runner) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Conformance/ConformanceHarness.cs:line 19
+   at Old8Lang.Tests.Conformance.FileBridge.FileConformanceBridgeTests.SharedFiles_PassThreeModes(String caseId, ConformanceCase caseDef) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Conformance/FileBridge/FileConformanceBridgeTests.cs:line 29
+   at InvokeStub_FileConformanceBridgeTests.SharedFiles_PassThreeModes(Object, Span`1)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Failed Old8Lang.Tests.Conformance.FileBridge.FileConformanceBridgeTests.SharedFiles_PassThreeModes(caseId: "STAGE3-C1-CONSTRAINTS", caseDef: ConformanceCase { CaseId = STAGE3-C1-CONSTRAINTS, FeatureIds = <>z__ReadOnlySingleElementList`1[System.String], ApiIds = System.String[], ScenarioKind = Normal, ScenarioIds = System.String[], SourceCode = // 第三阶段 C1 R2：泛型推断参数顺序、集合元素类型保留、嵌套与空集合
+record User(name:string, age:int) {}
+
+func MapRev<T, U>(selector:function<T, U>, value:T) -> U {
+    return selector(value)
+}
+
+func MapList<T, U>(items:list<T>, selector:function<T, U>) -> list<U> {
+    out <- {}
+    for item in items { out.Add(selector(item)) }
+    return out
+}
+
+func MapListRev<T, U>(selector:function<T, U>, items:list<T>) -> list<U> {
+    out <- {}
+    for item in items { out.Add(selector(item)) }
+    return out
+}
+
+func ApplyRev<T, U>(f:function<T, U>, value:T, g:function<U, U>) -> U {
+    return g(f(value))
+}
+
+func NamesNested(groups:list<list<User>>) -> list<list<string>> {
+    return MapList(groups, (g) -> MapList(g, (u) -> u.name))
+}
+
+func KeepOuter(groups:list<list<User>>) -> list<list<string>> {
+    out <- {}
+    for row in groups {
+        out.Add(MapList(row, (user) -> user.name))
+    }
+    return out
+}
+
+u <- User("Alice", 20)
+PrintLine(MapRev((x) -> x.name, u))
+PrintLine(MapRev<User, string>((x:User) -> x.name, u))
+PrintLine(MapList({u}, (x) -> x.name))
+PrintLine(MapList({u}, (x:User) -> x.name))
+PrintLine(MapListRev((x) -> x.name, {u}))
+PrintLine(ApplyRev((x) -> x.name, u, (s) -> s + "!"))
+PrintLine(MapList({{u}}, (g) -> MapList(g, (u) -> u.name)))
+emptyUsers:list<User> <- {}
+emptyGroups:list<list<User>> <- {}
+PrintLine(MapList(emptyUsers, (x) -> x.name))
+PrintLine(NamesNested(emptyGroups))
+PrintLine(MapList<User, string>({u}, (x) -> x.name))
+PrintLine(KeepOuter({{u}}))
+PrintLine("STAGE3_C1_CONSTRAINTS_OK")
+, FileName = stage_3/c1_generic_constraints.old8, SupportFiles = System.Collections.Generic.Dictionary`2[System.String,System.String], StandardInput = , ObservedGlobals = System.String[], ObservedFiles = System.String[], CommonExpectation = ModeExpectation { OutcomeKind = Success, ExpectedStdout = Alice
+Alice
+["Alice"]
+["Alice"]
+["Alice"]
+Alice!
+[["Alice"]]
+[]
+[]
+["Alice"]
+[["Alice"]]
+STAGE3_C1_CONSTRAINTS_OK
+, ExpectedStderr = , ExpectedGlobals = System.Collections.Generic.Dictionary`2[System.String,Old8Lang.Tests.TestInfrastructure.ObservedValue], ExpectedFiles = System.Collections.Generic.Dictionary`2[System.String,System.String], FloatTolerance = , AllowNaNEquality = False, DistinguishNegativeZero = True, Error = , DifferenceDocAnchor = , CustomVerifier = , HasAnySuccessObservation = True }, ModeOverrides = System.Collections.Generic.Dictionary`2[Old8Lang.Tests.TestInfrastructure.ExecutionMode,Old8Lang.Tests.TestInfrastructure.ModeExpectation], EnvironmentDependencies = System.Collections.Generic.List`1[System.String], KnownDefectLink = , IsolationLevel = SequentialConsole, Timeout = 00:01:00, Seed = , IncludeVmRoundTrip = False, Policy = FullRegression, ProcessStateCleanup =  }) [11 ms]
+  Error Message:
+   === Conformance Report: STAGE3-C1-CONSTRAINTS ===
+Scenario: Normal | Policy: FullRegression | Isolation: SequentialConsole | Outcome: Failed
+Features: STAGE3-C1-CONSTRAINTS
+Scenarios: STAGE3-C1-CONSTRAINTS:normal
+--- Mode: Interpreter | Passed: True | Status: Succeeded | Stage: Observe | Duration: 1.1ms ---
+  Stdout: Alice\nAlice\n["Alice"]\n["Alice"]\n["Alice"]\nAlice!\n[["Alice"]]\n[]\n[]\n["Alice"]\n[["Alice"]]\nSTAGE3_C1_CONSTRAINTS_OK\n
+--- Mode: Il | Passed: True | Status: Succeeded | Stage: Observe | Duration: 9.1ms ---
+  Stdout: Alice\nAlice\n["Alice"]\n["Alice"]\n["Alice"]\nAlice!\n[["Alice"]]\n[]\n[]\n["Alice"]\n[["Alice"]]\nSTAGE3_C1_CONSTRAINTS_OK\n
+--- Mode: Vm | Passed: False | Status: LanguageError | Stage: Compile | Duration: 1.2ms ---
+  Diagnostic: [Compile] InvalidOperationError (Code=INVALID_OPERATION_ERROR, Line=37): 无法推断泛型函数 'MapRev' 的类型参数
+  FAILURE: 预期成功，但实际状态为 LanguageError（阶段 Compile）: InvalidOperationError (Code=INVALID_OPERATION_ERROR): 无法推断泛型函数 'MapRev' 的类型参数
+
+  Stack Trace:
+     at Old8Lang.Tests.TestInfrastructure.ConformanceAssert.Pass(ConformanceReport report) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Conformance/Infrastructure/ConformanceRunner.cs:line 672
+   at Old8Lang.Tests.Conformance.ConformanceHarness.Verify(ConformanceCase caseDef, ConformanceRunner runner) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Conformance/ConformanceHarness.cs:line 19
+   at Old8Lang.Tests.Conformance.FileBridge.FileConformanceBridgeTests.SharedFiles_PassThreeModes(String caseId, ConformanceCase caseDef) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Conformance/FileBridge/FileConformanceBridgeTests.cs:line 29
+   at InvokeStub_FileConformanceBridgeTests.SharedFiles_PassThreeModes(Object, Span`1)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:01:14.16]     Old8Lang.Tests.Conformance.FileBridge.FileConformanceBridgeTests.SharedFiles_PassCliAcceptance(caseId: "STAGE3-C1-GENERIC-LAMBDA", caseDef: ConformanceCase { CaseId = STAGE3-C1-GENERIC-LAMBDA, FeatureIds = <>z__ReadOnlySingleElementList`1[System.String], ApiIds = System.String[], ScenarioKind = Normal, ScenarioIds = System.String[], SourceCode = // 第三阶段 C1：泛型高阶函数回调的调用上下文推断在三模式下输出一致\nrecord User(name:string, age:int) {}\n\nfunc MapOne<T, U>(item: T, f: function<T, U>) -> U {\n    return f(item)\n}\n\nu <- User("Alice", 20)\nPrintLine(MapOne(u, (x) -> x.name))\nPrintLine(MapOne(2, (n) -> n + 1))\nPrintLine("STAGE3_GENERIC_LAMBDA_OK")\n, FileName = stage_3/c1_generic_lambda.old8, SupportFiles = System.Collections.Generic.Dictionary`2[System.String,System.String], StandardInput = , ObservedGlobals = System.String[], ObservedFiles = System.String[], CommonExpectation = ModeExpectation { OutcomeKind = Success, ExpectedStdout = Alice\n3\nSTAGE3_GENERIC_LAMBDA_OK\n, ExpectedStderr = , ExpectedGlobals = System.Collections.Generic.Dictionary`2[System.String,Old8Lang.Tests.TestInfrastructure.ObservedValue], ExpectedFiles = System.Collections.Generic.Dictionary`2[System.String,System.String], FloatTolerance = , AllowNaNEquality = False, DistinguishNegativeZero = True, Error = , DifferenceDocAnchor = , CustomVerifier = , HasAnySuccessObservation = True }, ModeOverrides = System.Collections.Generic.Dictionary`2[Old8Lang.Tests.TestInfrastructure.ExecutionMode,Old8Lang.Tests.TestInfrastructure.ModeExpectation], EnvironmentDependencies = System.Collections.Generic.List`1[System.String], KnownDefectLink = , IsolationLevel = SequentialConsole, Timeout = 00:01:00, Seed = , IncludeVmRoundTrip = False, Policy = FullRegression, ProcessStateCleanup =  }) [FAIL]
+  Failed Old8Lang.Tests.Conformance.FileBridge.FileConformanceBridgeTests.SharedFiles_PassCliAcceptance(caseId: "STAGE3-C1-GENERIC-LAMBDA", caseDef: ConformanceCase { CaseId = STAGE3-C1-GENERIC-LAMBDA, FeatureIds = <>z__ReadOnlySingleElementList`1[System.String], ApiIds = System.String[], ScenarioKind = Normal, ScenarioIds = System.String[], SourceCode = // 第三阶段 C1：泛型高阶函数回调的调用上下文推断在三模式下输出一致
+record User(name:string, age:int) {}
+
+func MapOne<T, U>(item: T, f: function<T, U>) -> U {
+    return f(item)
+}
+
+u <- User("Alice", 20)
+PrintLine(MapOne(u, (x) -> x.name))
+PrintLine(MapOne(2, (n) -> n + 1))
+PrintLine("STAGE3_GENERIC_LAMBDA_OK")
+, FileName = stage_3/c1_generic_lambda.old8, SupportFiles = System.Collections.Generic.Dictionary`2[System.String,System.String], StandardInput = , ObservedGlobals = System.String[], ObservedFiles = System.String[], CommonExpectation = ModeExpectation { OutcomeKind = Success, ExpectedStdout = Alice
+3
+STAGE3_GENERIC_LAMBDA_OK
+, ExpectedStderr = , ExpectedGlobals = System.Collections.Generic.Dictionary`2[System.String,Old8Lang.Tests.TestInfrastructure.ObservedValue], ExpectedFiles = System.Collections.Generic.Dictionary`2[System.String,System.String], FloatTolerance = , AllowNaNEquality = False, DistinguishNegativeZero = True, Error = , DifferenceDocAnchor = , CustomVerifier = , HasAnySuccessObservation = True }, ModeOverrides = System.Collections.Generic.Dictionary`2[Old8Lang.Tests.TestInfrastructure.ExecutionMode,Old8Lang.Tests.TestInfrastructure.ModeExpectation], EnvironmentDependencies = System.Collections.Generic.List`1[System.String], KnownDefectLink = , IsolationLevel = SequentialConsole, Timeout = 00:01:00, Seed = , IncludeVmRoundTrip = False, Policy = FullRegression, ProcessStateCleanup =  }) [528 ms]
+  Error Message:
+   CLI 验收失败 STAGE3-C1-GENERIC-LAMBDA [Vm]:
+- 预期成功，但实际状态为 LanguageError（阶段 Execute）: InvalidOperationError (Code=INVALID_OPERATION_ERROR): 字节码编译失败: [INVALID_OPERATION_ERROR] 无法推断泛型函数 'MapOne' 的类型参数
+stdout: 字节码编译失败: [INVALID_OPERATION_ERROR] 无法推断泛型函数 'MapOne' 的类型参数\n时间: 2026-12-18 13:12:45.713\n请求ID: 86b26842-30cc-4edb-b890-e9f2a7ccba47\n位置: 9:11\n上下文:\n  7 | \n  8 | u <- User("Alice", 20)\n  9 | PrintLine(MapOne(u, (x) -> x.name))\n       |           ^ 错误发生在这里\n 10 | PrintLine(MapOne(2, (n) -> n + 1))\n 11 | PrintLine("STAGE3_GENERIC_LAMBDA_OK")\n建议: 请使用显式类型参数调用，例如 MapOne<int>(...)\n\n
+stderr: 
+  Stack Trace:
+     at Old8Lang.Tests.Conformance.FileBridge.FileConformanceBridgeTests.SharedFiles_PassCliAcceptance(String caseId, ConformanceCase caseDef) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Conformance/FileBridge/FileConformanceBridgeTests.cs:line 42
+   at InvokeStub_FileConformanceBridgeTests.SharedFiles_PassCliAcceptance(Object, Span`1)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:01:14.73]     Old8Lang.Tests.Conformance.FileBridge.FileConformanceBridgeTests.SharedFiles_PassCliAcceptance(caseId: "STAGE3-C1-CONSTRAINTS", caseDef: ConformanceCase { CaseId = STAGE3-C1-CONSTRAINTS, FeatureIds = <>z__ReadOnlySingleElementList`1[System.String], ApiIds = System.String[], ScenarioKind = Normal, ScenarioIds = System.String[], SourceCode = // 第三阶段 C1 R2：泛型推断参数顺序、集合元素类型保留、嵌套与空集合\nrecord User(name:string, age:int) {}\n\nfunc MapRev<T, U>(selector:function<T, U>, value:T) -> U {\n    return selector(value)\n}\n\nfunc MapList<T, U>(items:list<T>, selector:function<T, U>) -> list<U> {\n    out <- {}\n    for item in items { out.Add(selector(item)) }\n    return out\n}\n\nfunc MapListRev<T, U>(selector:function<T, U>, items:list<T>) -> list<U> {\n    out <- {}\n    for item in items { out.Add(selector(item)) }\n    return out\n}\n\nfunc ApplyRev<T, U>(f:function<T, U>, value:T, g:function<U, U>) -> U {\n    return g(f(value))\n}\n\nfunc NamesNested(groups:list<list<User>>) -> list<list<string>> {\n    return MapList(groups, (g) -> MapList(g, (u) -> u.name))\n}\n\nfunc KeepOuter(groups:list<list<User>>) -> list<list<string>> {\n    out <- {}\n    for row in groups {\n        out.Add(MapList(row, (user) -> user.name))\n    }\n    return out\n}\n\nu <- User("Alice", 20)\nPrintLine(MapRev((x) -> x.name, u))\nPrintLine(MapRev<User, string>((x:User) -> x.name, u))\nPrintLine(MapList({u}, (x) -> x.name))\nPrintLine(MapList({u}, (x:User) -> x.name))\nPrintLine(MapListRev((x) -> x.name, {u}))\nPrintLine(ApplyRev((x) -> x.name, u, (s) -> s + "!"))\nPrintLine(MapList({{u}}, (g) -> MapList(g, (u) -> u.name)))\nemptyUsers:list<User> <- {}\nemptyGroups:list<list<User>> <- {}\nPrintLine(MapList(emptyUsers, (x) -> x.name))\nPrintLine(NamesNested(emptyGroups))\nPrintLine(MapList<User, string>({u}, (x) -> x.name))\nPrintLine(KeepOuter({{u}}))\nPrintLine("STAGE3_C1_CONSTRAINTS_OK")\n, FileName = stage_3/c1_generic_constraints.old8, SupportFiles = System.Collections.Generic.Dictionary`2[System.String,System.String], StandardInput = , ObservedGlobals = System.String[], ObservedFiles = System.String[], CommonExpectation = ModeExpectation { OutcomeKind = Success, ExpectedStdout = Alice\nAlice\n["Alice"]\n["Alice"]\n["Alice"]\nAlice!\n[["Alice"]]\n[]\n[]\n["Alice"]\n[["Alice"]]\nSTAGE3_C1_CONSTRAINTS_OK\n, ExpectedStderr = , ExpectedGlobals = System.Collections.Generic.Dictionary`2[System.String,Old8Lang.Tests.TestInfrastructure.ObservedValue], ExpectedFiles = System.Collections.Generic.Dictionary`2[System.String,System.String], FloatTolerance = , AllowNaNEquality = False, DistinguishNegativeZero = True, Error = , DifferenceDocAnchor = , CustomVerifier = , HasAnySuccessObservation = True }, ModeOverrides = System.Collections.Generic.Dictionary`2[Old8Lang.Tests.TestInfrastructure.ExecutionMode,Old8Lang.Tests.TestInfrastructure.ModeExpectation], EnvironmentDependencies = System.Collections.Generic.List`1[System.String], KnownDefectLink = , IsolationLevel = SequentialConsole, Timeout = 00:01:00, Seed = , IncludeVmRoundTrip = False, Policy = FullRegression, ProcessStateCleanup =  }) [FAIL]
+  Failed Old8Lang.Tests.Conformance.FileBridge.FileConformanceBridgeTests.SharedFiles_PassCliAcceptance(caseId: "STAGE3-C1-CONSTRAINTS", caseDef: ConformanceCase { CaseId = STAGE3-C1-CONSTRAINTS, FeatureIds = <>z__ReadOnlySingleElementList`1[System.String], ApiIds = System.String[], ScenarioKind = Normal, ScenarioIds = System.String[], SourceCode = // 第三阶段 C1 R2：泛型推断参数顺序、集合元素类型保留、嵌套与空集合
+record User(name:string, age:int) {}
+
+func MapRev<T, U>(selector:function<T, U>, value:T) -> U {
+    return selector(value)
+}
+
+func MapList<T, U>(items:list<T>, selector:function<T, U>) -> list<U> {
+    out <- {}
+    for item in items { out.Add(selector(item)) }
+    return out
+}
+
+func MapListRev<T, U>(selector:function<T, U>, items:list<T>) -> list<U> {
+    out <- {}
+    for item in items { out.Add(selector(item)) }
+    return out
+}
+
+func ApplyRev<T, U>(f:function<T, U>, value:T, g:function<U, U>) -> U {
+    return g(f(value))
+}
+
+func NamesNested(groups:list<list<User>>) -> list<list<string>> {
+    return MapList(groups, (g) -> MapList(g, (u) -> u.name))
+}
+
+func KeepOuter(groups:list<list<User>>) -> list<list<string>> {
+    out <- {}
+    for row in groups {
+        out.Add(MapList(row, (user) -> user.name))
+    }
+    return out
+}
+
+u <- User("Alice", 20)
+PrintLine(MapRev((x) -> x.name, u))
+PrintLine(MapRev<User, string>((x:User) -> x.name, u))
+PrintLine(MapList({u}, (x) -> x.name))
+PrintLine(MapList({u}, (x:User) -> x.name))
+PrintLine(MapListRev((x) -> x.name, {u}))
+PrintLine(ApplyRev((x) -> x.name, u, (s) -> s + "!"))
+PrintLine(MapList({{u}}, (g) -> MapList(g, (u) -> u.name)))
+emptyUsers:list<User> <- {}
+emptyGroups:list<list<User>> <- {}
+PrintLine(MapList(emptyUsers, (x) -> x.name))
+PrintLine(NamesNested(emptyGroups))
+PrintLine(MapList<User, string>({u}, (x) -> x.name))
+PrintLine(KeepOuter({{u}}))
+PrintLine("STAGE3_C1_CONSTRAINTS_OK")
+, FileName = stage_3/c1_generic_constraints.old8, SupportFiles = System.Collections.Generic.Dictionary`2[System.String,System.String], StandardInput = , ObservedGlobals = System.String[], ObservedFiles = System.String[], CommonExpectation = ModeExpectation { OutcomeKind = Success, ExpectedStdout = Alice
+Alice
+["Alice"]
+["Alice"]
+["Alice"]
+Alice!
+[["Alice"]]
+[]
+[]
+["Alice"]
+[["Alice"]]
+STAGE3_C1_CONSTRAINTS_OK
+, ExpectedStderr = , ExpectedGlobals = System.Collections.Generic.Dictionary`2[System.String,Old8Lang.Tests.TestInfrastructure.ObservedValue], ExpectedFiles = System.Collections.Generic.Dictionary`2[System.String,System.String], FloatTolerance = , AllowNaNEquality = False, DistinguishNegativeZero = True, Error = , DifferenceDocAnchor = , CustomVerifier = , HasAnySuccessObservation = True }, ModeOverrides = System.Collections.Generic.Dictionary`2[Old8Lang.Tests.TestInfrastructure.ExecutionMode,Old8Lang.Tests.TestInfrastructure.ModeExpectation], EnvironmentDependencies = System.Collections.Generic.List`1[System.String], KnownDefectLink = , IsolationLevel = SequentialConsole, Timeout = 00:01:00, Seed = , IncludeVmRoundTrip = False, Policy = FullRegression, ProcessStateCleanup =  }) [569 ms]
+  Error Message:
+   CLI 验收失败 STAGE3-C1-CONSTRAINTS [Vm]:
+- 预期成功，但实际状态为 LanguageError（阶段 Execute）: InvalidOperationError (Code=INVALID_OPERATION_ERROR): 字节码编译失败: [INVALID_OPERATION_ERROR] 无法推断泛型函数 'MapRev' 的类型参数
+stdout: 字节码编译失败: [INVALID_OPERATION_ERROR] 无法推断泛型函数 'MapRev' 的类型参数\n时间: 2026-12-18 13:12:46.283\n请求ID: d67efb83-e0e6-4a79-8396-ea1fe5fcac63\n位置: 37:11\n上下文:\n 35 | \n 36 | u <- User("Alice", 20)\n 37 | PrintLine(MapRev((x) -> x.name, u))\n       |           ^ 错误发生在这里\n 38 | PrintLine(MapRev<User, string>((x:User) -> x.name, u))\n 39 | PrintLine(MapList({u}, (x) -> x.name))\n建议: 请使用显式类型参数调用，例如 MapRev<int>(...)\n\n
+stderr: 
+  Stack Trace:
+     at Old8Lang.Tests.Conformance.FileBridge.FileConformanceBridgeTests.SharedFiles_PassCliAcceptance(String caseId, ConformanceCase caseDef) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Conformance/FileBridge/FileConformanceBridgeTests.cs:line 42
+   at InvokeStub_FileConformanceBridgeTests.SharedFiles_PassCliAcceptance(Object, Span`1)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+
+Failed!  - Failed:     4, Passed:  1247, Skipped:     0, Total:  1251, Duration: 1 m 21 s - Old8Lang.Tests.Conformance.dll (net10.0)
+EXIT:1

@@ -4,6 +4,7 @@ using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Old8Lang.LangParser;
 using Old8Lang.LanguageServer.Models;
 using Old8Lang.LanguageServer.Services;
+using Old8Lang.Semantic;
 using SymbolKind = Old8Lang.LanguageServer.Models.SymbolKind;
 
 namespace Old8Lang.LanguageServer.Handlers;
@@ -45,6 +46,7 @@ public class InlayHintHandler(
 
         if (config?.InferredTypeHintsEnabled == true)
         {
+            CollectSemanticTypeHints(request, document, tokens, startIdx, endIdx, hints);
             CollectInferredTypeHints(request, tokens, startIdx, endIdx, hints);
         }
 
@@ -130,6 +132,98 @@ public class InlayHintHandler(
         }
     }
 
+    private static void CollectSemanticTypeHints(
+        InlayHintParams request,
+        DocumentParseResult document,
+        List<LangToken> tokens,
+        int startIdx,
+        int endIdx,
+        List<InlayHint> hints)
+    {
+        var evidence = document.SemanticResult?.Evidence;
+        if (evidence is null || evidence.Count == 0)
+        {
+            return;
+        }
+
+        var tokenByPosition = new Dictionary<(int Line, int Column), int>();
+        for (var i = startIdx; i < endIdx && i < tokens.Count; i++)
+        {
+            var token = tokens[i];
+            if (token.Type == LangTokenType.Identifier)
+            {
+                tokenByPosition[(token.Line, token.Column)] = i;
+            }
+        }
+
+        var seenPositions = new HashSet<(int Line, int Character)>();
+        foreach (var item in evidence)
+        {
+            if (!item.IsKnown ||
+                item.EvidenceKind == TypeEvidenceKind.ExplicitAnnotation)
+            {
+                continue;
+            }
+
+            if (item.TypeName is "unknown" or "dynamic" or "any" or "object" or "obj" or "void")
+            {
+                continue;
+            }
+
+            var kind = item.Kind;
+            if (kind is not ("lambda-parameter" or "parameter" or "identifier"))
+            {
+                continue;
+            }
+
+            if (!tokenByPosition.TryGetValue((item.Line, item.Column), out var tokenIndex))
+            {
+                continue;
+            }
+
+            var token = tokens[tokenIndex];
+            if (!string.Equals(token.Value, item.Name, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            LangToken? next = tokenIndex + 1 < tokens.Count ? tokens[tokenIndex + 1] : null;
+            var eligible = kind switch
+            {
+                "lambda-parameter" => next is { Line: var line, Type: var nextType } &&
+                                      line == token.Line &&
+                                      nextType is LangTokenType.RightParen or LangTokenType.Comma,
+                "parameter" => next is { Line: var line, Type: var nextType } &&
+                               line == token.Line &&
+                               nextType is LangTokenType.RightParen or LangTokenType.Comma,
+                "identifier" => next is { Line: var line, Type: var nextType } &&
+                                line == token.Line &&
+                                nextType == LangTokenType.Assignment,
+                _ => false
+            };
+            if (!eligible)
+            {
+                continue;
+            }
+
+            var position = new Position(token.Line - 1, token.Column + token.Value.Length);
+            if (!IsInRequestedRange(position, request.Range) ||
+                !seenPositions.Add(((int)position.Line, (int)position.Character)))
+            {
+                continue;
+            }
+
+            hints.Add(new InlayHint
+            {
+                Position = position,
+                Label = new StringOrInlayHintLabelParts($": {item.TypeName}"),
+                Kind = InlayHintKind.Type,
+                PaddingLeft = true,
+                Tooltip = string.IsNullOrEmpty(item.Reason) ? null : item.Reason
+            });
+        }
+    }
+
     private static void CollectInferredTypeHints(
         InlayHintParams request,
         List<LangToken> tokens,
@@ -137,6 +231,10 @@ public class InlayHintHandler(
         int endIdx,
         List<InlayHint> hints)
     {
+        var existingPositions = hints
+            .Where(h => h.Kind == InlayHintKind.Type)
+            .Select(h => ((int)h.Position.Line, (int)h.Position.Character))
+            .ToHashSet();
         for (var i = startIdx; i + 2 < endIdx && i + 2 < tokens.Count; i++)
         {
             var identifier = tokens[i];
@@ -178,7 +276,8 @@ public class InlayHintHandler(
             }
 
             var position = new Position(identifier.Line - 1, identifier.Column + identifier.Value.Length);
-            if (!IsInRequestedRange(position, request.Range))
+            if (!IsInRequestedRange(position, request.Range) ||
+                existingPositions.Contains(((int)position.Line, (int)position.Character)))
             {
                 continue;
             }

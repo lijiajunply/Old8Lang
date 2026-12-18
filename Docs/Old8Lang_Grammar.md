@@ -67,6 +67,7 @@ Old8Lang（老八语言）是一种动态类型编程语言，具有类似 C#/Ja
 #!debug true                 // 启用调试输出
 #!verify-il true             // 启用 IL 代码验证（IL 模式）
 #!type-inference true        // 启用类型推断
+#!typecheck checked          // 新增语义检查级别，取 dynamic、checked 或 strict
 #!type-inference-debug false // 类型推断调试输出
 #!optimize 2                 // 优化级别 (0-3)
 ```

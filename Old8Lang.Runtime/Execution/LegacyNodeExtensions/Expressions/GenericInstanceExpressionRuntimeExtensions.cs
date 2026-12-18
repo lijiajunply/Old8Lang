@@ -128,20 +128,39 @@ internal static class GenericInstanceExpressionRuntimeExtensions
         // 获取泛型函数定义
         var genericFunc = local.GenericFunctions[funcName];
 
-        // 创建类型参数映射
+        // 创建类型参数映射，并保留显式类型实参的源类型名（避免 list<User>/list<int> 特化冲突）
         var typeMapping = node.CreateTypeMapping(genericFunc.GenericParameters, local);
+        var contextResolver = local.CurrentGenericTypeResolver;
+        var sourceTypeNames = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (genericFunc.GenericParameters is not null)
+        {
+            var count = Math.Min(node.TypeArguments.Count, genericFunc.GenericParameters.Count);
+            for (var i = 0; i < count; i++)
+            {
+                var typeArgument = node.TypeArguments[i].Trim();
+                sourceTypeNames[genericFunc.GenericParameters[i].Name] = contextResolver is not null
+                    ? contextResolver.ResolveSourceTypeName(typeArgument)
+                    : typeArgument;
+            }
+        }
 
         // 构建特化键
         // 使用 GenericTypeResolver 来解析类型名称，获取正确的 Type.Name
-        var resolver = new GenericTypeResolver(typeMapping, local, local.Interpreter);
-        var typeArgNames = node.TypeArguments.Select(t => resolver.ResolveType(t)?.Name ?? "Object").ToArray();
-        var specializationKey = $"{funcName}${string.Join("_", typeArgNames)}";
+        var resolver = new GenericTypeResolver(typeMapping, local, local.Interpreter, sourceTypeNames);
+        var typeArgNames = node.TypeArguments
+            .Select((t, i) => genericFunc.GenericParameters is not null && i < genericFunc.GenericParameters.Count &&
+                              sourceTypeNames.TryGetValue(genericFunc.GenericParameters[i].Name, out var sourceName)
+                ? sourceName
+                : resolver.ResolveType(t)?.Name ?? "Object")
+            .ToArray();
+        var specializationKey = GenericMethodSpecializer.BuildSpecializationKey(funcName, typeArgNames);
 
         // 检查是否已经存在特化方法
         if (!local.GenericSpecializations.TryGetValue(specializationKey, out var specializedMethod))
         {
             // 创建新的特化方法
-            specializedMethod = GenericMethodSpecializer.CreateSpecialization(genericFunc, typeMapping, local);
+            specializedMethod = GenericMethodSpecializer.CreateSpecialization(
+                genericFunc, typeMapping, local, sourceTypeNames);
         }
 
         // 类方法体是动态程序集模块里的 MethodBuilder，ILGenerator 无法为另一模块的
@@ -181,11 +200,50 @@ internal static class GenericInstanceExpressionRuntimeExtensions
         var argumentTypes = Array.Empty<Type>();
         if (node.CallArguments is not null)
         {
+            IReadOnlyDictionary<string, ITypeInfo>? explicitTypeArguments = null;
+            if (sourceTypeNames.Count > 0)
+            {
+                explicitTypeArguments = sourceTypeNames.ToDictionary(
+                    pair => pair.Key,
+                    pair => (ITypeInfo)new PrimitiveTypeInfo(pair.Value),
+                    StringComparer.Ordinal);
+            }
+
             argumentTypes = new Type[node.CallArguments.Count];
             for (var i = 0; i < node.CallArguments.Count; i++)
             {
                 var arg = node.CallArguments[i];
-                arg.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+                List<ITypeInfo?>? expectedLambdaParamTypes = null;
+                if (arg is FuncLangValue or LambdaExpression &&
+                    genericFunc.Ids is not null && i < genericFunc.Ids.Count)
+                {
+                    var resolvedNames = GenericTypeInference.ResolveFunctionParameterTypes(
+                        genericFunc.Ids[i].AssumptionType, explicitTypeArguments);
+                    if (resolvedNames is not null)
+                    {
+                        expectedLambdaParamTypes = resolvedNames
+                            .Select(name => (ITypeInfo?)new PrimitiveTypeInfo(name))
+                            .ToList();
+                    }
+                }
+
+                if (expectedLambdaParamTypes is not null)
+                {
+                    local.ExpectedLambdaParamTypeInfos.Push(expectedLambdaParamTypes);
+                }
+
+                try
+                {
+                    arg.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+                }
+                finally
+                {
+                    if (expectedLambdaParamTypes is not null)
+                    {
+                        local.ExpectedLambdaParamTypeInfos.Pop();
+                    }
+                }
+
                 argumentTypes[i] = arg.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
             }
         }

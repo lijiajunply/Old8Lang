@@ -1,0 +1,58 @@
+// 第三阶段 C1 R3：高阶泛型函数内转发、函数值签名与返回证据
+func MapList<A, B>(items:list<A>, fn:function<A, B>) -> list<B> {
+    out <- {}
+    for item in items { out.Add(fn(item)) }
+    return out
+}
+
+func ForwardDirect<A, B>(items:list<A>, fn:function<A, B>) -> list<B> {
+    return MapList(items, fn)
+}
+
+func ForwardWrap<A, B>(items:list<A>, fn:function<A, B>) -> list<B> {
+    return MapList(items, (x) -> fn(x))
+}
+
+func ForwardTwice<A, B, C>(items:list<A>, f:function<A, B>, g:function<B, C>) -> list<C> {
+    middle:list<B> <- ForwardDirect(items, f)
+    return ForwardDirect(middle, g)
+}
+
+func ForwardWrapTwice<A, B, C>(items:list<A>, f:function<A, B>, g:function<B, C>) -> list<C> {
+    middle:list<B> <- ForwardWrap(items, f)
+    return ForwardWrap(middle, g)
+}
+
+func ApplyFn<A, B>(fn:function<A, B>, value:A) -> B {
+    return fn(value)
+}
+
+func ApplyWrap<A, B>(fn:function<A, B>, value:A) -> B {
+    return ApplyFn(fn, value)
+}
+
+func UseLocal(nums:list<int>) -> list<int> {
+    step:function<int, int> <- (x:int) -> x + 5
+    return ForwardDirect(nums, step)
+}
+
+nums:list<int> <- {1, 2, 3}
+words:list<string> <- {"a", "b"}
+inc:function<int, int> <- (x:int) -> x + 1
+shout:function<string, string> <- (s:string) -> s + "!"
+
+PrintLine(ForwardDirect(nums, inc))
+PrintLine(ForwardDirect(nums, (x) -> x + 1))
+PrintLine(ForwardDirect(nums, (x:int) -> x + 1))
+PrintLine(ForwardWrap(nums, inc))
+PrintLine(ForwardWrap(nums, (x) -> x + 1))
+PrintLine(ForwardDirect(words, shout))
+PrintLine(ForwardWrap(words, (s) -> s + "!"))
+PrintLine(ForwardTwice(nums, inc, (x) -> x * 2))
+PrintLine(ForwardWrapTwice(words, shout, (s) -> s + "?"))
+PrintLine(ApplyFn(inc, 10))
+PrintLine(ApplyWrap((x) -> x * 3, 4))
+PrintLine(ForwardDirect<int, int>(nums, (x:int) -> x + 2))
+PrintLine(ForwardWrap<string, string>(words, (s:string) -> s + "?"))
+PrintLine(UseLocal(nums))
+PrintLine("STAGE3_C1_FORWARD_OK")

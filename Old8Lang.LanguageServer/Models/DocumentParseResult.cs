@@ -87,6 +87,15 @@ public class DocumentParseResult
     /// 诊断信息列表
     /// </summary>
     public required List<DiagnosticInfo> Diagnostics { get; set; }
+
+    /// <summary>第三阶段只读语义分析结果（供诊断、代码操作与提示复用）。</summary>
+    public Old8Lang.Semantic.StaticSemanticResult? SemanticResult { get; set; }
+
+    /// <summary>第三阶段语义缓存键（包含配置、模式、推断与依赖指纹）。</summary>
+    public string? SemanticCacheKey { get; set; }
+
+    /// <summary>3.0 只读语义模型快照，供第三阶段诊断、提示与代码操作复用符号身份和项目快照。</summary>
+    public Old8Lang.Semantic.SemanticAnalysisSnapshot? SemanticSnapshot { get; set; }
 }
 
 /// <summary>
@@ -98,10 +107,18 @@ public class DiagnosticInfo
     public required string Message { get; set; }
     public required int Line { get; set; }
     public required int Column { get; set; }
+
+    /// <summary>可选的显式结束位置，保留共享语义诊断给出的范围。</summary>
+    public int? EndLine { get; set; }
+    public int? EndColumn { get; set; }
+
     public required string Source { get; set; }
 
     /// <summary>稳定规则编号（例如 O8-SEM-001），与语言运行时异常码分开维护。</summary>
     public string? Code { get; set; }
+
+    /// <summary>第三阶段提供的只读快速修复方案（仅用于当前文档时生成代码操作）。</summary>
+    public Old8Lang.Semantic.StaticQuickFix? QuickFix { get; set; }
 }
 
 /// <summary>

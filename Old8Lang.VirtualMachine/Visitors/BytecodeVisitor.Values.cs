@@ -1197,6 +1197,20 @@ public partial class BytecodeVisitor
         // 2. 提取参数信息
         var paramNames = node.Ids?.Select(id => id.IdName).ToList() ?? [];
         var paramTypes = node.Ids?.Select(id => id.AssumptionType ?? "").ToList() ?? [];
+        var expectedParamTypes = _compiler.ExpectedLambdaParamTypeNames.Count > 0
+            ? _compiler.ExpectedLambdaParamTypeNames.Peek()
+            : null;
+        if (expectedParamTypes is not null)
+        {
+            for (var i = 0; i < paramTypes.Count && i < expectedParamTypes.Count; i++)
+            {
+                if (string.IsNullOrWhiteSpace(paramTypes[i]) &&
+                    !string.IsNullOrWhiteSpace(expectedParamTypes[i]))
+                {
+                    paramTypes[i] = expectedParamTypes[i]!;
+                }
+            }
+        }
         var discardParameters = ComputeDiscardParameters(node);
 
         var defaultValues = new List<object?>();

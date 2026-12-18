@@ -190,6 +190,12 @@ public class BytecodeCompiler : IBytecodeCompiler
     public readonly Dictionary<string, FuncLangValue> GenericFunctions = new();
 
     /// <summary>
+    /// 调用点函数签名模式解析出的 Lambda 形参源类型名栈。
+    /// 编译泛型调用实参时压入，Lambda 函数体编译成新函数元数据时读取（保留 list&lt;User&gt; 等元素类型）。
+    /// </summary>
+    public Stack<IReadOnlyList<string>?> ExpectedLambdaParamTypeNames { get; } = new();
+
+    /// <summary>
     /// 当前类型参数映射（用于编译泛型特化类/函数）
     /// key = 类型参数名（如 "T"），value = 实际类型名（如 "Number"）
     /// </summary>
@@ -1246,7 +1252,7 @@ public class BytecodeCompiler : IBytecodeCompiler
         _nestedFunctionScopes.Push(new Dictionary<string, int>(StringComparer.Ordinal));
         // 捕获变量的声明注解从外层作用域快照进来（必须在压入隔离作用域前读取）
         _capturedVarAnnotationStack.Push(_currentCapturedVarAnnotations);
-        _currentCapturedVarAnnotations = SnapshotCapturedVarAnnotations(capturedVars);
+        _currentCapturedVarAnnotations = SnapshotCapturedVarAnnotations(capturedVars, oldFunc);
         _capturedReadonlyStack.Push(_currentCapturedReadonlyNames);
         _currentCapturedReadonlyNames = SnapshotCapturedReadonlyNames(capturedVars);
         // 函数有独立的作用域和局部变量索引空间，不继承父作用域
@@ -1928,7 +1934,9 @@ public class BytecodeCompiler : IBytecodeCompiler
         return _currentCapturedVarAnnotations.GetValueOrDefault(name, "");
     }
 
-    private Dictionary<string, string> SnapshotCapturedVarAnnotations(List<string>? capturedVars)
+    private Dictionary<string, string> SnapshotCapturedVarAnnotations(
+        List<string>? capturedVars,
+        FunctionMetadata? outerFunction)
     {
         var annotations = new Dictionary<string, string>(StringComparer.Ordinal);
         if (capturedVars is null)
@@ -1936,8 +1944,14 @@ public class BytecodeCompiler : IBytecodeCompiler
 
         foreach (var name in capturedVars)
         {
-            // 直接捕获外层局部：从调用方作用域取；外层也是捕获来的：沿捕获注解表传递。
+            // 直接捕获外层局部/形参：从调用方作用域和形参注解取；外层也是捕获来的：沿捕获注解表传递。
             var type = _scopes.Peek().GetLocalType(name);
+            if (string.IsNullOrEmpty(type) && outerFunction is not null)
+            {
+                var index = outerFunction.Parameters.IndexOf(name);
+                if (index >= 0 && index < outerFunction.ParameterTypes.Count)
+                    type = outerFunction.ParameterTypes[index];
+            }
             if (string.IsNullOrEmpty(type))
                 type = _currentCapturedVarAnnotations.GetValueOrDefault(name, "");
 
@@ -2188,6 +2202,14 @@ public class BytecodeCompiler : IBytecodeCompiler
             return "";
 
         return _currentFunction.ParameterTypes[index];
+    }
+
+    /// <summary>
+    /// 当前函数是否存在同名形参（即使形参没有类型注解，也会遮蔽同名的全局绑定）。
+    /// </summary>
+    public bool IsParameter(string name)
+    {
+        return _currentFunction is not null && _currentFunction.Parameters.Contains(name);
     }
 
     /// <summary>
@@ -2456,12 +2478,17 @@ public class BytecodeCompiler : IBytecodeCompiler
         _scopes.Peek().SetNameOfTypeHint(name, normalized);
     }
 
-    private string GetNameOfTypeHint(string name)
+    public string GetNameOfTypeHint(string name)
     {
         var local = _scopes.Peek().GetNameOfTypeHint(name);
         if (!string.IsNullOrEmpty(local))
             return local;
         return _globalNameOfTypeHints.GetValueOrDefault(name, "");
+    }
+
+    public string GetLocalBindingNameOfTypeHint(string name)
+    {
+        return _scopes.Peek().GetBindingNameOfTypeHint(name);
     }
 
     private readonly Dictionary<string, string> _globalNameOfTypeHints = new(StringComparer.Ordinal);
@@ -3400,9 +3427,17 @@ public class BytecodeCompiler : IBytecodeCompiler
 
         public string GetLocalType(string name)
         {
-            if (_localTypes.TryGetValue(name, out string? type))
-                return type;
+            if (_locals.ContainsKey(name))
+                return _localTypes.GetValueOrDefault(name, "");
             return _parent?.GetLocalType(name) ?? "";
+        }
+
+        /// <summary>只取最近绑定所在作用域登记的类型提示，不向父作用域穿透同名绑定。</summary>
+        public string GetBindingNameOfTypeHint(string name)
+        {
+            if (_locals.ContainsKey(name))
+                return _nameOfTypeHints.GetValueOrDefault(name, "");
+            return _parent?.GetBindingNameOfTypeHint(name) ?? "";
         }
 
         public void SetNameOfTypeHint(string name, string? typeName)

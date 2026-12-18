@@ -173,7 +173,7 @@ public abstract class Program
     /// </summary>
     private static void RegisterConfiguredDslPlugins(Old8HostBuilder hostBuilder, string[] args)
     {
-        if (args.Length > 0 && args[0] == "-s")
+        if (args.Length > 0 && (args[0] == "-s" || args[0].Equals("check", StringComparison.OrdinalIgnoreCase)))
         {
             return;
         }
@@ -258,6 +258,7 @@ public abstract class Program
         CommandRegistry.Register(new CommandAlias("compile-dll", buildDllCommand, "build-dll 命令的别名"));
 
         CommandRegistry.Register(new SyntaxTestCommand());
+        CommandRegistry.Register(new CheckCommand());
         CommandRegistry.Register(new RunCommand());
         CommandRegistry.Register(new SessionCommand());
 

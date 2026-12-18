@@ -354,6 +354,9 @@ public class DocumentManager
             // 语义分析
             PerformSemanticAnalysis(result);
 
+            // 第三阶段只读语义检查：默认 Dynamic 不改变旧行为，级别来自文件头/项目配置。
+            Stage3SemanticService.AnalyzeAndAttach(result, _workspaceIndex, ConfigurationStore, null, cancellationToken);
+
             // 如果启用调试模式或性能分析，添加提示
             if (DebugModeEnabled || ProfilingEnabled)
             {
@@ -405,8 +408,8 @@ public class DocumentManager
     }
 
     /// <summary>
-    /// 按当前项目配置补充模式相关诊断并应用规则严重度覆盖。
-    /// 仅对已绑定的官方 Gui 导入在目标模式为 IL/VM 时报告不兼容，解释模式和未知模式不报。
+    /// 应用当前项目配置的规则严重度覆盖。
+    /// 模式兼容性诊断由共享静态分析器按宿主模块元数据产出。
     /// </summary>
     private void ApplyConfigurationDiagnostics(string uri, DocumentParseResult result)
     {
@@ -414,20 +417,6 @@ public class DocumentManager
         if (config == null)
         {
             return;
-        }
-
-        if (config.Mode is "il" or "vm" && TryFindGuiImport(result.Tokens, out var guiToken))
-        {
-            var modeLabel = config.Mode == "il" ? "IL" : "VM";
-            result.Diagnostics.Add(new DiagnosticInfo
-            {
-                Severity = DiagnosticSeverity.Warning,
-                Message = $"{modeLabel} 模式不支持 Gui 模块（仅解释模式可用）；请显式切换到解释模式（-f）。",
-                Line = guiToken!.Value.Line,
-                Column = guiToken.Value.Column,
-                Source = "Old8Lang Mode",
-                Code = DiagnosticCodes.UnsupportedModeFeature
-            });
         }
 
         if (config.RuleSeverities.Count == 0)
@@ -466,36 +455,6 @@ public class DocumentManager
                     break;
             }
         }
-    }
-
-    private static bool TryFindGuiImport(List<LangToken>? tokens, out LangToken? guiToken)
-    {
-        guiToken = null;
-        if (tokens == null)
-        {
-            return false;
-        }
-
-        for (var i = 0; i + 1 < tokens.Count; i++)
-        {
-            if (tokens[i].Type == LangTokenType.Import &&
-                tokens[i + 1].Type == LangTokenType.String &&
-                string.Equals(tokens[i + 1].Value, "Gui", StringComparison.Ordinal))
-            {
-                guiToken = tokens[i + 1];
-                return true;
-            }
-
-            if (tokens[i].Type == LangTokenType.From &&
-                tokens[i + 1].Type == LangTokenType.String &&
-                string.Equals(tokens[i + 1].Value, "Gui", StringComparison.Ordinal))
-            {
-                guiToken = tokens[i + 1];
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /// <summary>

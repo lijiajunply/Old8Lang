@@ -119,6 +119,18 @@ public class SymbolInfo
 
     /// <summary>参数是否为 params 可变参数（仅对 Parameter 有效）</summary>
     public bool IsParams { get; set; }
+
+    /// <summary>类属性是否为 required 必填属性</summary>
+    public bool IsRequired { get; set; }
+
+    /// <summary>属性是否为 record 主字段</summary>
+    public bool IsRecordField { get; set; }
+
+    /// <summary>类符号是否为 record 声明（仅对 Class 有效）</summary>
+    public bool IsRecord { get; set; }
+
+    /// <summary>是否为按类型表达式合成的符号（例如具名元组），无真实源码定义位置</summary>
+    public bool IsSynthetic { get; set; }
 }
 
 /// <summary>

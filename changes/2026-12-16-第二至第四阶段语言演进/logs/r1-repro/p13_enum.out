@@ -1,0 +1,2 @@
+[type-check] level=strict; source=FileHeader: 文件头 #!typecheck strict (/tmp/r1_p13_enum.old8:1:1 (#!typecheck))
+[Old8Lang] /tmp/r1_p13_enum.old8(5:8): error O8-EXH-001: Color 的匹配不穷尽：缺少默认分支（枚举可构造未声明的开放取值）

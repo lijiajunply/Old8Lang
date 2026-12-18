@@ -20,8 +20,16 @@ public static class DiagnosticRangeMapper
 
         var text = lines[line].AsSpan().TrimEnd('\r');
         int start = Math.Clamp(diagnostic.Column, 0, text.Length);
+        int endLine = line;
         int end = start;
-        if (start < text.Length)
+        if (diagnostic.EndColumn is int explicitEnd && explicitEnd > start)
+        {
+            endLine = Math.Clamp((diagnostic.EndLine ?? diagnostic.Line) - 1, line,
+                Math.Max(line, lines.Length - 1));
+            var endText = lines[endLine].AsSpan().TrimEnd('\r');
+            end = Math.Clamp(explicitEnd, endLine == line ? start : 0, endText.Length);
+        }
+        else if (start < text.Length)
         {
             if (char.IsLetterOrDigit(text[start]) || text[start] == '_')
             {
@@ -39,6 +47,6 @@ public static class DiagnosticRangeMapper
 
         return new Range(
             new OmniSharp.Extensions.LanguageServer.Protocol.Models.Position(line, start),
-            new OmniSharp.Extensions.LanguageServer.Protocol.Models.Position(line, end));
+            new OmniSharp.Extensions.LanguageServer.Protocol.Models.Position(endLine, end));
     }
 }

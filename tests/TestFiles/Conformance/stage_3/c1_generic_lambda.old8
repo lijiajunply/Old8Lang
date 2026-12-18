@@ -1,0 +1,11 @@
+// 第三阶段 C1：泛型高阶函数回调的调用上下文推断在三模式下输出一致
+record User(name:string, age:int) {}
+
+func MapOne<T, U>(item: T, f: function<T, U>) -> U {
+    return f(item)
+}
+
+u <- User("Alice", 20)
+PrintLine(MapOne(u, (x) -> x.name))
+PrintLine(MapOne(2, (n) -> n + 1))
+PrintLine("STAGE3_GENERIC_LAMBDA_OK")

@@ -31,7 +31,8 @@ public sealed record CallResolution(
     bool MappingUncertain,
     bool IsMemberCall,
     bool ShadowedNonCallable,
-    string? Reason)
+    string? Reason,
+    string? TargetDisplayName = null)
 {
     public bool IsResolved => Target != null;
     public IReadOnlyList<SymbolInfo> Parameters => Target?.Parameters ?? [];
@@ -359,6 +360,7 @@ public static class CallResolutionService
         }
 
         // 构造函数没有 init 时仍可显示类名签名（空参数列表）。
+        string? targetDisplayName = null;
         if (target is { Kind: SymbolKind.Class })
         {
             var initFound = TypeResolver.FindMember(
@@ -369,6 +371,7 @@ public static class CallResolutionService
                 document.Uri);
             if (initFound != null)
             {
+                targetDisplayName = target.Name;
                 target = initFound.Value.Member;
             }
         }
@@ -415,7 +418,8 @@ public static class CallResolutionService
             mappingUncertain,
             isMemberCall,
             shadowedNonCallable,
-            reason);
+            reason,
+            targetDisplayName);
     }
 
     public static (List<int?> Mapping, bool Uncertain) MapArguments(

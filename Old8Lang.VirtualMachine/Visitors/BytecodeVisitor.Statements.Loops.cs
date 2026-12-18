@@ -1,6 +1,7 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Statement;
 using Old8Lang.Bytecode.Core;
+using Old8Lang.TypeSystem;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -58,6 +59,8 @@ public partial class BytecodeVisitor
     private Instruction? CompileForInLoop(LangExpression expression, OldStatement body, IReadOnlyList<LangId> ids)
     {
         bool isDestructuring = ids.Count > 1;
+        var collectionTypeName = TryGetStaticTypeName(expression);
+        var elementTypeName = GenericTypeInference.ResolveCollectionElementType(collectionTypeName);
 
         // 创建循环标签
         var loopLabels = new LoopLabels { CatchDepth = _activeCatchHandlerCount };
@@ -168,7 +171,7 @@ public partial class BytecodeVisitor
             {
                 // 先换新共享单元，再写入本轮的元素：此后新建的闭包捕获的是本轮绑定。
                 // 槽位在当前循环子作用域内新建，同名外层局部/形参不被写穿。
-                int loopVarLocalIndex = _compiler.DeclareLocalVariable(varName);
+                int loopVarLocalIndex = _compiler.DeclareLocalVariable(varName, elementTypeName ?? "");
                 Emit(OpCode.RefreshLocalBinding, loopVarLocalIndex);
                 Emit(OpCode.StoreLocal, loopVarLocalIndex);
             }
