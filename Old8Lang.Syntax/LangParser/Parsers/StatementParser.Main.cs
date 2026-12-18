@@ -30,6 +30,9 @@ public partial class StatementParser(
     };
 
 
+    private bool IsUnionDeclarationStart() =>
+        Peek().Type == LangTokenType.Identifier;
+
     public OldStatement ParseStatement(List<AccessModifierType>? modifiers = null)
     {
         // 跳过结束符
@@ -126,6 +129,12 @@ public partial class StatementParser(
         if (CurrentToken.Type == LangTokenType.Try)
         {
             return ParseTryStatement();
+        }
+
+        // 处理 await using 语句（异步资源管理）
+        if (CurrentToken.Type == LangTokenType.Await && Peek().Type == LangTokenType.Using)
+        {
+            return ParseUsingStatement(isAwait: true);
         }
 
         // 处理 using 语句（资源管理）
@@ -350,6 +359,13 @@ public partial class StatementParser(
             return classParser.ParseRecordDeclaration();
         }
 
+        // 上下文关键字 union：仅在 `union <类型名> [<...>] {` 声明位置生效，保留同名绑定与成员用法。
+        if (ContextualKeywordRegistry.HasIdentity(CurrentToken, ContextualKeywordType.Union) &&
+            IsUnionDeclarationStart())
+        {
+            return classParser.ParseUnionDeclaration();
+        }
+
         // 处理class或mixin定义：[abstract] class identifier block 或 mixin identifier block
         if (CurrentToken.Type == LangTokenType.Class ||
             CurrentToken.Type == LangTokenType.Mixin ||
@@ -462,7 +478,7 @@ public partial class StatementParser(
             return ParseSet();
         }
 
-        // 复合赋值快速路径：identifier ??< / +< / -< / *< / /< / %< expression
+        // 复合赋值快速路径：identifier ??<- / +<- / -<- / *<- / /<- / %<- expression
         if (CurrentToken.Type == LangTokenType.Identifier && IsCompoundAssignmentToken(Peek().Type))
         {
             var compoundTarget = primaryParser.ParsePrimary();

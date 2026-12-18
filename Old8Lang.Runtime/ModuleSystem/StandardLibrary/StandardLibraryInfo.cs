@@ -98,6 +98,9 @@ public class StandardLibraryInfo
     /// </summary>
     public bool StaticInterpreterOnly { get; internal set; }
 
+    /// <summary>语言源代码模块内容；非空时导入阶段在调用方会话作用域执行声明（不加载 CLR 类型）。</summary>
+    public string? SourceCode { get; }
+
     // 私有构造函数，强制使用工厂方法
     private StandardLibraryInfo(
         Assembly? assembly,
@@ -105,7 +108,8 @@ public class StandardLibraryInfo
         StandardLibraryImportMode importMode,
         List<TypeImportConfig>? typeConfigs,
         bool enableSubNamespaceImport,
-        string? rootNamespace)
+        string? rootNamespace,
+        string? sourceCode = null)
     {
         Assembly = assembly;
         AssemblyName = assemblyName;
@@ -113,7 +117,21 @@ public class StandardLibraryInfo
         TypeConfigs = typeConfigs;
         EnableSubNamespaceImport = enableSubNamespaceImport;
         RootNamespace = rootNamespace;
+        SourceCode = sourceCode;
     }
+
+    /// <summary>
+    /// 创建语言源代码标准库模块描述。
+    /// </summary>
+    public static StandardLibraryInfo FromSource(string assemblyName, string sourceCode) =>
+        new(
+            assembly: null,
+            assemblyName: assemblyName,
+            importMode: StandardLibraryImportMode.Types,
+            typeConfigs: [],
+            enableSubNamespaceImport: false,
+            rootNamespace: null,
+            sourceCode: sourceCode);
 
     /// <summary>
     /// 创建程序集导入配置

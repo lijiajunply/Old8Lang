@@ -1,0 +1,27 @@
+func parse(text) -> Result<int, string> {
+    if text.Length() == 0 {
+        return Result<int, string>.Err("empty")
+    }
+    return Result<int, string>.Ok(text.Length())
+}
+func explicitFlow(text) -> Result<int, string> {
+    try {
+        parsed <- parse(text)
+        if parsed.IsFailure() {
+            return parsed
+        }
+        first <- parsed.GetOrNull()
+        doubled <- Result<int, string>.Ok(first).FlatMap((x) -> Result<int, string>.Ok(x * 2))
+        if doubled.IsFailure() {
+            return doubled
+        }
+        return Result<int, string>.Ok(doubled.GetOrNull() + 1)
+    } finally {
+        PrintLine("finally:explicitFlow")
+    }
+}
+a <- explicitFlow("abc")
+PrintLine("ok:" + a.IsSuccess().ToStr() + ":" + a.GetOrNull().ToString())
+b <- explicitFlow("")
+PrintLine("err:" + b.IsFailure().ToStr() + ":" + b.GetOrDefault("-").ToStr())
+PrintLine("STAGE4_PROPAGATION_OK")

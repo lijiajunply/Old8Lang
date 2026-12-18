@@ -266,7 +266,7 @@ func Label(state:LoadState<string>) -> string {
 | `IsSuccess`、`IsFailure` | 只检查标签。Ok(null) 仍是成功 |
 | `GetOrNull()`、`GetOrDefault(value)`、`GetOrElse(factory)` | 分别提供可空、立即默认值、失败才执行的工厂。GetOrNull 会丢失失败与成功 null 的差别 |
 | `GetOrThrow()` | 成功返回原值，错误为语言异常时保留原错误信息，其他 E 明确包装并保留 payload |
-| `Map(f)`、`FlatMap(f)` | 仅对 Ok 调用一次，后者必须返回具有兼容 E 的 Result。Err 同值透传，回调新抛出的异常按正常异常处理 |
+| `Map(f)`、`FlatMap(f)` | 仅对 Ok 调用一次；`Map` 成功返回 `Result<any, E>` 保留声明身份与错误类型 E，`FlatMap` 必须返回同一 Result 声明且兼容 E 的 Result（规范化后 E 相等，或任一侧为动态边界 `any`，`object` 视为 `any`）。Err 返回原对象，回调新抛出的异常按正常异常处理 |
 | `OnSuccess(action)`、`OnFailure(action)` | 只触发对应分支，原 Result 透传，回调异常继续传播 |
 | `Try(action)` | 先检查与 try 关键字及大小写解析冲突。若冲突用 `Result.Capture(action)`。只捕获约定的可恢复语言错误，取消、宿主退出和内部故障不转换。异步另用显式 CaptureAsync 并等待任务 |
 
@@ -343,3 +343,57 @@ Qoder 负责迁移保留词 Token、Parser、编辑器及测试，旧 Token 数�
 - **Parser Golden 零漂移**：表达式 Lambda 合成块不增加 `EndPosition`（保持基线 AST 记录）；LSP 所需 Lambda 作用域结束位置由 `SymbolTableBuilder` 在持有 token 时计算。具名元组字段位置作为 Syntax 内部元数据暴露给 LanguageServer（`InternalsVisibleTo`），不进入公共 AST 记录。
 - **枚举匹配**：枚举常量模式可带 `if` 守卫；解释器与 VM 对常量模式同样计算守卫。枚举仍按开放域要求兜底分支，未声明数值跨模式既有差异留待产品决定。
 - **LSP 入口**：C5 复用既有补全/签名/悬停/重命名处理器与绑定/类型解析服务，新增语义通过 `Stage3SemanticService` 适配；`ValidateQuickFix` 应用后复验并拒绝引入错误或破坏语义的修复。
+
+## 第四阶段 4.4 传播符号评审结论（2026-12-18，R2 证据复核修订）
+
+按 E2 第 4 条与 `evidence/stage4-44-codex-verification.md` 复核。结论仍为**暂缓引入后缀 `?` 结果传播语法，继续使用显式 `switch`/`FlatMap` 与早退展开**；暂缓理由建立在下列尚未定义的规则和未完成的验证缺口上，不将“候选被当前 Parser 拒绝”当作语法歧义证据，也不宣称所有阻塞点均已证实完成。
+
+| 核验项 | 状态 | 事实依据与仍缺内容 |
+|---|---|---|
+| 旧 `??<` 与六种复合赋值新词法边界（用户追加迁移） | 已解除 | 六种语句级复合赋值统一迁为 `??<-`、`+<-`、`-<-`、`*<-`、`/<-`、`%<-`，不保留旧拼写别名；最长匹配验证 `a ??<- 1` 为单个 `NullishCoalescingAssignment("??<-")`、`a ??<- -1` 为 `??<-` 与负数 `-1`，旧拼写 `a ??< 1` 按 `??`+`<` 拒绝。该迁移解决的是赋值词法占用问题，不等于发布或验收后缀传播。 |
+| 既有问号表达式兼容 | 已有验证，但不实现候选 | 既有三元 `flag?[1]:[2]`/`flag ? [1] : [2]`（含换行）、安全访问/索引 `?.`/`?[`、空合并 `??` 与换行回归通过；这只证明旧表达式未因赋值迁移换义。 |
+| 候选 `expr?` 的消歧与优先级 | 未定义规则、未完成验证 | 尚无候选文法、遗留 `?` 相邻/换行与嵌套组合（含 `T?`、三元、`?.`、`?[`、`??<-`）的完整消歧表与优先级规则；当前 `v <- x?`、`v <- (Read())?`、`value?`、`return x?` 被拒绝仅说明候选尚未发布。没有列出“具体 token 序列 + 两种合法解释”的反例，因此本结论不声称已证明必然歧义，只记为尚未评估/未完成验证。 |
+| 当前函数的 Result 返回类型与兼容 E 约束 | 候选规则未完成；FlatMap 约束已单独修复 | 后缀传播所需的合法位置、函数返回兼容性与诊断矩阵尚未定义/实测。R2-3 已单独修复 `Result.FlatMap` 对兼容 E 的运行期检查（同名声明身份、规范化 E 相等或 `any`/`object` 动态边界），该修复不构成后缀传播返回类型规则的验收。 |
+| 单次求值、循环、闭包、await、finally、defer、资源清理等价性 | 部分验证 | 正式显式展开语料 `tests/TestFiles/Conformance/stage_4/e2_propagation_expansion.old8`（`STAGE4-E2-PROPAGATION-EXPANSION`）只覆盖普通函数中的 Ok/Err 早退、`FlatMap` 与 `finally`，三端输出一致；尚缺循环、闭包、await、defer、显式异步释放与候选展开的逐项轨迹对照，不能由单个资源测试推定传播组合矩阵已完成。 |
+| `await using` 清理路径 | 暂缓依赖 | 4.3 已暂缓且移除 `await using` 语法（解析期拒绝），不得把其当作已发布清理路径；当前三端验证的是显式 `try/finally` + `await 资源.DisposeAsync()` 范式，未来若发布 `await using` 须补测。 |
+
+- 兼容性表述修正：旧问号表达式保持既有解析；但用户追加授权已移除旧复合赋值拼写（`??<`、`+<` 等）并迁移为尾部带 `-` 的新拼写，因此不能笼统声称“旧合法语料零变化”。准确表述为：除已登记并完成的复合赋值拼写迁移外，未因 4.4 启用任何新后缀传播语法，既有问号表达式语义保持。
+- 处理：4.4 候选仍仅处于评审暂缓状态，不自动发布后缀 `?`，不以新赋值符号通过推断传播已完整验收。后续如需发布，须作为独立语法评审提交候选文法、消歧/优先级表、函数返回兼容 E 规则、控制流清理等价轨迹与迁移方案。
+
+## 第四阶段 4.5/4.6 实现决定与真实边界（2026-12-18）
+
+- **4.5 E4**：`Let`/`Also` 作为 `extension object` 扩展方法组按需导入，显式回调、只调用一次、不隐式等待；未导入脚本不绑定同名全局成员且调用失败。`Apply` 与 `Also`（显式参数下均执行动作并返回原值）、`Run` 与 `Let`（均把转换结果作为返回值）缺乏独立语义，按 plan 4.5 暂缓，不新增别名。R1 修复后解释器/IL 的扩展声明写入会话级 `VariateManager.Extensions`（克隆与模块管理器按引用共享作用域），不写入进程级 `InstanceMethodRegistry`，同进程未导入会话不可见；VM 使用每实例私有扩展表。官方按需入口为 `import "Scope"`（语言源码型标准库模块，注册 `object` 的 `Let`/`Also`）。
+- **4.6 E5**：`ToImmutableList`/`ToImmutableDictionary` 以独立容器冻结并返回新快照，更新 `Add`/`SetItem`/`Remove` 生成新快照，旧快照不变；元素引用为浅共享（元素自身可变属性不做深拷贝）；破坏性变更 API 对不可变容器抛出 `InvalidOperationError`；宿主桥接解包为独立可变副本、桥接 `Add` 返回新快照，转换回可变集合产生新容器。实现采用可验证的复制基线，不承诺结构共享优化；随机更新分配与查询成本相对可变复制基线记录在 `test.md`，R1 修复将测试对照模型与预创建参数移出分配统计区间并修正 VM 冻结集合对象/null 保真及错误类型一致。
+
+
+## 第四阶段 R1 审核修复与语法迁移决定（2026-12-18）
+
+依据 `evidence/stage4-review-r1.md` 与用户追加授权批量修复，各项决定如下（产品/架构边界与实测证据见 `test.md` 第四阶段 R1 章节及 `evidence/stage4-r1-fix-evidence.md`）：
+
+- **4.3 E3 真实暂缓（不发布 `await using`）**：VM 沿用每异步调用 worker 线程与阻塞 `OpCode.Await`，没有与 IL 状态机一致的无阻塞挂起/恢复机制；本阶段禁止以同步阻塞或解释回退交付，也不把改造扩展为独立 VM 提速。因此移除 Parser 降级与内部 `__Old8AwaitUsingRelease` 预置 helper，`await using` 在解析期明确拒绝并提示改用显式 `try/finally` + `await 资源.DisposeAsync()`；三端以显式回退范式覆盖退出/失败/嵌套矩阵。原 Parser 降级带来的 AST 身份破坏、`exception` 局部覆写与 async 上下文歧义随语法暂缓一并消除，不再存在降级路径。
+- **4.5 E4 会话级隔离与官方入口**：解释器/IL 扩展声明从进程级 `InstanceMethodRegistry.Instance` 解耦到会话级 `ExtensionMethodScope`（`VariateManager.Extensions`，克隆/模块管理器共享引用）；统一解析器保持“内置/原生优先、会话扩展兜底”；VM 继续使用每实例私有表。官方模块目录注册源码型 `Scope` 模块（`import "Scope"` 导出 `object.Let`/`Also`）；未导入会话三端均不可见。
+- **4.1 E1 持久化与静态/LSP 补齐**：字节码 v2.2 的 union 元数据显式持久化 `UnionTypeArguments`（按声明顺序），泛型特化标签字段类型执行类型参数替换；新增带显式泛型实参模式匹配、严格 JSON 与序列化往返测试。测试区分“当前 v2.2 读取器读取 v2.1 降级载荷（新读旧）”“未知高版本头拒绝”与“篡改 2.1 头解析 v2.2 union 载荷被拒绝”，不再表述为存在可用旧读取器。静态分析对“身份与类型实参匹配且标签已被前序无守卫分支全覆盖”的同标签后续分支（含守卫/字面量/部分负载）统一报 `O8-UNR-001`。LSP 接入 `union` 语境高亮、顶层补全、类型成员标签补全与声明/引用重命名。
+- **4.2 E2 捕获边界与真实取消**：`Result.Capture` / `CaptureAsync` 显式不转换 `OperationCancelledError`、`OutOfMemoryError`、`RecursionError`、`StackOverflowError`、`InternalError` 与宿主退出（`SystemExit`/`ProcessExit`）；VM 异步 worker 补齐宿主作用域上下文以保留跨异步业务/内部错误类型。跨模式回归覆盖自定义 `InternalError` 经同步/异步捕获继续抛出，以及真实 `CancellationTokenSource` 令牌取消（`Task.Retry` 收敛为 `OperationCancelledError`）不被吞为 `Err`。`CaptureAsync` 保持全局异步入口并在文档说明为何无 `Result.CaptureAsync` 静态别名。
+- **4.6 E5 VM 保真与成本口径**：VM `List.Add` 统一经 `IlValueBridge.Wrap` 保持对象/null 而非转字符串；VM `ListLangValue`/`DictionaryLangValue` 的 `TryAdd`/`TryRemove`/`AddList` 补齐 `EnsureMutable` 与三端一致的 `InvalidOperationError`；VM `Equals` 将 `NullLangValue` 与 null 等价。分配成本测量移出对照容器与 `snapshots`/键值构造（预创建参数），只统计不可变更新本身；同步更新 `test.md` 数据与过期批次状态。
+- **复合赋值语法迁移（用户追加授权）**：六种语句级复合赋值统一改为 `??<-`、`+<-`、`-<-`、`*<-`、`/<-`、`%<-`（`LangTokenType` 数值不变，不保留旧拼写）；词法最长匹配覆盖紧接负数（`a+<--1` 等）并把复合赋值纳入负数字面量前缀上下文；测试、正式语料、用户文档与 Catalog 全部迁移，历史原始失败日志/审核报告与归档目录保持原样。受保护的 `Docs/examples/*` 保留旧拼写，作为真实冲突在报告中记录且不修改。4.4 后缀 `?` 传播继续仅评审暂缓，不因本次赋值拼写改动自动发布。
+- **文档与 Catalog**：同步 `Old8Lang_Grammar.md`、`Old8Lang.ebnf`、`API_REFERENCE.md`、`MODE_SUPPORT.md`、`CHANGELOG.md` 与 `tests/Catalog/{syntax,api,scenario}-catalog.json`；受保护的 `Docs/README.md`、`Docs/examples/*`、`changes/Todo.md` 未触碰。
+
+## 第四阶段 R2 审核修复与格式边界决定（2026-12-18）
+
+依据 `evidence/stage4-codex-review-r2.md` 与 `stage4-44-codex-verification.md` 批量修复：
+
+- **R2-1 union 构造守卫**：Parser 生成的合成 `init` 首条语句调用非公开运行期校验入口；三端统一检查标签属于封闭集合、负载槽位与声明类型匹配（泛型实参已替换）、且禁止对已初始化 union 重调 `init`，违规抛 `TypeError`。用户经普通构造入口提交合法标签/负载时按同等校验通过（不泄露可用非法状态），未知标签、已知标签错误负载/多余负载与重调 `init` 三端一致拒绝；普通类构造不受影响。
+- **R2-2 JSON 声明/泛型身份与旧格式边界**：union JSON 改为必填 `$union`、`$unionId`、`$typeArgs`、`$tag`、`$payload`。`$unionId` 为 `union:<moduleKey>:<line>:<column>:<name>`；模块键方案经 R3-1 修订为「项目/包命名空间+完整相对路径」或独立绝对定位（见下方 R3 决定），不再使用临时目录/末尾段截断；虚拟源码 `<ResultPrelude>` 保持原样。`$typeArgs` 按声明顺序规范化（基础类型名统一语言拼写，`any`/`object` 统一为 `any`）。恢复时校验短类名、`$unionId` 与 `$typeArgs` 均与模板一致，跨模块同名声明或泛型实参不一致明确拒绝。旧仅含 `$union/$tag/$payload` 的格式及 R2 截断身份不再静默接受，报 `INVALID_OPERATION_ERROR` 并提示迁移；迁移规则为用当前版本重新 `JsonSerialize` 或按新规则补齐/改写身份与类型实参。
+- **R2-3 Result 组合类型与兼容 E**：`FlatMap` 回调结果必须与源 `Result` 具有相同声明身份且规范化 E 相等，或任一侧 E 为动态边界 `any`（`object` 规范化后等同 `any`）；不兼容 E/非 Result 统一报 `TypeError`。`Map` 成功返回 `Result<any, E>.Ok(...)`，保留源 `Result` 声明身份与错误类型 E；`Err` 分支的 `Map`/`FlatMap` 返回原对象。API 文档补齐该约束，不以删除约束掩盖。
+- **R2-4 CaptureAsync 符号注入与模块隔离**：预置注入按符号引用检测 `CaptureAsync`（排除 `.?` 成员名），覆盖函数值赋值/高阶传递/直接调用，不新增关键字。顶层同名声明（函数/异步函数/类/枚举/变量/导入别名）优先，跳过内置 helper；模块构建独立注入（`ILangInterpreter.BuildModule`，IL/VM 模块源码加载统一使用），不因导入方同名绑定被抑制；IL 别名/选择性导入恢复模块内联的函数/泛型函数绑定避免 helper 泄漏；补齐 VM 模块异步函数解析/常量池共享/模块类全局回退与 IL 模块函数不穿透入口全局槽位，保证三端模块隔离一致。
+- **R2-5 4.4 评审结论重写**：按上表区分已解除（六种赋值词法迁移）、已有验证（旧问号表达式兼容）与未定义规则/未完成验证（候选消歧/优先级/`T?` 嵌套、返回兼容 E、循环/闭包/await/finally/defer/显式异步清理轨迹）；明确 `await using` 已暂缓，不将其作为已发布清理路径；纠正“旧合法语料零变化”为“除已登记复合赋值迁移外未启用新后缀传播”；不把候选被拒绝当作歧义证据，不发布后缀 `?`。
+
+## 第四阶段 R3 外部身份碰撞修复决定（2026-12-18）
+
+依据 `evidence/stage4-codex-review-r3.md` 修复 R3-1：
+
+- **外部模块键不再按路径长度/临时目录猜测截断**：`UnionRuntime.GetExternalDeclarationIdentity` 的模块键为：
+  - 项目/包内：`project:<转义逻辑项目身份>:<转义完整项目根相对路径>`。逻辑项目身份仅取最近项目根 `o8package.json` 中显式非空的 `name`；没有有效 name 或仅有 `.git` / `Old8Lang.slnx` 根标记时按独立脚本保留完整绝对定位。相对路径保留完整层级并逐段转义，因此同一项目 `one/lib/state.old8` 与 `two/lib/state.old8`、不同项目同路径、不同包同路径均生成不同身份；同一项目内相同声明身份唯一。
+  - 无稳定项目根的独立脚本：`standalone:<转义规范化绝对路径>`，唯一区分不同目录同末尾路径；移动或改名改变身份，旧 JSON 对新模板恢复明确失败，须迁移/重序列化（不得以便携为由截断身份）。虚拟源码名 `<...>` 与无文件名内联源码保留原样，后者仅限同一内联源码上下文。
+- **迁移与重定位契约**：项目整体移动到新绝对位置且逻辑项目身份与内部相对路径不变时，`$unionId` 不变，JSON 可继续往返（正式回归覆盖）；项目改名、包 `name` 变化或独立脚本移动会改变身份，必须重新序列化/校正 `$unionId`；两个共享相同逻辑身份与相对路径的根按同一逻辑项目命名空间处理（需用不同的显式 `name` 隔离）。旧仅 `$union/$tag/$payload` 或 R2 截断前缀 `$unionId` 一律身份不匹配拒绝，未知身份明确失败，不做猜测兼容。
+- **持久化补齐**：IL 持久化 DLL 在独立进程/AssemblyLoadContext 中加载时，`RecordRuntime.TryGetIlRecord` 从持久化 `IlUnionMetadataAttribute` 恢复 union 隐藏字段视图，使持久化 IL 的 union 相等与 JSON 往返成立；VM v2.2 字节码往返保持文件路径下的项目身份。新增正式回归覆盖碰撞目录/项目命名空间、同声明往返、项目重定位、独立脚本移动拒绝、IL 持久化与字节码往返，并同步注释、文档与 `e1_union_identity.old8` 不再输出含绝对定位的原始 JSON 文本。

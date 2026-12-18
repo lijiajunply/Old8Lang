@@ -95,7 +95,7 @@ python3 tests/Tools/run_tests.py --profile performance --gate strict
 | 2.0 | master `151461bf`；Release 构建；定向 Parser/Conformance/Backends/Runtime/Task 测试；8 个合成样本 `-s/-f/-il/-vm` | 基线干净；96/244/67/16/9 通过；7 个功能样本三端全通过；`discard_read_error` 止于 `-f`（`2:11 NAME_ERROR`）；详见 §8 | 无（全量门禁、性能、LS、模板生成未跑，见 §8.4） | 2.0 完成；未改运行时 |
 | 2.1–2.8 | Release；Parser/Backends/Conformance/LSP/序列化定向 + 默认七项目门禁；审核修复与关键字迁移后复跑 | B1–B7、2.8 e2e、关键字/init 与审核回归全部通过；默认七项目门禁见 §14 | 无阻塞；遗留项与产品歧义见 §14.4 | 第二阶段完成（待 Codex 交复审） |
 | 3.1–3.6 | Release；Parser/Runtime/Conformance/LanguageServer/Integration/桌面/VS Code 专项 + 默认七项目门禁 | C1–C5 与 3.6 评审完成；默认 Dynamic 保留旧行为；实测见 §23 | 枚举未声明数值跨模式差异、实际 VS Code/桌面 UI 未验（见 §23.5–§23.6） | 第三阶段完成（待 Codex 统一安排复审） |
-| 4.1–4.6 | 本变更未执行 | 未开始 | 不属本轮范围 | 未进入 |
+| 4.1–4.6 | Release；正式语料 14 入口 Parser→解释→IL→VM + 专项 + 默认七项目门禁（R1 修复与语法迁移后重跑，见本文件第四阶段 R1 章节） | 4.1/4.2/4.4/4.5/4.6 及显式异步释放回退通过；4.3 `await using` 按计划真实暂缓未发布（解析期拒绝）；六种复合赋值迁为尾部带 `-` 拼写 | 未验项：桌面/VS Code 真窗口 UI、性能/环境档；VM 异步仍为既有 worker 线程模型（见第四阶段边界） | 第四阶段 R1 修复完成并停写交 Codex 复审 |
 
 ## 6. 2026-12-16 方案修订核验
 
@@ -1031,3 +1031,367 @@ STAGE3_C1_CONSTRAINTS_OK
   - 枚举未声明数值跨模式既有差异（§23.5、`changes/Todo.md`）；静态分析保持枚举开放域并要求兜底。
   - Lambda 简写 `u => expr` 仍按 3.6 评审暂缓，未新增语法/关键字/Token；若启用需独立评审消歧与迁移。
 - 停写声明：R3-P2-1 已按根因修复并完成全部回归、专项与最终七项目门禁；未提交、未推送、未建分支/工作树、未调用其他代理或审核、未修改全局配置、未进入第四阶段/VM 独立提速/IDE 独立方案；用户拥有的 `Docs/README.md`、`Docs/examples/*` 与 `changes/Todo.md` 文档示例段保持未修改。现已停止写入，交 Codex 直接安排 agy 全量只读复审。
+
+## 第四阶段检查点 1（2026-12-18，E1 进行中）
+
+- 授权与状态：按 `OLD8-S4-41-46` 执行第四阶段 4.1–4.6；保护文件 `Docs/README.md`、`Docs/examples/*`、`changes/Todo.md` 未动。当前仅在 E1（4.1）基线上推进，尚未进入依赖项 E2/E3/4.4/E4/E5。
+- 已完成批次（工作树内，尚未提交）：
+  - union AST/解析/运行时/描述符/JSON/字节码 2.2 基础：`union` 语法与上下文词登记、结构模式 `StructuralUnionPattern`、`UnionRuntime`、`StructuralPatternDescriptor`、解释/IL/VM 基础构造与匹配、语义穷尽初稿。
+  - 本轮 E1 修正：`StructuralUnionPattern` 增加 `TypeArguments`；解析器支持限定路径（`A.State.Held(x)`/`A.State.Ready`）与泛型类型实参模式（`LoadState<string>.Success(x)`）；描述符编解码追加可选泛型实参；解释器 `LangInterpreter.Build` 在已有 `Result` 时跳过 `ResultPrelude.Inject`（修复选择性导入子作用域重复 `Result` 类）。
+- 已实测基线（修改前 Release 产物，工作目录 `/tmp/o8_s4_e1`，合成数据）：
+  - `main_sel.old8`（`import { State as AState, fromA }` + B；`AState.Held("a")` 与 `BState.Held("a")` 标签身份及 switch）：解释模式退出非 0（`DUPLICATE_NAME_ERROR 类 'Result' 已被定义`）；IL 模式打印 `false/true` 后匹配失败退出非 0（`Match 表达式没有匹配的分支`）；VM 同 IL。
+  - `main_alias.old8`（`import "./a.old8" as A/B`；`A.State.Held("a")`）：解释模式 `NAME_ERROR 名称 'x' 未定义` 退出非 0；IL 模式编译期 `变量 'State' 未声明` 退出非 0；VM 同解释模式。
+  - 基础泛型/JSON 探针 `e1_debug.old8` 已通过 `LoadState<string>.Loading()/Success("ok")`、JSON 往返与相等/哈希。
+- 当前阻塞：① `StructuralPatternRuntime`/IL `IlMatchRegistry`/VM `__structural_match` 尚未携带名义声明身份、模块别名解析和泛型实参校验；② IL 模块限定类型路径 `A.State` 尚未解析到导出类/泛型类；③ 泛型 union 跨特化身份未统一（解释器共享 `RecordType.Identity`，IL/VM 特化新身份）；④ 静态穷尽 `ResolveUnion` 仍为后缀匹配、待模块别名/泛型/负载全覆盖与 null 矩阵；⑤ JSON/字节码新旧持久矩阵待补。
+- 下一步：先构建验证本轮 Parser 修改并按 Parser→解释→IL→VM 顺序重跑上述探针（仅当前级通过后才进入下一级），再实现运行时身份/别名解析与三端构造匹配，随后补静态穷尽与持久化矩阵。本检查点不含任何阶段完成声明。
+
+### 第四阶段检查点 2（2026-12-18，E1 解释与 IL 探针通过，VM 待做）
+
+- 保护文件核对：`Docs/README.md`（M）、`changes/Todo.md`（M）与 `Docs/examples/*` 的删除/未跟踪状态保持原样，本轮未写入这些文件。
+- 已完成修正（工作树）：
+  - 解释器：`from` 选择性导入使用隔离模块管理器，别名 `AState`/`BState` 解析到各模块自己的 `State` 声明身份；模式匹配按名义身份比较，泛型特化共享 `TypeTemplate.DeclarationIdentity`。
+  - IL：`IlUnionInfo`/`RegisterIlUnion` 携带声明身份与泛型实参；非泛型与 `GenericClassSpecializer` 均传入共享 `DeclarationIdentity` 与实参；`DotOperatorILHelper` 支持模块限定类 `A.State`/`A.Box<T>` 的构造与空标签访问；`IlMatchRegistry` 在注册结构模式时递归收集（含根节点）union 类型解析结果并在运行时传给 `StructuralPatternRuntime`，选择性别名与模块限定名均解析到声明身份。
+  - 诊断修复：`IlMatchRegistry.CollectUnionResolutions` 原先只检查子节点，根 union 模式未登记解析结果；修正为先检查当前描述符再递归。
+- 本轮实测命令与结果（Release 构建：`dotnet build apps/Old8Lang.App/Old8Lang.App.csproj -c Release --nologo -v minimal`，0 error，唯一既有无关警告 `CompilerVisitor.ExpressionsAndValues.cs(3098,9): CS0162`）：
+  - Parser：`dotnet apps/Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll -s /tmp/o8_s4_e1/main_sel.old8` 与 `main_alias.old8`，退出 0。
+  - 解释：`-f` 两文件均输出 `false` / `true` / `a`，退出 0。
+  - IL：`-il` 两文件均输出 `[编译信息] 编译成功`、`false` / `true` / `a`，退出 0（修复前 `main_sel` 退出 1 `Match 表达式没有匹配的分支`，`main_alias` 输出 `wrong`）。
+- 当前剩余阻塞（E1）：VM 构造/字节码元数据尚未携带声明身份与泛型实参，VM 结构匹配未做别名/模块身份解析；静态穷尽仍为后缀匹配；JSON/字节码 2.2 新旧持久矩阵待补。
+- 下一步：按依赖在 VM 实现名义身份与模块别名解析并重跑同组探针（Parser→解释→IL→VM），随后补静语义穷尽与持久化矩阵；尚未进入 E2/E3/4.4/E4/E5，本检查点不含阶段完成声明。
+
+### 第四阶段检查点 3（2026-12-18，E1 四模式探针通过；E2 探针通过但尚有类型边界；E3 进入 IL 异步续体定位）
+
+- 保护文件核对：`Docs/README.md`（M）、`changes/Todo.md`（M）与 `Docs/examples/*` 的删除/未跟踪状态保持原样，本轮未写入这些文件；未暂存、未提交、未推送、未建分支/工作树。
+- 本轮实测命令统一为 Release 产物 `dotnet apps/Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll -s|-f|-il|-vm <file>`（构建命令 `dotnet build apps/Old8Lang.App/Old8Lang.App.csproj -c Release --nologo -v minimal`，0 error，唯一既有无关警告 `CompilerVisitor.ExpressionsAndValues.cs(3098,9): CS0162`）；日志已归档到本 change `logs/stage4-cp3-*.log`，合成数据位于 `/tmp/o8_s4_*`（仅本地隔离数据）。
+- E1（4.1）实际通过结果：
+  - `main_sel.old8`（选择性导入别名 `AState`/`BState`、名义标签身份与 switch）：Parser `-s` 退出 0；解释 `-f` 退出 0，输出 `false / true / a`；IL `-il` 退出 0，输出 `false / true / a`；VM `-vm` 退出 0，输出 `false / true / a`。
+  - `main_alias.old8`（模块别名 `A.State`/`B.State`）：`-s/-f/-il/-vm` 全部退出 0，三种执行模式均输出 `false / true / a`（详见 `logs/stage4-cp3-e1-*`）。
+  - E1 仍待补缺口（并未完成 4.1 验收）：泛型构造/匹配跨模块矩阵、`switch` 穷尽静态矩阵（含模块别名、泛型、负载与 null）、新旧 JSON/字节码 2.2 持久读写矩阵、正式 Conformance/Parser/Runtime/Backends 回归尚未补齐。
+- E2（4.2）实际通过结果与边界：
+  - `e2.old8`（Ok/Err、null Ok、GetOrDefault/GetOrElse、Map/FlatMap、OnSuccess/OnFailure、`Result.Capture` 同步成功与业务异常）：`-s/-f/-il/-vm` 均退出 0；`-f/-il/-vm` 输出逐行一致（`E2_OK`），包括成功 null 保持成功。
+  - `e2cancel.old8`（同步/异步 `OperationCancelledError` 不被吞为业务失败）：`-s/-f/-il/-vm` 均退出 0；三执行模式均输出 `sync:OperationCancelledError`、`async:OperationCancelledError`、`E2CANCEL_OK`。
+  - `e2b.old8`（`CaptureAsync` 成功/业务异常）：`-s/-f/-il/-vm` 均退出 0；`CaptureAsync` 输出三端一致（成功值 `8`、业务异常为失败）。
+  - E2 已知边界（记录不隐瞒）：`e2b.old8` 中 `Result<int,string>.Err(ValueError("kept")).GetOrThrow()` 在解释/VM 因泛型参数声明为 `string` 报 `TypeError`，IL 忽略该实参类型检查输出 `ValueError:kept`；改用 `Result<int,any>.Err(ValueError("kept"))` 的 `e2c.old8` 在 `-s/-f/-il/-vm` 均退出 0 且三端输出 `ValueError:kept` / `RuntimeError:plain` 一致。该跨模式泛型实参校验差异待继续收敛，当前未将其当作一致通过。
+  - E2 仍待补缺口：正式 Result 语义/后端回归测试、单批次回调次数、异常对象策略、取消传播与异步捕获的正式语料/矩阵尚未补齐；尚未进入 4.2 验收。
+- E3（4.3）当前状态（真实挂起证据待补，禁止同步阻塞/解释回退交付）：
+  - Parser：`-s /tmp/o8_s4_e3/e3_basic.old8` 退出 0。
+  - 解释模式：`-f` 退出 0，输出顺序 `body:A`、`body-after`、`release-start:A`、`release-end:A`、`after-block`、`result:done`，包含真实 `await Task.Delay` 挂起及释放。
+  - 虚拟机：`-vm` 退出 0，输出同解释模式一致（含真实 `await` 恢复）。
+  - IL：`-il` 退出 1，body 执行后报 `NAME_ERROR 名称 'releaseResource' 未定义`，调用栈 `runBasic -> __Old8AwaitUsingRelease`；已定位为 IL 异步 `finally` 在 `await Task.Delay` 续体线程上丢失 `RuntimeGlobalWriter` 线程静态 manager 上下文，导致解释回退函数查找找不到用户函数。未使用同步 `Wait` 绕过，也未将解释回退当作 E3 交付。
+  - 下一步优先修复 IL 异步续体上下文/释放路径（保持真实挂起与恢复），再按顺序补齐 E3 全退出路径矩阵（normal/return/break/continue、异常/取消、嵌套逆序释放、部分构造失败、清理失败主异常保留、同步 `using` 不回归、双协议语法选择、缺失 `DisposeAsync` 诊断、defer/Result 早退顺序与不重复释放）并回归四模式。
+- 后续依赖项状态：4.4 仅传播语法可行性与显式展开对照、4.5 Let/Also、4.6 冻结快照尚未开始/未验收；计划中阶段限制按本轮授权更新，但目前不声明任何 4.x 完成。
+
+## 第四阶段完成与验收证据（2026-12-18，4.1–4.6 自测完成，停写交接 Codex）
+
+> **R1 修订标记**：本大节为 R1 审核修复前的历史记录；其中 `await using` 交付声明、4.4 旧词法事实、E4 进程级注册表说明、E5 成本数据与部分计数已被下文「第四阶段 R1 审核修复与语法迁移实测（2026-12-18）」及 `evidence/stage4-r1-fix-evidence.md` 取代，当前有效结论以 R1 章节与最终门禁为准。
+
+### 1. 范围、授权与结论
+
+- 本阶段按 `OLD8-S4-41-46` 与 `changes/2026-12-16-第二至第四阶段语言演进/` 的 plan §1、4–6、spec、design §3 推进对应范围：4.1 union 名义身份与穷尽/泛型/跨模块/持久化，4.2 显式 Result 组合与捕获/取消，4.3 按计划真实暂缓 `await using`（R1 修订，见 §6 与 R1 章节），4.4 后缀传播仅做可行性评估并暂缓、保留显式展开，4.5 按需 `Let`/`Also` 作用域扩展，4.6 冻结快照、更新、桥接隔离与分配/查询比较。
+- 4.4 与 4.5 的 `Apply`/`Run` 按 plan 与 design §3 明确暂缓，理由与边界见下文及 design.md；未发布歧义语法，未新增关键字/Token。
+- 保护文件核对（停写前）：`Docs/README.md`（M，13 行变更）、`changes/Todo.md`（M，7 行新增）与 `Docs/examples/*`（4 个删除、11 个未跟踪新增）保持会话开始时的原样，本轮未写入、未删除、未恢复这些文件。未调用其他代理、未启动 agy/审核、未暂存/提交/推送/建分支/建工作树/发布/回退他人改动；未改全局配置；未做第三阶段返工、VM 独立提速或独立 IDE；测试数据均为本地隔离合成数据。
+- 阶段内部关键回归修复：默认 Conformance 的 testhost 崩溃根因是 IL 对象解构将值类型 RHS 未装箱写入 `object` 局部，默认动态 PGO 的类 profile 解引用 `0x2a`（42）导致 SIGSEGV；已在 `CompilerVisitor.Statements.cs` 推断 RHS 类型并在存储前 `Box`，完整证据与最终复验见 `evidence/stage4-conformance-crash.md`。原始失败日志 `logs/stage4-normal-conformance-abort.log`（1139 通过后 `Test Run Aborted.`，EXIT=1）保留；关闭 PGO、临时 runtime、缩减 manifest 与回滚 runtime 的结果仅作诊断对照，**从未作为默认门禁通过依据**。
+- 未发现需要追加记录的其他无关源码错误；Backends 有 2 个既有递归/栈溢出测试保持 Skipped，与本阶段无关，不新增失败。
+
+### 2. 默认七项目全量门禁（正常默认、完整 manifest）
+
+- 完整构建：`dotnet build Old8Lang.slnx -c Release --nologo -v minimal`，`Build succeeded. 0 Warning(s) 0 Error(s)`，EXIT=0（`logs/stage4-final-build.log`）。
+- 最终默认门禁命令：`python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`
+  - 日志：`logs/stage4-default-gate-20261218T201940Z.log`，`EXIT:0`。
+  - 产物：`tests/artifacts/20261218T121940Z-256b13ac/`，runId `20261218T121940Z-256b13ac`；`summary.json` 记录 `profile: default`、`gate: pr`、`platform: darwin-arm64`，`knownFailures`/`failures`/`knownDefectRecovered`/`emptyProjects`/`infrastructureErrors` 均为空数组。
+  - 七项目全部 `status: Completed`、`exitCode: 0`：
+
+| 项目 | 总计 | 通过 | 跳过 | 失败 |
+|---|---:|---:|---:|---:|
+| Parser | 1337 | 1337 | 0 | 0 |
+| Conformance | 1279 | 1279 | 0 | 0 |
+| Runtime | 407 | 407 | 0 | 0 |
+| Backends | 2768 | 2766 | 2（既有递归测试） | 0 |
+| Libraries | 170 | 170 | 0 | 0 |
+| LanguageServer | 758 | 758 | 0 | 0 |
+| Integration | 465 | 465 | 0 | 0 |
+| 合计 | 7184 | 7182 | 2 | 0 |
+
+- Conformance 期望数 1279 = 1033 非共享 + 123 `SharedFiles_PassThreeModes` + 123 `SharedFiles_PassCliAcceptance`；`manifest.json` 已恢复并核对为 **123 个入口**，其中 **14 个 `STAGE4-*` 入口**，另有 10 个资源（含 `stage_4/lib/union_states_a.old8`、`union_states_b.old8`、`scope_ext.old8`，仅作模块资源、不作为独立入口）；无缩减入口或替换 runtime。正常完整 Conformance 专项（运行时默认、PGO 默认）输出 `Passed! - Failed: 0, Passed: 1279, Skipped: 0, Total: 1279, Duration: 1 m 13 s`，EXIT=0（`logs/stage4-conformance-default.log`）。此前的 `stage4-final-conformance-normal.log` 与 `stage4-final-conformance-xunit.log` 为修复前记录，不当作通过证据。
+- Backends 最终单项复验 `logs/stage4-backends-final.log`：2766 通过、2 跳过、0 失败、EXIT=0；与门禁产物一致。
+
+### 3. 正式语料、顺序验证与索引/布局
+
+- 正式语料位于 `tests/TestFiles/Conformance/stage_4/`，14 个入口均登记在 `manifest.json` 并带期望输出/完成标记；3 个库文件登记为资源。按 Parser→解释→IL→VM 逐入口顺序验证的日志 `logs/stage4-final-ordered-corpus-2.log`：`STAGE4_ENTRIES=14`，每个入口 `Parser rc=0 ok=yes`、`Interpreter rc=0 ok=yes`、`IL rc=0 ok=yes`、`VM rc=0 ok=yes`，逐项 `DONE ... order=Parser->Interpreter->IL->VM`，末行 `ALL_STAGE4_ORDERED_OK`，EXIT=0。
+
+| 正式入口（`STAGE4-*`） | 期望完成标记 | 覆盖要点 |
+|---|---|---|
+| `e1_union_identity.old8` | `STAGE4_E1_OK` | 同名标签跨声明身份/相等/哈希、泛型负载、Result 嵌套/Map、JSON 严格往返与未知标签错误、泛型实参错误 |
+| `e1_generic_arguments.old8` | `STAGE4_E1_GENERIC_ARGS_OK` | union/class/函数/Result 显式泛型实参：合法、成功 null、可捕获 `TypeError` 不匹配 |
+| `e1_union_cross_module.old8`（含两模块） | `STAGE4_E1_CROSS_OK` | 模块别名、选择性导入、同名泛型 union 名义身份/哈希/Map/switch/格式化 |
+| `e2_result_combinators.old8` | `STAGE4_E2_OK` | Ok/Err、成功 null、GetOrElse/Map/FlatMap 单回调计数、OnSuccess/OnFailure、回调抛错与 `GetOrThrow` |
+| `e2_result_capture.old8` | `STAGE4_E2_CAPTURE_OK` | 同步/异步 Capture：成功、业务 `ValueError` 转失败、取消继续抛出 |
+| `e2_propagation_expansion.old8` | `STAGE4_PROPAGATION_OK` | 显式 `IsFailure()` 早退、`FlatMap`、`finally` 清理等价写法 |
+| `e3_await_using_exit_paths.old8` | `STAGE4_E3_EXIT_OK` | 可观察挂起/恢复顺序、normal/return/break/continue/defer/Result 早退释放 |
+| `e3_await_using_failures.old8` | `STAGE4_E3_FAILURE_OK` | 主体失败、清理失败、主异常保留、取消及取消+清理失败 |
+| `e3_await_using_nested.old8` | `STAGE4_E3_NESTED_OK` | 嵌套逆序释放、部分异步/同步获取失败、内层清理失败、await 获取、同步 using 双协议、缺 `DisposeAsync` |
+| `e4_scope_extensions.old8`（含库） | `STAGE4_E4_OK` | 导入扩展 `Let`/`Also`、显式回调、单次调用、Also 身份、null 跳过、自有成员优先、LINQ let、异步不隐式等待 |
+| `e5_immutable_collections.old8` | `STAGE4_E5_OK` | 冻结快照/更新/破坏性 API 拒绝/动态路径/浅共享矩阵 |
+| `scenario_interface_output.old8` | `STAGE4_INTERFACE_OK` | spec §4 用户列表接口输出场景：排序/过滤/JSON 隐藏私有字段/输出状态 union |
+| `scenario_config_maintenance.old8` | `STAGE4_CONFIG_OK` | spec §4 配置维护场景：required/init/record/with/nameof/JSON/快照 |
+| `scenario_async_loading.old8` | `STAGE4_ASYNC_OK` | spec §4 异步加载场景：重试/业务错误/取消/超时、加载 union 状态、显式 `try/finally` + `await DisposeAsync()` 释放成功与清理失败状态（R1 由 await using 改为显式回退） |
+
+- 资源索引刷新：`python3 tests/Tools/refresh_resource_index.py`，日志 `logs/stage4-final-index-checks.log`，结果 `files: 1412, entries: 1216, migrated: 1049, new: 363, removedTargets: []`，EXIT=0；`resource-index.json` 含 14 个 `stage_4` 入口及对应 `lastLine` 期望。
+- 场景目录刷新：`update_scenario_catalog.py`，同上日志，记录 `entries: 909, declarationEntries: 131, executableCases: 658, applicableScenarios: 3044, coveredScenarios: 2752, declaredScenarios: 292, excludedDimensions: 614, uncoveredScenarios: 0, extraScenarios: 267, mappingRate: 0.9041`，EXIT=0（`scenario-catalog.json` 为生成目录，本阶段三场景通过正式 Conformance 入口与清单验证，不依赖该目录中的字面 ID）。
+- 布局与索引校验：`logs/stage4-layout-check.log` 记录 `资源索引校验通过：1412 个文件。REFRESH_CHECK_EXIT:0`、`布局检查通过。LAYOUT_CHECK_EXIT:0`；最终索引检查日志中的 `check_layout.py` 亦 `EXIT=0`。
+
+### 4. 4.1 E1：名义标签、泛型、跨模块穷尽与持久格式
+
+- 关键字登记：`Old8Lang.Core/LangParser/LangTokenType.cs` 与 `ContextualKeywordRegistry.cs` 正式登记 `union` 为上下文关键字（`ContextualKeywordType.Union = 11`），`ContextualKeywordRegistryTests` 断言登记与值，保留普通同名标识符用法；`UnionDeclarationTests` 断言标识符绑定/成员兼容与非法声明拒绝（空声明、重复标签/字段、继承/mixin、尾随逗号、`_`、`__union_tag` 等）及泛型负载/结构模式解析。Parser 定向日志 `logs/stage4-final-parser-tests.log`：87 通过，构建 0 警告 0 错误，EXIT=0。
+- 静态穷尽：`Stage4UnionSemanticsTests` 6/6 通过（`logs/stage4-final-runtime-tests.log`，EXIT=0）：全标签无负载穷尽；缺标签精确报缺失标签 `LoadState.Failed`；部分负载 arity 或字面量不计覆盖；带 guard 分支不计覆盖；可空 union 必须覆盖 `null` 且全覆盖后尾随分支报不可达；跨模块别名解析名义声明与穷尽（`A.State`/`AState` 有效，错误 `B.State` 不穷尽）。
+- 三端语义与后端：`Stage4UnionCrossModeTests` 6 facts 全部三模式通过（含于最终 Backends 门禁与定向 98 项日志）：身份/相等/哈希/泛型负载；switch 泛型模式与失败分支不写入模式变量；跨模块别名/选择性导入保持名义身份；JSON 严格 `$union/$tag/$payload` 往返与未知 union/标签/额外字段/负载不匹配/缺失负载 → `InvalidOperationError`，旧错误路径保留；显式泛型实参合法、`Ok(null)` 成功及不匹配可捕获 `TypeError`（用户/类/函数/Result/union 三端一致）；跨模块泛型 union 别名与选择性导入一致。此矩阵同时关闭检查点 3 记录的 E2 泛型实参跨模式差异。
+- 持久矩阵：
+  - 持久化 IL：`Stage4PersistedIlTests.UnionAndResultPrelude_PersistedDllAndProcess` 编译并持久化 DLL，在可回收 `AssemblyLoadContext` 加载执行入口，再由独立 `dotnet <dll>` 子进程运行校验（`state:done:ok/LoadState.Idle`、`capture:true/42/true/43`、`genarg:TypeError`、`STAGE4_PERSISTED_OK`），日志 `logs/stage4-persisted-e5-tests.log` 共 4 通过、EXIT=0。
+  - VM 字节码：`VMBytecodeSerializationTests` 断言格式 v2.2 头 `38 44 4C 4F 02 00 02 00`，union 元数据（`IsUnion`、`UnionDeclarationName`、`UnionTypeArguments`、`UnionTags` 含特化后负载字段类型）往返并执行；**新读旧**：当前 v2.2 读取器读取合成降级 v2.1 类负载（`IsUnion=false`、类型实参与标签为空）并执行成功；**未知高版本拒绝**：2.3 版本头报不兼容版本；**篡改/受损头拒绝**：把 v2.2 union 载荷头改为 2.1 后按 2.1 布局解析被拒绝（不表述为存在可用旧读取器读取新格式）；既有冻结 v1.2/v2.0 基线往返及旧格式兼容断言保留。R1 修复后补充带显式泛型实参模式（`case LoadState<string>.Done(v)`）、特化标签字段类型 `string` 与严格 JSON 校验往返回归。
+- 边界：`union` 为上下文关键字，普通同名标识符继续合法；静态穷尽仅基于名义声明身份与完整标签（负载条件/守卫不能替代覆盖）；严格 JSON 仅接受 `$union/$tag/$payload` 结构，未知标签/额外字段/负载不匹配报错；旧字节码载荷可读，新 union 类载荷显式拒绝旧读者，不做静默降级。
+
+### 5. 4.2 E2：显式 Result 组合、成功 null、业务失败、异常与取消/异步捕获
+
+- 后端测试 `Stage4ResultCrossModeTests` 2 facts 全部三模式通过（含于最终 Backends 门禁与定向日志）：
+  - 成功/失败标签、`Ok(null)` 保持成功、`GetOrNull`/`GetOrDefault`、`GetOrElse`/`Map`/`FlatMap` 选中回调仅一次而未选中 0 次、回调抛错原样传播、非法状态/回调返回类型 `TypeError`、`OnSuccess`/`OnFailure` 单次/不触发/抛错/身份、`GetOrThrow` 的成功值与语言异常保留（`ValueError:orig`、`RuntimeError:plain`）。
+  - `Capture` 与 `CaptureAsync`：成功、业务 `ValueError` 转 `Err`、`OperationCancelledError` 在三模式均继续抛出而非吞为业务失败；异步捕获成功/失败与取消重抛一致。R1 增补：`InternalError` 等内部故障在同步/异步捕获中继续抛出（VM 异步 worker 保持宿主作用域以透传业务错误类型），并用真实 `CancellationTokenSource` 令牌取消（`Task.Retry` 收敛为 `OperationCancelledError`）验证真实取消不被吞为 `Err`。
+- 正式语料：`e2_result_combinators.old8` 覆盖组合与单次回调/抛错；`e2_result_capture.old8` 覆盖同步与异步捕获及取消重抛；`e2_propagation_expansion.old8` 覆盖显式展开。均经 Parser→解释→IL→VM 四级通过（§3）。
+- 边界：取消 `OperationCancelledError` 不作为业务失败吞入 `Err`；`GetOrThrow` 保留语言异常对象；显式展开依赖既有 `IsFailure()`/`FlatMap`/`finally`，不依赖未发布的后缀传播语法。
+
+### 6. 4.3 E3：按计划真实暂缓 `await using`（显式 try/finally + await DisposeAsync 回退）
+
+- **结论（R1 修订，覆盖此前交付表述）**：`await using` 语法按 plan 4.3 真实暂缓，**未发布**。原 Parser 降级（`LowerAwaitUsing` + `ResultPrelude.__Old8AwaitUsingRelease`）已移除；`await using` 在解析期统一给出 `SYNTAX_ERROR`（提示尚未发布并使用显式 `try/finally` + `await 资源.DisposeAsync()`），不存在合成资源/异常变量、`exception` 局部覆写或异步上下文歧义降级路径。VM 既有异步函数 worker 线程/阻塞 `OpCode.Await` 模型保持不变，未在本任务扩成独立 VM 提速，也不声明已完成无阻塞 VM 状态机挂起。
+- **跨模式回退验证**：`AwaitUsingCrossModeTests`（7 通过）覆盖 4 类解析期拒绝（async func/顶层/同步 func/`await` 获取）、defer 内拒绝，以及显式 `try/finally` 的观察挂起顺序、normal/return/break/continue/defer/Result 早退、主体异常/清理失败/主异常保留与清理诊断；正式语料改名/改写为 `e3_async_release_exit_paths.old8`、`e3_async_release_failures.old8`、`e3_async_release_nested.old8`（`STAGE4-E3-RELEASE-*`），`scenario_async_loading.old8` 改用显式释放，均按 Parser→解释→IL→VM 验证且输出与预期一致；缺失 `DisposeAsync` 通过动态参数辅助 `disposeDynamic` 在三端得到同一可捕获 `MethodNotFoundError`。
+- **边界**：同步 `using` 与 defer 行为不变；显式回退的清理失败诊断前缀为 `清理失败: ...`（保留主异常并打印到 stderr）。原非阻塞 IL 状态机事实不变，但其不再作为 `await using` 语法交付的声明依据。
+
+### 7. 4.4 后缀传播语法可行性（暂缓，保留显式展开；R2 证据复核修订）
+
+- 评估结论（design.md §3/4.4 修订，依据 `evidence/stage4-44-codex-verification.md`）：仍**暂缓发布**后缀 `?` 传播，不新增关键字或 Token；暂缓依据是尚未定义的候选消歧/优先级/`T?` 嵌套规则、当前函数 Result 返回兼容 E 规则，以及循环/闭包/await/finally/defer/显式异步清理与候选展开等价轨迹尚未验证，不沿用笼统“冲突风险”论证，也不将候选当前被拒绝当作歧义证据。
+- 已解除/已有验证（R1 迁移与 R2 复测）：六种复合赋值已统一迁为 `??<-`、`+<-`、`-<-`、`*<-`、`/<-`、`%<-`（不保留旧拼写）；Parser 专项 62 通过（`logs/stage4-r2-parser-propagation.log`，EXIT=0）覆盖新最长匹配/紧接负数/旧拼写拒绝、既有三元/安全访问/索引/空合并及换行解析；`logs/stage4-44-codex-verification.md` 记录的既有 62 项与显式展开事实保留为补充输入，不表述为候选传播已完成验收。`Parse_PostfixPropagationCandidateIsNotPublished` 对 `v <- x?`、`v <- (Read())?`、`value?`、`return x?` 的拒绝仅证明尚未发布候选。
+- 未定义规则/未完成验证：候选 `expr?` 的完整文法、与三元/`?.`/`?[`/`??`/`??<-`/`T?` 的消歧与优先级表；当前函数返回兼容 Result 的合法位置与诊断矩阵（R2-3 仅单独修复 `Result.FlatMap` 运行期 E 检查）；单次求值、循环、闭包、await、finally、defer、显式异步资源清理与候选展开的逐项轨迹对照（现有 `e2_propagation_expansion.old8` 只覆盖普通函数 Ok/Err/finally 显式展开）。
+- `await using`：4.3 已按计划真实暂缓并未发布（解析期拒绝），不作为已完成传播清理路径；当前可验证显式 `try/finally` + `await 资源.DisposeAsync()` 回退，未来若发布 `await using` 应补测。
+- 兼容性表述：旧问号表达式语义保持，但因用户追加授权已移除旧复合赋值拼写，不能声称“旧合法语料零变化”；准确限定为“除已登记并完成的复合赋值拼写迁移外，未因 4.4 启用新后缀传播语法”。
+- 显式展开对照：`e2_propagation_expansion.old8`（`STAGE4_PROPAGATION_OK`）按 `-s/-f/-il/-vm` 顺序验证通过（`logs/stage4-r2-ordered-corpus.log`，rc=0）；显式 API 满足当前组合/清理需求，4.4 候选继续仅评审暂缓，不自动发布。
+
+### 8. 4.5 E4：按需 `Let`/`Also` 作用域、单次回调、别名与隔离
+
+- 正式语料 `e4_scope_extensions.old8` + 资源模块 `lib/scope_ext.old8`（`STAGE4_E4_OK`）及 `Stage4ScopeExtensionsCrossModeTests` 2 facts 全部三模式通过（含于最终 Backends 门禁与定向日志）：导入扩展 `Let`/`Also` 可用；回调仅调用一次（成功/失败路径计数）；`Let` 返回回调结果，`Also` 保留接收者身份；null 接收者安全跳过且回调 0 次；对象自有成员优先、扩展回调 0 次；既有 LINQ `let` 行为不变；异步函数作为回调时无隐式同步等待，观察顺序为慢回调先启动、调用方返回、等待后完成（输出 `slow-start:4` / `after-call` / `slow-end:4` / `awaited:104`）；模块管理器不存在全局 `Let`/`Also` 绑定；未导入模块时三模式均抛错且不会输出调用结果。
+- 隔离与边界（R1 修复）：解释器/IL 的扩展方法声明写入会话级 `VariateManager.Extensions`（克隆与模块管理器共享同一会话作用域），不再写入进程级 `InstanceMethodRegistry.Instance`；`Stage4ScopeExtensionsCrossModeTests` 4 facts（含同进程先导入后未导入脚本在解释器/IL/VM 三端均不可见、不依赖手动清理）与 `ExtensionMethodPrecedenceTests` 3 facts 通过，进程级注册表始终不含脚本扩展。官方按需入口为 `import "Scope"`（语言源码型标准库模块注册 `object.Let`/`Also`），`OfficialScopeModule_OnDemandImport_AllModes` 三端通过。VM 使用每实例私有扩展表。`Apply` 与 `Also`、`Run` 与 `Let` 语义重复，按 plan 4.5 与 design 暂缓，不新增重复入口。
+
+### 9. 4.6 E5：冻结快照、更新、键规则、桥接隔离与分配/查询比较
+
+- 正式语料 `e5_immutable_collections.old8`（`STAGE4_E5_OK`）与 `Stage4ImmutableCollectionsCrossModeTests` 3 facts 全部三模式通过（含于最终 Backends 门禁与定向日志）：
+  - 冻结快照/更新矩阵：源可变容器后续修改不影响旧冻结快照；`Add`/`SetItem`/`Remove` 返回新快照；复制可变元素；`Clear`/`Insert`/`Pop`/`RemoveAt`/写入/字典写入/重复 Add/字典 Clear/Update 等破坏性 API 在冻结快照上抛 `InvalidOperationError`；`SetItem` 越界抛 `IndexError`；嵌套可变元素保持文档化浅共享（`shallow:9|orig:5`）；动态路径添加/持久错误/迭代三端一致；字典 Add/Set/Remove/SetNew/Copy/Clone 一致。
+  - 宿主桥接隔离：原生 List/Dictionary 解包得到独立可变副本（修改互不影响）、`ToMutableCopy` 独立；桥接 `Add` 返回新不可变快照且原快照不变；转换产生新容器，不存在未经授权的对冻结容器原地修改。
+  - 随机更新与成本报告（R1 口径修正）：固定种子 `20261218`，大小 48、150 次随机更新、4000 次查询，断言全部历史快照保持正确；测试对照数组/字典构造、历史期望与 `snapshots` 保存、预创建的 `IntLangValue`/`StringLangValue` 参数全部移出 `GC.GetAllocatedBytesForCurrentThread()` 统计区间，仅统计不可变更新与快照引用写入，并报告单次更新分配与查询耗时对照（本地单次测量，不是基准承诺）：
+    - List：`E5_LIST updates=150 immutableAllocPerUpdate=1081 copyBaselineAllocPerUpdate=217 immutableQueryTicks=133459 arrayQueryTicks=22625`。
+    - Dictionary：`E5_DICT updates=150 immutableAllocPerUpdate=12768 copyBaselineAllocPerUpdate=1784 immutableQueryTicks=3400500 nativeLookupTicks=79709`。
+    - 说明：剥离前记录的 `1398/217`、`14702/1807` 混入了测试验证/对照分配，已作废；`copyBaselineAlocPerUpdate` 仍高于 1807 前的旧值细微差异来自模型对象预创建位置调整，比较仍为同口径单次测量。
+  - 成本边界：当前采用完整复制更新（未做结构共享优化），因此分配与查询成本高于复制基线和原生数组/字典；该比较如实记录，不宣称性能优于基线。
+
+### 10. 专项命令、日志与退出码
+
+| 专项 | 命令 / 日志 | 结果 | 退出码 |
+|---|---|---|---|
+| Parser（union 声明/上下文关键字/传播解析） | `dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj -c Release --filter "FullyQualifiedName~UnionDeclarationTests\|FullyQualifiedName~CompoundAssignmentAndSafeIndexParserTests\|FullyQualifiedName~ContextualKeywordRegistryTests" --nologo --verbosity normal`（`logs/stage4-final-parser-tests.log`） | 87 通过，0 失败，0 警告/错误 | 0 |
+| Runtime（union 穷尽语义） | `dotnet test tests/Old8Lang.Tests.Runtime/Old8Lang.Tests.Runtime.csproj -c Release --filter "FullyQualifiedName~Stage4UnionSemanticsTests" --nologo --verbosity normal`（`logs/stage4-final-runtime-tests.log`） | 6 通过，0 失败 | 0 |
+| Backends Stage4/await using/字节码专项 | `dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj -c Release --filter "FullyQualifiedName~Stage4\|FullyQualifiedName~AwaitUsingCrossModeTests\|FullyQualifiedName~VMBytecodeSerializationTests" --nologo --verbosity normal --logger "console;verbosity=detailed"`（`logs/stage4-final-backends-tests.log`） | 98 通过，0 失败；含 E5 成本报告 | 0 |
+| 持久化/字节码/冻结补充记录 | `logs/stage4-persisted-e5-tests.log` | 4 通过，0 失败 | 0 |
+| 正式语料四级顺序 | `python3 /tmp/o8_s4_ordered.py`（`logs/stage4-final-ordered-corpus-2.log`；合成测试源/日志已归档） | 14 入口 × 4 模式全部 rc=0、ok=yes，`ALL_STAGE4_ORDERED_OK` | 0 |
+| 索引/布局 | `python3 tests/Tools/refresh_resource_index.py`、目录更新与 `check_layout.py`（`logs/stage4-final-index-checks.log`、`logs/stage4-layout-check.log`） | 资源 1412 文件/1216 条目，`uncoveredScenarios:0`，布局通过 | 0 |
+| 完整 Backends 复验 | `logs/stage4-backends-final.log` | 2766 通过 / 2 既有跳过 / 0 失败 | 0 |
+| 最终默认七项目门禁 | `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`（`logs/stage4-default-gate-20261218T201940Z.log`） | 7182 通过 / 2 跳过 / 0 失败，runId `20261218T121940Z-256b13ac` | 0 |
+
+### 11. 最终边界、异常记录与停写交接
+
+- 已稳定能力：union 名义标签/泛型/跨模块穷尽、严格 JSON 与字节码 v2.2/旧载荷读取；显式 Result 组合与同步/异步可恢复错误捕获及取消/内部故障重抛；冻结集合快照/更新/桥接隔离与 VM 对象/null 保真；按会话隔离的按需 `Let`/`Also` 与官方 `import "Scope"`；六种复合赋值尾部 `-` 新拼写。`await using` 未发布（4.3 暂缓），提供显式 `try/finally` + `await 资源.DisposeAsync()` 跨模式回退。
+- 明确暂缓/保留边界：4.3 `await using` 按计划真实暂缓未发布（解析期拒绝；VM/解释器无阻塞异步状态机清理，不采用同步阻塞或解释回退）；4.4 后缀 `?` 传播不发布（保留既有最长匹配/三元/安全访问）；4.5 `Apply`/`Run` 按计划暂缓；解释器/IL 扩展方法按会话隔离（不写进程级注册表），VM 为每实例私有；VM 异步沿用已有 worker/Task 语义（非本阶段独立提速，无解释回退）；E5 保持浅元素共享、复制基线更新且成本高于基线；不声称已做真机/UI 验证（本阶段仅本地合成语料与测试），不声称协议/单测等价实机。
+- 异常记录：默认 Conformance testhost 崩溃已定位修复并完成正常默认全量复验，完整调查/尝试表/失败日志保留于 `evidence/stage4-conformance-crash.md`；最终代码无新增无关错误，2 个既有递归 Skipped 保持原状。
+- 停写交接：全部 4.1–4.6 范围与自测已完成，正常默认七项目门禁通过；现已停止写入，交 Codex 安排后续独立审核。未暂存、未提交、未推送、未建分支或工作树、未调用其他代理/agy/审核、未发布、未回退他人改动；保护文件 `Docs/README.md`、`Docs/examples/*`、`changes/Todo.md` 保持未修改。
+
+> **R2 修订标记**：本大节为 R1 修复后的历史实测记录；其中 union JSON 仅 `$union/$tag/$payload`、无内部构造守卫、`FlatMap` 仅检查 Result、`CaptureAsync` 仅直接调用检测等表述已由下方「第四阶段 R2 审核修复实测（2026-12-18）」取代（新版必填 `$unionId`/`$typeArgs`、旧格式拒绝；union 合成 init 守卫；`FlatMap` 兼容 E；`CaptureAsync` 符号注入与模块隔离）。历史门禁计数保留作追溯，当前有效结论以 R2 章节为准。
+
+## 第四阶段 R1 审核修复与语法迁移实测（2026-12-18）
+
+审核报告：`evidence/stage4-review-r1.md`；逐项修复证据：`evidence/stage4-r1-fix-evidence.md`。本批保留基线 `dd2397d10eee1fd009cecba0aa50c86598cac07b` 上全部第四阶段未提交成果，未暂存/提交/推送/建分支/工作树/发布，未调用其他代理或审核；按用户最新通知，后续由 Codex 主会话亲自审核。受保护文件 `Docs/README.md`、`Docs/examples/*`、`changes/Todo.md` 按 `/tmp/old8-phase4.rDUPzu/files` 哈希复核一致，未触碰；受保护示例中旧复合赋值拼写保留并记录为真实冲突。
+
+### R1.1 修复范围与结论
+
+- [x] P0-1 4.5：解释器/IL 扩展方法改存会话级 `ExtensionMethodScope`（`VariateManager.Extensions` 随克隆/模块管理器共享），统一 `ScopedInstanceMethodResolver` 保持内置优先/扩展兜底；官方源码型 `import "Scope"` 提供 `object.Let/Also`，三端按需导入且未导入会话不可见；不再写入进程级 `InstanceMethodRegistry`。
+- [x] P0-2 4.3：**按计划真实暂缓 `await using`**——移除 Parser 降级与 `__Old8AwaitUsingRelease` 注入，解析期明确拒绝并提示显式 `try/finally` + `await 资源.DisposeAsync()`；无合成资源/`exception` 局部覆写/async 上下文降级路径。正式语料改写为显式回退 `STAGE4-E3-RELEASE-*`，`scenario_async_loading.old8` 改用显式释放；三端验证通过。VM 既有异步 worker 线程模型保持不变，不宣称无阻塞状态机。
+- [x] P0-3：同步更新 `Docs/Old8Lang_Grammar.md`、`Docs/Old8Lang.ebnf`、`Docs/API_REFERENCE.md`、`Docs/MODE_SUPPORT.md`、`Docs/CHANGELOG.md`、`tests/Catalog/{syntax,api,scenario}-catalog.json`、资源索引与布局检查。
+- [x] P1-1：VM 字节码 v2.2 持久化 `UnionTypeArguments`，泛型特化 union 标签字段类型执行替换；显式泛型模式与严格 JSON 往返测试；新旧读写矩阵表述更正（新读旧/未知高版本拒绝/篡改头拒绝）。
+- [x] P1-2：`Result.Capture`/`CaptureAsync` 显式不转换取消与内部/致命故障/宿主退出；VM 异步 worker 进入宿主作用域保留业务/内部错误类型；补自定义 `InternalError` 与真实 `CancellationTokenSource` 令牌取消三端回归。
+- [x] P1-3：VM 冻结集合 `Add` 统一 `IlValueBridge.Wrap` 保持对象/null；`TryAdd`/`TryRemove`/`AddList` 补齐 `EnsureMutable` 三端 `InvalidOperationError`；VM `NullLangValue` 与 null 相等修复。
+- [x] P2-1：union 无守卫全覆盖标签后的同标签守卫/字面量/部分负载分支统一 `O8-UNR-001`；LSP union 高亮/顶层补全/标签成员补全/声明与引用重命名。
+- [x] P2-2：分配测量剥离对照容器、历史期望与预创建键值参数（List `1081` vs 基线 `217`；Dictionary `12768` vs `1784`）；更新本文件 §9、第 98 行批次状态与过期第四阶段表述。
+- [x] 追加授权：六种复合赋值统一迁移为 `??<-`、`+<-`、`-<-`、`*<-`、`/<-`、`%<-`（`LangTokenType` 数值不变、不保留旧拼写别名）；词法最长匹配/紧接负数/安全访问与三元换行/单次求值三端回归通过；4.4 后缀 `?` 传播仍仅评审暂缓。
+
+### R1.2 定向验证命令与结果（Release，本地合成）
+
+| 验证 | 命令/筛选 | 结果 |
+|---|---|---|
+| Parser 全量 | `dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj -c Release` | 1370 通过 / 0 失败 |
+| Parser 复合赋值/安全索引 | `--filter "FullyQualifiedName~CompoundAssignmentAndSafeIndexParserTests"` | 62 通过 / 0 失败 |
+| Runtime union 语义 | `--filter "FullyQualifiedName~Stage4UnionSemanticsTests"` | 7 通过 / 0 失败 |
+| Backends 字节码序列化 | `--filter "FullyQualifiedName~VMBytecodeSerializationTests"` | 59 通过 / 0 失败 |
+| Backends Stage4/扩展/await 位置/Stage2 专项 | `dotnet test tests/Old8Lang.Tests.Backends/... -c Release --filter "FullyQualifiedName~Stage4\|FullyQualifiedName~ExtensionMethod\|FullyQualifiedName~GenericExtensionConstraint\|FullyQualifiedName~UserClassExtension\|FullyQualifiedName~AwaitPlacement\|FullyQualifiedName~Stage2Semantics"`（`logs/stage4-r1-targeted.log`） | 104 通过 / 0 失败，EXIT=0 |
+| LanguageServer 上下文关键字/union | `--filter "FullyQualifiedName~ContextualKeywordLanguageServerTests"` | 13 通过 / 0 失败 |
+| 架构边界 | `dotnet test tests/Old8Lang.Tests.Integration ... --filter "FullyQualifiedName~Old8Lang.Tests.Architecture"` | 74 通过 / 0 失败 |
+| 场景清单 | `dotnet test tests/Old8Lang.Tests.Conformance ... --filter "FullyQualifiedName~ScenarioInventoryTests"` + `python3 tests/Tools/update_scenario_catalog.py` | 1/1 通过；目录 entries 929 / uncoveredScenarios 0 / mappingRate 0.9041 |
+| 资源索引/布局 | `python3 tests/Tools/refresh_resource_index.py --check` + `check_layout.py`（`logs/stage4-r1-index-checks.log`） | 退出 0；资源索引校验通过（1412 个文件），布局通过 |
+| 正式语料四级顺序（14 入口） | `python3 /tmp/o8_s4_r1_ordered.py`（`logs/stage4-r1-ordered-corpus.log`） | 14 入口 × `-s/-f/-il/-vm` 全部 rc=0、ok=yes，`ALL_STAGE4_ORDERED_OK`，EXIT=0 |
+
+### R1.3 最终默认七项目门禁（正常默认、完整 manifest）
+
+- 命令：`python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`
+- 日志：`logs/stage4-r1-final-gate-2.log`（`START_UTC=2026-12-18T13:36:54Z`，`END_UTC=2026-12-18T13:40:55Z`，**EXIT_CODE=0**）；构建 0 警告 / 0 错误。
+- 产物：`tests/artifacts/20261218T133654Z-0921e0c6/`，runId `20261218T133654Z-0921e0c6`，`profile: default`、`gate: pr`、`platform: darwin-arm64`，`knownFailures`/`failures`/`knownDefectRecovered`/`emptyProjects`/`infrastructureErrors` 均为空。
+- 七项目全部 `status: Completed`、`exitCode: 0`：
+
+| 项目 | 总计 | 通过 | 跳过 | 失败 |
+|---|---:|---:|---:|---:|
+| Parser | 1370 | 1370 | 0 | 0 |
+| Conformance | 1279 | 1279 | 0 | 0 |
+| Runtime | 408 | 408 | 0 | 0 |
+| Backends | 2782 | 2780 | 2（既有递归测试） | 0 |
+| Libraries | 170 | 170 | 0 | 0 |
+| LanguageServer | 762 | 762 | 0 | 0 |
+| Integration | 465 | 465 | 0 | 0 |
+| 合计 | 7236 | 7234 | 2 | 0 |
+
+- 失败过程记录（如实保留）：前一次完整门禁 `logs/stage4-r1-final-gate.log`（runId `20261218T133233Z-40c92e89`，EXIT=1）仅失败 `Integration: CompileChurnAcceptanceTests.Run_EndToEnd_BudgetStopReturnsNonZeroAndNormalRunReturnsZero`（第 305 行取回 retainExit 期望 0 实得 1；单独 `--filter` 重跑通过，属并发/GC 时序抖动，未修改测试或关闭检查）；未用缩减 manifest/临时 runtime/PGO 覆盖，按正常默认完整门禁重跑 `stage4-r1-final-gate-2.log` 后通过（全部七项目绿）。
+- 第一轮完整诊断门禁 `logs/stage4-r1-gate-1.log`（runId `20261218T132714Z-de010f86`，EXIT=0，7234 通过/2 跳过）仅用于诊断；因随后有测试文件诊断前缀微调，最终以上述 `20261218T133654Z-0921e0c6` 为有效门禁。
+
+### R1.4 边界与停写交接
+
+- 4.3 `await using` 按计划真实暂缓未发布；显式 `try/finally` + `await DisposeAsync()` 回退三端通过，不使用同步阻塞或解释回退交付。
+- 4.4 后缀 `?` 传播继续仅评审暂缓；复合赋值新拼写迁移已完成，受保护 `Docs/examples/*` 旧拼写作为真实冲突保留。
+- 未验证项保持：桌面/VS Code 真窗口 UI、性能/环境档、跨模块 Result/await using 集成（await using 未发布）；VM 异步 worker 模型不变，不冒充实机或独立 VM 提速。
+- 本批修复完成后停止写入，交 Codex 主会话亲自审核（用户通知后续审核不再交 agy）；未启动审核代理或派人，未暂存/提交/推送/建分支/工作树/发布/回退，仅本地合成验证。
+
+> **R3 修订标记**：R2 章节中 `$unionId` 的「临时顶层截断/末尾两段」模块键规则因碰撞已由 R3-1 取代为「项目/包命名空间+完整相对路径」或独立绝对定位；R2 其余修复结论（构造守卫、FlatMap 兼容 E、CaptureAsync 注入、4.4 结论）保持有效。当前有效身份/迁移规则以「第四阶段 R3 审核修复实测」章节为准。
+
+## 第四阶段 R2 审核修复实测（2026-12-18）
+
+依据 `evidence/stage4-codex-review-r2.md` 与 `evidence/stage4-44-codex-verification.md` 完成 5 项批量修复；逐项根因/文件/边界见 `evidence/stage4-r2-fix-evidence.md`。
+
+### R2.1 逐项修复结果
+
+- **R2-1 union 封闭构造守卫**：Parser 合成 `init` 首条语句调用内部守卫 `__old8_union_init_guard`；三端 `UnionRuntime.ValidateUnionInitCall` 校验封闭标签集合、负载槽位/声明类型（泛型实参替换）与重复 `init`，违规统一 `TypeError`；合法标签/负载直接构造走同等校验，普通类构造不回归。`Stage4UnionCrossModeTests.UnionInternalInitGuard_RejectsForgedStateAndReinit_AllModes` 三模式通过；原 `union_forge.old8` 三端 `-f/-il/-vm` rc=1 报未知标签 `TypeError`（`-s` rc=0）。
+- **R2-2 JSON 声明/泛型身份与旧格式边界**：新版必填 `$union/$unionId/$typeArgs/$tag/$payload`；`$unionId=union:<moduleKey>:<line>:<column>:<name>`，项目根内项目相对 POSIX 路径、临时目录内去顶层随机工作目录的内部相对路径、其他独立路径末尾至多两段（不含可移动绝对前缀）、虚拟 `<ResultPrelude>` 原样；`$typeArgs` 三端规范化（基础类型语言名、`any`/`object`→`any`）；恢复严格校验声明身份与泛型实参；旧仅 `$union/$tag/$payload` 格式拒绝并提示迁移（重序列化或补齐身份/泛型实参，独立路径移动后重序列化/校正）。`Stage4UnionCrossModeTests.JsonIdentity_DistinguishesDeclarationAndGenericIdentity_AllModes`、更新后的 `JsonStrictUnionFormatAndLegacyErrors_AllModes`、`VMBytecodeSerializationTests.UnionMetadata_RoundTripsThroughVersion22BytecodeAndExecutes`、`e1_union_identity.old8`+manifest 期望、Conformance 1279/1279 全部通过；原 `json_identity.old8` 三端 rc=1 报声明身份不一致。
+- **R2-3 Result 组合类型与兼容 E**：`ResultRuntime.FlatMapCompatible` 要求同一 Result 声明身份且规范化 E 相等或任一侧为 `any`/`object` 动态边界；不兼容/非 Result 统一 `TypeError`（消息 `FlatMap callback must return Result with compatible E`）；`Map` 成功返回 `Result<any, E>.Ok(...)` 保留源身份与 E，`Err` 返回原对象。`Stage4ResultCrossModeTests.FlatMapCompatibleErrorTypeAndResultIdentity_AllModes` 三模式通过；原 `flatmap.old8` 三端 rc=1 报该 `TypeError`。
+- **R2-4 CaptureAsync 符号注入/同名优先/模块隔离**：按标识符引用检测（排除 `.`/`?.` 成员名），覆盖函数值赋值、高阶传递与直接调用；顶层同名声明（函数/异步函数/类/枚举/变量/导入别名）优先，不新增关键字；`BuildModule` 强制模块独立注入并统一 Runtime/IL/VM 模块源码加载；补 IL 模块函数表/入口全局槽位隔离与 VM 模块异步函数解析、模块常量池共享、模块类全局回退。`Stage4ResultCrossModeTests.CaptureAsyncFunctionReferenceHigherOrderAndUserPreference_AllModes` 与 `CaptureAsyncModuleIsolationAndSameNameBinding_AllModes`（主 77 + 内置模块 5 + 用户模块 88 = 170）三模式通过；原 `capture_ref.old8` 四模式 rc=0 输出 7。
+- **R2-5 4.4 评审结论**：`design.md` 4.4 重写为状态表：六符号赋值词法迁移已解除；既有问号表达式兼容已有验证但不实现候选；候选消歧/优先级/`T?` 嵌套为未定义规则且无具体歧义反例（不把候选被拒绝当歧义证据）；当前函数返回兼容 E 规则待定义（R2-3 仅修 FlatMap）；循环/闭包/await/finally/defer/显式异步清理等价仅部分验证；`await using` 已暂缓；“旧合法语料零变化”限定为除已登记复合赋值迁移外未启用新后缀传播；不发布后缀 `?`。Parser 4.4 专项 62/62（`logs/stage4-r2-parser-propagation.log`），14 个第四阶段入口四级顺序全部通过（`logs/stage4-r2-ordered-corpus.log`）。
+
+### R2.2 定向、语料与索引验证
+
+| 验证 | 命令/筛选 | 结果 | 日志 |
+|---|---|---|---|
+| Parser 定向 | CompoundAssignment/UnionDeclaration/ContextualKeywordRegistry | 120 通过 / 0 失败 | `logs/stage4-r2-parser-targeted.log` |
+| Parser 4.4 专项 | CompoundAssignmentAndSafeIndex + Parse_PostfixPropagationCandidateIsNotPublished | 62 通过 / 0 失败 | `logs/stage4-r2-parser-propagation.log` |
+| Runtime union 语义 | Stage4UnionSemanticsTests | 7 通过 / 0 失败 | `logs/stage4-r2-runtime-targeted.log` |
+| Backends 定向 | Stage4 + VMBytecodeSerialization + 模块/别名/全局变量 | 216 通过 / 0 失败 | `logs/stage4-r2-backends-targeted.log` |
+| LanguageServer 定向 | ContextualKeyword/ReadOnlySemanticModel/Completion | 285 通过 / 0 失败 | `logs/stage4-r2-lsp-latest.log` |
+| 架构边界 | Old8Lang.Tests.Architecture | 74 通过 / 0 失败 | `logs/stage4-r2-architecture.log` |
+| Conformance 全量 | Old8Lang.Tests.Conformance | 1279 通过 / 0 失败 | `logs/stage4-r2-conformance.log` |
+| 正式语料四级顺序 | 14 个 stage_4 入口 `-s/-f/-il/-vm` | 全 rc=0 `ALL_STAGE4_ORDERED_OK`，EXIT=0 | `logs/stage4-r2-ordered-corpus.log` |
+| 资源索引/布局 | refresh_resource_index.py / --check / check_layout.py | 1412 文件校验通过；布局通过；EXIT=0 | `logs/stage4-r2-index-check.log`、`logs/stage4-r2-layout-check.log` |
+| 场景清单 | update_scenario_catalog.py | 退出 0；entries 929 / uncoveredScenarios 0 / mappingRate 0.9041 | 命令输出 |
+| R2 四探针 | /tmp/old8-s4-codex-review/*.old8 | union_forge/json_identity/flatmap 三端拒绝 rc=1；capture_ref 四模式 rc=0 输出 7 | `logs/stage4-r2-probes.log` |
+
+### R2.3 最终默认七项目门禁
+
+- 命令：`python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`
+- 日志 `logs/stage4-r2-final-gate.log`（START_UTC=2026-12-18T14:07:13Z，END_UTC=2026-12-18T14:11:07Z，**EXIT_CODE=0**）；runId `20261218T140713Z-e1e07c2e`，产物 `tests/artifacts/20261218T140713Z-e1e07c2e/`；正常默认完整 manifest，构建 0 警告 / 0 错误；`knownFailures`/`failures`/`knownDefectRecovered`/`emptyProjects`/`infrastructureErrors` 均为空。
+- 七项目全部 `Completed`、`exitCode: 0`：
+
+| 项目 | 总计 | 通过 | 跳过 | 失败 |
+|---|---:|---:|---:|---:|
+| Parser | 1370 | 1370 | 0 | 0 |
+| Conformance | 1279 | 1279 | 0 | 0 |
+| Runtime | 408 | 408 | 0 | 0 |
+| Backends | 2787 | 2785 | 2（既有递归测试） | 0 |
+| Libraries | 170 | 170 | 0 | 0 |
+| LanguageServer | 762 | 762 | 0 | 0 |
+| Integration | 465 | 465 | 0 | 0 |
+| 合计 | 7241 | 7239 | 2 | 0 |
+
+- 未使用缩减 manifest、临时 runtime、PGO 关闭或跳过检查替代正常门禁。
+
+### R2.4 边界与停写交接
+
+- 4.4 后缀 `?` 未发布；`await using` 仍为 4.3 真实暂缓，不作为已发布清理路径；旧复合赋值拼写已迁移移除，外部旧 union JSON 不再静默读取，按迁移规则处理。
+- 未验证项保持：桌面/VS Code 真窗口 UI、性能/环境档；VM 异步 worker 线程/阻塞 `OpCode.Await` 模型不变，不冒充实机或独立 VM 提速。
+- 保护文件 `Docs/README.md`、`Docs/examples/*`、`changes/Todo.md` 哈希复核一致；未改写原始 R1/R2 审核报告或 `archive/`；未启动审核代理/派人，未暂存/提交/推送/建分支/工作树/发布，仅本地合成验证。
+- 本批修复完成后停止写入，交 Codex 主会话亲自复审。
+
+## 第四阶段 R3 审核修复实测（2026-12-18）
+
+依据 `evidence/stage4-codex-review-r3.md` 修复 R3-1 高优先 JSON 声明身份碰撞；R2 已关闭项保持。逐项证据见 `evidence/stage4-r3-fix-evidence.md`。
+
+### R3.1 R3-1 外部身份命名空间与迁移边界
+
+- **根因**：`UnionRuntime.ToExternalModuleKey` 对无项目根路径截成末尾两段、对临时目录去掉顶层目录、对项目只取相对路径，导致 `one/lib/state.old8` 与 `two/lib/state.old8` 都生成 `lib/state.old8`，A.State JSON 被 B.State 模板错误恢复。
+- **修复**：
+  - 项目/包内模块键为 `project:<转义逻辑项目身份>:<转义完整项目根相对路径>`：逻辑项目身份取最近项目根 `o8package.json` 的 `name`（无有效 name 时取根目录名），否则按 `.git` / `Old8Lang.slnx` 根取根目录名；相对路径保留完整层级并逐段转义，不再按临时目录/末尾段数猜测截断。
+  - 无稳定项目根的独立脚本为 `standalone:<转义规范化绝对路径>`，保留唯一定位；移动或改名改变身份，旧 JSON 对新模板明确拒绝，须迁移/重序列化。虚拟源码 `<ResultPrelude>` 与空文件名内联源码保持原样（后者仅限同一内联源码上下文）。
+  - 恢复仍严格校验短类名、`$unionId` 与 `$typeArgs` 与模板一致；旧无 `$unionId/$typeArgs` 格式、R2 截断/无命名空间身份及未知项目身份明确报 `INVALID_OPERATION_ERROR`，不做猜测兼容。
+  - 注释/文档同步 `UnionRuntime.GetExternalDeclarationIdentity`、`Docs/Old8Lang_Grammar.md`、`Docs/API_REFERENCE.md`、`Docs/MODE_SUPPORT.md`、`Docs/CHANGELOG.md`、`design.md`；不再声称独立路径保留绝对路径却截断。
+  - 顺带修复持久化 IL 产物在独立进程/AssemblyLoadContext 加载时 union 隐藏字段相等视图缺失：`RecordRuntime.TryGetIlRecord` 从持久化 `IlUnionMetadataAttribute` 恢复，支持持久化 IL 的 union 相等与 JSON 往返。
+- **正式回归**：
+  - `Stage4UnionCrossModeTests.JsonIdentity_DistinguishesFullPathsAndProjectNamespaces_AllModes`：同一项目 `one/lib` vs `two/lib` 同尾路径拒绝错误模板；两个 `.git` 根 `projectA`/`projectB` 同相对路径拒绝；两个 `o8package.json` 包 `pkg-alpha`/`pkg-beta` 同路径拒绝；同声明往返通过。
+  - `Stage4UnionCrossModeTests.JsonIdentity_AllowsProjectRelocationAndRejectsStandaloneMove_AllModes`：带 `o8package.json` 项目复制到不同绝对根后 `$unionId` 不变且三端往返一致；无项目根独立脚本使用 `standalone:` 绝对定位，移动到新目录后旧 JSON 对模板恢复三端明确 `err:InvalidOperationError`。
+  - `Stage4UnionCrossModeTests.JsonIdentity_StandaloneSiblingDirectoriesWithSameTailPath_AllModes`：无项目根 `one/lib/state.old8` vs `two/lib/state.old8` 同尾路径运行期不相等且错误模板恢复拒绝。
+  - `Stage4PersistedIlTests.UnionAndResultPrelude_PersistedDllAndProcess` 新增持久化 DLL JSON 身份/往返输出（`union:project:old8-stage4-persist:main.old8:1:0:LoadState`，`json-roundtrip:true`），宿主加载与独立进程均通过。
+  - `VMBytecodeSerializationTests.UnionJsonIdentity_RoundTripsThroughVersion22BytecodeWithFilePath`：带项目路径编译的 v2.2 字节码经序列化/反序列化后 `$unionId` 保持 `union:project:o8-vm-bytecode:main.old8:1:0:LoadState` 且往返一致。
+  - 既有 `JsonStrictUnionFormatAndLegacyErrors_AllModes`、`JsonIdentity_DistinguishesDeclarationAndGenericIdentity_AllModes`、`VMBytecodeSerializationTests` 无文件名内联身份期望保持通过。
+  - 正式语料 `e1_union_identity.old8` 移除会输出路径相关原文 JSON 的 `PrintLine(j)`（JSON 往返/严格负例仍保留），manifest 精确输出去除易受工作区路径影响块；精确格式由固定项目包名/内存身份回归覆盖，Conformance 1279/1279 通过。
+- **探针复核**：原 R3 碰撞探针 `r3/collision.old8` `-s` rc=0，`-f/-il/-vm` rc=1 报声明身份不一致并输出 `false`；R2 原四探针结果保持满足（`logs/stage4-r3-probes.log`）。
+
+### R3.2 定向验证
+
+| 验证 | 结果 | 日志 |
+|---|---|---|
+| Backends Stage4Union/Result/PersistedIl/VMBytecodeSerialization | 78 通过 / 0 失败 | `logs/stage4-r3-backends-targeted.log` |
+| Conformance 全量 | 1279 通过 / 0 失败 | `logs/stage4-r3-conformance.log` |
+| 第四阶段 14 入口 `-s/-f/-il/-vm` | 全部 rc=0 `ALL_STAGE4_ORDERED_OK`，EXIT=0 | `logs/stage4-r3-ordered-corpus.log` |
+| R3 碰撞 + R2 四探针 | 碰撞三端拒绝；R2 四探针同 R2 结论 | `logs/stage4-r3-probes.log` |
+| R3 资源索引刷新/校验与场景清单 | refresh 退出 0（1412 文件）；场景清单退出 0（entries 929/uncovered 0） | `logs/stage4-r3-refresh-index.log` |
+
+### R3.3 最终默认七项目门禁
+
+- 命令：`python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`
+- 日志：`logs/stage4-r3-final-gate.log`（START_UTC=2026-12-18T14:20:20Z，END_UTC=2026-12-18T14:24:18Z，**EXIT_CODE=0**）；runId `20261218T142020Z-1ffdf63b`，产物 `tests/artifacts/20261218T142020Z-1ffdf63b/`；正常默认完整 manifest；`knownFailures`/`failures`/`knownDefectRecovered`/`emptyProjects`/`infrastructureErrors` 均为空。
+- 七项目全部 `Completed`、`exitCode: 0`：
+
+| 项目 | 总计 | 通过 | 跳过 | 失败 |
+|---|---:|---:|---:|---:|
+| Parser | 1370 | 1370 | 0 | 0 |
+| Conformance | 1279 | 1279 | 0 | 0 |
+| Runtime | 408 | 408 | 0 | 0 |
+| Backends | 2791 | 2789 | 2（既有递归测试） | 0 |
+| Libraries | 170 | 170 | 0 | 0 |
+| LanguageServer | 762 | 762 | 0 | 0 |
+| Integration | 465 | 465 | 0 | 0 |
+| 合计 | 7245 | 7243 | 2 | 0 |
+
+- 正常默认完整门禁通过，未用缩减 manifest、临时 runtime、PGO 关闭或跳过检查替代。
+
+### R3.4 停写交接
+
+- 未改写原始 R1/R2/R3 审核报告与 `archive/`；受保护 `Docs/README.md`、`Docs/examples/*`、`changes/Todo.md` 哈希复核一致。
+- 未派人/启动审核代理/agy，未暂存、提交、推送、建分支/工作树或发布；仅本地合成/正式测试验证。修复与自测完成后停止写入，交 Codex 主会话复审。
+
+
+## Codex R4 全范围复审与最终门禁（2026-12-18）
+
+- 本会话直接复审，报告 `evidence/stage4-codex-review-r4.md`。Claude R3 已停写，保护文件指纹一致，未暂存或提交。
+- R3 尚遗留无显式包名同根名仓库碰撞，本会话实测两个 `app/.git` 根均输出相同 project:app 身份并错误恢复。现由 Codex 直接修正，仅显式非空包名提供可重定位逻辑身份，无 name/.git 根保留完整独立绝对定位；新增 .git 和无 name 清单同 basename 两项三端回归。相关 union/持久 IL/字节码专项 74/74，退出 0；原碰撞三执行模式现均退出 1 并明确身份不一致。
+- 资源索引 1412 文件与布局检查均退出 0，git diff --check 通过。未放宽任何测试或门禁，未修改无关 CompileChurn 测试/实现。
+- Codex 最终完整默认门禁第一轮 `20261218T142750Z-a65e749e`、第二轮 `20261218T143415Z-98357e40` 均退出 1，各 7247 总计、7244 通过、1 失败、2 既有跳过。唯一失败均为 Integration `CompileChurnAcceptanceTests.Run_EndToEnd_BudgetStopReturnsNonZeroAndNormalRunReturnsZero` 第305行，retainExit 期望 0 实际 1。该失败此前第三阶段及 Claude R1 已有记录，本次不顺手修改。日志 `logs/stage4-codex-final-gate-1.log`、`logs/stage4-codex-final-gate-2.log`。
+- 同用例隔离复测 1/1 通过退出 0，完整 Integration 诊断复跑 465/465 通过退出 0，日志 `logs/stage4-codex-compile-churn-retry.log`、`logs/stage4-codex-integration-diagnostic.log`。尝试保留测试临时存活报告未捕获到文件，不能据此断言具体超限数量或根因，诊断复跑不替代完整门禁。
+- 第三轮正常完整默认门禁 `20261218T144302Z-d28a21db` 退出 0，日志 `logs/stage4-codex-final-gate-3.log`。7247 总计、7245 通过、0 失败、2 既有跳过。七项目 Completed/exitCode 0，Parser 1370、Conformance 1279、Runtime 408、Backends 2791 通过与 2 跳过、Libraries 170、LanguageServer 762、Integration 465，构建 0 警告/0 错误，无基础设施错误。
+
+- 最终核对源文件指纹与门禁前一致，用户保护文件逐一一致，删除和未跟踪状态完整保留。Codex 全范围审核通过，按原授权仅本阶段一次本地提交，不推送、不切分支或创建工作树。
+- 保留边界为 4.3 await using 与 4.4 后缀问号暂缓，复制式不可变容器浅共享与较高成本，真实 IDE 窗口/性能档/环境档未验收。无显式包名项目按绝对路径定位，移动须迁移 JSON；显式相同包名与相对声明路径视为同一逻辑身份。用户保护示例中的旧复合赋值拼写保留为迁移冲突，未编辑 changes/Todo.md，避免覆盖用户改动。

@@ -180,6 +180,63 @@ public static class DotOperatorILHelper
         local.FieldVar.ContainsKey(name);
 
     /// <summary>
+    /// 解析模块别名限定类型路径（<c>A.State</c> / <c>A.Box&lt;int&gt;</c>）到 CLR 类型。
+    /// 模块体内联后同名类可能已被后导入模块覆盖，必须按该模块自己的导出快照解析。
+    /// </summary>
+    private static bool TryResolveModuleQualifiedClass(
+        LangExpression? expression,
+        LocalManager local,
+        out Type? classType,
+        out Old8Lang.AST.Expression.AnyValues.TypeTemplate? template)
+    {
+        classType = null;
+        template = null;
+        if (expression is not Operation { Opera: LangTokenType.Dot } dot ||
+            dot.Left is not LangId aliasId ||
+            IsShadowedByLocalBinding(local, aliasId.IdName) ||
+            !local.ModuleAliasExports.TryGetValue(aliasId.IdName, out var exports))
+        {
+            return false;
+        }
+
+        if (dot.Right is LangId memberId)
+        {
+            if (exports.Classes.TryGetValue(memberId.IdName, out var exportedType))
+            {
+                classType = exportedType;
+                return true;
+            }
+
+            if (exports.GenericClasses.TryGetValue(memberId.IdName, out var exportedTemplate))
+            {
+                template = exportedTemplate;
+                if (!exportedTemplate.IsGeneric || exportedTemplate.GenericParameters is not { Count: > 0 } parameters)
+                    return true;
+                var mapping = parameters.ToDictionary(parameter => parameter.Name, _ => typeof(object));
+                classType = GenericClassSpecializer.CreateSpecialization(exportedTemplate, mapping, local);
+                return true;
+            }
+
+            return false;
+        }
+
+        if (dot.Right is GenericInstanceExpression
+            {
+                IsFunctionCall: false,
+                BaseExpression: LangId typeId
+            } generic &&
+            exports.GenericClasses.TryGetValue(typeId.IdName, out var genericTemplate))
+        {
+            template = genericTemplate;
+            var mapping = generic.CreateTypeMapping(genericTemplate.GenericParameters, local);
+            classType = GenericClassSpecializer.CreateSpecialization(genericTemplate, mapping, local);
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// <c>TaskScheduler.Default</c> 的语言值包装：IL 模式没有静态类值对象，按值构造。
     /// </summary>
     public static TaskSchedulerLangValue CreateDefaultTaskScheduler() =>
@@ -669,6 +726,13 @@ public static class DotOperatorILHelper
                 return spreadType;
         }
 
+        if (TryResolveModuleQualifiedClass(left, local, out var moduleClassType, out _) &&
+            moduleClassType is not null)
+        {
+            if (TryEmitUserStaticMethodCall(moduleClassType, instance, ilGenerator, local) is { } qualifiedResult)
+                return EmitModuleAliasValueType(ilGenerator, qualifiedResult);
+        }
+
         // 静态类命名参数：按统一形参名表（Runtime 的 StaticClassNamedArguments）把
         // 「位置实参 + 命名实参」重排成按形参顺序的位置实参，供下方各分支按序取值。
         if (left is LangId staticClassId && StaticClassNamedArguments.IsStaticClass(staticClassId.IdName))
@@ -957,10 +1021,15 @@ public static class DotOperatorILHelper
     {
         // 类体尚未 CreateType 时无法反射枚举方法（TypeBuilder.GetMethods 抛 NotSupportedException）。
         // 交回 GenerateRegularInstanceMethodCall 的 TypeBuilder 分支，按预登记的 MethodBuilder 发射调用。
-        if (ownerType is TypeBuilder)
+        if (ownerType is TypeBuilder tb && !tb.IsCreated())
         {
             return null;
         }
+
+        var staticMethods = ownerType
+            .GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy)
+            .Where(candidate => candidate.Name == instance.Id.IdName)
+            .ToArray();
 
         // 命名实参必须先按形参名重排；普通实参走精确匹配，匹配不到再看默认值登记。
         if (instance.NamedArgs is { Count: > 0 })
@@ -969,23 +1038,15 @@ public static class DotOperatorILHelper
             if (namedResolution is not null)
             {
                 var (namedMethod, namedArguments, namedTypes) = namedResolution.Value;
-                foreach (var argument in namedArguments)
-                {
-                    argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-                }
-
-                EmitInstanceArgumentConversions(ilGenerator, namedMethod, namedTypes);
-                ilGenerator.Emit(OpCodes.Call, namedMethod);
-                return namedMethod.ReturnType;
+                return EmitCheckedStaticMethodCall(
+                    namedMethod, namedArguments, namedTypes, ilGenerator, local, instance.Position);
             }
         }
 
         var argumentTypes = instance.Ids
             .Select(argument => argument.Accept(new TypeInferenceVisitor(local)) ?? typeof(object))
             .ToArray();
-        var staticMethod = ownerType
-            .GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy)
-            .Where(candidate => candidate.Name == instance.Id.IdName)
+        var staticMethod = staticMethods
             .FirstOrDefault(candidate => ParametersMatch(candidate.GetParameters(), argumentTypes));
 
         // 省略了带默认值的尾部实参：按类定义时的默认值表达式补全。
@@ -995,31 +1056,107 @@ public static class DotOperatorILHelper
             if (defaultResolution is not null)
             {
                 var (defaultMethod, defaultArguments, defaultTypes) = defaultResolution.Value;
-                foreach (var argument in defaultArguments)
-                {
-                    argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-                }
-
-                EmitInstanceArgumentConversions(ilGenerator, defaultMethod, defaultTypes);
-                ilGenerator.Emit(OpCodes.Call, defaultMethod);
-                return defaultMethod.ReturnType;
+                return EmitCheckedStaticMethodCall(
+                    defaultMethod, defaultArguments, defaultTypes, ilGenerator, local, instance.Position);
             }
         }
 
         if (staticMethod is null)
         {
+            // 同名同元数的静态方法存在但实参静态类型不匹配：不能回落成实例调用
+            // （那会把新构造的接收者留在栈上，生成无效 IL）。改为发射带运行期校验的调用，
+            // 让语言层 try/catch 能捕获与其他模式一致的 TYPE_ERROR。
+            if (instance.NamedArgs.Count == 0)
+            {
+                staticMethod = staticMethods
+                    .FirstOrDefault(candidate => candidate.GetParameters().Length == instance.Ids.Count);
+                if (staticMethod is not null)
+                {
+                    return EmitCheckedStaticMethodCall(
+                        staticMethod, instance.Ids.ToArray(), argumentTypes.ToList(),
+                        ilGenerator, local, instance.Position);
+                }
+            }
+
             return null;
         }
 
-        foreach (var argument in instance.Ids)
+        return EmitCheckedStaticMethodCall(
+            staticMethod, instance.Ids.ToArray(), argumentTypes.ToList(), ilGenerator, local, instance.Position);
+    }
+
+    private static Type EmitCheckedStaticMethodCall(
+        MethodInfo method,
+        LangExpression[] arguments,
+        List<Type> argumentTypes,
+        ILGenerator ilGenerator,
+        LocalManager local,
+        SourcePosition position)
+    {
+        var parameters = method.GetParameters();
+        var locals = new LocalBuilder[arguments.Length];
+        var stackTypes = new Type[arguments.Length];
+        for (var i = 0; i < arguments.Length; i++)
         {
-            argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            var argumentType = i < argumentTypes.Count ? argumentTypes[i] ?? typeof(object) : typeof(object);
+            stackTypes[i] = argumentType;
+            arguments[i].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            locals[i] = ilGenerator.DeclareLocal(argumentType);
+            ilGenerator.Emit(OpCodes.Stloc, locals[i]);
         }
 
-        // 未标注类型的形参是 object，值类型实参不装箱会生成无效 IL。
-        EmitInstanceArgumentConversions(ilGenerator, staticMethod, argumentTypes.ToList());
-        ilGenerator.Emit(OpCodes.Call, staticMethod);
-        return staticMethod.ReturnType;
+        for (var i = 0; i < arguments.Length && i < parameters.Length; i++)
+        {
+            EmitStaticMethodArgument(
+                locals[i], stackTypes[i], parameters[i].ParameterType,
+                parameters[i].Name ?? $"参数{i}", position, ilGenerator);
+        }
+
+        ilGenerator.Emit(OpCodes.Call, method);
+        return method.ReturnType;
+    }
+
+    private static void EmitStaticMethodArgument(
+        LocalBuilder local,
+        Type argumentType,
+        Type parameterType,
+        string parameterName,
+        SourcePosition position,
+        ILGenerator ilGenerator)
+    {
+        var isCompatibleWithoutCheck =
+            parameterType == typeof(object) ||
+            parameterType == argumentType ||
+            (argumentType != typeof(object) && parameterType.IsAssignableFrom(argumentType)) ||
+            (parameterType.IsEnum && argumentType == typeof(int)) ||
+            (parameterType == typeof(int) && argumentType.IsEnum);
+
+        if (isCompatibleWithoutCheck)
+        {
+            ilGenerator.Emit(OpCodes.Ldloc, local);
+            if (argumentType.IsValueType && !parameterType.IsValueType)
+                ilGenerator.Emit(OpCodes.Box, argumentType);
+            else if (parameterType == typeof(object) && argumentType.IsValueType)
+                ilGenerator.Emit(OpCodes.Box, argumentType);
+            return;
+        }
+
+        ilGenerator.Emit(OpCodes.Ldloc, local);
+        if (argumentType.IsValueType)
+            ilGenerator.Emit(OpCodes.Box, argumentType);
+        ilGenerator.Emit(OpCodes.Ldtoken, parameterType);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(Type).GetMethod(nameof(Type.GetTypeFromHandle), [typeof(RuntimeTypeHandle)])!);
+        ilGenerator.Emit(OpCodes.Ldstr, IlTypeErrors.TypeName(parameterType));
+        ilGenerator.Emit(OpCodes.Ldstr, parameterName);
+        ilGenerator.Emit(OpCodes.Ldc_I4, position.Line);
+        ilGenerator.Emit(OpCodes.Ldc_I4, position.Column);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.ValidateStaticMethodArgument))!);
+        if (parameterType.IsValueType)
+            ilGenerator.Emit(OpCodes.Unbox_Any, parameterType);
+        else if (parameterType != typeof(object))
+            ilGenerator.Emit(OpCodes.Castclass, parameterType);
     }
 
     /// <summary>
@@ -2723,7 +2860,7 @@ public static class DotOperatorILHelper
         // 类体内部对自身方法的调用（this.method()）：
         // 优先从 LocalManager 预登记的 MethodBuilder（及已完成的父类方法）直接发射 callvirt/call，
         // 避免反射分派开销；若位于 DynamicMethod 闭包/异步状态机或目标为函数值字段，则安全回退动态分派。
-        if (leftType is TypeBuilder buildingType)
+        if (leftType is TypeBuilder buildingType && !buildingType.IsCreated())
         {
             if (TryEmitBuildingClassMethodCall(left!, instance, ilGenerator, local, buildingType, operation,
                     out var directReturnType))
@@ -2796,7 +2933,8 @@ public static class DotOperatorILHelper
         // 报参数错误，不能回落 CLR 同名重载（如 int.ToString(string) 的格式化重载），
         // 否则多余实参会静默生效。错误码与解释器/VM 统一为 ARGUMENT_ERROR。
         var providedArgumentCount = instance.Ids.Count + instance.NamedArgs.Count;
-        if (InstanceMethodRegistry.Instance.TryGetDeclaredMaxArgumentCount([mappedType], instance.Id.IdName,
+        if (ScopedInstanceMethodResolver.TryGetDeclaredMaxArgumentCount(
+                local.Interpreter?.Manager.Extensions, [mappedType], instance.Id.IdName,
                 out var declaredMaxArgumentCount) &&
             providedArgumentCount > declaredMaxArgumentCount)
         {
@@ -3162,7 +3300,8 @@ public static class DotOperatorILHelper
         }
 
         // 若静态方法通过非无副作用表达式调用，退回动态路径以免丢失左侧求值。
-        if (isStatic && left is not (ThisExpression or LangId))
+        // 泛型类型引用（Result<any,any>.Ok(...)）只是类型名，没有运行期副作用。
+        if (isStatic && left is not (ThisExpression or LangId or GenericInstanceExpression { IsFunctionCall: false }))
         {
             return false;
         }
@@ -3919,12 +4058,20 @@ public static class DotOperatorILHelper
             var wrappedArguments = arguments
                 .Select(argument => (LangExpression)IlValueBridge.Wrap(argument))
                 .ToList();
-            var classExtension = InstanceMethodRegistry.Instance.ResolveClassMethod(
-                classReceiver.GetType().Name, methodName, wrappedArguments, local: null);
-            if (classExtension is not null)
+            var receiverClassName = classReceiver.GetType().Name;
+            var extensionScope = Compiler.RuntimeGlobalWriter.CurrentManager?.Extensions;
+            var classExtension = extensionScope?.ResolveClassMethod(
+                receiverClassName, methodName, wrappedArguments, local: null);
+            if (classExtension is null &&
+                Old8Lang.Execution.UnionRuntime.TryGetUnionParts(classReceiver, out var unionClassName, out _, out _, out _) &&
+                !string.Equals(unionClassName, receiverClassName, StringComparison.Ordinal))
             {
-                return ExtensionMethodWrapper.InvokeNativeExtension(
-                    (ExtensionMethodWrapper)classExtension, classReceiver, arguments);
+                classExtension = extensionScope?.ResolveClassMethod(
+                    unionClassName, methodName, wrappedArguments, local: null);
+            }
+            if (classExtension is ExtensionMethodWrapper wrapper)
+            {
+                return ExtensionMethodWrapper.InvokeNativeExtension(wrapper, classReceiver, arguments);
             }
         }
 
@@ -4017,8 +4164,9 @@ public static class DotOperatorILHelper
             var wrappedArguments = arguments
                 .Select(argument => (LangExpression)IlValueBridge.Wrap(argument))
                 .ToList();
-            var instanceMethod = InstanceMethodRegistry.Instance
-                .ResolveMethod(languageReceiver.GetType(), methodName, wrappedArguments, local: null);
+            var runtimeExtensionScope = Compiler.RuntimeGlobalWriter.CurrentManager?.Extensions;
+            var instanceMethod = ScopedInstanceMethodResolver
+                .ResolveMethod(runtimeExtensionScope, languageReceiver.GetType(), methodName, wrappedArguments, local: null);
 
             if (instanceMethod is not null)
             {
@@ -4032,7 +4180,8 @@ public static class DotOperatorILHelper
 
             // 注册表声明了同名语言方法、但实参超出声明形参：按语言口径报参数错误，
             // 不能继续回落 CLR 同名方法（如 int.ToString(string) 的格式化重载）。
-            if (InstanceMethodRegistry.Instance.TryGetDeclaredMaxArgumentCount([languageReceiver.GetType()],
+            if (ScopedInstanceMethodResolver.TryGetDeclaredMaxArgumentCount(
+                    Compiler.RuntimeGlobalWriter.CurrentManager?.Extensions, [languageReceiver.GetType()],
                     methodName, out var declaredMaxArgumentCount) &&
                 arguments.Length > declaredMaxArgumentCount)
             {
@@ -4057,7 +4206,8 @@ public static class DotOperatorILHelper
             // 内置值类型映射到语言类型后，先按注册表声明的形参上限判定，
             // 保证动态接收者与静态类型接收者的报错口径一致。
             var mappedLanguageType = InstanceMethodTypeResolver.MapToLangValueType(type);
-            if (InstanceMethodRegistry.Instance.TryGetDeclaredMaxArgumentCount([mappedLanguageType], methodName,
+            if (ScopedInstanceMethodResolver.TryGetDeclaredMaxArgumentCount(
+                    Compiler.RuntimeGlobalWriter.CurrentManager?.Extensions, [mappedLanguageType], methodName,
                     out var declaredLanguageMax) &&
                 arguments.Length > declaredLanguageMax)
             {
@@ -4140,6 +4290,22 @@ public static class DotOperatorILHelper
             // 让 catch 能拿到带有 ErrorCode 的语言错误对象。
             if (receiver is LangObject)
             {
+                InstanceMethodInitializer.EnsureInitialized();
+                var wrappedArguments = arguments
+                    .Select(argument => (LangExpression)IlValueBridge.Wrap(argument))
+                    .ToList();
+                var builtinMethod = ScopedInstanceMethodResolver
+                    .ResolveMethod(Compiler.RuntimeGlobalWriter.CurrentManager?.Extensions,
+                        [typeof(LangValueType)], methodName, wrappedArguments, local: null);
+                if (builtinMethod is not null)
+                {
+                    var manager = Compiler.RuntimeGlobalWriter.CurrentManager ??
+                                  new Interpreter.VariateManager();
+                    var builtinResult = builtinMethod.Execute(IlValueBridge.Wrap(receiver), wrappedArguments,
+                        manager, new SourcePosition());
+                    return builtinResult is VoidLangValue ? builtinResult : IlValueBridge.Unwrap(builtinResult);
+                }
+
                 throw new MethodNotFoundError(new LangId(methodName), methodName, type.Name);
             }
 
@@ -4403,6 +4569,12 @@ public static class DotOperatorILHelper
             return typeof(object);
         }
 
+        var isModuleQualifiedClass = TryResolveModuleQualifiedClass(left, local, out var resolvedModuleClassType, out _);
+        if (isModuleQualifiedClass && resolvedModuleClassType is not null)
+        {
+            leftType = resolvedModuleClassType;
+        }
+
         if (left is LangId { IdName: var timeClass } && TimeValueRuntime.IsStaticClass(timeClass))
         {
             ilGenerator.Emit(OpCodes.Ldstr, timeClass);
@@ -4470,6 +4642,21 @@ public static class DotOperatorILHelper
             return leftType;
         }
 
+        // union 无负载标签：稳定标签名写入隐藏存储后返回实例。
+        if ((left is LangId || left is GenericInstanceExpression { IsFunctionCall: false } || isModuleQualifiedClass) &&
+            leftType is not null &&
+            Old8Lang.Execution.UnionRuntime.TryGetIlUnion(leftType, out _))
+        {
+            ilGenerator.Emit(OpCodes.Ldtoken, leftType);
+            ilGenerator.Emit(OpCodes.Call, typeof(Type).GetMethod(nameof(Type.GetTypeFromHandle))!);
+            ilGenerator.Emit(OpCodes.Ldstr, id.IdName);
+            ilGenerator.Emit(OpCodes.Ldc_I4, operation.Position.Line > 0 ? operation.Position.Line : id.Position.Line);
+            ilGenerator.Emit(OpCodes.Ldc_I4, operation.Position.Column > 0 ? operation.Position.Column : id.Position.Column);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(Old8Lang.Execution.UnionRuntime).GetMethod(nameof(Old8Lang.Execution.UnionRuntime.CreateIlNullaryUnion))!);
+            return typeof(object);
+        }
+
         // 用户定义类的静态字段/属性访问。这里不能先加载 left：类名仅用于
         // 类型解析，在运行期没有对应的局部变量。
         if (left is GenericInstanceExpression { IsFunctionCall: false } &&
@@ -4479,7 +4666,8 @@ public static class DotOperatorILHelper
             return genericStaticField.FieldType;
         }
 
-        if ((left is LangId || left is GenericInstanceExpression { IsFunctionCall: false }) && leftType is not null)
+        if ((left is LangId || left is GenericInstanceExpression { IsFunctionCall: false } || isModuleQualifiedClass) &&
+            leftType is not null)
         {
             // TypeBuilder 在 CreateType 前不支持 GetField；当前类的字段已经由
             // ClassInit 放进 FieldVar，可直接复用 FieldBuilder。
@@ -4510,7 +4698,9 @@ public static class DotOperatorILHelper
             if (staticField is not null)
             {
                 ilGenerator.Emit(OpCodes.Ldsfld, staticField);
-                return staticField.FieldType;
+                return isModuleQualifiedClass
+                    ? EmitModuleAliasValueType(ilGenerator, staticField.FieldType)
+                    : staticField.FieldType;
             }
 
             // 未完成的 TypeBuilder 不支持反射查询属性；该路径随后会按实例字段
@@ -4523,7 +4713,9 @@ public static class DotOperatorILHelper
                 if (staticGetter is not null && staticGetter.IsStatic)
                 {
                     ilGenerator.Emit(OpCodes.Call, staticGetter);
-                    return staticProperty!.PropertyType;
+                    return isModuleQualifiedClass
+                        ? EmitModuleAliasValueType(ilGenerator, staticProperty!.PropertyType)
+                        : staticProperty!.PropertyType;
                 }
             }
         }
@@ -4598,7 +4790,7 @@ public static class DotOperatorILHelper
 
         // 查询绑定变量（join ... into g / select ... into h）的静态类型是 LangValueType，
         // 分组结果在运行期是 ListLangValue；编译期看不到 GetLength，按运行期实际值分派。
-        if (id.IdName == "Length" && leftType == typeof(LangValueType))
+        if (id.IdName is "Length" or "Count" && leftType == typeof(LangValueType))
         {
             ilGenerator.Emit(OpCodes.Call,
                 typeof(DotOperatorILHelper).GetMethod(nameof(RuntimeLangValueLength))!);

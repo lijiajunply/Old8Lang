@@ -150,7 +150,16 @@ public class LangInterpreter : ILangInterpreter, ISourceContextProvider
     /// <param name="preprocessorSymbols">预编译符号管理器（可选）</param>
     /// <returns>表示整个程序的块语句</returns>
     /// <exception cref="SyntaxError">当代码语法错误时抛出</exception>
-    public BlockStatement Build(string code, string? fileName, PreprocessorSymbols? preprocessorSymbols)
+    public BlockStatement Build(string code, string? fileName, PreprocessorSymbols? preprocessorSymbols) =>
+        BuildCore(code, fileName, preprocessorSymbols, moduleScope: false);
+
+    /// <summary>
+    /// 模块构建入口：模块在独立作用域执行，内建 Result/CaptureAsync 不因调用方已绑定同名符号而跳过注入。
+    /// </summary>
+    public BlockStatement BuildModule(string code, string? fileName, PreprocessorSymbols? preprocessorSymbols = null) =>
+        BuildCore(code, fileName, preprocessorSymbols, moduleScope: true);
+
+    private BlockStatement BuildCore(string code, string? fileName, PreprocessorSymbols? preprocessorSymbols, bool moduleScope)
     {
         SourceCode = code;
         Manager.Path = fileName ?? "";
@@ -165,6 +174,11 @@ public class LangInterpreter : ILangInterpreter, ISourceContextProvider
         // 语法分析：将标记流转换为抽象语法树
         var langParser = new LangParser.LangParser(tokens, headerDirectives, code, fileName);
         var result = langParser.ParseProgram();
+        Old8Lang.Execution.ResultPrelude.Inject(
+            result,
+            tokens,
+            includeResult: moduleScope || Manager.GetAny(new LangId("Result")) is null,
+            includeCaptureAsync: moduleScope || Manager.GetAny(new LangId("CaptureAsync")) is null);
 
         // try 成功分支（else）的确定赋值：三种执行模式共用这一份语义检查。
         TryElseDefiniteAssignmentValidator.Validate(result);

@@ -349,7 +349,8 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
 
         // 1. 添加全局函数注册表中的函数
         GlobalFunctionInitializer.EnsureInitialized();
-        var globalFunctions = GlobalFunctionRegistry.Instance.GetAllFunctionNames();
+        var globalFunctions = GlobalFunctionRegistry.Instance.GetAllFunctionNames()
+            .Where(name => !name.StartsWith("__old8_", StringComparison.Ordinal));
 
         completions.AddRange(globalFunctions.Select(name => new CompletionItem
         {
@@ -497,7 +498,8 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
             Models.SymbolKind.Function or Models.SymbolKind.Method => CreateSymbolCompletion(
                 symbol, BuildFunctionSignature(symbol), $"{symbol.Name}($0)", isSnippet: true),
             Models.SymbolKind.Class => CreateSymbolCompletion(
-                symbol, $"{(symbol.IsRecord ? "record" : "class")} {symbol.Name}", symbol.Name, isSnippet: false),
+                symbol, $"{(symbol.IsUnion ? "union" : symbol.IsRecord ? "record" : "class")} {symbol.Name}",
+                symbol.Name, isSnippet: false),
             _ => CreateSymbolCompletion(symbol, symbol.Type ?? symbol.Kind.ToString(), symbol.Name, isSnippet: false)
         });
     }

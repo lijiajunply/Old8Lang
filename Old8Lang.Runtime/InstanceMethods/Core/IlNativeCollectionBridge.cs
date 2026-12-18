@@ -32,13 +32,13 @@ public static class IlNativeCollectionBridge
     /// <summary>会原地修改列表的方法名（大小写不敏感）。</summary>
     private static readonly HashSet<string> ListMutators = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Add", "AddList", "AddRange", "Insert", "Remove", "RemoveAt", "Clear", "Pop"
+        "Add", "AddList", "AddRange", "Insert", "Remove", "RemoveAt", "Clear", "Pop", "SetItem"
     };
 
     /// <summary>会原地修改字典的方法名（大小写不敏感）。</summary>
     private static readonly HashSet<string> DictionaryMutators = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Add", "Remove", "Clear", "Update", "TryAdd", "TryRemove", "GetOrAdd"
+        "Add", "Remove", "Clear", "Update", "TryAdd", "TryRemove", "GetOrAdd", "SetItem"
     };
 
     /// <summary>会原地修改数组的方法名（大小写不敏感）。</summary>
@@ -214,8 +214,9 @@ public static class IlNativeCollectionBridge
         }
         else
         {
-            method = InstanceMethodRegistry.Instance.ResolveMethod(
-                wrapped.GetType(), methodName, argumentExpressions, local: null);
+            var extensionScope = Old8Lang.Compiler.RuntimeGlobalWriter.CurrentManager?.Extensions;
+            method = ScopedInstanceMethodResolver.ResolveMethod(
+                extensionScope, wrapped.GetType(), methodName, argumentExpressions, local: null);
         }
 
         if (method is null)
@@ -230,7 +231,13 @@ public static class IlNativeCollectionBridge
         SyncBack(wrapped, receiver, canonicalName);
         // 元组保持语言值，链式 .ToStr() / 切片显示才与解释器一致；无返回值方法（如 Task.Delay().Await()）
         // 也保持 VoidLangValue，解包成原生 null 会让后续 ToStr() 得到 "null" 而不是空字符串。
-        result = value is TupleLangValue or VoidLangValue ? value : IlValueBridge.Unwrap(value);
+        result = value switch
+        {
+            TupleLangValue or VoidLangValue => value,
+            ListLangValue { IsImmutable: true } => value,
+            DictionaryLangValue { IsImmutable: true } => value,
+            _ => IlValueBridge.Unwrap(value)
+        };
         return true;
     }
 

@@ -88,7 +88,7 @@ public partial class VirtualMachine : IVirtualMachine
     private int _nextAsyncGeneratorId = 1;
 
     // 模块系统
-    private readonly ModuleRegistry _moduleRegistry = new();
+    private readonly ModuleRegistry _moduleRegistry;
     // 本文件顶层从其它模块导入的变量：导入名 -> (提供方模块名, 提供方符号名)。
     // 模块加载时据此把导入名绑定到提供方模块的共享单元，使导入方函数写入即写提供方存储（Todo 2456）。
     private readonly Dictionary<string, (string ModuleName, string SymbolName)> _importedGlobalAliases =
@@ -118,7 +118,7 @@ public partial class VirtualMachine : IVirtualMachine
         string? baseDirectory = null,
         StandardLibraryCatalog? standardLibraries = null,
         DslPluginDirectory? dslPlugins = null)
-        : this(bytecodeFile, baseDirectory, null, null, 0, null, null, null,
+        : this(bytecodeFile, baseDirectory, null, null, 0, null, null, null, null,
             standardLibraries ?? StandardLibraryRegistry.DefaultCatalog,
             dslPlugins ?? DslPluginDirectory.Empty,
             initializeRuntimeMetadata: true)
@@ -134,6 +134,7 @@ public partial class VirtualMachine : IVirtualMachine
         Dictionary<string, FunctionMetadata>? sharedFunctionByName,
         Dictionary<string, ClassMetadata>? sharedClassByName,
         ConcurrentDictionary<(string ModuleName, string SymbolName), object>? sharedModuleSymbolCache,
+        ModuleRegistry? sharedModuleRegistry,
         StandardLibraryCatalog standardLibraries,
         DslPluginDirectory dslPlugins,
         bool initializeRuntimeMetadata)
@@ -151,6 +152,7 @@ public partial class VirtualMachine : IVirtualMachine
         _functionByName = sharedFunctionByName ?? new Dictionary<string, FunctionMetadata>(StringComparer.Ordinal);
         _classByName = sharedClassByName ?? new Dictionary<string, ClassMetadata>(StringComparer.Ordinal);
         _moduleSymbolCache = sharedModuleSymbolCache ?? new ConcurrentDictionary<(string ModuleName, string SymbolName), object>();
+        _moduleRegistry = sharedModuleRegistry ?? new ModuleRegistry();
 
         // 初始化全局函数注册表
         GlobalFunctionInitializer.EnsureInitialized();
@@ -210,6 +212,7 @@ public partial class VirtualMachine : IVirtualMachine
             _functionByName,
             _classByName,
             _moduleSymbolCache,
+            _moduleRegistry,
             _standardLibraries,
             _dslPlugins,
             initializeRuntimeMetadata: false);
@@ -289,6 +292,11 @@ public partial class VirtualMachine : IVirtualMachine
         }
 
         var className = instance.ClassName;
+        if (Old8Lang.Execution.UnionRuntime.TryGetUnionParts(instance, out var declarationName, out _, out _, out _) &&
+            !string.IsNullOrWhiteSpace(declarationName))
+        {
+            className = declarationName;
+        }
         for (var depth = 0; !string.IsNullOrEmpty(className) && depth < 64; depth++)
         {
             if (_vmClassExtensionMethods.TryGetValue((className, methodName), out var method))
@@ -708,6 +716,13 @@ public partial class VirtualMachine : IVirtualMachine
                         var slot = instruction.CachedGlobalSlot;
                         if (slot == null || slot.Owner != _globalsOwnerId)
                         {
+                            if (!_globals.ContainsKey(varName) &&
+                                TryResolveDefiningFileClass(frame, varName, out var localClass))
+                            {
+                                stack.PushObject(localClass);
+                                continue;
+                            }
+
                             slot = ResolveGlobalSlot(varName, instruction);
                             instruction.CachedGlobalSlot = slot;
                         }
@@ -1840,7 +1855,15 @@ public partial class VirtualMachine : IVirtualMachine
             }
             catch (Exception ex)
             {
-                frame.IP = ip;
+                if (frame.InlineFinallyExceptionIP is { } inlineExceptionIP)
+                {
+                    frame.InlineFinallyExceptionIP = null;
+                    frame.IP = inlineExceptionIP;
+                }
+                else
+                {
+                    frame.IP = ip;
+                }
                 var instructionIndex = Math.Clamp(ip - 1, 0, instructionCount - 1);
                 var instruction = instructionArray[instructionIndex];
                 // 整数除/模零在 C# 侧是原生异常（无位置信息），换成语言错误并带上源码位置

@@ -1,4 +1,5 @@
 using Old8Lang.AST;
+using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Error;
 
@@ -120,6 +121,17 @@ public partial class PrimaryParser
                 var resultExpr = ParseMatchResultExpression();
                 cases.Add(new MatchCase(tuplePattern, resultExpr));
             }
+            // 3b. 联合标签构造模式: case LoadState.Success(text) -> expression
+            else if (LooksLikeUnionPattern())
+            {
+                var bindings = new List<(string Name, SourcePosition Position)>();
+                var unionPattern = ParseUnionPattern(bindings);
+                EnsureUniqueStructuralBindings(bindings);
+                var guard = ParseOptionalStructuralGuard();
+                ExpectMatchArrow(isSwitchSyntax);
+                var resultExpr = ParseMatchResultExpression();
+                cases.Add(new MatchCase(unionPattern, resultExpr, guard));
+            }
             // 4. 常量成员表达式（如枚举 Color.Red）与类型匹配
             else if (CurrentToken.Type == LangTokenType.Identifier && Peek().Type == LangTokenType.Dot)
             {
@@ -127,7 +139,14 @@ public partial class PrimaryParser
                 var guard = ParseOptionalStructuralGuard();
                 ExpectMatchArrow(isSwitchSyntax);
                 var resultExpr = ParseMatchResultExpression();
-                cases.Add(new MatchCase(pattern, resultExpr, guard));
+                var matchCase = new MatchCase(pattern, resultExpr, guard);
+                // 无负载标签 case Type.Tag 在值比较前先按联合声明/标签匹配（泛型实参由接收者推断）；
+                // 非联合目标（如枚举 Color.Red）回退既有值匹配。
+                if (TryExtractNullaryUnionPattern(pattern, out var nullaryPattern))
+                {
+                    matchCase.UnionPattern = nullaryPattern;
+                }
+                cases.Add(matchCase);
             }
             else if (CurrentToken.Type == LangTokenType.Identifier)
             {
@@ -469,6 +488,164 @@ public partial class PrimaryParser
         return new StructuralObjectPattern(fields, position);
     }
 
+    private static bool TryExtractNullaryUnionPattern(LangExpression pattern, out StructuralUnionPattern unionPattern)
+    {
+        unionPattern = null!;
+        var segments = new List<(string Name, List<string>? TypeArguments)>();
+        if (!TryFlattenQualifiedMember(path: pattern, segments) || segments.Count < 2)
+            return false;
+        var tag = segments[^1];
+        if (tag.TypeArguments is { Count: > 0 })
+            return false;
+        var typeName = string.Join('.', segments.Take(segments.Count - 1).Select(s => s.Name));
+        var typeArguments = segments.Take(segments.Count - 1)
+            .SelectMany(s => s.TypeArguments ?? []).ToArray();
+        unionPattern = new StructuralUnionPattern(typeName, tag.Name, [], typeArguments, pattern.Position);
+        return true;
+    }
+
+    private static bool TryFlattenQualifiedMember(LangExpression path,
+        List<(string Name, List<string>? TypeArguments)> segments)
+    {
+        switch (path)
+        {
+            case LangId id:
+                segments.Add((id.IdName, null));
+                return true;
+            case GenericInstanceExpression { IsFunctionCall: false } generic when
+                generic.BaseExpression is LangId genericId:
+                segments.Add((genericId.IdName, generic.TypeArguments));
+                return true;
+            case Operation { Opera: LangTokenType.Dot } dot:
+                if (!TryFlattenQualifiedMember(dot.Left!, segments))
+                    return false;
+                if (dot.Right is LangId member)
+                {
+                    segments.Add((member.IdName, null));
+                    return true;
+                }
+                if (dot.Right is GenericInstanceExpression { IsFunctionCall: false, BaseExpression: LangId genericMember } genericMemberExpr)
+                {
+                    segments.Add((genericMember.IdName, genericMemberExpr.TypeArguments));
+                    return true;
+                }
+                return false;
+            default:
+                return false;
+        }
+    }
+
+    private bool SkipQualifiedTypeSegment(ref int index)
+    {
+        if (index >= Context.Tokens.Count || Context.Tokens[index].Type != LangTokenType.Identifier)
+            return false;
+        index++;
+        if (index < Context.Tokens.Count && Context.Tokens[index].Type == LangTokenType.LessThan)
+        {
+            var depth = 0;
+            while (index < Context.Tokens.Count)
+            {
+                var type = Context.Tokens[index].Type;
+                if (type == LangTokenType.LessThan) depth++;
+                else if (type == LangTokenType.GreaterThan)
+                {
+                    depth--;
+                    if (depth == 0) { index++; break; }
+                }
+                else if (type is LangTokenType.EndOfFile or LangTokenType.LeftBrace or LangTokenType.Arrow) return false;
+                index++;
+            }
+            if (depth != 0)
+                return false;
+        }
+        return true;
+    }
+
+    private bool LooksLikeUnionPattern()
+    {
+        // CurrentToken 为限定类型名首段；支持 A.B.Type<T>.Tag(...) 形态。
+        var index = CurrentIndex;
+        if (!SkipQualifiedTypeSegment(ref index))
+            return false;
+        while (index + 1 < Context.Tokens.Count &&
+               Context.Tokens[index].Type == LangTokenType.Dot &&
+               Context.Tokens[index + 1].Type == LangTokenType.Identifier)
+        {
+            if (index + 2 < Context.Tokens.Count &&
+                Context.Tokens[index + 2].Type == LangTokenType.LeftParen)
+            {
+                return true;
+            }
+
+            var segmentStart = index + 1;
+            if (!SkipQualifiedTypeSegment(ref segmentStart))
+                return false;
+            index = segmentStart;
+        }
+
+        return false;
+    }
+
+    private StructuralUnionPattern ParseUnionPattern(List<(string Name, SourcePosition Position)> bindings)
+    {
+        var typeToken = CurrentToken;
+        var position = new SourcePosition(typeToken.Line, typeToken.Column, tokenValue: typeToken.Value);
+        var segments = new List<string>();
+        var typeArguments = new List<string>();
+        segments.Add(CurrentToken.Value);
+        Expect(LangTokenType.Identifier);
+        if (CurrentToken.Type == LangTokenType.LessThan)
+        {
+            var raw = ParseGenericTypeArguments();
+            typeArguments.AddRange(SplitTypeArguments(raw));
+        }
+
+        string tagName;
+        while (true)
+        {
+            Expect(LangTokenType.Dot);
+            if (CurrentToken.Type != LangTokenType.Identifier)
+                throw CreateSyntaxError($"union 模式期望标签名，但得到 {CurrentToken.Type}");
+            if (Peek().Type == LangTokenType.LeftParen)
+            {
+                tagName = CurrentToken.Value;
+                Expect(LangTokenType.Identifier);
+                break;
+            }
+
+            segments.Add(CurrentToken.Value);
+            Expect(LangTokenType.Identifier);
+            if (CurrentToken.Type == LangTokenType.LessThan)
+            {
+                var raw = ParseGenericTypeArguments();
+                typeArguments.AddRange(SplitTypeArguments(raw));
+            }
+        }
+
+        var typeName = string.Join('.', segments);
+        Expect(LangTokenType.LeftParen);
+
+        var payloadPatterns = new List<StructuralPattern>();
+        while (CurrentToken.Type != LangTokenType.RightParen)
+        {
+            if (CurrentToken.Type == LangTokenType.EndOfFile)
+                throw CreateSyntaxError("union 模式负载缺少右括号 ')'");
+            payloadPatterns.Add(ParseStructuralPatternElement(bindings));
+            if (CurrentToken.Type == LangTokenType.Comma)
+            {
+                Expect(LangTokenType.Comma);
+                if (CurrentToken.Type == LangTokenType.RightParen)
+                    throw CreateSyntaxError("union 模式负载不允许尾随逗号");
+            }
+            else if (CurrentToken.Type != LangTokenType.RightParen)
+            {
+                throw CreateSyntaxError($"union 模式负载之间期望 ',' 或 ')'，但得到 {CurrentToken.Type}");
+            }
+        }
+        Expect(LangTokenType.RightParen);
+        return new StructuralUnionPattern(typeName, tagName, payloadPatterns, typeArguments, position);
+    }
+
     /// <summary>
     /// 解析结构模式的一个元素：变量、'_'、嵌套对象模式或嵌套列表模式。
     /// </summary>
@@ -492,7 +669,25 @@ public partial class PrimaryParser
         if (token.Type == LangTokenType.LeftBracket)
             return ParseListPattern(bindings);
 
-        throw CreateSyntaxError($"结构模式元素仅支持变量、'_' 或嵌套对象/列表模式，但得到 {token.Type}");
+        if (token.Type is LangTokenType.Number or LangTokenType.String
+            or LangTokenType.Char or LangTokenType.True or LangTokenType.False
+            or LangTokenType.Null)
+        {
+            object? literalValue = token.Type switch
+            {
+                LangTokenType.Number => token.Value.Contains('.') || token.Value.Contains('e') || token.Value.Contains('E')
+                    ? double.Parse(token.Value, System.Globalization.CultureInfo.InvariantCulture)
+                    : long.Parse(token.Value, System.Globalization.CultureInfo.InvariantCulture),
+                LangTokenType.String or LangTokenType.Char => token.Value,
+                LangTokenType.True => true,
+                LangTokenType.False => false,
+                _ => null
+            };
+            CurrentIndex++;
+            return new StructuralLiteralPattern(literalValue, position);
+        }
+
+        throw CreateSyntaxError($"结构模式元素仅支持变量、'_'、字面量或嵌套对象/列表模式，但得到 {token.Type}");
     }
 
     /// <summary>

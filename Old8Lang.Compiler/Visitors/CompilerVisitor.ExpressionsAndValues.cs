@@ -1743,14 +1743,16 @@ public partial class CompilerVisitor
         var actualParamTypes = node.Ids.Select(id => id.Accept(new TypeInferenceVisitor(local))).ToArray();
         var actualParamTypeNames = string.Join("_", actualParamTypes.Select(t => t?.Name ?? "object"));
         var exactDelegateKey = $"{node.Id.IdName}${actualParamTypeNames}";
+        // 局部 lambda/委托是词法函数绑定：不能因同名顶层函数已登记在 DelegateVar 中而改调全局函数。
+        var isLexicalFunctionBinding = local.LocalDelegateTypes.ContainsKey(node.Id.IdName);
 
-        if (local.DelegateVar.TryGetValue(exactDelegateKey, out var exactResult))
+        if (!isLexicalFunctionBinding && local.DelegateVar.TryGetValue(exactDelegateKey, out var exactResult))
         {
             matchingMethod = exactResult;
             local.FuncParameters.TryGetValue(exactDelegateKey, out funcParams);
             matchedDelegateKey = exactDelegateKey;
         }
-        else
+        else if (!isLexicalFunctionBinding)
         {
             // 精确键未命中时，不再只看参数个数就取第一个候选：同名同参数个数的重载里，
             // 必须按实参静态类型挑最合适的那个。否则 double 实参会落到 int 重载并被截断
@@ -1824,7 +1826,7 @@ public partial class CompilerVisitor
             }
         }
 
-        if (matchingMethod is null && local.GenericFunctions.TryGetValue(node.Id.IdName, out var genericFunc))
+        if (!isLexicalFunctionBinding && matchingMethod is null && local.GenericFunctions.TryGetValue(node.Id.IdName, out var genericFunc))
         {
             var inferred = GenericMethodSpecializer.InferTypeArgumentsDetailed(genericFunc, node.Ids, local);
 
@@ -4056,7 +4058,7 @@ public partial class CompilerVisitor
             : right?.Accept(new TypeInferenceVisitor(local));
 
         // 如果leftType是TypeBuilder，需要查找对应的已完成的类型
-        if (leftType is TypeBuilder typeBuilder && typeBuilder != local.InClassEnv)
+        if (leftType is TypeBuilder typeBuilder && typeBuilder != local.InClassEnv && !typeBuilder.IsCreated())
         {
             // 尝试从local.ClassVar中查找对应的已完成类型
             var typeName = typeBuilder.Name;
@@ -4066,7 +4068,7 @@ public partial class CompilerVisitor
         }
 
         // 如果rightType是TypeBuilder，需要查找对应的已完成的类型
-        if (rightType is TypeBuilder rightTypeBuilder)
+        if (rightType is TypeBuilder rightTypeBuilder && !rightTypeBuilder.IsCreated())
         {
             // 尝试从local.ClassVar中查找对应的已完成类型
             var typeName = rightTypeBuilder.Name;

@@ -10,16 +10,69 @@ namespace Old8Lang.Tests.Parser.Statement;
 public class CompoundAssignmentAndSafeIndexParserTests
 {
     [Theory]
-    [InlineData("a ??< 1", LangTokenType.NullishCoalescingAssignment)]
-    [InlineData("a +< 1", LangTokenType.PlusAssignment)]
-    [InlineData("a -< 1", LangTokenType.MinusAssignment)]
-    [InlineData("a *< 1", LangTokenType.StarAssignment)]
-    [InlineData("a /< 1", LangTokenType.SlashAssignment)]
-    [InlineData("a %< 1", LangTokenType.PercentAssignment)]
-    public void Tokenize_CompoundAssignmentUsesLongestMatch(string code, LangTokenType expected)
+    [InlineData("a ??<- 1", LangTokenType.NullishCoalescingAssignment, "??<-")]
+    [InlineData("a +<- 1", LangTokenType.PlusAssignment, "+<-")]
+    [InlineData("a -<- 1", LangTokenType.MinusAssignment, "-<-")]
+    [InlineData("a *<- 1", LangTokenType.StarAssignment, "*<-")]
+    [InlineData("a /<- 1", LangTokenType.SlashAssignment, "/<-")]
+    [InlineData("a %<- 1", LangTokenType.PercentAssignment, "%<-")]
+    public void Tokenize_CompoundAssignmentUsesLongestMatch(string code, LangTokenType expected, string spelling)
     {
         var tokens = ParserTestHost.Tokenize(code);
         Assert.Equal(expected, tokens[1].Type);
+        Assert.Equal(spelling, tokens[1].Value);
+        Assert.DoesNotContain(tokens, token => token.Type == LangTokenType.Assignment);
+        Assert.DoesNotContain(tokens, token => token.Type == LangTokenType.LessThan);
+    }
+
+    [Theory]
+    [InlineData("a ??< 1")]
+    [InlineData("a +< 1")]
+    [InlineData("a -< 1")]
+    [InlineData("a *< 1")]
+    [InlineData("a /< 1")]
+    [InlineData("a %< 1")]
+    public void Parse_OldCompoundAssignmentSpellingIsNoLongerAccepted(string code)
+    {
+        Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse(code));
+    }
+
+    [Theory]
+    [InlineData("a +<- -1")]
+    [InlineData("a -<- -1")]
+    [InlineData("a *<- -1")]
+    [InlineData("a /<- -1")]
+    [InlineData("a %<- -1")]
+    [InlineData("a ??<- -1")]
+    public void Parse_CompoundAssignmentAcceptsSpacedNegativeRhs(string code)
+    {
+        var program = ParserTestHost.Parse(code);
+        var block = Assert.IsType<BlockStatement>(Assert.Single(program.OtherStatements));
+        Assert.NotEmpty(block.OtherStatements);
+    }
+
+    [Theory]
+    [InlineData("a+<-1", LangTokenType.PlusAssignment, "1")]
+    [InlineData("a+<--1", LangTokenType.PlusAssignment, "-1")]
+    [InlineData("a-<-1", LangTokenType.MinusAssignment, "1")]
+    [InlineData("a-<--1", LangTokenType.MinusAssignment, "-1")]
+    [InlineData("a*<-1", LangTokenType.StarAssignment, "1")]
+    [InlineData("a*<--1", LangTokenType.StarAssignment, "-1")]
+    [InlineData("a/<-1", LangTokenType.SlashAssignment, "1")]
+    [InlineData("a/<--1", LangTokenType.SlashAssignment, "-1")]
+    [InlineData("a%<-1", LangTokenType.PercentAssignment, "1")]
+    [InlineData("a%<--1", LangTokenType.PercentAssignment, "-1")]
+    [InlineData("a??<-1", LangTokenType.NullishCoalescingAssignment, "1")]
+    [InlineData("a??<--1", LangTokenType.NullishCoalescingAssignment, "-1")]
+    public void Tokenize_CompoundAssignmentAdjacentNegativeBoundary(
+        string code, LangTokenType expected, string expectedRhs)
+    {
+        var tokens = ParserTestHost.Tokenize(code);
+        Assert.Equal(LangTokenType.Identifier, tokens[0].Type);
+        Assert.Equal(expected, tokens[1].Type);
+        Assert.Equal(LangTokenType.Number, tokens[2].Type);
+        Assert.Equal(expectedRhs, tokens[2].Value);
+        Assert.Equal(3, tokens.Count(t => t.Type != LangTokenType.EndOfFile));
     }
 
     [Fact]
@@ -28,12 +81,13 @@ public class CompoundAssignmentAndSafeIndexParserTests
         var tokens = ParserTestHost.Tokenize("a <- 1");
         Assert.Equal(LangTokenType.Assignment, tokens[1].Type);
         Assert.DoesNotContain(tokens, token => token.Type == LangTokenType.MinusAssignment);
+        Assert.DoesNotContain(tokens, token => token.Type == LangTokenType.PlusAssignment);
     }
 
     [Fact]
     public void Parse_CompoundAssignmentLowersToBlockWithHiddenTemps()
     {
-        var program = ParserTestHost.Parse("a +< 1");
+        var program = ParserTestHost.Parse("a +<- 1");
         var block = Assert.IsType<BlockStatement>(Assert.Single(program.OtherStatements));
         Assert.True(block.OtherStatements.Count >= 2);
         var temp = Assert.IsType<SetStatement>(block.OtherStatements[0]);
@@ -46,15 +100,22 @@ public class CompoundAssignmentAndSafeIndexParserTests
     [Fact]
     public void Parse_NullishCompoundAssignmentLowersConditionalWriteback()
     {
-        var program = ParserTestHost.Parse("a ??< Load()");
+        var program = ParserTestHost.Parse("a ??<- Load()");
         var block = Assert.IsType<BlockStatement>(Assert.Single(program.OtherStatements));
         Assert.Contains(block.OtherStatements, statement => statement is IfStatement);
     }
 
     [Theory]
-    [InlineData("box.value +< 1")]
-    [InlineData("box.items[0] +< 1")]
-    [InlineData("Stat.n +< 1")]
+    [InlineData("box.value +<- 1")]
+    [InlineData("box.items[0] +<- 1")]
+    [InlineData("Stat.n +<- 1")]
+    [InlineData("box.value ??<- 1")]
+    [InlineData("box.items[0] ??<- 1")]
+    [InlineData("Stat.n ??<- 1")]
+    [InlineData("box.value -<- 1")]
+    [InlineData("box.value *<- 1")]
+    [InlineData("box.value /<- 1")]
+    [InlineData("box.value %<- 1")]
     public void Parse_CompoundAssignmentWritableTargets(string code)
     {
         var program = ParserTestHost.Parse(code);
@@ -63,13 +124,13 @@ public class CompoundAssignmentAndSafeIndexParserTests
     }
 
     [Theory]
-    [InlineData("_ +< 1")]
-    [InlineData("a?.b +< 1")]
+    [InlineData("_ +<- 1")]
+    [InlineData("a?.b +<- 1")]
     [InlineData("a?[0] <- 3")]
     [InlineData("xs?[0:1]")]
-    [InlineData("xs[0:1] +< 1")]
-    [InlineData("a[0][1] +< 1")]
-    [InlineData("123 +< 1")]
+    [InlineData("xs[0:1] +<- 1")]
+    [InlineData("a[0][1] +<- 1")]
+    [InlineData("123 +<- 1")]
     public void Parse_CompoundAssignmentRejectsInvalidTargets(string code)
     {
         Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse(code));
@@ -111,10 +172,76 @@ public class CompoundAssignmentAndSafeIndexParserTests
     [Theory]
     [InlineData("flag?[1]:[2]")]
     [InlineData("flag ? [1] : [2]")]
+    [InlineData("flag ?\n[1] :\n[2]")]
     public void Parse_OldTernaryFormsRemainTernary(string code)
     {
         var program = ParserTestHost.Parse($"v <- {code}");
         var set = Assert.IsType<SetStatement>(Assert.Single(program.OtherStatements));
         Assert.IsType<TernaryExpression>(set.Value);
+    }
+
+    [Fact]
+    public void Tokenize_QuestionMarkOperatorsKeepExistingLongestMatch()
+    {
+        var nullishAssign = ParserTestHost.Tokenize("a ??<- 1");
+        Assert.Equal(LangTokenType.NullishCoalescingAssignment, nullishAssign[1].Type);
+        Assert.Equal("??<-", nullishAssign[1].Value);
+        Assert.DoesNotContain(nullishAssign, token => token.Type == LangTokenType.Minus);
+        Assert.DoesNotContain(nullishAssign, token => token.Type == LangTokenType.Assignment);
+        Assert.DoesNotContain(nullishAssign, token => token.Type == LangTokenType.NullishCoalescing);
+
+        var nullishAssignNegative = ParserTestHost.Tokenize("a ??<- -1");
+        Assert.Equal(LangTokenType.NullishCoalescingAssignment, nullishAssignNegative[1].Type);
+        Assert.Equal(LangTokenType.Number, nullishAssignNegative[2].Type);
+        Assert.Equal("-1", nullishAssignNegative[2].Value);
+
+        Assert.Equal(LangTokenType.QuestionLeftBracket, ParserTestHost.Tokenize("xs?[0]")[1].Type);
+        Assert.Equal(LangTokenType.QuestionDot, ParserTestHost.Tokenize("a?.b")[1].Type);
+        Assert.Equal(LangTokenType.NullishCoalescing, ParserTestHost.Tokenize("a ?? b")[1].Type);
+        Assert.Equal(LangTokenType.Question, ParserTestHost.Tokenize("a ? b : c")[1].Type);
+        Assert.Equal(LangTokenType.NullishCoalescing, ParserTestHost.Tokenize("a ??< 1")[1].Type);
+        Assert.Equal(LangTokenType.LessThan, ParserTestHost.Tokenize("a ??< 1")[2].Type);
+    }
+
+    [Fact]
+    public void Parse_QuestionMarkSafeAccessAndTernaryAcrossNewlines()
+    {
+        var program = ParserTestHost.Parse("""
+            v <- a
+                ?.b
+                ?.c
+            w <- xs?[0]
+            t <- flag
+                ? left
+                : right
+            n <- a ??
+                b
+            """);
+        Assert.Equal(4, program.OtherStatements.Count);
+        var v = Assert.IsType<SetStatement>(program.OtherStatements[0]);
+        Assert.IsType<Operation>(v.Value);
+        var w = Assert.IsType<SetStatement>(program.OtherStatements[1]);
+        Assert.True(Assert.IsType<IndexExpression>(w.Value).IsSafe);
+        var t = Assert.IsType<SetStatement>(program.OtherStatements[2]);
+        Assert.IsType<TernaryExpression>(t.Value);
+        var n = Assert.IsType<SetStatement>(program.OtherStatements[3]);
+        Assert.IsType<Operation>(n.Value);
+
+        // 换行开头的 ?[ 不视为上一行的安全索引后缀（避免吞掉下一行语句）。
+        var error = Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse("""
+            w <- xs
+                ?[0]
+            """));
+        Assert.Contains("?[", error.Message);
+    }
+
+    [Theory]
+    [InlineData("v <- x?")]
+    [InlineData("v <- (Read())?")]
+    [InlineData("value?")]
+    [InlineData("func f() -> Result<int, string> { return x? }")]
+    public void Parse_PostfixPropagationCandidateIsNotPublished(string code)
+    {
+        Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse(code));
     }
 }

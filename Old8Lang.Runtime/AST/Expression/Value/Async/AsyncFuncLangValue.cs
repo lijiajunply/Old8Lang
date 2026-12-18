@@ -214,6 +214,9 @@ public partial class AsyncFuncLangValue : ImportInfo
                 }
                 finally
                 {
+                    // await using 与显式 defer 都必须在退出函数前执行，且作用域仍可见
+                    executionManager.ExecuteDefers();
+
                     // 清理资源
                     executionManager.IsReturn = false;
                     executionManager.IsFunc = false;

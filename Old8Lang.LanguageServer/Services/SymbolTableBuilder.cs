@@ -6,6 +6,7 @@ using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.LanguageServer.Models;
 using Old8Lang.LangParser;
+using Old8Lang.Syntax;
 
 namespace Old8Lang.LanguageServer.Services;
 
@@ -284,7 +285,11 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
         FindClassTokenRange(className);
 
         var documentation = syntax.DocComment != null ? FormatDocComment(syntax.DocComment) : null;
-        var prefix = syntax.IsInterface ? "interface" : syntax.IsMixin ? "mixin" : syntax.IsRecord ? "record" : "class";
+        var prefix = syntax.IsUnion ? "union"
+            : syntax.IsInterface ? "interface"
+            : syntax.IsMixin ? "mixin"
+            : syntax.IsRecord ? "record"
+            : "class";
 
         var classSymbol = new SymbolInfo
         {
@@ -300,10 +305,32 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
             IsAbstract = syntax.IsAbstract,
             IsMixin = syntax.IsMixin,
             IsRecord = syntax.IsRecord,
+            IsUnion = syntax.IsUnion,
             GenericParameters = syntax.GenericParameters?.Select(g => g.Name).ToList() ?? []
         };
 
         parentScope.Declare(classSymbol);
+
+        if (syntax.IsUnion)
+        {
+            foreach (var tag in syntax.UnionTags)
+            {
+                var tagLocation = CreateLocation(tag.Position, tag.Name.Length, tag.Position);
+                classSymbol.Members[tag.Name] = new SymbolInfo
+                {
+                    Name = tag.Name,
+                    Kind = SymbolKind.Property,
+                    Type = tag.Fields.Count > 0
+                        ? $"{className}.{tag.Name}({string.Join(", ", tag.Fields.Select(f => $"{f.Name}:{f.Type}"))})"
+                        : $"{className}.{tag.Name}",
+                    Location = tagLocation,
+                    Parent = classSymbol,
+                    IsStatic = true,
+                    AccessModifier = AccessModifier.Public,
+                    Documentation = FormatMemberDocumentation(tag.Name)
+                };
+            }
+        }
 
         if (syntax.UsesColonInheritance)
         {
@@ -340,6 +367,12 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
         // 第一遍：先注册所有字段和属性，以便方法体内部引用字段时即可获取准确类型
         foreach (var (memberId, memberExpr) in typeTemplate.Variates)
         {
+            if (memberId.IdName.StartsWith(UnionRuntimeSyntax.TagFieldName, StringComparison.Ordinal) ||
+                memberId.IdName.StartsWith("__union_", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
             if (IsVisibleValueMember(memberId, memberExpr))
             {
                 var prop = CreatePropertySymbol(memberId, memberExpr, isStatic: false, classScope);

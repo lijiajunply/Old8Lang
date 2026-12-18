@@ -571,7 +571,7 @@ public partial class TypeInferenceVisitor
         }
 
         // 如果leftType是TypeBuilder，需要查找对应的已完成的类型
-        if (leftType is TypeBuilder typeBuilder && typeBuilder != local.InClassEnv)
+        if (leftType is TypeBuilder typeBuilder && typeBuilder != local.InClassEnv && !typeBuilder.IsCreated())
         {
             // 尝试从local.ClassVar中查找对应的已完成类型
             var typeName = typeBuilder.Name;
@@ -1297,6 +1297,12 @@ return typeof(object);
         if (TryGetDeclaredFunctionReturnType(node, out var declaredFunctionReturnType))
         {
             return declaredFunctionReturnType;
+        }
+
+        // 局部 lambda/委托遮蔽同名全局或泛型函数时，按动态函数值调用，返回类型未知。
+        if (local.LocalDelegateTypes.ContainsKey(node.Id.IdName))
+        {
+            return typeof(object);
         }
 
         // 尝试泛型类型推断

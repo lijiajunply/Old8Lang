@@ -1,0 +1,68 @@
+union LoadState<T> {
+    Idle
+    Busy(mark: int)
+    Done(value: T)
+}
+func Describe(state: LoadState<string>) -> string {
+    return switch state {
+        case LoadState.Idle -> "idle"
+        case LoadState.Busy(n) -> "busy:" + n.ToString()
+        case LoadState.Done(x) -> "done:" + x
+    }
+}
+a <- LoadState<string>.Done("x")
+b <- LoadState<string>.Done("x")
+c <- LoadState<string>.Done("y")
+d <- LoadState<string>.Idle
+e <- LoadState<int>.Done(1)
+f <- LoadState<int>.Done(1)
+g <- LoadState<string>.Idle
+h <- LoadState<int>.Idle
+PrintLine("same:" + (a == b).ToStr())
+PrintLine("diffval:" + (a == c).ToStr())
+PrintLine("difftag:" + (a == d).ToStr())
+PrintLine("samegeneric:" + (e == f).ToStr())
+PrintLine("diffgeneric:" + (g == h).ToStr())
+PrintLine("hashsame:" + (a.ToHash() == b.ToHash()).ToStr())
+PrintLine("hashdiffgeneric:" + (g.ToHash() != h.ToHash()).ToStr())
+m <- Dict()
+m[a] <- "va"
+m[e] <- "ve"
+PrintLine("map:" + m[b] + "/" + m[f])
+PrintLine(Describe(a))
+PrintLine(Describe(LoadState<string>.Busy(3)))
+PrintLine(Describe(LoadState<string>.Idle))
+out <- switch LoadState<int>.Done(1) {
+    case LoadState<string>.Done(x) -> "matched:" + x
+    default -> "outer:keep"
+}
+PrintLine(out)
+y <- "keep2"
+out2 <- switch LoadState<string>.Done("v") {
+    case LoadState<int>.Done(y) -> "matched"
+    default -> "outer2:" + y
+}
+PrintLine(out2)
+j <- JsonSerialize(a)
+r <- JsonDeserializeRecord(j, LoadState<string>.Idle)
+PrintLine("roundtrip:" + (r == a).ToStr())
+func decode(text) -> string {
+    try {
+        res <- JsonDeserializeRecord(text, LoadState<string>.Idle)
+        return "ok:" + res.ToStr()
+    } catch (err) {
+        return "err:" + typeof(err).Name
+    }
+}
+PrintLine(decode(j))
+PrintLine(decode("{\"$union\":\"LoadState\",\"$tag\":\"Unknown\"}"))
+PrintLine(decode("{\"$union\":\"LoadState\",\"$tag\":\"Done\"}"))
+PrintLine(decode("{\"$union\":\"Other\",\"$tag\":\"Idle\"}"))
+PrintLine(decode("{\"$union\":\"LoadState\",\"$tag\":\"Idle\",\"extra\":1}"))
+PrintLine(decode("{\"$union\":\"LoadState\",\"$tag\":\"Done\",\"$payload\":{\"value\":\"x\",\"bad\":1}}"))
+PrintLine(decode("{\"$union\":\"LoadState\",\"$tag\":\"Done\",\"$payload\":{}}"))
+try {
+    bad <- LoadState<string>.Done(7)
+    PrintLine("genarg:ok")
+} catch (err) { PrintLine("genarg:" + typeof(err).Name) }
+PrintLine("STAGE4_E1_OK")

@@ -88,6 +88,13 @@ public class DictToListMethod : BaseInstanceMethod
 
             return list.ToArray();
         }
+        if (instance is DictionaryLangValue langDict)
+        {
+            var list = new List<object>();
+            foreach (var (key, value) in langDict.Value)
+                list.Add(new object?[] { IlValueBridge.Unwrap(key), IlValueBridge.Unwrap(value) });
+            return list.ToArray();
+        }
         throw new ArgumentException("实例必须是 Dictionary 类型");
     }
 }

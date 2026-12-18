@@ -5,6 +5,7 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using Old8Lang.TypeSystem;
 using Old8Lang.Runtime;
+using Old8Lang.Syntax;
 using Old8Lang.AST.Statement;
 
 namespace Old8Lang.AST.Expression.AnyValues;
@@ -28,7 +29,10 @@ public partial class TypeTemplate(
     Dictionary<string, LangValueType>? staticVariableValues = null,
     bool isRecord = false,
     List<RecordFieldSyntax>? recordFields = null,
-    RecordTypeInfo? recordTypeInfo = null)
+    RecordTypeInfo? recordTypeInfo = null,
+    List<UnionTagSyntax>? unionTags = null,
+    bool isUnion = false,
+    object? declarationIdentity = null)
     : ImportInfo(position)
 {
 
@@ -53,6 +57,24 @@ public partial class TypeTemplate(
     public readonly RecordTypeInfo? RecordType = isRecord
         ? recordTypeInfo ?? RecordRuntime.CreateTypeInfo(recordFields ?? [])
         : null;
+
+    /// <summary>是否为闭合可辨识联合声明。</summary>
+    public readonly bool IsUnion = isUnion;
+
+    /// <summary>类型声明身份；泛型特化共享同一身份，不同模块的同名声明的身份不同。</summary>
+    public readonly object DeclarationIdentity = declarationIdentity ??
+        (isUnion
+            ? Old8Lang.Execution.UnionRuntime.CreateDeclarationIdentity(position, className)
+            : new object());
+
+    /// <summary>
+    /// 声明处解析到的直接父类模板。隔离模块导入后宿主作用域可能看不到模块内部父类，
+    /// 保留解析结果使继承链与 super 仍按声明模块解析。
+    /// </summary>
+    internal TypeTemplate? DirectParentTemplate { get; set; }
+
+    /// <summary>联合标签集合（泛型特化共享同一份声明）。</summary>
+    public readonly List<UnionTagSyntax> UnionTags = unionTags ?? [];
 
     /// <summary>
     /// 泛型参数列表
@@ -166,10 +188,7 @@ public partial class TypeTemplate(
                 yield return member;
             }
 
-            current = current.ParentClassName is not null &&
-                      manager.ResolveTypeTemplate(current.ParentClassName) is TypeTemplate parent
-                ? parent
-                : null;
+            current = current.ResolveParentTemplate(manager);
         }
     }
 
@@ -216,8 +235,7 @@ public partial class TypeTemplate(
         }
 
         // 父 mixin（mixin Q extends P）的静态成员在子 mixin 与混入类方法体内同样可见。
-        if (template.IsMixin && template.ParentClassName is not null &&
-            manager.ResolveTypeTemplate(template.ParentClassName) is TypeTemplate parentMixin)
+        if (template.IsMixin && template.ResolveParentTemplate(manager) is TypeTemplate parentMixin)
         {
             foreach (var member in EnumerateStaticMembersWithMixins(parentMixin, manager, seen, visited))
             {
@@ -248,7 +266,7 @@ public partial class TypeTemplate(
         // 检查父类的静态成员
         if (!memberExists && ParentClassName is not null)
         {
-            if (manager.ResolveTypeTemplate(ParentClassName) is TypeTemplate parentType)
+            if (ResolveParentTemplate(manager) is TypeTemplate parentType)
             {
                 parentType.SetStaticMember(memberName, value, manager);
                 return;
@@ -335,6 +353,18 @@ public partial class TypeTemplate(
     /// <returns>成员值</returns>
     internal LangValueType GetStaticMember(LangId id, VariateManager manager)
     {
+        // union 无负载标签作为值直接访问；有负载标签必须写为构造调用。
+        if (IsUnion)
+        {
+            var tag = UnionTags.FirstOrDefault(t => string.Equals(t.Name, id.IdName, StringComparison.Ordinal));
+            if (tag is not null)
+            {
+                if (tag.HasPayload)
+                    throw new NameError(this, id.IdName);
+                return CreateNullaryUnionValue(tag.Name, manager);
+            }
+        }
+
         // 查找实际的 ClassMemberId（包含修饰符信息）
         ClassMemberId? actualMemberId = null;
         LangExpression? expr = null;
@@ -353,7 +383,7 @@ public partial class TypeTemplate(
         // 2. 如果没找到，查找父类的静态成员
         if (actualMemberId is null && ParentClassName is not null)
         {
-            if (manager.ResolveTypeTemplate(ParentClassName) is TypeTemplate parentType)
+            if (ResolveParentTemplate(manager) is TypeTemplate parentType)
             {
                 return parentType.GetStaticMember(id, manager);
             }
@@ -409,6 +439,19 @@ public partial class TypeTemplate(
 
         // 6. 优先返回运行时存储的值，如果没有则执行初始化表达式
         return GetStaticVariableValue(id.IdName, manager);
+    }
+
+    private LangValueType CreateNullaryUnionValue(string tagName, VariateManager manager)
+    {
+        var instance = CreateInstance(manager);
+        instance.InstanceData[Old8Lang.AST.PropertyRuntime.BackingFieldName(UnionRuntimeSyntax.TagFieldName)] =
+            new StringLangValue(tagName, Position);
+        for (var i = 0; i < UnionTags.Max(t => t.Fields.Count); i++)
+        {
+            instance.InstanceData[Old8Lang.AST.PropertyRuntime.BackingFieldName(UnionRuntimeSyntax.ArgFieldName(i))] =
+                NullLangValue.Instance;
+        }
+        return instance;
     }
 
     /// <summary>
@@ -565,7 +608,7 @@ public partial class TypeTemplate(
         // 查找父类的静态方法
         if (ParentClassName is not null)
         {
-            if (manager.ResolveTypeTemplate(ParentClassName) is TypeTemplate parentType)
+            if (ResolveParentTemplate(manager) is TypeTemplate parentType)
             {
                 return parentType.CallStaticMethod(instance, manager);
             }
@@ -639,6 +682,19 @@ public partial class TypeTemplate(
     /// </summary>
     public ClassMetadata? Metadata => MetadataCache;
 
+    private IReadOnlyList<string> BuildOwnGenericArgumentNames()
+    {
+        if (!IsGeneric || TypeArgumentMapping is not { Count: > 0 } || GenericParameters is not { Count: > 0 })
+            return [];
+        var names = new List<string>(GenericParameters.Count);
+        foreach (var parameter in GenericParameters)
+        {
+            if (TypeArgumentMapping.TryGetValue(parameter.Name, out var argument))
+                names.Add(argument.Name);
+        }
+        return names;
+    }
+
     /// <summary>
     /// 构建类型元数据（V2 架构）
     /// 只在第一次调用时构建，之后直接返回缓存
@@ -658,8 +714,15 @@ public partial class TypeTemplate(
             isAbstract: IsAbstract,
             isMixin: IsMixin,
             isRecord: IsRecord,
-            recordType: RecordType
-        );
+            recordType: RecordType,
+            isUnion: IsUnion,
+            unionTags: UnionTags,
+            unionIdentity: DeclarationIdentity,
+            unionTypeArguments: BuildOwnGenericArgumentNames()
+        )
+        {
+            SourceTemplate = this
+        };
 
         try
         {
@@ -725,7 +788,7 @@ public partial class TypeTemplate(
             // 1. 先递归处理父类
             if (type.ParentClassName is not null)
             {
-                if (ResolveTypeTemplate(manager, type.ParentClassName) is { } parentType)
+                if (type.ResolveParentTemplate(manager) is { } parentType)
                 {
                     // 递归处理父类（会添加父类及其祖先的所有成员）
                     BuildMethodTableAndFieldTable(manager, parentType, methodTable, fieldTable,
@@ -855,7 +918,7 @@ public partial class TypeTemplate(
         HashSet<string> staticMemberNames)
     {
         if (type.ParentClassName is not null &&
-            manager.ResolveTypeTemplate(type.ParentClassName) is TypeTemplate parentType)
+            type.ResolveParentTemplate(manager) is TypeTemplate parentType)
         {
             CollectStaticMemberNames(manager, parentType, staticMemberNames);
         }
@@ -880,6 +943,19 @@ public partial class TypeTemplate(
         }
 
         return FindType(typeName);
+    }
+
+    /// <summary>
+    /// 解析直接父类模板：优先使用声明处捕获的模板，其次按当前作用域解析。
+    /// </summary>
+    internal TypeTemplate? ResolveParentTemplate(VariateManager manager)
+    {
+        if (DirectParentTemplate is not null)
+        {
+            return DirectParentTemplate;
+        }
+
+        return ParentClassName is null ? null : ResolveTypeTemplate(manager, ParentClassName);
     }
 
     /// <summary>
@@ -1013,11 +1089,15 @@ public partial class TypeTemplate(
             staticVariableValues: _staticVariableValues,
             isRecord: IsRecord,
             recordFields: RecordFields,
-            recordTypeInfo: RecordType
+            recordTypeInfo: RecordType,
+            unionTags: UnionTags,
+            isUnion: IsUnion,
+            declarationIdentity: DeclarationIdentity
         )
         {
             // 设置类型参数映射
-            TypeArgumentMapping = typeArguments
+            TypeArgumentMapping = typeArguments,
+            DirectParentTemplate = DirectParentTemplate
         };
 
         return instantiated;
@@ -1092,7 +1172,7 @@ public partial class TypeTemplate(
         TypeAnnotationManager? annotationManager)
     {
         if (type.ParentClassName is null ||
-            ResolveTypeTemplate(manager, type.ParentClassName) is not { IsGeneric: true } parent ||
+            type.ResolveParentTemplate(manager) is not { IsGeneric: true } parent ||
             parent.GenericParameters is not { Count: > 0 } parentParameters)
         {
             return;

@@ -21,6 +21,13 @@ public partial class DictionaryLangValue : LangValueType, ILangList
 
     public readonly List<(LangValueType Key, LangValueType Value)> Value = [];
 
+    public bool IsImmutable { get; private set; }
+
+    public int Count => Value.Count;
+    public int Length => Value.Count;
+    public ListLangValue Keys => new(Value.Select(x => x.Key).ToList());
+    public ListLangValue Values => new(Value.Select(x => x.Value).ToList());
+
     /// <summary>
     /// 键类型（泛型参数），null 表示非泛型或未推断
     /// </summary>
@@ -142,8 +149,8 @@ public partial class DictionaryLangValue : LangValueType, ILangList
             if (a.Ids is { Count: 1 })
             {
                 InstanceMethodInitializer.EnsureInitialized();
-                var registeredMethod = InstanceMethodRegistry.Instance.ResolveMethod(
-                    typeof(DictionaryLangValue), methodName, a.Ids, null);
+                var registeredMethod = ScopedInstanceMethodResolver.ResolveMethod(
+                    manager.Extensions, typeof(DictionaryLangValue), methodName, a.Ids, null);
                 if (registeredMethod == null)
                 {
                     // 没有注册的方法，当作索引访问
@@ -198,6 +205,60 @@ public partial class DictionaryLangValue : LangValueType, ILangList
     /// 2026-11-15 统一：此前解释器返回 null、IL 抛 CLR KeyNotFoundException、VM 抛 KEY_ERROR。
     /// 语义上缺失键属于错误（安全访问用 <c>GetOrElse</c> / <c>TryGet</c>），现在三模式一致。
     /// </remarks>
+    public void EnsureMutable(string operation)
+    {
+        if (IsImmutable)
+            throw new InvalidOperationError(this, $"不可变字典不支持原地修改操作: {operation}");
+    }
+
+    private DictionaryLangValue CreateSnapshot(IEnumerable<(LangValueType Key, LangValueType Value)> pairs,
+        bool immutable)
+    {
+        var snapshot = new DictionaryLangValue();
+        snapshot.IsImmutable = immutable;
+        snapshot.KeyType = KeyType;
+        snapshot.ValueType = ValueType;
+        foreach (var (key, value) in pairs)
+        {
+            snapshot.Value.Add((key, value));
+            snapshot.Tuples.Add(new TupleLangValue(key, value, Position));
+        }
+        return snapshot;
+    }
+
+    public DictionaryLangValue ToImmutable() => CreateSnapshot(Value, true);
+
+    public DictionaryLangValue ToMutableCopy() => CreateSnapshot(Value, false);
+
+    public DictionaryLangValue AddImmutable(LangValueType key, LangValueType value)
+    {
+        if (Value.Any(x => x.Key.Equal(key)))
+            throw new InvalidOperationError(this, $"键 '{key.ToDisplayString()}' 已存在");
+        var pairs = new List<(LangValueType Key, LangValueType Value)>(Value) { (key, value) };
+        return CreateSnapshot(pairs, true);
+    }
+
+    public DictionaryLangValue SetItemImmutable(LangValueType key, LangValueType value)
+    {
+        var pairs = new List<(LangValueType Key, LangValueType Value)>(Value);
+        var index = pairs.FindIndex(x => x.Key.Equal(key));
+        if (index >= 0)
+            pairs[index] = (key, value);
+        else
+            pairs.Add((key, value));
+        return CreateSnapshot(pairs, true);
+    }
+
+    public DictionaryLangValue RemoveImmutable(LangValueType key)
+    {
+        var index = Value.FindIndex(x => x.Key.Equal(key));
+        if (index < 0)
+            throw new KeyError(this, key.ToDisplayString());
+        var pairs = new List<(LangValueType Key, LangValueType Value)>(Value);
+        pairs.RemoveAt(index);
+        return CreateSnapshot(pairs, true);
+    }
+
     public LangValueType Get(LangValueType key)
     {
         foreach (var (k, value) in Value)
@@ -213,6 +274,7 @@ public partial class DictionaryLangValue : LangValueType, ILangList
 
     public void Set(LangValueType key, LangValueType value)
     {
+        EnsureMutable("Set");
         var b = Value.FindLastIndex(x => key.Equal(x.Key));
         if (b >= 0)
         {
@@ -244,6 +306,22 @@ public partial class DictionaryLangValue : LangValueType, ILangList
 
     public override string ToString()
     {
+        if (IsImmutable && Value.Count > 0)
+        {
+            var sbImmutable = new StringBuilder();
+            for (var i = 0; i < Value.Count; i++)
+            {
+                var valueTuple = Value[i];
+                sbImmutable.Append($"{valueTuple.Key}: {valueTuple.Value}");
+                if (i < Value.Count - 1)
+                {
+                    sbImmutable.Append(", ");
+                }
+            }
+
+            return "{" + sbImmutable + "}";
+        }
+
         if (Value.Count == 0)
         {
             return "{" + string.Join(", ", Tuples) + "}";

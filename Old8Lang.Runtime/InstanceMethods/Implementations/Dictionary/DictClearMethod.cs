@@ -21,6 +21,7 @@ public class DictClearMethod : BaseInstanceMethod
         VariateManager manager, SourcePosition position)
     {
         var dict = (DictionaryLangValue)instance;
+        dict.EnsureMutable("Clear");
         dict.Value.Clear();
         return new VoidLangValue();
     }

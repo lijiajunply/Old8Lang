@@ -141,6 +141,10 @@ public static class InstanceMethodInitializer
             registry.Register(new Implementations.List.ListToArrayMethod());
             registry.Register(new Implementations.List.ListToTupleMethod());
             registry.Register(new Implementations.List.ListToDictMethod());
+            registry.Register(new Implementations.Generic.ListToImmutableMethod());
+            registry.Register(new Implementations.Generic.ListSetItemMethod());
+            registry.Register(new Implementations.Generic.DictionaryToImmutableMethod());
+            registry.Register(new Implementations.Generic.DictionarySetItemMethod());
 
             // List 方法注册完成！
 

@@ -476,6 +476,18 @@ internal static class AstCanonicalWriter
             {
                 continue;
             }
+            if (name == "IsUnion" && memberValue is false)
+            {
+                continue;
+            }
+            if (name == "UnionTags" && memberValue is System.Collections.ICollection { Count: 0 })
+            {
+                continue;
+            }
+            if (name == "UnionPattern" && memberValue is null)
+            {
+                continue;
+            }
 
             if (!first)
             {

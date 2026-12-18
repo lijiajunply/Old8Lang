@@ -158,6 +158,49 @@ public class MethodMetadata
     }
 }
 
+/// <summary>union 标签负载字段元数据。</summary>
+public class UnionTagFieldMetadata
+{
+    public string Name { get; set; } = "";
+    public string TypeName { get; set; } = "";
+
+    public void WriteTo(BinaryWriter writer)
+    {
+        writer.Write(Name);
+        writer.Write(TypeName);
+    }
+
+    public static UnionTagFieldMetadata ReadFrom(BinaryReader reader) => new()
+    {
+        Name = reader.ReadString(),
+        TypeName = reader.ReadString()
+    };
+}
+
+/// <summary>union 标签元数据。</summary>
+public class UnionTagMetadata
+{
+    public string Name { get; set; } = "";
+    public List<UnionTagFieldMetadata> Fields { get; set; } = [];
+
+    public void WriteTo(BinaryWriter writer)
+    {
+        writer.Write(Name);
+        writer.Write(Fields.Count);
+        foreach (var field in Fields)
+            field.WriteTo(writer);
+    }
+
+    public static UnionTagMetadata ReadFrom(BinaryReader reader)
+    {
+        var tag = new UnionTagMetadata { Name = reader.ReadString() };
+        var count = reader.ReadInt32();
+        for (var i = 0; i < count; i++)
+            tag.Fields.Add(UnionTagFieldMetadata.ReadFrom(reader));
+        return tag;
+    }
+}
+
 /// <summary>记录主字段元数据（按声明顺序）。</summary>
 public class RecordFieldMetadata
 {
@@ -221,6 +264,15 @@ public class ClassMetadata
     /// <summary>是否是 record 声明</summary>
     public bool IsRecord { get; set; }
 
+    /// <summary>是否为闭合可辨识联合类型。</summary>
+    public bool IsUnion { get; set; }
+
+    /// <summary>union 标签集合（闭合声明）。</summary>
+    public List<UnionTagMetadata> UnionTags { get; set; } = [];
+
+    /// <summary>泛型特化时保留的 union 声明名（稳定名义身份）。</summary>
+    public string? UnionDeclarationName { get; set; }
+
     /// <summary>record 主字段（按声明顺序）</summary>
     public List<RecordFieldMetadata> RecordFields { get; set; } = [];
 
@@ -256,6 +308,12 @@ public class ClassMetadata
 
     /// <summary>业务异常类型登记信息（仅运行期使用，不写入 .o8c）</summary>
     public BusinessErrorInfo? BusinessInfo { get; set; }
+
+    /// <summary>union 声明身份（运行期使用，泛型特化与声明共享；不写入 .o8c）</summary>
+    public object UnionIdentity { get; set; } = new();
+
+    /// <summary>union 泛型特化的类型实参名（按声明顺序，运行期使用）</summary>
+    public List<string> UnionTypeArguments { get; set; } = [];
 
     /// <summary>
     /// 写入二进制流
@@ -337,13 +395,23 @@ public class ClassMetadata
         writer.Write(RecordFields.Count);
         foreach (var field in RecordFields)
             field.WriteTo(writer);
+
+        // 2.2：union 声明、泛型类型实参与标签元数据
+        writer.Write(IsUnion);
+        writer.Write(UnionDeclarationName ?? "");
+        writer.Write(UnionTypeArguments.Count);
+        foreach (var typeArgument in UnionTypeArguments)
+            writer.Write(typeArgument);
+        writer.Write(UnionTags.Count);
+        foreach (var tag in UnionTags)
+            tag.WriteTo(writer);
     }
 
     /// <summary>
     /// 从二进制流读取
     /// </summary>
     public static ClassMetadata ReadFrom(BinaryReader reader, bool legacyFormat = false,
-        bool hasRecordMetadata = false)
+        bool hasRecordMetadata = false, bool hasUnionMetadata = false)
     {
         var classMetadata = new ClassMetadata
         {
@@ -427,6 +495,19 @@ public class ClassMetadata
                 int recordFieldCount = reader.ReadInt32();
                 for (int i = 0; i < recordFieldCount; i++)
                     classMetadata.RecordFields.Add(RecordFieldMetadata.ReadFrom(reader));
+            }
+
+            if (hasUnionMetadata)
+            {
+                classMetadata.IsUnion = reader.ReadBoolean();
+                var declarationName = reader.ReadString();
+                classMetadata.UnionDeclarationName = string.IsNullOrEmpty(declarationName) ? null : declarationName;
+                int unionTypeArgumentCount = reader.ReadInt32();
+                for (int i = 0; i < unionTypeArgumentCount; i++)
+                    classMetadata.UnionTypeArguments.Add(reader.ReadString());
+                int unionTagCount = reader.ReadInt32();
+                for (int i = 0; i < unionTagCount; i++)
+                    classMetadata.UnionTags.Add(UnionTagMetadata.ReadFrom(reader));
             }
         }
 

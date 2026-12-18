@@ -32,6 +32,7 @@ public class ListRemoveAtMethod : BaseInstanceMethod
             throw new Error.TypeError(position, $"RemoveAt 方法的参数必须是整数类型，但实际是 {indexParam.GetType().Name}");
         }
 
+        list.EnsureMutable("RemoveAt");
         var index = indexValue.Value;
         if (index < 0 || index >= list.Values.Count)
         {

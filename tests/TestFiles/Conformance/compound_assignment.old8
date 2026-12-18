@@ -31,45 +31,45 @@ func Load(v) -> int {
 
 // D1：仅 null 触发 RHS 与写回
 a <- null
-a ??< Load(8)
+a ??<- Load(8)
 Assert.Equal(8, a)
 Assert.Equal(1, rhsCalls)
 zero <- 0
-zero ??< Load(9)
+zero ??<- Load(9)
 Assert.Equal(0, zero)
 Assert.Equal(1, rhsCalls)
 flagValue <- false
-flagValue ??< Load(9)
+flagValue ??<- Load(9)
 Assert.Equal(false, flagValue)
 Assert.Equal(1, rhsCalls)
 emptyText <- ""
-emptyText ??< Load(9)
+emptyText ??<- Load(9)
 Assert.Equal("", emptyText)
 Assert.Equal(1, rhsCalls)
 
 // D3：五个运算符
 n <- 10
-n +< 5
+n +<- 5
 Assert.Equal(15, n)
-n -< 4
+n -<- 4
 Assert.Equal(11, n)
-n *< 3
+n *<- 3
 Assert.Equal(33, n)
-n /< 3
+n /<- 3
 Assert.Equal(11, n)
-n %< 4
+n %<- 4
 Assert.Equal(3, n)
 
 // 成员与索引：接收者/键/旧值读取一次
 box <- Box(10)
-box.value ??< Load(99)
+box.value ??<- Load(99)
 Assert.Equal(10, box.value)
 Assert.Equal(1, rhsCalls)
 emptyBox <- Box(null)
-emptyBox.value ??< Load(12)
+emptyBox.value ??<- Load(12)
 Assert.Equal(12, emptyBox.value)
 Assert.Equal(2, rhsCalls)
-emptyBox.value ??< Load(13)
+emptyBox.value ??<- Load(13)
 Assert.Equal(12, emptyBox.value)
 Assert.Equal(2, rhsCalls)
 
@@ -79,19 +79,19 @@ func KeyA() -> string {
     keyCalls <- keyCalls + 1
     return "a"
 }
-counter[KeyA()] ??< Load(7)
+counter[KeyA()] ??<- Load(7)
 Assert.Equal(7, counter.data["a"])
 Assert.Equal(1, keyCalls)
 Assert.Equal(1, counter.gets)
 Assert.Equal(1, counter.sets)
 Assert.Equal(3, rhsCalls)
-counter[KeyA()] ??< Load(9)
+counter[KeyA()] ??<- Load(9)
 Assert.Equal(7, counter.data["a"])
 Assert.Equal(2, keyCalls)
 Assert.Equal(2, counter.gets)
 Assert.Equal(1, counter.sets)
 Assert.Equal(3, rhsCalls)
-counter[KeyA()] +< Load(2)
+counter[KeyA()] +<- Load(2)
 Assert.Equal(9, counter.data["a"])
 Assert.Equal(3, keyCalls)
 Assert.Equal(3, counter.gets)
@@ -101,7 +101,7 @@ Assert.Equal(4, rhsCalls)
 // 异常与除零不写回
 throwBox <- Box(5)
 caught <- false
-try { throwBox.value +< Load(1) / 0 } catch (e) { caught <- true }
+try { throwBox.value +<- Load(1) / 0 } catch (e) { caught <- true }
 Assert.True(caught)
 Assert.Equal(5, throwBox.value)
 
@@ -111,14 +111,14 @@ func Failing() -> int {
     throw "boom"
 }
 missingCaught <- false
-try { counter["missing"] ??< Failing() } catch (e) { missingCaught <- true }
+try { counter["missing"] ??<- Failing() } catch (e) { missingCaught <- true }
 Assert.True(missingCaught)
 Assert.Equal(0, throwsCalls)
 Assert.Equal(2, counter.sets)
 Assert.Equal(3, keyCalls)
 rhsThrowBox <- Box(null)
 rhsCaught <- false
-try { rhsThrowBox.value ??< Failing() } catch (e) { rhsCaught <- true }
+try { rhsThrowBox.value ??<- Failing() } catch (e) { rhsCaught <- true }
 Assert.True(rhsCaught)
 Assert.Equal(1, throwsCalls)
 Assert.True(rhsThrowBox.value == null)
@@ -130,11 +130,11 @@ class Vec {
     _add(other) { return Vec(this.v + other.v) }
 }
 vec <- Vec(3)
-vec +< Vec(4)
+vec +<- Vec(4)
 Assert.Equal(7, vec.v)
 alias <- {1, 2}
 rebound <- alias
-rebound +< {3}
+rebound +<- {3}
 Assert.Equal(3, rebound.Count())
 Assert.Equal(2, alias.Count())
 Assert.Equal(1, alias[0])
@@ -143,7 +143,7 @@ Assert.Equal(1, alias[0])
 class Base {
     v
     init() { this.v <- 1 }
-    bump() { this.v +< 2 }
+    bump() { this.v +<- 2 }
 }
 class Child extends Base {
     items
@@ -151,12 +151,12 @@ class Child extends Base {
         this.items <- [10]
         super.init()
     }
-    bumpBase() { super.v +< 3 }
-    bumpItem() { this.items[0] +< 4 }
+    bumpBase() { super.v +<- 3 }
+    bumpItem() { this.items[0] +<- 4 }
 }
 class Stat {
     static n <- 5
-    static bump() { Stat.n +< 1 }
+    static bump() { Stat.n +<- 1 }
 }
 child <- Child()
 child.bump()
@@ -170,12 +170,12 @@ Assert.Equal(6, Stat.n)
 // 只读目标：运行时拒绝且保持原值
 constValue : const <- 4
 readonlyCaught <- false
-try { constValue +< 1 } catch (e) { readonlyCaught <- true }
+try { constValue +<- 1 } catch (e) { readonlyCaught <- true }
 Assert.True(readonlyCaught)
 Assert.Equal(4, constValue)
 
 constKeep : const <- 5
-constKeep ??< 9
+constKeep ??<- 9
 Assert.Equal(5, constKeep)
 
 // 异步：挂起前保存目标与旧值，恢复后不重算
@@ -187,7 +187,7 @@ async func Swap() -> int {
     cur <- Box(99)
     return 5
 }
-cur.value +< await Swap()
+cur.value +<- await Swap()
 Assert.Equal(15, asyncBox.value)
 Assert.Equal(99, cur.value)
 Assert.Equal(1, swapCalls)
@@ -198,7 +198,7 @@ async func AsyncLoad(v) -> int {
     return v
 }
 async func WithAwait(target, v) -> int {
-    target ??< await AsyncLoad(v)
+    target ??<- await AsyncLoad(v)
     return target
 }
 assertNull <- null
@@ -208,7 +208,7 @@ Assert.Equal(12, await WithAwait(assertNull, 12))
 Assert.Equal(2, awaitCount)
 
 async func MemberAwait(b, v) -> int {
-    b.value ??< await AsyncLoad(v)
+    b.value ??<- await AsyncLoad(v)
     return b.value
 }
 mb <- Box(null)

@@ -1,0 +1,62 @@
+capOk <- Result.Capture(() -> 42)
+capErr <- Result.Capture(() -> { throw ValueError("boom") })
+capPayload <- switch capErr {
+    case Result.Ok(x) -> null
+    case Result.Err(e) -> e
+}
+PrintLine("capture:" + capOk.IsSuccess().ToStr() + "/" + capOk.GetOrNull().ToStr() + "/" + capErr.IsFailure().ToStr() + "/" + capPayload.Type + ":" + capPayload.Message)
+try {
+    Result.Capture(() -> { throw OperationCancelledError("cancel") })
+} catch (e) { PrintLine("capture-cancel:" + e.Type + ":" + e.Message) }
+async func okAction() -> int {
+    await Task.Delay(5)
+    return 21
+}
+async func errAction() -> int {
+    await Task.Delay(5)
+    throw ValueError("async-boom")
+}
+async func cancelAction() -> int {
+    await Task.Delay(5)
+    throw OperationCancelledError("async-cancel")
+}
+caOk <- await CaptureAsync(okAction)
+caErr <- await CaptureAsync(errAction)
+caPayload <- switch caErr {
+    case Result.Ok(x) -> null
+    case Result.Err(e) -> e
+}
+PrintLine("async-capture:" + caOk.IsSuccess().ToStr() + "/" + caOk.GetOrNull().ToStr() + "/" + caErr.IsFailure().ToStr() + "/" + caPayload.Type + ":" + caPayload.Message)
+try {
+    await CaptureAsync(cancelAction)
+} catch (e) { PrintLine("async-cancel:" + e.Type + ":" + e.Message) }
+class InternalError : RuntimeError { }
+try {
+    Result.Capture(() -> { throw InternalError("internal-boom") })
+    PrintLine("capture-internal:swallowed")
+} catch (e) {
+    PrintLine("capture-internal:" + e.Type + ":" + e.Message)
+}
+async func internalAction() -> int {
+    await Task.Delay(2)
+    throw InternalError("async-internal")
+}
+try {
+    await CaptureAsync(internalAction)
+    PrintLine("async-internal:swallowed")
+} catch (e) {
+    PrintLine("async-internal:" + e.Type + ":" + e.Message)
+}
+async func cancelByToken() -> int {
+    cts <- CancellationTokenSource()
+    cts.CancelAfter(10)
+    factory <- () -> Task.Delay(500, cts.Token)
+    return await Task.Retry(factory, attempts: 3, delay: 1, shouldRetry: (err) -> true, token: cts.Token)
+}
+try {
+    await CaptureAsync(cancelByToken)
+    PrintLine("capture-real-cancel:swallowed")
+} catch (e) {
+    PrintLine("capture-real-cancel:" + e.Type)
+}
+PrintLine("STAGE4_E2_CAPTURE_OK")

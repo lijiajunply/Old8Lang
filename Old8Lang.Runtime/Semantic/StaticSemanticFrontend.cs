@@ -41,6 +41,7 @@ public static class StaticSemanticFrontend
             _ = docs;
             var parser = new LangParser.LangParser(tokens, headerTokens, sourceText, filePath ?? uri);
             var ast = parser.ParseProgram();
+            Old8Lang.Execution.ResultPrelude.Inject(ast, tokens);
             var directives = parser.GetHeaderDirectives().DirectiveList.ToList();
             if (directives.Count == 0 && headerTokens.Count > 0)
                 directives = TypeCheckConfig.DirectivesFromHeaderTokens(headerTokens).ToList();

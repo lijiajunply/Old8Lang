@@ -1,4 +1,6 @@
+using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
+using Old8Lang.Syntax;
 using Old8Lang.Bytecode.ModuleSystem;
 using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
@@ -138,6 +140,27 @@ public partial class VirtualMachine
         {
             throw new ImportError(new SourcePosition(), moduleName, $"加载模块 '{moduleName}' 失败: {ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// 当前执行函数所属模块文件里的类（按类名）：供模块函数体内的类名全局读取回退，
+    /// 避免只在主 VM 全局表里查而报「名称未定义」。
+    /// </summary>
+    private bool TryResolveDefiningFileClass(CallFrame frame, string className, out ClassMetadata? metadata)
+    {
+        metadata = null;
+        var definingFile = ResolveFrameBytecodeFile(frame);
+        if (definingFile is null)
+            return false;
+        foreach (var candidate in definingFile.Classes)
+        {
+            if (candidate.Name == className)
+            {
+                metadata = candidate;
+                return true;
+            }
+        }
+        return false;
     }
 
     private LoadedModule? FindClassModule(ClassMetadata classMetadata)
@@ -577,6 +600,43 @@ public partial class VirtualMachine
 
     /// <summary>已确定「该布局没有非常量字段默认值」的哨兵，避免每次分配重复查找。</summary>
     private static readonly DeferredFieldDefaultPlan NoDeferredFieldDefaults = new([]);
+
+    private BytecodeObjectInstance CreateVmNullaryUnion(ClassMetadata classMetadata, string tagName)
+    {
+        var tag = classMetadata.UnionTags.FirstOrDefault(candidate =>
+            string.Equals(candidate.Name, tagName, StringComparison.Ordinal));
+        if (tag is null)
+        {
+            throw new Old8Lang.Error.AttributeError(new SourcePosition(), tagName, classMetadata.Name);
+        }
+        if (tag.Fields.Count > 0)
+        {
+            throw new Old8Lang.Error.ArgumentError(new SourcePosition(),
+                $"union 标签 '{classMetadata.Name}.{tagName}' 需要负载，必须使用构造语法");
+        }
+
+        var classFile = ResolveClassFile(classMetadata);
+        var layout = GetOrBuildClassLayout(classMetadata, classFile);
+        var instance = AllocateObjectInstanceFromLayout(classMetadata, layout);
+        var tagField = Old8Lang.AST.PropertyRuntime.BackingFieldName(UnionRuntimeSyntax.TagFieldName);
+        instance.TrySetFieldVmValue(tagField, Old8Lang.Bytecode.Core.VmValue.FromObject(tagName));
+        if (!instance.HasField(tagField))
+        {
+            instance.Fields[tagField] = tagName;
+        }
+        var maxArity = classMetadata.UnionTags.Count == 0
+            ? 0
+            : classMetadata.UnionTags.Max(candidate => candidate.Fields.Count);
+        for (var i = 0; i < maxArity; i++)
+        {
+            var argField = Old8Lang.AST.PropertyRuntime.BackingFieldName(UnionRuntimeSyntax.ArgFieldName(i));
+            if (!instance.TrySetFieldVmValue(argField, Old8Lang.Bytecode.Core.VmValue.FromObject(null)))
+            {
+                instance.Fields[argField] = null;
+            }
+        }
+        return instance;
+    }
 
     private BytecodeObjectInstance AllocateObjectInstanceFromLayout(ClassMetadata classMetadata, ClassInstanceLayout layout)
     {

@@ -481,6 +481,8 @@ public partial class VirtualMachine
         var savedIP = frame.IP;
         frame.IP = finallyStart;
 
+        try
+        {
         while (frame.IP < finallyEnd && frame.IP < function.Instructions.Count)
         {
             var instructionIP = frame.IP;
@@ -562,6 +564,13 @@ public partial class VirtualMachine
         // 恢复IP（虽然可能不需要，因为异常会继续传播）
         frame.IP = savedIP;
         return FinallyBodyOutcome.Completed;
+        }
+        catch
+        {
+            // 记录 finally 内真正抛出异常的指令，避免外帧分派退回 return 指令重入同一 catch
+            frame.InlineFinallyExceptionIP ??= frame.IP;
+            throw;
+        }
     }
 
     /// <summary>
@@ -577,6 +586,8 @@ public partial class VirtualMachine
         // 跳转到finally块
         frame.IP = finallyStart;
 
+        try
+        {
         while (frame.IP < finallyEnd && frame.IP < function.Instructions.Count)
         {
             var instructionIP = frame.IP;
@@ -637,6 +648,12 @@ public partial class VirtualMachine
         // 恢复IP（虽然可能不需要，因为异常会继续传播）
         frame.IP = savedIP;
         return FinallyBodyOutcome.Completed;
+        }
+        catch
+        {
+            frame.InlineFinallyExceptionIP ??= frame.IP;
+            throw;
+        }
     }
 
     /// <summary>break/continue（编译为 Jump）展开 finally 之后的去向。</summary>
@@ -795,6 +812,8 @@ public partial class VirtualMachine
         var savedIP = frame.IP;
         frame.IP = finallyStart;
 
+        try
+        {
         while (frame.IP < finallyEnd && frame.IP < function.Instructions.Count)
         {
             var instructionIP = frame.IP;
@@ -899,6 +918,12 @@ public partial class VirtualMachine
 
         frame.IP = savedIP;
         return JumpUnwindOutcome.Jump;
+        }
+        catch
+        {
+            frame.InlineFinallyExceptionIP ??= frame.IP;
+            throw;
+        }
     }
 
     /// <summary>

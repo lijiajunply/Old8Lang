@@ -79,6 +79,30 @@ public partial class BytecodeVisitor
             // 根据模式类型生成匹配代码
             switch (matchCase.Type)
             {
+                case PatternType.Value when matchCase.UnionPattern is not null &&
+                                           IsKnownVmUnionTypeName(matchCase.UnionPattern.TypeName):
+                {
+                    var unionPattern = matchCase.UnionPattern;
+                    var pairLocal = GenerateStructuralMatchCode(matchCase, unionPattern, matchValueLocal);
+                    structuralCases[i] = (pairLocal, unionPattern);
+                    int unionJumpIndex = GetCurrentPosition();
+                    Emit(OpCode.JumpIfTrue, -1);
+                    caseLabels.Add(unionJumpIndex);
+                    break;
+                }
+
+                case PatternType.Union:
+                {
+                    var unionPattern = matchCase.UnionPattern
+                        ?? throw new NotSupportedException("虚拟机模式缺少 union 模式描述");
+                    var pairLocal = GenerateStructuralMatchCode(matchCase, unionPattern, matchValueLocal);
+                    structuralCases[i] = (pairLocal, unionPattern);
+                    int unionJumpIndex = GetCurrentPosition();
+                    Emit(OpCode.JumpIfTrue, -1);
+                    caseLabels.Add(unionJumpIndex);
+                    break;
+                }
+
                 case PatternType.Value:
                     // 值匹配：比较 match 值和 case 值
                     Emit(OpCode.LoadLocal, matchValueLocal);
@@ -232,6 +256,24 @@ public partial class BytecodeVisitor
         _compiler.FreeLocal(matchValueLocal);
 
         return null;
+    }
+
+    private bool IsKnownVmUnionTypeName(string typeName)
+    {
+        if (_compiler.GetClassMetadata(typeName) is { IsUnion: true })
+            return true;
+        if (_compiler.GenericClasses.TryGetValue(typeName, out var template) && template.IsUnion)
+            return true;
+        var dot = typeName.LastIndexOf('.');
+        if (dot >= 0)
+        {
+            var bare = typeName[(dot + 1)..];
+            if (_compiler.GetClassMetadata(bare) is { IsUnion: true })
+                return true;
+            if (_compiler.GenericClasses.TryGetValue(bare, out var bareTemplate) && bareTemplate.IsUnion)
+                return true;
+        }
+        return false;
     }
 
     /// <summary>

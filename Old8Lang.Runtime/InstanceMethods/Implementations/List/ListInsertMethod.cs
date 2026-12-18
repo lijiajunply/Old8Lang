@@ -35,6 +35,7 @@ public class ListInsertMethod : BaseInstanceMethod
             throw new Error.TypeError(position, $"Insert 方法的第一个参数必须是整数类型，但实际是 {indexParam.GetType().Name}");
         }
 
+        list.EnsureMutable("Insert");
         var insertIndex = Math.Max(0, Math.Min(indexValue.Value, list.Values.Count));
         CapacityListRuntime.EnsureBeforeAdd(list.Values, 1);
         list.Values.Insert(insertIndex, element);

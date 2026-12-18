@@ -24,7 +24,7 @@ a <- Account(1, "Ann")
 a.balance <- 20.0
 PrintLine(a.balance)
 PrintLine(a.Log())
-a.balance +< 5.0
+a.balance +<- 5.0
 PrintLine(a.balance)
 PrintLine(a.Log())
 PrintLine(a.name)

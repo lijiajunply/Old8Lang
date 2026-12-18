@@ -195,6 +195,61 @@ public static class IlTypeErrors
         => throw new TypeError(new SourcePosition(line, column), expected, actual,
             $"参数 '{parameterName}' 类型不匹配");
 
+    /// <summary>
+    /// 校验并规范化用户类静态方法的实参：静态类型无法确定（object）或已知不兼容时，
+    /// 在调用点按语言口径抛可被 try/catch 捕获的 TYPE_ERROR，避免把错误类型直接压入 IL 调用栈。
+    /// </summary>
+    public static object? ValidateStaticMethodArgument(
+        object? value,
+        Type expectedType,
+        string expectedName,
+        string parameterName,
+        int line,
+        int column)
+    {
+        if (expectedType == typeof(object) || expectedType.ContainsGenericParameters)
+            return value;
+
+        var native = value is Old8Lang.AST.Expression.LangValueType langValue ? IlValueBridge.UnwrapDynamic(langValue) : value;
+        var targetType = Nullable.GetUnderlyingType(expectedType) ?? expectedType;
+
+        if (native is null or NullLangValue)
+        {
+            if (targetType.IsValueType)
+                throw CreateMismatch(expectedName, parameterName, line, column, value);
+            return null;
+        }
+
+        if (targetType.IsInstanceOfType(native))
+            return native;
+
+        if (targetType == typeof(double) && native is int or char)
+            return Convert.ToDouble(native);
+
+        if (targetType == typeof(int) && native is char charValue)
+            return (int)charValue;
+
+        if (targetType.IsEnum && native is int enumValue)
+            return Enum.ToObject(targetType, enumValue);
+
+        if (targetType == typeof(int) && native is Enum)
+            return Convert.ToInt32(native);
+
+        throw CreateMismatch(expectedName, parameterName, line, column, value);
+    }
+
+    private static TypeError CreateMismatch(
+        string expected,
+        string parameterName,
+        int line,
+        int column,
+        object? value)
+    {
+        var actual = TypeChecker.GetLangValueType(IlValueBridge.Wrap(value));
+        return new TypeError(new SourcePosition(line, column), expected, actual,
+            $"参数 '{parameterName}' 类型不匹配");
+    }
+
     /// <summary>索引不是 int（与解释器的 TYPE_ERROR 一致）。</summary>
     public static int ThrowIndexTypeMismatch(string actual)
         => throw new TypeError(new SourcePosition(), "int", actual, "索引类型不匹配");

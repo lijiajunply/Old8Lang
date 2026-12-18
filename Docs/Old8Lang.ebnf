@@ -29,6 +29,7 @@ statement = blockStatement
           | asyncFunctionDeclaration
           | classDeclaration
           | recordDeclaration
+          | unionDeclaration
           | enumDeclaration
           | mixinDeclaration
           | interfaceDeclaration
@@ -61,8 +62,8 @@ assignmentStatement = expression ( ":" type )? "<-" expression
                    | indexAssignment
                    | classMemberAssignment ;
 
-(* 复合赋值：??< 仅左值为 null 时求值右侧；其余复用二元运算。目标限变量/普通成员/单项索引 *)
-compoundAssignment = assignableTarget ( "??<" | "+<" | "-<" | "*<" | "/<" | "%<" ) expression ;
+(* 复合赋值：??<- 仅左值为 null 时求值右侧；其余复用二元运算。目标限变量/普通成员/单项索引 *)
+compoundAssignment = assignableTarget ( "??<-" | "+<-" | "-<-" | "*<-" | "/<-" | "%<-" ) expression ;
 assignableTarget = identifier | expression "." identifier | identifier "[" expression "]" ;
 
 (* 剩余解构：[head, ..tail] <- 来源；剩余捕获必须在末尾，目标只能是简单标识符或 "_"，
@@ -104,6 +105,7 @@ switchCase = "case" expression blockStatement ;
 switchDefault = "default" blockStatement ;
 
 usingStatement = "using" ( identifier "<-" )? expression blockStatement ;
+(* await using 语法按第四阶段 4.3 暂缓未发布，解析期明确拒绝；异步释放使用显式 try/finally + await 资源.DisposeAsync() *)
 
 selectStatement = "select" "{" selectCase* selectDefault? "}" ;
 
@@ -157,7 +159,7 @@ genericTypeArguments = "<" type ( "," type )* ">" ;
 
 (* Class & Mixin Declarations *)
 
-(* 保留关键字：record/required 使用专用 Token，不能作普通标识符且无转义语法；上下文关键字：get/set/init/nameof/dsl 仅在对应语法位置生效，仍可作普通标识符；value 是访问器隐式参数名，不是关键字；类成员误写 function 仅做诊断提示，不作为关键字 *)
+(* 保留关键字：record/required 使用专用 Token，不能作普通标识符且无转义语法；上下文关键字：get/set/init/nameof/dsl/cdecl/stdcall/winapi/union 仅在对应语法位置生效，仍可作普通标识符；value 是访问器隐式参数名，不是关键字；类成员误写 function 仅做诊断提示，不作为关键字 *)
 classDeclaration = accessModifier*
                   "class" identifier
                   genericTypeParameters?
@@ -175,6 +177,17 @@ recordDeclaration = accessModifier*
 recordFieldList = recordField ( "," recordField )* ;
 recordField = identifier ":" type ;
 recordMember = accessModifier* ( functionDeclaration | propertyDeclaration ) ;
+
+(* 可辨识联合类型声明：union 是上下文关键字，仅在声明位置生效；标签无负载为值，有负载为构造器。
+   不支持继承/mixin、空声明、重复标签/负载字段名、尾随逗号与 "_" 名称 *)
+unionDeclaration = accessModifier*
+                   "union" identifier
+                   genericTypeParameters?
+                   ( "where" whereClause )?
+                   "{" unionTag* "}" ;
+
+unionTag = identifier ( "(" unionTagField ( "," unionTagField )* ")" )? ;
+unionTagField = identifier ":" type ;
 
 colonBaseTypeList = ":" baseTypeRef ( "," baseTypeRef )* ;
 
@@ -483,6 +496,7 @@ matchPattern = "_"                          (* Wildcard *)
              | objectPattern                (* Object: {name: n} *)
              | tuplePattern                 (* Tuple: (x, 0) *)
              | identifier ":" identifier    (* Type Pattern *)
+             | unionPattern                 (* Union tag: LoadState<string>.Done(x) *)
              | identifier                   (* Variable Binding *)
              | expression ;                 (* Constant Pattern *)
 
@@ -499,6 +513,10 @@ listPatternElement = "_" | matchPattern ;
 objectPattern = "{" [ objectPatternField ( "," objectPatternField )* ] "}" ;
 
 objectPatternField = identifier ":" matchPattern ;
+
+(* union 标签模式：限定路径可选（模块别名/声明名），可带显式泛型实参；负载按位置匹配 *)
+unionPattern = identifier ( "." identifier )* genericTypeArguments?
+               "." identifier ( "(" ( matchPattern ( "," matchPattern )* )? ")" )? ;
 
 typeConversion = expression "as" type ;
 

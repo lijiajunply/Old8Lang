@@ -124,6 +124,10 @@ public static class ContextualKeywordUsageAnalyzer
                 MarkAt(document, nameOf.Position, ContextualKeywordType.Nameof, result);
                 break;
 
+            case ClassInit classInit when classInit.Syntax.IsUnion:
+                MarkAt(document, classInit.Position, ContextualKeywordType.Union, result);
+                break;
+
             case ClassFuncInitStatement method:
                 MarkAccessor(method, document, result);
                 break;

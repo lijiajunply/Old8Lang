@@ -1,0 +1,30 @@
+record ConfigDto(endpoint:string, port:int) {}
+class ServiceConfig {
+    public required endpoint:string { get; init; }
+    public port:int { get; init; } <- 8080
+    public func Kind():string { return nameof(ServiceConfig) }
+}
+class LegacyConfig {
+    endpoint <- "legacy"
+}
+try {
+    c <- ServiceConfig() { port <- 9000 }
+    PrintLine("missing-ok")
+} catch (e) {
+    PrintLine("missing:" + e.Type + ":" + e.Message)
+}
+cfg <- ServiceConfig() { endpoint <- "svc", port <- 9000 }
+PrintLine(cfg.endpoint + ":" + cfg.port.ToString() + ":" + cfg.Kind())
+dto <- ConfigDto(cfg.endpoint, cfg.port)
+j <- JsonSerialize(dto)
+PrintLine(j)
+back <- JsonDeserializeRecord(j, ConfigDto("", 0))
+PrintLine("roundtrip:" + (back == dto).ToStr())
+copy <- dto with { endpoint <- "svc2" }
+PrintLine("with:" + copy.endpoint + "/" + dto.endpoint)
+h <- LegacyConfig()
+PrintLine("nameof:" + nameof(ConfigDto) + "/" + nameof(h.endpoint))
+snap0 <- {"host": cfg.endpoint, "port": cfg.port}.ToImmutableDictionary()
+snap1 <- snap0.SetItem("port", 9001)
+PrintLine("snap:" + snap0["port"].ToString() + "/" + snap1["port"].ToString())
+PrintLine("STAGE4_CONFIG_OK")

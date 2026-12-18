@@ -3,6 +3,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
+using Old8Lang.Execution;
 using Old8Lang.LangParser;
 using Old8Lang.Syntax;
 
@@ -90,8 +91,13 @@ internal sealed partial class StaticSemanticAnalyzer
         var liveFlows = new List<FlowState> { baseFlow.Clone() };
         var resultTypes = new List<StaticType>();
         var covered = new List<string>();
+        var unionCoveredTags = new List<string>();
         var unreachableBranches = new List<string>();
         var fullCovered = false;
+        var normalizedValueType = valueType.IsNullable ? valueType.NonNullable() : valueType;
+        var valueUnionDecl = normalizedValueType.IsUnknown || normalizedValueType.IsDynamic
+            ? null
+            : ResolveUnion(normalizedValueType.Name);
 
         foreach (var info in patterns)
         {
@@ -105,6 +111,9 @@ internal sealed partial class StaticSemanticAnalyzer
             // Unreachable detection before analysis.
             var casePos = info.Position;
             string? displayLabel = info.Label ?? (info.IsDefault ? "_" : null);
+            var unionPattern = info.MatchCase?.UnionPattern;
+            var unionTagCovered = !info.HasGuard && unionPattern is not null &&
+                                  UnionPatternCoversFullTag(unionPattern, valueType, valueUnionDecl);
             if (fullCovered)
             {
                 unreachableBranches.Add(displayLabel ?? $"case@{casePos.Line}:{casePos.Column}");
@@ -117,6 +126,17 @@ internal sealed partial class StaticSemanticAnalyzer
                 unreachableBranches.Add(info.Label);
                 Report(StaticDiagnosticCodes.Unreachable,
                     $"重复的分支取值 '{info.Label}'，不可达",
+                    casePos, "exhaustiveness", proofError: true);
+            }
+            else if (unionPattern is not null &&
+                     UnionPatternMatchesDeclaration(unionPattern, valueType, valueUnionDecl) &&
+                     unionCoveredTags.Contains(unionPattern.TagName, StringComparer.Ordinal))
+            {
+                // 前序无守卫分支已覆盖该标签全部取值后，任何同标签后续分支
+                // （带守卫、字面量或部分负载）都无法到达，与枚举同标签不可达规则一致。
+                unreachableBranches.Add($"{valueUnionDecl!.Name}.{unionPattern.TagName}");
+                Report(StaticDiagnosticCodes.Unreachable,
+                    $"重复的 union 标签分支 '{valueUnionDecl.Name}.{unionPattern.TagName}'，不可达",
                     casePos, "exhaustiveness", proofError: true);
             }
 
@@ -166,6 +186,18 @@ internal sealed partial class StaticSemanticAnalyzer
                 {
                     covered.Add(info.Label);
                 }
+                if (unionTagCovered && unionPattern is not null &&
+                    !unionCoveredTags.Contains(unionPattern.TagName, StringComparer.Ordinal))
+                {
+                    unionCoveredTags.Add(unionPattern.TagName);
+                }
+                if (valueUnionDecl is not null && !fullCovered &&
+                    valueUnionDecl.Syntax.UnionTags.All(tag =>
+                        unionCoveredTags.Contains(tag.Name, StringComparer.Ordinal)) &&
+                    (!(valueType.IsNullable || valueType.IsNull) || covered.Contains("null")))
+                {
+                    fullCovered = true;
+                }
             }
         }
 
@@ -188,13 +220,21 @@ internal sealed partial class StaticSemanticAnalyzer
         _flow.CopyFrom(merged);
 
         var hasDefault = fullCovered || defaultBlock is not null;
-        EvaluateExhaustiveness(valueType, covered, hasDefault, unreachableBranches, constructPosition, isStatement);
+        EvaluateExhaustiveness(valueType, covered, hasDefault, unreachableBranches, constructPosition, isStatement,
+            unionCoveredTags);
 
         return isStatement ? StaticType.Void : MergeReturnTypes(resultTypes);
     }
 
     private void BindPatternVariables(MatchCase matchCase, StaticType valueType)
     {
+        if (matchCase.UnionPattern is { } unionPattern)
+        {
+            var names = new List<string>();
+            CollectUnionBindingNames(unionPattern, names);
+            foreach (var name in names)
+                AddBinding(name, Unknown, explicitType: false, matchCase.ResultExpression.Position, false);
+        }
         if (matchCase.Type == PatternType.TypeMatch)
         {
             var boundType = ResolveTypeAnnotationName(matchCase.TypeAnnotation);
@@ -234,6 +274,82 @@ internal sealed partial class StaticSemanticAnalyzer
         }
     }
 
+    private static bool IsFullUnionPayloadCoverage(StructuralUnionPattern pattern)
+    {
+        foreach (var payload in pattern.PayloadPatterns)
+        {
+            if (payload is StructuralWildcardPattern or StructuralBindingPattern)
+                continue;
+            return false;
+        }
+        return true;
+    }
+
+    private bool UnionPatternMatchesDeclaration(
+        StructuralUnionPattern pattern,
+        StaticType receiverType,
+        ClassDecl? unionDecl)
+    {
+        if (unionDecl is null) return false;
+        var patternDecl = ResolveUnion(pattern.TypeName);
+        if (patternDecl is null || !SameUnionDeclaration(patternDecl, unionDecl)) return false;
+        var receiverArguments = receiverType.Arguments.Select(a => a.DisplayName).ToList();
+        if (!UnionRuntime.TypeArgumentsMatch(pattern.TypeArguments, receiverArguments)) return false;
+        return unionDecl.Syntax.UnionTags.Any(t =>
+            string.Equals(t.Name, pattern.TagName, StringComparison.Ordinal));
+    }
+
+    private bool UnionPatternCoversFullTag(
+        StructuralUnionPattern pattern,
+        StaticType receiverType,
+        ClassDecl? unionDecl)
+    {
+        if (!UnionPatternMatchesDeclaration(pattern, receiverType, unionDecl)) return false;
+        var tag = unionDecl!.Syntax.UnionTags.FirstOrDefault(t =>
+            string.Equals(t.Name, pattern.TagName, StringComparison.Ordinal));
+        if (tag is null) return false;
+        return pattern.PayloadPatterns.Count == tag.Fields.Count && IsFullUnionPayloadCoverage(pattern);
+    }
+
+    private static bool SameUnionDeclaration(ClassDecl left, ClassDecl right) =>
+        ReferenceEquals(left, right) ||
+        (string.Equals(left.Uri, right.Uri, StringComparison.Ordinal) &&
+         string.Equals(left.Name, right.Name, StringComparison.Ordinal));
+
+    private static void CollectUnionBindingNames(StructuralPattern pattern, List<string> names)
+    {
+        switch (pattern)
+        {
+            case StructuralBindingPattern binding:
+                names.Add(binding.Name);
+                break;
+            case StructuralUnionPattern union:
+                foreach (var child in union.PayloadPatterns)
+                    CollectUnionBindingNames(child, names);
+                break;
+            case StructuralListPattern list:
+                foreach (var child in list.Elements)
+                    CollectUnionBindingNames(child, names);
+                if (list.Rest is { IsDiscard: false } rest)
+                    names.Add(rest.Name);
+                break;
+            case StructuralObjectPattern obj:
+                foreach (var field in obj.Fields)
+                    CollectUnionBindingNames(field.Target, names);
+                break;
+        }
+    }
+
+    private ClassDecl? ResolveUnion(string name)
+    {
+        var normalized = name.Trim();
+        if (Classes.TryGetValue(normalized, out var direct) && direct.Syntax.IsUnion) return direct;
+        return null;
+    }
+
+    private static List<string> UnionPayloadTypeNames(UnionTagSyntax tag) =>
+        tag.Fields.Select(f => f.Type).ToList();
+
     private StaticType ResolveTypeAnnotationName(string? annotation)
     {
         if (string.IsNullOrWhiteSpace(annotation)) return Unknown;
@@ -248,7 +364,8 @@ internal sealed partial class StaticSemanticAnalyzer
         bool hasDefault,
         List<string> unreachableBranches,
         SourcePosition position,
-        bool isStatement)
+        bool isStatement,
+        List<string>? unionCoveredTags = null)
     {
         if (valueType.IsUnknown || valueType.IsDynamic)
         {
@@ -260,6 +377,35 @@ internal sealed partial class StaticSemanticAnalyzer
 
         var isNullable = valueType.IsNullable || valueType.IsNull;
         var baseType = valueType.IsNullable ? valueType.NonNullable() : valueType;
+
+        // Union domain (closed tag set declared by the nominal union type).
+        var unionDecl = ResolveUnion(baseType.Name);
+        if (unionDecl is not null)
+        {
+            var declared = unionDecl.Syntax.UnionTags
+                .Select(tag => $"{unionDecl.Name}.{tag.Name}")
+                .ToList();
+            var coveredTags = unionCoveredTags ?? [];
+            var missing = unionDecl.Syntax.UnionTags
+                .Where(tag => !coveredTags.Contains(tag.Name, StringComparer.Ordinal))
+                .Select(tag => $"{unionDecl.Name}.{tag.Name}")
+                .ToList();
+            if (isNullable && !covered.Contains("null", StringComparer.Ordinal))
+                missing.Add("null");
+            var exhaustive = hasDefault || missing.Count == 0;
+            RecordCoverage(new StaticBranchCoverage(_uri, Math.Max(1, position.Line), Math.Max(0, position.Column),
+                "union-closed", unionDecl.Name, declared, covered.Concat(coveredTags.Select(t => $"{unionDecl.Name}.{t}")).ToList(),
+                missing, unreachableBranches, hasDefault, true, exhaustive, true,
+                exhaustive
+                    ? "union 声明标签集合已完全覆盖"
+                    : "union 声明标签集合缺少分支；只有覆盖标签全部负载的模式才计入覆盖"));
+            if (!exhaustive && !isStatement)
+            {
+                EmitNonExhaustive(missing, new StaticType(unionDecl.Name, baseType.Arguments, isNullable),
+                    position, isStatement, openDomain: false);
+            }
+            return;
+        }
 
         // Boolean domain (closed).
         if (baseType.Name.Equals("bool", StringComparison.OrdinalIgnoreCase))

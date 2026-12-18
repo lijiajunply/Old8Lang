@@ -262,6 +262,26 @@ public class BytecodeObjectInstance
         try
         {
             var builder = new StringBuilder();
+            if (metadata.IsUnion &&
+                Old8Lang.Execution.UnionRuntime.TryGetUnionParts(this, out var unionClass,
+                    out var unionTag, out var unionTags, out var unionPayload))
+            {
+                builder.Append(unionClass).Append('.').Append(unionTag);
+                var tagDef = unionTags.FirstOrDefault(tag => tag.Name == unionTag);
+                var arity = tagDef?.Fields.Count ?? 0;
+                if (arity > 0)
+                {
+                    builder.Append('(');
+                    for (var index = 0; index < arity; index++)
+                    {
+                        if (index > 0) builder.Append(", ");
+                        var payloadValue = index < unionPayload.Count ? unionPayload[index] : null;
+                        builder.Append(FormatRecordValueText(payloadValue, seen, depth + 1));
+                    }
+                    builder.Append(')');
+                }
+                return builder.ToString();
+            }
             builder.Append(metadata.Name).Append('(');
             for (int i = 0; i < metadata.RecordFields.Count; i++)
             {
@@ -345,6 +365,26 @@ public class BytecodeObjectInstance
         if (Metadata is not { IsRecord: true } leftMeta ||
             other.Metadata is not { IsRecord: true } rightMeta)
             return false;
+        if (leftMeta.IsUnion || rightMeta.IsUnion)
+        {
+            if (!leftMeta.IsUnion || !rightMeta.IsUnion) return false;
+            if (!UnionIdentityEquals(leftMeta.UnionIdentity, rightMeta.UnionIdentity)) return false;
+            if (!leftMeta.UnionTypeArguments.SequenceEqual(rightMeta.UnionTypeArguments, StringComparer.Ordinal))
+                return false;
+            if (!Old8Lang.Execution.UnionRuntime.TryGetUnionParts(this, out _, out var leftTag,
+                    out _, out var leftPayload) ||
+                !Old8Lang.Execution.UnionRuntime.TryGetUnionParts(other, out _, out var rightTag,
+                    out _, out var rightPayload))
+                return false;
+            if (!string.Equals(leftTag, rightTag, StringComparison.Ordinal)) return false;
+            if (leftPayload.Count != rightPayload.Count) return false;
+            for (var i = 0; i < leftPayload.Count; i++)
+            {
+                if (!RecordFieldEquals(leftPayload[i], rightPayload[i]))
+                    return false;
+            }
+            return true;
+        }
         if (!ReferenceEquals(leftMeta, rightMeta)) return false;
         if (leftMeta.RecordFields.Count != rightMeta.RecordFields.Count) return false;
 
@@ -359,6 +399,12 @@ public class BytecodeObjectInstance
 
         return true;
     }
+
+    private static bool UnionIdentityEquals(object left, object right) =>
+        ReferenceEquals(left, right) ||
+        (left is string leftText && right is string rightText
+            ? string.Equals(leftText, rightText, StringComparison.Ordinal)
+            : Equals(left, right));
 
     private static bool RecordFieldEquals(object? left, object? right)
     {
@@ -382,6 +428,20 @@ public class BytecodeObjectInstance
             return base.GetHashCode();
 
         var hash = new HashCode();
+        if (metadata.IsUnion &&
+            Old8Lang.Execution.UnionRuntime.TryGetUnionParts(this, out _, out var unionTag,
+                out _, out var unionPayload))
+        {
+            hash.Add(metadata.UnionIdentity is string identityText
+                ? StringComparer.Ordinal.GetHashCode(identityText)
+                : RuntimeHelpers.GetHashCode(metadata.UnionIdentity));
+            foreach (var typeArgument in metadata.UnionTypeArguments)
+                hash.Add(StringComparer.Ordinal.GetHashCode(typeArgument));
+            hash.Add(StringComparer.Ordinal.GetHashCode(unionTag));
+            foreach (var payload in unionPayload)
+                hash.Add(RecordFieldHash(payload));
+            return hash.ToHashCode();
+        }
         hash.Add(RuntimeHelpers.GetHashCode(metadata));
         foreach (var field in metadata.RecordFields)
         {

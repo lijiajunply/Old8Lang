@@ -1,6 +1,7 @@
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Statement;
+using Old8Lang.Syntax;
 
 namespace Old8Lang.LangParser.Parsers;
 
@@ -96,9 +97,36 @@ public partial class StatementParser
     }
 
 
-    private UsingStatement ParseUsingStatement()
+    private OldStatement ParseUsingStatement(bool isAwait = false)
     {
-        var startPos = new SourcePosition(CurrentToken.Line, CurrentToken.Column);
+        var startToken = CurrentToken;
+        var startPos = new SourcePosition(startToken.Line, startToken.Column);
+        if (isAwait)
+        {
+            if (Context.IsInsideDeferBody)
+            {
+                throw CreateSyntaxError(
+                    "语法错误：defer 块内不支持 await using（defer 在函数退出时执行，没有可恢复的挂起点）。");
+            }
+
+            if (Context.IsInsideMatchGuard)
+            {
+                throw CreateSyntaxError(
+                    "语法错误：match 守卫内不支持 await using（守卫求值时 match 目标已在求值栈上，无法挂起）。");
+            }
+
+            if (Context.IsInsideCatchFilter)
+            {
+                throw CreateSyntaxError(
+                    "语法错误：catch 过滤条件内不支持 await using；请先在过滤条件前完成资源清理，再用结果做过滤。");
+            }
+
+            // 第四阶段 4.3 按计划真实暂缓：VM/解释器尚无与 IL 一致的无阻塞异步状态机清理，
+            // 因此不发布 await using 语法，也不保留会覆盖用户 exception 局部变量的降级形态。
+            throw CreateSyntaxError(
+                "语法错误：await using 语法尚未发布（第四阶段 4.3 已按计划暂缓）；请使用显式 try/finally，并在清理中 await 资源.DisposeAsync()。");
+        }
+
         Expect(LangTokenType.Using);
 
         string? variableName = null;

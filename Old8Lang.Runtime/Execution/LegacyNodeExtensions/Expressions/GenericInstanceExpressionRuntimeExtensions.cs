@@ -163,41 +163,12 @@ internal static class GenericInstanceExpressionRuntimeExtensions
                 genericFunc, typeMapping, local, sourceTypeNames);
         }
 
-        // 类方法体是动态程序集模块里的 MethodBuilder，ILGenerator 无法为另一模块的
-        // DynamicMethod 特化导入 Call 令牌（"Unable to import a global method or field
-        // from a different module"）。先把同签名委托压到栈底，实参照常加载，最后 Invoke。
-        // 委托经 RuntimeConstantRegistry 在运行期取回，生成代码只嵌整数 id。
         LocalBuilder? moduleBridgeDelegate = null;
         MethodInfo? moduleBridgeInvoke = null;
-        if (specializedMethod is DynamicMethod &&
-            local.InClassEnv is not null &&
-            !local.IsInDynamicMethod &&
-            local.AsyncStateMachineGenerator is null)
-        {
-            var bridgeSignature = specializedMethod.GetParameters()
-                .Select(parameter => parameter.ParameterType)
-                .Concat([specializedMethod.ReturnType])
-                .ToArray();
-            if (bridgeSignature.Length <= 17 &&
-                !bridgeSignature.Any(static type => type.IsByRef || type.IsPointer))
-            {
-                var bridgeDelegateType = System.Linq.Expressions.Expression.GetDelegateType(bridgeSignature);
-                var bridgeId = Old8Lang.Compiler.RuntimeConstantRegistry.Register(
-                    specializedMethod.CreateDelegate(bridgeDelegateType));
-                moduleBridgeDelegate = ilGenerator.DeclareLocal(bridgeDelegateType);
-                ilGenerator.Emit(OpCodes.Ldc_I4, bridgeId);
-                ilGenerator.Emit(OpCodes.Call,
-                    typeof(Old8Lang.Compiler.RuntimeConstantRegistry)
-                        .GetMethod(nameof(Old8Lang.Compiler.RuntimeConstantRegistry.Get))!);
-                ilGenerator.Emit(OpCodes.Castclass, bridgeDelegateType);
-                ilGenerator.Emit(OpCodes.Stloc, moduleBridgeDelegate);
-                ilGenerator.Emit(OpCodes.Ldloc, moduleBridgeDelegate);
-                moduleBridgeInvoke = bridgeDelegateType.GetMethod("Invoke");
-            }
-        }
 
         // 生成所有调用参数的IL代码（记录类型，供按形参转换）
         var argumentTypes = Array.Empty<Type>();
+        var argumentLocals = Array.Empty<LocalBuilder>();
         if (node.CallArguments is not null)
         {
             IReadOnlyDictionary<string, ITypeInfo>? explicitTypeArguments = null;
@@ -210,6 +181,7 @@ internal static class GenericInstanceExpressionRuntimeExtensions
             }
 
             argumentTypes = new Type[node.CallArguments.Count];
+            argumentLocals = new LocalBuilder[node.CallArguments.Count];
             for (var i = 0; i < node.CallArguments.Count; i++)
             {
                 var arg = node.CallArguments[i];
@@ -245,12 +217,55 @@ internal static class GenericInstanceExpressionRuntimeExtensions
                 }
 
                 argumentTypes[i] = arg.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+                argumentLocals[i] = ilGenerator.DeclareLocal(argumentTypes[i]);
+                ilGenerator.Emit(OpCodes.Stloc, argumentLocals[i]);
             }
         }
 
-        // 显式类型实参与实参类型不匹配：编译期报语言级 TYPE_ERROR，
-        // 与解释器/虚拟机的运行期检查同一错误码，而不是生成无效 IL。
-        ValidateGenericArguments(node, genericFunc.Ids, typeMapping, resolver, argumentTypes);
+        // 显式类型实参与实参不匹配：发射可被 try/catch 捕获的运行期 TYPE_ERROR，
+        // 保持解释器/VM 一致的动态错误语义，也不让无效类型进入特化调用栈。
+        var hasGenericArgumentMismatch = EmitGenericArgumentValidation(ilGenerator, node, genericFunc.Ids,
+            typeMapping, resolver, argumentTypes, argumentLocals);
+        if (hasGenericArgumentMismatch)
+        {
+            EmitDefaultValue(ilGenerator, specializedMethod.ReturnType);
+            return;
+        }
+
+        // 类方法体是动态程序集模块里的 MethodBuilder，ILGenerator 无法为另一模块的
+        // DynamicMethod 特化导入 Call 令牌（"Unable to import a global method or field
+        // from a different module"）。先把同签名委托压到栈底，实参照常加载，最后 Invoke。
+        // 委托经 RuntimeConstantRegistry 在运行期取回，生成代码只嵌整数 id。
+        if (specializedMethod is DynamicMethod &&
+            local.InClassEnv is not null &&
+            !local.IsInDynamicMethod &&
+            local.AsyncStateMachineGenerator is null)
+        {
+            var bridgeSignature = specializedMethod.GetParameters()
+                .Select(parameter => parameter.ParameterType)
+                .Concat([specializedMethod.ReturnType])
+                .ToArray();
+            if (bridgeSignature.Length <= 17 &&
+                !bridgeSignature.Any(static type => type.IsByRef || type.IsPointer))
+            {
+                var bridgeDelegateType = System.Linq.Expressions.Expression.GetDelegateType(bridgeSignature);
+                var bridgeId = Old8Lang.Compiler.RuntimeConstantRegistry.Register(
+                    specializedMethod.CreateDelegate(bridgeDelegateType));
+                moduleBridgeDelegate = ilGenerator.DeclareLocal(bridgeDelegateType);
+                ilGenerator.Emit(OpCodes.Ldc_I4, bridgeId);
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(Old8Lang.Compiler.RuntimeConstantRegistry)
+                        .GetMethod(nameof(Old8Lang.Compiler.RuntimeConstantRegistry.Get))!);
+                ilGenerator.Emit(OpCodes.Castclass, bridgeDelegateType);
+                ilGenerator.Emit(OpCodes.Stloc, moduleBridgeDelegate);
+                ilGenerator.Emit(OpCodes.Ldloc, moduleBridgeDelegate);
+                moduleBridgeInvoke = bridgeDelegateType.GetMethod("Invoke");
+            }
+        }
+
+        // 从局部变量恢复实参，供按形参转换与调用。
+        foreach (var localBuilder in argumentLocals)
+            ilGenerator.Emit(OpCodes.Ldloc, localBuilder);
 
         // 特化方法的形参可能比实参宽（例如 `T?` 解析成 object，而实参是原生 int），
         // 不转换会生成无效 IL。
@@ -268,28 +283,28 @@ internal static class GenericInstanceExpressionRuntimeExtensions
     }
 
     /// <summary>
-    /// 校验泛型显式类型实参与实参的兼容性，不匹配时在编译期抛语言级 TYPE_ERROR。
+    /// 发射泛型显式类型实参与实参的运行期校验：不匹配时抛语言级 TYPE_ERROR，
+    /// 由调用处 try/catch 捕获（与解释器/虚拟机一致）。返回是否存在静态不匹配。
     /// </summary>
-    private static void ValidateGenericArguments(
+    private static bool EmitGenericArgumentValidation(
+        ILGenerator ilGenerator,
         GenericInstanceExpression node,
         List<LangId>? parameterIds,
         Dictionary<string, Type> typeMapping,
         GenericTypeResolver resolver,
-        Type[] argumentTypes)
+        Type[] argumentTypes,
+        LocalBuilder[] argumentLocals)
     {
         if (parameterIds is not { } declaredParameters || argumentTypes.Length == 0)
-        {
-            return;
-        }
+            return false;
 
+        var hasMismatch = false;
         var count = Math.Min(declaredParameters.Count, argumentTypes.Length);
         for (var i = 0; i < count; i++)
         {
             var annotation = declaredParameters[i].AssumptionType;
             if (string.IsNullOrWhiteSpace(annotation))
-            {
                 continue;
-            }
 
             var trimmed = annotation.Trim();
             var isNullable = trimmed.EndsWith('?');
@@ -301,35 +316,50 @@ internal static class GenericInstanceExpressionRuntimeExtensions
 
             // 编译期无法确定的类型（object / void / 未知引用）交给运行期检查。
             if (expected == typeof(object) || expected == typeof(void))
-            {
                 continue;
-            }
 
             if (actual == typeof(object) || expected.IsAssignableFrom(actual))
-            {
                 continue;
-            }
 
-            // 可空引用类型的空值在 IL 中以 object 表示，已在上面跳过。
+            // 可空引用类型的空值在 IL 中以 object 表示，保持既有宽松兼容。
             if (isNullable && !expected.IsValueType)
-            {
                 continue;
-            }
 
             // 数值拓宽与解释器一致：int/char 可传给 double，char 可传给 int。
             if (actual == typeof(int) && expected == typeof(double))
-            {
                 continue;
-            }
 
             if (actual == typeof(char) && (expected == typeof(int) || expected == typeof(double)))
-            {
                 continue;
-            }
 
-            throw new TypeError(node, GenericArgumentTypeName(expected), GenericArgumentTypeName(actual),
-                $"参数 '{declaredParameters[i].IdName}' 类型不匹配");
+            hasMismatch = true;
+            ilGenerator.Emit(OpCodes.Ldstr, GenericArgumentTypeName(expected));
+            ilGenerator.Emit(OpCodes.Ldstr, GenericArgumentTypeName(actual));
+            ilGenerator.Emit(OpCodes.Ldstr, declaredParameters[i].IdName);
+            ilGenerator.Emit(OpCodes.Ldc_I4, node.Position.Line);
+            ilGenerator.Emit(OpCodes.Ldc_I4, node.Position.Column);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.ThrowParameterMismatchAt))!);
+            ilGenerator.Emit(OpCodes.Pop);
         }
+
+        return hasMismatch;
+    }
+
+    private static void EmitDefaultValue(ILGenerator ilGenerator, Type type)
+    {
+        if (type == typeof(void))
+            return;
+        if (!type.IsValueType)
+        {
+            ilGenerator.Emit(OpCodes.Ldnull);
+            return;
+        }
+
+        var temp = ilGenerator.DeclareLocal(type);
+        ilGenerator.Emit(OpCodes.Ldloca, temp);
+        ilGenerator.Emit(OpCodes.Initobj, type);
+        ilGenerator.Emit(OpCodes.Ldloc, temp);
     }
 
     private static string GenericArgumentTypeName(Type type)
@@ -424,8 +454,14 @@ internal static class GenericInstanceExpressionRuntimeExtensions
             if (initTemplate?.Ids is { } initParams)
             {
                 initParameterTypes = initResolver.ResolveParameterTypes(initParams);
-                // 显式类型实参与构造实参不匹配：与解释器/VM 一样在编译期报 TYPE_ERROR。
-                ValidateGenericArguments(node, initParams, typeMapping, initResolver, argTypes);
+                // 显式类型实参与构造实参不匹配：运行期抛可捕获的 TYPE_ERROR，
+                // 与解释器/VM 的动态语义一致；验证失败时不继续执行 init。
+                if (EmitGenericArgumentValidation(ilGenerator, node, initParams, typeMapping, initResolver,
+                        argTypes, argLocals))
+                {
+                    EmitDefaultValue(ilGenerator, specializedType);
+                    return;
+                }
             }
             else
             {

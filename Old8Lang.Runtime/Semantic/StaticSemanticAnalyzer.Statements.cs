@@ -5,6 +5,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.LangParser;
 using Old8Lang.Syntax;
+using Old8Lang.Execution;
 using System.Runtime.CompilerServices;
 
 namespace Old8Lang.Semantic;
@@ -70,10 +71,15 @@ internal sealed partial class StaticSemanticAnalyzer
         AnalyzeStatements(block);
     }
 
+    private static bool IsPreludeSynthetic(OldStatement statement) =>
+        string.Equals(statement.Position.FileName, ResultPrelude.FileName, StringComparison.Ordinal);
+
     private void AnalyzeStatements(BlockStatement block)
     {
         foreach (var statement in block.ImportStatements)
         {
+            if (IsPreludeSynthetic(statement))
+                continue;
             switch (statement)
             {
                 case FuncInit func:
@@ -97,6 +103,8 @@ internal sealed partial class StaticSemanticAnalyzer
 
         foreach (var statement in block.OtherStatements)
         {
+            if (IsPreludeSynthetic(statement))
+                continue;
             if (_flow.Terminated || _flow.Breaks || _flow.Continues)
             {
                 if (!(statement is BlockStatement { OtherStatements.Count: 0, ImportStatements.Count: 0 }))
@@ -400,6 +408,8 @@ internal sealed partial class StaticSemanticAnalyzer
 
     private void AnalyzeClassDeclaration(ClassInit classInit)
     {
+        if (IsPreludeSynthetic(classInit))
+            return;
         var syntax = classInit.Syntax;
         var key = $"class:{_uri}:{RuntimeHelpers.GetHashCode(syntax)}";
         if (!_analyzedDeclarations.Add(key)) return;

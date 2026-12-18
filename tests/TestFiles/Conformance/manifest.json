@@ -2040,6 +2040,249 @@
         "kind": "success",
         "stdout": "red-guard\nred-default\nblue\nSTAGE3_ENUM_GUARD_OK\n"
       }
+    },
+    {
+      "id": "STAGE4-E1-UNION-IDENTITY",
+      "file": "stage_4/e1_union_identity.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "same:true\ndiffval:false\ndifftag:false\nsamegeneric:true\ndiffgeneric:false\nhashsame:true\nhashdiffgeneric:true\nmap:va/ve\ndone:x\nbusy:3\nidle\nouter:keep\nouter2:keep2\nroundtrip:true\nok:LoadState.Done(\"x\")\nerr:InvalidOperationError\nerr:InvalidOperationError\nerr:InvalidOperationError\nerr:InvalidOperationError\nerr:InvalidOperationError\nerr:InvalidOperationError\ngenarg:TypeError\nSTAGE4_E1_OK\n",
+        "completionMarker": "STAGE4_E1_OK"
+      }
+    },
+    {
+      "id": "STAGE4-E1-GENERIC-ARGUMENTS",
+      "file": "stage_4/e1_generic_arguments.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "valid-union:LoadState.Done(\"ok\")\nvalid-box:2\nvalid-fn:3\nvalid-null:true\nunion-str-int:TypeError\nunion-int-str:TypeError\nresult-err-lang:TypeError\nresult-ok-str:TypeError\nbox-str-int:TypeError\nfn-int-str:TypeError\nSTAGE4_E1_GENERIC_ARGS_OK\n",
+        "completionMarker": "STAGE4_E1_GENERIC_ARGS_OK"
+      }
+    },
+    {
+      "id": "STAGE4-E1-CROSS-MODULE",
+      "file": "stage_4/e1_union_cross_module.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [
+        "stage_4/lib/union_states_a.old8",
+        "stage_4/lib/union_states_b.old8"
+      ],
+      "expectation": {
+        "kind": "success",
+        "stdout": "sameDecl:true\ndiffDecl:false\ndiffGeneric:false\nhash:true\nmap:hit\nswitch:b:a\nnullary:false\nfmt:LoadState.Done(1)\nSTAGE4_E1_CROSS_OK\n",
+        "completionMarker": "STAGE4_E1_CROSS_OK"
+      }
+    },
+    {
+      "id": "STAGE4-E2-RESULT-COMBINATORS",
+      "file": "stage_4/e2_result_combinators.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "tags:true/false/false/true\nnullOk:true/true/null\nget:1/true/1/7\nelse:9/1/1/1\nmap:2/true/1\nmap-throw:ValueError:map-fail\nflat:2/true/1\nflat-invalid:TypeError\nflat-throw:ValueError:flat-fail\nhooks:6/true/true\nhook-throw:ValueError:hook-fail\nthrow-ok:1\nthrow:RuntimeError:bad\nthrow-lang:ValueError:orig\nSTAGE4_E2_OK\n",
+        "completionMarker": "STAGE4_E2_OK"
+      }
+    },
+    {
+      "id": "STAGE4-E2-RESULT-CAPTURE",
+      "file": "stage_4/e2_result_capture.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "capture:true/42/true/ValueError:boom\ncapture-cancel:OperationCancelledError:cancel\nasync-capture:true/21/true/ValueError:async-boom\nasync-cancel:OperationCancelledError:async-cancel\ncapture-internal:InternalError:internal-boom\nasync-internal:InternalError:async-internal\ncapture-real-cancel:OperationCancelledError\nSTAGE4_E2_CAPTURE_OK\n",
+        "completionMarker": "STAGE4_E2_CAPTURE_OK"
+      }
+    },
+    {
+      "id": "STAGE4-E2-PROPAGATION-EXPANSION",
+      "file": "stage_4/e2_propagation_expansion.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "finally:explicitFlow\nok:true:7\nfinally:explicitFlow\nerr:true:-\nSTAGE4_PROPAGATION_OK\n",
+        "completionMarker": "STAGE4_PROPAGATION_OK"
+      }
+    },
+    {
+      "id": "STAGE4-E3-RELEASE-EXIT-PATHS",
+      "file": "stage_4/e3_async_release_exit_paths.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "body-start\ncaller-after-call\nbody-end\nrelease-start:A\nrelease-end:A\nawait:done\nloop:0\nrelease-start:L0\nrelease-end:L0\nloop:1\nrelease-start:L1\nrelease-end:L1\nloop-after:1\nloop:2\nrelease-start:L2\nrelease-end:L2\nloops-done\nrelease-start:E\nrelease-end:E\nresult:true:7\nSTAGE4_E3_EXIT_OK\n",
+        "completionMarker": "STAGE4_E3_EXIT_OK"
+      }
+    },
+    {
+      "id": "STAGE4-E3-RELEASE-FAILURES",
+      "file": "stage_4/e3_async_release_failures.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "body-fail\nrelease-start:B\nrelease-end:B\ncaught:ValueError:boom\ncleanup-body\nrelease-start:C\ncaught:ValueError:cleanup-C\nafter-cleanup\nprimary-body\nrelease-start:P\ncaught:ValueError:primary\ncancel-body\nrelease-start:K\nrelease-end:K\ncaught:OperationCancelledError:cancel\ncancel-cleanup-body\nrelease-start:KC\ncaught:OperationCancelledError:cancel2\nSTAGE4_E3_FAILURE_OK\n",
+        "completionMarker": "STAGE4_E3_FAILURE_OK"
+      }
+    },
+    {
+      "id": "STAGE4-E3-RELEASE-NESTED",
+      "file": "stage_4/e3_async_release_nested.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "outer-in\ninner-in\nrelease-start:B\nrelease-end:B\nouter-out\nrelease-start:A\nrelease-end:A\npartial-in\nacquire-start:B\nrelease-start:A\nrelease-end:A\ncaught:ValueError:acquire-B\npartial-sync-in\nacquire-start:B\nrelease-start:A\nrelease-end:A\ncaught:ValueError:acquire-B\nnested-fail-outer\nnested-fail-inner\nrelease-start:B\nrelease-start:A\nrelease-end:A\ncaught:ValueError:cleanup-B\nacquire-start:OA\nacquire-end:OA\nawait-acquire-body:OA\nrelease-start:OA\nrelease-end:OA\nsync-body\nsync-dispose:D\nasync-body\nrelease-start:E\nrelease-end:E\nmissing-body\ncaught:MethodNotFoundError:类 'NoAsync' 中未找到方法 'DisposeAsync'\nSTAGE4_E3_NESTED_OK\n",
+        "completionMarker": "STAGE4_E3_NESTED_OK"
+      }
+    },
+    {
+      "id": "STAGE4-E4-SCOPE-EXTENSIONS",
+      "file": "stage_4/e4_scope_extensions.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [
+        "stage_4/lib/scope_ext.old8"
+      ],
+      "expectation": {
+        "kind": "success",
+        "stdout": "let-callback:4\nlet:8\njoined:x-y\nmark:1\nalso:true/1/1\nsafe:true/0\nown:own/0\nlinq:[9]\nslow-start:4\nafter-call\nslow-end:4\nawaited:104\nSTAGE4_E4_OK\n",
+        "completionMarker": "STAGE4_E4_OK"
+      }
+    },
+    {
+      "id": "STAGE4-E5-IMMUTABLE-COLLECTIONS",
+      "file": "stage_4/e5_immutable_collections.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "base:[9, 2, 3, 4]|frozen:[1, 2, 3]|count:3|idx:2\nfrozen:[1, 2, 3]|added:[1, 2, 3, 9]|updated:[1, 20, 3]|removed:[1, 3]\nsum:6\ncopy:[8, 2, 3, 7]|frozen:[1, 2, 3]\nwrite:InvalidOperationError\nclear:InvalidOperationError\ninsert:InvalidOperationError\npop:InvalidOperationError\nremoveat:InvalidOperationError\nafter-mutators:[1, 2, 3]\ndictbase:{\"a\": 10, \"b\": 2, \"c\": 3}|frozen:{\"a\": 1, \"b\": 2}|count:2|get:1\nfd:{\"a\": 1, \"b\": 2}|add:{\"a\": 1, \"b\": 2, \"c\": 3}|set:{\"a\": 1, \"b\": 5}|setnew:{\"a\": 1, \"b\": 2, \"z\": 9}|rem:{\"b\": 2}\ndcopy:{\"a\": 1, \"b\": 2, \"z\": 8}|dclone:{\"a\": 1, \"b\": 2, \"q\": 4}|fd:{\"a\": 1, \"b\": 2}\ndwrite:InvalidOperationError\ndup:InvalidOperationError\ndclear:InvalidOperationError\ndupdate:InvalidOperationError\noob:IndexError\nafter-dmutators:{\"a\": 1, \"b\": 2}\nshallow:9|orig:5\ndyn-add:[1, 2]|[1, 2, 99]\nset-err:InvalidOperationError\ndyn-after-set:[1, 2]\ndyn-sum:3\ndyn-dadd:{\"a\": 1, \"b\": 2}|{\"a\": 1, \"b\": 2, \"z\": 9}\ndset-err:InvalidOperationError\ndyn-after-dset:{\"a\": 1, \"b\": 2}\nSTAGE4_E5_OK\n",
+        "completionMarker": "STAGE4_E5_OK"
+      }
+    },
+    {
+      "id": "STAGE4-SCENARIO-INTERFACE-OUTPUT",
+      "file": "stage_4/scenario_interface_output.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "2:Alice\n1:Zoe\n{\n  \"id\": 2,\n  \"name\": \"Alice\"\n}\n{\n  \"name\": \"Alice\"\n}\nOutputState.Ready(2)\nSTAGE4_INTERFACE_OK\n",
+        "completionMarker": "STAGE4_INTERFACE_OK"
+      }
+    },
+    {
+      "id": "STAGE4-SCENARIO-CONFIG-MAINTENANCE",
+      "file": "stage_4/scenario_config_maintenance.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "missing:InvalidOperationError:缺少必填属性 'endpoint'\nsvc:9000:ServiceConfig\n{\n  \"endpoint\": \"svc\",\n  \"port\": 9000\n}\nroundtrip:true\nwith:svc2/svc\nnameof:ConfigDto/endpoint\nsnap:9000/9001\nSTAGE4_CONFIG_OK\n",
+        "completionMarker": "STAGE4_CONFIG_OK"
+      }
+    },
+    {
+      "id": "STAGE4-SCENARIO-ASYNC-LOADING",
+      "file": "stage_4/scenario_async_loading.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "temporary:payload-3/3\nbusiness:TypeError:business/1\ncancel:OperationCancelledError:cancelled/1\ntimeout:TimeoutError\nbody:loading\nrelease-start:loader\nrelease-end:loader\nstate:LoadState.Ready(\"payload-3\")\nbody:loading\nrelease-start:loader\nrelease-error-state:LoadState.Failed(\"ValueError:cleanup-loader\")\nSTAGE4_ASYNC_OK\n",
+        "completionMarker": "STAGE4_ASYNC_OK"
+      }
     }
   ],
   "resources": [
@@ -2077,6 +2320,21 @@
       "path": "super_child.old8",
       "kind": "module",
       "note": "被跨模块 super 入口 module_super_child.old8 相对导入，不得作为入口单独执行。"
+    },
+    {
+      "path": "stage_4/lib/union_states_a.old8",
+      "kind": "module",
+      "note": "被 STAGE4-E1-CROSS-MODULE 相对导入，定义泛型 union LoadState<T>，不得作为入口单独执行。"
+    },
+    {
+      "path": "stage_4/lib/union_states_b.old8",
+      "kind": "module",
+      "note": "被 STAGE4-E1-CROSS-MODULE 选择性导入，定义同名泛型 union LoadState<T>，不得作为入口单独执行。"
+    },
+    {
+      "path": "stage_4/lib/scope_ext.old8",
+      "kind": "module",
+      "note": "被 STAGE4-E4-SCOPE-EXTENSIONS 导入，定义 Let/Also 扩展方法，不得作为入口单独执行。"
     }
   ]
 }

@@ -639,5 +639,6 @@ public enum ContextualKeywordType
     Dsl = 6,
     Cdecl = 8,
     StdCall = 9,
-    WinApi = 10
+    WinApi = 10,
+    Union = 11
 }

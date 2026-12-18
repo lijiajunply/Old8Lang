@@ -2,6 +2,7 @@ using Old8Lang.AST.Visitor;
 using System.Reflection;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
+using Old8Lang.Runtime;
 using System.Collections.Concurrent;
 
 namespace Old8Lang.AST.Expression.Intermediates;
@@ -328,6 +329,10 @@ public partial class NativeAnyLangValue : ImportInfo
     /// </summary>
     public override string ToDisplayString()
     {
+        if (InstanceObj is LangObject langObject &&
+            (RecordRuntime.TryGetIlRecord(langObject.GetType(), out _) ||
+             Old8Lang.Execution.UnionRuntime.TryGetIlUnion(langObject.GetType(), out _)))
+            return RecordRuntime.LangObjectToString(langObject);
         return InstanceObj is not null
             ? $"NativeObject({InstanceObj})"
             : $"NativeType({ClassName})";

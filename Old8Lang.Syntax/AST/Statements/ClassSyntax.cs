@@ -31,6 +31,21 @@ public sealed record RecordFieldSyntax(
     SourcePosition Position,
     LangExpression? DefaultValue = null);
 
+/// <summary>联合类型标签负载字段。</summary>
+public sealed record UnionTagFieldSyntax(
+    string Name,
+    string Type,
+    SourcePosition Position);
+
+/// <summary>联合类型标签：无负载为值，有负载为构造器。</summary>
+public sealed record UnionTagSyntax(
+    string Name,
+    IReadOnlyList<UnionTagFieldSyntax> Fields,
+    SourcePosition Position)
+{
+    public bool HasPayload => Fields.Count > 0;
+}
+
 /// <summary>
 /// 类/接口/混入声明的纯语法模型。
 /// </summary>
@@ -54,7 +69,9 @@ public sealed class ClassSyntax(
     List<BaseTypeReference>? baseTypeReferences = null,
     ClassInheritanceSyntaxKind inheritanceSyntaxKind = ClassInheritanceSyntaxKind.Keyword,
     List<RecordFieldSyntax>? recordFields = null,
-    bool isRecord = false) : IOldLangTree
+    bool isRecord = false,
+    List<UnionTagSyntax>? unionTags = null,
+    bool isUnion = false) : IOldLangTree
 {
     /// <summary>类名。</summary>
     public string ClassName { get; } = className;
@@ -107,6 +124,12 @@ public sealed class ClassSyntax(
     /// <summary>record 主字段（按声明顺序）。</summary>
     public List<RecordFieldSyntax> RecordFields { get; } = recordFields ?? [];
 
+    /// <summary>是否为可辨识联合类型声明。</summary>
+    public bool IsUnion { get; } = isUnion;
+
+    /// <summary>联合类型的封闭标签集合（按声明顺序）。</summary>
+    public List<UnionTagSyntax> UnionTags { get; } = unionTags ?? [];
+
     public SourcePosition Position { get; } = position;
 
     public TResult Accept<TResult>(Visitor.IVisitor<TResult> visitor) =>
@@ -114,6 +137,8 @@ public sealed class ClassSyntax(
 
     public override string ToString()
     {
+        if (IsUnion)
+            return $"union {ClassName} {{ {string.Join(" ", UnionTags.Select(t => t.HasPayload ? $"{t.Name}({string.Join(", ", t.Fields.Select(f => $"{f.Name}:{f.Type}"))})" : t.Name))} }}";
         if (IsRecord)
             return $"record {ClassName}({string.Join(", ", RecordFields.Select(f => $"{f.Name}:{f.Type}"))}) {{ ... }}";
         var prefix = IsInterface ? "interface" : IsMixin ? "mixin" : IsAbstract ? "abstract class" : "class";

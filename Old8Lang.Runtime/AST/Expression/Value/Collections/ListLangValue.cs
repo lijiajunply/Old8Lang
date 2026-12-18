@@ -24,6 +24,14 @@ public partial class ListLangValue : LangValueType, ILangList
     internal bool _hasBeenCleared;
 
     /// <summary>
+    /// 冻结快照标志：不可变列表拒绝所有原地写入，更新类方法返回新快照。
+    /// </summary>
+    public bool IsImmutable { get; private set; }
+
+    public int Count => Values.Count;
+    public int Length => Values.Count;
+
+    /// <summary>
     /// 元素类型（泛型参数），null 表示非泛型或未推断
     /// </summary>
     public string? ElementType { get; set; }
@@ -52,6 +60,69 @@ public partial class ListLangValue : LangValueType, ILangList
         ElementType = elementType;
     }
 
+    public void EnsureMutable(string operation)
+    {
+        if (IsImmutable)
+            throw new InvalidOperationError(this, $"不可变列表不支持原地修改操作: {operation}");
+    }
+
+    public ListLangValue ToImmutable()
+    {
+        var frozen = new ListLangValue(new List<LangValueType>(Values), ElementType, Position)
+        {
+            IsImmutable = true
+        };
+        return frozen;
+    }
+
+    public ListLangValue ToMutableCopy() =>
+        new(new List<LangValueType>(Values), ElementType, Position);
+
+    public ListLangValue AppendImmutable(LangValueType item)
+    {
+        var items = new List<LangValueType>(Values) { item };
+        return new ListLangValue(items, ElementType, Position) { IsImmutable = true };
+    }
+
+    public ListLangValue SetItemImmutable(int rawIndex, LangValueType value)
+    {
+        var idx = rawIndex < 0 ? Values.Count + rawIndex : rawIndex;
+        if (idx < 0 || idx >= Values.Count)
+            throw new IndexError(this, rawIndex, Values.Count);
+        var converted = ConvertElementForSet(value);
+        var items = new List<LangValueType>(Values) { [idx] = converted };
+        return new ListLangValue(items, ElementType, Position) { IsImmutable = true };
+    }
+
+    public ListLangValue RemoveImmutable(LangValueType item)
+    {
+        var idx = Values.FindIndex(v => v.Equal(item));
+        if (idx < 0)
+            throw new InvalidOperationError(this, "找不到要移除的元素");
+        var items = new List<LangValueType>(Values);
+        items.RemoveAt(idx);
+        return new ListLangValue(items, ElementType, Position) { IsImmutable = true };
+    }
+
+    private LangValueType ConvertElementForSet(LangValueType value)
+    {
+        if (Values.Count == 0)
+            return value;
+        var existingType = Values[0].TypeToString().ToLower();
+        var newValueType = value.TypeToString().ToLower();
+        if (existingType == newValueType)
+            return value;
+        try
+        {
+            return value.Converse(new TypeLangValue(existingType), new VariateManager());
+        }
+        catch (Exception e)
+        {
+            throw new TypeError(this, existingType, newValueType,
+                $"列表元素类型必须一致，无法将 {newValueType} 转换为 {existingType}: {e.Message}");
+        }
+    }
+
     public LangValueType Get(IntLangValue i)
     {
         int idx = i.Value;
@@ -64,6 +135,7 @@ public partial class ListLangValue : LangValueType, ILangList
 
     public void Set(LangValueType index, LangValueType value)
     {
+        EnsureMutable("Set");
         if (index is IntLangValue i)
         {
             int idx = i.Value;
@@ -71,35 +143,7 @@ public partial class ListLangValue : LangValueType, ILangList
                 idx = Values.Count + idx;
             if (idx < 0 || idx >= Values.Count)
                 throw new IndexError(this, i.Value, Values.Count);
-
-            // 类型检查和转换：确保添加的元素类型与列表中已有的元素类型一致
-            // 如果类型不一致，尝试进行类型转换
-            var convertedValue = value;
-            if (Values.Count > 0)
-            {
-                var existingType = Values[0].TypeToString().ToLower();
-                var newValueType = value.TypeToString().ToLower();
-
-                if (existingType != newValueType)
-                {
-                    // 尝试进行类型转换
-                    try
-                    {
-                        // 创建类型值用于转换
-                        var targetType = new TypeLangValue(existingType);
-                        // 调用 Converse 方法进行类型转换
-                        convertedValue = value.Converse(targetType, new VariateManager());
-                    }
-                    catch (Exception e)
-                    {
-                        // 如果转换失败，抛出类型不匹配错误
-                        throw new TypeError(this, existingType, newValueType,
-                            $"列表元素类型必须一致，无法将 {newValueType} 转换为 {existingType}: {e.Message}");
-                    }
-                }
-            }
-
-            Values[idx] = convertedValue;
+            Values[idx] = ConvertElementForSet(value);
         }
         else
         {
@@ -119,7 +163,10 @@ public partial class ListLangValue : LangValueType, ILangList
     {
         if (otherLangValueType is ListLangValue other)
         {
-            return new ListLangValue([.. Values, .. other.Values], ElementType, Position);
+            return new ListLangValue([.. Values, .. other.Values], ElementType, Position)
+            {
+                IsImmutable = IsImmutable
+            };
         }
 
         // 列表只与列表拼接；与数组等其它类型混用时报语言错误，
@@ -211,6 +258,7 @@ public partial class ListLangValue : LangValueType, ILangList
     /// </summary>
     public void ClearInternal()
     {
+        EnsureMutable("Clear");
         Values.Clear();
         _hasBeenCleared = true;
     }
@@ -226,6 +274,7 @@ public partial class ListLangValue : LangValueType, ILangList
     /// </summary>
     public void SetSlice(int start, int end, IEnumerable<LangValueType> values)
     {
+        EnsureMutable("SetSlice");
         var length = Values.Count;
 
         // 处理负数索引

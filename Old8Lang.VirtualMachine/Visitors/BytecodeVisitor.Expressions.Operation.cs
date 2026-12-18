@@ -68,6 +68,20 @@ public partial class BytecodeVisitor
                 return null;
             }
 
+            // 模块别名限定的泛型类型引用/构造（m.LoadState<string> / m.LoadState<string>.Tag()）：
+            // 直接按导入模块的泛型模板编译，不把模块对象留在求值栈上。
+            if (node.Opera == LangTokenType.Dot &&
+                node.Left is LangId { IdName: var moduleAlias } &&
+                dotRight is GenericInstanceExpression
+                {
+                    BaseExpression: LangId { IdName: var genericTypeName }
+                } moduleGeneric &&
+                _compiler.TryResolveModuleAliasGenericClass(moduleAlias, genericTypeName, out var genericTemplateKey))
+            {
+                CompileGenericExpression(moduleGeneric, genericTemplateKey);
+                return null;
+            }
+
             // 裸类名调用泛型类静态方法（Holder.bump()）：按默认 object 特化执行。
             if (node.Opera == LangTokenType.Dot && TryCompileBareGenericStaticCall(node))
             {

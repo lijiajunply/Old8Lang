@@ -24,6 +24,7 @@ public class ListClearMethod : BaseInstanceMethod
         VariateManager manager, SourcePosition position)
     {
         var list = (ListLangValue)instance;
+        list.EnsureMutable("Clear");
         list.Values.Clear();
         return new VoidLangValue();
     }

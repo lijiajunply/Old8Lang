@@ -6,6 +6,7 @@ using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime;
 
 using Old8Lang.AST.Visitor;
 
@@ -27,6 +28,8 @@ public class ListRemoveMethod : BaseInstanceMethod
     {
         var list = (ListLangValue)instance;
         var itemToRemove = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager));
+        if (list.IsImmutable)
+            return list.RemoveImmutable(itemToRemove);
 
         for (var i = 0; i < list.Values.Count; i++)
         {
@@ -113,6 +116,24 @@ public class ListRemoveMethod : BaseInstanceMethod
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
     {
+        if (instance is ListLangValue langList && arguments.Length > 0)
+        {
+            var item = IlValueBridge.Wrap(arguments[0]);
+            if (langList.IsImmutable)
+                return langList.RemoveImmutable(item);
+            for (var i = 0; i < langList.Values.Count; i++)
+            {
+                if (langList.Values[i].Equal(item))
+                {
+                    var removed = langList.Values[i];
+                    langList.Values.RemoveAt(i);
+                    return removed;
+                }
+            }
+
+            throw new InvalidOperationException("找不到要移除的元素");
+        }
+
         if (instance is List<object?> list)
         {
             var itemToRemove = arguments[0];

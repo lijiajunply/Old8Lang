@@ -768,6 +768,7 @@ public partial class VirtualMachine
         ConstantPool? closureConstantPool)
     {
         _globalsState.IsConcurrent = true;
+        var resolvedConstantPool = ResolveConstantPool(function, closureConstantPool);
 
         // eager 启动：异步函数体在专用线程上立即开始，发起调用的线程等到
         // 「同步段结束」——首次真正阻塞的等待点或执行体完成——再继续。
@@ -779,13 +780,16 @@ public partial class VirtualMachine
         var executionThread = new Thread(() =>
         {
             using var taskScope = LangErrorRuntime.BeginTaskScope();
+            // 工作线程上的语言执行与主执行入口同样处于宿主作用域内，
+            // 等待失败的语言异常才能按业务错误原样透传给上层 catch，而不是被压成 CustomError。
+            using var hostScope = LangErrorRuntime.BeginHostScope();
             AsyncStartupContext.Active = startupSignal;
             try
             {
                 var asyncVm = CreateWorkerVirtualMachine();
                 var result = closureEnvironment != null
-                    ? asyncVm.ExecuteClosureAndGetResult(function, args, closureEnvironment, closureConstantPool)
-                    : asyncVm.ExecuteFunctionAndGetResult(function, args);
+                    ? asyncVm.ExecuteClosureAndGetResult(function, args, closureEnvironment, resolvedConstantPool)
+                    : asyncVm.ExecuteFunctionAndGetResult(function, args, resolvedConstantPool);
                 completion.SetResult(asyncVm.ConvertResultToLangValue(result));
             }
             catch (System.Exception ex)

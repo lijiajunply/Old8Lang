@@ -63,6 +63,11 @@ public partial class MatchCase
     public StructuralListPattern? ListPattern { get; }
 
     /// <summary>
+    /// 联合标签结构模式（用于 union 匹配）
+    /// </summary>
+    public StructuralUnionPattern? UnionPattern { get; set; }
+
+    /// <summary>
     /// case 匹配后执行的表达式
     /// </summary>
     public LangExpression ResultExpression { get; }
@@ -158,6 +163,20 @@ public partial class MatchCase
     {
         Type = PatternType.List;
         ListPattern = listPattern;
+        GuardCondition = guardCondition;
+        ResultExpression = resultExpression;
+    }
+
+    /// <summary>
+    /// 构造函数 - 联合标签结构模式（带可选守卫条件）
+    /// </summary>
+    public MatchCase(
+        StructuralUnionPattern unionPattern,
+        LangExpression resultExpression,
+        LangExpression? guardCondition = null)
+    {
+        Type = PatternType.Union;
+        UnionPattern = unionPattern;
         GuardCondition = guardCondition;
         ResultExpression = resultExpression;
     }

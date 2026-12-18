@@ -278,7 +278,11 @@ public partial class CompilerVisitor
             IsPersistedAssemblyMode = local.IsPersistedAssemblyMode,
             PersistedTypeBuilder = local.PersistedTypeBuilder,
             PersistedGlobalFields = local.PersistedGlobalFields,
-            PersistedStaticMethods = local.PersistedStaticMethods
+            PersistedStaticMethods = local.PersistedStaticMethods,
+            GenericSpecializations = local.GenericSpecializations,
+            GenericClassSpecializations = local.GenericClassSpecializations,
+            GenericClassConstructors = local.GenericClassConstructors,
+            GenericClassInitializers = local.GenericClassInitializers
         };
 
         funcLocal.InheritLocalVarAnnotations(local);
@@ -302,6 +306,10 @@ public partial class CompilerVisitor
         foreach (var (key, value) in local.GenericFunctions)
         {
             funcLocal.GenericFunctions[key] = value;
+        }
+        foreach (var (key, value) in local.GenericClasses)
+        {
+            funcLocal.GenericClasses[key] = value;
         }
 
         // 先处理参数，将它们添加到funcLocal中，这样GetItemType才能正确推断返回类型
@@ -1774,11 +1782,14 @@ public partial class CompilerVisitor
             node = ClassInitRuntimeExtensions.CreateForTemplate(resolvedTemplate);
         }
 
-        // 0. 如果是泛型类，注册到泛型类缓存中，不立即生成类型
+        // 0. 如果是泛型类，注册到泛型类缓存中，不立即生成类型。
+        // 后导入模块的同名泛型类必须覆盖先前的模板，否则模块自己的特化/标签身份会串用；
+        // 同一模块重复发射时覆盖为等价的同源模板，不影响已生成的静态外壳。
         if (node.GetTypeTemplate().IsGeneric)
         {
             MergeMixinMembers(node, local);
-            local.GenericClasses.TryAdd(node.GetTypeTemplate().ClassName, node.GetTypeTemplate());
+            var genericTemplate = node.GetTypeTemplate();
+            local.GenericClasses[genericTemplate.ClassName] = genericTemplate;
             TryDefineGenericStaticShell(node, local);
             return null;
         }
@@ -2034,6 +2045,13 @@ public partial class CompilerVisitor
         }
 
         // 8. 创建类型
+        var recordTemplate = node.GetTypeTemplate();
+        if (recordTemplate.IsUnion)
+            Old8Lang.Execution.UnionRuntime.ApplyIlUnionMetadata(
+                typeBuilder,
+                recordTemplate.ClassName,
+                recordTemplate.UnionTags,
+                recordTemplate.DeclarationIdentity);
         var createdType = typeBuilder.CreateType();
 
         if (isBusinessClass)
@@ -2048,9 +2066,15 @@ public partial class CompilerVisitor
         // 方法默认值登记随类型完成转移键，供类外调用点按默认值补全实参。
         classLocal.CommitClassMethodDefaults(typeBuilder, createdType);
 
-        var recordTemplate = node.GetTypeTemplate();
-        if (recordTemplate.IsRecord)
-            RecordRuntime.RegisterIlRecord(createdType, recordTemplate.RecordFields);
+        var recordTemplate2 = node.GetTypeTemplate();
+        if (recordTemplate2.IsRecord)
+            RecordRuntime.RegisterIlRecord(createdType, recordTemplate2.RecordFields);
+        if (recordTemplate.IsUnion)
+            Old8Lang.Execution.UnionRuntime.RegisterIlUnion(
+                createdType,
+                recordTemplate.ClassName,
+                recordTemplate.UnionTags,
+                recordTemplate.DeclarationIdentity);
 
         // 接口不进入 CLR 继承关系，is/as 对接口目标按类元数据判定（见 IlInterfaceRegistry）。
         var template = node.GetTypeTemplate();
@@ -2107,6 +2131,27 @@ public partial class CompilerVisitor
         declared.Add(className);
     }
 
+    private void RestoreDelegateTable(IReadOnlyDictionary<string, MethodInfo> snapshot)
+    {
+        local.DelegateVar.Clear();
+        foreach (var (name, method) in snapshot)
+            local.DelegateVar[name] = method;
+    }
+
+    private void RestoreFuncParameters(IReadOnlyDictionary<string, List<LangId>> snapshot)
+    {
+        local.FuncParameters.Clear();
+        foreach (var (name, parameters) in snapshot)
+            local.FuncParameters[name] = parameters;
+    }
+
+    private void RestoreGenericFunctionTable(IReadOnlyDictionary<string, FuncLangValue> snapshot)
+    {
+        local.GenericFunctions.Clear();
+        foreach (var (name, function) in snapshot)
+            local.GenericFunctions[name] = function;
+    }
+
     /// <summary>把类表恢复到内联模块前的快照，撤销别名/选择性导入不该暴露的模块类。</summary>
     private void RestoreClassTable(IReadOnlyDictionary<string, Type> snapshot)
     {
@@ -2114,6 +2159,15 @@ public partial class CompilerVisitor
         foreach (var (name, type) in snapshot)
         {
             local.ClassVar[name] = type;
+        }
+    }
+
+    private void RestoreGenericClassTable(IReadOnlyDictionary<string, TypeTemplate> snapshot)
+    {
+        local.GenericClasses.Clear();
+        foreach (var (name, template) in snapshot)
+        {
+            local.GenericClasses[name] = template;
         }
     }
 
@@ -2392,6 +2446,10 @@ public partial class CompilerVisitor
             PersistedTypeBuilder = local.PersistedTypeBuilder,
             PersistedGlobalFields = local.PersistedGlobalFields,
             PersistedStaticMethods = local.PersistedStaticMethods,
+            GenericSpecializations = local.GenericSpecializations,
+            GenericClassSpecializations = local.GenericClassSpecializations,
+            GenericClassConstructors = local.GenericClassConstructors,
+            GenericClassInitializers = local.GenericClassInitializers,
             OwnBody = funcToCompile.BlockStatement
         };
 
@@ -3325,12 +3383,14 @@ public partial class CompilerVisitor
                     // 缓存命中：模块体已在首次导入时发射过，重复发射会让顶层副作用执行多次。
                     // 但仍会重发模块内的类声明，前向父链同样要先登记。
                     var cachedClassesBefore = new Dictionary<string, Type>(local.ClassVar, StringComparer.Ordinal);
+                    var cachedGenericClassesBefore = new Dictionary<string, TypeTemplate>(local.GenericClasses, StringComparer.Ordinal);
                     RegisterForwardClassDeclarations(cachedBlock, local);
                     cachedBlock.GenerateImportIl(ilGenerator, local, includeBody: false);
                     // 别名/选择性导入不把模块类泄漏成导入方裸名；只有普通导入才提升。
                     if (shouldHideModuleClasses)
                     {
                         RestoreClassTable(cachedClassesBefore);
+                        RestoreGenericClassTable(cachedGenericClassesBefore);
                     }
                 }
                 finally
@@ -3367,7 +3427,7 @@ public partial class CompilerVisitor
             }
             try
             {
-                var block = local.Interpreter?.Build(code, moduleAbsolutePath);
+                var block = local.Interpreter?.BuildModule(code, moduleAbsolutePath);
 
                 // 缓存模块
                 if (block is not null && local.Interpreter is not null)
@@ -3432,10 +3492,19 @@ public partial class CompilerVisitor
 
                     freshExports = CaptureModuleExports(
                         delegatesBefore, parametersBefore, classesBefore, genericFunctionsBefore, genericClassesBefore);
+                    // 别名/选择性导入只绑定别名/列表内符号：函数与泛型函数也不能以裸名泄漏进导入方，
+                    // 否则模块内注入的 CaptureAsync 等私有辅助会覆盖导入方同名用户声明。
+                    if (!isPlainImport)
+                    {
+                        RestoreDelegateTable(delegatesBefore);
+                        RestoreFuncParameters(parametersBefore);
+                        RestoreGenericFunctionTable(genericFunctionsBefore);
+                    }
                     // 别名/选择性导入只绑定列表内的符号：模块类不能以裸名泄漏进导入方。
                     if (shouldHideModuleClasses)
                     {
                         RestoreClassTable(classesBefore);
+                        RestoreGenericClassTable(genericClassesBefore);
                     }
                     // 契约（三模式一致）：普通 import "mod" 把模块顶层变量提升到导入方作用域
                     // （裸名可读、后导入者覆盖）；这里按模块另记一份值快照供选择性导入与别名使用，
@@ -3671,7 +3740,7 @@ public partial class CompilerVisitor
         {
             var isDirectory = Directory.Exists(moduleAbsolutePath);
             var code = isDirectory ? Apis.FromDirectory(moduleAbsolutePath) : Apis.FromFile(moduleAbsolutePath);
-            block = interpreter.Build(code, moduleAbsolutePath);
+            block = interpreter.BuildModule(code, moduleAbsolutePath);
         }
         catch
         {

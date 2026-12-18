@@ -1,0 +1,63 @@
+ok <- Result<int, string>.Ok(1)
+err <- Result<int, string>.Err("bad")
+nullOk <- Result<any, string>.Ok(null)
+PrintLine("tags:" + ok.IsSuccess().ToStr() + "/" + ok.IsFailure().ToStr() + "/" + err.IsSuccess().ToStr() + "/" + err.IsFailure().ToStr())
+PrintLine("nullOk:" + nullOk.IsSuccess().ToStr() + "/" + (nullOk.GetOrNull() == null).ToStr() + "/" + nullOk.GetOrDefault(9).ToStr())
+PrintLine("get:" + ok.GetOrNull().ToStr() + "/" + (err.GetOrNull() == null).ToStr() + "/" + ok.GetOrDefault(7).ToStr() + "/" + err.GetOrDefault(7).ToStr())
+calls <- 0
+factory <- () -> {
+    calls <- calls + 1
+    return 9
+}
+PrintLine("else:" + err.GetOrElse(factory).ToStr() + "/" + calls.ToStr() + "/" + ok.GetOrElse(factory).ToStr() + "/" + calls.ToStr())
+mapCalls <- 0
+mappedOk <- ok.Map((x) -> {
+    mapCalls <- mapCalls + 1
+    return { x + 1 }
+})
+mappedErr <- err.Map((x) -> {
+    mapCalls <- mapCalls + 100
+    return 0
+})
+PrintLine("map:" + mappedOk.GetOrNull()[0].ToStr() + "/" + mappedErr.IsFailure().ToStr() + "/" + mapCalls.ToStr())
+try {
+    ok.Map((x) -> { throw ValueError("map-fail") })
+} catch (e) { PrintLine("map-throw:" + e.Type + ":" + e.Message) }
+flatCalls <- 0
+flatOk <- ok.FlatMap((x) -> {
+    flatCalls <- flatCalls + 1
+    return Result<int, string>.Ok(x * 2)
+})
+flatErr <- err.FlatMap((x) -> {
+    flatCalls <- flatCalls + 100
+    return Result<int, string>.Ok(x)
+})
+PrintLine("flat:" + flatOk.GetOrNull().ToStr() + "/" + flatErr.IsFailure().ToStr() + "/" + flatCalls.ToStr())
+try {
+    ok.FlatMap((x) -> 5)
+} catch (e) { PrintLine("flat-invalid:" + e.Type) }
+try {
+    ok.FlatMap((x) -> { throw ValueError("flat-fail") })
+} catch (e) { PrintLine("flat-throw:" + e.Type + ":" + e.Message) }
+hookCount <- 0
+r1 <- ok.OnSuccess((v) -> {
+    hookCount <- hookCount + v
+})
+_ <- err.OnSuccess((v) -> {
+    hookCount <- hookCount + 100
+})
+r2 <- err.OnFailure((e) -> {
+    hookCount <- hookCount + 5
+})
+_ <- ok.OnFailure((e) -> {
+    hookCount <- hookCount + 50
+})
+PrintLine("hooks:" + hookCount.ToStr() + "/" + (r1 == ok).ToStr() + "/" + (r2 == err).ToStr())
+try {
+    err.OnFailure((e) -> { throw ValueError("hook-fail") })
+} catch (e) { PrintLine("hook-throw:" + e.Type + ":" + e.Message) }
+PrintLine("throw-ok:" + ok.GetOrThrow().ToStr())
+try { err.GetOrThrow() } catch (e) { PrintLine("throw:" + e.Type + ":" + e.Message) }
+errObj <- Result<int, any>.Err(ValueError("orig"))
+try { errObj.GetOrThrow() } catch (e) { PrintLine("throw-lang:" + e.Type + ":" + e.Message) }
+PrintLine("STAGE4_E2_OK")

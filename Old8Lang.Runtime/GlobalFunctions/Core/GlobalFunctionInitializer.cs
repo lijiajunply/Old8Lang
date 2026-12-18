@@ -58,6 +58,10 @@ public static class GlobalFunctionInitializer
             registry.Register(new DictFunction());
             registry.Register(new TupleFunction());
 
+            // 内部合成构造守卫与 Result 组合规则（不对应公开 API）
+            registry.Register(new UnionInitGuardFunction());
+            registry.Register(new ResultFlatMapCompatibleFunction());
+
             // 注册 JSON 函数
             registry.Register(new JsonSerializeFunction());
             registry.Register(new JsonDeserializeFunction());

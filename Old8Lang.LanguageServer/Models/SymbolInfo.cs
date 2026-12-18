@@ -129,6 +129,9 @@ public class SymbolInfo
     /// <summary>类符号是否为 record 声明（仅对 Class 有效）</summary>
     public bool IsRecord { get; set; }
 
+    /// <summary>类符号是否为 union 声明（仅对 Class 有效）</summary>
+    public bool IsUnion { get; set; }
+
     /// <summary>是否为按类型表达式合成的符号（例如具名元组），无真实源码定义位置</summary>
     public bool IsSynthetic { get; set; }
 }

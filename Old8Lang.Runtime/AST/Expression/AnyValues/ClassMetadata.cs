@@ -1,5 +1,7 @@
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
+using Old8Lang.Syntax;
+using Old8Lang.AST.Statement;
 
 namespace Old8Lang.AST.Expression.AnyValues;
 
@@ -16,7 +18,11 @@ public class ClassMetadata(
     bool isAbstract = false,
     bool isMixin = false,
     bool isRecord = false,
-    RecordTypeInfo? recordType = null)
+    RecordTypeInfo? recordType = null,
+    bool isUnion = false,
+    List<UnionTagSyntax>? unionTags = null,
+    object? unionIdentity = null,
+    IReadOnlyList<string>? unionTypeArguments = null)
 {
     /// <summary>
     /// 类名
@@ -27,6 +33,9 @@ public class ClassMetadata(
     /// 父类名称（单一继承）
     /// </summary>
     public string? ParentClassName { get; } = parentClassName;
+
+    /// <summary>生成此元数据的类型模板（用于解析声明处捕获的父类模板）。</summary>
+    internal TypeTemplate? SourceTemplate { get; set; }
 
     /// <summary>
     /// 接口名称列表
@@ -83,6 +92,18 @@ public class ClassMetadata(
     /// <summary>记录类型身份与主字段描述；非 record 为 null。</summary>
     public RecordTypeInfo? RecordType { get; } = recordType;
 
+    /// <summary>是否为闭合可辨识联合声明。</summary>
+    public bool IsUnion { get; } = isUnion;
+
+    /// <summary>联合标签集合（闭合声明）。</summary>
+    public List<UnionTagSyntax> UnionTags { get; } = unionTags ?? [];
+
+    /// <summary>类型声明身份（跨泛型特化共享、按模块声明隔离）。</summary>
+    public object UnionIdentity { get; } = unionIdentity ?? new object();
+
+    /// <summary>当前泛型特化的类型实参名（按声明顺序）。</summary>
+    public IReadOnlyList<string> UnionTypeArguments { get; } = unionTypeArguments ?? [];
+
     /// <summary>
     /// 继承深度缓存
     /// 用于优化继承链遍历
@@ -104,7 +125,9 @@ public class ClassMetadata(
         }
 
         // 递归计算继承深度
-        if (manager.ResolveTypeTemplate(ParentClassName) is TypeTemplate { Metadata: not null } parentTemplate)
+        var parent = SourceTemplate?.ResolveParentTemplate(manager) ??
+                     manager.ResolveTypeTemplate(ParentClassName);
+        if (parent is { Metadata: not null } parentTemplate)
         {
             InheritanceDepth = 1 + parentTemplate.Metadata.GetInheritanceDepth(manager);
             return InheritanceDepth.Value;
@@ -141,7 +164,10 @@ public class ClassMetadata(
                 return true;
             }
 
-            if (manager.ResolveTypeTemplate(parentName) is not TypeTemplate parentTemplate)
+            var parentTemplate = parentName == SourceTemplate?.ParentClassName
+                ? SourceTemplate.ResolveParentTemplate(manager)
+                : manager.ResolveTypeTemplate(parentName);
+            if (parentTemplate is null)
             {
                 return false;
             }

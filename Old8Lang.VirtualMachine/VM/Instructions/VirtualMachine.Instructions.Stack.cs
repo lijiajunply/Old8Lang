@@ -79,6 +79,13 @@ public partial class VirtualMachine
                 var slot = instruction.CachedGlobalSlot;
                 if (slot == null || slot.Owner != _globalsOwnerId)
                 {
+                    if (!_globals.ContainsKey(varName) &&
+                        TryResolveDefiningFileClass(frame, varName, out var localClass))
+                    {
+                        Stack.PushObject(localClass);
+                        break;
+                    }
+
                     slot = ResolveGlobalSlot(varName, instruction);
                     instruction.CachedGlobalSlot = slot;
                 }

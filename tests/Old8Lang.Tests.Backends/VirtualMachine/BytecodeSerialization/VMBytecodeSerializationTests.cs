@@ -132,7 +132,7 @@ public class VMBytecodeSerializationTests
     }
 
     [Fact]
-    public void ExceptionChain_NewThrowSyntax_RoundTripsThroughVersion21Bytecode()
+    public void ExceptionChain_NewThrowSyntax_RoundTripsThroughVersion22Bytecode()
     {
         const string code = """
             try {
@@ -166,7 +166,7 @@ public class VMBytecodeSerializationTests
         }
 
         var bytes = stream.ToArray();
-        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x01, 0x00 }, bytes[..8]);
+        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x02, 0x00 }, bytes[..8]);
         Assert.False(LegacyVersion12ReaderAccepts(bytes));
 
         stream.Position = 0;
@@ -209,7 +209,7 @@ public class VMBytecodeSerializationTests
 
     [Theory]
     [InlineData(3, 0)]
-    [InlineData(2, 2)]
+    [InlineData(2, 3)]
     [InlineData(1, 3)]
     public void BytecodeReader_RejectsUnknownVersions(ushort major, ushort minor)
     {
@@ -453,6 +453,281 @@ public class VMBytecodeSerializationTests
         var reloaded = RoundTrip(bytecode);
         Assert.Equal(2, BitConverter.ToUInt16(Serialize(reloaded), 4));
         Assert.Equal(expected, ExecuteVM(reloaded));
+    }
+
+    [Fact]
+    public void UnionMetadata_RoundTripsThroughVersion22BytecodeAndExecutes()
+    {
+        const string code = """
+            union LoadState<T> {
+                Idle
+                Busy(mark: int)
+                Done(value: T)
+            }
+            s <- LoadState<string>.Done("x")
+            same <- LoadState<string>.Done("x")
+            PrintLine(s.ToStr() + ":" + (s == same).ToStr())
+            r <- switch s {
+                case LoadState.Idle -> "idle"
+                case LoadState.Busy(m) -> "busy:" + m.ToStr()
+                case LoadState<string>.Done(v) -> "done:" + v
+                default -> "miss"
+            }
+            PrintLine(r)
+            other <- switch LoadState<int>.Done(1) {
+                case LoadState<string>.Done(v) -> "wrong:" + v
+                default -> "outer:keep"
+            }
+            PrintLine(other)
+            j <- JsonSerialize(s)
+            PrintLine(j)
+            rt <- JsonDeserializeRecord(j, LoadState<string>.Idle)
+            PrintLine("rt:" + (rt == s).ToStr())
+            try {
+                JsonDeserializeRecord("{\"$union\":\"LoadState\",\"$tag\":\"Done\",\"$payload\":{\"value\":7}}", LoadState<string>.Idle)
+                PrintLine("json-bad:accepted")
+            } catch (e) {
+                PrintLine("json-bad:" + typeof(e).Name)
+            }
+            """;
+        const string expected = """
+            LoadState.Done("x"):true
+            done:x
+            outer:keep
+            {
+              "$union": "LoadState",
+              "$unionId": "union::1:0:LoadState",
+              "$typeArgs": [
+                "string"
+              ],
+              "$tag": "Done",
+              "$payload": {
+                "value": "x"
+              }
+            }
+            rt:true
+            json-bad:InvalidOperationError
+            """;
+
+        var (bytecode, output) = CompileAndExecuteVMCode(code);
+        Assert.Equal(expected, output);
+        var unionClass = Assert.Single(bytecode.Classes, c => c.Name == "LoadState");
+        Assert.True(unionClass.IsUnion);
+        Assert.Equal("LoadState", unionClass.UnionDeclarationName);
+        Assert.Equal(["Idle", "Busy", "Done"], unionClass.UnionTags.Select(t => t.Name));
+        var specializedClass = Assert.Single(bytecode.Classes, c => c.Name == "LoadState$string");
+        Assert.True(specializedClass.IsUnion);
+        Assert.Equal(["string"], specializedClass.UnionTypeArguments);
+        Assert.Equal("string", Assert.Single(specializedClass.UnionTags[2].Fields).TypeName);
+
+        var bytes = Serialize(bytecode);
+        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x02, 0x00 }, bytes[..8]);
+        var reloaded = RoundTrip(bytecode);
+        var loadedUnion = Assert.Single(reloaded.Classes, c => c.Name == "LoadState");
+        Assert.True(loadedUnion.IsUnion);
+        Assert.Equal("LoadState", loadedUnion.UnionDeclarationName);
+        Assert.Equal(["Idle", "Busy", "Done"], loadedUnion.UnionTags.Select(t => t.Name));
+        Assert.Equal("value", Assert.Single(loadedUnion.UnionTags[2].Fields).Name);
+        var loadedSpecialized = Assert.Single(reloaded.Classes, c => c.Name == "LoadState$string");
+        Assert.True(loadedSpecialized.IsUnion);
+        Assert.Equal(["string"], loadedSpecialized.UnionTypeArguments);
+        Assert.Equal("string", Assert.Single(loadedSpecialized.UnionTags[2].Fields).TypeName);
+        Assert.Equal(expected, ExecuteVM(reloaded));
+    }
+
+    [Fact]
+    public void UnionJsonIdentity_RoundTripsThroughVersion22BytecodeWithFilePath()
+    {
+        const string code = """
+            union LoadState<T> {
+                Idle
+                Done(value: T)
+            }
+            s <- LoadState<string>.Done("x")
+            j <- JsonSerialize(s)
+            PrintLine(j)
+            rt <- JsonDeserializeRecord(j, LoadState<string>.Idle)
+            PrintLine("rt:" + (rt == s).ToStr())
+            """;
+        const string expected = """
+            {
+              "$union": "LoadState",
+              "$unionId": "union:project:o8-vm-bytecode:main.old8:1:0:LoadState",
+              "$typeArgs": [
+                "string"
+              ],
+              "$tag": "Done",
+              "$payload": {
+                "value": "x"
+              }
+            }
+            rt:true
+            """;
+        var directory = Path.Combine(Path.GetTempPath(), "o8-stage4-vm-json-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            File.WriteAllText(Path.Combine(directory, "o8package.json"),
+                "{\"name\":\"o8-vm-bytecode\",\"version\":\"1.0.0\"}");
+            var sourcePath = Path.Combine(directory, "main.old8");
+            var interpreter = new LangInterpreter();
+            var ast = interpreter.Build(code, sourcePath);
+            var bytecode = new BytecodeCompiler().Compile(ast, sourcePath);
+            Assert.Equal(expected, ExecuteVM(bytecode));
+            var reloaded = RoundTrip(bytecode);
+            Assert.Equal(expected, ExecuteVM(reloaded));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void SyntheticVersion21Header_LoadsClassFreeVersion22Payload()
+    {
+        var bytecode = new BytecodeFile();
+        bytecode.Functions.Add(new Old8Lang.Bytecode.Metadata.FunctionMetadata
+        {
+            Name = "<main>",
+            Instructions = { new Instruction(Old8Lang.Bytecode.Core.OpCode.ReturnVoid) },
+            MaxStackSize = 1
+        });
+        bytecode.EntryPointIndex = 0;
+        Assert.Empty(bytecode.Classes);
+        var bytes = Serialize(bytecode);
+        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x02, 0x00 }, bytes[..8]);
+        bytes[6] = 0x01;
+        bytes[7] = 0x00;
+
+        using var stream = new MemoryStream(bytes);
+        using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
+        var loaded = BytecodeFile.ReadFrom(reader);
+        Assert.Empty(loaded.Classes);
+        Assert.Single(loaded.Functions);
+        Assert.Equal("", ExecuteVM(loaded));
+    }
+
+    [Fact]
+    public void SyntheticVersion21ClassRecordPayload_LoadsAndExecutes()
+    {
+        const string code = """
+            record User(id:int, name:string) {}
+            u <- User(1, "a") with { name <- "b" }
+            PrintLine(u.name)
+            """;
+        const string expected = "b";
+
+        var (bytecode, output) = CompileAndExecuteVMCode(code);
+        Assert.Equal(expected, output);
+        var userClass = Assert.Single(bytecode.Classes, c => c.Name == "User");
+        Assert.True(userClass.IsRecord);
+
+        var bytes = DowngradeClassPayloadToVersion21(Serialize(bytecode));
+        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x01, 0x00 }, bytes[..8]);
+
+        BytecodeFile loaded;
+        using (var stream = new MemoryStream(bytes))
+        using (var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true))
+            loaded = BytecodeFile.ReadFrom(reader);
+
+        var loadedUser = Assert.Single(loaded.Classes, c => c.Name == "User");
+        Assert.True(loadedUser.IsRecord);
+        Assert.Equal(["id", "name"], loadedUser.RecordFields.Select(field => field.Name));
+        Assert.False(loadedUser.IsUnion);
+        Assert.Empty(loadedUser.UnionTags);
+        Assert.Equal(expected, ExecuteVM(loaded));
+    }
+
+    private static byte[] DowngradeClassPayloadToVersion21(byte[] version22)
+    {
+        using var input = new MemoryStream(version22);
+        using var reader = new BinaryReader(input, Encoding.UTF8, leaveOpen: true);
+        _ = reader.ReadUInt32();
+        _ = reader.ReadUInt16();
+        _ = reader.ReadUInt16();
+        Old8Lang.Bytecode.Metadata.ConstantPool.ReadFrom(reader);
+
+        var globalCount = reader.ReadInt32();
+        for (var i = 0; i < globalCount; i++)
+            _ = reader.ReadString();
+
+        var functionCount = reader.ReadInt32();
+        for (var i = 0; i < functionCount; i++)
+            Old8Lang.Bytecode.Metadata.FunctionMetadata.ReadFrom(reader);
+
+        var classCountPosition = (int)input.Position;
+        var classCount = reader.ReadInt32();
+        var classRanges = new List<(int Start, int End)>(classCount);
+        for (var i = 0; i < classCount; i++)
+        {
+            var start = (int)input.Position;
+            Old8Lang.Bytecode.Metadata.ClassMetadata.ReadFrom(reader, legacyFormat: false,
+                hasRecordMetadata: true, hasUnionMetadata: true);
+            classRanges.Add((start, (int)input.Position));
+        }
+
+        var afterClasses = (int)input.Position;
+        using var output = new MemoryStream();
+        output.Write(version22, 0, classCountPosition + 4);
+        foreach (var (start, end) in classRanges)
+        {
+            // bool IsUnion + 空声明名字符串 + int32 类型实参数量 + int32 标签数量
+            const int unionTrailerLength = 10;
+            output.Write(version22, start, end - start - unionTrailerLength);
+        }
+
+        output.Write(version22, afterClasses, version22.Length - afterClasses);
+        var downgraded = output.ToArray();
+        downgraded[6] = 0x01;
+        downgraded[7] = 0x00;
+        return downgraded;
+    }
+
+    [Fact]
+    public void TamperedVersion21HeaderOnVersion22UnionPayload_IsRejected()
+    {
+        // 2.2 的 union 元数据无法降级成 2.1 布局；把版本头篡改为 2.1 后按 2.1 布局解析
+        // 会因字段错位被拒绝（属于受损/篡改头拒绝，不冒充真实旧读取器行为）。
+        const string code = """
+            union LoadState<T> {
+                Done(value: T)
+            }
+            s <- LoadState<string>.Done("x")
+            PrintLine(s.ToStr())
+            """;
+        var (bytecode, _) = CompileAndExecuteVMCode(code);
+        var bytes = Serialize(bytecode);
+        bytes[6] = 0x01;
+        bytes[7] = 0x00;
+
+        using var stream = new MemoryStream(bytes);
+        using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
+        Assert.ThrowsAny<System.Exception>(() => BytecodeFile.ReadFrom(reader));
+    }
+
+    [Fact]
+    public void UnknownFutureVersionHeader_IsRejectedWithVersionMessage()
+    {
+        var bytecode = new BytecodeFile();
+        bytecode.Functions.Add(new Old8Lang.Bytecode.Metadata.FunctionMetadata
+        {
+            Name = "<main>",
+            Instructions = { new Instruction(Old8Lang.Bytecode.Core.OpCode.ReturnVoid) },
+            MaxStackSize = 1
+        });
+        bytecode.EntryPointIndex = 0;
+        var bytes = Serialize(bytecode);
+        bytes[4] = 0x02;
+        bytes[5] = 0x00;
+        bytes[6] = 0x03;
+        bytes[7] = 0x00;
+
+        using var stream = new MemoryStream(bytes);
+        using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
+        var error = Assert.Throws<InvalidDataException>(() => BytecodeFile.ReadFrom(reader));
+        Assert.Contains("不兼容的字节码版本", error.Message);
+        Assert.Contains("2.3", error.Message);
     }
 
     private static byte[] Serialize(BytecodeFile bytecode)

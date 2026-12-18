@@ -27,7 +27,9 @@ public static class ClassSyntaxRuntimeFactory
             syntax.ParentGenericTypeParameters,
             syntax.Position,
             isRecord: syntax.IsRecord,
-            recordFields: syntax.RecordFields);
+            recordFields: syntax.RecordFields,
+            unionTags: syntax.UnionTags,
+            isUnion: syntax.IsUnion);
 
         if (syntax.DocComment is not null) template.DocComment = syntax.DocComment;
         return template;
@@ -55,7 +57,9 @@ public static class ClassSyntaxRuntimeFactory
             inheritance.ParentGenericTypeParameters,
             syntax.Position,
             isRecord: syntax.IsRecord,
-            recordFields: syntax.RecordFields);
+            recordFields: syntax.RecordFields,
+            unionTags: syntax.UnionTags,
+            isUnion: syntax.IsUnion);
 
         if (syntax.DocComment is not null) template.DocComment = syntax.DocComment;
         return template;
@@ -116,7 +120,9 @@ public static partial class ClassInitRuntimeExtensions
             template.DocComment,
             template.Position,
             isRecord: template.IsRecord,
-            recordFields: template.RecordFields);
+            recordFields: template.RecordFields,
+            unionTags: template.UnionTags,
+            isUnion: template.IsUnion);
         var init = new ClassInit(syntax, template.Position);
         TemplateOverrides.Add(init, template);
         return init;

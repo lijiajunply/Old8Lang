@@ -1,0 +1,20 @@
+import "./lib/union_states_a.old8" as A
+import { LoadState as BState, fromB } from "./lib/union_states_b.old8"
+fa <- A.fromA()
+fb <- fromB()
+local <- A.LoadState<string>.Done("a")
+other <- A.LoadState<int>.Done(1)
+PrintLine("sameDecl:" + (fa == local).ToStr())
+PrintLine("diffDecl:" + (fa == fb).ToStr())
+PrintLine("diffGeneric:" + (A.LoadState<string>.Idle == A.LoadState<int>.Idle).ToStr())
+PrintLine("hash:" + (fa.ToHash() == local.ToHash()).ToStr())
+m <- Dict()
+m[local] <- "hit"
+PrintLine("map:" + (m[fa] ?? "miss"))
+PrintLine("switch:" + switch fb {
+    case A.LoadState.Done(x) -> "wrong"
+    case BState.Done(x) -> "b:" + x
+})
+PrintLine("nullary:" + (A.LoadState<string>.Idle == BState<string>.Idle).ToStr())
+PrintLine("fmt:" + other.ToStr())
+PrintLine("STAGE4_E1_CROSS_OK")

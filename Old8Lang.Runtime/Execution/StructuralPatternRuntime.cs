@@ -19,10 +19,13 @@ namespace Old8Lang.Execution;
 public static class StructuralPatternRuntime
 {
     /// <summary>尝试匹配结构模式；成功返回按文本顺序收集的绑定，失败返回 null。</summary>
-    public static Dictionary<string, object?>? TryMatch(StructuralPattern pattern, object? value)
+    public static Dictionary<string, object?>? TryMatch(
+        StructuralPattern pattern,
+        object? value,
+        Func<string, UnionPatternResolution?>? resolveUnionType = null)
     {
         var bindings = new Dictionary<string, object?>(StringComparer.Ordinal);
-        return TryMatchPattern(pattern, value, bindings) ? bindings : null;
+        return TryMatchPattern(pattern, value, bindings, resolveUnionType) ? bindings : null;
     }
 
     /// <summary>把原始绑定转换为解释器使用的语言值绑定（保留已是 LangValueType 的引用）。</summary>
@@ -60,6 +63,10 @@ public static class StructuralPatternRuntime
                 if (listPattern.Rest is { IsDiscard: false } rest)
                     names.Add(rest.Name);
                 break;
+            case StructuralUnionPattern unionPattern:
+                foreach (var payload in unionPattern.PayloadPatterns)
+                    CollectBindingNames(payload, names);
+                break;
         }
     }
 
@@ -76,7 +83,8 @@ public static class StructuralPatternRuntime
     }
 
     private static bool TryMatchPattern(StructuralPattern pattern, object? value,
-        Dictionary<string, object?> bindings)
+        Dictionary<string, object?> bindings,
+        Func<string, UnionPatternResolution?>? resolveUnionType = null)
     {
         switch (pattern)
         {
@@ -88,10 +96,10 @@ public static class StructuralPatternRuntime
                 return true;
 
             case StructuralObjectPattern objectPattern:
-                return TryMatchObject(objectPattern, value, bindings);
+                return TryMatchObject(objectPattern, value, bindings, resolveUnionType);
 
             case StructuralListPattern listPattern:
-                return TryMatchList(listPattern, value, bindings);
+                return TryMatchList(listPattern, value, bindings, resolveUnionType);
 
             case StructuralRestPattern rest:
                 // 剩余捕获只由列表模式在末尾消费，单独出现属于解析器已拦截的形态。
@@ -99,13 +107,117 @@ public static class StructuralPatternRuntime
                     bindings[rest.Name] = value;
                 return true;
 
+            case StructuralLiteralPattern literal:
+                return LiteralEquals(literal.LiteralValue, value);
+
+            case StructuralUnionPattern unionPattern:
+                return TryMatchUnion(unionPattern, value, bindings, resolveUnionType);
+
             default:
                 return false;
         }
     }
 
+    private static bool TryMatchUnion(StructuralUnionPattern pattern, object? value,
+        Dictionary<string, object?> bindings,
+        Func<string, UnionPatternResolution?>? resolveUnionType = null)
+    {
+        if (!UnionRuntime.TryGetUnionParts(value, out var className, out var tagName,
+                out var tags, out var payload, out var identity, out var typeArguments))
+            return false;
+
+        var resolved = resolveUnionType?.Invoke(pattern.TypeName);
+        if (resolved is not null)
+        {
+            // 解析到声明身份时按身份比较：不同模块的同名 union 互不匹配。
+            if (resolved.Identity is not null &&
+                !Equals(resolved.Identity, identity))
+                return false;
+            if (resolved.Identity is null && !UnionRuntime.MatchesTypeName(pattern.TypeName, className))
+                return false;
+        }
+        else if (!UnionRuntime.MatchesTypeName(pattern.TypeName, className))
+        {
+            return false;
+        }
+
+        if (!UnionRuntime.TypeArgumentsMatch(pattern.TypeArguments, typeArguments))
+            return false;
+        if (!string.Equals(pattern.TagName, tagName, StringComparison.Ordinal))
+            return false;
+
+        var tag = tags.FirstOrDefault(t => string.Equals(t.Name, tagName, StringComparison.Ordinal));
+        if (tag is null)
+            return false;
+        if (tag.Fields.Count != pattern.PayloadPatterns.Count)
+            return false;
+        if (payload.Count < tag.Fields.Count)
+            return false;
+
+        // 先匹配到临时绑定表，全部通过后才合并，保证失败不写出任何绑定。
+        var localBindings = new Dictionary<string, object?>(StringComparer.Ordinal);
+        for (var i = 0; i < pattern.PayloadPatterns.Count; i++)
+        {
+            if (!TryMatchPattern(pattern.PayloadPatterns[i], payload[i], localBindings, resolveUnionType))
+                return false;
+        }
+        foreach (var (key, bound) in localBindings)
+            bindings[key] = bound;
+        return true;
+    }
+
+    private static bool LiteralEquals(object? expected, object? actual)
+    {
+        if (expected is null)
+            return actual is null or NullLangValue;
+        if (actual is NullLangValue)
+            return false;
+
+        var expectedValue = UnwrapScalar(expected);
+        var actualValue = UnwrapScalar(actual);
+        if (expectedValue is null)
+            return actualValue is null;
+
+        if (expectedValue is long l)
+        {
+            return actualValue switch
+            {
+                long al => al == l,
+                int ai => ai == l,
+                double ad => ad == l,
+                _ => false
+            };
+        }
+        if (expectedValue is double d)
+        {
+            return actualValue switch
+            {
+                double ad => ad == d,
+                long al => al == d,
+                int ai => ai == d,
+                _ => false
+            };
+        }
+        return expectedValue.Equals(actualValue);
+    }
+
+    private static object? UnwrapScalar(object? value)
+    {
+        return value switch
+        {
+            null or NullLangValue => null,
+            IntLangValue i => i.Value,
+            DoubleLangValue d => d.Value,
+            StringLangValue s => s.Value,
+            BoolLangValue b => b.Value,
+            CharLangValue c => c.Value,
+            _ => value
+        };
+    }
+
     private static bool TryMatchObject(StructuralObjectPattern pattern, object? value,
-        Dictionary<string, object?> bindings)
+        Dictionary<string, object?> bindings,
+        Func<string, UnionPatternResolution?>? resolveUnionType = null)
     {
         // 对象模式只接受类实例与字符串键字典；标量、数组、列表与 null（含 NullLangValue）不匹配，
         // 否则空模式 {} 会错误匹配任意值。
@@ -117,7 +229,7 @@ public static class StructuralPatternRuntime
             if (!TryGetMember(value!, field.MemberName, pattern.Position, out var memberValue))
                 return false;
 
-            if (!TryMatchPattern(field.Target, memberValue, bindings))
+            if (!TryMatchPattern(field.Target, memberValue, bindings, resolveUnionType))
                 return false;
         }
 
@@ -139,7 +251,8 @@ public static class StructuralPatternRuntime
     }
 
     private static bool TryMatchList(StructuralListPattern pattern, object? value,
-        Dictionary<string, object?> bindings)
+        Dictionary<string, object?> bindings,
+        Func<string, UnionPatternResolution?>? resolveUnionType = null)
     {
         if (!TryGetListItems(value, out var items))
             return false;
@@ -157,7 +270,7 @@ public static class StructuralPatternRuntime
 
         for (var i = 0; i < fixedCount; i++)
         {
-            if (!TryMatchPattern(pattern.Elements[i], items[i], bindings))
+            if (!TryMatchPattern(pattern.Elements[i], items[i], bindings, resolveUnionType))
                 return false;
         }
 

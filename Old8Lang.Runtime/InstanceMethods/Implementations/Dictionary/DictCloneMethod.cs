@@ -50,6 +50,10 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
         {
             return new Dictionary<object, object>(dict);
         }
+        if (instance is DictionaryLangValue langDict)
+        {
+            return langDict.ToMutableCopy();
+        }
         throw new ArgumentException("实例必须是 Dictionary 类型");
     }
 }

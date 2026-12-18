@@ -41,4 +41,10 @@ public interface ILangInterpreter
 
     /// <summary>解析源码并应用预编译符号。</summary>
     BlockStatement Build(string code, string? fileName, PreprocessorSymbols? preprocessorSymbols);
+
+    /// <summary>
+    /// 解析孤立模块源码：内建 Result/CaptureAsync 的注入不继承调用方管理器中的同名绑定。
+    /// </summary>
+    BlockStatement BuildModule(string code, string? fileName, PreprocessorSymbols? preprocessorSymbols = null) =>
+        Build(code, fileName, preprocessorSymbols);
 }

@@ -12,6 +12,7 @@ using Old8Lang.AST.Expression.ValueFunctions;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
+using Old8Lang.Execution;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
@@ -114,6 +115,29 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
         // 与 System.Text.Json 的默认深度限制一致，也能在投影阶段截断循环引用。
         if (depth > 64)
             throw new JsonException("JSON 对象嵌套过深或包含循环引用");
+
+        if (UnionRuntime.TryGetUnionParts(value, out var unionClass, out var unionTag,
+                out var unionTags, out var unionPayload, out var unionIdentity, out var unionTypeArguments))
+        {
+            var tagDef = unionTags.FirstOrDefault(t => string.Equals(t.Name, unionTag, StringComparison.Ordinal));
+            if (tagDef is null)
+                throw new InvalidOperationError(default(SourcePosition), $"union '{unionClass}' 含未知标签 '{unionTag}'");
+            var payloadObject = new Dictionary<string, object?>(StringComparer.Ordinal);
+            for (var i = 0; i < tagDef.Fields.Count; i++)
+            {
+                var fieldValue = i < unionPayload.Count ? unionPayload[i] : null;
+                if (fieldValue is NullLangValue) fieldValue = null;
+                payloadObject[tagDef.Fields[i].Name] = ToVmJsonValue(fieldValue, depth + 1, manager);
+            }
+            return new Dictionary<string, object?>(StringComparer.Ordinal)
+            {
+                ["$union"] = unionClass,
+                ["$unionId"] = UnionRuntime.GetExternalDeclarationIdentity(unionIdentity),
+                ["$typeArgs"] = UnionRuntime.NormalizeExternalTypeArguments(unionTypeArguments).ToList(),
+                ["$tag"] = unionTag,
+                ["$payload"] = payloadObject
+            };
+        }
 
         if (RecordRuntime.TryGetRecordPositionalItems(value, out _, out _) &&
             RecordRuntime.GetRecordFieldDefinitions(value) is { } recordDefs)
@@ -388,6 +412,8 @@ public sealed class JsonDeserializeRecordFunction : BaseGlobalFunction
         var results = EvaluateParameters(parameters, manager);
         if (results[0] is not StringLangValue jsonValue)
             throw new TypeError(parameters[0], "string", results[0].GetType().Name);
+        if (UnionRuntime.TryGetUnionParts(results[1], out _, out _, out _, out _))
+            return (LangValueType)DeserializeRecord(jsonValue.Value, results[1], position);
         if (!RecordRuntime.IsRecordValue(results[1]))
             throw new TypeError(parameters[1], "record", results[1].GetType().Name);
         return (LangValueType)DeserializeRecord(jsonValue.Value, results[1], position);
@@ -420,12 +446,117 @@ public sealed class JsonDeserializeRecordFunction : BaseGlobalFunction
     {
         if (string.IsNullOrEmpty(json))
             throw new InvalidOperationError(position, "JSON字符串不能为空");
-        if (!RecordRuntime.IsRecordValue(template))
+        var isUnion = UnionRuntime.TryGetUnionParts(template, out _, out _, out _, out _);
+        if (!isUnion && !RecordRuntime.IsRecordValue(template))
             throw new TypeError(position, "record", template?.GetType().Name ?? "null");
         using var doc = JsonDocument.Parse(json);
         if (doc.RootElement.ValueKind != JsonValueKind.Object)
-            throw new InvalidOperationError(position, "恢复 record 需要 JSON 对象");
-        return RestoreRecord(doc.RootElement, template!, position);
+            throw new InvalidOperationError(position, isUnion ? "恢复 union 需要 JSON 对象" : "恢复 record 需要 JSON 对象");
+        return isUnion ? RestoreUnion(doc.RootElement, template!, position) : RestoreRecord(doc.RootElement, template!, position);
+    }
+
+    private static object RestoreUnion(JsonElement element, object template, SourcePosition position)
+    {
+        if (!UnionRuntime.TryGetUnionParts(template, out var unionClass, out _, out var tags, out _,
+                out var templateIdentity, out var templateTypeArguments))
+            throw new InvalidOperationError(position, "恢复 union 的模板不是 union 实例");
+        var allowed = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "$union", "$unionId", "$typeArgs", "$tag", "$payload"
+        };
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var property in element.EnumerateObject())
+        {
+            if (!allowed.Contains(property.Name))
+                throw new InvalidOperationError(position, $"union JSON 含未知字段 '{property.Name}'");
+            if (!seen.Add(property.Name))
+                throw new InvalidOperationError(position, $"union JSON 字段 '{property.Name}' 重复");
+        }
+        if (!seen.Contains("$union") || !seen.Contains("$unionId") ||
+            !seen.Contains("$typeArgs") || !seen.Contains("$tag"))
+        {
+            throw new InvalidOperationError(position,
+                "union JSON 缺少 '$union'、'$unionId'、'$typeArgs' 或 '$tag'（旧格式不再接受）；" +
+                "请用当前版本重新 JsonSerialize，或按迁移规则补齐声明身份与泛型实参");
+        }
+        var declaration = element.GetProperty("$union").GetString() ?? "";
+        if (!string.Equals(declaration, unionClass, StringComparison.Ordinal))
+            throw new InvalidOperationError(position,
+                $"union JSON 声明 '{declaration}' 与模板声明 '{unionClass}' 不一致");
+        var unionIdElement = element.GetProperty("$unionId");
+        if (unionIdElement.ValueKind != JsonValueKind.String)
+            throw new InvalidOperationError(position, "union JSON 字段 '$unionId' 必须是字符串");
+        var serializedIdentity = unionIdElement.GetString() ?? "";
+        var expectedIdentity = UnionRuntime.GetExternalDeclarationIdentity(templateIdentity);
+        if (!string.Equals(serializedIdentity, expectedIdentity, StringComparison.Ordinal))
+            throw new InvalidOperationError(position,
+                $"union JSON 声明身份 '{serializedIdentity}' 与模板声明身份 '{expectedIdentity}' 不一致");
+        var typeArgsElement = element.GetProperty("$typeArgs");
+        if (typeArgsElement.ValueKind != JsonValueKind.Array)
+            throw new InvalidOperationError(position, "union JSON 字段 '$typeArgs' 必须是字符串数组");
+        var serializedTypeArgs = new List<string>();
+        foreach (var item in typeArgsElement.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.String)
+                throw new InvalidOperationError(position, "union JSON 字段 '$typeArgs' 必须是字符串数组");
+            serializedTypeArgs.Add(item.GetString() ?? "");
+        }
+        var expectedTypeArgs = UnionRuntime.NormalizeExternalTypeArguments(templateTypeArguments);
+        if (serializedTypeArgs.Count != expectedTypeArgs.Count)
+            throw new InvalidOperationError(position,
+                $"union JSON 泛型实参 [{string.Join(", ", serializedTypeArgs)}] 与模板泛型实参 [{string.Join(", ", expectedTypeArgs)}] 数量不一致");
+        for (var i = 0; i < expectedTypeArgs.Count; i++)
+        {
+            if (!string.Equals(UnionRuntime.NormalizeExternalTypeArgument(serializedTypeArgs[i]),
+                    expectedTypeArgs[i], StringComparison.Ordinal))
+            {
+                throw new InvalidOperationError(position,
+                    $"union JSON 泛型实参 [{string.Join(", ", serializedTypeArgs)}] 与模板泛型实参 [{string.Join(", ", expectedTypeArgs)}] 不一致");
+            }
+        }
+        var tagName = element.GetProperty("$tag").GetString() ?? "";
+        var tag = tags.FirstOrDefault(t => string.Equals(t.Name, tagName, StringComparison.Ordinal));
+        if (tag is null)
+            throw new InvalidOperationError(position, $"union '{unionClass}' 不存在标签 '{tagName}'（未知标签）");
+
+        var fieldNames = tag.Fields.Select(f => f.Name).ToList();
+        var interpreter = template is AnyLangValue;
+        var payload = new object?[tag.Fields.Count];
+        if (tag.Fields.Count == 0)
+        {
+            if (seen.Contains("$payload"))
+            {
+                var empty = element.GetProperty("$payload");
+                if (empty.ValueKind != JsonValueKind.Object || empty.EnumerateObject().Any())
+                    throw new InvalidOperationError(position, $"union 标签 '{unionClass}.{tagName}' 不接收负载");
+            }
+        }
+        else
+        {
+            if (!seen.Contains("$payload"))
+                throw new InvalidOperationError(position, $"union 标签 '{unionClass}.{tagName}' 缺少 '$payload'");
+            var payloadElement = element.GetProperty("$payload");
+            if (payloadElement.ValueKind != JsonValueKind.Object)
+                throw new InvalidOperationError(position, $"union 标签 '{unionClass}.{tagName}' 的 '$payload' 必须是对象");
+            var declared = fieldNames.ToHashSet(StringComparer.Ordinal);
+            var payloadSeen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var property in payloadElement.EnumerateObject())
+            {
+                if (!declared.Contains(property.Name))
+                    throw new InvalidOperationError(position, $"union 标签 '{unionClass}.{tagName}' 不存在负载字段 '{property.Name}'");
+                if (!payloadSeen.Add(property.Name))
+                    throw new InvalidOperationError(position, $"union 负载字段 '{property.Name}' 重复");
+            }
+            for (var i = 0; i < tag.Fields.Count; i++)
+            {
+                var field = tag.Fields[i];
+                if (!payloadSeen.Contains(field.Name))
+                    throw new InvalidOperationError(position, $"union 标签 '{unionClass}.{tagName}' 缺少负载字段 '{field.Name}'");
+                payload[i] = ConvertField(payloadElement.GetProperty(field.Name), field.Type, null,
+                    interpreter, position, $"{tagName}.{field.Name}");
+            }
+        }
+        return UnionRuntime.CreateUnionFromTemplate(template, tagName, payload, position);
     }
 
     private static object RestoreRecord(JsonElement element, object template, SourcePosition position)

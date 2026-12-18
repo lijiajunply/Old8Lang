@@ -60,6 +60,10 @@ internal static class FuncLangValueIlCompilerExtensions
             SessionModuleProvider = local.SessionModuleProvider,
             DynamicAssembly = local.DynamicAssembly,
             DynamicModule = local.DynamicModule,
+            GenericSpecializations = local.GenericSpecializations,
+            GenericClassSpecializations = local.GenericClassSpecializations,
+            GenericClassConstructors = local.GenericClassConstructors,
+            GenericClassInitializers = local.GenericClassInitializers,
             OwnBody = ownBody
         };
 

@@ -1,0 +1,32 @@
+record User(id:int, name:string, age:int, score:int) {}
+record UserDto(id:int, name:string) {}
+union OutputState {
+    Empty
+    Ready(count: int)
+}
+class PublicProfile {
+    private secret:string <- "hidden"
+    public name:string <- "Alice"
+}
+func PublicUsers(users:list<User>) -> list<UserDto> {
+    return users.AsLazy()
+        .Where((u) -> u.age >= 18)
+        .OrderByDescending((u) -> u.score)
+        .ThenBy((u) -> u.name)
+        .Select((u) -> UserDto(u.id, u.name))
+        .ToList()
+}
+func StateOf(dto:list<UserDto>) -> OutputState {
+    if dto.Count == 0 {
+        return OutputState.Empty
+    }
+    return OutputState.Ready(dto.Count)
+}
+users:list<User> <- {User(3, "Minor", 17, 100), User(1, "Zoe", 21, 90), User(2, "Alice", 18, 90)}
+dto <- PublicUsers(users)
+PrintLine(dto[0].id.ToString() + ":" + dto[0].name)
+PrintLine(dto[1].id.ToString() + ":" + dto[1].name)
+PrintLine(JsonSerialize(dto[0]))
+PrintLine(JsonSerialize(PublicProfile()))
+PrintLine(StateOf(dto).ToString())
+PrintLine("STAGE4_INTERFACE_OK")

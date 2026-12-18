@@ -1,3 +1,5 @@
+using Old8Lang.AST.Expression.AnyValues;
+using Old8Lang.AST.Expression.ModuleObjects;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Visitor;
 using Old8Lang.Execution;
@@ -41,6 +43,9 @@ internal static class MatchCaseRuntimeExtensions
                 return true;
 
             case PatternType.Value:
+                // 无负载联合标签：先按声明/标签匹配，兼容省略泛型实参的写法；非 union 目标回退值匹配。
+                if (node.UnionPattern is not null && MatchStructural(node.UnionPattern, node, value, manager, out boundValues))
+                    return true;
                 // 值匹配：计算 pattern 表达式并比较
                 if (node.Pattern is not null)
                 {
@@ -71,6 +76,10 @@ internal static class MatchCaseRuntimeExtensions
             case PatternType.List:
                 // 列表结构模式（带可选守卫条件）
                 return MatchStructural(node.ListPattern, node, value, manager, out boundValues);
+
+            case PatternType.Union:
+                // 联合标签构造模式（带可选守卫条件）
+                return MatchStructural(node.UnionPattern, node, value, manager, out boundValues);
 
             case PatternType.Range:
                 // 范围匹配
@@ -203,7 +212,8 @@ internal static class MatchCaseRuntimeExtensions
         if (pattern is null)
             return false;
 
-        var rawBindings = StructuralPatternRuntime.TryMatch(pattern, value);
+        var rawBindings = StructuralPatternRuntime.TryMatch(pattern, value,
+            name => ResolveUnionPatternType(manager, name));
         if (rawBindings is null)
             return false;
 
@@ -230,6 +240,31 @@ internal static class MatchCaseRuntimeExtensions
 
         boundValues = langBindings;
         return true;
+    }
+
+    /// <summary>
+    /// 把模式里的类型名解析到当前解释器作用域可见的声明身份。
+    /// 支持选择性别名（AState）、模块别名限定（A.State）与泛型声明名。
+    /// </summary>
+    private static UnionPatternResolution? ResolveUnionPatternType(VariateManager manager, string typeName)
+    {
+        var segments = typeName.Split('.', StringSplitOptions.RemoveEmptyEntries);
+        if (segments.Length == 0)
+            return null;
+
+        LangValueType? current = manager.GetValue(new LangId(segments[0]));
+        for (var i = 1; i < segments.Length && current is not null; i++)
+        {
+            current = current is UnifiedModule module ? module.GetSymbol(segments[i]) : null;
+        }
+
+        if (current is TypeTemplate template)
+            return new UnionPatternResolution(template.DeclarationIdentity, template.ClassName);
+
+        if (segments.Length == 1 && manager.ResolveTypeTemplate(typeName) is { } resolved)
+            return new UnionPatternResolution(resolved.DeclarationIdentity, resolved.ClassName);
+
+        return null;
     }
 
     /// <summary>

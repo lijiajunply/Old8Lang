@@ -13,10 +13,11 @@ namespace Old8Lang.AST.Expression.Value;
 /// </summary>
 public partial class Instance
 {
-    private IInstanceMethod? ResolveAndOrder(Type instanceType, out List<LangExpression> orderedParameters)
+    private IInstanceMethod? ResolveAndOrder(Type instanceType, Old8Lang.InstanceMethods.Core.ExtensionMethodScope? scope,
+        out List<LangExpression> orderedParameters)
     {
         orderedParameters = Ids;
-        return InstanceMethodRegistry.Instance.ResolveMethod(instanceType, Id.IdName, Ids, null);
+        return ScopedInstanceMethodResolver.ResolveMethod(scope, instanceType, Id.IdName, Ids, null);
     }
 
     private static IInstanceMethod? AssignOrdered(List<LangExpression> parameters, IInstanceMethod? method,
@@ -40,11 +41,12 @@ public partial class Instance
         var instanceType = instance.GetType();
 
         // 先尝试不使用重载解析（向后兼容）；带命名参数时按声明形参名解析并重排
+        var extensionScope = manager.Extensions;
         List<LangExpression> orderedParameters;
         var method = NamedArgs is { Count: > 0 }
-            ? InstanceMethodRegistry.Instance.ResolveMethodWithNamedArguments(
-                [instanceType], Id.IdName, Ids, NamedArgs, null, Position, out orderedParameters)
-            : ResolveAndOrder(instanceType, out orderedParameters);
+            ? ScopedInstanceMethodResolver.ResolveMethodWithNamedArguments(
+                extensionScope, [instanceType], Id.IdName, Ids, NamedArgs, null, Position, out orderedParameters)
+            : ResolveAndOrder(instanceType, extensionScope, out orderedParameters);
 
         if (method == null)
         {
@@ -113,11 +115,12 @@ public partial class Instance
         }
 
         // 查找实例方法（使用重载解析）；带命名参数时按声明形参名解析并重排
+        var extensionScope = local.Interpreter?.Manager.Extensions;
         List<LangExpression> orderedParameters;
         var method = NamedArgs is { Count: > 0 }
-            ? InstanceMethodRegistry.Instance.ResolveMethodWithNamedArguments(
-                [instanceType], Id.IdName, Ids, NamedArgs, local, Position, out orderedParameters)
-            : InstanceMethodRegistry.Instance.ResolveMethod(instanceType, Id.IdName, Ids, local) is { } resolved
+            ? ScopedInstanceMethodResolver.ResolveMethodWithNamedArguments(
+                extensionScope, [instanceType], Id.IdName, Ids, NamedArgs, local, Position, out orderedParameters)
+            : ScopedInstanceMethodResolver.ResolveMethod(extensionScope, instanceType, Id.IdName, Ids, local) is { } resolved
                 ? AssignOrdered(Ids, resolved, out orderedParameters)
                 : AssignOrdered(Ids, null, out orderedParameters);
 

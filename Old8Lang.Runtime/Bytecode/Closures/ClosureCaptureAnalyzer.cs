@@ -380,6 +380,16 @@ public class ClosureCaptureAnalyzer
             return;
         }
 
+        // defer 体在函数出口以零参闭包执行：它引用的本层变量必须按闭包捕获准备共享槽位，
+        // 否则异步状态机会在注册时按值快照变量，执行时读到旧值。
+        if (node is DeferStatement deferStatement)
+        {
+            RecordNestedClosureNeeds(
+                new BlockStatement([deferStatement.Statement], deferStatement.Position),
+                []);
+            return;
+        }
+
         // 处理块语句
         //
         // BlockStatement 的 Count/索引器只暴露 OtherStatements（普通语句），函数定义与

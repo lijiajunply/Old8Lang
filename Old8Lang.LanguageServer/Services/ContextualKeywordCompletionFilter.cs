@@ -25,7 +25,7 @@ public static class ContextualKeywordCompletionFilter
     {
         if (document?.Tokens is not { Count: > 0 } tokens)
         {
-            return ExpressionKeywords();
+            return StatementKeywords();
         }
 
         var line = (int)position.Line;
@@ -89,7 +89,7 @@ public static class ContextualKeywordCompletionFilter
         var statementStart = FindStatementStart(tokens, before);
         var statement = before.Skip(statementStart).ToList();
         if (statement.Count == 0)
-            return ExpressionKeywords();
+            return StatementKeywords();
 
         var externIndex = statement.FindIndex(i => tokens[i].Type == LangTokenType.Extern);
         if (externIndex >= 0)
@@ -145,7 +145,8 @@ public static class ContextualKeywordCompletionFilter
             return ScopeKind.Extern;
 
         if (headerTypes.Any(t => t is LangTokenType.Class or LangTokenType.Interface
-                or LangTokenType.Record or LangTokenType.Enum or LangTokenType.Mixin))
+                or LangTokenType.Record or LangTokenType.Enum or LangTokenType.Mixin) ||
+            headerTokens.Any(t => ContextualKeywordRegistry.HasIdentity(t, ContextualKeywordType.Union)))
             return ScopeKind.Class;
 
         if (HasTopLevelLeftParen(headerTokens))
@@ -212,4 +213,7 @@ public static class ContextualKeywordCompletionFilter
 
     private static HashSet<ContextualKeywordType> ExpressionKeywords() =>
         [ContextualKeywordType.Nameof, ContextualKeywordType.Dsl];
+
+    private static HashSet<ContextualKeywordType> StatementKeywords() =>
+        [ContextualKeywordType.Nameof, ContextualKeywordType.Dsl, ContextualKeywordType.Union];
 }

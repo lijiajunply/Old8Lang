@@ -27,6 +27,8 @@ public class DictAddMethod : BaseInstanceMethod
         var dict = (DictionaryLangValue)instance;
         var key = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager));
         var value = parameters[1].Accept(RuntimeVisitors.CreateInterpreter(manager));
+        if (dict.IsImmutable)
+            return dict.AddImmutable(key, value);
 
         // 若键已存在则原地更新，与 IL/VM 原生字典及 dict[k] <- v 语义保持一致
         for (var i = 0; i < dict.Value.Count; i++)
@@ -50,11 +52,28 @@ public class DictAddMethod : BaseInstanceMethod
 
 protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
     {
+        if (typeof(LangValueType).IsAssignableFrom(instanceType) || instanceType == typeof(object))
+            return typeof(LangValueType);
         return typeof(TupleLangValue);
     }
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
     {
+        if (instance is DictionaryLangValue langDict && arguments.Length > 1)
+        {
+            var key = IlValueBridge.Wrap(arguments[0]);
+            var value = IlValueBridge.Wrap(arguments[1]);
+            if (langDict.IsImmutable)
+                return langDict.AddImmutable(key, value);
+            lock (langDict)
+            {
+                var existing = langDict.Value.FindIndex(x => x.Key.Equal(key));
+                if (existing >= 0) langDict.Value[existing] = (key, value);
+                else langDict.Value.Add((key, value));
+            }
+            return new TupleLangValue(key, value);
+        }
+
         if (instance is Dictionary<object, object> dict && arguments.Length > 1)
         {
             var key = arguments[0];

@@ -9,6 +9,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.OperationHelpers;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler;
+using Old8Lang.AsyncGeneration;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler.Helpers;
 using Old8Lang.Concurrency;
@@ -2371,6 +2372,11 @@ public partial class CompilerVisitor
 
                     // 生成右侧对象值的IL
                     node.Value.Accept(this);
+                    var objectValueType = node.Value.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+                    if (objectValueType.IsValueType)
+                    {
+                        ilGenerator.Emit(OpCodes.Box, objectValueType);
+                    }
 
                     // 保存右侧对象值到局部变量
                     var objLocal = ilGenerator.DeclareLocal(typeof(object));
@@ -3538,17 +3544,22 @@ public partial class CompilerVisitor
     /// </remarks>
     public object? VisitDeferStatement(DeferStatement node)
     {
+        var asyncStateMachine = local.AsyncStateMachineGenerator as AsyncStateMachineGenerator;
 
         // IL 模式下的defer实现
-        // 1. 惰性分配并初始化本次调用的延迟动作栈
-        local.EmitEnsureDeferredStack(ilGenerator);
+        // 1. 惰性分配并初始化延迟动作栈；异步状态机把栈提升为字段以跨 await 保存
+        if (asyncStateMachine is not null)
+            asyncStateMachine.EmitEnsureDeferredStack(ilGenerator);
+        else
+            local.EmitEnsureDeferredStack(ilGenerator);
 
         // 2. 把 defer 体包装成零参 lambda 并捕获当前可见变量
         var deferBody = new BlockStatement([node.Statement], node.Position);
         var deferFunc = new FuncLangValue(
             null, [], deferBody, position: node.Position, isLambda: true);
 
-        ilGenerator.Emit(OpCodes.Ldloc, local.DeferredStackLocal!);
+        if (asyncStateMachine is null)
+            ilGenerator.Emit(OpCodes.Ldloc, local.DeferredStackLocal!);
         deferFunc.EmitLambdaClosure(ilGenerator, local, $"<defer_{_ilDeferClosureIndex++}>");
 
         // 3. 注册到延迟动作栈（栈顶为最后注册，执行时先运行）
@@ -3556,7 +3567,6 @@ public partial class CompilerVisitor
             typeof(DeferredStack).GetMethod(nameof(DeferredStack.Push))!);
 
         return null;
-    
     }
 
     /// <summary>

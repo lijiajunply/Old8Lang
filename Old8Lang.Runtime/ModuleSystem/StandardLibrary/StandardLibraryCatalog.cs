@@ -63,12 +63,14 @@ public sealed class StandardLibraryCatalog : IStandardLibraryRegistry
             throw new InvalidOperationException("共享的空标准库目录不可注册模块；请使用宿主创建的标准库目录。");
         }
 
-        var info = StandardLibraryInfo.FromTypes(
-            descriptor.AssemblyName,
-            descriptor.Exports.Select(export => new TypeImportConfig(
-                export.Type,
-                export.ImportStaticMembers,
-                export.UseNativeStaticAny)).ToArray());
+        var info = descriptor.SourceCode is { } sourceCode
+            ? StandardLibraryInfo.FromSource(descriptor.AssemblyName, sourceCode)
+            : StandardLibraryInfo.FromTypes(
+                descriptor.AssemblyName,
+                descriptor.Exports.Select(export => new TypeImportConfig(
+                    export.Type,
+                    export.ImportStaticMembers,
+                    export.UseNativeStaticAny)).ToArray());
         info.InterpreterOnly = descriptor.InterpreterOnly;
         info.StaticInterpreterOnly = descriptor.StaticInterpreterOnly;
 
@@ -114,6 +116,7 @@ public sealed class StandardLibraryCatalog : IStandardLibraryRegistry
             first.ImportMode != second.ImportMode ||
             first.InterpreterOnly != second.InterpreterOnly ||
             first.StaticInterpreterOnly != second.StaticInterpreterOnly ||
+            !string.Equals(first.SourceCode, second.SourceCode, StringComparison.Ordinal) ||
             first.TypeConfigs is null ||
             second.TypeConfigs is null ||
             first.TypeConfigs.Count != second.TypeConfigs.Count)

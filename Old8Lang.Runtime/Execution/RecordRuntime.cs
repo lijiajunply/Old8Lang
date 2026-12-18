@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using System.Text;
 using Old8Lang.AST;
@@ -10,6 +11,8 @@ using Old8Lang.AST.Statement;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Error;
+using Old8Lang.Execution;
+using Old8Lang.Syntax;
 
 namespace Old8Lang.Runtime;
 
@@ -45,8 +48,45 @@ public static class RecordRuntime
         }
     }
 
-    public static bool TryGetIlRecord(Type type, out RecordTypeInfo info) =>
-        IlRecords.TryGetValue(type, out info!);
+    public static bool TryGetIlRecord(Type type, out RecordTypeInfo info)
+    {
+        if (IlRecords.TryGetValue(type, out info!))
+            return true;
+        // 持久化 IL 产物在独立 AssemblyLoadContext/进程中加载时没有编译期静态登记；
+        // union 的标签与声明身份由 IlUnionMetadataAttribute 持久化，据此恢复隐藏记录字段视图，
+        // 使相等/哈希/打印/JSON 往返在持久化产物中与内存 IL/解释器/VM 一致。
+        if (type is TypeBuilder)
+        {
+            info = null!;
+            return false;
+        }
+        if (!UnionRuntime.TryGetIlUnion(type, out var unionInfo))
+        {
+            info = null!;
+            return false;
+        }
+
+        var fields = new List<RecordFieldSyntax>
+        {
+            new(UnionRuntimeSyntax.TagFieldName, "string", default)
+        };
+        var maxArity = unionInfo.Tags.Count == 0 ? 0 : unionInfo.Tags.Max(tag => tag.Fields.Count);
+        for (var i = 0; i < maxArity; i++)
+            fields.Add(new RecordFieldSyntax(UnionRuntimeSyntax.ArgFieldName(i), "any", default));
+        info = new RecordTypeInfo(unionInfo.Identity, fields);
+        lock (IlRecordsGate)
+        {
+            if (!IlRecords.TryGetValue(type, out var existing))
+            {
+                IlRecords.Add(type, info);
+            }
+            else
+            {
+                info = existing;
+            }
+        }
+        return true;
+    }
 
     public static string BackingName(string propertyName) => PropertyRuntime.BackingFieldName(propertyName);
 
@@ -92,7 +132,8 @@ public static class RecordRuntime
     public static bool FieldValuesEqual(LangValueType? a, LangValueType? b)
     {
         if (ReferenceEquals(a, b)) return true;
-        if (a is null or NullLangValue || b is null or NullLangValue) return false;
+        if (a is null or NullLangValue || b is null or NullLangValue)
+            return (a is null or NullLangValue) && (b is null or NullLangValue);
         if (a is AnyLangValue va)
             return va.Metadata.IsRecord ? va.Equal(b) : ReferenceEquals(a, b);
         if (b is AnyLangValue) return false;
@@ -164,6 +205,35 @@ public static class RecordRuntime
 
     private static string PrintAny(AnyLangValue value, int depth, HashSet<object> visited)
     {
+        if (value.Metadata.IsUnion && UnionRuntime.TryGetUnionParts(value, out var unionClass,
+                out var unionTag, out var unionTags, out var unionPayload))
+        {
+            if (depth > MaxPrintDepth || !visited.Add(value))
+                return $"<{unionClass} ...>";
+            try
+            {
+                var tagDef = unionTags.FirstOrDefault(t => t.Name == unionTag);
+                var arity = tagDef?.Fields.Count ?? 0;
+                var builder = new StringBuilder();
+                builder.Append(unionClass).Append('.').Append(unionTag);
+                if (arity > 0)
+                {
+                    builder.Append('(');
+                    for (var i = 0; i < arity; i++)
+                    {
+                        if (i > 0) builder.Append(", ");
+                        builder.Append(FormatUnionPayload(i < unionPayload.Count ? unionPayload[i] : NullLangValue.Instance,
+                            depth + 1, visited));
+                    }
+                    builder.Append(')');
+                }
+                return builder.ToString();
+            }
+            finally
+            {
+                visited.Remove(value);
+            }
+        }
         if (value.Metadata.RecordType is not { } type)
             return value.ToDisplayString();
         if (depth > MaxPrintDepth || !visited.Add(value))
@@ -209,6 +279,8 @@ public static class RecordRuntime
                 visited.Remove(dictionary);
             }
         }
+        if (value is StringLangValue text)
+            return text.ToString();
         if (value is ILangList list)
         {
             if (!visited.Add(value)) return "[...]";
@@ -225,6 +297,19 @@ public static class RecordRuntime
         return value.ToString();
     }
 
+
+    private static string FormatUnionPayload(object? value, int depth, HashSet<object> visited)
+    {
+        if (value is null || value is NullLangValue)
+            return "null";
+        if (value is LangValueType lang)
+            return FormatInterpreterValue(lang, depth, visited);
+        if (value is string text)
+            return new StringLangValue(text).ToString();
+        if (UnionRuntime.TryGetUnionParts(value, out var className, out var tagName, out _, out _))
+            return $"{className}.{tagName}";
+        return value.ToString() ?? "null";
+    }
 
     /// <summary>按主字段声明顺序暂存 record 解构值；项数必须与模式一致。</summary>
     public static bool TryGetRecordPositionalItems(object? value, out IReadOnlyList<object?> items, out string? typeName)
@@ -517,14 +602,56 @@ public static class RecordRuntime
     public static string LangObjectToString(LangObject value)
     {
         var type = value.GetType();
+        var visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
+        if (UnionRuntime.TryGetUnionParts(value, out var unionClass, out var unionTag, out var unionTags,
+                out var unionPayload))
+            return FormatIlUnion(value, unionClass, unionTag, unionTags, unionPayload, 0, visited);
         if (!IlRecords.TryGetValue(type, out var info))
             return value.ToString() ?? type.Name;
-        var visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
         return PrintIl(value, type, info, 0, visited);
+    }
+
+    private static string FormatIlUnion(
+        LangObject value,
+        string unionClass,
+        string unionTag,
+        IReadOnlyList<UnionTagSyntax> unionTags,
+        IReadOnlyList<object?> unionPayload,
+        int depth,
+        HashSet<object> visited)
+    {
+        if (depth > MaxPrintDepth || !visited.Add(value))
+            return $"<{unionClass} ...>";
+        try
+        {
+            var tagDef = unionTags.FirstOrDefault(t => t.Name == unionTag);
+            var arity = tagDef?.Fields.Count ?? 0;
+            var builder = new StringBuilder();
+            builder.Append(unionClass).Append('.').Append(unionTag);
+            if (arity > 0)
+            {
+                builder.Append('(');
+                for (var i = 0; i < arity; i++)
+                {
+                    if (i > 0) builder.Append(", ");
+                    builder.Append(FormatIlUnionPayload(i < unionPayload.Count ? unionPayload[i] : null,
+                        depth + 1, visited));
+                }
+                builder.Append(')');
+            }
+            return builder.ToString();
+        }
+        finally
+        {
+            visited.Remove(value);
+        }
     }
 
     private static string PrintIl(LangObject value, Type type, RecordTypeInfo info, int depth, HashSet<object> visited)
     {
+        if (UnionRuntime.TryGetUnionParts(value, out var unionClass, out var unionTag, out var unionTags,
+                out var unionPayload))
+            return FormatIlUnion(value, unionClass, unionTag, unionTags, unionPayload, depth, visited);
         if (depth > MaxPrintDepth || !visited.Add(value))
             return $"<{type.Name} ...>";
         try
@@ -549,6 +676,14 @@ public static class RecordRuntime
         {
             visited.Remove(value);
         }
+    }
+
+    private static string FormatIlUnionPayload(object? value, int depth, HashSet<object> visited)
+    {
+        if (value is null || value is NullLangValue) return "null";
+        if (UnionRuntime.TryGetUnionParts(value, out var unionClass, out var unionTag, out _, out _))
+            return $"{unionClass}.{unionTag}";
+        return FormatIlValue(value, depth, visited);
     }
 
     private static string FormatIlValue(object? value, int depth, HashSet<object> visited)

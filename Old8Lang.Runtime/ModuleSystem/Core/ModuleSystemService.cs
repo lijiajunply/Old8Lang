@@ -86,6 +86,12 @@ public class ModuleSystemService
         ImportOptions options,
         ModuleImportResult result)
     {
+        var sourceInfo = manager.StandardLibraries.GetLibraryInfo(moduleName);
+        if (sourceInfo?.SourceCode is not null)
+        {
+            StandardLibraryLoader.ExecuteSourceModule(moduleName, sourceInfo, manager);
+        }
+
         if (StandardLibraryLoader.TryLoadStandardLibrary(moduleName, manager, out var stdModule))
         {
             result.ModuleObject = stdModule;
@@ -182,79 +188,64 @@ public class ModuleSystemService
             // 执行模块并提取符号
             if (options.IsFromClause)
             {
-                // 命名导入
-                manager.AddChildren();
-                try
+                // 命名导入：与别名导入一致，在独立模块作用域中执行，
+                // 避免不同模块的同名类/函数/变量在调用方导入表中冲突。
+                var moduleManager = CreateIsolatedModuleManager(manager, absolutePath);
+                loadResult.Block.Accept(RuntimeVisitors.CreateInterpreter(moduleManager));
+
+                var newImportInfos = moduleManager.ImportInfos.ToList();
+                var isWildcardImport = options.ImportSpecifiers is null || options.ImportSpecifiers.Count == 0;
+                if (isWildcardImport)
                 {
-                    // 记录执行前的 ImportInfos
-                    var importInfosBefore = manager.ImportInfos.ToList();
-
-                    loadResult.Block.Accept(RuntimeVisitors.CreateInterpreter(manager));
-
-                    // 找出新增的 ImportInfos（只属于当前模块的）
-                    var newImportInfos = manager.ImportInfos.Except(importInfosBefore).ToList();
-
-                    // 判断是否是通配符导入（没有指定导入符号列表）
-                    var isWildcardImport = options.ImportSpecifiers is null || options.ImportSpecifiers.Count == 0;
-
-                    // 如果是通配符导入，将作用域中的常量包装为 ConstantLangValue 并添加到 ImportInfos
-                    if (isWildcardImport)
-                    {
-                        _symbolExtractor.WrapConstantsAsImportInfo(manager, newImportInfos);
-                    }
-
-                    // 更新函数的 CapturedScope，确保它们包含模块中定义的所有变量
-                    // 这是因为函数定义（FuncInit）在 BlockStatement 中被提升到 ImportStatements，
-                    // 导致函数定义时捕获的作用域不包含后来定义的变量。
-                    // 同一个模块导出的函数必须共享同一份模块环境：若每个函数各自克隆一份快照，
-                    // 函数之间的写回互不可见（选择性导入 inc() 后 get() 仍读到旧值）。
-                    var moduleCaptureScope = manager.Clone();
-                    UpdateFunctionCapturedScopes(newImportInfos, manager, captureScope: moduleCaptureScope);
-
-                    // 提取符号 - 使用限定范围的 ImportInfos
-                    var moduleName = Path.GetFileNameWithoutExtension(modulePath);
-                    Dictionary<string, LangValueType> symbols;
-                    if (options.ImportSpecifiers is not null && options.ImportSpecifiers.Count > 0)
-                    {
-                        // 命名导入：从 newImportInfos 中提取指定的符号
-                        symbols = _symbolExtractor.ExtractSpecificSymbols(manager, options.ImportSpecifiers, moduleName,
-                            newImportInfos);
-                    }
-                    else
-                    {
-                        // 通配符导入：只从 newImportInfos 中提取符号
-                        symbols = ExtractSymbolsFromNewImportInfos(newImportInfos, manager);
-                    }
-
-                    result.ExtractedSymbols = symbols;
-
-                    // 记录模块的完整导出，供后续重复导入复用（不重复执行模块体）
-                    manager.LoadedModuleExports[absolutePath] =
-                        ExtractSymbolsFromNewImportInfos(newImportInfos, manager);
-
-                    // 注册到父作用域 - 使用别名（如果有）
-                    if (options.SymbolAliases is { Count: > 0 })
-                    {
-                        // 直接注册到父作用域并应用别名
-                        var parentScope = manager.Scopes[^2];
-                        foreach (var (originalName, value) in symbols)
-                        {
-                            var name = options.SymbolAliases.GetValueOrDefault(originalName, originalName);
-                            parentScope[name] = value;
-                            manager.MarkImportedSymbolAtScope(-2, name);
-                        }
-                    }
-                    else
-                    {
-                        _symbolRegistry.RegisterSymbolsToParentScope(manager, symbols);
-                    }
-
-                    result.IsSuccess = true;
+                    _symbolExtractor.WrapConstantsAsImportInfo(moduleManager, newImportInfos);
                 }
-                finally
+
+                // 同一个模块导出的函数共享模块捕获作用域：函数之间的写回互相可见。
+                var moduleCaptureScope = moduleManager.Clone();
+                UpdateFunctionCapturedScopes(newImportInfos, moduleManager, bindUnboundFunctions: true,
+                    captureScope: moduleCaptureScope);
+
+                var moduleName = Path.GetFileNameWithoutExtension(modulePath);
+                Dictionary<string, LangValueType> symbols;
+                if (options.ImportSpecifiers is not null && options.ImportSpecifiers.Count > 0)
                 {
-                    manager.RemoveChildren();
+                    symbols = _symbolExtractor.ExtractSpecificSymbols(moduleManager, options.ImportSpecifiers, moduleName,
+                        newImportInfos);
                 }
+                else
+                {
+                    symbols = ExtractSymbolsFromNewImportInfos(newImportInfos, moduleManager);
+                }
+
+                result.ExtractedSymbols = symbols;
+                manager.LoadedModuleExports[absolutePath] =
+                    ExtractSymbolsFromNewImportInfos(newImportInfos, moduleManager);
+
+                // 解释器旧契约：from 导入在声明方全局导入表中暴露普通类/函数（同名类重复报错），
+                // 但 union 必须按模块声明身份隔离，不能进入调用方全局表。
+                MergeSelectiveModuleImportInfos(manager, moduleManager.ImportInfos);
+                RegisterSelectiveImportedTypes(manager, symbols);
+
+                var parentScope = manager.Scopes[^1];
+                if (options.SymbolAliases is { Count: > 0 })
+                {
+                    foreach (var (originalName, value) in symbols)
+                    {
+                        var name = options.SymbolAliases.GetValueOrDefault(originalName, originalName);
+                        parentScope[name] = UnwrapConstant(value);
+                        manager.MarkImportedSymbol(name);
+                    }
+                }
+                else
+                {
+                    foreach (var (name, value) in symbols)
+                    {
+                        parentScope[name] = UnwrapConstant(value);
+                        manager.MarkImportedSymbol(name);
+                    }
+                }
+
+                result.IsSuccess = true;
             }
             else if (options.ModuleAlias is not null)
             {
@@ -357,11 +348,12 @@ public class ModuleSystemService
         else if (options.IsFromClause)
         {
             // import { a as b } from "module"：直接登记到当前作用域
+            RegisterSelectiveImportedTypes(manager, symbols);
             var currentScope = manager.Scopes[^1];
             foreach (var (originalName, value) in symbols)
             {
                 var name = options.SymbolAliases?.GetValueOrDefault(originalName) ?? originalName;
-                currentScope[name] = value;
+                currentScope[name] = UnwrapConstant(value);
                 manager.MarkImportedSymbol(name);
             }
         }
@@ -377,6 +369,104 @@ public class ModuleSystemService
         result.ExtractedSymbols = symbols;
         result.IsSuccess = true;
         return result;
+    }
+
+    private static LangValueType UnwrapConstant(LangValueType value) =>
+        value is ConstantLangValue constant ? constant.Value : value;
+
+    private static void MergeSelectiveModuleImportInfos(
+        VariateManager manager,
+        IEnumerable<ImportInfo> moduleImportInfos)
+    {
+        foreach (var importInfo in moduleImportInfos)
+        {
+            if (importInfo.Position.FileName == Old8Lang.Execution.ResultPrelude.FileName)
+            {
+                continue;
+            }
+
+            if (importInfo is TypeTemplate template)
+            {
+                RegisterLegacySelectiveTypeTemplate(manager, template);
+                continue;
+            }
+
+            // 同名选择性导入按导入顺序后者覆盖前者：旧路径在调用方导入表上按函数名重绑，
+            // 各别名在作用域中保留导入当时绑定的函数快照。
+            var importedName = importInfo switch
+            {
+                FuncLangValue { Id: not null } func => func.Id.IdName,
+                AsyncFuncLangValue { Id: not null } asyncFunc => asyncFunc.Id.IdName,
+                _ => null
+            };
+            if (importedName is not null)
+            {
+                var currentInfos = manager.ImportInfos.ToList();
+                var existingIndex = currentInfos.FindIndex(info => GetImportFunctionName(info) == importedName);
+                if (existingIndex < 0)
+                {
+                    manager.AddClassAndFunc(importInfo);
+                }
+                else
+                {
+                    currentInfos[existingIndex] = importInfo;
+                    currentInfos.RemoveAll(info => !ReferenceEquals(info, importInfo) &&
+                        GetImportFunctionName(info) == importedName);
+                    manager.ClearImportInfos();
+                    manager.AddImportInfoRange(currentInfos);
+                }
+
+                continue;
+            }
+
+            if (!manager.ImportInfos.Contains(importInfo))
+            {
+                manager.AddClassAndFunc(importInfo);
+            }
+        }
+    }
+
+    private static string? GetImportFunctionName(ImportInfo info) => info switch
+    {
+        FuncLangValue { Id: not null } func => func.Id.IdName,
+        AsyncFuncLangValue { Id: not null } asyncFunc => asyncFunc.Id.IdName,
+        _ => null
+    };
+
+    private static void RegisterSelectiveImportedTypes(
+        VariateManager manager,
+        Dictionary<string, LangValueType> symbols)
+    {
+        foreach (var value in symbols.Values)
+        {
+            if (value is TypeTemplate template)
+            {
+                RegisterLegacySelectiveTypeTemplate(manager, template);
+            }
+        }
+    }
+
+    private static void RegisterLegacySelectiveTypeTemplate(VariateManager manager, TypeTemplate template)
+    {
+        // union 不进入调用方导入表：不同模块的同名联合类型按声明身份隔离。
+        if (template.IsUnion)
+        {
+            return;
+        }
+
+        var existing = manager.ImportInfos.OfType<TypeTemplate>()
+            .FirstOrDefault(item => item.ClassName == template.ClassName);
+        if (existing is not null)
+        {
+            if (ReferenceEquals(existing, template))
+            {
+                return;
+            }
+
+            throw new DuplicateNameError(template.Position, template.ClassName, "类");
+        }
+
+        manager.AddClassAndFunc(template);
     }
 
     private static void RegisterPlainImportSymbols(VariateManager manager, Dictionary<string, LangValueType> symbols)
@@ -424,6 +514,7 @@ public class ModuleSystemService
         {
             LangInfo = callerManager.LangInfo,
             StandardLibraries = callerManager.StandardLibraries,
+            Extensions = callerManager.Extensions,
             Path = moduleAbsolutePath,
             Interpreter = callerManager.Interpreter,
             ImportStack = callerManager.ImportStack,

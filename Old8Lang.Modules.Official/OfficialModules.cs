@@ -16,6 +16,23 @@ public static class OfficialModules
     private static readonly IStandardLibraryModule Module = new OfficialStandardLibraryModule();
 
     /// <summary>
+    /// 官方按需作用域扩展模块（<c>import "Scope"</c>）的语言源码：
+    /// 只提供显式回调的 <c>Let</c>/<c>Also</c>；<c>Apply</c>/<c>Run</c> 按设计暂缓。
+    /// </summary>
+    private const string ScopeExtensionSource = """
+        extension object {
+            func Let(f) {
+                return f(this)
+            }
+
+            func Also(f) {
+                f(this)
+                return this
+            }
+        }
+        """;
+
+    /// <summary>
     /// 向当前进程的默认运行时注册全部官方模块。
     /// 可重复调用；重复注册相同模块不会改变已注册的描述。
     /// </summary>
@@ -85,6 +102,8 @@ public static class OfficialModules
                 [StandardLibraryTypeExport.StaticClass(typeof(DatabaseLibBinding))]));
             registry.Register(new StandardLibraryModuleDescriptor("Gui", "Old8Lang.Modules.Official",
                 [StandardLibraryTypeExport.StaticClass(typeof(Gui))], StaticInterpreterOnly: true));
+            registry.Register(new StandardLibraryModuleDescriptor("Scope", "Old8LangLib",
+                [], SourceCode: ScopeExtensionSource));
         }
     }
 }

@@ -93,6 +93,8 @@ public static class PersistedIlCompiler
                 PersistedTypeBuilder = entryTypeBuilder
             };
 
+            using var matchCapture = IlMatchRegistry.BeginPersistenceCapture();
+
             Compiler.RegisterGlobalStaticClasses(local);
 
             // 预执行模块别名导入与声明（使标准库模块、装饰器与扩展方法在编译期可见）
@@ -178,6 +180,26 @@ public static class PersistedIlCompiler
 
                 mainIl.Emit(OpCodes.Call, executeMethod);
                 mainIl.Emit(OpCodes.Ret);
+            }
+
+            // 6.5 结构模式编号在编译期分配，必须写入类型初始化器供独立进程恢复。
+            if (matchCapture.Entries.Count > 0)
+            {
+                var typeInitializer = entryTypeBuilder.DefineTypeInitializer();
+                var initIl = typeInitializer.GetILGenerator();
+                var registerMethod = typeof(IlMatchRegistry).GetMethod(
+                    nameof(IlMatchRegistry.RegisterPersistedStructuralPattern))!;
+                foreach (var registration in matchCapture.Entries)
+                {
+                    initIl.Emit(OpCodes.Ldc_I4, registration.Id);
+                    initIl.Emit(OpCodes.Ldstr, registration.DescriptorJson);
+                    if (registration.ResolutionsJson is null)
+                        initIl.Emit(OpCodes.Ldnull);
+                    else
+                        initIl.Emit(OpCodes.Ldstr, registration.ResolutionsJson);
+                    initIl.Emit(OpCodes.Call, registerMethod);
+                }
+                initIl.Emit(OpCodes.Ret);
             }
 
             // 7. 完成入口类型定型

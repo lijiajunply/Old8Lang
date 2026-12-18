@@ -33,6 +33,15 @@ public static class StructuralPatternDescriptor
                 listPattern.Rest is null ? null : Encode(listPattern.Rest)
             ],
             StructuralRestPattern rest => ["r", rest.Name, rest.IsDiscard],
+            StructuralLiteralPattern literal => ["v", literal.LiteralValue],
+            StructuralUnionPattern unionPattern =>
+            [
+                "u",
+                unionPattern.TypeName,
+                unionPattern.TagName,
+                unionPattern.PayloadPatterns.Select(element => (object?)Encode(element)).ToArray(),
+                unionPattern.TypeArguments.ToArray()
+            ],
             _ => throw new InvalidOperationException($"无法编码结构模式 {pattern.GetType().Name}")
         };
     }
@@ -85,6 +94,23 @@ public static class StructuralPatternDescriptor
                     RequireText(descriptor, 1),
                     descriptor[2] is true);
 
+            case "v":
+                return new StructuralLiteralPattern(descriptor[1]);
+
+            case "u":
+            {
+                var payload = (object?[])(descriptor[3]
+                                          ?? throw new InvalidOperationException("union 模式描述缺少负载表"));
+                var typeArguments = descriptor.Length > 4 && descriptor[4] is object?[] args
+                    ? args.Select(arg => arg?.ToString() ?? "").ToArray()
+                    : null;
+                return new StructuralUnionPattern(
+                    RequireText(descriptor, 1),
+                    RequireText(descriptor, 2),
+                    payload.Select(element => Decode((object?[])element!)).ToArray(),
+                    typeArguments);
+            }
+
             default:
                 throw new InvalidOperationException($"未知的结构模式描述标记 '{kind}'");
         }
@@ -99,10 +125,13 @@ public static class StructuralPatternDescriptor
     /// <summary>
     /// 按描述符匹配，并按绑定收集顺序返回原始绑定数组；不匹配返回 null。
     /// </summary>
-    public static object?[]? TryMatch(object?[] descriptor, object? value)
+    public static object?[]? TryMatch(
+        object?[] descriptor,
+        object? value,
+        Func<string, UnionPatternResolution?>? resolveUnionType = null)
     {
         var pattern = Decode(descriptor);
-        var bindings = StructuralPatternRuntime.TryMatch(pattern, value);
+        var bindings = StructuralPatternRuntime.TryMatch(pattern, value, resolveUnionType);
         if (bindings is null)
             return null;
 

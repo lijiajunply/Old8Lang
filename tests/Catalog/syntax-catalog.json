@@ -9,21 +9,21 @@
     "changes/Todo.md"
   ],
   "summary": {
-    "totalFeatures": 67,
+    "totalFeatures": 69,
     "byFamily": {
       "LexicalAndPreprocessor": 9,
-      "OperatorsAndAccess": 8,
+      "OperatorsAndAccess": 9,
       "CollectionsAndDestructuring": 8,
       "ScopeAndControlFlow": 7,
       "FunctionsAndGenerics": 6,
-      "ClassesAndOOP": 10,
+      "ClassesAndOOP": 11,
       "PatternQueryAndGenerators": 6,
       "ExceptionsResourcesAndAsync": 6,
       "ModulesExternAndTypes": 7
     },
     "docConflictCount": 15,
     "knownDefectLinkedCount": 20,
-    "mappedFeatures": 67,
+    "mappedFeatures": 69,
     "coverageStatus": "P2_Syntax_Mapped"
   },
   "entries": [
@@ -2383,6 +2383,79 @@
       ],
       "status": "MappedSpecialized",
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "SYN-OP-009",
+      "family": "OperatorsAndAccess",
+      "name": "语句级复合赋值（??<- +<- -<- *<- /<- %<-）、安全索引（?[）与尾部 - 拼写迁移",
+      "ebnfRules": [
+        "compoundAssignment",
+        "assignableTarget"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#523-复合赋值与空合并写回",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#2-运算符",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "negative_syntax",
+        "effect_and_side_effect"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "boundary": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "negative_syntax": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "effect_and_side_effect": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "knownDifferences": [],
+      "knownDefects": [],
+      "docConflicts": [],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "SYN-OOP-011",
+      "family": "ClassesAndOOP",
+      "name": "可辨识联合类型 union 声明、标签构造与 union 标签模式（含泛型与穷尽）",
+      "ebnfRules": [
+        "unionDeclaration",
+        "unionTag",
+        "unionPattern"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#5711-可辨识联合类型union",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#7-类和面向对象",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "generic_type",
+        "negative_syntax",
+        "exhaustiveness"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "generic_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "negative_syntax": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "exhaustiveness": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "knownDifferences": [],
+      "knownDefects": [],
+      "docConflicts": [],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     }
   ]
 }

@@ -86,7 +86,7 @@ public class ModuleLoader(CacheManager? cacheManager = null)
             {
                 // 必须带上模块文件路径：调试器按语句的源文件匹配断点，
                 // 缺省文件名会让模块内断点全部失效。
-                var block = manager.Interpreter.Build(code: code, fileName: absolutePath);
+                var block = manager.Interpreter.BuildModule(code, absolutePath);
 
                 // 4. 缓存模块
                 if (useCache)
@@ -147,7 +147,7 @@ public class ModuleLoader(CacheManager? cacheManager = null)
             // 合并所有文件内容
             var combinedCode = string.Join("\n", files.Select(File.ReadAllText));
 
-            var block = manager.Interpreter.Build(code: combinedCode);
+            var block = manager.Interpreter.BuildModule(combinedCode, null);
             result.Block = block;
 
             return result;

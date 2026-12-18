@@ -42,6 +42,13 @@ public class ListAddMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
     {
         var list = (ListLangValue)instance;
         var item = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager));
+        return list.IsImmutable
+            ? list.AppendImmutable(item)
+            : AddMutable(list, item);
+    }
+
+    private static LangValueType AddMutable(ListLangValue list, LangValueType item)
+    {
         lock (list.GetSyncRoot())
         {
             CapacityListRuntime.EnsureBeforeAdd(list.Values, 1);
@@ -70,7 +77,7 @@ public class ListAddMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         // InvalidCastException，而不是把 List 对象按 ListLangValue 布局解析导致进程崩溃。
         if (instanceType == typeof(object))
         {
-            EmitNativeListAdd(instance, parameters[0], ilGenerator, local, castToList: true);
+            EmitDynamicListAdd(instance, parameters[0], ilGenerator, local);
             return;
         }
 
@@ -87,15 +94,18 @@ public class ListAddMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         ilGenerator.Emit(OpCodes.Call, typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.Wrap))!);
         ilGenerator.Emit(OpCodes.Call,
             typeof(NativeCollectionWriteHelper).GetMethod(nameof(NativeCollectionWriteHelper.AddLangValue))!);
+    }
 
-        // 返回添加的元素（LangValueType）
-        parameters[0].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        if (itemType.IsValueType)
-        {
-            ilGenerator.Emit(OpCodes.Box, itemType);
-        }
-
-        ilGenerator.Emit(OpCodes.Call, typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.Wrap))!);
+    private static void EmitDynamicListAdd(LangExpression instance, LangExpression item,
+        ILGenerator ilGenerator, LocalManager local)
+    {
+        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        item.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        var argumentType = item.Accept(new TypeInferenceVisitor(local));
+        if (argumentType is { IsValueType: true })
+            ilGenerator.Emit(OpCodes.Box, argumentType);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(NativeCollectionWriteHelper).GetMethod(nameof(NativeCollectionWriteHelper.AddDynamic))!);
     }
 
     /// <summary>
@@ -141,18 +151,9 @@ public class ListAddMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
     {
         if (instance is ListLangValue listLangValue)
         {
-            var item = arguments[0] switch
-            {
-                LangValueType langValue => langValue,
-                null => NullLangValue.Instance,
-                int i => new IntLangValue(i),
-                long l => new IntLangValue((int)l),
-                double d => new DoubleLangValue(d),
-                bool b => new BoolLangValue(b),
-                string s => new StringLangValue(s),
-                char c => new CharLangValue(c),
-                _ => new StringLangValue(arguments[0]?.ToString() ?? string.Empty)
-            };
+            var item = IlValueBridge.Wrap(arguments[0]);
+            if (listLangValue.IsImmutable)
+                return listLangValue.AppendImmutable(item);
             lock (listLangValue.GetSyncRoot())
             {
                 CapacityListRuntime.EnsureBeforeAdd(listLangValue.Values, 1);

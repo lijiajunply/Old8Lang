@@ -167,7 +167,8 @@ public abstract class LangObject
 
     public override string ToString()
     {
-        return RecordRuntime.TryGetIlRecord(GetType(), out _)
+        return RecordRuntime.TryGetIlRecord(GetType(), out _) ||
+               Old8Lang.Execution.UnionRuntime.TryGetIlUnion(GetType(), out _)
             ? RecordRuntime.LangObjectToString(this)
             : base.ToString() ?? GetType().Name;
     }

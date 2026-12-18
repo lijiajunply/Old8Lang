@@ -94,7 +94,8 @@ internal static class InstanceMethodTypeResolver
 
         mappedType = equivalentType;
         InstanceMethodInitializer.EnsureInitialized();
-        return InstanceMethodRegistry.Instance.ResolveMethod(equivalentType, instance.Id.IdName, instance.Ids, local);
+        return ScopedInstanceMethodResolver.ResolveMethod(
+            local.Interpreter?.Manager.Extensions, equivalentType, instance.Id.IdName, instance.Ids, local);
     }
 
     /// <summary>
@@ -185,12 +186,12 @@ internal static class InstanceMethodTypeResolver
         }
 
         InstanceMethodInitializer.EnsureInitialized();
-        var registry = InstanceMethodRegistry.Instance;
+        var extensionScope = local.Interpreter?.Manager.Extensions;
         mappedType = MapToLangValueType(receiverType);
-        var method = ResolveForReceiverType(registry, mappedType, instance, local, out orderedArguments);
+        var method = ResolveForReceiverType(extensionScope, mappedType, instance, local, out orderedArguments);
         if (method is null && TryGetEquivalentLangValueType(receiverType, out var equivalentType))
         {
-            var candidate = ResolveForReceiverType(registry, equivalentType, instance, local, out var candidateOrdered);
+            var candidate = ResolveForReceiverType(extensionScope, equivalentType, instance, local, out var candidateOrdered);
             if (candidate is IIlNativeValueInstanceMethod)
             {
                 method = candidate;
@@ -203,7 +204,7 @@ internal static class InstanceMethodTypeResolver
         // 类自身没有同名方法时回退到类名表。
         if (method is null && IsUserClassRuntimeType(receiverType))
         {
-            var classExtension = registry.ResolveClassMethod(
+            var classExtension = extensionScope?.ResolveClassMethod(
                 receiverType.Name, instance.Id.IdName, instance.Ids, local);
             if (classExtension is not null)
             {
@@ -216,7 +217,7 @@ internal static class InstanceMethodTypeResolver
     }
 
     private static IInstanceMethod? ResolveForReceiverType(
-        InstanceMethodRegistry registry,
+        ExtensionMethodScope? extensionScope,
         Type candidateType,
         Instance instance,
         LocalManager local,
@@ -224,13 +225,14 @@ internal static class InstanceMethodTypeResolver
     {
         if (instance.NamedArgs is { Count: > 0 })
         {
-            return registry.ResolveMethodWithNamedArguments(
-                [candidateType], instance.Id.IdName, instance.Ids, instance.NamedArgs,
+            return ScopedInstanceMethodResolver.ResolveMethodWithNamedArguments(
+                extensionScope, [candidateType], instance.Id.IdName, instance.Ids, instance.NamedArgs,
                 local, instance.Position, out orderedArguments);
         }
 
         orderedArguments = instance.Ids;
-        return registry.ResolveMethod(candidateType, instance.Id.IdName, instance.Ids, local);
+        return ScopedInstanceMethodResolver.ResolveMethod(
+            extensionScope, candidateType, instance.Id.IdName, instance.Ids, local);
     }
 
     /// <summary>
@@ -288,6 +290,13 @@ internal static class InstanceMethodTypeResolver
     /// </remarks>
     internal static bool TryGetEquivalentLangValueType(Type nativeType, out Type equivalentType)
     {
+        // 尚未 CreateType 的泛型特化 TypeBuilder 不能做接口查询，避免持久化编译阶段抛 NotSupportedException。
+        if (nativeType is System.Reflection.Emit.TypeBuilder)
+        {
+            equivalentType = typeof(LangValueType);
+            return false;
+        }
+
         if (nativeType == typeof(NativeLazySequenceValue))
         {
             equivalentType = typeof(NativeLazySequenceValue);

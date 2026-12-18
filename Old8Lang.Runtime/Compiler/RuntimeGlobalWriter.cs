@@ -15,46 +15,50 @@ namespace Old8Lang.Compiler;
 /// <remarks>
 /// <para>IL 模式的顶层变量是 <c>OldLangRun</c> 的局部变量（<c>LocalManager</c>），
 /// 而函数体是独立的动态方法，二者都不能直接访问解释器作用域。</para>
-/// <para>这里用 <see cref="ThreadStaticAttribute"/> 保存当前执行线程上的管理器：
+/// <para>这里用 <see cref="AsyncLocal{T}"/> 保存当前执行上下文上的管理器：
 /// 包装后的 <c>Action</c> 在执行前设置它，生成的 IL 在返回前调用 <see cref="Write"/>。
-/// 之所以不用静态字段，是为了让并行测试（每个测试线程各跑一个编译产物）互不干扰。</para>
+/// 异步函数 <c>await</c> 后可能在线程池线程恢复，<see cref="ThreadStaticAttribute"/>
+/// 会让续体看不到主线程的管理器；并行执行的编译产物仍靠各自的执行上下文隔离。</para>
 /// </remarks>
 public static class RuntimeGlobalWriter
 {
-    [ThreadStatic]
-    private static VariateManager? _manager;
-    [ThreadStatic]
-    private static Dictionary<object, LangValueType>? _convertedCollections;
-    [ThreadStatic]
-    internal static System.Reflection.Assembly? CurrentSessionAssembly;
+    private static readonly AsyncLocal<VariateManager?> Manager = new();
+    private static readonly AsyncLocal<Dictionary<object, LangValueType>?> ConvertedCollections = new();
+    private static readonly AsyncLocal<System.Reflection.Assembly?> SessionAssembly = new();
 
     /// <summary>
-    /// 当前线程正在执行的解释器管理器；IL 产物里的反射类内置函数需要它。
+    /// 当前执行上下文中正在运行的解释器管理器；IL 产物里的反射类内置函数需要它。
     /// </summary>
-    public static VariateManager? CurrentManager => _manager;
+    public static VariateManager? CurrentManager => Manager.Value;
+
+    internal static System.Reflection.Assembly? CurrentSessionAssembly
+    {
+        get => SessionAssembly.Value;
+        set => SessionAssembly.Value = value;
+    }
 
     /// <summary>
-    /// 设置当前线程用于接收顶层变量的管理器。
+    /// 设置当前执行上下文用于接收顶层变量的管理器。
     /// </summary>
     public static void SetManager(VariateManager manager)
     {
-        _manager = manager;
-        _convertedCollections = new Dictionary<object, LangValueType>(ReferenceEqualityComparer.Instance);
+        Manager.Value = manager;
+        ConvertedCollections.Value = new Dictionary<object, LangValueType>(ReferenceEqualityComparer.Instance);
     }
 
     /// <summary>
     /// 捕获当前回写目标，供 Spawn 创建的 CLR 线程在完成时刷新共享全局变量。
     /// </summary>
-    public static object? CaptureContext() => _manager;
+    public static object? CaptureContext() => Manager.Value;
 
     /// <summary>
-    /// 在当前 CLR 线程安装回写目标，并返回该线程原有的目标。
+    /// 在当前执行上下文安装回写目标，并返回原有的目标。
     /// </summary>
     public static object? InstallContext(object? context)
     {
-        var previous = _manager;
-        _manager = context as VariateManager;
-        _convertedCollections = _manager is null
+        var previous = Manager.Value;
+        Manager.Value = context as VariateManager;
+        ConvertedCollections.Value = Manager.Value is null
             ? null
             : new Dictionary<object, LangValueType>(ReferenceEqualityComparer.Instance);
         return previous;
@@ -67,7 +71,8 @@ public static class RuntimeGlobalWriter
     /// <param name="value">已装箱的运行时值（可能是原生 int/string/...，也可能已是 LangValueType）</param>
     public static void Write(string name, object? value)
     {
-        if (_manager is null)
+        var manager = Manager.Value;
+        if (manager is null)
         {
             return;
         }
@@ -75,7 +80,7 @@ public static class RuntimeGlobalWriter
         // 已经是语言值的必须原样保留：ObjToValue 对 LangValueType 没有专门分支，
         // 会把它包成 NativeAnyLangValue，导致宿主侧 (IntLangValue) 强转失败。
         var langValue = ConvertValue(value);
-        _manager.Set(new LangId(name), langValue);
+        manager.Set(new LangId(name), langValue);
     }
 
     private static LangValueType ConvertValue(object? value)
@@ -93,7 +98,9 @@ public static class RuntimeGlobalWriter
         if (value is NativeAsyncSequenceValue asyncSequence)
             return new NativeAnyLangValue(asyncSequence);
 
-        var converted = _convertedCollections!;
+        var converted = ConvertedCollections.Value;
+        if (converted is null)
+            return LangValueType.ObjToValue(value);
         if (converted.TryGetValue(value, out var existing))
             return existing;
 

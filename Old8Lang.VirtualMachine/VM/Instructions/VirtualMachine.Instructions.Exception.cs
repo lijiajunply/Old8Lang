@@ -197,6 +197,12 @@ public partial class VirtualMachine
                         ValidateFieldAccess(staticOwner.Name, fieldName, isStatic: true, instruction, staticOwner);
                         Stack.PushObject(staticOwner.StaticFieldValues[fieldName]);
                     }
+                    else if (classMetadata.IsUnion &&
+                             classMetadata.UnionTags.Any(candidate =>
+                                 string.Equals(candidate.Name, fieldName, StringComparison.Ordinal)))
+                    {
+                        Stack.PushRef(CreateVmNullaryUnion(classMetadata, fieldName));
+                    }
                     else
                     {
                         throw new AttributeError(GetPosition(instruction), fieldName, classMetadata.Name);
@@ -1252,6 +1258,35 @@ public partial class VirtualMachine
                             callNamedNames is null or { Length: 0 })
                         {
                             Stack.PushObject(new TypeLangValue(bytecodeObj.ClassName));
+                            break;
+                        }
+
+                        if (callNamedNames is null or { Length: 0 })
+                        {
+                            InstanceMethods.Core.InstanceMethodInitializer.EnsureInitialized();
+                            var builtinMethod = InstanceMethods.Core.InstanceMethodRegistry.Instance
+                                .ResolveMethodByArity(
+                                    [typeof(Old8Lang.AST.Expression.LangValueType), VMTypeMapper.GetEquivalentLangType(bytecodeObj.GetType())],
+                                    methodName, args.Length, includeExtensions: false);
+                            if (builtinMethod is not null)
+                            {
+                                try
+                                {
+                                    Stack.PushObject(builtinMethod.ExecuteInVM(bytecodeObj, args));
+                                    break;
+                                }
+                                catch (NotSupportedException)
+                                {
+                                    // 回落到类方法未找到错误
+                                }
+                            }
+                        }
+
+                        // 目标为 object（如按需导入的 Let/Also）的扩展声明也适用于用户类实例。
+                        var objectExtension = TryGetVmExtensionMethod(bytecodeObj.GetType(), methodName);
+                        if (objectExtension != null)
+                        {
+                            Stack.PushObject(objectExtension.ExecuteInVM(bytecodeObj, args));
                             break;
                         }
 

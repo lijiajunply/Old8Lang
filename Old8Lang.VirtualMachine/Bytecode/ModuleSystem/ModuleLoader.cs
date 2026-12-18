@@ -53,7 +53,7 @@ public class ModuleLoader(
 
         // 解析模块代码
         var interpreter = RuntimeVisitors.CreateInterpreterHost(_standardLibraries);
-        var ast = interpreter.Build(moduleCode, resolveResult.ResolvedPath);
+        var ast = interpreter.BuildModule(moduleCode, resolveResult.ResolvedPath);
 
         // 编译为字节码
         var compiler = new BytecodeCompiler(_standardLibraries);

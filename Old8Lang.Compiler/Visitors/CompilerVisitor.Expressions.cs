@@ -245,7 +245,8 @@ public partial class CompilerVisitor
 
         bool needsBoxedLocal = anyFallbackCase ||
             node.Cases.Any(c => c.Type == PatternType.TypeMatch && matchValueType == typeof(object)) ||
-            node.Cases.Any(c => c.Type is PatternType.Object or PatternType.List);
+            node.Cases.Any(c => c.UnionPattern is not null) ||
+            node.Cases.Any(c => c.Type is PatternType.Object or PatternType.List or PatternType.Union);
 
         if (needsBoxedLocal)
         {
@@ -483,6 +484,9 @@ public partial class CompilerVisitor
             case PatternType.List:
                 return matchCase.ListPattern is not null;
 
+            case PatternType.Union:
+                return matchCase.UnionPattern is not null;
+
             default:
                 return false;
         }
@@ -502,6 +506,71 @@ public partial class CompilerVisitor
             case "char": clrType = typeof(char); return true;
             default: return false;
         }
+    }
+
+    /// <summary>编译 union 结构模式测试：成功写入绑定并跳到匹配分支，失败走 fallback/下一分支。</summary>
+    private bool IsKnownUnionTypeName(string typeName) => ResolveUnionPatternType(typeName) is not null;
+
+    private Old8Lang.Execution.UnionPatternResolution? ResolveUnionPatternType(string typeName)
+    {
+        if (string.IsNullOrEmpty(typeName)) return null;
+        var segments = typeName.Split('.', StringSplitOptions.RemoveEmptyEntries);
+        if (segments.Length > 1 &&
+            local.ModuleAliasExports.TryGetValue(segments[0], out var exports))
+        {
+            var relative = string.Join('.', segments.Skip(1));
+            if (exports.Classes.TryGetValue(relative, out var exportedClass) &&
+                Old8Lang.Execution.UnionRuntime.TryGetIlUnion(exportedClass, out var exportedInfo))
+                return new Old8Lang.Execution.UnionPatternResolution(exportedInfo.Identity, exportedInfo.ClassName);
+            if (exports.GenericClasses.TryGetValue(relative, out var exportedTemplate) &&
+                exportedTemplate.IsUnion)
+                return new Old8Lang.Execution.UnionPatternResolution(
+                    exportedTemplate.DeclarationIdentity, exportedTemplate.ClassName);
+        }
+
+        if (local.ClassVar.TryGetValue(typeName, out var type) &&
+            Old8Lang.Execution.UnionRuntime.TryGetIlUnion(type, out var info))
+            return new Old8Lang.Execution.UnionPatternResolution(info.Identity, info.ClassName);
+        if (local.GenericClasses.TryGetValue(typeName, out var template) && template.IsUnion)
+            return new Old8Lang.Execution.UnionPatternResolution(
+                template.DeclarationIdentity, template.ClassName);
+        return null;
+    }
+
+    private void EmitUnionStructuralTest(
+        StructuralUnionPattern unionPattern,
+        LocalBuilder boxedMatchValueLocal,
+        Label nextCaseLabel,
+        Label? fallbackLabel,
+        Label successLabel,
+        Dictionary<string, (LocalBuilder? Local, bool HasType, Type? Type, bool HasNarrowed, Type? Narrowed)> shadowedLocals,
+        List<string> addedBindings)
+    {
+        var patternId = IlMatchRegistry.RegisterStructuralPattern(unionPattern, ResolveUnionPatternType);
+        var bindingNames = Old8Lang.Execution.StructuralPatternRuntime.CollectBindingNames(unionPattern);
+        var structuralBindingsLocal = ilGenerator.DeclareLocal(typeof(object[]));
+        ilGenerator.Emit(OpCodes.Ldc_I4, patternId);
+        ilGenerator.Emit(OpCodes.Ldloc, boxedMatchValueLocal);
+        ilGenerator.Emit(OpCodes.Ldloca, structuralBindingsLocal);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(IlMatchRegistry).GetMethod(nameof(IlMatchRegistry.TryMatchStructural))!);
+        ilGenerator.Emit(OpCodes.Brfalse, fallbackLabel ?? nextCaseLabel);
+        for (var index = 0; index < bindingNames.Length; index++)
+        {
+            var bindingName = bindingNames[index];
+            SaveShadowedLocal(bindingName, shadowedLocals);
+            addedBindings.Add(bindingName);
+            var bindingLocal = ilGenerator.DeclareLocal(typeof(object));
+            ilGenerator.Emit(OpCodes.Ldloc, structuralBindingsLocal);
+            ilGenerator.Emit(OpCodes.Ldc_I4, index);
+            ilGenerator.Emit(OpCodes.Ldelem_Ref);
+            ilGenerator.Emit(OpCodes.Stloc, bindingLocal);
+            local.AddLocalVar(bindingName, bindingLocal);
+            local.LocalVarTypes[bindingName] = typeof(object);
+            local.NarrowedVarTypes.Remove(bindingName);
+        }
+        if (fallbackLabel is not null)
+            ilGenerator.Emit(OpCodes.Br, successLabel);
     }
 
     private void EmitNativeMatchCaseCheckAndBind(
@@ -536,6 +605,25 @@ public partial class CompilerVisitor
             case PatternType.Value:
             {
                 var patternExpr = matchCase.Pattern!;
+                if (matchCase.UnionPattern is not null && IsKnownUnionTypeName(matchCase.UnionPattern.TypeName))
+                {
+                    var unionDone = ilGenerator.DefineLabel();
+                    EmitUnionStructuralTest(matchCase.UnionPattern, boxedMatchValueLocal!, nextCaseLabel, null,
+                        unionDone, shadowedLocals, addedBindings);
+                    ilGenerator.MarkLabel(unionDone);
+                    break;
+                }
+                Label? unionMatchedFallbackLabel = null;
+                Label? unionMatchedDoneLabel = null;
+                if (matchCase.UnionPattern is not null)
+                {
+                    unionMatchedFallbackLabel = ilGenerator.DefineLabel();
+                    unionMatchedDoneLabel = ilGenerator.DefineLabel();
+                    EmitUnionStructuralTest(matchCase.UnionPattern, boxedMatchValueLocal!, nextCaseLabel,
+                        unionMatchedFallbackLabel.Value, unionMatchedDoneLabel.Value, shadowedLocals, addedBindings);
+                    ilGenerator.MarkLabel(unionMatchedFallbackLabel.Value);
+                }
+
                 var patternType = patternExpr.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
 
                 if ((matchValueType == typeof(int) && patternType == typeof(int)) ||
@@ -567,6 +655,22 @@ public partial class CompilerVisitor
                         typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.EqualsForDynamic))!);
                     ilGenerator.Emit(OpCodes.Brfalse, nextCaseLabel);
                 }
+                if (unionMatchedDoneLabel is not null)
+                    ilGenerator.MarkLabel(unionMatchedDoneLabel.Value);
+                break;
+            }
+
+            case PatternType.Union:
+            {
+                if (matchCase.UnionPattern is null)
+                {
+                    ilGenerator.Emit(OpCodes.Br, nextCaseLabel);
+                    break;
+                }
+                var unionDone = ilGenerator.DefineLabel();
+                EmitUnionStructuralTest(matchCase.UnionPattern, boxedMatchValueLocal!, nextCaseLabel, null,
+                    unionDone, shadowedLocals, addedBindings);
+                ilGenerator.MarkLabel(unionDone);
                 break;
             }
 
@@ -647,7 +751,7 @@ public partial class CompilerVisitor
                 var pattern = matchCase.Type == PatternType.Object
                     ? (StructuralPattern)matchCase.ObjectPattern!
                     : matchCase.ListPattern!;
-                var patternId = IlMatchRegistry.RegisterStructuralPattern(pattern);
+                var patternId = IlMatchRegistry.RegisterStructuralPattern(pattern, ResolveUnionPatternType);
                 var bindingNames = Old8Lang.Execution.StructuralPatternRuntime.CollectBindingNames(pattern);
 
                 ilGenerator.Emit(OpCodes.Ldc_I4, patternId);
@@ -744,6 +848,9 @@ public partial class CompilerVisitor
                     .ToArray() ?? [],
             PatternType.Object => Old8Lang.Execution.StructuralPatternRuntime.CollectBindingNames(matchCase.ObjectPattern),
             PatternType.List => Old8Lang.Execution.StructuralPatternRuntime.CollectBindingNames(matchCase.ListPattern),
+            PatternType.Union => Old8Lang.Execution.StructuralPatternRuntime.CollectBindingNames(matchCase.UnionPattern),
+            PatternType.Value when matchCase.UnionPattern is not null =>
+                Old8Lang.Execution.StructuralPatternRuntime.CollectBindingNames(matchCase.UnionPattern),
             _ => []
         };
     }

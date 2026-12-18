@@ -30,6 +30,52 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
     public FieldBuilder? BuilderField { get; private set; }
     public FieldBuilder? YieldEmitterField { get; private set; }
 
+    // defer 动作栈必须随状态机跨 await 保留；在首次注册时分配，退出函数时统一执行。
+    private FieldBuilder? _deferredStackField;
+
+    public FieldBuilder GetOrCreateDeferredStackField()
+    {
+        if (_deferredStackField is not null) return _deferredStackField;
+        if (TypeBuilder is null) throw new InvalidOperationException("TypeBuilder not initialized");
+        _deferredStackField = TypeBuilder.DefineField("<>defer__stack", typeof(DeferredStack), FieldAttributes.Public);
+        return _deferredStackField;
+    }
+
+    /// <summary>在 MoveNext 中确保状态机 defer 栈已初始化，并把栈引用留在求值栈顶。</summary>
+    public void EmitEnsureDeferredStack(ILGenerator il)
+    {
+        var field = GetOrCreateDeferredStackField();
+        var stackLocal = il.DeclareLocal(typeof(DeferredStack));
+        var ready = il.DefineLabel();
+        il.Emit(OpCodes.Ldarg_0);
+        il.Emit(OpCodes.Ldfld, field);
+        il.Emit(OpCodes.Stloc, stackLocal);
+        il.Emit(OpCodes.Ldloc, stackLocal);
+        il.Emit(OpCodes.Brtrue, ready);
+        il.Emit(OpCodes.Ldarg_0);
+        il.Emit(OpCodes.Newobj, typeof(DeferredStack).GetConstructor(Type.EmptyTypes)!);
+        il.Emit(OpCodes.Stfld, field);
+        il.Emit(OpCodes.Ldarg_0);
+        il.Emit(OpCodes.Ldfld, field);
+        il.Emit(OpCodes.Stloc, stackLocal);
+        il.MarkLabel(ready);
+        il.Emit(OpCodes.Ldloc, stackLocal);
+    }
+
+    /// <summary>在任务最终完成/异常退出时按 LIFO 执行全部 defer；挂起退出不调用。</summary>
+    public void EmitRunDefers(ILGenerator il)
+    {
+        if (_deferredStackField is null) return;
+        var skip = il.DefineLabel();
+        il.Emit(OpCodes.Ldarg_0);
+        il.Emit(OpCodes.Ldfld, _deferredStackField);
+        il.Emit(OpCodes.Brfalse, skip);
+        il.Emit(OpCodes.Ldarg_0);
+        il.Emit(OpCodes.Ldfld, _deferredStackField);
+        il.Emit(OpCodes.Callvirt, typeof(DeferredStack).GetMethod(nameof(DeferredStack.RunAll))!);
+        il.MarkLabel(skip);
+    }
+
     /// <summary>当前状态机是否为异步生成器（含 yield）。</summary>
     public bool IsAsyncGenerator { get; }
     
@@ -1605,6 +1651,9 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
         il.Emit(OpCodes.Ldc_I4, StateCompleted);
         il.Emit(OpCodes.Stfld, StateField!);
 
+        // 异常退出：用户 try/finally 与 await using 清理已经沿展开路径执行完毕，再运行函数级 defer。
+        EmitRunDefers(il);
+
         il.Emit(OpCodes.Ldarg_0);
         il.Emit(OpCodes.Ldflda, BuilderField!);
         il.Emit(OpCodes.Ldloc, exceptionLocal);
@@ -1615,6 +1664,8 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
 
         // 正常完成 / return：离开受保护区域（finally 已执行完）后再完成任务。
         il.MarkLabel(_completeLabel!.Value);
+        // 正常完成/return：块级 using 与 await using 已在离开受保护区域时完成，现在执行函数级 defer。
+        EmitRunDefers(il);
         il.Emit(OpCodes.Ldarg_0);
         il.Emit(OpCodes.Ldflda, BuilderField!);
         il.Emit(OpCodes.Ldarg_0);

@@ -232,8 +232,18 @@ public partial class SuperProxy(AnyLangValue currentInstance, VariateManager var
     internal ClassMetadata? GetDirectParentMetadata()
     {
         var executingClassName = variateManager.CurrentExecutingClassName;
-        string? parentClassName;
+        var startClassName = !string.IsNullOrEmpty(executingClassName)
+            ? executingClassName
+            : currentInstance.Metadata.ClassName;
 
+        // 优先沿当前执行类模板捕获的直接父类解析，隔离模块内定义的父类
+        // 不必泄漏到宿主作用域也能参与 super 与继承链解析。
+        if (variateManager.ResolveTypeTemplate(startClassName) is { } executingTemplate)
+        {
+            return executingTemplate.ResolveParentTemplate(variateManager)?.BuildMetadata(variateManager);
+        }
+
+        string? parentClassName;
         if (!string.IsNullOrEmpty(executingClassName) &&
             !string.Equals(executingClassName, currentInstance.Metadata.ClassName, StringComparison.Ordinal))
         {

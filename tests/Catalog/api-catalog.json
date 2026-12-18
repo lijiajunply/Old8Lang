@@ -12,11 +12,11 @@
     "Old8Lang.VirtualMachine/Bytecode/VmStaticClassRegistry.cs"
   ],
   "summary": {
-    "totalEntries": 842,
+    "totalEntries": 860,
     "byCallForm": {
-      "GlobalFunction": 99,
-      "InstanceMethod": 300,
-      "StaticClass": 63,
+      "GlobalFunction": 117,
+      "InstanceMethod": 345,
+      "StaticClass": 78,
       "ModuleMethod": 201,
       "ModuleClassMethod": 115,
       "CliIntegration": 4
@@ -27,13 +27,13 @@
     ],
     "discrepancyCount": 0,
     "discrepanciesByKind": {},
-    "mappedEntries": 842,
+    "mappedEntries": 860,
     "coverageStatus": "P3_Api_Mapped",
     "statusCounts": {
       "Mapped": 711,
       "MappedEnvironmentGated": 2,
       "MappedKnownDefect": 17,
-      "MappedSpecialized": 56,
+      "MappedSpecialized": 74,
       "MappedUnexecuted": 56
     }
   },
@@ -32502,6 +32502,648 @@
         "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-430",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "ToImmutableList",
+      "aliases": [],
+      "implClass": "ListToImmutableMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/Generic/ImmutableCollectionMethods.cs",
+      "minParams": 0,
+      "maxParams": 0,
+      "docAnchor": "Docs/API_REFERENCE.md#314-不可变集合",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-431",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "Dictionary",
+      "name": "ToImmutableDictionary",
+      "aliases": [],
+      "implClass": "DictionaryToImmutableMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/Generic/ImmutableCollectionMethods.cs",
+      "minParams": 0,
+      "maxParams": 0,
+      "docAnchor": "Docs/API_REFERENCE.md#314-不可变集合",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-432",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "SetItem",
+      "aliases": [],
+      "implClass": "ListSetItemMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/Generic/ImmutableCollectionMethods.cs",
+      "minParams": 2,
+      "maxParams": 2,
+      "docAnchor": "Docs/API_REFERENCE.md#314-不可变集合",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "boundary": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-433",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "Dictionary",
+      "name": "SetItem",
+      "aliases": [],
+      "implClass": "DictionarySetItemMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/Generic/ImmutableCollectionMethods.cs",
+      "minParams": 2,
+      "maxParams": 2,
+      "docAnchor": "Docs/API_REFERENCE.md#314-不可变集合",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "boundary": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-434",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "Result",
+      "name": "IsSuccess",
+      "aliases": [],
+      "implClass": "Result (prelude)",
+      "implFile": "Old8Lang.Runtime/Execution/ResultPrelude.cs",
+      "minParams": 0,
+      "maxParams": 0,
+      "docAnchor": "Docs/API_REFERENCE.md#313-result-值",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-435",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "Result",
+      "name": "IsFailure",
+      "aliases": [],
+      "implClass": "Result (prelude)",
+      "implFile": "Old8Lang.Runtime/Execution/ResultPrelude.cs",
+      "minParams": 0,
+      "maxParams": 0,
+      "docAnchor": "Docs/API_REFERENCE.md#313-result-值",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-436",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "Result",
+      "name": "GetOrNull",
+      "aliases": [],
+      "implClass": "Result (prelude)",
+      "implFile": "Old8Lang.Runtime/Execution/ResultPrelude.cs",
+      "minParams": 0,
+      "maxParams": 0,
+      "docAnchor": "Docs/API_REFERENCE.md#313-result-值",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "boundary",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "boundary": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-437",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "Result",
+      "name": "GetOrDefault",
+      "aliases": [],
+      "implClass": "Result (prelude)",
+      "implFile": "Old8Lang.Runtime/Execution/ResultPrelude.cs",
+      "minParams": 1,
+      "maxParams": 1,
+      "docAnchor": "Docs/API_REFERENCE.md#313-result-值",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-438",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "Result",
+      "name": "GetOrElse",
+      "aliases": [],
+      "implClass": "Result (prelude)",
+      "implFile": "Old8Lang.Runtime/Execution/ResultPrelude.cs",
+      "minParams": 1,
+      "maxParams": 1,
+      "docAnchor": "Docs/API_REFERENCE.md#313-result-值",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "effect_and_side_effect",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "effect_and_side_effect": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-439",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "Result",
+      "name": "GetOrThrow",
+      "aliases": [],
+      "implClass": "Result (prelude)",
+      "implFile": "Old8Lang.Runtime/Execution/ResultPrelude.cs",
+      "minParams": 0,
+      "maxParams": 0,
+      "docAnchor": "Docs/API_REFERENCE.md#313-result-值",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-440",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "Result",
+      "name": "Map",
+      "aliases": [],
+      "implClass": "Result (prelude)",
+      "implFile": "Old8Lang.Runtime/Execution/ResultPrelude.cs",
+      "minParams": 1,
+      "maxParams": 1,
+      "docAnchor": "Docs/API_REFERENCE.md#313-result-值",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "effect_and_side_effect",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "effect_and_side_effect": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-441",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "Result",
+      "name": "FlatMap",
+      "aliases": [],
+      "implClass": "Result (prelude)",
+      "implFile": "Old8Lang.Runtime/Execution/ResultPrelude.cs",
+      "minParams": 1,
+      "maxParams": 1,
+      "docAnchor": "Docs/API_REFERENCE.md#313-result-值",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-442",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "Result",
+      "name": "OnSuccess",
+      "aliases": [],
+      "implClass": "Result (prelude)",
+      "implFile": "Old8Lang.Runtime/Execution/ResultPrelude.cs",
+      "minParams": 1,
+      "maxParams": 1,
+      "docAnchor": "Docs/API_REFERENCE.md#313-result-值",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "effect_and_side_effect",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "effect_and_side_effect": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-443",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "Result",
+      "name": "OnFailure",
+      "aliases": [],
+      "implClass": "Result (prelude)",
+      "implFile": "Old8Lang.Runtime/Execution/ResultPrelude.cs",
+      "minParams": 1,
+      "maxParams": 1,
+      "docAnchor": "Docs/API_REFERENCE.md#313-result-值",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "effect_and_side_effect",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "effect_and_side_effect": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-GLB-117",
+      "callForm": "GlobalFunction",
+      "receiverOrModule": "Global",
+      "name": "CaptureAsync",
+      "aliases": [],
+      "implClass": "CaptureAsync (prelude)",
+      "implFile": "Old8Lang.Runtime/Execution/ResultPrelude.cs",
+      "minParams": 1,
+      "maxParams": 1,
+      "docAnchor": "Docs/API_REFERENCE.md#313-result-值",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-STC-078",
+      "callForm": "StaticClass",
+      "receiverOrModule": "Result",
+      "name": "Capture",
+      "aliases": [],
+      "implClass": "Result.Capture (prelude)",
+      "implFile": "Old8Lang.Runtime/Execution/ResultPrelude.cs",
+      "minParams": 1,
+      "maxParams": 1,
+      "docAnchor": "Docs/API_REFERENCE.md#313-result-值",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "invalid_args_negative",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-444",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "Object",
+      "name": "Let",
+      "aliases": [],
+      "implClass": "ScopeExtensionSource",
+      "implFile": "Old8Lang.Modules.Official/OfficialModules.cs",
+      "minParams": 1,
+      "maxParams": 1,
+      "docAnchor": "Docs/API_REFERENCE.md#315-作用域扩展let--also",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "effect_and_side_effect",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "effect_and_side_effect": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-INS-445",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "Object",
+      "name": "Also",
+      "aliases": [],
+      "implClass": "ScopeExtensionSource",
+      "implFile": "Old8Lang.Modules.Official/OfficialModules.cs",
+      "minParams": 1,
+      "maxParams": 1,
+      "docAnchor": "Docs/API_REFERENCE.md#315-作用域扩展let--also",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal",
+        "effect_and_side_effect",
+        "return_value_and_type"
+      ],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "effect_and_side_effect": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     }
   ]
 }

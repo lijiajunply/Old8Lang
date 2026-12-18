@@ -83,6 +83,12 @@ public class VariateManager
     public StandardLibraryCatalog StandardLibraries { get; set; } = StandardLibraryCatalog.Empty;
 
     /// <summary>
+    /// 当前会话的扩展方法作用域。克隆作用域与模块执行管理器按引用共享，
+    /// 使同一脚本/模块导入链内的 <c>extension</c> 声明只对该会话可见。
+    /// </summary>
+    public Old8Lang.InstanceMethods.Core.ExtensionMethodScope Extensions { get; set; } = new();
+
+    /// <summary>
     /// 当前执行上下文可见的 DSL 插件目录。
     /// </summary>
     /// <remarks>
@@ -191,7 +197,7 @@ public class VariateManager
             }
 
             var host = RuntimeVisitors.CreateInterpreterHost(StandardLibraries);
-            var moduleBlock = host.Build(File.ReadAllText(resolution.ResolvedPath), resolution.ResolvedPath);
+            var moduleBlock = host.BuildModule(File.ReadAllText(resolution.ResolvedPath), resolution.ResolvedPath);
             var moduleClasses = new Dictionary<string, AST.Statement.ClassSyntax>(StringComparer.Ordinal);
             foreach (var stmt in moduleBlock.ImportStatements.Concat(moduleBlock.OtherStatements))
             {
@@ -2021,6 +2027,7 @@ public class VariateManager
         {
             LangInfo = LangInfo,
             StandardLibraries = StandardLibraries,
+            Extensions = Extensions,
             Path = Path,
             Interpreter = Interpreter,
             IsFunc = IsFunc,

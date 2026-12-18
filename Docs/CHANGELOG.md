@@ -9,6 +9,20 @@
 
 ---
 
+## 2026-12-18（第四阶段语言演进）
+
+**语法**
+
+- 新增上下文关键字 `union`：`union Name<T> { Empty Value(field:T) }` 声明封闭可辨识联合类型，支持命名标签构造（`LoadState<string>.Done("x")`）、不可变值身份相等/哈希/字典键、严格 `$union/$unionId/$typeArgs/$tag/$payload` JSON 往返（项目/包命名空间+完整相对路径或独立绝对定位区分声明与泛型身份，旧格式/截断身份明确拒绝并提示迁移）、跨模块名义身份与泛型特化；匹配新增 union 标签模式 `case LoadState<string>.Done(x)`，支持穷尽性/不可达诊断（`O8-EXH-001` / `O8-UNR-001`）。
+- 语句级复合赋值统一迁为尾部带 `-` 拼写：`??<-`、`+<-`、`-<-`、`*<-`、`/<-`、`%<-`，替代此前 `??<`、`+<`、`-<`、`*<`、`/<`、`%<`，不保留旧拼写别名；`??<-` 仍仅左侧为语言 `null` 时求值并写回右侧，目标接收者/键/旧值只求值一次。
+- `await using` 语法按第四阶段 4.3 计划**暂缓未发布**：解析期明确拒绝，异步资源释放继续使用显式 `try/finally` 与 `await 资源.DisposeAsync()`。
+
+**API**
+
+- 新增内置 `Result<T, E>` 值（`Ok`/`Err`）及 `IsSuccess` / `IsFailure` / `GetOrNull` / `GetOrDefault` / `GetOrElse` / `GetOrThrow` / `Map` / `FlatMap` / `OnSuccess` / `OnFailure`；新增 `Result.Capture(action)` 与全局 `CaptureAsync(action)`（可按函数值引用/高阶传递/直接调用，同名用户声明优先且模块隔离），仅转换可恢复语言错误，取消、内部/致命故障与宿主退出继续抛出；`Map` 成功保留 `Result<any, E>`，`FlatMap` 校验回调 Result 声明身份与兼容 E（相等或任一侧 `any`/`object`）。
+- 新增不可变集合入口 `ToImmutableList()` / `ToImmutableDictionary()` 及 `Add` / `SetItem` / `Remove` 返回新冻结快照的方法；冻结容器禁止原地修改（`InvalidOperationError`），`ToList`/`ToDict`/`Clone`/`ToMutableCopy` 返回独立可变容器。
+- 新增官方按需模块 `import "Scope"`，导入后在当前会话提供 `object` 扩展方法 `Let` / `Also`；扩展声明按执行会话隔离，不再污染同进程其他脚本；`Apply`/`Run` 暂缓。
+
 ## 2026-12-18（第三阶段语言检查与编辑工具接入）
 
 **语法**
@@ -42,7 +56,7 @@
 
 **语法**
 
-- 新增语句级复合赋值 `??<`、`+<`、`-<`、`*<`、`/<`、`%<` 与安全索引 `?[`；`??<` 仅在左值为语言 `null` 时写回右侧，安全索引在接收者为空时短路得到 `null`（不计算索引表达式），接收者非空时缺键/越界仍按普通索引报错。
+- 新增语句级复合赋值（现拼写 `??<-`、`+<-`、`-<-`、`*<-`、`/<-`、`%<-`，初始拼写已于 2026-12-18 统一迁移）与安全索引 `?[`；`??<-` 仅在左值为语言 `null` 时写回右侧，安全索引在接收者为空时短路得到 `null`（不计算索引表达式），接收者非空时缺键/越界仍按普通索引报错。
 - 函数声明支持 `func name(params):ReturnType -> expr` 表达式体写法（复用既有 `->`，原 `-> ReturnType { ... }` 保留）；新增 `nameof(expr)`；`if` 条件支持 `is` 模式绑定，绑定仅在成功匹配后的条件/分支可见。
 - 字符串模板 `$"..."` 支持格式说明与对齐 `{expr:format}`、`{expr,width}`、`{expr,width:format}`、`{{`/`}}` 转义，以及顶层表达式的三元、切片、命名参数调用；新增原始字符串 `"""..."""` 与原始模板 `$"""..."""`，按结束行定界符缩进统一去缩进、反斜杠按字面保留、CRLF/CR 归一为 LF；`dsl` 原始块不做去缩进、归一或插值。
 

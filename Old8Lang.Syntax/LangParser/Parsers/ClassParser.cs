@@ -342,6 +342,252 @@ public class ClassParser(
         return new ClassInit(syntax, startPosition);
     }
 
+    /// <summary>
+    /// 解析闭合可辨识联合声明：
+    /// union Name[&lt;T...&gt;] { Tag | Tag(field:Type, ...) ... }
+    /// 标签集合只在此声明一次，生成 record 形态的值表示与静态标签工厂。
+    /// </summary>
+    public ClassInit ParseUnionDeclaration()
+    {
+        var docComment = CollectPrecedingDocComments();
+        var startPosition = CreateSourcePosition(CurrentToken);
+        if (!ContextualKeywordRegistry.HasIdentity(CurrentToken, ContextualKeywordType.Union))
+            throw CreateSyntaxError("期望 union 声明");
+        CurrentIndex++;
+
+        if (CurrentToken.Type != LangTokenType.Identifier)
+            throw CreateSyntaxError($"union 声明期望类型名称，但得到 {CurrentToken.Type}");
+        var classNamePosition = CreateSourcePosition(CurrentToken);
+        var className = CurrentToken.Value;
+        if (className == "_")
+            throw CreateSyntaxError("'_' 是弃元，不能作为类型名");
+        CurrentIndex++;
+
+        List<GenericParameter>? genericParameters = null;
+        if (CurrentToken.Type == LangTokenType.LessThan)
+            genericParameters = ParseGenericParameters();
+        if (CurrentToken.Type == LangTokenType.Where)
+            ParseWhereClause(ref genericParameters);
+
+        if (CurrentToken.Type == LangTokenType.Colon ||
+            CurrentToken.Type is LangTokenType.Extends or LangTokenType.Implements or LangTokenType.With)
+        {
+            throw CreateSyntaxError($"union 声明不支持继承或 mixin（'{className}'）");
+        }
+
+        Expect(LangTokenType.LeftBrace);
+        var unionTags = new List<UnionTagSyntax>();
+        var tagNames = new HashSet<string>(StringComparer.Ordinal);
+        while (CurrentToken.Type != LangTokenType.RightBrace)
+        {
+            if (CurrentToken.Type == LangTokenType.EndOfFile)
+                throw CreateSyntaxError("union 声明缺少右花括号 '}'：文件在 union 体内结束");
+            if (CurrentToken.Type is LangTokenType.Comma or LangTokenType.Semicolon)
+            {
+                CurrentIndex++;
+                continue;
+            }
+            if (CurrentToken.Type == LangTokenType.DocComment)
+            {
+                CurrentIndex++;
+                continue;
+            }
+            if (CurrentToken.Type != LangTokenType.Identifier)
+                throw CreateSyntaxError($"union 标签期望标识符，但得到 {CurrentToken.Type}");
+
+            var tagPosition = CreateSourcePosition(CurrentToken);
+            var tagName = CurrentToken.Value;
+            if (tagName == "_")
+                throw CreateSyntaxError("'_' 不能作为 union 标签名");
+            if (tagName.StartsWith("__union_", StringComparison.Ordinal))
+                throw CreateSyntaxError($"union 标签名 '{tagName}' 使用保留内部前缀");
+            if (!tagNames.Add(tagName))
+                throw CreateSyntaxError($"union 标签 '{tagName}' 重复声明");
+            CurrentIndex++;
+
+            var fields = new List<UnionTagFieldSyntax>();
+            if (CurrentToken.Type == LangTokenType.LeftParen)
+            {
+                CurrentIndex++;
+                var fieldNames = new HashSet<string>(StringComparer.Ordinal);
+                while (CurrentToken.Type != LangTokenType.RightParen)
+                {
+                    if (CurrentToken.Type == LangTokenType.EndOfFile)
+                        throw CreateSyntaxError("union 标签负载缺少右括号 ')'");
+                    if (CurrentToken.Type != LangTokenType.Identifier)
+                        throw CreateSyntaxError($"union 标签负载期望字段名，但得到 {CurrentToken.Type}");
+                    var fieldPosition = CreateSourcePosition(CurrentToken);
+                    var fieldName = CurrentToken.Value;
+                    if (fieldName == "_")
+                        throw CreateSyntaxError("'_' 不能作为 union 负载字段名");
+                    if (!fieldNames.Add(fieldName))
+                        throw CreateSyntaxError($"union 标签 '{tagName}' 的负载字段 '{fieldName}' 重复声明");
+                    CurrentIndex++;
+                    Expect(LangTokenType.Colon);
+                    var fieldType = functionParserFactory().ParseComplexTypeAnnotation();
+                    if (string.IsNullOrEmpty(fieldType))
+                        throw CreateSyntaxError($"union 标签字段 '{fieldName}' 的类型注解不能为空");
+                    fields.Add(new UnionTagFieldSyntax(fieldName, fieldType, fieldPosition));
+                    if (CurrentToken.Type == LangTokenType.Comma)
+                    {
+                        CurrentIndex++;
+                        if (CurrentToken.Type == LangTokenType.RightParen)
+                            throw CreateSyntaxError("union 标签负载列表不允许尾随逗号");
+                        continue;
+                    }
+                    break;
+                }
+                Expect(LangTokenType.RightParen);
+            }
+
+            unionTags.Add(new UnionTagSyntax(tagName, fields, tagPosition));
+        }
+        Expect(LangTokenType.RightBrace);
+
+        if (unionTags.Count == 0)
+            throw CreateSyntaxError($"union '{className}' 至少需要声明一个标签");
+
+        var maxArity = unionTags.Max(t => t.Fields.Count);
+        var recordFields = new List<RecordFieldSyntax>();
+        var tagFieldName = UnionRuntimeSyntax.TagFieldName;
+        recordFields.Add(new RecordFieldSyntax(tagFieldName, "string",
+            unionTags[0].Position));
+        for (var i = 0; i < maxArity; i++)
+        {
+            // 负载槽类型放宽为 Dynamic；各标签的声明类型由 UnionTagSyntax 保留供匹配/穷尽使用。
+            recordFields.Add(new RecordFieldSyntax(UnionRuntimeSyntax.ArgFieldName(i), "any",
+                unionTags[0].Position));
+        }
+
+        // 内部构造器的参数校验入口：由运行时按声明标签/负载类型校验并阻止重复 init。
+        var guardArgs = new List<LangExpression>
+        {
+            new ThisExpression(classNamePosition),
+            new LangId(tagFieldName, "string", position: classNamePosition)
+        };
+        for (var i = 0; i < maxArity; i++)
+            guardArgs.Add(new LangId(UnionRuntimeSyntax.ArgFieldName(i), "any", position: classNamePosition));
+
+        var generated = new List<IOldLangTree>();
+        var initBodyStatements = new List<IOldLangTree>();
+        var initParams = new List<LangId>();
+        initBodyStatements.Add(new FuncRunStatement(
+            new CallExpression(
+                new LangId(UnionRuntimeSyntax.InitGuardFunctionName, position: classNamePosition),
+                guardArgs,
+                position: classNamePosition),
+            classNamePosition));
+        foreach (var field in recordFields)
+        {
+            var backingName = Old8Lang.AST.PropertyRuntime.BackingFieldName(field.Name);
+            var getterName = Old8Lang.AST.PropertyRuntime.GetterName(field.Name);
+            var backingId = new ClassMemberId(backingName, "", [AccessModifierType.Private], field.Position);
+            generated.Add(new ClassFieldSetStatement(backingId,
+                new ScalarLiteralExpression(LiteralSyntax.Null(field.Position)), field.Position));
+
+            var thisField = new Operation(new ThisExpression(field.Position), LangTokenType.Dot,
+                new LangId(backingName, position: field.Position), field.Position);
+            var getterFn = new FunctionSyntax(
+                new LangId(getterName, field.Type, position: field.Position),
+                [],
+                new BlockStatement([new ReturnStatement(thisField, field.Position)], field.Position),
+                null, null, null, false, field.Position);
+            generated.Add(new ClassFuncInitStatement(
+                new ClassMemberId(getterName, field.Type, [AccessModifierType.Public], field.Position),
+                getterFn, field.Position));
+
+            var paramId = new LangId(field.Name, field.Type, null, position: field.Position);
+            initParams.Add(paramId);
+            initBodyStatements.Add(new SetStatement(
+                new Operation(new ThisExpression(field.Position), LangTokenType.Dot,
+                    new LangId(backingName, position: field.Position), field.Position),
+                new LangId(field.Name, field.Type, position: field.Position),
+                field.Position));
+        }
+
+        var initFn = new FunctionSyntax(
+            new LangId("init", "", position: classNamePosition),
+            initParams,
+            new BlockStatement(initBodyStatements, classNamePosition),
+            null, null, null, false, classNamePosition);
+        generated.Add(new ClassFuncInitStatement(
+            new ClassMemberId("init", "", [], classNamePosition), initFn, classNamePosition));
+
+        var genericTypeArgs = genericParameters?.Select(p => p.Name).ToList() ?? [];
+        foreach (var tag in unionTags)
+        {
+            var factoryParams = new List<LangId>();
+            foreach (var field in tag.Fields)
+            {
+                factoryParams.Add(new LangId(field.Name, field.Type, null, position: field.Position));
+            }
+
+            var ctorArgs = new List<LangExpression>
+            {
+                new ScalarLiteralExpression(LiteralSyntax.String(tag.Name, tag.Position))
+            };
+            for (var i = 0; i < maxArity; i++)
+            {
+                if (i < tag.Fields.Count)
+                {
+                    var field = tag.Fields[i];
+                    ctorArgs.Add(new LangId(field.Name, field.Type, position: field.Position));
+                }
+                else
+                {
+                    ctorArgs.Add(new ScalarLiteralExpression(LiteralSyntax.Null(tag.Position)));
+                }
+            }
+
+            LangExpression ctorCall = genericParameters is { Count: > 0 }
+                ? new GenericInstanceExpression(
+                    new LangId(className, position: classNamePosition),
+                    genericTypeArgs,
+                    ctorArgs,
+                    classNamePosition)
+                : new CallExpression(
+                    new LangId(className, position: classNamePosition),
+                    ctorArgs,
+                    position: classNamePosition);
+
+            var factoryReturnType = genericTypeArgs.Count > 0
+                ? $"{className}<{string.Join(", ", genericTypeArgs)}>"
+                : className;
+            var factoryBody = new BlockStatement([new ReturnStatement(ctorCall, tag.Position)], tag.Position);
+            var factoryFn = new FunctionSyntax(
+                new LangId(tag.Name, factoryReturnType, position: tag.Position),
+                factoryParams,
+                factoryBody,
+                null, null, null, false, tag.Position);
+            generated.Add(new ClassFuncInitStatement(
+                new ClassMemberId(tag.Name, className, [AccessModifierType.Public, AccessModifierType.Static], tag.Position),
+                factoryFn, tag.Position));
+        }
+
+        var mergedBody = new BlockStatement(generated, classNamePosition);
+        var syntax = new ClassSyntax(
+            className,
+            mergedBody,
+            parentClassName: null,
+            isMixin: false,
+            mixinNames: [],
+            implementsNames: [],
+            isInterface: false,
+            isAbstract: false,
+            genericParameters: genericParameters,
+            parentGenericTypeParameters: null,
+            docComment: docComment,
+            position: startPosition,
+            namePosition: classNamePosition,
+            baseTypeReferences: null,
+            inheritanceSyntaxKind: ClassInheritanceSyntaxKind.Keyword,
+            recordFields: recordFields,
+            isRecord: true,
+            unionTags: unionTags,
+            isUnion: true);
+        return new ClassInit(syntax, startPosition);
+    }
+
     private void ValidateRecordBody(BlockStatement body, HashSet<string> memberNames)
     {
         foreach (var stmt in body.ImportStatements.Concat(body.OtherStatements))

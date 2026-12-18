@@ -1544,6 +1544,12 @@ public partial class InterpreterVisitor
             baseValue = resolvedGenericFunc;
         }
 
+        return EvaluateGenericInstance(node, baseValue);
+    }
+
+    /// <summary>按已解析的泛型类型/函数基础值完成显式泛型实例化或调用。</summary>
+    private LangValueType EvaluateGenericInstance(GenericInstanceExpression node, LangValueType baseValue)
+    {
         // 从解释器获取类型注解管理器
         if (manager.Interpreter is null)
         {

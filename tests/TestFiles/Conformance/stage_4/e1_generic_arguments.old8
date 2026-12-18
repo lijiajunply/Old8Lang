@@ -1,0 +1,29 @@
+union LoadState<T> {
+    Idle
+    Done(value: T)
+}
+class Box<T> {
+    v:T <- null
+    func init(v:T) { this.v <- v }
+}
+func ident<T>(x:T) -> T {
+    return x
+}
+PrintLine("valid-union:" + LoadState<string>.Done("ok").ToStr())
+PrintLine("valid-box:" + Box<int>(2).v.ToString())
+PrintLine("valid-fn:" + ident<int>(3).ToString())
+PrintLine("valid-null:" + Result<any, string>.Ok(null).IsSuccess().ToStr())
+func check(name, action) -> string {
+    try {
+        return name + ":ok:" + action().ToStr()
+    } catch (e) {
+        return name + ":" + typeof(e).Name
+    }
+}
+PrintLine(check("union-str-int", () -> LoadState<string>.Done(7)))
+PrintLine(check("union-int-str", () -> LoadState<int>.Done("bad")))
+PrintLine(check("result-err-lang", () -> Result<int, string>.Err(ValueError("kept"))))
+PrintLine(check("result-ok-str", () -> Result<int, string>.Ok("str")))
+PrintLine(check("box-str-int", () -> Box<string>(7)))
+PrintLine(check("fn-int-str", () -> ident<int>("nope")))
+PrintLine("STAGE4_E1_GENERIC_ARGS_OK")

@@ -4,6 +4,7 @@ using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.AST.Visitor;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
@@ -14,7 +15,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 /// ILangList.ToDict() - 转换为字典类型
 /// 要求列表元素是键值对（元组或包含两个元素的列表）
 /// </summary>
-public class LangListToDictMethod : BaseLangListMethod
+public class LangListToDictMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
 {
     public override string[] Names => ["ToDict", "toDict"];
     public override string[]? ParameterNames => null;
@@ -25,19 +26,19 @@ public class LangListToDictMethod : BaseLangListMethod
     protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
         VariateManager manager, SourcePosition position)
     {
-        // 如果已经是 DictionaryLangValue，直接返回
+        if (instance is not ILangList langList)
+            throw new InvalidOperationException("ToDict 要求实例实现 ILangList 接口");
+        return ToDictLangValue(langList);
+    }
+
+    private static DictionaryLangValue ToDictLangValue(ILangList instance)
+    {
         if (instance is DictionaryLangValue dictValue)
-        {
-            return dictValue;
-        }
+            return dictValue.IsImmutable ? dictValue.ToMutableCopy() : dictValue;
 
-        // 获取元素并创建新的 DictionaryLangValue
-        var items = GetItems(instance);
         var tuples = new List<TupleLangValue>();
-
-        foreach (var item in items)
+        foreach (var item in instance.GetItems())
         {
-            // 每个元素应该是一个包含两个元素的元组或列表
             if (item is TupleLangValue tuple)
             {
                 tuples.Add(tuple);
@@ -64,12 +65,32 @@ public class LangListToDictMethod : BaseLangListMethod
     protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
         ILGenerator ilGenerator, LocalManager local, SourcePosition position)
     {
-        IlNativeCollectionBridge.EmitBridgeCall(this, instance, parameters, ilGenerator, local);
+        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
+        var helper = typeof(LangListToDictMethod).GetMethod(nameof(ToDictNativeHelper),
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
+        ilGenerator.Emit(OpCodes.Call, helper);
     }
 
-protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    public static Dictionary<object, object?> ToDictNativeHelper(LangValueType instance)
     {
-        return typeof(DictionaryLangValue);
+        if (instance is not ILangList langList)
+            throw new ArgumentException($"实例必须实现 ILangList 接口，实际是 {instance.GetType().Name}");
+        var converted = ToDictLangValue(langList);
+        if (converted.Value.Count == 0 && converted.Tuples.Count > 0)
+            converted.Accept(RuntimeVisitors.CreateInterpreter(new VariateManager()));
+        var result = new Dictionary<object, object?>();
+        foreach (var (key, value) in converted.Value)
+        {
+            var nativeKey = IlValueBridge.Unwrap(key);
+            if (nativeKey is not null)
+                result[nativeKey] = IlValueBridge.Unwrap(value);
+        }
+        return result;
+    }
+
+    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    {
+        return typeof(Dictionary<object, object?>);
     }
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -78,6 +99,19 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
         if (instance is Dictionary<object, object?> existingDict)
         {
             return existingDict;
+        }
+
+        if (instance is DictionaryLangValue langDict)
+        {
+            var copy = new Dictionary<object, object?>();
+            foreach (var (key, value) in langDict.Value)
+            {
+                var nativeKey = IlValueBridge.Unwrap(key);
+                if (nativeKey is not null)
+                    copy[nativeKey] = IlValueBridge.Unwrap(value);
+            }
+
+            return copy;
         }
 
         // 使用基类的辅助方法获取元素列表

@@ -231,6 +231,21 @@ public partial class InterpreterVisitor
             }
             else if (dotLeftResult is UnifiedModule module)
             {
+                if (dotRight is GenericInstanceExpression moduleGeneric &&
+                    moduleGeneric.BaseExpression is LangId moduleGenericBase)
+                {
+                    var moduleSymbol = module.GetSymbol(moduleGenericBase.IdName);
+                    if (moduleSymbol is null)
+                    {
+                        throw new AttributeError(dotLeftResult,
+                            moduleGenericBase.IdName + "<" +
+                            string.Join(", ", moduleGeneric.TypeArguments) + ">",
+                            module.ModuleName);
+                    }
+
+                    return EvaluateGenericInstance(moduleGeneric, moduleSymbol);
+                }
+
                 // 模块桥接的调用点位置取接收者表达式位置（OS.Process() → OS 处），
                 // 原生函数值自身没有位置，不能把参数错误报成 0:0。
                 if (dotRight is Instance moduleCall)

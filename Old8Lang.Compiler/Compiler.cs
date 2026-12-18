@@ -8,6 +8,7 @@ using Old8Lang.Compiler.Verification;
 using Old8Lang.Error;
 using Old8Lang.Execution;
 using Old8Lang.Interpreter;
+using Old8Lang.ModuleSystem.Resolution;
 using Old8Lang.TypeSystem;
 
 using Old8Lang.AST.Visitor;
@@ -306,6 +307,117 @@ public static class Compiler
         }
     }
 
+    /// <summary>
+    /// 编译前把导入模块里的扩展方法声明预执行到注册表，使 IL 的方法查找在生成代码时可见。
+    /// 只执行模块的声明语句（不含顶层副作用），不会把模块普通变量写入调用方全局。
+    /// </summary>
+    private static void PreRegisterImportedExtensionDeclarations(
+        BlockStatement root, string currentFilePath, ILangInterpreter interpreter, HashSet<string> visited)
+    {
+        if (!string.IsNullOrWhiteSpace(currentFilePath))
+        {
+            try
+            {
+                visited.Add(Path.GetFullPath(currentFilePath));
+            }
+            catch (Exception)
+            {
+                // 非法路径交给后续模块解析报错
+            }
+        }
+
+        PreRegisterImportedExtensionDeclarationsCore(root, currentFilePath, interpreter, visited);
+    }
+
+    private static void PreRegisterImportedExtensionDeclarationsCore(
+        BlockStatement block, string currentFilePath, ILangInterpreter interpreter, HashSet<string> visited)
+    {
+        foreach (var statement in block.ImportStatements.Concat(block.OtherStatements))
+        {
+            if (statement is not ImportStatement import || import.IsDynamicImport)
+            {
+                continue;
+            }
+
+            var moduleName = import.GetImportString();
+            if (string.IsNullOrWhiteSpace(moduleName))
+            {
+                continue;
+            }
+
+            if (interpreter.Manager.StandardLibraries.IsStandardLibrary(moduleName))
+            {
+                var sourceInfo = interpreter.Manager.StandardLibraries.GetLibraryInfo(moduleName);
+                if (sourceInfo?.SourceCode is not null)
+                {
+                    Old8Lang.ModuleSystem.StandardLibrary.StandardLibraryLoader.ExecuteSourceModule(moduleName, sourceInfo, interpreter.Manager);
+                }
+
+                continue;
+            }
+
+            ModuleResolutionResult resolution;
+            try
+            {
+                resolution = new ModuleResolver(interpreter.Manager.StandardLibraries)
+                    .ResolveModule(moduleName, currentFilePath);
+            }
+            catch (Exception)
+            {
+                continue;
+            }
+
+            if (!resolution.IsSuccess || string.IsNullOrEmpty(resolution.ResolvedPath))
+            {
+                continue;
+            }
+
+            var resolvedPath = Path.GetFullPath(resolution.ResolvedPath);
+            if (!visited.Add(resolvedPath) || !File.Exists(resolvedPath) && !Directory.Exists(resolvedPath))
+            {
+                continue;
+            }
+
+            BlockStatement moduleBlock;
+            var manager = interpreter.Manager;
+            var originalPath = manager.Path;
+            try
+            {
+                var code = Directory.Exists(resolvedPath)
+                    ? Apis.FromDirectory(resolvedPath)
+                    : Apis.FromFile(resolvedPath);
+                moduleBlock = interpreter.BuildModule(code, resolvedPath);
+            }
+            catch (Exception)
+            {
+                // 解析失败交由真正的导入流程报告
+                continue;
+            }
+            finally
+            {
+                manager.Path = originalPath;
+            }
+
+            var moduleManager = new VariateManager
+            {
+                StandardLibraries = manager.StandardLibraries,
+                Extensions = manager.Extensions,
+                DslPlugins = manager.DslPlugins,
+                LangInfo = manager.LangInfo,
+                Path = resolvedPath
+            };
+            try
+            {
+                moduleBlock.ExecuteDeclarations(moduleManager);
+                PreRegisterImportedExtensionDeclarationsCore(moduleBlock, resolvedPath, interpreter, visited);
+            }
+            finally
+            {
+                manager.Path = originalPath;
+            }
+        }
+    }
+
     private static Action CompileCore(BlockStatement statement, string path, ILangInterpreter i, IlDebugMap? debugMap)
     {
         LogFormat("开始编译: {0}", LogLevel.Debug, path);
@@ -361,6 +473,8 @@ public static class Compiler
         // 注意：不能执行普通顶层语句，否则 PrintLine / 文件写入等副作用会随编译产物再发生一次。
         Log("预执行声明语句以支持装饰器和扩展方法", LogLevel.Debug);
         statement.ExecuteDeclarations(i.Manager);
+        PreRegisterImportedExtensionDeclarations(statement, path, i,
+            new HashSet<string>(StringComparer.Ordinal));
 
         // 【类型推断】在生成 IL 之前对整棵程序做一次类型推断。
         // 函数参数/返回类型往往只能从调用点与函数体同时得出，

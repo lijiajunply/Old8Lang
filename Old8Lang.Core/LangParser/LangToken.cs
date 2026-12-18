@@ -160,10 +160,10 @@ public static class LangTokenizer
 
             if (code[i] == '+')
             {
-                if (i + 1 < code.Length && code[i + 1] == '<')
+                if (i + 2 < code.Length && code[i + 1] == '<' && code[i + 2] == '-')
                 {
-                    tokens.Add(new LangToken("+<", LangTokenType.PlusAssignment, line, i - column));
-                    i++;
+                    tokens.Add(new LangToken("+<-", LangTokenType.PlusAssignment, line, i - column));
+                    i += 2;
                     continue;
                 }
 
@@ -180,10 +180,10 @@ public static class LangTokenizer
 
             if (code[i] == '-')
             {
-                if (i + 1 < code.Length && code[i + 1] == '<')
+                if (i + 2 < code.Length && code[i + 1] == '<' && code[i + 2] == '-')
                 {
-                    tokens.Add(new LangToken("-<", LangTokenType.MinusAssignment, line, i - column));
-                    i++;
+                    tokens.Add(new LangToken("-<-", LangTokenType.MinusAssignment, line, i - column));
+                    i += 2;
                     continue;
                 }
 
@@ -214,7 +214,10 @@ public static class LangTokenizer
                          LangTokenType.Equals or LangTokenType.NotEquals or
                          LangTokenType.GreaterThanEquals or LangTokenType.LessThanEquals or
                          LangTokenType.And or LangTokenType.Or or LangTokenType.Xor or
-                         LangTokenType.Return or LangTokenType.Colon))
+                         LangTokenType.Return or LangTokenType.Colon or
+                         LangTokenType.NullishCoalescingAssignment or LangTokenType.PlusAssignment or
+                         LangTokenType.MinusAssignment or LangTokenType.StarAssignment or
+                         LangTokenType.SlashAssignment or LangTokenType.PercentAssignment))
                 {
                     // 解析负数
                     var startIndex = i; // 记录起始位置（包括负号）
@@ -257,10 +260,10 @@ public static class LangTokenizer
 
             if (code[i] == '*')
             {
-                if (i + 1 < code.Length && code[i + 1] == '<')
+                if (i + 2 < code.Length && code[i + 1] == '<' && code[i + 2] == '-')
                 {
-                    tokens.Add(new LangToken("*<", LangTokenType.StarAssignment, line, i - column));
-                    i++;
+                    tokens.Add(new LangToken("*<-", LangTokenType.StarAssignment, line, i - column));
+                    i += 2;
                     continue;
                 }
 
@@ -270,10 +273,10 @@ public static class LangTokenizer
 
             if (code[i] == '/')
             {
-                if (i + 1 < code.Length && code[i + 1] == '<')
+                if (i + 2 < code.Length && code[i + 1] == '<' && code[i + 2] == '-')
                 {
-                    tokens.Add(new LangToken("/<", LangTokenType.SlashAssignment, line, i - column));
-                    i++;
+                    tokens.Add(new LangToken("/<-", LangTokenType.SlashAssignment, line, i - column));
+                    i += 2;
                     continue;
                 }
 
@@ -283,10 +286,10 @@ public static class LangTokenizer
 
             if (code[i] == '%')
             {
-                if (i + 1 < code.Length && code[i + 1] == '<')
+                if (i + 2 < code.Length && code[i + 1] == '<' && code[i + 2] == '-')
                 {
-                    tokens.Add(new LangToken("%<", LangTokenType.PercentAssignment, line, i - column));
-                    i++;
+                    tokens.Add(new LangToken("%<-", LangTokenType.PercentAssignment, line, i - column));
+                    i += 2;
                     continue;
                 }
 
@@ -702,10 +705,10 @@ public static class LangTokenizer
 
             if (code[i] == '?')
             {
-                if (i + 2 < code.Length && code[i + 1] == '?' && code[i + 2] == '<')
+                if (i + 3 < code.Length && code[i + 1] == '?' && code[i + 2] == '<' && code[i + 3] == '-')
                 {
-                    tokens.Add(new LangToken("??<", LangTokenType.NullishCoalescingAssignment, line, i - column));
-                    i += 2;
+                    tokens.Add(new LangToken("??<-", LangTokenType.NullishCoalescingAssignment, line, i - column));
+                    i += 3;
                     continue;
                 }
 

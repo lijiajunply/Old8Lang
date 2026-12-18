@@ -1,0 +1,10 @@
+extension object {
+    func Let(f) {
+        return f(this)
+    }
+
+    func Also(f) {
+        f(this)
+        return this
+    }
+}

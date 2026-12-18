@@ -84,7 +84,7 @@ public class Stage2SemanticsTests
             }
             c <- Counter() { id <- 7 }
             c.v <- 5
-            c.v +< 3
+            c.v +<- 3
             PrintLine(c.id.ToStr() + "/" + c.v.ToStr() + "/" + c.Hits().ToStr())
             try { c.id <- 9; PrintLine("bad-init") } catch (e) { PrintLine("init=" + e.Type) }
             try { c.computed <- 1; PrintLine("bad-computed") } catch (e) { PrintLine("computed=" + e.Type) }
@@ -395,7 +395,7 @@ public class Stage2SemanticsTests
     }
 
     [Fact]
-    public void Stage2_NamedTupleAndSpread_SurviveVersion21BytecodeRoundTrip()
+    public void Stage2_NamedTupleAndSpread_SurviveVersion22BytecodeRoundTrip()
     {
         const string code = """
             record User(id:int, name:string) {}
@@ -417,7 +417,7 @@ public class Stage2SemanticsTests
             bytecode.WriteTo(writer);
 
         var bytes = stream.ToArray();
-        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x01, 0x00 }, bytes[..8]);
+        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x02, 0x00 }, bytes[..8]);
 
         BytecodeFile loaded;
         using (var reader = new BinaryReader(new MemoryStream(bytes), Encoding.UTF8))

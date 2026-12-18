@@ -161,6 +161,10 @@ public partial class VirtualMachine
                 {
                     length = array.Length;
                 }
+                else if (collection is ILangList langList)
+                {
+                    length = langList.GetLength();
+                }
                 else if (collection is ICollection<object?> list)
                 {
                     length = list.Count;
@@ -247,7 +251,12 @@ public partial class VirtualMachine
                         throw new IndexError(GetPosition(instruction), idx, items.Count);
                     }
 
-                    Stack.PushObject(items[idx]);
+                    // 桥接包装的原生对象（如冻结快照里的 VM 类实例）按虚拟机原生值取出，
+                    // 否则后续字段/方法访问会落到 NativeObject 包装器而不是对象本身。
+                    var item = items[idx];
+                    Stack.PushObject(item is AST.Expression.Intermediates.NativeAnyLangValue nativeAny
+                        ? nativeAny.GetNativeObject()
+                        : item);
                 }
                 else if (collection is string str)
                 {
@@ -333,6 +342,7 @@ public partial class VirtualMachine
                 }
                 else if (collection is DictionaryLangValue dictLangValue)
                 {
+                    dictLangValue.EnsureMutable("Set");
                     var keyToSet = ConvertToLangValueType(indexVal.ToObject());
                     var valueToSet = ConvertToLangValueType(value);
 

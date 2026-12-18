@@ -58,6 +58,14 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
             var defaultValue = arguments[1];
             return dict.TryGetValue(key!, out var value) ? value : defaultValue;
         }
+        if (instance is DictionaryLangValue langDict && arguments.Length > 1)
+        {
+            var key = IlValueBridge.Wrap(arguments[0]);
+            foreach (var (k, v) in langDict.Value)
+                if (k.Equal(key))
+                    return IlValueBridge.Unwrap(v);
+            return arguments[1];
+        }
         throw new ArgumentException("实例必须是 Dictionary 类型");
     }
 }

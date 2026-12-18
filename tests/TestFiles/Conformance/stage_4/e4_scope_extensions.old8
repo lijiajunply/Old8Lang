@@ -1,0 +1,54 @@
+import "./lib/scope_ext.old8"
+func inc(x:int) -> int {
+    return x + 1
+}
+class Own {
+    func Let(f) -> string {
+        return "own"
+    }
+}
+class Box {
+    v <- 0
+    func init(v) { this.v <- v }
+}
+count <- 0
+func mark(x) -> void {
+    count <- count + 1
+    PrintLine("mark:" + x.v.ToStr())
+}
+a <- 4.Let((x) -> {
+    PrintLine("let-callback:" + x.ToStr())
+    return x * 2
+})
+PrintLine("let:" + a.ToStr())
+b <- ["x", "y"].Let((v) -> v.Join("-"))
+PrintLine("joined:" + b)
+c <- Box(1)
+d <- c.Also(mark)
+PrintLine("also:" + (c == d).ToStr() + "/" + count.ToStr() + "/" + d.v.ToStr())
+nullCount <- 0
+n <- null
+safe <- n?.Let((x) -> {
+    nullCount <- nullCount + 1
+    return x
+})
+PrintLine("safe:" + (safe == null).ToStr() + "/" + nullCount.ToStr())
+ownCalls <- 0
+own <- Own().Let((x) -> {
+    ownCalls <- ownCalls + 1
+    return "cb"
+})
+PrintLine("own:" + own + "/" + ownCalls.ToStr())
+q <- from x in {1, 2, 3} let square <- x * x where square > 4 select square
+PrintLine("linq:" + q.ToStr())
+async func slow(x) -> int {
+    PrintLine("slow-start:" + x.ToStr())
+    await Task.Delay(10)
+    PrintLine("slow-end:" + x.ToStr())
+    return x + 100
+}
+t <- 4.Let(slow)
+PrintLine("after-call")
+r <- await t
+PrintLine("awaited:" + r.ToStr())
+PrintLine("STAGE4_E4_OK")

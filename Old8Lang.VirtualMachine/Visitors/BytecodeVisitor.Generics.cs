@@ -55,7 +55,11 @@ public partial class BytecodeVisitor
         }
 
         // 静态初值不支持时由 DeclareClass 直接抛出，与普通类静态字段的行为保持一致。
-        _compiler.DeclareClass(className, [], staticFields, methods, null, position: typeTemplate.Position);
+        _compiler.DeclareClass(className, [], staticFields, methods, null, position: typeTemplate.Position,
+            isUnion: typeTemplate.IsUnion,
+            unionTags: typeTemplate.IsUnion ? ToUnionTagMetadata(typeTemplate.UnionTags) : null,
+            unionDeclarationName: typeTemplate.IsUnion ? typeTemplate.ClassName : null,
+            unionIdentity: typeTemplate.DeclarationIdentity);
 
         // 子类可能写在泛型父类之前：批处理登记子类时就会生成父类特化（Box$object），
         // 那一刻外壳还没有登记，特化类没机会共享外壳的静态值字典。
@@ -76,7 +80,8 @@ public partial class BytecodeVisitor
     /// <summary>
     /// 生成泛型类的特化版本
     /// </summary>
-    private void GenerateSpecializedClass(TypeTemplate typeTemplate, List<string> typeArguments, string specializedClassName)
+    private void GenerateSpecializedClass(TypeTemplate typeTemplate, List<string> typeArguments, string specializedClassName,
+        string templateKey)
     {
         // 创建类型参数映射
         var typeMapping = new Dictionary<string, string>();
@@ -151,13 +156,26 @@ public partial class BytecodeVisitor
             // 父类名同理不能漏：特化类的方法/字段查找、super 分派与实例字段布局都沿
             // BaseClassName 上溯，漏传会让 `class Derived<T> extends Base` 的特化看不到 Base 的成员。
             var parentClassName = ResolveSpecializedParentClassName(typeTemplate, typeMapping, specializedClassName);
-            _compiler.DeclareClass(specializedClassName, fields, [], methods, parentClassName,
-                typeTemplate.ImplementsNames, typeTemplate.MixinNames, typeTemplate.Position,
-                isRecord: typeTemplate.IsRecord,
-                recordFields: typeTemplate.IsRecord
-                    ? typeTemplate.RecordFields.Select(f => new RecordFieldMetadata
-                        { Name = f.Name, TypeName = ReplaceTypeParameters(f.Type, typeMapping) }).ToList()
-                    : null);
+            var previousTemplateKey = _compiler.SetActiveGenericTemplateKey(typeTemplate.ClassName, templateKey);
+            try
+            {
+                _compiler.DeclareClass(specializedClassName, fields, [], methods, parentClassName,
+                    typeTemplate.ImplementsNames, typeTemplate.MixinNames, typeTemplate.Position,
+                    isRecord: typeTemplate.IsRecord,
+                    recordFields: typeTemplate.IsRecord
+                        ? typeTemplate.RecordFields.Select(f => new RecordFieldMetadata
+                            { Name = f.Name, TypeName = ReplaceTypeParameters(f.Type, typeMapping) }).ToList()
+                        : null,
+                    isUnion: typeTemplate.IsUnion,
+                    unionTags: typeTemplate.IsUnion ? ToUnionTagMetadata(typeTemplate.UnionTags, typeMapping) : null,
+                    unionDeclarationName: typeTemplate.IsUnion ? typeTemplate.ClassName : null,
+                    unionIdentity: typeTemplate.DeclarationIdentity,
+                    unionTypeArguments: typeTemplate.IsUnion ? typeArguments.ToList() : null);
+            }
+            finally
+            {
+                _compiler.RestoreActiveGenericTemplateKey(typeTemplate.ClassName, previousTemplateKey);
+            }
 
             // 让特化类与未特化类名的外壳共用同一份静态值存储，
             // 于是 Holder<int>.count、this.count、Holder.count 与另一个特化读写的是同一处。
@@ -282,15 +300,31 @@ public partial class BytecodeVisitor
         }).ToList();
     }
 
+    private List<UnionTagMetadata> ToUnionTagMetadata(
+        IEnumerable<Old8Lang.AST.Statement.UnionTagSyntax> tags,
+        Dictionary<string, string>? typeMapping = null) =>
+        tags.Select(tag => new UnionTagMetadata
+        {
+            Name = tag.Name,
+            Fields = tag.Fields.Select(field => new UnionTagFieldMetadata
+            {
+                Name = field.Name,
+                TypeName = typeMapping is { Count: > 0 }
+                    ? ReplaceTypeParameters(field.Type, typeMapping)
+                    : field.Type
+            }).ToList()
+        }).ToList();
+
     /// <summary>
     /// 确保泛型类的某个特化版本已生成，返回特化类名（ClassName$Type1_Type2_...）。
     /// </summary>
     private string EnsureSpecializedClass(string className, List<string> typeArgumentNames)
     {
+        className = _compiler.ResolveActiveGenericTemplateKey(className);
         var specializedClassName = $"{className}${string.Join("_", typeArgumentNames)}";
         if (!_compiler.IsClassName(specializedClassName))
         {
-            GenerateSpecializedClass(_compiler.GenericClasses[className], typeArgumentNames, specializedClassName);
+            GenerateSpecializedClass(_compiler.GenericClasses[className], typeArgumentNames, specializedClassName, className);
         }
 
         return specializedClassName;

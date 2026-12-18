@@ -127,8 +127,8 @@ Regex.RegexIsMatch("a1", "\\d+", false)   // true
 
 | 函数 | 参数 | 说明 |
 |------|------|------|
-| `JsonSerialize` / `jsonSerialize` / `json` | `value` | 对象 → JSON 字符串（记录保留字段名与类型） |
-| `JsonDeserializeRecord` | `json, template` | 按模板记录反序列化；缺字段、未知字段与字段类型为 `null` 时抛 `INVALID_OPERATION_ERROR` |
+| `JsonSerialize` / `jsonSerialize` / `json` | `value` | 对象 → JSON 字符串（记录保留字段名与类型；union 输出 `$union`、`$unionId`、`$typeArgs`、`$tag`、`$payload`） |
+| `JsonDeserializeRecord` | `json, template` | 按模板记录反序列化；缺字段、未知字段与字段类型为 `null` 时抛 `INVALID_OPERATION_ERROR`；union 还须 `$unionId`（项目命名空间 `project:<包/项目身份>:<完整相对路径>` 或独立脚本 `standalone:<绝对路径>`）与 `$typeArgs` 均与模板一致，旧格式或截断/未知身份拒绝并报迁移提示（见 [§5.7.11 可辨识联合类型](#5711-可辨识联合类型union)） |
 | `JsonDeserialize` / `jsonDeserialize` | `json` | JSON 字符串 → 对象 |
 | `JsonSerializeToFile` | `obj, filePath` | 序列化到文件 |
 | `JsonDeserializeFromFile` | `filePath` | 从文件反序列化 |
@@ -353,6 +353,14 @@ IL 模式在编译期拒绝未知成员和错误的实参数量（`InvalidOperat
 
 ---
 
+### 2.10 异步结果捕获
+
+| 全局函数 | 说明 |
+|------|------|
+| `CaptureAsync(action)` | 等待零参异步回调 `action()` 返回的任务；成功返回 `Result<any, any>.Ok`，可恢复语言错误返回 `Result.Err(Exception.Wrap(e))`；取消（`OperationCancelledError`）、内部/致命故障与宿主退出继续抛出。与静态方法 `Result.Capture(action)` 对应；可按普通函数值引用/高阶传递/直接调用，顶层同名声明优先且模块各自解析，语义与跨模式边界见 [3.13](#313-result-值)。 |
+
+---
+
 ## 3. 实例方法
 
 ### 3.1 通用（`ValueType`）
@@ -441,6 +449,8 @@ Slice  SortWith  SymmetricExcept  TakeLast  TakeWhile  TakeWhileIndexed
 ToArray  Window  WithIndex
 ```
 
+不可变集合入口见 [3.14](#314-不可变集合)：`ToImmutableList()`、`SetItem(index, value)`、`Remove(item)`（返回新冻结快照）。
+
 ```old8
 l <- {1, 2, 3, 4}
 l.Add(5)
@@ -463,6 +473,8 @@ Add  Clear  Clone  ContainsKey  ContainsValue  Count  Filter  ForEach
 GetOrAdd  GetOrElse  GetOrNull  GetValue  IsEmpty  Keys  Map  Merge  Remove
 ToArray  ToDict  ToList  ToTuple  TryAdd  TryGetValue  TryRemove  Update  Values
 ```
+
+不可变字典入口见 [3.14](#314-不可变集合)：`ToImmutableDictionary()`、`SetItem(key, value)`、`Remove(key)`（返回新冻结快照）。
 
 > 转换方法继承自通用集合实现：`ToDict()` 三模式都返回字典自身；`ToArray()` / `ToTuple()`
 > 当前存在跨模式差异（解释器、IL、虚拟机的返回或异常不一致），属于已知缺陷。
@@ -696,6 +708,66 @@ try {
 `TimeSpan` 静态方法：`TimeSpan.Zero`、`FromTicks`、`FromMilliseconds`、`FromSeconds`、`FromMinutes`、`FromHours`、`FromDays`。实例属性/方法：`TotalMilliseconds`、`TotalSeconds`、`TotalMinutes`、`TotalHours`、`TotalDays`、`Ticks`、`Days`、`Hours`、`Minutes`、`Seconds`、`Milliseconds`、`Add`、`Subtract`、`Negate`、`Duration`、`ToStr()`。
 
 `DateTime + TimeSpan`、`DateTime - DateTime -> TimeSpan`、`TimeSpan` 算术与比较均受支持。
+
+### 3.13 Result 值
+
+内置 `Result<T, E>` 是基于 `union` 预置的 `Ok(value: T)` / `Err(error: E)` 两标签联合类型，三模式均可用，无需导入：
+
+```old8
+ok <- Result<int, string>.Ok(1)          // 成功；Ok(null) 仍为成功
+err <- Result<int, string>.Err("bad")
+```
+
+| 成员 | 说明 |
+|------|------|
+| `.IsSuccess()` / `.IsFailure()` | 仅检查标签；`Ok(null)` 保持成功 |
+| `.GetOrNull()` | 成功返回原值，失败返回 `null`（不区分成功 `null` 与失败） |
+| `.GetOrDefault(value)` | 成功返回原值，失败返回 `value`（立即求值） |
+| `.GetOrElse(factory)` | 成功返回原值；仅失败时调用零参 `factory` 一次 |
+| `.GetOrThrow()` | 成功返回原值；失败抛出错误——错误值为语言错误时保留原类型与消息，其他值按 `Exception.Wrap` 包装并保留载荷 |
+| `.Map(f)` / `.FlatMap(f)` | 仅成功时调用 `f` 一次；`Map` 成功返回 `Result<any, E>.Ok(f(v))`（保留源 `Result` 声明身份与错误类型 E）；`FlatMap` 回调必须返回同一 `Result` 声明且 E 兼容的 `Result`（规范化后 E 相等，或任一侧为动态边界 `any`；`object` 规范化后视同 `any`），否则报 `TypeError`；`Err` 分支返回原对象（类型与身份不变），回调抛出的异常照常传播 |
+| `.OnSuccess(action)` / `.OnFailure(action)` | 仅对应分支执行一次 `action`，返回原 `Result`；回调异常继续传播 |
+
+**显式捕获入口：**
+
+- `Result.Capture(action)`（静态方法）：同步调用零参 `action()`，成功返回 `Result.Ok`；仅将约定的可恢复语言错误转换为 `Result.Err(Exception.Wrap(e))`。取消（`OperationCancelledError`）、内部/致命故障（`OutOfMemoryError`、`RecursionError`、`StackOverflowError`、`InternalError`）与宿主退出（`SystemExit`、`ProcessExit`）不会被转换，会继续抛出。
+- `CaptureAsync(action)`（全局异步函数）：等待 `action()` 返回的任务并按同一可恢复边界捕获；取消与内部故障同样继续抛出，包括由真实 `CancellationTokenSource` / `CancellationToken` 取消的任务（例如 `Task.Retry` 在令牌取消时抛出的 `OperationCancelledError`）。异步入口为全局函数，当前类内不支持 `async func` 方法，因此不提供 `Result.CaptureAsync` 静态别名。`CaptureAsync` 按符号使用注入：既可直接调用，也可赋值给函数值或高阶传递；同模块顶层同名声明（函数/类/变量/导入别名）优先于内置入口，各模块独立解析互不覆盖。
+
+### 3.14 不可变集合
+
+冻结快照通过以下实例方法创建，更新返回新的冻结快照，旧快照保持不变：
+
+| 入口 | 说明 |
+|------|------|
+| `list.ToImmutableList()` | 从列表/数组生成冻结列表（元素浅共享；冻结时复制容器结构） |
+| `dict.ToImmutableDictionary()` | 从字典生成冻结字典，重复键规则沿用字典写入语义 |
+| `.Add(item)` / `.Add(key, value)` | 返回追加或新增项后的新冻结快照；字典 `Add` 键已存在报 `InvalidOperationError` |
+| `.SetItem(index, value)` / `.SetItem(key, value)` | 返回替换后的新冻结快照；列表越界报 `IndexError`，字典缺失键按新增处理 |
+| `.Remove(item)` / `.Remove(key)` | 返回移除后的新冻结快照；列表项不存在或字典键不存在报 `InvalidOperationError` |
+| `.ToList()` / `.ToDict()` / `.Clone()` | 转换/克隆冻结容器产生独立可变容器 |
+| `.ToMutableCopy()` | 直接返回独立可变副本 |
+
+冻结容器不可通过旧可变容器、索引器赋值或原地修改 API 改变：`Clear`、`Insert`、`Pop`、`RemoveAt`、`Update`、`AddList`、字典 `Clear`/`Update`/`TryAdd`/`TryRemove`/`GetOrAdd` 等破坏性调用在三模式统一抛 `InvalidOperationError`；读取、索引、迭代与 `Count` 正常。宿主桥接解包为独立可变副本，桥接 `Add` 返回新冻结快照；`ToImmutable*` 与更新均保持元素浅共享，不递归深拷贝元素字段。
+
+### 3.15 作用域扩展（`Let` / `Also`）
+
+通过官方按需模块 `import "Scope"` 导入后，可在任意对象/值上调用扩展方法：
+
+| 方法 | 说明 |
+|------|------|
+| `x.Let(f)` | 调用一次回调 `f(x)` 并返回其结果；不切换 `this`，回调显式接收参数 |
+| `x.Also(f)` | 调用一次动作 `f(x)`，随后返回原接收者 `x`（保持同一对象身份） |
+
+```old8
+import "Scope"
+value <- 4.Let((x) -> x * 2)              // 8
+box <- Box(1)
+same <- box.Also((x) -> PrintLine(x.v.ToStr()))  // 返回 box 本身
+safe <- n?.Let((x) -> x)                  // 接收者为 null 时由安全访问短路，回调 0 次
+```
+
+- 仅在导入 `Scope`（或用户自行导入声明 `extension object` 的模块）的会话中可用；未导入脚本调用报方法未找到。对象自有成员优先于扩展方法。
+- 回调只执行一次；回调为异步函数时不隐式等待（返回任务由调用方显式 `await`）。`Apply` 与 `Also`、`Run` 与 `Let` 在显式参数下语义重复，按设计暂缓，不提供入口。
 
 ---
 
@@ -1016,6 +1088,17 @@ Gui.Run("Counter", Body)
 - 控件按父级、类型、`Key` 与同级位置复用：被聚焦的输入框在文本提交、选择 / 光标变化及输入法组合期间遇到无关刷新时保持焦点与组合状态；焦点在输入框上时外部写入延后到失焦再应用。
 - 渲染期间禁止创建或写入状态；GUI 主线程之外禁止写状态或调用事件回调；已关闭会话忽略旧回调；回调错误停止后续事件并关窗。缺少桌面适配器时 `Gui.Run` 报明确错误（`未注册 Gui 桌面适配器`）。
 
+### 4.13 Scope
+
+官方按需作用域扩展模块（语言源码模块），三模式支持：
+
+```old8
+import "Scope"
+PrintLine(4.Let((x) -> x + 1).ToStr())
+```
+
+导入后在当前执行会话作用域注册 `object` 扩展方法 `Let` 与 `Also`（行为与边界见 [3.15](#315-作用域扩展let--also)）。模块只在被导入的会话中生效，不写入进程级扩展表；未导入会话调用 `Let`/`Also` 报方法未找到。
+
 ---
 
 ## 5. 资源管理
@@ -1039,6 +1122,8 @@ using ch {
 支持自动释放的资源：`Mutex` `Semaphore` `AtomicInt` `Channel` `ReadWriteLock`
 `CountDownLatch` `CyclicBarrier` `CancellationTokenSource` —— 即所有返回资源 ID 且配有
 `XxxDispose` 的并发原语。用 try-finally 实现，异常时同样释放。
+
+> **`await using` 尚未发布（第四阶段 4.3 按计划暂缓）**：解析期明确拒绝该语法；异步资源释放请显式使用 `try/finally` 并在清理中 `await 资源.DisposeAsync()`（保留主体异常与清理诊断由调用方显式处理）。
 
 ---
 

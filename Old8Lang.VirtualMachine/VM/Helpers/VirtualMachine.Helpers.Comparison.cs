@@ -15,15 +15,20 @@ namespace Old8Lang.Bytecode.VM;
 public partial class VirtualMachine
 {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool IsNullValue(VmValue value) =>
+        value.Kind == VmValueKind.Null ||
+        (value.Kind == VmValueKind.Object &&
+         value.ObjectRef is null or Old8Lang.AST.Expression.Value.NullLangValue);
+
     private bool Equals(VmValue a, VmValue b)
     {
         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Int)
             return a.AsInt == b.AsInt;
 
-        if (a.Kind == VmValueKind.Null && b.Kind == VmValueKind.Null)
+        if (IsNullValue(a) && IsNullValue(b))
             return true;
 
-        if (a.Kind == VmValueKind.Null || b.Kind == VmValueKind.Null)
+        if (IsNullValue(a) || IsNullValue(b))
             return false;
 
         if (a.Kind == VmValueKind.Bool && b.Kind == VmValueKind.Bool)

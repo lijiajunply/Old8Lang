@@ -38,7 +38,10 @@ public static class ContextualKeywordRegistry
             "其余位置保留普通名称绑定", IgnoreCase: true),
         new("winapi", ContextualKeywordType.WinApi,
             "仅用于 extern/native 声明中的调用约定选项",
-            "其余位置保留普通名称绑定", IgnoreCase: true)
+            "其余位置保留普通名称绑定", IgnoreCase: true),
+        new("union", ContextualKeywordType.Union,
+            "仅当顶层语句以 `union <类型名> [<...>] {` 形式声明闭合可辨识联合类型时生效",
+            "其余位置（包括同名变量、函数参数与成员调用）保留普通名称绑定")
     ];
 
     private static readonly Dictionary<string, ContextualKeywordType> BySpelling =

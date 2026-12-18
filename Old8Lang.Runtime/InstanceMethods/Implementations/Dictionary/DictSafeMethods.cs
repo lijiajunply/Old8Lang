@@ -69,6 +69,14 @@ public sealed class DictGetOrNullMethod : BaseInstanceMethod
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
     {
+        if (instance is DictionaryLangValue langDict && arguments.Length > 0)
+        {
+            var key = IlValueBridge.Wrap(arguments[0]);
+            return DictionarySafeRuntime.TryFind(langDict, key, out var found)
+                ? IlValueBridge.Unwrap(found)
+                : null;
+        }
+
         if (instance is Dictionary<object, object> dict && arguments.Length > 0)
         {
             var key = arguments[0];
@@ -110,6 +118,14 @@ public sealed class DictTryGetValueMethod : BaseInstanceMethod
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
     {
+        if (instance is DictionaryLangValue langDict && arguments.Length > 0)
+        {
+            var key = IlValueBridge.Wrap(arguments[0]);
+            return DictionarySafeRuntime.TryFind(langDict, key, out var found)
+                ? DictionarySafeRuntime.CreateTuple(true, found)
+                : DictionarySafeRuntime.CreateTuple(false, NullLangValue.Instance);
+        }
+
         if (instance is Dictionary<object, object> dict && arguments.Length > 0)
         {
             var key = arguments[0];
@@ -138,6 +154,7 @@ public sealed class DictTryAddMethod : BaseInstanceMethod
         VariateManager manager, SourcePosition position)
     {
         var dict = (DictionaryLangValue)instance;
+        dict.EnsureMutable("TryAdd");
         var key = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager));
         var value = parameters[1].Accept(RuntimeVisitors.CreateInterpreter(manager));
         if (DictionarySafeRuntime.TryFind(dict, key, out _))
@@ -156,6 +173,21 @@ public sealed class DictTryAddMethod : BaseInstanceMethod
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
     {
+        if (instance is DictionaryLangValue langDict && arguments.Length > 1)
+        {
+            langDict.EnsureMutable("TryAdd");
+            var key = IlValueBridge.Wrap(arguments[0]);
+            var value = IlValueBridge.Wrap(arguments[1]);
+            if (key is NullLangValue) throw new ArgumentNullException(nameof(arguments), "字典键不能为 null");
+            lock (langDict)
+            {
+                if (DictionarySafeRuntime.TryFind(langDict, key, out _))
+                    return new BoolLangValue(false);
+                langDict.Value.Add((key, value));
+                return new BoolLangValue(true);
+            }
+        }
+
         if (instance is Dictionary<object, object> dict && arguments.Length > 1)
         {
             var key = arguments[0];
@@ -184,6 +216,7 @@ public sealed class DictTryRemoveMethod : BaseInstanceMethod
         VariateManager manager, SourcePosition position)
     {
         var dict = (DictionaryLangValue)instance;
+        dict.EnsureMutable("TryRemove");
         var key = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager));
         var index = dict.Value.FindIndex(x => x.Key.Equal(key));
         if (index < 0)
@@ -203,6 +236,22 @@ public sealed class DictTryRemoveMethod : BaseInstanceMethod
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
     {
+        if (instance is DictionaryLangValue langDict && arguments.Length > 0)
+        {
+            langDict.EnsureMutable("TryRemove");
+            var key = IlValueBridge.Wrap(arguments[0]);
+            if (key is NullLangValue) throw new ArgumentNullException(nameof(arguments), "字典键不能为 null");
+            lock (langDict)
+            {
+                var index = langDict.Value.FindIndex(x => x.Key.Equal(key));
+                if (index < 0)
+                    return DictionarySafeRuntime.CreateTuple(false, NullLangValue.Instance);
+                var oldValue = langDict.Value[index].Value;
+                langDict.Value.RemoveAt(index);
+                return DictionarySafeRuntime.CreateTuple(true, oldValue);
+            }
+        }
+
         if (instance is Dictionary<object, object> dict && arguments.Length > 0)
         {
             var key = arguments[0];
@@ -232,6 +281,7 @@ public sealed class DictGetOrAddMethod : BaseInstanceMethod, IIlNativeValueInsta
         VariateManager manager, SourcePosition position)
     {
         var dict = (DictionaryLangValue)instance;
+        dict.EnsureMutable("GetOrAdd");
         var key = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager));
         var factoryValue = parameters[1].Accept(RuntimeVisitors.CreateInterpreter(manager));
         if (key is NullLangValue)
@@ -289,6 +339,7 @@ public sealed class DictGetOrAddMethod : BaseInstanceMethod, IIlNativeValueInsta
 
         if (instance is DictionaryLangValue langDict)
         {
+            langDict.EnsureMutable("GetOrAdd");
             if (key is null or NullLangValue)
                 throw new ArgumentNullException(nameof(key), "字典键不能为 null");
             if (DictionarySafeRuntime.TryFind(langDict, key, out var existing))
@@ -310,6 +361,23 @@ public sealed class DictGetOrAddMethod : BaseInstanceMethod, IIlNativeValueInsta
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
     {
+        if (instance is DictionaryLangValue langDict && arguments.Length > 1)
+        {
+            langDict.EnsureMutable("GetOrAdd");
+            if (arguments[0] is null)
+                throw new ArgumentNullException(nameof(arguments), "字典键不能为 null");
+            var key = IlValueBridge.Wrap(arguments[0]);
+            if (DictionarySafeRuntime.TryFind(langDict, key, out var existing))
+                return IlValueBridge.Unwrap(existing);
+
+            var created = VMContext.CurrentVM!.CallFunctionObject(arguments[1], []);
+            var createdValue = IlValueBridge.Wrap(created);
+            if (DictionarySafeRuntime.TryFind(langDict, key, out existing))
+                return IlValueBridge.Unwrap(existing);
+            langDict.Value.Add((key, createdValue));
+            return created;
+        }
+
         if (instance is Dictionary<object, object> dict && arguments.Length > 1)
         {
             var key = arguments[0];

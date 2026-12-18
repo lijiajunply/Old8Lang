@@ -306,6 +306,117 @@ public class ContextualKeywordLanguageServerTests
         Assert.Null(result);
     }
 
+    [Fact]
+    public async Task Completion_UnionContextualKeywordOnlyAtStatementStart()
+    {
+        var top = ContextualLabels(await CompleteAtAsync("<CURSOR>"));
+        Assert.Contains("union", top);
+
+        var afterDeclaration = ContextualLabels(await CompleteAtAsync("""
+            union State { Idle }
+            <CURSOR>
+            """));
+        Assert.Contains("union", afterDeclaration);
+
+        var expressionPosition = ContextualLabels(await CompleteAtAsync("x <- <CURSOR>"));
+        Assert.DoesNotContain("union", expressionPosition);
+
+        var classBody = ContextualLabels(await CompleteAtAsync("""
+            class C {
+                <CURSOR>
+            }
+            """));
+        Assert.DoesNotContain("union", classBody);
+
+        var unionBody = ContextualLabels(await CompleteAtAsync("""
+            union State {
+                <CURSOR>
+            }
+            """));
+        Assert.DoesNotContain("union", unionBody);
+    }
+
+    [Fact]
+    public async Task SemanticTokens_UnionKeywordOnlyAtDeclaration()
+    {
+        const string code = """
+            union State {
+                Idle
+                Done(value:string)
+            }
+            func show(s:State) -> string {
+                return switch s {
+                    case State.Idle -> "idle"
+                    case State.Done(v) -> v
+                }
+            }
+            union <- 1
+            PrintLine(union.ToStr())
+            """;
+        var tokens = await GetSemanticTokensAsync(code, "file:///union_semantic.old8");
+        var lines = code.Replace("\r\n", "\n").Split('\n');
+
+        Assert.True(IsKeywordAt(tokens, lines, 0, "union"));
+        Assert.False(IsKeywordAt(tokens, lines, 10, "union"));
+        Assert.False(IsKeywordAt(tokens, lines, 11, "union"));
+    }
+
+    [Fact]
+    public async Task Completion_UnionTypeMemberListsTags()
+    {
+        var items = await CompleteAtAsync("""
+            union State {
+                Idle
+                Done(value:string)
+            }
+            x <- State.<CURSOR>
+            """);
+        Assert.Contains(items, item => item.Label == "Idle");
+        Assert.Contains(items, item => item.Label == "Done");
+    }
+
+    [Fact]
+    public async Task Rename_UnionDeclarationCoversConstructorPatternAndTypePositions()
+    {
+        const string code = """
+            union LoadState {
+                Idle
+                Done(value:string)
+            }
+            func show(s:LoadState) -> string {
+                return switch s {
+                    case LoadState.Idle -> "idle"
+                    case LoadState.Done(v) -> v
+                }
+            }
+            a <- LoadState.Done("x")
+            PrintLine(show(a))
+            """;
+        var uri = "file:///union_rename.old8";
+        var manager = new DocumentManager();
+        manager.UpdateDocument(uri, code);
+        var handler = new RenameHandler(manager);
+        var result = await handler.Handle(new RenameParams
+        {
+            TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) },
+            Position = new Position(0, 6),
+            NewName = "LoadResult"
+        }, CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.NotNull(result.Changes);
+        Assert.True(result.Changes.ContainsKey(new Uri(uri)));
+        var edits = result.Changes[new Uri(uri)].ToList();
+        Assert.True(edits.Count >= 5, $"edits={edits.Count}");
+        Assert.All(edits, edit => Assert.Equal("LoadResult", edit.NewText));
+        var positions = edits.Select(e => (e.Range.Start.Line, e.Range.Start.Character)).ToHashSet();
+        Assert.Contains((0, 6), positions);
+        Assert.Contains((4, 12), positions);
+        Assert.Contains((6, 13), positions);
+        Assert.Contains((7, 13), positions);
+        Assert.Contains((10, 5), positions);
+    }
+
     private static async Task<List<(int Line, int Start, int Length, int Type)>> GetSemanticTokensAsync(
         string code, string uri)
     {

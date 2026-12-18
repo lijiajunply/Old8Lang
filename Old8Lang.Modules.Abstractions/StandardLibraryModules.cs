@@ -32,12 +32,14 @@ public interface IStandardLibraryRegistry
 /// <param name="Exports">模块公开给 Old8Lang 的类型。</param>
 /// <param name="InterpreterOnly">模块是否只允许在解释模式下使用；IL/VM 遇到时明确拒绝。</param>
 /// <param name="StaticInterpreterOnly">静态检查是否将该模块视为仅解释模式可用；与运行时拒绝开关分离。</param>
+/// <param name="SourceCode">Old8Lang 语言源代码模块（例如仅含 extension 声明的按需扩展模块）；为空时按 Exports 绑定 CLR 类型。</param>
 public sealed record StandardLibraryModuleDescriptor(
     string Name,
     string AssemblyName,
     IReadOnlyList<StandardLibraryTypeExport> Exports,
     bool InterpreterOnly = false,
-    bool StaticInterpreterOnly = false);
+    bool StaticInterpreterOnly = false,
+    string? SourceCode = null);
 
 /// <summary>
 /// 标准库模块中的一个类型导出。

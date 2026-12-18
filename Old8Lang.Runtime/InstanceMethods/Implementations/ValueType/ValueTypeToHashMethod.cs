@@ -44,6 +44,8 @@ public class ValueTypeToHashMethod : BaseValueTypeMethod
             BoolLangValue b => b.Value.GetHashCode(),
             CharLangValue c => c.Value.GetHashCode(),
             NullLangValue => 0,
+            AST.Expression.Intermediates.NativeAnyLangValue native =>
+                native.GetNativeObject()?.GetHashCode() ?? 0,
             _ => type.GetHashCode()
         };
     }

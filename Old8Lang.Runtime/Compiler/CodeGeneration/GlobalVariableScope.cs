@@ -91,13 +91,29 @@ public sealed class GlobalVariableScope
         ActiveModuleVariables is { } ownMap && ownMap.TryGetValue(name, out var ownSlot) &&
         !string.Equals(ownSlot, name, StringComparison.Ordinal) && SlotNames.Contains(ownSlot);
 
+    /// <summary>
+    /// 当前模块编译/函数体能不能把该名字解析到当前作用域可用的槽位：
+    /// 入口程序（未内联模块）全部可见；模块内只认本模块顶层变量与自己导入的模块变量，
+    /// 入口程序的同名顶层槽位不能透过模块边界泄漏。
+    /// </summary>
+    private bool IsVisibleInCurrentScope(string name)
+    {
+        if (ActiveModuleVariables is not { } ownMap)
+            return true;
+        if (ownMap.ContainsKey(name))
+            return true;
+        return ActiveModuleImports is { } imports && imports.ContainsKey(name);
+    }
+
     /// <summary>按当前模块映射解析后的全局绑定判断。</summary>
-    public bool IsGlobalScoped(string name) => IsGlobal(ResolveSlotName(name));
+    public bool IsGlobalScoped(string name) =>
+        IsVisibleInCurrentScope(name) && IsGlobal(ResolveSlotName(name));
 
     public bool IsSlot(string name) => SlotNames.Contains(name);
 
     /// <summary>按当前模块映射解析后的全局槽位判断。</summary>
-    public bool IsSlotScoped(string name) => IsSlot(ResolveSlotName(name));
+    public bool IsSlotScoped(string name) =>
+        IsVisibleInCurrentScope(name) && IsSlot(ResolveSlotName(name));
 
     public Type GetType(string name) => Types.TryGetValue(name, out var type) ? type : typeof(object);
 

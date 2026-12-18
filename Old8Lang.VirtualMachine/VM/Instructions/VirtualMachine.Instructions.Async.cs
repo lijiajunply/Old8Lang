@@ -14,6 +14,60 @@ namespace Old8Lang.Bytecode.VM;
 public partial class VirtualMachine
 {
     /// <summary>
+    /// 解析异步调用目标：优先按当前帧所属字节码文件（模块函数）的函数索引/名称查找，
+    /// 再回退主文件与已加载模块，避免模块内 async 调用误落到主文件函数表。
+    /// </summary>
+    private FunctionMetadata? ResolveAsyncCallFunction(CallFrame frame, string funcName, int functionIndexHint)
+    {
+        var definingFile = frame.DefiningFile ??
+                           (frame.Function is not null
+                               ? ResolveFunctionBytecodeFile(frame.Function, frame.ConstantPool)
+                               : null);
+        if (functionIndexHint >= 0)
+        {
+            if (definingFile is not null && functionIndexHint < definingFile.Functions.Count)
+            {
+                var indexed = definingFile.Functions[functionIndexHint];
+                if (indexed.Name == funcName)
+                    return indexed;
+            }
+
+            if (functionIndexHint < _bytecodeFile.Functions.Count)
+            {
+                var indexed = _bytecodeFile.Functions[functionIndexHint];
+                if (indexed.Name == funcName)
+                    return indexed;
+            }
+        }
+
+        if (definingFile is not null)
+        {
+            foreach (var candidate in definingFile.Functions)
+            {
+                if (candidate.Name == funcName)
+                    return candidate;
+            }
+        }
+
+        if (_functionByName.TryGetValue(funcName, out var cachedFunction))
+            return cachedFunction;
+
+        foreach (var loadedModuleName in _moduleRegistry.GetLoadedModuleNames())
+        {
+            var module = _moduleRegistry.GetModule(loadedModuleName);
+            if (module is null)
+                continue;
+            foreach (var candidate in module.BytecodeFile.Functions)
+            {
+                if (candidate.Name == funcName)
+                    return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// 执行异步支持指令
     /// </summary>
     private void ExecuteAsyncOperation(Instruction instruction, CallFrame frame)
@@ -109,7 +163,7 @@ public partial class VirtualMachine
                         }
                     }
 
-                    namedFunction ??= _functionByName.GetValueOrDefault(funcName);
+                    namedFunction ??= ResolveAsyncCallFunction(frame, funcName, functionIndexHint);
                     if (namedFunction == null)
                     {
                         throw new MethodNotFoundError(GetPosition(instruction), funcName);
@@ -144,7 +198,7 @@ public partial class VirtualMachine
                     }
                 }
 
-                function ??= _functionByName.GetValueOrDefault(funcName);
+                function ??= ResolveAsyncCallFunction(frame, funcName, functionIndexHint);
                 if (function == null)
                 {
                     throw new MethodNotFoundError(GetPosition(instruction), funcName);

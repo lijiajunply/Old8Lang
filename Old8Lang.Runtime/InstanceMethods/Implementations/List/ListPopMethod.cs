@@ -25,6 +25,7 @@ public class ListPopMethod : BaseInstanceMethod
     {
         var list = (ListLangValue)instance;
 
+        list.EnsureMutable("Pop");
         if (list.Values.Count == 0)
         {
             throw new InvalidOperationError(position, "无法从空列表中弹出元素");

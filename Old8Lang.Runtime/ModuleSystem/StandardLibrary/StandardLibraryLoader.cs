@@ -1,5 +1,6 @@
 using System.Reflection;
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Statement;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.ModuleObjects;
 using Old8Lang.AST.Expression.Value;
@@ -46,6 +47,13 @@ public static class StandardLibraryLoader
         try
         {
             var libInfo = manager.StandardLibraries.GetLibraryInfo(libraryName)!;
+            if (libInfo.SourceCode is not null)
+            {
+                // 源码模块不绑定 CLR 类型；扩展声明由导入路径在调用方会话作用域执行。
+                module = ModuleFactory.CreateModuleFromSymbols(libraryName, new Dictionary<string, LangValueType>());
+                return true;
+            }
+
             var assembly = libInfo.GetAssembly();
 
             // 根据导入模式加载
@@ -93,6 +101,10 @@ public static class StandardLibraryLoader
         try
         {
             var libInfo = standardLibraries.GetLibraryInfo(libraryName)!;
+            if (libInfo.SourceCode is not null)
+            {
+                return true;
+            }
 
             // 尝试加载程序集（不抛出异常，只验证）
             libInfo.GetAssembly();
@@ -119,6 +131,43 @@ public static class StandardLibraryLoader
             errorMessage = $"验证标准库 '{libraryName}' 时发生错误: {ex.Message}";
             return false;
         }
+    }
+
+    /// <summary>
+    /// 在调用方会话的扩展作用域中执行官方源码标准库模块的声明语句。
+    /// </summary>
+    public static void ExecuteSourceModule(string libraryName, StandardLibraryInfo libInfo,
+        VariateManager manager)
+    {
+        if (libInfo.SourceCode is not { } source)
+        {
+            return;
+        }
+
+        if (!manager.Extensions.TryMarkSourceModuleImported(libraryName))
+        {
+            return;
+        }
+
+        var (tokens, directives) = Old8Lang.LangParser.LangTokenizer.TokenizeWithDirectives(source);
+        if (tokens is null)
+        {
+            throw new Old8Exception("STDLIB_LOAD_ERROR", $"加载标准库源码模块 '{libraryName}' 失败：词法分析错误",
+                new SourcePosition());
+        }
+
+        var parser = new Old8Lang.LangParser.LangParser(tokens, directives, source, $"<std:{libraryName}>");
+        var block = parser.ParseProgram();
+        var moduleManager = new VariateManager
+        {
+            StandardLibraries = manager.StandardLibraries,
+            Extensions = manager.Extensions,
+            DslPlugins = manager.DslPlugins,
+            LangInfo = manager.LangInfo,
+            Path = $"<std:{libraryName}>",
+            Interpreter = manager.Interpreter
+        };
+        block.ExecuteDeclarations(moduleManager);
     }
 
     /// <summary>

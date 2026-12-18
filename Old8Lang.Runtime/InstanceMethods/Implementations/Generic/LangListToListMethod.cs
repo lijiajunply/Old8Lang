@@ -26,7 +26,7 @@ public class LangListToListMethod : BaseLangListMethod, IIlNativeValueInstanceMe
         // 如果已经是 ListLangValue，直接返回
         if (instance is ListLangValue listValue)
         {
-            return listValue;
+            return listValue.IsImmutable ? listValue.ToMutableCopy() : listValue;
         }
 
         // 否则，获取元素并创建新的 ListLangValue
@@ -55,7 +55,7 @@ public class LangListToListMethod : BaseLangListMethod, IIlNativeValueInstanceMe
     {
         if (langList is ListLangValue listValue)
         {
-            return listValue;
+            return listValue.IsImmutable ? listValue.ToMutableCopy() : listValue;
         }
 
         var items = langList.GetItems();

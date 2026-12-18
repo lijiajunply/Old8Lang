@@ -20,8 +20,12 @@ public partial class BytecodeVisitor
             throw new InvalidOperationException("字节码模式下泛型表达式必须使用简单的标识符");
         }
 
-        var name = identifier.IdName;
+        CompileGenericExpression(node, identifier.IdName);
+        return null;
+    }
 
+    private void CompileGenericExpression(GenericInstanceExpression node, string name)
+    {
         // 判断是泛型类还是泛型函数
         if (_compiler.IsGenericClass(name))
         {
@@ -33,7 +37,7 @@ public partial class BytecodeVisitor
                 var typeArgNames = ResolveGenericTypeArgumentNames(node.TypeArguments);
                 var specializedClassName = EnsureSpecializedClass(name, typeArgNames);
                 Emit(OpCode.LoadGlobal, specializedClassName);
-                return null;
+                return;
             }
 
             // 处理泛型类实例化
@@ -48,8 +52,6 @@ public partial class BytecodeVisitor
         {
             throw new InvalidOperationException($"找不到泛型类或泛型函数定义：{name}");
         }
-
-        return null;
     }
 
 

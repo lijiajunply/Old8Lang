@@ -1,0 +1,52 @@
+async func releaseSlow(name) {
+    PrintLine("release-start:" + name)
+    await Task.Delay(40)
+    PrintLine("release-end:" + name)
+}
+class R {
+    name <- ""
+    func init(name) { this.name <- name }
+    func DisposeAsync() { return releaseSlow(this.name) }
+}
+async func f() -> string {
+    r <- R("A")
+    try {
+        PrintLine("body-start")
+        await Task.Delay(30)
+        PrintLine("body-end")
+        return "done"
+    } finally {
+        await r.DisposeAsync()
+    }
+    return "bad"
+}
+t <- f()
+PrintLine("caller-after-call")
+PrintLine("await:" + await t)
+async func loopRun() {
+    for i <- 0, i < 4, i++ {
+        r <- R("L" + i.ToString())
+        try {
+            PrintLine("loop:" + i.ToString())
+            if i == 0 { continue }
+            if i == 2 { break }
+        } finally {
+            await r.DisposeAsync()
+        }
+        PrintLine("loop-after:" + i.ToString())
+    }
+    PrintLine("loops-done")
+}
+await loopRun()
+async func resultRun() -> any {
+    r <- R("E")
+    try {
+        return Result<int, string>.Ok(7)
+    } finally {
+        await r.DisposeAsync()
+    }
+    return Result<int, string>.Err("bad")
+}
+res <- await resultRun()
+PrintLine("result:" + res.IsSuccess().ToStr() + ":" + res.GetOrNull().ToStr())
+PrintLine("STAGE4_E3_EXIT_OK")

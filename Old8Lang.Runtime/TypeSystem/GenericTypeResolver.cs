@@ -1,4 +1,5 @@
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
@@ -14,7 +15,8 @@ public class GenericTypeResolver(
     Dictionary<string, Type> typeMapping,
     LocalManager local,
     ILangInterpreter? interpreter = null,
-    IReadOnlyDictionary<string, string>? sourceTypeNames = null)
+    IReadOnlyDictionary<string, string>? sourceTypeNames = null,
+    TypeTemplate? currentTemplate = null)
 {
     /// <summary>
     /// 按特化映射替换注解里的类型参数（T -> int），保留可空、泛型与联合结构。
@@ -86,10 +88,21 @@ public class GenericTypeResolver(
         }
 
         // 自定义泛型类型保留实际类型参数，并复用正在生成的特化。
-        if (genericStart > 0 && loweredTypeName.EndsWith('>') &&
-            local.GenericClasses.TryGetValue(loweredBase, out var template) &&
-            template.GenericParameters is not null)
+        TypeTemplate? genericTemplate = null;
+        if (currentTemplate is not null &&
+            string.Equals(currentTemplate.ClassName, loweredBase, StringComparison.Ordinal))
         {
+            genericTemplate = currentTemplate;
+        }
+        else if (local.GenericClasses.TryGetValue(loweredBase, out var localTemplate))
+        {
+            genericTemplate = localTemplate;
+        }
+
+        if (genericStart > 0 && loweredTypeName.EndsWith('>') &&
+            genericTemplate?.GenericParameters is not null)
+        {
+            var template = genericTemplate;
             var arguments = SplitGenericArguments(loweredTypeName[(genericStart + 1)..^1]);
             if (arguments.Count != template.GenericParameters.Count)
             {

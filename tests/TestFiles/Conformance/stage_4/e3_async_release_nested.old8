@@ -1,0 +1,148 @@
+async func releaseResource(name, fail) {
+    PrintLine("release-start:" + name)
+    await Task.Delay(5)
+    if fail {
+        throw ValueError("cleanup-" + name)
+    }
+    PrintLine("release-end:" + name)
+}
+
+class Res {
+    name <- ""
+    fail <- false
+    func init(name, fail) {
+        this.name <- name
+        this.fail <- fail
+    }
+    func DisposeAsync() {
+        return releaseResource(this.name, this.fail)
+    }
+}
+
+async func acquireAsync(name, fail) {
+    PrintLine("acquire-start:" + name)
+    await Task.Delay(1)
+    if fail {
+        throw ValueError("acquire-" + name)
+    }
+    PrintLine("acquire-end:" + name)
+    return Res(name, false)
+}
+func acquireSync(name, fail) {
+    PrintLine("acquire-start:" + name)
+    if fail {
+        throw ValueError("acquire-" + name)
+    }
+    PrintLine("acquire-end:" + name)
+    return Res(name, false)
+}
+async func nestedRun() {
+    a <- Res("A", false)
+    try {
+        PrintLine("outer-in")
+        b <- Res("B", false)
+        try {
+            PrintLine("inner-in")
+            await Task.Delay(1)
+        } finally {
+            await b.DisposeAsync()
+        }
+        PrintLine("outer-out")
+    } finally {
+        await a.DisposeAsync()
+    }
+}
+async func partialAwaitRun() {
+    a <- Res("A", false)
+    try {
+        PrintLine("partial-in")
+        b <- await acquireAsync("B", true)
+        try {
+            PrintLine("unreachable")
+        } finally {
+            await b.DisposeAsync()
+        }
+    } finally {
+        await a.DisposeAsync()
+    }
+}
+async func partialSyncRun() {
+    a <- Res("A", false)
+    try {
+        PrintLine("partial-sync-in")
+        b <- acquireSync("B", true)
+        try {
+            PrintLine("unreachable")
+        } finally {
+            await b.DisposeAsync()
+        }
+    } finally {
+        await a.DisposeAsync()
+    }
+}
+async func nestedInnerCleanupFailRun() {
+    a <- Res("A", false)
+    try {
+        PrintLine("nested-fail-outer")
+        b <- Res("B", true)
+        try {
+            PrintLine("nested-fail-inner")
+            await Task.Delay(1)
+        } finally {
+            await b.DisposeAsync()
+        }
+    } finally {
+        await a.DisposeAsync()
+    }
+}
+async func awaitAcquireRun() {
+    r <- await acquireAsync("OA", false)
+    try {
+        PrintLine("await-acquire-body:" + r.name)
+    } finally {
+        await r.DisposeAsync()
+    }
+}
+class Dual {
+    name <- ""
+    func init(name) { this.name <- name }
+    func dispose() { PrintLine("sync-dispose:" + this.name) }
+    func DisposeAsync() { return releaseResource(this.name, false) }
+}
+func syncUse() {
+    using d <- Dual("D") {
+        PrintLine("sync-body")
+    }
+}
+async func asyncUse() {
+    d <- Dual("E")
+    try {
+        PrintLine("async-body")
+        await Task.Delay(1)
+    } finally {
+        await d.DisposeAsync()
+    }
+}
+class NoAsync {
+    func dispose() { PrintLine("sync-dispose") }
+}
+async func disposeDynamic(x) -> void {
+    await x.DisposeAsync()
+}
+async func missingProtocolRun() {
+    x <- NoAsync()
+    try {
+        PrintLine("missing-body")
+    } finally {
+        await disposeDynamic(x)
+    }
+}
+await nestedRun()
+try { await partialAwaitRun() } catch (e) { PrintLine("caught:" + e.Type + ":" + e.Message) }
+try { await partialSyncRun() } catch (e) { PrintLine("caught:" + e.Type + ":" + e.Message) }
+try { await nestedInnerCleanupFailRun() } catch (e) { PrintLine("caught:" + e.Type + ":" + e.Message) }
+await awaitAcquireRun()
+syncUse()
+await asyncUse()
+try { await missingProtocolRun() } catch (e) { PrintLine("caught:" + e.Type + ":" + e.Message) }
+PrintLine("STAGE4_E3_NESTED_OK")

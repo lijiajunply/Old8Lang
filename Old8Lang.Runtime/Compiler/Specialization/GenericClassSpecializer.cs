@@ -36,11 +36,13 @@ public static class GenericClassSpecializer
             throw new ArgumentException("类必须是泛型类");
         }
 
-        // 构建特化键
+        // 构建特化键。union 的声明身份来自源文件位置，同名但不同模块/文件的
+        // 声明必须各自缓存并生成独立 CLR 类型，否则标签身份会串用。
         var typeArgNames = typeTemplate.GenericParameters
             .Select(p => typeArguments.TryGetValue(p.Name, out var type) ? type.Name : "Object")
             .ToArray();
-        var specializationKey = $"{typeTemplate.ClassName}${string.Join("_", typeArgNames)}";
+        var identitySuffix = BuildIdentitySuffix(typeTemplate);
+        var specializationKey = $"{typeTemplate.ClassName}${string.Join("_", typeArgNames)}{identitySuffix}";
 
         // 检查是否已经存在特化
         if (local.GenericClassSpecializations.TryGetValue(specializationKey, out var existingType))
@@ -52,7 +54,8 @@ public static class GenericClassSpecializer
         local.EnsureDynamicModule();
 
         // 创建类型解析器
-        var resolver = new GenericTypeResolver(typeArguments, local, local.Interpreter);
+        var resolver = new GenericTypeResolver(typeArguments, local, local.Interpreter,
+            currentTemplate: typeTemplate);
 
         // 验证泛型约束（使用新的约束验证器）
         if (typeTemplate.GenericParameters != null)
@@ -132,12 +135,13 @@ public static class GenericClassSpecializer
 
         // 创建特化的类类型
         var typeBuilder = local.DynamicModule.DefineType(
-            $"{typeTemplate.ClassName}_{string.Join("_", typeArgNames)}",
+            $"{typeTemplate.ClassName}_{string.Join("_", typeArgNames)}{identitySuffix}",
             TypeAttributes.Public | TypeAttributes.Class,
             parentType);
 
         // 缓存特化类型（提前缓存以支持递归引用）
         local.GenericClassSpecializations[specializationKey] = typeBuilder;
+        Type? specializedType = null;
 
         try
         {
@@ -145,11 +149,56 @@ public static class GenericClassSpecializer
             GenerateSpecializedClassMembers(typeTemplate, typeBuilder, resolver, local);
 
             // 创建类型并将缓存更新为最终类型。
-            var specializedType = typeBuilder.CreateType();
+            var unionTypeArguments = typeTemplate.IsUnion
+                ? typeTemplate.GenericParameters?
+                    .Select(parameter => typeArguments.TryGetValue(parameter.Name, out var actualType)
+                        ? actualType.Name
+                        : "object")
+                    .ToArray() ?? []
+                : [];
+            IReadOnlyList<AST.Statement.UnionTagSyntax> unionTags = typeTemplate.UnionTags;
+            if (typeTemplate.IsUnion && typeTemplate.GenericParameters is { Count: > 0 } unionParameters)
+            {
+                var tagTypeMapping = new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (var parameter in unionParameters)
+                {
+                    if (typeArguments.TryGetValue(parameter.Name, out var actualType))
+                    {
+                        tagTypeMapping[parameter.Name] =
+                            Execution.UnionRuntime.NormalizeTypeArgumentName(
+                                Runtime.VMReflectionHelper.DescribeTypeName(actualType));
+                    }
+                }
+
+                unionTags = typeTemplate.UnionTags
+                    .Select(tag => new AST.Statement.UnionTagSyntax(
+                        tag.Name,
+                        tag.Fields.Select(field => new AST.Statement.UnionTagFieldSyntax(
+                            field.Name,
+                            Execution.UnionRuntime.ResolveTypeParameters(field.Type, tagTypeMapping),
+                            field.Position)).ToArray(),
+                        tag.Position))
+                    .ToArray();
+            }
+            if (typeTemplate.IsUnion)
+                Execution.UnionRuntime.ApplyIlUnionMetadata(
+                    typeBuilder,
+                    typeTemplate.ClassName,
+                    unionTags,
+                    typeTemplate.DeclarationIdentity,
+                    unionTypeArguments);
+            specializedType = typeBuilder.CreateType();
             local.CommitClassMethodDefaults(typeBuilder, specializedType);
             local.GenericClassSpecializations[specializationKey] = specializedType;
             if (typeTemplate.IsRecord)
                 Runtime.RecordRuntime.RegisterIlRecord(specializedType, typeTemplate.RecordFields);
+            if (typeTemplate.IsUnion)
+                Execution.UnionRuntime.RegisterIlUnion(
+                    specializedType,
+                    typeTemplate.ClassName,
+                    unionTags,
+                    typeTemplate.DeclarationIdentity,
+                    unionTypeArguments);
 
             // 接口/Mixin 不进入 CLR 继承关系，is/as 对接口目标按类元数据判定（见 IlInterfaceRegistry）。
             // 泛型特化会生成新的运行时类型，必须按模板重新登记类名/接口/Mixin，
@@ -166,9 +215,32 @@ public static class GenericClassSpecializer
         }
         finally
         {
-            local.GenericClassConstructors.Remove(typeBuilder);
-            local.GenericClassInitializers.Remove(typeBuilder);
+            // 持久化模式下 CreateType() 仍返回已创建的 TypeBuilder，后续实例化还需按它取构造器/init。
+            if (specializedType is not TypeBuilder)
+            {
+                local.GenericClassConstructors.Remove(typeBuilder);
+                local.GenericClassInitializers.Remove(typeBuilder);
+            }
         }
+    }
+
+    private static string BuildIdentitySuffix(TypeTemplate typeTemplate)
+    {
+        if (!typeTemplate.IsUnion || typeTemplate.DeclarationIdentity is not string identity ||
+            string.IsNullOrEmpty(identity))
+        {
+            return string.Empty;
+        }
+
+        // FNV-1a 64 位：同名 union 不同声明位置得到稳定且互异的类型名后缀。
+        ulong hash = 14695981039346656037UL;
+        foreach (var ch in identity)
+        {
+            hash ^= ch;
+            hash *= 1099511628211UL;
+        }
+
+        return $"__u{hash:x16}";
     }
 
     /// <summary>
@@ -252,9 +324,17 @@ public static class GenericClassSpecializer
         local.GenericClassConstructors[typeBuilder] = GenerateConstructor(
             typeTemplate, typeBuilder, resolver, local, fieldMap);
 
-        // 3. 生成实例方法与静态方法
-        GenerateInstanceMethods(typeTemplate, typeBuilder, resolver, local, fieldMap, staticFieldMap);
-        GenerateStaticMethods(typeTemplate, typeBuilder, resolver, local, fieldMap, staticFieldMap);
+        // 3. 先声明全部实例方法与静态方法，再生成方法体：
+        // 实例方法体内调用同类的静态工厂（如 Result.Ok/Err），静态方法体内也可能调用其他静态方法，
+        // 必须让双方在各自方法体编译前都已在 BuildingClassMethods 中登记。
+        var instanceDeclarations = DeclareInstanceMethods(typeTemplate, typeBuilder, resolver, local,
+            fieldMap, staticFieldMap);
+        var staticDeclarations = DeclareStaticMethods(typeTemplate, typeBuilder, resolver, local,
+            fieldMap, staticFieldMap);
+        GenerateInstanceMethodBodies(typeTemplate, instanceDeclarations, typeBuilder, resolver, local,
+            fieldMap, staticFieldMap);
+        GenerateStaticMethodBodies(typeTemplate, staticDeclarations, typeBuilder, resolver, local,
+            fieldMap, staticFieldMap);
     }
 
     /// <summary>
@@ -290,7 +370,8 @@ public static class GenericClassSpecializer
 
         var initializer = typeBuilder.DefineTypeInitializer();
         var ilGenerator = initializer.GetILGenerator();
-        var initializerLocal = CreateMethodLocalManager(local, resolver, typeBuilder, fieldMap);
+        var initializerLocal = CreateMethodLocalManager(local, resolver, typeBuilder, fieldMap,
+            currentTypeTemplate: typeTemplate);
 
         foreach (var (memberId, expression) in initializers)
         {
@@ -373,7 +454,8 @@ public static class GenericClassSpecializer
         TypeBuilder typeBuilder,
         Dictionary<string, FieldBuilder> fieldMap)
     {
-        var initializerLocal = CreateMethodLocalManager(local, resolver, typeBuilder, fieldMap);
+        var initializerLocal = CreateMethodLocalManager(local, resolver, typeBuilder, fieldMap,
+            currentTypeTemplate: typeTemplate);
         foreach (var (memberId, expression) in typeTemplate.Variates)
         {
             if (expression is FuncLangValue ||
@@ -409,7 +491,16 @@ public static class GenericClassSpecializer
     /// <summary>
     /// 生成实例方法（两遍：先声明并预登记所有 MethodBuilder，再生成方法体）
     /// </summary>
-    private static void GenerateInstanceMethods(
+    private sealed record SpecializedMethodDeclaration(
+        FuncLangValue FuncValue,
+        MethodBuilder MethodBuilder,
+        Type[] ParamTypes,
+        Type ReturnType);
+
+    /// <summary>
+    /// 声明实例方法并预登记到 BuildingClassMethods；方法体在全部方法声明完成后生成。
+    /// </summary>
+    private static List<SpecializedMethodDeclaration> DeclareInstanceMethods(
         TypeTemplate typeTemplate,
         TypeBuilder typeBuilder,
         GenericTypeResolver resolver,
@@ -417,9 +508,8 @@ public static class GenericClassSpecializer
         Dictionary<string, FieldBuilder> fieldMap,
         Dictionary<string, FieldInfo> staticFieldMap)
     {
-        var declared = new List<(FuncLangValue FuncValue, MethodBuilder MethodBuilder, Type[] ParamTypes, Type ReturnType)>();
+        var declared = new List<SpecializedMethodDeclaration>();
 
-        // Pass 1：声明全部实例方法并预登记到 BuildingClassMethods
         foreach (var (memberId, memberExpr) in typeTemplate.Variates.OrderBy(pair => pair.Key.IdName == "init" ? 0 : 1))
         {
             if (memberExpr is not FuncLangValue funcValue)
@@ -428,7 +518,7 @@ public static class GenericClassSpecializer
             var parameterTypes = resolver.ResolveParameterTypes(funcValue.Ids!);
             var parameterNames = funcValue.Ids?.Select(id => id.IdName).ToArray() ?? [];
             var returnType = ResolveMethodReturnType(
-                funcValue, resolver, typeBuilder, local, fieldMap, staticFieldMap, parameterTypes);
+                typeTemplate, funcValue, resolver, typeBuilder, local, fieldMap, staticFieldMap, parameterTypes);
 
             // 与普通类的 DefineMethods 一致：特化类的实例方法也必须是 virtual（不带 NewSlot）。
             // 否则同签名重写父类方法时 CLR 不会占同一虚表槽位，父类方法体内的
@@ -470,14 +560,29 @@ public static class GenericClassSpecializer
                 local.GenericClassInitializers[typeBuilder] = methodBuilder;
             }
 
-            declared.Add((funcValue, methodBuilder, parameterTypes, returnType));
+            declared.Add(new SpecializedMethodDeclaration(funcValue, methodBuilder, parameterTypes, returnType));
         }
 
-        // Pass 2：生成方法体
+        return declared;
+    }
+
+    /// <summary>
+    /// 生成已声明的实例方法体。
+    /// </summary>
+    private static void GenerateInstanceMethodBodies(
+        TypeTemplate typeTemplate,
+        List<SpecializedMethodDeclaration> declared,
+        TypeBuilder typeBuilder,
+        GenericTypeResolver resolver,
+        LocalManager local,
+        Dictionary<string, FieldBuilder> fieldMap,
+        Dictionary<string, FieldInfo> staticFieldMap)
+    {
         foreach (var (funcValue, methodBuilder, parameterTypes, returnType) in declared)
         {
             var methodIL = methodBuilder.GetILGenerator();
-            var methodLocal = CreateMethodLocalManager(local, resolver, typeBuilder, fieldMap, staticFieldMap);
+            var methodLocal = CreateMethodLocalManager(local, resolver, typeBuilder, fieldMap, staticFieldMap,
+                currentTypeTemplate: typeTemplate);
             GenerateMethodBody(funcValue, methodIL, methodLocal, parameterTypes, returnType);
 
             if (AST.Statement.ClassInitRuntimeExtensions.OperatorNames.Contains(methodBuilder.Name))
@@ -492,7 +597,7 @@ public static class GenericClassSpecializer
     /// 生成泛型特化类型的静态方法。泛型模板把这类成员保存在 StaticVariates，
     /// 必须与普通类的静态成员一样生成真正的 CLR static 方法。
     /// </summary>
-    private static void GenerateStaticMethods(
+    private static List<SpecializedMethodDeclaration> DeclareStaticMethods(
         TypeTemplate typeTemplate,
         TypeBuilder typeBuilder,
         GenericTypeResolver resolver,
@@ -500,7 +605,7 @@ public static class GenericClassSpecializer
         Dictionary<string, FieldBuilder> fieldMap,
         Dictionary<string, FieldInfo> staticFieldMap)
     {
-        var declared = new List<(FuncLangValue FuncValue, MethodBuilder MethodBuilder, Type[] ParamTypes, Type ReturnType)>();
+        var declared = new List<SpecializedMethodDeclaration>();
 
         foreach (var (memberId, memberExpr) in typeTemplate.StaticVariates)
         {
@@ -512,7 +617,7 @@ public static class GenericClassSpecializer
             var parameterTypes = resolver.ResolveParameterTypes(funcValue.Ids!);
             var parameterNames = funcValue.Ids?.Select(id => id.IdName).ToArray() ?? [];
             var returnType = ResolveMethodReturnType(
-                funcValue, resolver, typeBuilder, local, fieldMap, staticFieldMap, parameterTypes);
+                typeTemplate, funcValue, resolver, typeBuilder, local, fieldMap, staticFieldMap, parameterTypes);
             var methodBuilder = typeBuilder.DefineMethod(
                 memberId.IdName,
                 MethodAttributes.Public | MethodAttributes.Static | MethodAttributes.HideBySig,
@@ -542,12 +647,28 @@ public static class GenericClassSpecializer
                 funcValue.Ids?.Select(param => param.DefaultValue).ToArray() ?? [],
                 IsStatic: true));
 
-            declared.Add((funcValue, methodBuilder, parameterTypes, returnType));
+            declared.Add(new SpecializedMethodDeclaration(funcValue, methodBuilder, parameterTypes, returnType));
         }
 
+        return declared;
+    }
+
+    /// <summary>
+    /// 生成已声明的静态方法体。
+    /// </summary>
+    private static void GenerateStaticMethodBodies(
+        TypeTemplate typeTemplate,
+        List<SpecializedMethodDeclaration> declared,
+        TypeBuilder typeBuilder,
+        GenericTypeResolver resolver,
+        LocalManager local,
+        Dictionary<string, FieldBuilder> fieldMap,
+        Dictionary<string, FieldInfo> staticFieldMap)
+    {
         foreach (var (funcValue, methodBuilder, parameterTypes, returnType) in declared)
         {
-            var methodLocal = CreateMethodLocalManager(local, resolver, typeBuilder, fieldMap, staticFieldMap);
+            var methodLocal = CreateMethodLocalManager(local, resolver, typeBuilder, fieldMap, staticFieldMap,
+                currentTypeTemplate: typeTemplate);
             GenerateMethodBody(funcValue, methodBuilder.GetILGenerator(), methodLocal,
                 parameterTypes, returnType, isStatic: true);
         }
@@ -562,6 +683,7 @@ public static class GenericClassSpecializer
     /// 方法体内 return 的值会被丢弃，调用点也会被当成无返回值表达式拒绝。
     /// </remarks>
     private static Type ResolveMethodReturnType(
+        TypeTemplate typeTemplate,
         FuncLangValue funcValue,
         GenericTypeResolver resolver,
         TypeBuilder typeBuilder,
@@ -578,7 +700,8 @@ public static class GenericClassSpecializer
                 resolver.ResolveReturnType(annotation));
         }
 
-        var methodLocal = CreateMethodLocalManager(local, resolver, typeBuilder, fieldMap, staticFieldMap);
+        var methodLocal = CreateMethodLocalManager(local, resolver, typeBuilder, fieldMap, staticFieldMap,
+            currentTypeTemplate: typeTemplate);
         if (funcValue.Ids is not null)
         {
             for (var i = 0; i < funcValue.Ids.Count && i < parameterTypes.Length; i++)
@@ -598,7 +721,8 @@ public static class GenericClassSpecializer
         GenericTypeResolver resolver,
         TypeBuilder typeBuilder,
         Dictionary<string, FieldBuilder> fieldMap,
-        Dictionary<string, FieldInfo>? staticFieldMap = null)
+        Dictionary<string, FieldInfo>? staticFieldMap = null,
+        TypeTemplate? currentTypeTemplate = null)
     {
         var methodLocal = new LocalManager
         {
@@ -628,6 +752,10 @@ public static class GenericClassSpecializer
             methodLocal.GenericFunctions[key] = value;
         foreach (var (key, value) in local.GenericClasses)
             methodLocal.GenericClasses[key] = value;
+        // 特化方法体（如 union 标签的合成工厂 `Box<T>.Tag(...)`）里的裸泛型类名
+        // 必须绑定到正在特化的模板；别名导入后根 local 的同名表项可能已被后导入模块覆盖。
+        if (currentTypeTemplate is not null)
+            methodLocal.GenericClasses[currentTypeTemplate.ClassName] = currentTypeTemplate;
         foreach (var alias in local.ModuleAliases)
             methodLocal.ModuleAliases.Add(alias);
         foreach (var (alias, exports) in local.ModuleAliasExports)

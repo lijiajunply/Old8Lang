@@ -49,6 +49,11 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
             var value = arguments[0];
             return dict.ContainsValue(value!);
         }
+        if (instance is DictionaryLangValue langDict && arguments.Length > 0)
+        {
+            var target = IlValueBridge.Wrap(arguments[0]);
+            return langDict.Value.Any(pair => pair.Value.Equal(target));
+        }
         throw new ArgumentException("实例必须是 Dictionary 类型");
     }
 }

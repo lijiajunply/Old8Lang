@@ -184,6 +184,32 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// </summary>
     public readonly Dictionary<string, TypeTemplate> GenericClasses = new();
 
+    private readonly Dictionary<string, string> _activeGenericTemplateKeys = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// 特化类方法体里引用裸模板名（如 `Box&lt;T&gt;` 的工厂体写 `Box(...)`）时，
+    /// 绑定到当前正在生成的特化所属模板键，避免同名跨模块模板串用。
+    /// </summary>
+    public string? SetActiveGenericTemplateKey(string className, string templateKey)
+    {
+        var existed = _activeGenericTemplateKeys.TryGetValue(className, out var previous);
+        _activeGenericTemplateKeys[className] = templateKey;
+        return existed ? previous : null;
+    }
+
+    public void RestoreActiveGenericTemplateKey(string className, string? previous)
+    {
+        if (previous is null)
+            _activeGenericTemplateKeys.Remove(className);
+        else
+            _activeGenericTemplateKeys[className] = previous;
+    }
+
+    public string ResolveActiveGenericTemplateKey(string className)
+    {
+        return _activeGenericTemplateKeys.TryGetValue(className, out var key) ? key : className;
+    }
+
     /// <summary>
     /// 泛型函数定义缓存：key = 函数名
     /// </summary>
@@ -536,6 +562,7 @@ public class BytecodeCompiler : IBytecodeCompiler
             if (import.GetModuleAlias() is { } moduleAlias)
             {
                 RegisterImportedName(moduleAlias);
+                RegisterModuleAliasClasses(moduleName, moduleAlias);
                 continue;
             }
 
@@ -571,7 +598,7 @@ public class BytecodeCompiler : IBytecodeCompiler
             }
 
             var host = RuntimeVisitors.CreateInterpreterHost(StandardLibraries);
-            var block = host.Build(File.ReadAllText(resolvedPath), resolvedPath);
+            var block = host.BuildModule(File.ReadAllText(resolvedPath), resolvedPath);
             foreach (var statement in block.OtherStatements)
             {
                 // 顶层无注解的 `_ <- ...` 是弃元，不会成为模块变量（与全局变量预处理一致）
@@ -587,6 +614,7 @@ public class BytecodeCompiler : IBytecodeCompiler
                 if (statement is ClassInit importedClass)
                 {
                     _importedClassSyntaxes.TryAdd(importedClass.Syntax.ClassName, importedClass.Syntax);
+                    RegisterImportedGenericClass(importedClass.Syntax.ClassName, importedClass.Syntax);
                 }
             }
         }
@@ -594,6 +622,90 @@ public class BytecodeCompiler : IBytecodeCompiler
         {
             // 编译期探测失败不改变编译结果：运行时仍按原有导入流程装载模块。
         }
+    }
+
+    /// <summary>
+    /// 登记导入模块中的泛型类模板：入口文件在编译期特化跨模块泛型类时需要模板，
+    /// 否则泛型构造/静态访问会报找不到泛型类定义。
+    /// </summary>
+    private void RegisterImportedGenericClass(string localName, ClassSyntax syntax)
+    {
+        if (syntax.GenericParameters is not { Count: > 0 })
+        {
+            return;
+        }
+
+        var template = ClassSyntaxRuntimeFactory.Create(syntax);
+        GenericClasses.TryAdd(template.ClassName, template);
+        if (!string.Equals(localName, template.ClassName, StringComparison.Ordinal))
+            GenericClasses.TryAdd(localName, template);
+    }
+
+    private readonly Dictionary<(string ModuleAlias, string ClassName), string> _moduleAliasGenericClasses = new();
+
+    /// <summary>登记模块别名导入模块里的泛型类模板，供 <c>m.Type&lt;T&gt;</c> 编译时解析。</summary>
+    private void RegisterModuleAliasClasses(string moduleName, string moduleAlias)
+    {
+        try
+        {
+            var resolver = new ModuleResolver(StandardLibraries);
+            var resolution = resolver.ResolveModule(moduleName, ImportResolutionFileName);
+            if (!resolution.IsSuccess || string.IsNullOrEmpty(resolution.ResolvedPath))
+            {
+                return;
+            }
+
+            var resolvedPath = resolution.ResolvedPath;
+            if (!File.Exists(resolvedPath) || !RuntimeVisitors.HasInterpreterHost)
+            {
+                return;
+            }
+
+            var host = RuntimeVisitors.CreateInterpreterHost(StandardLibraries);
+            var block = host.BuildModule(File.ReadAllText(resolvedPath), resolvedPath);
+            foreach (var statement in EnumerateTopLevelStatements(block))
+            {
+                if (statement is not ClassInit importedClass ||
+                    importedClass.Syntax.GenericParameters is not { Count: > 0 })
+                {
+                    continue;
+                }
+
+                var template = ClassSyntaxRuntimeFactory.Create(importedClass.Syntax);
+                GenericClasses.TryAdd(template.ClassName, template);
+                GenericClasses.TryAdd(BuildModuleScopedGenericKey(template.ClassName, resolvedPath), template);
+                _moduleAliasGenericClasses[(moduleAlias, importedClass.Syntax.ClassName)] =
+                    BuildModuleScopedGenericKey(template.ClassName, resolvedPath);
+            }
+        }
+        catch (Exception)
+        {
+            // 探测失败不影响常规导入流程
+        }
+    }
+
+    private static string BuildModuleScopedGenericKey(string className, string resolvedPath)
+    {
+        ulong hash = 14695981039346656037UL;
+        foreach (var ch in resolvedPath + "|" + className)
+        {
+            hash ^= ch;
+            hash *= 1099511628211UL;
+        }
+        return $"{className}__m{hash:x16}";
+    }
+
+    /// <summary>把模块别名限定的泛型类名解析到本文件编译期的泛型模板键。</summary>
+    public bool TryResolveModuleAliasGenericClass(string moduleAlias, string className, out string localName)
+    {
+        if (_moduleAliasGenericClasses.TryGetValue((moduleAlias, className), out var resolved))
+        {
+            localName = resolved;
+            return true;
+        }
+
+        localName = string.Empty;
+        return false;
     }
 
     private readonly Dictionary<string, ClassSyntax> _pendingClassSyntaxes = new(StringComparer.Ordinal);
@@ -618,7 +730,7 @@ public class BytecodeCompiler : IBytecodeCompiler
             }
 
             var host = RuntimeVisitors.CreateInterpreterHost(StandardLibraries);
-            var block = host.Build(File.ReadAllText(resolvedPath), resolvedPath);
+            var block = host.BuildModule(File.ReadAllText(resolvedPath), resolvedPath);
             var moduleClasses = new Dictionary<string, ClassSyntax>(StringComparer.Ordinal);
             foreach (var statement in EnumerateTopLevelStatements(block))
             {
@@ -633,6 +745,7 @@ public class BytecodeCompiler : IBytecodeCompiler
                 if (moduleClasses.TryGetValue(specifier.Name, out var syntax))
                 {
                     _importedClassSyntaxes.TryAdd(specifier.Alias, syntax);
+                    RegisterImportedGenericClass(specifier.Alias, syntax);
                 }
             }
         }
@@ -1050,15 +1163,42 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// </summary>
     private void PreprocessExtensionDefinitions(BlockStatement ast)
     {
+        PreprocessExtensionDefinitions(
+            ast,
+            ImportResolutionFileName,
+            new HashSet<string>(StringComparer.Ordinal));
+    }
+
+    private void PreprocessExtensionDefinitions(
+        BlockStatement ast,
+        string? currentFilePath,
+        HashSet<string> visited)
+    {
+        if (!string.IsNullOrWhiteSpace(currentFilePath))
+        {
+            try
+            {
+                visited.Add(Path.GetFullPath(currentFilePath));
+            }
+            catch (Exception)
+            {
+                // 非法路径交给后续模块解析报错
+            }
+        }
+
         // 遍历所有语句，找到扩展方法定义并编译它们
+        var imports = new List<ImportStatement>();
 
         // 遍历 ImportStatements 中的扩展方法定义
         foreach (var statement in ast.ImportStatements)
         {
             if (statement is ExtensionDeclaration extensionDecl)
             {
-                // 编译扩展方法定义
                 CompileExtensionDeclaration(extensionDecl);
+            }
+            else if (statement is ImportStatement import && !import.IsDynamicImport)
+            {
+                imports.Add(import);
             }
         }
 
@@ -1067,9 +1207,86 @@ public class BytecodeCompiler : IBytecodeCompiler
         {
             if (statement is ExtensionDeclaration extensionDecl)
             {
-                // 编译扩展方法定义
                 CompileExtensionDeclaration(extensionDecl);
             }
+            else if (statement is ImportStatement import && !import.IsDynamicImport)
+            {
+                imports.Add(import);
+            }
+        }
+
+        foreach (var import in imports)
+        {
+            var moduleName = import.GetImportString();
+            if (string.IsNullOrWhiteSpace(moduleName))
+            {
+                continue;
+            }
+
+            if (StandardLibraries.IsStandardLibrary(moduleName))
+            {
+                var sourceInfo = StandardLibraries.GetLibraryInfo(moduleName);
+                if (sourceInfo?.SourceCode is { } sourceCode && RuntimeVisitors.HasInterpreterHost)
+                {
+                    var sourceKey = $"<std:{moduleName}>";
+                    if (visited.Add(moduleName))
+                    {
+                        BlockStatement sourceBlock;
+                        try
+                        {
+                            var host = RuntimeVisitors.CreateInterpreterHost(StandardLibraries);
+                            sourceBlock = host.BuildModule(sourceCode, sourceKey);
+                        }
+                        catch (Exception)
+                        {
+                            continue;
+                        }
+
+                        PreprocessExtensionDefinitions(sourceBlock, sourceKey, visited);
+                    }
+                }
+
+                continue;
+            }
+
+            ModuleResolutionResult resolution;
+            try
+            {
+                resolution = new ModuleResolver(StandardLibraries).ResolveModule(moduleName, currentFilePath);
+            }
+            catch (Exception)
+            {
+                continue;
+            }
+
+            if (!resolution.IsSuccess || string.IsNullOrEmpty(resolution.ResolvedPath))
+            {
+                continue;
+            }
+
+            var resolvedPath = Path.GetFullPath(resolution.ResolvedPath);
+            if (!visited.Add(resolvedPath) || (!File.Exists(resolvedPath) && !Directory.Exists(resolvedPath)) ||
+                !RuntimeVisitors.HasInterpreterHost)
+            {
+                continue;
+            }
+
+            BlockStatement moduleBlock;
+            try
+            {
+                var code = Directory.Exists(resolvedPath)
+                    ? Apis.FromDirectory(resolvedPath)
+                    : Apis.FromFile(resolvedPath);
+                var host = RuntimeVisitors.CreateInterpreterHost(StandardLibraries);
+                moduleBlock = host.BuildModule(code, resolvedPath);
+            }
+            catch (Exception)
+            {
+                // 解析失败交由真正的模块加载流程报告
+                continue;
+            }
+
+            PreprocessExtensionDefinitions(moduleBlock, resolvedPath, visited);
         }
     }
 
@@ -2577,7 +2794,12 @@ public class BytecodeCompiler : IBytecodeCompiler
         SourcePosition initPosition = default,
         Dictionary<string, SourcePosition>? declaredMemberPositions = null,
         bool isRecord = false,
-        List<RecordFieldMetadata>? recordFields = null)
+        List<RecordFieldMetadata>? recordFields = null,
+        bool isUnion = false,
+        List<UnionTagMetadata>? unionTags = null,
+        string? unionDeclarationName = null,
+        object? unionIdentity = null,
+        List<string>? unionTypeArguments = null)
     {
         var classMetadata = new ClassMetadata
         {
@@ -2598,7 +2820,12 @@ public class BytecodeCompiler : IBytecodeCompiler
                 ? new Dictionary<string, SourcePosition>(declaredMemberPositions, StringComparer.Ordinal)
                 : new Dictionary<string, SourcePosition>(StringComparer.Ordinal),
             IsRecord = isRecord,
-            RecordFields = recordFields ?? []
+            RecordFields = recordFields ?? [],
+            IsUnion = isUnion,
+            UnionTags = unionTags ?? [],
+            UnionDeclarationName = unionDeclarationName,
+            UnionIdentity = unionIdentity ?? new object(),
+            UnionTypeArguments = unionTypeArguments ?? []
         };
 
         // 处理实例字段

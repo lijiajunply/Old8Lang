@@ -27,6 +27,7 @@ public class ListAddListMethod : BaseInstanceMethod
         VariateManager manager, SourcePosition position)
     {
         var list = (ListLangValue)instance;
+        list.EnsureMutable("AddList");
         var otherParam = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager));
 
         if (otherParam is not ListLangValue otherList)
@@ -52,6 +53,24 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
     {
+        if (instance is ListLangValue langList)
+        {
+            langList.EnsureMutable("AddList");
+            var otherParam = IlValueBridge.Wrap(arguments[0]);
+            if (otherParam is not ListLangValue otherLangList)
+            {
+                throw new ArgumentException("AddList 方法的参数必须是列表类型");
+            }
+
+            lock (langList.GetSyncRoot())
+            {
+                CapacityListRuntime.EnsureBeforeAdd(langList.Values, otherLangList.Values.Count);
+                langList.Values.AddRange(otherLangList.Values);
+            }
+
+            return new VoidLangValue();
+        }
+
         if (instance is List<object?> list)
         {
             if (arguments[0] is not List<object?> otherList)

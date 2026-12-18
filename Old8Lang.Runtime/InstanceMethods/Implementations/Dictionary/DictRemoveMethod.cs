@@ -23,6 +23,8 @@ public class DictRemoveMethod : BaseInstanceMethod
     {
         var dict = (DictionaryLangValue)instance;
         var key = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager));
+        if (dict.IsImmutable)
+            return dict.RemoveImmutable(key);
 
         // 查找并移除键值对
         var index = dict.Value.FindIndex(x => x.Key.Equal(key));
@@ -47,11 +49,23 @@ public class DictRemoveMethod : BaseInstanceMethod
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
     {
+        if (typeof(LangValueType).IsAssignableFrom(instanceType) || instanceType == typeof(object))
+            return typeof(LangValueType);
         return typeof(bool);
     }
 
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
+        if (instance is DictionaryLangValue langDict && arguments.Length > 0)
+        {
+            var key = IlValueBridge.Wrap(arguments[0]);
+            if (langDict.IsImmutable)
+                return langDict.RemoveImmutable(key);
+            var index = langDict.Value.FindIndex(x => x.Key.Equal(key));
+            if (index >= 0) langDict.Value.RemoveAt(index);
+            return new BoolLangValue(index >= 0);
+        }
+
         if (instance is Dictionary<object, object> dict && arguments.Length > 0)
         {
             var key = arguments[0];

@@ -45,8 +45,8 @@ public class DictKeysMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
             throw new ArgumentException($"实例必须是字典类型，实际是 {instance.GetType().Name}");
         }
 
-        var manager = new VariateManager();
-        dict.Accept(RuntimeVisitors.CreateInterpreter(manager));
+        if (dict.Value.Count == 0 && dict.Tuples.Count > 0)
+            dict.Accept(RuntimeVisitors.CreateInterpreter(new VariateManager()));
         return dict.Value.Select(pair => IlValueBridge.Unwrap(pair.Key)).ToList();
     }
 
@@ -60,6 +60,10 @@ public class DictKeysMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         if (instance is Dictionary<object, object> dict)
         {
             return dict.Keys.Cast<object?>().ToList();
+        }
+        if (instance is DictionaryLangValue langDict)
+        {
+            return langDict.Value.Select(pair => IlValueBridge.Unwrap(pair.Key)).ToList();
         }
         throw new ArgumentException("实例必须是 Dictionary 类型");
     }

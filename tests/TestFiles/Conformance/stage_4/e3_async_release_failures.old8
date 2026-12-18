@@ -1,0 +1,100 @@
+async func releaseResource(name, fail) {
+    PrintLine("release-start:" + name)
+    await Task.Delay(5)
+    if fail {
+        throw ValueError("cleanup-" + name)
+    }
+    PrintLine("release-end:" + name)
+}
+class Res {
+    name <- ""
+    fail <- false
+    func init(name, fail) {
+        this.name <- name
+        this.fail <- fail
+    }
+    func DisposeAsync() {
+        return releaseResource(this.name, this.fail)
+    }
+}
+async func bodyFail() {
+    r <- Res("B", false)
+    try {
+        PrintLine("body-fail")
+        await Task.Delay(1)
+        throw ValueError("boom")
+    } finally {
+        await r.DisposeAsync()
+    }
+}
+async func cleanupFail() {
+    r <- Res("C", true)
+    try {
+        PrintLine("cleanup-body")
+        await Task.Delay(1)
+    } finally {
+        await r.DisposeAsync()
+    }
+    PrintLine("unreachable")
+}
+async func cleanupPrimary() {
+    r <- Res("P", true)
+    primary <- null
+    try {
+        PrintLine("primary-body")
+        await Task.Delay(1)
+        throw ValueError("primary")
+    } catch (e) {
+        primary <- e
+    }
+    try {
+        await r.DisposeAsync()
+    } catch (ce) {
+        if primary != null {
+            Error("清理失败: ", ce)
+        } else {
+            throw ce
+        }
+    }
+    if primary != null {
+        throw primary
+    }
+}
+async func cancelBody() {
+    r <- Res("K", false)
+    try {
+        PrintLine("cancel-body")
+        throw OperationCancelledError("cancel")
+    } finally {
+        await r.DisposeAsync()
+    }
+}
+async func cancelCleanup() {
+    r <- Res("KC", true)
+    primary <- null
+    try {
+        PrintLine("cancel-cleanup-body")
+        throw OperationCancelledError("cancel2")
+    } catch (e) {
+        primary <- e
+    }
+    try {
+        await r.DisposeAsync()
+    } catch (ce) {
+        if primary != null {
+            Error("清理失败: ", ce)
+        } else {
+            throw ce
+        }
+    }
+    if primary != null {
+        throw primary
+    }
+}
+try { await bodyFail() } catch (e) { PrintLine("caught:" + e.Type + ":" + e.Message) }
+try { await cleanupFail() } catch (e) { PrintLine("caught:" + e.Type + ":" + e.Message) }
+PrintLine("after-cleanup")
+try { await cleanupPrimary() } catch (e) { PrintLine("caught:" + e.Type + ":" + e.Message) }
+try { await cancelBody() } catch (e) { PrintLine("caught:" + e.Type + ":" + e.Message) }
+try { await cancelCleanup() } catch (e) { PrintLine("caught:" + e.Type + ":" + e.Message) }
+PrintLine("STAGE4_E3_FAILURE_OK")

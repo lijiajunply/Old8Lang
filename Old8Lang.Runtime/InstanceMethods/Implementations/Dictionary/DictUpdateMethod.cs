@@ -26,6 +26,7 @@ public class DictUpdateMethod : BaseInstanceMethod
         VariateManager manager, SourcePosition position)
     {
         var dict = (DictionaryLangValue)instance;
+        dict.EnsureMutable("Update");
 
         if (parameters.Count == 1)
         {

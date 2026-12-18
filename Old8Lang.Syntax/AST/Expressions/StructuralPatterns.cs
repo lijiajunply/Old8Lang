@@ -50,3 +50,41 @@ public sealed class StructuralListPattern(
     public IReadOnlyList<StructuralPattern> Elements { get; } = elements.ToArray();
     public StructuralRestPattern? Rest { get; } = rest;
 }
+
+
+/// <summary>标量字面量模式，用于 union 负载等结构位置。</summary>
+public sealed class StructuralLiteralPattern(object? literalValue, SourcePosition position = default)
+    : StructuralPattern(position)
+{
+    public object? LiteralValue { get; } = literalValue;
+}
+
+/// <summary>闭合可辨识联合标签模式 <c>Type.Tag(payload...)</c>。</summary>
+public sealed class StructuralUnionPattern : StructuralPattern
+{
+    public StructuralUnionPattern(
+        string typeName,
+        string tagName,
+        IReadOnlyList<StructuralPattern> payloadPatterns,
+        SourcePosition position = default) : this(typeName, tagName, payloadPatterns, null, position)
+    {
+    }
+
+    public StructuralUnionPattern(
+        string typeName,
+        string tagName,
+        IReadOnlyList<StructuralPattern> payloadPatterns,
+        IReadOnlyList<string>? typeArguments,
+        SourcePosition position = default) : base(position)
+    {
+        TypeName = typeName;
+        TagName = tagName;
+        PayloadPatterns = payloadPatterns.ToArray();
+        TypeArguments = typeArguments?.ToArray() ?? [];
+    }
+
+    public string TypeName { get; }
+    public string TagName { get; }
+    public IReadOnlyList<StructuralPattern> PayloadPatterns { get; }
+    public IReadOnlyList<string> TypeArguments { get; }
+}

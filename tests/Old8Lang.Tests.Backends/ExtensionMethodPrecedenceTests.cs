@@ -39,83 +39,61 @@ public class ExtensionMethodPrecedenceTests
     [Fact]
     public void ExtensionOnBuiltinType_DoesNotOverrideNativeMethod_AcrossAllThreeModes()
     {
-        try
-        {
-            RunAllThreeModes("""
-                extension string {
-                    func ToStr() -> string {
-                        return "ext"
-                    }
+        RunAllThreeModes("""
+            extension string {
+                func ToStr() -> string {
+                    return "ext"
                 }
+            }
 
-                Assert.Equal("x", "x".ToStr())
-                """);
-        }
-        finally
-        {
-            InstanceMethodRegistry.Instance.UnregisterExtensionMethods(typeof(StringLangValue));
-        }
+            Assert.Equal("x", "x".ToStr())
+            """);
     }
 
     [Fact]
     public void ExtensionWithoutNativeCounterpart_RemainsCallable_AcrossAllThreeModes()
     {
-        try
-        {
-            RunAllThreeModes("""
-                extension string {
-                    func shout() -> string {
-                        return this + "!"
-                    }
+        RunAllThreeModes("""
+            extension string {
+                func shout() -> string {
+                    return this + "!"
                 }
+            }
 
-                Assert.Equal("hi!", "hi".shout())
-                """);
-        }
-        finally
-        {
-            InstanceMethodRegistry.Instance.UnregisterExtensionMethods(typeof(StringLangValue));
-        }
+            Assert.Equal("hi!", "hi".shout())
+            """);
     }
 
     [Fact]
-    public void SequentialExtensions_AreIsolatedByRegistryCleanup()
+    public void SequentialExtensions_AreIsolatedBySessionScopeWithoutCleanup()
     {
         var registry = InstanceMethodRegistry.Instance;
 
-        int stringRemoved;
-        int intRemoved;
-        try
-        {
-            // 用例 A：同时覆盖原生 ToStr 并新增 Triple
-            RunAllThreeModes("""
-                extension string {
-                    func ToStr() -> string {
-                        return "ext-a"
-                    }
+        // 用例 A：同时覆盖原生 ToStr 并新增 Triple（进程级注册表应保持不受污染）
+        RunAllThreeModes("""
+            extension string {
+                func ToStr() -> string {
+                    return "ext-a"
                 }
+            }
 
-                extension int {
-                    func Triple() -> int {
-                        return this * 3
-                    }
+            extension int {
+                func Triple() -> int {
+                    return this * 3
                 }
+            }
 
-                Assert.Equal("x", "x".ToStr())
-                n <- 2
-                Assert.Equal(6, n.Triple())
-                """);
-        }
-        finally
-        {
-            stringRemoved = registry.UnregisterExtensionMethods(typeof(StringLangValue));
-            intRemoved = registry.UnregisterExtensionMethods(typeof(IntLangValue));
-        }
+            Assert.Equal("x", "x".ToStr())
+            n <- 2
+            Assert.Equal(6, n.Triple())
+            """);
 
-        Assert.True(stringRemoved > 0, $"stringRemoved={stringRemoved}");
-        Assert.True(intRemoved > 0, $"intRemoved={intRemoved}");
+        Assert.Null(registry.ResolveMethod(typeof(IntLangValue), "Triple", [], null));
+        var globalStringToStr = registry.TryGetMethod(typeof(StringLangValue), "ToStr");
+        Assert.NotNull(globalStringToStr);
+        Assert.False(globalStringToStr!.IsExtensionMethod);
 
-        // 回收后：语言层 ToStr 回到原生实现，A 的 Triple 不再可见。
+        // 回收后：语言层 ToStr 回到原生实现，A 的 Triple 在新会话中不可见（无需手动清理）。
         var interpreter = new LangInterpreter();
         interpreter.Build("Assert.Equal(\"x\", \"x\".ToStr())").Run(interpreter.Manager);
 
@@ -124,27 +102,20 @@ public class ExtensionMethodPrecedenceTests
         Assert.ThrowsAny<Old8Lang.Error.Old8Exception>(() =>
             missing.Build("n <- 2\nn.Triple()").Run(manager2));
 
-        // 用例 B：注册另一批扩展，不应被上一个用例的注册影响。
-        try
-        {
-            RunAllThreeModes("""
-                extension int {
-                    func Quadruple() -> int {
-                        return this * 4
-                    }
+        // 用例 B：注册另一批扩展，不应受上一个会话的注册影响。
+        RunAllThreeModes("""
+            extension int {
+                func Quadruple() -> int {
+                    return this * 4
                 }
+            }
 
-                n <- 2
-                Assert.Equal(8, n.Quadruple())
-                Assert.Equal("2", n.ToStr())
-                """);
-        }
-        finally
-        {
-            registry.UnregisterExtensionMethods(typeof(IntLangValue));
-        }
+            n <- 2
+            Assert.Equal(8, n.Quadruple())
+            Assert.Equal("2", n.ToStr())
+            """);
 
-        // 清理后 Triple/Quadruple 都不再注册。
+        // 进程级注册表始终不包含脚本扩展。
         Assert.Null(registry.ResolveMethod(typeof(IntLangValue), "Triple", [], null));
         Assert.Null(registry.ResolveMethod(typeof(IntLangValue), "Quadruple", [], null));
     }

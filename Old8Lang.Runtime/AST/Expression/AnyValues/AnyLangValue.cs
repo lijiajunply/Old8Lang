@@ -276,7 +276,7 @@ public partial class AnyLangValue : LangValueType
             }
 
             // 类自身没有同名方法时回退到用户类扩展方法（优先级低于类定义方法）。
-            var classExtension = InstanceMethodRegistry.Instance.ResolveClassMethod(
+            var classExtension = manager.Extensions.ResolveClassMethod(
                 ClassId.IdName, methodName, instance.Ids, local: null);
             if (classExtension is not null)
             {
@@ -291,6 +291,16 @@ public partial class AnyLangValue : LangValueType
             if (methodName == "GetType" && instance.Ids.Count == 0 && instance.NamedArgs.Count == 0)
             {
                 return new TypeLangValue(ClassId.IdName);
+            }
+
+            // 用户类没有同名方法时与 IL / 虚拟机一致回退到语言内置值方法（ToStr/ToHash 等），
+            // 由 record/union 的打印、哈希实现提供统一结果。
+            InstanceMethodInitializer.EnsureInitialized();
+            var builtinMethod = ScopedInstanceMethodResolver.ResolveMethod(
+                manager.Extensions, GetType(), methodName, instance.Ids, local: null);
+            if (builtinMethod is not null)
+            {
+                return builtinMethod.Execute(this, instance.Ids, manager, instance.Position);
             }
 
             // 调用形态下的缺失成员与 IL / 虚拟机一致报 METHOD_NOT_FOUND_ERROR；

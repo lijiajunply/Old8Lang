@@ -189,6 +189,7 @@ public class CallFrame
         ConstantPool = null;
         DefiningFile = null;
         InlineExecutedFinallyStarts = null;
+        InlineFinallyExceptionIP = null;
         ClearedAnnotationLocals?.Clear();
         // 帧是池化复用的，必须清掉上一次调用留下的返回值标记与求值栈基准，
         // 否则复用该帧的无返回值函数会被误判为"已留下返回值"，或异常展开时截断到旧深度
@@ -212,6 +213,7 @@ public class CallFrame
         Caller = null;
         ProfileSample = null;
         InlineExecutedFinallyStarts = null;
+        InlineFinallyExceptionIP = null;
         ClearedAnnotationLocals = null;
         AbortAllObjectInitializations();
         _objectInitScopes = null;
@@ -223,6 +225,12 @@ public class CallFrame
     /// 避免同一个 finally 在“内联探测 + HandleException”之间被重复执行。
     /// </summary>
     internal HashSet<int>? InlineExecutedFinallyStarts { get; set; }
+
+    /// <summary>
+    /// 内联展开 finally 时异常抛出的指令位置；外帧异常分派应按 finally 内的位置处理，
+    /// 不能退回 return/jump 指令而误入同一 try 的 catch。
+    /// </summary>
+    internal int? InlineFinallyExceptionIP { get; set; }
 
     /// <summary>是否存在待执行的 defer（运行期动作或旧式内联指令）</summary>
     public bool HasDeferredInstructions =>

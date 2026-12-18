@@ -185,7 +185,15 @@ public static class GlobalVariableAnalysis
                         var code = isDirectory
                             ? Apis.FromDirectory(moduleAbsolutePath)
                             : Apis.FromFile(moduleAbsolutePath);
-                        moduleBlock = interpreter.Build(code, moduleAbsolutePath);
+                        var previousPath = interpreter.Manager.Path;
+                        try
+                        {
+                            moduleBlock = interpreter.BuildModule(code, moduleAbsolutePath);
+                        }
+                        finally
+                        {
+                            interpreter.Manager.Path = previousPath;
+                        }
                     }
 
                     if (moduleBlock is not null)

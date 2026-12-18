@@ -10,6 +10,7 @@ using Old8Lang.Syntax;
 using Old8Lang.TypeSystem;
 using Old8Lang.Interpreter;
 using Old8Lang.Compiler.CodeGeneration;
+using Old8Lang.Execution;
 
 namespace Old8Lang.Semantic;
 
@@ -130,6 +131,7 @@ internal sealed partial class StaticSemanticAnalyzer
     private readonly HashSet<string> _activeInferenceKeys = new(StringComparer.Ordinal);
     private readonly HashSet<string> _analyzedDeclarations = new(StringComparer.Ordinal);
     private readonly HashSet<string> _visitedImports = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ModuleInfoSnapshot?> _moduleInfos = new(StringComparer.Ordinal);
     private FlowState _flow = new();
     private readonly Dictionary<string, string> _moduleAliases = new(StringComparer.Ordinal);
     private int _scopeCounter;
@@ -219,6 +221,8 @@ internal sealed partial class StaticSemanticAnalyzer
 
     internal string BindingIdentity(string name, SourcePosition position, string fallback, string kind = "Variable")
     {
+        if (string.Equals(position.FileName, ResultPrelude.FileName, StringComparison.Ordinal))
+            return fallback;
         var resolved = ResolveSnapshotIdentity(position, name);
         if (resolved is not null) return resolved;
         if (!_ownsSnapshot) return fallback;
@@ -415,7 +419,10 @@ internal sealed partial class StaticSemanticAnalyzer
                 var memberId = methodInit.Id;
                 var function = methodInit.Function;
                 var methodName = memberId.IdName;
-                var functionId = new LangId(methodName, memberId.AssumptionType, null, false,
+                var returnAnnotation = !string.IsNullOrWhiteSpace(function.Id?.AssumptionType)
+                    ? function.Id!.AssumptionType
+                    : memberId.AssumptionType;
+                var functionId = new LangId(methodName, returnAnnotation, null, false,
                     function.Id?.Position ?? function.Position);
                 var syntaxWithId = new FunctionSyntax(
                     functionId,
@@ -439,7 +446,7 @@ internal sealed partial class StaticSemanticAnalyzer
                     methodOwner: syntax.ClassName,
                     function.Parameters,
                     function.GenericParameters?.Select(g => g.Name).ToList() ?? [],
-                    memberId.AssumptionType,
+                    returnAnnotation,
                     function.IsAsync,
                     memberId.Position,
                     ++_declarationCounter);
@@ -571,15 +578,26 @@ internal sealed partial class StaticSemanticAnalyzer
             return;
         }
 
-        if (!_visitedImports.Add(resolvedLocal))
+        ModuleInfoSnapshot? moduleInfo;
+        if (_visitedImports.Add(resolvedLocal))
+        {
+            _analyzedModules.Add(providerModule?.Uri ?? TypeCheckConfig.ToFileUri(resolvedLocal));
+            moduleInfo = providerModule is not null ? LoadProviderModule(providerModule) : LoadModule(resolvedLocal);
+            _moduleInfos[resolvedLocal] = moduleInfo;
+        }
+        else if (!_moduleInfos.TryGetValue(resolvedLocal, out moduleInfo))
+        {
             return;
+        }
 
-        _analyzedModules.Add(providerModule?.Uri ?? TypeCheckConfig.ToFileUri(resolvedLocal));
-        var moduleInfo = providerModule is not null ? LoadProviderModule(providerModule) : LoadModule(resolvedLocal);
         if (moduleInfo is null) return;
 
         if (import.ModuleAlias is not null)
+        {
             _moduleAliases[import.ModuleAlias] = resolvedLocal;
+            foreach (var pair in moduleInfo.Classes)
+                Classes[$"{import.ModuleAlias}.{pair.Key}"] = pair.Value;
+        }
 
         foreach (var specifier in import.Specifiers)
         {
