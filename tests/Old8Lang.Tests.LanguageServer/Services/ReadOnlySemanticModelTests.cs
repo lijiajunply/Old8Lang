@@ -395,7 +395,7 @@ public class ReadOnlySemanticModelTests : IDisposable
     }
 
     [Fact]
-    public void ModeLimitations_MirrorExistingDiagnosticsAndIsolatePerProjectRoot()
+    public void GuiModeSupport_AndProjectModeIsolation()
     {
         var rootA = Path.Combine(_root, "a");
         var rootB = Path.Combine(_root, "b");
@@ -426,8 +426,8 @@ public class ReadOnlySemanticModelTests : IDisposable
         manager.ReanalyzeOpenDocuments();
         docA = manager.GetDocument(UriOf(fileA))!;
         docB = manager.GetDocument(UriOf(fileB))!;
-        var diagA = Assert.Single(docA.Diagnostics, d => d.Code == DiagnosticCodes.UnsupportedModeFeature);
-        var diagB = Assert.Single(docB.Diagnostics, d => d.Code == DiagnosticCodes.UnsupportedModeFeature);
+        Assert.DoesNotContain(docA.Diagnostics, d => d.Code == DiagnosticCodes.UnsupportedModeFeature);
+        Assert.DoesNotContain(docB.Diagnostics, d => d.Code == DiagnosticCodes.UnsupportedModeFeature);
         var diagnosticsBeforeA = docA.Diagnostics
             .Select(d => $"{d.Code}|{d.Message}|{d.Line}|{d.Column}")
             .ToList();
@@ -439,27 +439,17 @@ public class ReadOnlySemanticModelTests : IDisposable
         Assert.Equal("explicit", modelA.Project.ModeSource);
         Assert.Equal(3, modelA.Project.ConfigRevision);
         Assert.Equal("a", modelA.Project.ProjectName);
-        var limitationA = Assert.Single(modelA.ModeLimitations);
-        Assert.Equal(SemanticTargetMode.Il, limitationA.Mode);
-        Assert.Equal("Gui", limitationA.Feature);
-        Assert.False(limitationA.IsSupported);
-        Assert.Equal(DiagnosticCodes.UnsupportedModeFeature, limitationA.DiagnosticCode);
-        Assert.Equal(diagA.Message, limitationA.Reason);
-        Assert.Equal(diagA.Line - 1, limitationA.Location.Line);
-        Assert.Equal(diagA.Column, limitationA.Location.Column);
-        Assert.Equal(UriOf(fileA), limitationA.Location.Uri);
-
+        Assert.Empty(modelA.ModeLimitations);
         Assert.Equal(SemanticTargetMode.Vm, modelB.Project.Mode);
-        var limitationB = Assert.Single(modelB.ModeLimitations);
-        Assert.Equal(SemanticTargetMode.Vm, limitationB.Mode);
-        Assert.Equal(diagB.Message, limitationB.Reason);
-        Assert.Contains("VM", limitationB.Reason);
+        Assert.Equal(4, modelB.Project.ConfigRevision);
+        Assert.Equal("b", modelB.Project.ProjectName);
+        Assert.Empty(modelB.ModeLimitations);
         Assert.NotEqual(modelA.Project.CacheKey, modelB.Project.CacheKey);
         Assert.Equal(diagnosticsBeforeA, docA.Diagnostics
             .Select(d => $"{d.Code}|{d.Message}|{d.Line}|{d.Column}")
             .ToList());
 
-        // 切换到解释模式后不再报告模式限制；未知模式记录原因而非猜测限制。
+        // 切换到解释模式后同样无模式限制；未知模式记录原因而非猜测限制。
         store.Apply(Settings($$"""
             { "projects": [
                 { "rootUri": "{{UriOf(rootA)}}", "mode": "interpreter", "configRevision": 5 },

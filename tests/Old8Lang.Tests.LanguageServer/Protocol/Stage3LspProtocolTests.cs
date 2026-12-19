@@ -286,9 +286,16 @@ public class Stage3LspProtocolTests : IAsyncLifetime
     [Fact]
     public async Task ConfigurationSwitch_ReanalyzesOpenDocument_AndClearsModeDiagnostics()
     {
-        var file = Path.Combine(_tempDir, "gui.old8");
+        var file = Path.Combine(_tempDir, "mode_probe.old8");
         var uri = DocumentUri.FromFileSystemPath(file).ToString();
-        const string source = "import \"Gui\"\nPrintLine(1)\n";
+        const string source = """
+                              #!typecheck checked
+                              import "Gui"
+                              func choose(x) {
+                                  return x
+                              }
+                              r <- choose(1)
+                              """;
         File.WriteAllText(file, source);
 
         await _client!.SendNotificationAsync("workspace/didChangeConfiguration", new JObject
@@ -321,8 +328,7 @@ public class Stage3LspProtocolTests : IAsyncLifetime
             }
         });
         var ilDiagnostics = await _client.WaitForPublishDiagnosticsAsync(uri, 1);
-        AssertModeDiagnostic(ilDiagnostics,
-            "IL 模式不支持 Gui 模块（仅解释模式可用）；请显式切换到解释模式（-f）。");
+        AssertModeDiagnostic(ilDiagnostics, "Il");
 
         await _client.SendNotificationAsync("workspace/didChangeConfiguration", new JObject
         {
@@ -344,9 +350,10 @@ public class Stage3LspProtocolTests : IAsyncLifetime
         var vmDiagnostics = await _client.WaitForPublishDiagnosticsAsync(uri, 1, d =>
             ((JArray)d["diagnostics"]!).Any(x =>
                 x["code"]?.ToString() == DiagnosticCodes.UnsupportedModeFeature &&
-                x["message"]?.ToString()?.Contains("VM 模式", StringComparison.Ordinal) == true));
-        AssertModeDiagnostic(vmDiagnostics,
-            "VM 模式不支持 Gui 模块（仅解释模式可用）；请显式切换到解释模式（-f）。");
+                x["message"]?.ToString()?.Contains("目标模式 Vm", StringComparison.Ordinal) == true));
+        AssertModeDiagnostic(vmDiagnostics, "Vm");
+        Assert.DoesNotContain((JArray)vmDiagnostics["diagnostics"]!,
+            d => d["message"]?.ToString()?.Contains("Gui", StringComparison.Ordinal) == true);
 
         await _client.SendNotificationAsync("workspace/didChangeConfiguration", new JObject
         {
@@ -370,16 +377,16 @@ public class Stage3LspProtocolTests : IAsyncLifetime
             !((JArray)d["diagnostics"]!).Any(x => x["code"]?.ToString() == DiagnosticCodes.UnsupportedModeFeature));
         Assert.Empty((JArray)cleared["diagnostics"]!);
 
-        static void AssertModeDiagnostic(JToken publish, string expectedMessage)
+        static void AssertModeDiagnostic(JToken publish, string modeLabel)
         {
             var diagnostic = Assert.Single((JArray)publish["diagnostics"]!,
                 d => d["code"]?.ToString() == DiagnosticCodes.UnsupportedModeFeature);
-            Assert.Equal("Old8Lang Mode", diagnostic["source"]?.ToString());
-            Assert.Equal(expectedMessage, diagnostic["message"]?.ToString());
-            Assert.Equal(0, diagnostic["range"]!["start"]!["line"]!.Value<int>());
-            Assert.Equal(7, diagnostic["range"]!["start"]!["character"]!.Value<int>());
-            Assert.Equal(0, diagnostic["range"]!["end"]!["line"]!.Value<int>());
-            Assert.Equal(10, diagnostic["range"]!["end"]!["character"]!.Value<int>());
+            Assert.Equal("Old8Lang Semantic", diagnostic["source"]?.ToString());
+            var message = diagnostic["message"]?.ToString() ?? string.Empty;
+            Assert.Contains($"目标模式 {modeLabel}", message);
+            Assert.Contains("'choose'", message);
+            Assert.DoesNotContain("Gui", message);
+            Assert.Equal(2, diagnostic["range"]!["start"]!["line"]!.Value<int>());
         }
     }
 

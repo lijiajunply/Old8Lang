@@ -258,17 +258,12 @@ public class Stage3CliIntegrationTests : IDisposable
     }
 
     [Fact]
-    public void CheckImportModeRestriction_SharedAcrossTargetsAndLevels_IsSideEffectFree()
+    public void CheckGuiImport_SupportedAcrossTargetsAndLevels_IsSideEffectFree()
     {
         var appDll = BuildArtifactLocator.AppAssemblyPath;
         var marker = Path.Combine(_tempDir, "gui-marker.txt");
         var script = Write("gui_import.old8",
             $"import \"Gui\"\nFile.FileWrite(\"{marker.Replace("\\", "\\\\")}\", \"written\")\nPrintLine(\"RAN_GUI\")\n");
-        var expectedMessages = new Dictionary<string, string>
-        {
-            ["il"] = "IL 模式不支持 Gui 模块（仅解释模式可用）；请显式切换到解释模式（-f）。",
-            ["vm"] = "VM 模式不支持 Gui 模块（仅解释模式可用）；请显式切换到解释模式（-f）。"
-        };
 
         foreach (var target in new[] { "f", "il", "vm" })
         {
@@ -278,26 +273,8 @@ public class Stage3CliIntegrationTests : IDisposable
                 var run = RunApp(appDll, "check", script, "--target", target, "--type-check", level);
                 Assert.DoesNotContain("RAN_GUI", run.Stdout);
                 Assert.False(File.Exists(marker), $"{context} check 不应执行脚本或产生副作用。");
-                if (target == "f")
-                {
-                    Assert.True(run.ExitCode == 0, $"{context} exit={run.ExitCode}\n{run.Stdout}\n{run.Stderr}");
-                    Assert.DoesNotContain("O8-MODE-001", run.Stdout);
-                    continue;
-                }
-
-                var expected = expectedMessages[target];
-                Assert.Contains(expected, run.Stdout);
-                Assert.Contains("(1:7)", run.Stdout);
-                if (level == "strict")
-                {
-                    Assert.True(run.ExitCode == 1, $"{context} exit={run.ExitCode}\n{run.Stdout}\n{run.Stderr}");
-                    Assert.Contains("error O8-MODE-001", run.Stdout);
-                }
-                else
-                {
-                    Assert.True(run.ExitCode == 0, $"{context} exit={run.ExitCode}\n{run.Stdout}\n{run.Stderr}");
-                    Assert.Contains("warning O8-MODE-001", run.Stdout);
-                }
+                Assert.True(run.ExitCode == 0, $"{context} exit={run.ExitCode}\n{run.Stdout}\n{run.Stderr}");
+                Assert.DoesNotContain("O8-MODE-001", run.Stdout);
             }
         }
 

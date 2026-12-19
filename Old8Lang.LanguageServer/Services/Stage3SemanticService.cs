@@ -66,7 +66,9 @@ public static class Stage3SemanticService
             InferParameterTypesFromCalls = inference.InferParameterTypesFromCalls,
             InferReturnTypesFromBody = inference.InferReturnTypesFromBody,
             FallbackToDynamic = inference.FallbackToDynamic,
-            ExplicitTargetRequested = projectSnapshot.ModeSource.StartsWith("explicit", StringComparison.Ordinal),
+            // 项目/IDE 选择的执行模式不等同于 CLI `check --target` 的显式目标请求；
+            // Dynamic 级别保持旧脚本行为，Checked/Strict 仍按级别报告模式兼容提示。
+            ExplicitTargetRequested = false,
             ModuleProvider = moduleProvider,
             HeaderDirectives = directives,
             Snapshot = snapshot
@@ -129,7 +131,7 @@ public static class Stage3SemanticService
             InferParameterTypesFromCalls = inference?.InferParameterTypesFromCalls ?? true,
             InferReturnTypesFromBody = inference?.InferReturnTypesFromBody ?? true,
             FallbackToDynamic = inference?.FallbackToDynamic ?? true,
-            ExplicitTargetRequested = snapshot?.Project.ModeSource.StartsWith("explicit", StringComparison.Ordinal) == true,
+            ExplicitTargetRequested = false,
             ModuleProvider = moduleProvider,
             HeaderDirectives = directives,
             Snapshot = snapshot

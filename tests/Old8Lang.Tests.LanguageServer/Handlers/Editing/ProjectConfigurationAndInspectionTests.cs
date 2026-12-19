@@ -33,15 +33,8 @@ public class ProjectConfigurationAndInspectionTests : IDisposable
 
     private static JToken Settings(string json) => JToken.Parse(json);
 
-    private static string ModeDiagnosticCount(IEnumerable<DiagnosticInfo> diagnostics)
-    {
-        return string.Join(",", diagnostics
-            .Where(d => d.Code == DiagnosticCodes.UnsupportedModeFeature)
-            .Select(d => $"{d.Severity}@{d.Line}:{d.Column}"));
-    }
-
     [Fact]
-    public async Task Configuration_IsolatedPerRoot_ReanalyzesGuiWhenModeChanges()
+    public async Task Configuration_IsolatedPerRoot_ReanalyzesGuiAcrossModesWithoutFalseRestriction()
     {
         var rootA = Path.Combine(_root, "a");
         var rootB = Path.Combine(_root, "b");
@@ -49,17 +42,22 @@ public class ProjectConfigurationAndInspectionTests : IDisposable
         Directory.CreateDirectory(rootB);
         var fileA = Path.Combine(rootA, "main.old8");
         var fileB = Path.Combine(rootB, "main.old8");
+        var badFile = Path.Combine(rootA, "bad.old8");
         const string guiSource = "import \"Gui\"\nPrintLine(1)\n";
+        const string badSource = "result <- unknownVar\n";
         await File.WriteAllTextAsync(fileA, guiSource);
         await File.WriteAllTextAsync(fileB, guiSource);
+        await File.WriteAllTextAsync(badFile, badSource);
 
         var documentManager = new DocumentManager();
         var store = new WorkspaceConfigurationStore();
         documentManager.AttachConfigurationStore(store);
         var uriA = UriOf(fileA);
         var uriB = UriOf(fileB);
-        var docA = documentManager.UpdateDocument(uriA, guiSource, documentVersion: 1);
-        var docB = documentManager.UpdateDocument(uriB, guiSource, documentVersion: 1);
+        var uriBad = UriOf(badFile);
+        documentManager.UpdateDocument(uriA, guiSource, documentVersion: 1);
+        documentManager.UpdateDocument(uriB, guiSource, documentVersion: 1);
+        documentManager.UpdateDocument(uriBad, badSource, documentVersion: 1);
 
         var settings = Settings($$"""
             {
@@ -79,30 +77,36 @@ public class ProjectConfigurationAndInspectionTests : IDisposable
         }, CancellationToken.None);
 
         Assert.Equal(7, store.Revision);
+        Assert.Equal("il", store.GetExplicit(rootA)!.Mode);
+        Assert.Equal("interpreter", store.GetExplicit(rootB)!.Mode);
         var resultA = documentManager.GetDocument(uriA)!;
         var resultB = documentManager.GetDocument(uriB)!;
-        var diagA = Assert.Single(resultA.Diagnostics, d => d.Code == DiagnosticCodes.UnsupportedModeFeature);
-        Assert.Equal(Old8Lang.LanguageServer.Models.DiagnosticSeverity.Warning, diagA.Severity);
-        Assert.Equal("Old8Lang Mode", diagA.Source);
-        Assert.Contains("IL", diagA.Message);
+        Assert.DoesNotContain(resultA.Diagnostics, d => d.Code == DiagnosticCodes.UnsupportedModeFeature);
         Assert.DoesNotContain(resultB.Diagnostics, d => d.Code == DiagnosticCodes.UnsupportedModeFeature);
+        Assert.Contains(documentManager.GetDocument(uriBad)!.Diagnostics, d => d.Code == DiagnosticCodes.UndefinedSymbol);
 
-        // 切换模式后旧模式诊断必须撤销，且只影响对应项目根。
-        var switched = Settings($$"""
+        // 规则级别覆盖只作用于对应项目根。
+        var withRule = Settings($$"""
             {
               "projects": [
-                { "rootUri": "{{UriOf(rootA)}}", "mode": "interpreter", "parameterHints": false },
-                { "rootUri": "{{UriOf(rootB)}}", "mode": "vm", "rules": { "O8-MODE-001": "error" } }
+                { "rootUri": "{{UriOf(rootA)}}", "mode": "interpreter", "rules": { "O8-SEM-001": "off" } },
+                { "rootUri": "{{UriOf(rootB)}}", "mode": "vm" }
               ]
             }
             """);
-        store.Apply(switched);
+        store.Apply(withRule);
         var reanalyzed = documentManager.ReanalyzeOpenDocuments();
-        Assert.Equal(2, reanalyzed.Count);
+        Assert.Equal(3, reanalyzed.Count);
         Assert.DoesNotContain(documentManager.GetDocument(uriA)!.Diagnostics, d => d.Code == DiagnosticCodes.UnsupportedModeFeature);
-        var diagB = Assert.Single(documentManager.GetDocument(uriB)!.Diagnostics, d => d.Code == DiagnosticCodes.UnsupportedModeFeature);
-        Assert.Equal(Old8Lang.LanguageServer.Models.DiagnosticSeverity.Error, diagB.Severity);
-        Assert.Contains("VM", diagB.Message);
+        Assert.DoesNotContain(documentManager.GetDocument(uriB)!.Diagnostics, d => d.Code == DiagnosticCodes.UnsupportedModeFeature);
+        Assert.DoesNotContain(documentManager.GetDocument(uriBad)!.Diagnostics, d => d.Code == DiagnosticCodes.UndefinedSymbol);
+        store.Apply(Settings($$"""
+            { "projects": [ { "rootUri": "{{UriOf(rootA)}}", "mode": "vm", "rules": { "O8-SEM-001": "warning" } } ] }
+            """));
+        var reanalyzedRule = documentManager.ReanalyzeOpenDocuments();
+        Assert.Equal(3, reanalyzedRule.Count);
+        var diagBadWarning = Assert.Single(documentManager.GetDocument(uriBad)!.Diagnostics, d => d.Code == DiagnosticCodes.UndefinedSymbol);
+        Assert.Equal(Old8Lang.LanguageServer.Models.DiagnosticSeverity.Warning, diagBadWarning.Severity);
 
         // 未知模式回退通用检查并给警告。
         var unknown = Settings($$"""{ "projects": [ { "rootUri": "{{UriOf(rootA)}}", "mode": "jit" } ] }""");
@@ -112,13 +116,37 @@ public class ProjectConfigurationAndInspectionTests : IDisposable
         Assert.Null(store.GetExplicit(rootA)!.Mode);
         var unknownDoc = documentManager.ParseForInspection(uriA, guiSource);
         Assert.DoesNotContain(unknownDoc.Diagnostics, d => d.Code == DiagnosticCodes.UnsupportedModeFeature);
+    }
 
-        // 规则可关闭诊断。
+    [Fact]
+    public void DynamicGuiTemplate_WithVmModeSelected_HasNoFalseModeDiagnostics()
+    {
+        var project = Path.Combine(_root, "gui-vm");
+        Directory.CreateDirectory(project);
+        var file = Path.Combine(project, "main.old8");
+        const string source = """
+                              import "Gui"
+
+                              count <- Gui.State(0)
+
+                              func NextCount(value) {
+                                  return value + 1
+                              }
+                              """;
+        File.WriteAllText(file, source);
+        var documentManager = new DocumentManager();
+        var store = new WorkspaceConfigurationStore();
+        documentManager.AttachConfigurationStore(store);
         store.Apply(Settings($$"""
-            { "projects": [ { "rootUri": "{{UriOf(rootA)}}", "mode": "il", "rules": { "O8-MODE-001": "off" } } ] }
+            { "projects": [ { "rootUri": "{{UriOf(project)}}", "mode": "vm", "configRevision": 1 } ] }
             """));
-        var offDoc = documentManager.ParseForInspection(uriA, guiSource);
-        Assert.DoesNotContain(offDoc.Diagnostics, d => d.Code == DiagnosticCodes.UnsupportedModeFeature);
+
+        var uri = UriOf(file);
+        var document = documentManager.UpdateDocument(uri, source, documentVersion: 1);
+
+        Assert.DoesNotContain(document.Diagnostics, d => d.Code == DiagnosticCodes.UnsupportedModeFeature);
+        Assert.DoesNotContain(document.Diagnostics, d => d.Message.Contains("Gui", StringComparison.Ordinal));
+        Assert.DoesNotContain(document.Diagnostics, d => d.Message.Contains("需要具体类型", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -146,7 +174,7 @@ public class ProjectConfigurationAndInspectionTests : IDisposable
         documentManager.UpdateDocument(uri, "import \"Gui\"\n" + source, documentVersion: 1);
 
         var parsed = documentManager.GetDocument(uri)!;
-        Assert.Contains(parsed.Diagnostics, d => d.Code == DiagnosticCodes.UnsupportedModeFeature);
+        Assert.DoesNotContain(parsed.Diagnostics, d => d.Code == DiagnosticCodes.UnsupportedModeFeature);
 
         var inlayDefault = new InlayHintHandler(documentManager, null, store);
         var defaultHints = await inlayDefault.Handle(new InlayHintParams

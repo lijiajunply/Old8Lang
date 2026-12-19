@@ -390,13 +390,21 @@ public class IdeFormattingAndCodeActionTests
             Assert.Equal(2, renameChange.Edits.Count);
             Assert.Equal(new[] { 0, 1 }, renameChange.Edits.Select(e => e.Range.Start.Line).OrderBy(x => x));
 
-            var guiFile = Path.Combine(dir, "gui.old8");
-            const string guiSource = "import \"Gui\"\nPrintLine(1)\n";
-            var guiInitialTask = WaitForDiagnosticsAsync(client, guiFile, 1);
-            await client.DidOpenAsync(guiFile, guiSource, 1);
-            await guiInitialTask;
+            var modeFile = Path.Combine(dir, "mode_probe.old8");
+            const string modeSource = """
+                                        #!typecheck checked
+                                        import "Gui"
+                                        func choose(x) {
+                                            return x
+                                        }
+                                        r <- choose(1)
+                                        """;
+            var modeInitialTask = WaitForDiagnosticsAsync(client, modeFile, 1);
+            await client.DidOpenAsync(modeFile, modeSource, 1);
+            var modeInitial = await modeInitialTask;
+            Assert.DoesNotContain(modeInitial.Diagnostics, d => d.Code?.GetString() == "O8-MODE-001");
 
-            var ilDiagnosticsTask = WaitForDiagnosticsAsync(client, guiFile, 1,
+            var ilDiagnosticsTask = WaitForDiagnosticsAsync(client, modeFile, 1,
                 d => d.Diagnostics.Any(x => x.Code?.GetString() == "O8-MODE-001"));
             await client.DidChangeConfigurationAsync(new
             {
@@ -409,9 +417,11 @@ public class IdeFormattingAndCodeActionTests
                 }
             });
             var ilUpdate = await ilDiagnosticsTask;
-            Assert.Contains(ilUpdate.Diagnostics, d => d.Code?.GetString() == "O8-MODE-001");
+            var modeDiagnostic = Assert.Single(ilUpdate.Diagnostics, d => d.Code?.GetString() == "O8-MODE-001");
+            Assert.Contains("目标模式 Il", modeDiagnostic.Message);
+            Assert.DoesNotContain("Gui", modeDiagnostic.Message);
 
-            var clearedTask = WaitForDiagnosticsAsync(client, guiFile, 1,
+            var clearedTask = WaitForDiagnosticsAsync(client, modeFile, 1,
                 d => d.Diagnostics.All(x => x.Code?.GetString() != "O8-MODE-001"));
             await client.DidChangeConfigurationAsync(new
             {
