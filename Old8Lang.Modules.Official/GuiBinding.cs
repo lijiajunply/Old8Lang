@@ -11,7 +11,7 @@ namespace Old8Lang.Modules.Official;
 /// </summary>
 public static class Gui
 {
-    public static object Text(object? text)
+    public static TextGuiView Text(object? text)
     {
         if (text is not string value)
         {
@@ -21,7 +21,7 @@ public static class Gui
         return new TextGuiView(value);
     }
 
-    public static object Button(object? label, object? action)
+    public static ButtonGuiView Button(object? label, object? action)
     {
         if (label is not string text)
         {
@@ -39,22 +39,22 @@ public static class Gui
         return new ButtonGuiView(text, () => bound.Invoke());
     }
 
-    public static object VStack(object? children)
+    public static StackGuiView VStack(object? children)
     {
         return new StackGuiView(GuiStackOrientation.Vertical, RequireChildren("Gui.VStack", children));
     }
 
-    public static object HStack(object? children)
+    public static StackGuiView HStack(object? children)
     {
         return new StackGuiView(GuiStackOrientation.Horizontal, RequireChildren("Gui.HStack", children));
     }
 
-    public static object State(object? value)
+    public static GuiState State(object? value)
     {
         return new GuiState(value);
     }
 
-    public static object TextField(object? hint, object? binding)
+    public static TextFieldGuiView TextField(object? hint, object? binding)
     {
         if (hint is not string text)
         {

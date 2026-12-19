@@ -1945,6 +1945,7 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
     {
         var moduleAlias = importStatement.GetModuleAlias();
         var importString = importStatement.GetImportString();
+        var moduleName = importString.Trim('"');
 
         if (!string.IsNullOrEmpty(moduleAlias))
         {
@@ -1955,9 +1956,52 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
                 Name = moduleAlias,
                 Kind = SymbolKind.Variable,
                 Type = "module",
+                ModuleName = moduleName,
                 Location = location,
                 Documentation = $"Imported module: {importString}"
             });
+            return;
         }
+
+        // 与运行时一致：不带别名的标准库导入会把模块名本身绑定到当前作用域，
+        // 例如 import "Net" 后可通过 Net.WebApiServer() 访问模块导出。
+        if (importStatement.IsSelective ||
+            importStatement.IsDynamicImport ||
+            importStatement.GetFromClause() ||
+            importStatement.IsLazy ||
+            Old8Lang.ModuleSystem.StandardLibrary.StandardLibraryRegistry.GetLibraryInfo(moduleName) is null)
+        {
+            return;
+        }
+
+        var implicitModuleName = Path.GetFileNameWithoutExtension(moduleName);
+        if (string.IsNullOrEmpty(implicitModuleName) || !IsValidModuleBindingName(implicitModuleName))
+        {
+            return;
+        }
+
+        var implicitLocation = CreateLocation(
+            importStatement.ModuleNamePosition,
+            moduleName.Length,
+            importStatement.Position);
+        scope.Declare(new SymbolInfo
+        {
+            Name = implicitModuleName,
+            Kind = SymbolKind.Variable,
+            Type = "module",
+            ModuleName = moduleName,
+            Location = implicitLocation,
+            Documentation = $"Imported module: {importString}"
+        });
+    }
+
+    private static bool IsValidModuleBindingName(string name)
+    {
+        if (string.IsNullOrEmpty(name) || !(char.IsLetter(name[0]) || name[0] == '_'))
+        {
+            return false;
+        }
+
+        return name.All(character => char.IsLetterOrDigit(character) || character == '_');
     }
 }

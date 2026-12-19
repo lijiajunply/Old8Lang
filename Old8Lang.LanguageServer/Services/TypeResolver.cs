@@ -207,6 +207,16 @@ public static class TypeResolver
                 : null;
         }
 
+        if (BuiltInTypeMemberCompletionProvider.TryResolveTypeSymbol(normalized, out var builtInSymbol))
+        {
+            return builtInSymbol;
+        }
+
+        if (StandardLibraryMemberCompletionProvider.TryResolveTypeSymbol(normalized, out var standardLibrarySymbol))
+        {
+            return standardLibrarySymbol;
+        }
+
         return BuiltInErrorSupport.TryGetTypeSymbol(normalized);
     }
 
@@ -885,12 +895,6 @@ public static class TypeResolver
         WorkspaceIndex? workspaceIndex,
         string? preferredUri)
     {
-        var leftType = InferExpressionType(dotOp.Left, scope, localSymbols, workspaceIndex, preferredUri);
-        if (string.IsNullOrEmpty(leftType))
-        {
-            return null;
-        }
-
         var memberName = dotOp.Right switch
         {
             LangId id => id.IdName,
@@ -902,6 +906,22 @@ public static class TypeResolver
         };
 
         if (string.IsNullOrEmpty(memberName))
+        {
+            return null;
+        }
+
+        // 标准库模块（显式别名或普通 import 的隐式模块名）成员类型来自已注册的运行时元数据。
+        if (dotOp.Left is LangId moduleId)
+        {
+            var receiverSymbol = ResolveIdentifier(moduleId.IdName, scope, localSymbols, workspaceIndex, preferredUri);
+            if (receiverSymbol is { Type: "module", ModuleName: { Length: > 0 } moduleName })
+            {
+                return StandardLibraryMemberCompletionProvider.ResolveModuleMemberTypeName(moduleName, memberName);
+            }
+        }
+
+        var leftType = InferExpressionType(dotOp.Left, scope, localSymbols, workspaceIndex, preferredUri);
+        if (string.IsNullOrEmpty(leftType))
         {
             return null;
         }

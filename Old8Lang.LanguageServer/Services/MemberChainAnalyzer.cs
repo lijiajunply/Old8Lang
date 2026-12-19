@@ -330,6 +330,37 @@ public class MemberChainAnalyzer(
                 return null;
             }
 
+            if (rootSymbol is { Type: "module", ModuleName: { Length: > 0 } moduleName })
+            {
+                if (nextIndex >= chainTokens.Count || !IsDotLike(chainTokens[nextIndex].Type))
+                {
+                    return null;
+                }
+
+                var memberIndex = nextIndex + 1;
+                if (memberIndex >= chainTokens.Count || chainTokens[memberIndex].Type != LangTokenType.Identifier)
+                {
+                    return null;
+                }
+
+                var memberName = chainTokens[memberIndex].Value;
+                var isMemberCall = memberIndex + 1 < chainTokens.Count &&
+                                   chainTokens[memberIndex + 1].Type == LangTokenType.LeftParen;
+                nextIndex = isMemberCall
+                    ? SkipMethodArguments(chainTokens, memberIndex + 1)
+                    : memberIndex + 1;
+                var memberTypeName = StandardLibraryMemberCompletionProvider.ResolveModuleMemberTypeName(
+                    moduleName,
+                    memberName);
+                currentType = ResolveTypeSymbolOrSequence(memberTypeName);
+                isStaticAccess = false;
+                if (currentType == null)
+                {
+                    return null;
+                }
+            }
+            else
+            {
             var isRootCall = nextIndex < chainTokens.Count && chainTokens[nextIndex].Type == LangTokenType.LeftParen;
             if (isRootCall)
             {
@@ -366,6 +397,7 @@ public class MemberChainAnalyzer(
             if (currentType == null)
             {
                 return null;
+            }
             }
         }
         else
@@ -515,7 +547,11 @@ public class MemberChainAnalyzer(
 
         if (!string.IsNullOrEmpty(symbol.Type) && !TypeResolver.IsDynamicType(symbol.Type))
         {
-            return ResolveTypeSymbolOrSequence(symbol.Type);
+            var resolved = ResolveTypeSymbolOrSequence(symbol.Type);
+            if (resolved != null)
+            {
+                return resolved;
+            }
         }
 
         var evidenceType = TryResolveSemanticEvidenceType(symbol);
@@ -524,9 +560,22 @@ public class MemberChainAnalyzer(
             return evidenceType;
         }
 
-        if (!string.IsNullOrEmpty(symbol.Type))
+        if (!string.IsNullOrEmpty(symbol.Type) && TypeResolver.IsDynamicType(symbol.Type))
         {
-            return ResolveTypeSymbolOrSequence(symbol.Type);
+            var resolved = ResolveTypeSymbolOrSequence(symbol.Type);
+            if (resolved != null)
+            {
+                return resolved;
+            }
+        }
+
+        // 已声明的值（动态类型变量、未注解参数、无法解析返回类型的普通赋值等）
+        // 至少拥有所有 LangValueType 共有的实例方法；这些方法由运行时注册表提供，
+        // 不退回全局函数、关键字或片段。显式类型注解无法解析时仍保持空集合。
+        if (symbol.Kind is SymbolKind.Variable or SymbolKind.Parameter or SymbolKind.Field or SymbolKind.Property &&
+            (TypeResolver.IsDynamicType(symbol.Type) || !symbol.HasExplicitTypeAnnotation))
+        {
+            return BuiltInTypeMemberCompletionProvider.BuildAnyValueSymbol();
         }
 
         return null;

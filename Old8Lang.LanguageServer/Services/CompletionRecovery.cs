@@ -32,7 +32,7 @@ internal static class CompletionRecovery
         var caret = lineStart + position.Character;
         if (caret < lineStart || caret > lineEnd) return null;
 
-        // 只修复本行未闭合的括号，且插入位置必须在光标之后；其他错误保守放弃。
+        // 只修复本行未闭合的括号；其他错误保守放弃。
         var balance = 0;
         foreach (var token in source.Tokens)
         {
@@ -41,36 +41,115 @@ internal static class CompletionRecovery
             else if (token.Type == LangTokenType.RightParen) balance--;
             if (balance < 0) return null;
         }
-        if (balance is <= 0 or > 16) return null;
+        if (balance > 16) return null;
 
-        cancellationToken.ThrowIfCancellationRequested();
-        var repairedText = source.Text.Insert(lineEnd, new string(')', balance));
-        try
+        var lineText = source.Text[lineStart..lineEnd];
+        var dotRepair = TryRepairIncompleteMemberAccessInLine(source.Text, lineStart, caret, lineEnd);
+        var candidates = new List<string>();
+        if (dotRepair is not null)
         {
-            var repairedTokens = LangTokenizer.Tokenize(repairedText);
-            cancellationToken.ThrowIfCancellationRequested();
-            var ast = new LangParser.LangParser(repairedTokens, repairedText, source.Uri).ParseProgram();
-            var builder = new SymbolTableBuilder(source.Uri, repairedTokens);
-            var scope = builder.BuildWithScope(ast);
-            cancellationToken.ThrowIfCancellationRequested();
-            return new DocumentParseResult
-            {
-                Uri = source.Uri,
-                Text = source.Text,
-                Version = source.Version,
-                DocumentVersion = source.DocumentVersion,
-                Tokens = source.Tokens,
-                Ast = ast,
-                RootScope = scope,
-                SymbolTable = scope.Symbols,
-                Diagnostics = source.Diagnostics
-            };
+            var withParens = balance > 0
+                ? dotRepair + new string(')', balance)
+                : dotRepair;
+            candidates.Add(source.Text[..lineStart] + withParens + source.Text[lineEnd..]);
         }
-        catch (SyntaxError)
+
+        if (balance > 0)
+        {
+            var withParens = lineText + new string(')', balance);
+            var candidate = source.Text[..lineStart] + withParens + source.Text[lineEnd..];
+            if (!candidates.Contains(candidate, StringComparer.Ordinal))
+            {
+                candidates.Add(candidate);
+            }
+        }
+
+        if (candidates.Count == 0)
         {
             return null;
         }
+
+        foreach (var repairedText in candidates)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                var repairedTokens = LangTokenizer.Tokenize(repairedText);
+                cancellationToken.ThrowIfCancellationRequested();
+                var ast = new LangParser.LangParser(repairedTokens, repairedText, source.Uri).ParseProgram();
+                var builder = new SymbolTableBuilder(source.Uri, repairedTokens);
+                var scope = builder.BuildWithScope(ast);
+                cancellationToken.ThrowIfCancellationRequested();
+                return new DocumentParseResult
+                {
+                    Uri = source.Uri,
+                    Text = source.Text,
+                    Version = source.Version,
+                    DocumentVersion = source.DocumentVersion,
+                    Tokens = source.Tokens,
+                    Ast = ast,
+                    RootScope = scope,
+                    SymbolTable = scope.Symbols,
+                    Diagnostics = source.Diagnostics
+                };
+            }
+            catch (Old8Exception)
+            {
+                // 尝试下一种保守修复。
+            }
+        }
+
+        return null;
     }
+
+    /// <summary>
+    /// 光标处是未完成的成员访问点号（如 <c>obj.</c>、<c>obj.prefix</c>、<c>obj?.</c>）时，
+    /// 把点号替换为临时成员调用，使后续表达式（如 <c>a. + b</c>）仍能通过解析。
+    /// </summary>
+    private static string? TryRepairIncompleteMemberAccessInLine(
+        string text,
+        int lineStart,
+        int caret,
+        int lineEnd)
+    {
+        var prefixStart = caret;
+        while (prefixStart > lineStart && IsIdentifierPart(text[prefixStart - 1]))
+        {
+            prefixStart--;
+        }
+
+        var dot = prefixStart - 1;
+        while (dot >= lineStart && text[dot] is ' ' or '\t')
+        {
+            dot--;
+        }
+
+        if (dot < lineStart || text[dot] != '.')
+        {
+            return null;
+        }
+
+        // 数字小数点不是成员访问。
+        if (dot > lineStart && char.IsDigit(text[dot - 1]))
+        {
+            var digitStart = dot - 1;
+            while (digitStart > lineStart && (char.IsDigit(text[digitStart - 1]) || text[digitStart - 1] == '_'))
+            {
+                digitStart--;
+            }
+
+            if (digitStart == lineStart || !IsIdentifierPart(text[digitStart - 1]))
+            {
+                return null;
+            }
+        }
+
+        var lineText = text[lineStart..lineEnd];
+        var relativeDot = dot - lineStart;
+        return lineText[..relativeDot] + ".__old8_complete__()" + lineText[(relativeDot + 1)..];
+    }
+
+    private static bool IsIdentifierPart(char value) => char.IsLetterOrDigit(value) || value == '_';
 
     /// <summary>
     /// 解析失败且没有可恢复 AST 时，仅从当前 token 收集光标前、当前活动块（及祖先块）

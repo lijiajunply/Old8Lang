@@ -461,47 +461,7 @@
                             </Grid>
                         </Border>
 
-                        <!-- 3. 悬停 / 签名提示信息条 -->
-                        <Border DockPanel.Dock="Bottom"
-                                Padding="10,4"
-                                IsVisible="{Binding SignatureHelpText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                Background="{DynamicResource Surface.JumpBar}"
-                                BorderThickness="0,1,0,0"
-                                BorderBrush="{DynamicResource Border.Default}">
-                            <ScrollViewer HorizontalScrollBarVisibility="Auto"
-                                          VerticalScrollBarVisibility="Disabled"
-                                          ToolTip.Tip="{Binding SignatureHelpText}">
-                                <StackPanel Orientation="Horizontal"
-                                            AutomationProperties.Name="{Binding SignatureHelpText}">
-                                    <TextBlock Text="{Binding SignatureHelpPrefix}"
-                                               FontSize="12"
-                                               FontFamily="{DynamicResource Typography.CodeFontFamily}"
-                                               Foreground="{DynamicResource Text.Secondary}" />
-                                    <Border Background="{DynamicResource Selection.Active}"
-                                            CornerRadius="2"
-                                            Padding="2,0"
-                                            IsVisible="{Binding SignatureHelpActiveParameter, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                                        <TextBlock Text="{Binding SignatureHelpActiveParameter}"
-                                                   FontSize="12"
-                                                   FontFamily="{DynamicResource Typography.CodeFontFamily}"
-                                                   FontWeight="SemiBold"
-                                                   Foreground="{DynamicResource Text.Primary}" />
-                                    </Border>
-                                    <TextBlock Text="{Binding SignatureHelpSuffix}"
-                                               FontSize="12"
-                                               FontFamily="{DynamicResource Typography.CodeFontFamily}"
-                                               Foreground="{DynamicResource Text.Secondary}" />
-                                    <TextBlock Text="{Binding SignatureHelpParameterLabel}"
-                                               FontSize="12"
-                                               FontFamily="{DynamicResource Typography.CodeFontFamily}"
-                                               Foreground="{DynamicResource Text.Secondary}"
-                                               Opacity="0.72"
-                                               Margin="6,0,0,0" />
-                                </StackPanel>
-                            </ScrollViewer>
-                        </Border>
-
-                        <!-- 4. AvaloniaEdit 源码编辑器 / 配置与环境表单 -->
+                        <!-- 3. AvaloniaEdit 源码编辑器 / 配置与环境表单 -->
                         <Grid RowDefinitions="Auto,*">
                             <Border Grid.Row="0"
                                     Padding="10,5"
@@ -534,6 +494,51 @@
                                            HorizontalScrollBarVisibility="Auto"
                                            VerticalScrollBarVisibility="Auto"
                                            WordWrap="False" />
+
+                            <!-- 签名提示浮层：覆盖在编辑器底部，不参与布局测量，避免出现/消失时挤动编辑器与滚动条。 -->
+                            <Border Name="SignatureHelpBar"
+                                    VerticalAlignment="Bottom"
+                                    HorizontalAlignment="Stretch"
+                                    Height="28"
+                                    Padding="10,4"
+                                    IsHitTestVisible="False"
+                                    IsVisible="{Binding SignatureHelpText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                    Background="{DynamicResource Surface.JumpBar}"
+                                    BorderThickness="0,1,0,0"
+                                    BorderBrush="{DynamicResource Border.Default}">
+                                <ScrollViewer HorizontalScrollBarVisibility="Hidden"
+                                              VerticalScrollBarVisibility="Disabled"
+                                              ClipToBounds="True">
+                                    <StackPanel Orientation="Horizontal"
+                                                VerticalAlignment="Center"
+                                                AutomationProperties.Name="{Binding SignatureHelpText}">
+                                        <TextBlock Text="{Binding SignatureHelpPrefix}"
+                                                   FontSize="12"
+                                                   FontFamily="{DynamicResource Typography.CodeFontFamily}"
+                                                   Foreground="{DynamicResource Text.Secondary}" />
+                                        <Border Background="{DynamicResource Selection.Active}"
+                                                CornerRadius="2"
+                                                Padding="2,0"
+                                                IsVisible="{Binding SignatureHelpActiveParameter, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                            <TextBlock Text="{Binding SignatureHelpActiveParameter}"
+                                                       FontSize="12"
+                                                       FontFamily="{DynamicResource Typography.CodeFontFamily}"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource Text.Primary}" />
+                                        </Border>
+                                        <TextBlock Text="{Binding SignatureHelpSuffix}"
+                                                   FontSize="12"
+                                                   FontFamily="{DynamicResource Typography.CodeFontFamily}"
+                                                   Foreground="{DynamicResource Text.Secondary}" />
+                                        <TextBlock Text="{Binding SignatureHelpParameterLabel}"
+                                                   FontSize="12"
+                                                   FontFamily="{DynamicResource Typography.CodeFontFamily}"
+                                                   Foreground="{DynamicResource Text.Secondary}"
+                                                   Opacity="0.72"
+                                                   Margin="6,0,0,0" />
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </Border>
 
                             <!-- o8package.json 表单（缓冲区草稿，范围编辑，单次撤销） -->
                             <ContentControl IsVisible="{Binding ActiveTab.ShowProjectForm, FallbackValue=False}"

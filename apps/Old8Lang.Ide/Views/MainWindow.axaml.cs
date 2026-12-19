@@ -1041,6 +1041,7 @@ public partial class MainWindow : Window
         }
 
         ApplyDocumentLanguage(tab);
+        ResetFoldingManagerForDocument();
         _snippetPlaceholderDocument = CodeEditor.Document;
         if (_snippetPlaceholderDocument is not null)
         {
@@ -1172,25 +1173,23 @@ public partial class MainWindow : Window
         return Math.Clamp(line.Offset + Math.Max(0, position.Character), line.Offset, line.EndOffset);
     }
 
+    /// <summary>
+    /// 折叠边栏必须始终存在且宽度固定：折叠区为空时只清空折叠段，不能卸载 FoldingManager，
+    /// 否则边栏宽度消失会让整段代码在打字时左右跳动。
+    /// </summary>
     private void UpdateFoldings(IReadOnlyList<LspFoldingRange> ranges)
     {
         var document = CodeEditor.Document;
-        if (document is null || ranges.Count == 0)
+        if (document is null)
         {
-            if (_foldingManager is not null)
-            {
-                FoldingManager.Uninstall(_foldingManager);
-                _foldingManager = null;
-                _foldingSignature = "";
-            }
-
             return;
         }
 
+        _foldingManager ??= FoldingManager.Install(CodeEditor.TextArea);
         var signature = string.Join(";", ranges.Select(r => $"{r.StartLine}:{r.EndLine}"));
         if (signature == _foldingSignature) return;
         _foldingSignature = signature;
-        _foldingManager ??= FoldingManager.Install(CodeEditor.TextArea);
+
         var foldings = new List<NewFolding>();
         foreach (var range in ranges)
         {
@@ -1206,6 +1205,19 @@ public partial class MainWindow : Window
         }
 
         _foldingManager.UpdateFoldings(foldings, -1);
+    }
+
+    private void ResetFoldingManagerForDocument()
+    {
+        if (_foldingManager is not null)
+        {
+            FoldingManager.Uninstall(_foldingManager);
+            _foldingManager = null;
+        }
+
+        _foldingSignature = "";
+        // 立即为当前文档重新安装，保证折叠边栏在切页后仍保持固定宽度。
+        _foldingManager = FoldingManager.Install(CodeEditor.TextArea);
     }
 
     private void OnEditorPointerPressed(object? sender, PointerPressedEventArgs e)

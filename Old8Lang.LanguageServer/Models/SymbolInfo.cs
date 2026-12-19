@@ -21,6 +21,11 @@ public class SymbolInfo
     public string? Type { get; set; }
 
     /// <summary>
+    /// 模块别名或普通模块导入绑定的模块名（<see cref="Type"/> 为 <c>module</c> 时有效）
+    /// </summary>
+    public string? ModuleName { get; set; }
+
+    /// <summary>
     /// 符号定义的位置
     /// </summary>
     public required SourceLocation Location { get; set; }

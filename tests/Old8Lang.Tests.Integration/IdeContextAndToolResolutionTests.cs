@@ -515,6 +515,46 @@ public class IdeContextAndToolResolutionTests
     }
 
     [Fact]
+    public void ToolPathsResolver_PrefersNewestRepositoryBuildConfiguration()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "old8lang-tool-newest-" + Guid.NewGuid().ToString("N"));
+        var debugDir = Path.Combine(root, "Old8Lang.LanguageServer", "bin", "Debug", "net10.0");
+        var releaseDir = Path.Combine(root, "Old8Lang.LanguageServer", "bin", "Release", "net10.0");
+        Directory.CreateDirectory(debugDir);
+        Directory.CreateDirectory(releaseDir);
+        try
+        {
+            File.WriteAllText(Path.Combine(root, "Old8Lang.slnx"), "<Solution />");
+            var debugDll = Path.Combine(debugDir, "Old8Lang.LanguageServer.dll");
+            var releaseDll = Path.Combine(releaseDir, "Old8Lang.LanguageServer.dll");
+            File.WriteAllText(debugDll, "debug");
+            File.WriteAllText(releaseDll, "release");
+            var now = DateTime.UtcNow;
+            File.SetLastWriteTimeUtc(debugDll, now.AddMinutes(-10));
+            File.SetLastWriteTimeUtc(releaseDll, now);
+
+            var resolver = new ToolPathsResolver
+            {
+                BundledDirectoryOverride = Path.Combine(root, "missing-bundled"),
+                RepositoryRootOverride = root
+            };
+
+            var first = resolver.ResolveLsp(root);
+            Assert.True(first.IsAvailable);
+            Assert.Equal(IdeToolSource.Repository, first.Source);
+            Assert.Equal(releaseDll, first.ResolvedPath);
+
+            File.SetLastWriteTimeUtc(debugDll, now.AddMinutes(10));
+            var second = resolver.ResolveLsp(root);
+            Assert.Equal(debugDll, second.ResolvedPath);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
     public void WorkspaceService_NestedManifest_UsesNearestAndInvalidDoesNotFallBackToParent()
     {
         var temp = Path.Combine(Path.GetTempPath(), "old8lang-context-" + Guid.NewGuid().ToString("N"));

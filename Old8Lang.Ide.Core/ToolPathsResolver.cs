@@ -280,20 +280,32 @@ public sealed class ToolPathsResolver
 #else
         string[] configs = ["Release", "Debug"];
 #endif
+        var candidates = new List<(string Path, DateTime Modified)>();
         foreach (var config in configs)
         {
             var binDir = Path.Combine(repoRoot, relativeProjectDir, "bin", config, "net10.0");
             var binDll = Path.Combine(binDir, $"{assemblyName}.dll");
             if (File.Exists(binDll))
             {
-                return FromFile(kind, IdeToolSource.Repository, binDll);
+                candidates.Add((binDll, File.GetLastWriteTimeUtc(binDll)));
+                continue;
             }
 
             var binExe = Path.Combine(binDir, exeName);
             if (File.Exists(binExe))
             {
-                return FromFile(kind, IdeToolSource.Repository, binExe);
+                candidates.Add((binExe, File.GetLastWriteTimeUtc(binExe)));
             }
+        }
+
+        if (candidates.Count > 0)
+        {
+            // 开发仓库中 Debug 与 Release 可能同时存在；选择最新构建产物，
+            // 避免 IDE 启动旧配置的 LanguageServer 而看不到刚构建的语言服务改动。
+            var newest = candidates
+                .OrderByDescending(candidate => candidate.Modified)
+                .First();
+            return FromFile(kind, IdeToolSource.Repository, newest.Path);
         }
 
         var csproj = Path.Combine(repoRoot, relativeProjectDir, $"{assemblyName}.csproj");

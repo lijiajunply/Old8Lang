@@ -241,11 +241,9 @@ public sealed class BindingResolver
         var local = FindViaSymbolFinder(file, line, column);
         if (local != null)
         {
-            if (IsModuleAliasDeclaration(file, local.Location))
+            var importForAlias = FindModuleBindingImport(file, local);
+            if (importForAlias != null)
             {
-                var importForAlias = file.Imports.FirstOrDefault(i =>
-                    !string.IsNullOrEmpty(i.ModuleAlias) &&
-                    SameLocation(i.ModuleAliasLocation, local.Location));
                 return new BindingResult
                 {
                     Symbol = local,
@@ -253,7 +251,7 @@ public sealed class BindingResolver
                     Kind = BindingKind.ModuleAlias,
                     ProjectRoot = GetProject(file).Key,
                     Import = importForAlias,
-                    ModuleName = importForAlias?.ModuleName
+                    ModuleName = importForAlias.ModuleName
                 };
             }
 
@@ -285,11 +283,9 @@ public sealed class BindingResolver
             var resolved = scope.Resolve(name, line, column);
             if (resolved != null)
             {
-                if (IsModuleAliasDeclaration(file, resolved.Location))
+                var importForAlias = FindModuleBindingImport(file, resolved);
+                if (importForAlias != null)
                 {
-                    var importForAlias = file.Imports.FirstOrDefault(i =>
-                        !string.IsNullOrEmpty(i.ModuleAlias) &&
-                        SameLocation(i.ModuleAliasLocation, resolved.Location));
                     return new BindingResult
                     {
                         Symbol = resolved,
@@ -297,7 +293,7 @@ public sealed class BindingResolver
                         Kind = BindingKind.ModuleAlias,
                         ProjectRoot = GetProject(file).Key,
                         Import = importForAlias,
-                        ModuleName = importForAlias?.ModuleName
+                        ModuleName = importForAlias.ModuleName
                     };
                 }
 
@@ -762,7 +758,7 @@ public sealed class BindingResolver
         {
             // 没有解析为模块别名时，确认它不是被局部变量遮蔽的别名
             var localReceiver = FindViaSymbolFinder(file, receiverLine, receiverToken.Column);
-            if (localReceiver != null && !IsModuleAliasDeclaration(file, localReceiver.Location))
+            if (localReceiver != null && FindModuleBindingImport(file, localReceiver) == null)
             {
                 return null;
             }
@@ -1168,6 +1164,17 @@ public sealed class BindingResolver
                 continue;
             }
 
+            if (IsPlainStandardLibraryImport(import))
+            {
+                var moduleBindingName = GetPlainModuleBindingName(import);
+                if (!string.IsNullOrEmpty(moduleBindingName))
+                {
+                    visible[moduleBindingName] = CreateModuleAliasSymbol(file, import);
+                }
+
+                continue;
+            }
+
             var plainTarget = ResolveImport(file, import);
             if (plainTarget.TargetFile == null)
             {
@@ -1395,8 +1402,69 @@ public sealed class BindingResolver
     private static bool IsModuleAliasDeclaration(IndexedFile file, SourceLocation location)
     {
         return file.Imports.Any(import =>
-            !string.IsNullOrEmpty(import.ModuleAlias) &&
-            SameLocation(import.ModuleAliasLocation, location));
+            (!string.IsNullOrEmpty(import.ModuleAlias) &&
+             SameLocation(import.ModuleAliasLocation, location)) ||
+            (IsPlainStandardLibraryImport(import) &&
+             SameLocation(import.ModuleNameLocation, location)));
+    }
+
+    private static bool IsPlainStandardLibraryImport(ModuleImportInfo import)
+    {
+        return import.IsPlainImport &&
+               !import.IsDynamic &&
+               Old8Lang.ModuleSystem.StandardLibrary.StandardLibraryRegistry
+                   .GetLibraryInfo(import.ModuleName.Trim('"')) != null;
+    }
+
+    private static string? GetPlainModuleBindingName(ModuleImportInfo import)
+    {
+        if (!import.IsPlainImport || import.IsDynamic)
+        {
+            return null;
+        }
+
+        var trimmed = import.ModuleName.Trim('"');
+        var name = Path.GetFileNameWithoutExtension(trimmed);
+        return string.IsNullOrEmpty(name) ? null : name;
+    }
+
+    private static ModuleImportInfo? FindModuleBindingImport(IndexedFile file, SymbolInfo symbol)
+    {
+        foreach (var import in file.Imports)
+        {
+            if (!string.IsNullOrEmpty(import.ModuleAlias))
+            {
+                if (SameLocation(import.ModuleAliasLocation, symbol.Location))
+                {
+                    return import;
+                }
+
+                if (symbol.Type == "module" &&
+                    string.Equals(import.ModuleAlias, symbol.Name, StringComparison.Ordinal) &&
+                    (symbol.ModuleName == null ||
+                     string.Equals(import.ModuleName.Trim('"'), symbol.ModuleName, StringComparison.Ordinal)))
+                {
+                    return import;
+                }
+            }
+
+            if (IsPlainStandardLibraryImport(import))
+            {
+                if (SameLocation(import.ModuleNameLocation, symbol.Location))
+                {
+                    return import;
+                }
+
+                if (symbol.Type == "module" &&
+                    string.Equals(GetPlainModuleBindingName(import), symbol.Name, StringComparison.Ordinal) &&
+                    string.Equals(import.ModuleName.Trim('"'), symbol.ModuleName, StringComparison.Ordinal))
+                {
+                    return import;
+                }
+            }
+        }
+
+        return null;
     }
 
     private BindingResult CreateAliasBinding(IndexedFile file, ModuleImportInfo import, ImportSpecifierInfo specifier)
@@ -1455,13 +1523,18 @@ public sealed class BindingResolver
 
     private SymbolInfo CreateModuleAliasSymbol(IndexedFile file, ModuleImportInfo import)
     {
+        var bindingName = import.ModuleAlias ?? GetPlainModuleBindingName(import) ?? string.Empty;
+        var location = !string.IsNullOrEmpty(import.ModuleAlias)
+            ? import.ModuleAliasLocation
+            : import.ModuleNameLocation;
         return new SymbolInfo
         {
-            Name = import.ModuleAlias ?? string.Empty,
+            Name = bindingName,
             // 与 SymbolTableBuilder 对模块别名的声明保持一致，确保声明位置可比较
             Kind = SymbolKind.Variable,
             Type = "module",
-            Location = import.ModuleAliasLocation,
+            ModuleName = import.ModuleName,
+            Location = location,
             Documentation = $"Imported module: {import.ModuleName}"
         };
     }

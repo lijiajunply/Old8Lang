@@ -1,6 +1,6 @@
 # 测试计划与实测记录
 
-[需求](spec.md) · [设计](design.md) · [阶段](plan.md) · [同编号任务](task.md)
+[需求](spec.md) · [设计](design.md) · [阶段](plan.md) · [同编号任务](task.md) · [完成度复核](audit.md)
 
 **2026-12-18 文档阶段**。仅静态核对源码和设计文档。未构建、未运行应用、未执行产品测试。以下为拟实施的验证，当前没有产品通过率或实测延迟。
 
@@ -105,7 +105,7 @@ P1 重点 Integration 与调试，P2/P3 重点 LanguageServer 和 Integration，
 | MEM-01 | 语言服务 | 分别请求普通表达式、未知对象加点、没有可见成员的类型加点 | 普通表达式可用，后两者为空，无全局函数、关键字或片段 | 未执行 |
 | MEM-02 | 协议+实机 | 连续输入 user.、user.Ge、方法调用后再加点，退格回点前 | 候选随接收者变化，前缀不切回全局，离开成员语境恢复普通候选 | 未执行 |
 | MEM-03 | 语言服务 | 同一成员分别从类外、this、super、类名和可选访问请求 | 符合现有访问规则，私有项不泄漏，静态与实例结果分离 | 未执行 |
-| MEM-04 | 语言服务 | 复用现有已支持类型样本及未知动态类型对照 | 只列可证明的成员，缺元数据记为缺口，禁止编造 | 未执行 |
+| MEM-04 | 语言服务 | 复用现有已支持类型样本及未知动态类型对照 | 只列可证明的成员，缺元数据记为缺口，禁止编造 | 通过（第 121 轮：标准库模块/实例反射元数据补全、普通导入隐式模块名、未知接收者空候选；见执行记录） |
 
 ### UI 输入、窗口与请求
 
@@ -1176,6 +1176,41 @@ P1 重点 Integration 与调试，P2/P3 重点 LanguageServer 和 Integration，
 - 实机验证（重新构建并重启以加载新二进制；重启后会话恢复 `main.old8`）：红色断点圈出现在第 20 行行号左侧最左栏（x≈370–381）；点击新的圆心后红圈消失，隧道日志显示 `x=8.0, y=343.6, left=True, right=False, bounds=34x551`，确认命中并移除了测试断点，行号与代码之间不再有复合边栏空白。再由文本区定向拖动到断点列，第 8 行左侧出现空心红色预览圈，确认 hover 预览恢复。最终清理测试断点与选区，实例停在 `main.old8` 的 `Ln 1, Col 1`，临时日志代码已从源码移除并重建。
 - 自动验证：`dotnet build Old8Lang.slnx --no-restore` 通过（0 错误 0 警告）；`dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj -c Debug --no-build --filter "FullyQualifiedName~IdeBreakpoint"` 通过 23、失败 0、跳过 0；`git diff --check` 通过。
 - 未执行：无 Avalonia 无头 UI 测试的自动化命中回归（本轮以真实桌面点击/拖动验证）；未重跑完整默认门禁；跨平台桌面未验证。
+
+### 2026-12-19 第 121 轮真实桌面反馈修复：标准库实例补全与签名栏布局稳定
+
+- 用户反馈（两张截图）：在 `app.` 后没有智能菜单；打字时编辑区左右跳动，原因是签名提示条在动。
+- 复现与根因（结合工作区 `MyAPI/src/main.old8` 的 `import "Net"` + `app <- Net.WebApiServer()`）：
+  - 服务端：普通 `import "Net"` 未在符号表/绑定解析中登记隐式模块名 `Net`，`Net.WebApiServer()` 的返回类型无法推断；标准库导出的普通 CLR 类没有合成成员符号，`app.` 即使能解析到变量也返回空候选；独立成句的 `app.` / `app.Ge` 因不是合法语句，语法错误恢复后的 AST 仍为 null，成员分支直接返回空。新增回归用例在修复前 3 项全部失败（候选集合为空）。
+  - 桌面端：签名提示条原先是 `DockPanel.Dock="Bottom"` 的布局子项，且内部 `ScrollViewer` 使用 `HorizontalScrollBarVisibility="Auto"`；输入 `(`/`,`/`)` 或光标移动导致签名条出现/消失、变长/变短时，编辑器可用高度变化，触发垂直滚动条与布局宽度抖动，表现为打字时文字左右跳。
+- 修复：
+  - `SymbolTableBuilder.VisitImportStatement` 为不带别名的标准库普通导入登记隐式模块绑定并记录 `ModuleName`；`BindingResolver` 识别该绑定并解析为 `ModuleAlias`（同时保留本地变量遮蔽优先）。
+  - `StandardLibraryMemberCompletionProvider` 增加标准库模块成员返回类型推断，并按公开反射元数据把标准库导出普通类合成为带实例方法/属性/字段的类符号；`TypeResolver` 接入模块成员类型推断与标准库类型解析，`app <- Net.WebApiServer()` 的变量类型可推断，`app.` / `app?.` / `app.Ge` 只返回可访问成员，未知接收者仍为空。
+  - `DocumentManager` 语法恢复将行尾悬空 `.`/`?.` 修复为临时成员调用，并为独立的半截成员语句（如 `app.Ge`）补上临时调用括号，避免编辑中途 AST 丢失；恢复 AST 不写回正式诊断，原文档缓存内容与版本保持不变。
+  - `MainWindow.axaml` 将签名提示条移入编辑器 Grid 作为固定高度 28 的底部浮层（不参与布局测量、`IsHitTestVisible=False`、内部横向滚动条隐藏并裁剪），编辑器高度与滚动条不再随签名条显隐变化。
+- 自动验证：新增 `CompletionHandler_StandardLibraryInstanceTests` 8 项（普通导入顶层/函数内实例补全、别名导入、普通导入 `Net.`、半截成员前缀、可选访问、局部变量遮蔽模块名、未知接收者无候选且文档不变）全部通过；`dotnet test tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj -c Release --no-restore` 通过 901 项；`dotnet build apps/Old8Lang.Ide/Old8Lang.Ide.csproj -c Release --no-restore` 0 错误 0 警告；`dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj -c Release --no-restore --filter "FullyQualifiedName~Ide"` 通过 282、失败 0、跳过 0；`dotnet build Old8Lang.slnx -c Release --no-restore` 0 错误 0 警告；`git diff --check` 通过。
+- 未执行：当前环境桌面权限/会话限制下未做真实鼠标与屏幕录制复验；本轮以服务端协议回归、IDE XAML 构建与布局结构核对为证据，真实桌面交互仍需人工复核。
+
+### 2026-12-19 第 122 轮复核修正：基础类型/普通参数补全、Gui 链式成员与折叠边栏根因
+
+- 复核结论：上一轮（121）只修了标准库 `Net` 实例这一条路径，并错误地把打字左右跳归因于签名栏；实际上基础类型参数/变量、Gui 链式成员与折叠边栏都没有解决。详见 [完成度复核](audit.md)。
+- 第一个问题的完整根因与修复：
+  - 基础类型没有成员符号：新增 `BuiltInTypeMemberCompletionProvider`，直接从运行时 `InstanceMethodRegistry` 读取 `int`/`double`/`string`/`bool`/`char`/`dict`/`tuple` 的实例方法（`ToStr`/`ToInt`/`Sqrt`/`ToUpper`/`Count` 等）生成合成类型符号，并接入 `TypeResolver.ResolveTypeSymbol`。
+  - 普通参数/未注解值无提示：`MemberChainAnalyzer` 对已声明但动态/无法解析返回类型的变量、参数、字段、属性回退到 `LangValueType` 通用实例方法；未声明接收者、显式无法解析的联合类型与全私有类仍保持空候选。
+  - Gui 调用无链式补全：`Old8Lang.Modules.Official/GuiBinding.cs` 的 `Text`/`Button`/`VStack`/`HStack`/`State`/`TextField` 返回具体 `GuiLib` 类型（运行时行为不变）；`StandardLibraryMemberCompletionProvider` 记录元数据中出现的 CLR 类型并支持按完整名合成符号；`MemberChainAnalyzer` 支持模块接收者链（如 `Gui.VStack([]).Spacing(8).`）。
+  - 表达式中间半截成员访问：`CompletionRecovery.TryCloseCurrentLineCalls` 在光标处把 `a.`/`a?.` 替换为临时成员调用，并可与未闭合括号修复组合，覆盖 `return a. + b`、`app.Ge` 等光标后仍有其他 token 的输入。
+- 第二个问题的完整根因与修复：
+  - 截图中的“条”是折叠边栏 `FoldingMargin`，不是签名栏。`UpdateFoldings` 在折叠区为空时卸载 `FoldingManager`，恢复折叠区时重新安装，`FoldingMargin` 宽度随之出现/消失，编辑器文本左右跳动；切换文档时 `FoldingManager` 还绑定旧文档。
+  - `MainWindow.UpdateFoldings` 现在保持 `FoldingManager` 常驻，折叠区为空只调用 `UpdateFoldings([], -1)` 清空折叠段；`BindActiveDocument` 在切换文档时同步重建到新文档。签名栏覆盖浮层保留，但不再作为该问题的根因。
+- 自动验证：`CompletionHandler_StandardLibraryInstanceTests` 增至 16 项（新增 int 参数/推断变量、表达式中间点号、string 参数、未注解参数通用方法、Gui 链式 View 与 GuiState 成员）全部通过；LanguageServer 全项目通过 909、失败 0、跳过 0；Integration `FullyQualifiedName~Ide` 通过 282、失败 0、跳过 0；真实 LanguageServer 进程探针确认 `ConsoleApp` 的 `a.` 返回 23 项、`sum.` 返回通用方法、`MyOld8App` 的 `Gui.` 返回 7 项、`count.` 返回 `Get/Set/Bind/Kind`、`Gui.VStack([]).` 返回 `Spacing/Padding/FontSize` 等；`dotnet build apps/Old8Lang.Ide/Old8Lang.Ide.csproj -c Release --no-restore` 0 错误 0 警告；`git diff --check` 通过。
+- 未执行：当前环境无法截屏且 System Events 辅助访问被拒，折叠边栏视觉效果与真实桌面交互仍需人工复核；`WebApiServer` 回调参数在 C# 元数据中只有 `object handler`，未编造 `WebApiRequest` 专属成员，只提供通用值方法。
+
+### 2026-12-19 第 123 轮：开发仓库 Debug/Release 语言服务版本错配修复
+
+- 现象：用户在 20:18 启动的 Debug IDE 中只看到 `app.` 与 `Gui.` 有补全，其余新修复均无效果。核查进程：IDE Debug 进程 76788 于 20:18:04 启动，拉起的 LanguageServer Debug 进程 76822 于 20:18:11 启动；而 Debug 的 `Old8Lang.LanguageServer.dll` 与 `Old8Lang.Modules.Official.dll` 时间戳为 19:47，最新修复只构建在 Release（20:13）及随后 20:18:18 的 Debug 构建中，旧进程加载的是旧二进制。
+- 根因：`apps/Old8Lang.Ide` 不引用 LanguageServer 项目；`ToolPathsResolver.ResolveFromRepository` 在 Debug IDE 下固定优先 `bin/Debug`，即使该目录 DLL 比 `bin/Release` 旧也使用旧版本。
+- 修复：`ToolPathsResolver.ResolveFromRepository` 同时检查 Debug/Release 候选并按 DLL/EXE 修改时间选择最新构建产物（同时间保持原配置顺序）；新增 `ToolPathsResolver_PrefersNewestRepositoryBuildConfiguration` 集成测试，验证 Release 较新时选 Release、Debug 更新后选 Debug。
+- 自动验证：该测试 1 项通过；重新执行 `dotnet build Old8Lang.slnx --no-restore`（Debug）与 `dotnet build Old8Lang.slnx -c Release --no-restore` 均为 0 错误 0 警告；最新 Debug LanguageServer 探针确认 `a.` 返回 23 项、`sum.` 返回 21 项通用方法、`count.` 返回 `Get/Set/Bind/Kind`、`Gui.VStack([]).` 返回 `Spacing/Padding/FontSize` 等。已启动中的旧 IDE/LSP 进程仍需重启或点击“重启 Language Server”以加载新二进制。
 
 每轮在此追加。测试时发现与本任务无关的错误按仓库规则登记到 [全局待办](../Todo.md)，本报告只关联其条目。
 

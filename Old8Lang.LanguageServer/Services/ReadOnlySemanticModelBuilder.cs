@@ -889,7 +889,11 @@ public static class ReadOnlySemanticModelBuilder
                     new Position(line, column),
                     workspaceIndex);
                 var chain = analyzer.AnalyzeChainAtDotIndex(tokenIndex - 1);
-                return chain == null
+                var isUnknownDynamicTarget = chain is not null &&
+                    chain.TargetType.IsSynthetic &&
+                    chain.TargetType.Name == "any" &&
+                    chain.TargetType.Location.Uri == BuiltInTypeMemberCompletionProvider.SyntheticUri;
+                return chain == null || isUnknownDynamicTarget
                     ? Unresolved(
                         SemanticUnknownReason.TargetTypeUnknown,
                         $"接收者类型未知，无法解析成员 '{token.Value}'。",
