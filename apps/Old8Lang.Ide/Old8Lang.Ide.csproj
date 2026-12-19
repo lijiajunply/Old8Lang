@@ -34,6 +34,14 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Old8Lang.Ide.Core\Old8Lang.Ide.Core.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Tooling.Protocol\Old8Lang.Tooling.Protocol.csproj" />
+    <!-- 开发仓库中 IDE 通过 ToolPathsResolver 启动独立工具进程；仅作为构建依赖，
+         确保只构建 IDE 时 LanguageServer / Tooling.Worker 也同步产出同配置 DLL，避免加载旧产物。 -->
+    <ProjectReference Include="..\..\Old8Lang.LanguageServer\Old8Lang.LanguageServer.csproj"
+                      ReferenceOutputAssembly="false"
+                      Private="false" />
+    <ProjectReference Include="..\Old8Lang.Tooling.Worker\Old8Lang.Tooling.Worker.csproj"
+                      ReferenceOutputAssembly="false"
+                      Private="false" />
   </ItemGroup>
 
   <ItemGroup>

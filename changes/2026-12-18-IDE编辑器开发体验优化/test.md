@@ -1212,6 +1212,12 @@ P1 重点 Integration 与调试，P2/P3 重点 LanguageServer 和 Integration，
 - 修复：`ToolPathsResolver.ResolveFromRepository` 同时检查 Debug/Release 候选并按 DLL/EXE 修改时间选择最新构建产物（同时间保持原配置顺序）；新增 `ToolPathsResolver_PrefersNewestRepositoryBuildConfiguration` 集成测试，验证 Release 较新时选 Release、Debug 更新后选 Debug。
 - 自动验证：该测试 1 项通过；重新执行 `dotnet build Old8Lang.slnx --no-restore`（Debug）与 `dotnet build Old8Lang.slnx -c Release --no-restore` 均为 0 错误 0 警告；最新 Debug LanguageServer 探针确认 `a.` 返回 23 项、`sum.` 返回 21 项通用方法、`count.` 返回 `Get/Set/Bind/Kind`、`Gui.VStack([]).` 返回 `Spacing/Padding/FontSize` 等。已启动中的旧 IDE/LSP 进程仍需重启或点击“重启 Language Server”以加载新二进制。
 
+### 2026-12-19 第 124 轮：IDE 构建时同步构建独立工具进程
+
+- 用户建议：构建 IDE 时一并构建 `Old8Lang.LanguageServer`，避免开发仓库中出现 IDE 与工具进程二进制版本不一致。
+- 修复：`apps/Old8Lang.Ide/Old8Lang.Ide.csproj` 增加对 `Old8Lang.LanguageServer` 与 `apps/Old8Lang.Tooling.Worker` 的仅构建 `ProjectReference`（`ReferenceOutputAssembly="false" Private="false"`），不引入运行时程序集引用，只保证同配置构建顺序与产物更新。
+- 验证：单独执行 `dotnet build apps/Old8Lang.Ide/Old8Lang.Ide.csproj -c Debug --no-restore` 后，Debug 的 LanguageServer/Worker DLL 修改时间从 20:18 更新到 20:23；单独执行 Release IDE 构建后 Release 的 LanguageServer/Worker 也同步更新；`dotnet build apps/Old8Lang.Ide/Old8Lang.Ide.csproj -c Release --no-restore` 0 错误 0 警告；Integration 工具解析/补全相关筛选 26 项通过。
+
 每轮在此追加。测试时发现与本任务无关的错误按仓库规则登记到 [全局待办](../Todo.md)，本报告只关联其条目。
 
 | 日期与批次 | 编号及环境 | 命令或复现步骤 | 预期与实测差异 | 通过/失败/跳过或指标 | 证据与后续 |

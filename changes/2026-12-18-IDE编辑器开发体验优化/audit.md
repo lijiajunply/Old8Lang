@@ -47,6 +47,7 @@
 
 - 用户实际运行的是 Debug IDE；`apps/Old8Lang.Ide` 不引用 LanguageServer，`ToolPathsResolver` 原先在 Debug 下固定优先 `bin/Debug`，导致 IDE 拉起的 LanguageServer 仍为 19:47 的旧 DLL，而新修复只构建在 Release，表现为“只有旧的 app/Gui 修复有效，其余都没有”。
 - 已将仓库内工具解析改为在 Debug/Release 中按修改时间选择最新构建产物，并同时重新构建 Debug 与 Release；正在运行的旧 IDE/LSP 进程需要重启或手动重启 Language Server 后才会加载新 DLL。
+- 已在 `apps/Old8Lang.Ide/Old8Lang.Ide.csproj` 添加对 LanguageServer 与 Tooling.Worker 的仅构建 ProjectReference，单独构建 IDE 也会同步更新对应配置的工具 DLL（验证见第 124 轮记录）。
 
 ## 5. 仍未覆盖
 

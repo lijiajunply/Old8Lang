@@ -408,6 +408,8 @@ code --install-extension old8lang-0.3.0.vsix
 dotnet run --project apps/Old8Lang.Ide
 ```
 
+构建 IDE 项目时会同时构建 `Old8Lang.LanguageServer` 与 `Old8Lang.Tooling.Worker`（仅构建依赖，不加入 IDE 程序集引用）；仓库内工具解析按构建时间选择最新的 Debug/Release 产物。
+
 ### 能力
 
 - **实时诊断**：错误显示红色波浪线，警告为黄色，提示为蓝色。悬停查看原因，点击「查看修复操作」或按 Alt+Enter。只有存在相应修复时才能应用，编辑后旧诊断失效。补全列表显示签名和类型。
