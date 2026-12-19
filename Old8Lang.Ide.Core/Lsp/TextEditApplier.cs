@@ -280,32 +280,47 @@ public static class TextEditApplier
             return false;
         }
 
-        var shift = 0;
-        if (additionalEdits is not null)
-        {
-            foreach (var edit in additionalEdits)
-            {
-                if (edit is null ||
-                    !TryGetOffsets(originalText, edit.Range, out var start, out var end, out _))
-                {
-                    continue;
-                }
-
-                if (end <= mainStartOffset)
-                {
-                    shift += (edit.NewText ?? "").Length - (end - start);
-                }
-            }
-        }
+        var updatedMainStartOffset = GetUpdatedMainStartOffset(
+            originalText,
+            mainStartOffset,
+            additionalEdits);
 
         var caretInsideMain = mainCaretOffsetInNewText < 0
             ? mainNewText.Length
             : Math.Clamp(mainCaretOffsetInNewText, 0, mainNewText.Length);
         caretOffset = Math.Clamp(
-            mainStartOffset + shift + caretInsideMain,
+            updatedMainStartOffset + caretInsideMain,
             0,
             updatedText.Length);
         return true;
+    }
+
+    public static int GetUpdatedMainStartOffset(
+        string originalText,
+        int mainStartOffset,
+        IReadOnlyList<LspTextEdit>? additionalEdits)
+    {
+        var updatedStart = mainStartOffset;
+        if (additionalEdits is null)
+        {
+            return updatedStart;
+        }
+
+        foreach (var edit in additionalEdits)
+        {
+            if (edit is null ||
+                !TryGetOffsets(originalText, edit.Range, out var start, out var end, out _))
+            {
+                continue;
+            }
+
+            if (end <= mainStartOffset)
+            {
+                updatedStart += (edit.NewText ?? "").Length - (end - start);
+            }
+        }
+
+        return updatedStart;
     }
 
     private static bool TryResolvePosition(

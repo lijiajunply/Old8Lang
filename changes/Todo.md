@@ -95,7 +95,7 @@
 
 ## DSL 插件 change 门禁发现（2026-12-13）
 
-- [ ] `Old8Lang.Tests.Libraries.Net.HttpWebClientTests` 三条用例依赖公网 `jsonplaceholder.typicode.com`，无环境分档标记；2026-12-13 默认档门禁第二轮（runId `20261213T162924Z-829ef2cb`）因 5 秒 HttpClient 超时失败 3 条（同日首轮通过）。与本任务无关（本 change 未改网络库），按硬规则 6 记录；待评估将它们归入 `EnvironmentRequired` 档或改用本地回环服务。
+- [ ] `Old8Lang.Tests.Libraries.Net.HttpWebClientTests` 三条用例依赖公网 `jsonplaceholder.typicode.com`，无环境分档标记；2026-12-13 默认档门禁第二轮（runId `20261213T162924Z-829ef2cb`）因 5 秒 HttpClient 超时失败 3 条（同日首轮通过）。与本任务无关（本 change 未改网络库），按硬规则 6 记录；待评估将它们归入 `EnvironmentRequired` 档或改用本地回环服务。2026-12-19 IDE change 第 25 轮默认门禁再次见 `HttpClient_ShouldHandleDefaultHeaders` 失败（Libraries 169/170）；该用例单跑 1/1 与 Libraries 全量重跑 170/170 均通过。2026-12-19 IDE change 第 82 轮默认门禁再次见 `HttpWebClientTests.HttpClient_ShouldHandleDefaultHeaders` 失败（Libraries 169/170；其余六项目全过、Integration 535/535）；该用例单跑 1/1 通过（1 s），本待办保持未关闭。2026-12-19 IDE change 第 87 轮默认门禁再次见同一 `HttpClient_ShouldHandleDefaultHeaders` 失败（Libraries 169/170；其余六项目全过、Integration 535/535）；该用例单跑 1/1 通过（956 ms），本待办保持未关闭。
 
 ## WebAPI 三模式适配中发现的问题（2026-12-14）
 
@@ -175,6 +175,9 @@
 - [ ] **`CompileChurnAcceptanceTests.Run_EndToEnd_BudgetStopReturnsNonZeroAndNormalRunReturnsZero` 在完整默认门禁中间歇失败**
   - **来源**：`changes/2026-12-16-异常语法与API增强` S9/S10 门禁复跑（run `20261216T132602Z-31b10b6d`、`20261216T133452Z-cf401225`）。
   - **现象**：`retain-closures` 正常小规模运行返回 1，断言 `Assert.Equal(0, retainExit)` 失败；同一测试单跑通过，Integration 项目整跑 459/459 通过，完整门禁也出现过全绿（run `20261216T132959Z-d842ac84`）。失败指向 `tests/Old8Lang.Tests.Integration/Benchmarks/CompileChurnAcceptanceTests.cs:305`，与异常/任务改动无调用关系（`CompileChurnRunner` 未被本方案修改）。
+  - **2026-12-19 第 70 轮再次观测**：默认门禁唯一失败仍为此项（`/tmp/old8-default-gate-70.log`，Integration 534/535）；单跑该用例通过（248 ms），Integration 全项目重跑仍 534/535，失败断言同为 `Assert.Equal(0, retainExit)` 所在第 305 行，其余测试通过。与本次 RANK-03 补全期望类型改动无直接调用关系；按上述待办继续排查，未跳过或删断言。
+  - **2026-12-19 第 72 轮复跑**：默认门禁 exit 0，Integration 535/535 全通过（`/tmp/old8-default-gate-72.log`）；同一测试未再复现，根因仍未定位，本待办保持未关闭。
+  - **2026-12-19 第 80 轮再次观测**：默认门禁唯一失败仍为此项（`/tmp/old8-default-gate-80.log`，Integration 534/535，其余 6 项目全过）；单独复跑该用例仍 1/1 通过（233 ms）。与本次导入/标准库别名补全改动无调用关系；根因未定位，不跳过或删断言，本待办保持未关闭。
   - **待办**：排查该验收在整项目并行/连续门禁下的 GC 与可收集程序集计数稳定性（隔离集合或放宽对进程级 GC 的依赖），不要通过跳过或删断言处理。
 
 ## 第二阶段验证发现（2026-12-17）

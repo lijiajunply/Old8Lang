@@ -28,8 +28,9 @@ public class IdeCommandAndSearchTests
         Assert.False(debugStart.CanExecute);
         Assert.Contains("IL", debugStart.DisabledReason);
         var bp = registry.Evaluate(IdeCommandRegistry.DebugToggleBreakpoint, ilCtx);
-        Assert.False(bp.CanExecute);
-        Assert.Contains("IL", bp.DisabledReason);
+        Assert.True(bp.CanExecute);
+        Assert.False(registry.Evaluate(IdeCommandRegistry.DebugToggleBreakpoint,
+            ilCtx with { ActiveDocumentIsReadOnly = true }).CanExecute);
 
         var palette = registry.Find(IdeCommandRegistry.SearchCommands);
         Assert.NotNull(palette);

@@ -1,4 +1,4 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
@@ -448,10 +448,20 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
         int triggerKind = 1,
         string? triggerCharacter = null,
         CancellationToken ct = default)
+        => (await RequestCompletionListAsync(
+            filePath, line, character, triggerKind, triggerCharacter, ct)).Items;
+
+    public async Task<LspCompletionList> RequestCompletionListAsync(
+        string filePath,
+        int line,
+        int character,
+        int triggerKind = 1,
+        string? triggerCharacter = null,
+        CancellationToken ct = default)
     {
         if (!IsSyncableDocument(filePath))
         {
-            return [];
+            return new LspCompletionList([], false);
         }
 
         var raw = await SendRequestAsync<JsonElement>("textDocument/completion", new
@@ -461,17 +471,28 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
             context = new { triggerKind, triggerCharacter }
         }, ct);
 
+        return ParseCompletionResponse(raw);
+    }
+
+    public static LspCompletionList ParseCompletionResponse(JsonElement raw)
+    {
         if (raw.ValueKind == JsonValueKind.Array)
         {
-            return raw.Deserialize<List<LspCompletionItem>>(JsonOptions) ?? [];
+            return new LspCompletionList(
+                raw.Deserialize<List<LspCompletionItem>>(JsonOptions) ?? [],
+                false);
         }
 
         if (raw.ValueKind == JsonValueKind.Object && raw.TryGetProperty("items", out var items))
         {
-            return items.Deserialize<List<LspCompletionItem>>(JsonOptions) ?? [];
+            var incomplete = raw.TryGetProperty("isIncomplete", out var flag) &&
+                             flag.ValueKind == JsonValueKind.True;
+            return new LspCompletionList(
+                items.Deserialize<List<LspCompletionItem>>(JsonOptions) ?? [],
+                incomplete);
         }
 
-        return [];
+        return new LspCompletionList([], false);
     }
 
     public async Task<LspHoverResult?> RequestHoverAsync(string filePath, int line, int character, CancellationToken ct = default)

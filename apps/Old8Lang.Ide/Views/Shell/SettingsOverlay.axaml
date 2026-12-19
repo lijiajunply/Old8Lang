@@ -329,6 +329,19 @@
                                             </Grid>
                                             <Grid ColumnDefinitions="*,Auto">
                                                 <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="按会话偏好排序补全" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="仅在同分候选中优先显示本会话已接受项；不写文件、不上传，关闭即清除" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                    <Button Content="清除"
+                                                            Command="{Binding ClearCompletionHistoryCommand}"
+                                                            IsEnabled="{Binding CompletionHistory}"
+                                                            ToolTip.Tip="清除本会话已记录的补全接受偏好，不关闭该开关" />
+                                                    <ToggleSwitch IsChecked="{Binding CompletionHistory}" OnContent="" OffContent="" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
                                                     <TextBlock Text="推断类型提示" FontWeight="Medium" FontSize="13" />
                                                     <TextBlock Text="显示语言服务推断的局部变量类型" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
                                                 </StackPanel>

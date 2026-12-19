@@ -717,7 +717,6 @@ public sealed class IdeCommandRegistry
             ["breakpoint", "toggle", "断点"],
             ctx =>
             {
-                if (ctx.IsIlMode) return CommandAvailability.Disabled("IL 模式暂不支持源码断点");
                 if (!ctx.HasActiveDocument || !ctx.ActiveDocumentIsOld8 || ctx.ActiveDocumentIsReadOnly)
                     return CommandAvailability.Disabled("仅可在可编辑的 .old8 文件中设置断点");
                 return CommandAvailability.Enabled;

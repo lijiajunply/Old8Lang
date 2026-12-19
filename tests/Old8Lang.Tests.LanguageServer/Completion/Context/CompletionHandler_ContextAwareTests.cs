@@ -65,6 +65,7 @@ func test() -> void {
     result <- calc.$1getValue()
 }
 ";
+        code = code.Replace("$1", "");
         var uri = "file:///test.old8";
         var documentManager = new DocumentManager();
         documentManager.UpdateDocument(uri, code);
@@ -73,7 +74,7 @@ func test() -> void {
         var request = new CompletionParams
         {
             TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) },
-            Position = new Position(20, 4)
+            Position = PositionAfter(code, "calc.")
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
@@ -181,6 +182,7 @@ func main() -> void {
     secret <- obj.$1getData()
 }
 ";
+        code = code.Replace("$1", "");
         var uri = "file:///test.old8";
         var documentManager = new DocumentManager();
         documentManager.UpdateDocument(uri, code);
@@ -189,7 +191,7 @@ func main() -> void {
         var request = new CompletionParams
         {
             TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) },
-            Position = new Position(16, 10)
+            Position = PositionAfter(code, "obj.")
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
@@ -836,4 +838,11 @@ func test() -> void {
 
         output.WriteLine($"Found {items.Count} items");
     }
+    private static Position PositionAfter(string code, string prefix)
+    {
+        var offset = code.LastIndexOf(prefix, StringComparison.Ordinal) + prefix.Length;
+        var before = code[..offset];
+        return new Position(before.Count(c => c == '\n'), before.Length - before.LastIndexOf('\n') - 1);
+    }
+
 }

@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Old8Lang.Ide.Core.Lsp;
@@ -39,6 +39,10 @@ public sealed record LspCompletionItem(
     [property: JsonPropertyName("sortText")] string? SortText = null,
     [property: JsonPropertyName("filterText")] string? FilterText = null,
     [property: JsonPropertyName("labelDetails")] JsonElement? LabelDetails = null);
+
+public sealed record LspCompletionList(
+    IReadOnlyList<LspCompletionItem> Items,
+    bool IsIncomplete);
 
 public sealed record LspHoverResult(
     string MarkdownContent,

@@ -32,18 +32,63 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
         var uri = request.TextDocument.Uri.ToString();
         var document = documentManager.GetDocument(uri);
         var effectiveWorkspace = workspaceIndex ?? documentManager.WorkspaceIndex;
+        var recovered = document is { Ast: null }
+            ? CompletionRecovery.TryCloseCurrentLineCalls(document, request.Position, cancellationToken)
+            : null;
+        var completionDocument = recovered ?? document;
 
         var completionItems = new List<CompletionItem>();
 
-        // 检查是否是成员访问补全（obj. / ClassName. / this. / super. / a.b().）
-        if (document?.Tokens != null && document.SymbolTable != null)
+        // 先识别语法位置，再推断类型。无法解析的接收者仍处于成员位置，
+        // 绝不能因此退回关键字、全局函数或自动导入列表。
+        if (document?.Tokens is not null && FindMemberDot(document, request.Position) is { } dotIndex)
         {
-            var memberCompletions = GetMemberCompletions(document, request.Position, effectiveWorkspace);
-            if (memberCompletions != null)
+            var members = completionDocument?.Ast is not null && completionDocument.SymbolTable is not null
+                ? GetMemberCompletions(completionDocument, request.Position, effectiveWorkspace, dotIndex) ?? []
+                : [];
+            ApplySmartSorting(members);
+            return Task.FromResult(new CompletionList(members, isIncomplete: false));
+        }
+
+        if (ImportModuleCompletionProvider.TryGetImportPosition(
+                document,
+                request.Position,
+                out var importPrefix,
+                out var replacementStart,
+                out var replacementEnd))
+        {
+            var modules = ImportModuleCompletionProvider.Build(
+                effectiveWorkspace,
+                uri,
+                importPrefix,
+                replacementStart,
+                replacementEnd);
+            ApplySmartSorting(modules);
+            return Task.FromResult(new CompletionList(modules, isIncomplete: false));
+        }
+
+        if (DeclarationNameCompletionFilter.IsDeclarationNamePosition(document, request.Position))
+        {
+            return Task.FromResult(new CompletionList([], isIncomplete: false));
+        }
+
+        if (document is not null &&
+            completionDocument?.Ast is null &&
+            CompletionRecovery.HasBalancedBraces(document) &&
+            document.Diagnostics.Any(diagnostic =>
+                diagnostic.Severity == Old8Lang.LanguageServer.Models.DiagnosticSeverity.Error &&
+                diagnostic.Line > 0 &&
+                diagnostic.Line - 1 < request.Position.Line))
+        {
+            var conservative = CompletionRecovery.TryCollectConservativeLocals(
+                document,
+                request.Position,
+                cancellationToken);
+            var locals = ConvertSymbolsToCompletionItems(conservative.ToList()).ToList();
+            if (locals.Count > 0)
             {
-                ApplySmartSorting(memberCompletions);
-                // 确认处于成员访问位置时，即便因可见性过滤没有可访问成员也不回退到全局关键字补全
-                return Task.FromResult(new CompletionList(memberCompletions, isIncomplete: false));
+                ApplySmartSorting(locals);
+                return Task.FromResult(new CompletionList(locals, isIncomplete: false));
             }
         }
 
@@ -66,21 +111,24 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
         BindingResolver? bindingResolver = null;
         IndexedFile? currentFile = null;
         HashSet<string>? explicitImportLabels = null;
-        if (document?.SymbolTable != null && document.Ast != null)
+        if (completionDocument?.SymbolTable != null && completionDocument.Ast != null)
         {
-            bindingResolver = BindingResolver.ForDocument(document, effectiveWorkspace);
-            currentFile = bindingResolver.FindFileByUri(uri);
+            if (recovered is null)
+            {
+                bindingResolver = BindingResolver.ForDocument(completionDocument, effectiveWorkspace);
+                currentFile = bindingResolver.FindFileByUri(uri);
+            }
             var importedSymbols = currentFile == null
                 ? new List<Models.SymbolInfo>()
-                : bindingResolver.GetVisibleImportedSymbols(currentFile);
+                : bindingResolver!.GetVisibleImportedSymbols(currentFile);
             explicitImportLabels = importedSymbols.Select(symbol => symbol.Name).ToHashSet(StringComparer.Ordinal);
 
             var scopeAnalyzer = new ScopeAnalyzer(
-                document.Ast,
+                completionDocument.Ast,
                 request.Position,
-                document.SymbolTable,
+                completionDocument.SymbolTable,
                 uri,
-                document.RootScope,
+                completionDocument.RootScope,
                 effectiveWorkspace,
                 importedSymbols);
             var visibleSymbols = scopeAnalyzer.GetVisibleSymbols();
@@ -91,13 +139,20 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
         }
 
         // 添加同项目可导入导出的补全（接受后附带导入编辑，或复用已有模块别名）
-        if (bindingResolver != null && currentFile != null)
+        if (recovered is null && bindingResolver != null && currentFile != null)
         {
             AddAutoImportCompletions(document!, bindingResolver, currentFile, request, completionItems);
         }
 
         // 智能排序：设置排序优先级
-        ApplySmartSorting(completionItems, explicitImportLabels);
+        ApplySmartSorting(
+            completionItems,
+            explicitImportLabels,
+            ExpectedTypeCompletionContext.TryGetExpectedType(document, request.Position, effectiveWorkspace));
+        if (TypePositionCompletionFilter.IsTypePosition(document, request.Position))
+        {
+            completionItems.RemoveAll(item => !TypePositionCompletionFilter.IsTypeCandidate(item));
+        }
 
         return Task.FromResult(new CompletionList(completionItems, isIncomplete: false));
     }
@@ -246,10 +301,17 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
     private static List<CompletionItem>? GetMemberCompletions(
         Models.DocumentParseResult document,
         Position position,
-        WorkspaceIndex? workspaceIndex)
+        WorkspaceIndex? workspaceIndex,
+        int dotIndex)
     {
+        var moduleExportCompletions = GetModuleAliasMemberCompletions(document, dotIndex, workspaceIndex);
+        if (moduleExportCompletions is not null)
+        {
+            return moduleExportCompletions;
+        }
+
         var analyzer = new MemberChainAnalyzer(document, position, workspaceIndex);
-        var chain = analyzer.AnalyzeChainWithContext();
+        var chain = analyzer.AnalyzeChainAtDotIndex(dotIndex);
 
         if (chain == null)
         {
@@ -338,6 +400,81 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
                 };
             }
         }).ToList();
+    }
+
+    private static List<CompletionItem>? GetModuleAliasMemberCompletions(
+        Models.DocumentParseResult document,
+        int dotIndex,
+        WorkspaceIndex? workspaceIndex)
+    {
+        if (document.Tokens is not { } tokens ||
+            dotIndex < 1 ||
+            tokens[dotIndex - 1].Type != LangTokenType.Identifier)
+        {
+            return null;
+        }
+
+        var resolver = BindingResolver.ForDocument(document, workspaceIndex);
+        var file = resolver.FindFileByUri(document.Uri);
+        if (file is null)
+        {
+            return null;
+        }
+
+        var receiver = tokens[dotIndex - 1];
+        var binding = resolver.ResolveAt(
+            file,
+            Math.Max(0, receiver.Line - 1),
+            receiver.Column);
+        if (binding?.Kind != BindingKind.ModuleAlias || binding.Import is null)
+        {
+            return null;
+        }
+
+        var target = resolver.ResolveImport(file, binding.Import);
+        if (target.TargetFile is null)
+        {
+            return StandardLibraryMemberCompletionProvider.Build(binding.Import.ModuleName) ?? [];
+        }
+
+        return ConvertSymbolsToCompletionItems(target.TargetFile.Symbols.Values.ToList()).ToList();
+    }
+
+    private static int? FindMemberDot(Models.DocumentParseResult document, Position position)
+    {
+        var text = document.Text;
+        var lineStart = 0;
+        for (var line = 0; line < position.Line; line++)
+        {
+            var next = text.IndexOf('\n', lineStart);
+            if (next < 0) return null;
+            lineStart = next + 1;
+        }
+
+        var lineEnd = text.IndexOf('\n', lineStart);
+        if (lineEnd < 0) lineEnd = text.Length;
+        var caret = lineStart + position.Character;
+        if (caret < lineStart || caret > lineEnd) return null;
+
+        var prefixStart = caret;
+        while (prefixStart > lineStart &&
+               (char.IsLetterOrDigit(text[prefixStart - 1]) || text[prefixStart - 1] == '_'))
+            prefixStart--;
+        var dot = prefixStart - 1;
+        while (dot >= lineStart && text[dot] is ' ' or '\t') dot--;
+        if (dot < lineStart || text[dot] != '.') return null;
+
+        // 仅接受词法分析器识别的点号，排除数字、字符串和注释中的同名字符。
+        var tokens = document.Tokens!;
+        for (var i = 0; i < tokens.Count; i++)
+        {
+            var token = tokens[i];
+            if (token.Line != position.Line + 1) continue;
+            if (token.Type == LangTokenType.Dot && token.Column == dot - lineStart ||
+                token.Type == LangTokenType.QuestionDot && token.Column + 1 == dot - lineStart)
+                return i;
+        }
+        return null;
     }
 
     /// <summary>
@@ -519,12 +656,22 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
     /// <summary>
     /// 应用智能排序
     /// </summary>
-    private static void ApplySmartSorting(List<CompletionItem> items, HashSet<string>? explicitImportLabels = null)
+    private static void ApplySmartSorting(
+        List<CompletionItem> items,
+        HashSet<string>? explicitImportLabels = null,
+        string? expectedType = null)
     {
         for (int i = 0; i < items.Count; i++)
         {
             var item = items[i];
             var priority = GetCompletionPriority(item.Kind);
+            if (expectedType is not null)
+            {
+                priority = MatchesExpectedType(item, expectedType)
+                    ? Math.Max(0, priority - 5)
+                    : priority + 300;
+            }
+
             var group = 0;
             var sourceDescription = item.LabelDetails?.Description;
             if (sourceDescription is not null &&
@@ -540,6 +687,83 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
 
             items[i] = item with { SortText = $"{priority + group * 100:D3}_{item.Label}" };
         }
+    }
+
+    private static bool MatchesExpectedType(CompletionItem item, string expectedType)
+    {
+        var detail = item.Detail;
+        if (string.IsNullOrWhiteSpace(detail))
+        {
+            return false;
+        }
+
+        var compactDetail = detail.Replace(" ", string.Empty, StringComparison.Ordinal);
+        var compactExpected = expectedType.Replace(" ", string.Empty, StringComparison.Ordinal);
+        if (item.Kind is CompletionItemKind.Variable or CompletionItemKind.Property
+            or CompletionItemKind.Constant)
+        {
+            return TypeMatches(compactDetail, compactExpected);
+        }
+
+        if (item.Kind == CompletionItemKind.Class)
+        {
+            return TypeMatches(item.Label, compactExpected);
+        }
+
+        if (item.Kind is not (CompletionItemKind.Function or CompletionItemKind.Method))
+        {
+            return false;
+        }
+
+        var returnType = ExtractReturnTypeDetail(compactDetail);
+        return returnType is not null && TypeMatches(returnType, compactExpected);
+    }
+
+    private static string? ExtractReturnTypeDetail(string compactDetail)
+    {
+        var arrowIndex = compactDetail.LastIndexOf("->", StringComparison.Ordinal);
+        if (arrowIndex >= 0)
+        {
+            return compactDetail[(arrowIndex + 2)..];
+        }
+
+        var colonIndex = compactDetail.LastIndexOf(':');
+        return colonIndex >= 0 ? compactDetail[(colonIndex + 1)..] : null;
+    }
+
+    private static bool TypeMatches(string? actualType, string expectedType)
+    {
+        if (string.IsNullOrEmpty(actualType))
+        {
+            return false;
+        }
+
+        if (string.Equals(actualType, expectedType, StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        if (expectedType.EndsWith('?') &&
+            string.Equals(actualType, expectedType[..^1], StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        if (!expectedType.Contains('|'))
+        {
+            return false;
+        }
+
+        foreach (var part in expectedType.Split('|', StringSplitOptions.RemoveEmptyEntries |
+                                             StringSplitOptions.TrimEntries))
+        {
+            if (TypeMatches(actualType, part))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

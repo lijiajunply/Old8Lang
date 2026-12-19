@@ -38,6 +38,7 @@ func main() -> void {
     result <- obj.getB().getC().$1getValue()
 }
 ";
+        code = code.Replace("$1", "");
         var uri = "file:///test.old8";
         var documentManager = new DocumentManager();
         documentManager.UpdateDocument(uri, code);
@@ -46,7 +47,7 @@ func main() -> void {
         var request = new CompletionParams
         {
             TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) },
-            Position = new Position(27, 10)
+            Position = PositionAfter(code, "obj.getB().getC().")
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
@@ -185,6 +186,7 @@ func main() -> void {
     result <- calc.$1multiply(2)
 }
 ";
+        code = code.Replace("$1", "");
         var uri = "file:///test.old8";
         var documentManager = new DocumentManager();
         documentManager.UpdateDocument(uri, code);
@@ -193,7 +195,7 @@ func main() -> void {
         var request = new CompletionParams
         {
             TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) },
-            Position = new Position(18, 10)
+            Position = PositionAfter(code, "calc.")
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
@@ -325,6 +327,7 @@ func main() -> void {
     value <- obj.level2.level3.level4.getValue()
 }
 ";
+        code = code.Replace("$1", "");
         var uri = "file:///test.old8";
         var documentManager = new DocumentManager();
         documentManager.UpdateDocument(uri, code);
@@ -333,7 +336,7 @@ func main() -> void {
         var request = new CompletionParams
         {
             TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) },
-            Position = new Position(30, 30) // level3. 之后
+            Position = PositionAfter(code, "obj.level2.level3.")
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
@@ -364,6 +367,7 @@ func main() -> void {
     product <- MathHelper.$1multiply(5, 6)
 }
 ";
+        code = code.Replace("$1", "");
         var uri = "file:///test.old8";
         var documentManager = new DocumentManager();
         documentManager.UpdateDocument(uri, code);
@@ -372,7 +376,7 @@ func main() -> void {
         var request = new CompletionParams
         {
             TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) },
-            Position = new Position(16, 15)
+            Position = PositionAfter(code, "MathHelper.")
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
@@ -452,6 +456,7 @@ func main() -> void {
     sum <- obj.$1getSum()
 }
 ";
+        code = code.Replace("$1", "");
         var uri = "file:///test.old8";
         var documentManager = new DocumentManager();
         documentManager.UpdateDocument(uri, code);
@@ -460,7 +465,7 @@ func main() -> void {
         var request = new CompletionParams
         {
             TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) },
-            Position = new Position(20, 9)
+            Position = PositionAfter(code, "obj.")
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
@@ -472,4 +477,257 @@ func main() -> void {
 
         output.WriteLine($"Found {items.Count} items");
     }
+    [Fact]
+    public async Task UnionTypedReceiver_OffersOnlyCommonMembers()
+    {
+        var code = """
+            class Dog {
+                public name <- "dog"
+                public func bark() -> string {
+                    return "woof"
+                }
+            }
+
+            class Cat {
+                public name <- "cat"
+                public func meow() -> string {
+                    return "meow"
+                }
+            }
+
+            func main() -> void {
+                pet: Dog | Cat <- Dog()
+                result <- pet.$1name
+            }
+            """;
+        code = code.Replace("$1", "");
+        var uri = "file:///union-member.old8";
+        var documentManager = new DocumentManager();
+        documentManager.UpdateDocument(uri, code);
+        var request = new CompletionParams
+        {
+            TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) },
+            Position = PositionAfter(code, "pet.")
+        };
+
+        var result = await new CompletionHandler(documentManager).Handle(request, CancellationToken.None);
+        var items = result.Items.ToList();
+
+        Assert.Contains(items, item => item.Label == "name");
+        Assert.DoesNotContain(items, item => item.Label == "bark");
+        Assert.DoesNotContain(items, item => item.Label == "meow");
+        Assert.DoesNotContain(items, item => item.Label == "PrintLine");
+    }
+
+    [Fact]
+    public async Task UnionWithUnknownBranch_DoesNotFabricateMembers()
+    {
+        var code = """
+            class Dog {
+                public name <- "dog"
+                public func bark() -> string {
+                    return "woof"
+                }
+            }
+
+            func main() -> void {
+                pet: Dog | Missing <- Dog()
+                result <- pet.$1name
+            }
+            """;
+        code = code.Replace("$1", "");
+        var uri = "file:///union-unknown-member.old8";
+        var documentManager = new DocumentManager();
+        documentManager.UpdateDocument(uri, code);
+        var request = new CompletionParams
+        {
+            TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) },
+            Position = PositionAfter(code, "pet.")
+        };
+
+        var result = await new CompletionHandler(documentManager).Handle(request, CancellationToken.None);
+        var items = result.Items.ToList();
+
+        Assert.Empty(items);
+        Assert.DoesNotContain(items, item => item.Label == "name" || item.Label == "bark");
+    }
+
+    [Fact]
+    public async Task NullableUnionTypedReceiver_OffersOnlyCommonMembers()
+    {
+        var code = """
+            class Dog {
+                public name <- "dog"
+                public func bark() -> string {
+                    return "woof"
+                }
+            }
+
+            class Cat {
+                public name <- "cat"
+                public func meow() -> string {
+                    return "meow"
+                }
+            }
+
+            func main() -> void {
+                pet: Dog? | Cat? <- null
+                result <- pet.$1name
+            }
+            """;
+        code = code.Replace("$1", "");
+        var uri = "file:///nullable-union-member.old8";
+        var documentManager = new DocumentManager();
+        documentManager.UpdateDocument(uri, code);
+        var request = new CompletionParams
+        {
+            TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) },
+            Position = PositionAfter(code, "pet.")
+        };
+
+        var result = await new CompletionHandler(documentManager).Handle(request, CancellationToken.None);
+        var items = result.Items.ToList();
+
+        Assert.Contains(items, item => item.Label == "name");
+        Assert.DoesNotContain(items, item => item.Label == "bark");
+        Assert.DoesNotContain(items, item => item.Label == "meow");
+    }
+
+    [Fact]
+    public async Task MultiBranchUnionTypedReceiver_OffersOnlySharedFieldAndMethod()
+    {
+        var code = """
+            class Dog {
+                public name <- "dog"
+                public func speak() -> string {
+                    return "woof"
+                }
+                public func bark() -> string {
+                    return "bark"
+                }
+            }
+
+            class Cat {
+                public name <- "cat"
+                public func speak() -> string {
+                    return "meow"
+                }
+                public func purr() -> string {
+                    return "purr"
+                }
+            }
+
+            class Bird {
+                public name <- "bird"
+                public func speak() -> string {
+                    return "tweet"
+                }
+                public func fly() -> string {
+                    return "fly"
+                }
+            }
+
+            func main() -> void {
+                pet: Dog | Cat | Bird <- Dog()
+                result <- pet.$1speak()
+            }
+            """;
+        code = code.Replace("$1", "");
+        var uri = "file:///multi-union-member.old8";
+        var documentManager = new DocumentManager();
+        documentManager.UpdateDocument(uri, code);
+        var request = new CompletionParams
+        {
+            TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) },
+            Position = PositionAfter(code, "pet.")
+        };
+
+        var result = await new CompletionHandler(documentManager).Handle(request, CancellationToken.None);
+        var items = result.Items.ToList();
+
+        Assert.Contains(items, item => item.Label == "name");
+        Assert.Contains(items, item => item.Label == "speak");
+        Assert.DoesNotContain(items, item => item.Label is "bark" or "purr" or "fly");
+        Assert.DoesNotContain(items, item => item.Label == "PrintLine");
+    }
+
+    [Fact]
+    public async Task UnionWithSameNameDifferentMemberKind_OmitsAmbiguousMember()
+    {
+        var code = """
+            class Dog {
+                public func name() -> string {
+                    return "dog"
+                }
+            }
+
+            class Cat {
+                public name <- "cat"
+            }
+
+            func main() -> void {
+                pet: Dog | Cat <- Dog()
+                result <- pet.$1name
+            }
+            """;
+        code = code.Replace("$1", "");
+        var uri = "file:///union-kind-conflict.old8";
+        var documentManager = new DocumentManager();
+        documentManager.UpdateDocument(uri, code);
+        var request = new CompletionParams
+        {
+            TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) },
+            Position = PositionAfter(code, "pet.")
+        };
+
+        var result = await new CompletionHandler(documentManager).Handle(request, CancellationToken.None);
+        var items = result.Items.ToList();
+
+        Assert.DoesNotContain(items, item => item.Label == "name");
+    }
+
+    [Fact]
+    public async Task UnionWithDifferentMethodSignatures_OmitsAmbiguousMethod()
+    {
+        var code = """
+            class Dog {
+                public func eat(food: string) -> string {
+                    return food
+                }
+            }
+
+            class Cat {
+                public func eat(amount: int) -> string {
+                    return "fish"
+                }
+            }
+
+            func main() -> void {
+                pet: Dog | Cat <- Dog()
+                result <- pet.$1eat()
+            }
+            """;
+        code = code.Replace("$1", "");
+        var uri = "file:///union-signature-conflict.old8";
+        var documentManager = new DocumentManager();
+        documentManager.UpdateDocument(uri, code);
+        var request = new CompletionParams
+        {
+            TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) },
+            Position = PositionAfter(code, "pet.")
+        };
+
+        var result = await new CompletionHandler(documentManager).Handle(request, CancellationToken.None);
+        var items = result.Items.ToList();
+
+        Assert.DoesNotContain(items, item => item.Label == "eat");
+    }
+
+    private static Position PositionAfter(string code, string prefix)
+    {
+        var offset = code.LastIndexOf(prefix, StringComparison.Ordinal) + prefix.Length;
+        var before = code[..offset];
+        return new Position(before.Count(c => c == '\n'), before.Length - before.LastIndexOf('\n') - 1);
+    }
+
 }

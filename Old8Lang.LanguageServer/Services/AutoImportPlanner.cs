@@ -131,7 +131,10 @@ public static class AutoImportPlanner
             relative = Path.GetFileName(targetPath);
         }
 
-        relative = relative.Replace('\\', '/');
+        if (Path.DirectorySeparatorChar == '\\')
+        {
+            relative = relative.Replace('\\', '/');
+        }
         if (!relative.StartsWith(".", StringComparison.Ordinal))
         {
             relative = "./" + relative;

@@ -140,6 +140,35 @@ public class IdeRiderExperienceTests
     }
 
     [Fact]
+    public void CompletionOrdering_MergesExactDuplicatesButKeepsDistinctSignaturesAndSources()
+    {
+        using var documentation = JsonDocument.Parse("\"returns text\"");
+        var plain = new LspCompletionItem("foo", Kind: 3, Detail: "(x)", InsertText: "foo", SortText: "010_foo");
+        var richer = new LspCompletionItem("foo", Kind: 3, Detail: "(x)", InsertText: "foo",
+            Documentation: documentation.RootElement.Clone(), SortText: "010_foo");
+        var otherSignature = new LspCompletionItem("foo", Kind: 3, Detail: "(y)", InsertText: "foo(y)",
+            SortText: "010_foo");
+        var otherSource = new LspCompletionItem("foo", Kind: 3, Detail: "(x)", InsertText: "foo",
+            SortText: "110_foo");
+        var importA = new LspCompletionItem("foo", Kind: 3, Detail: "(x)", InsertText: "foo",
+            SortText: "010_foo",
+            AdditionalTextEdits: [new LspTextEdit(new LspRange(new LspPosition(0, 0), new LspPosition(0, 0)), "import A\n")]);
+        var importB = new LspCompletionItem("foo", Kind: 3, Detail: "(x)", InsertText: "foo",
+            SortText: "010_foo",
+            AdditionalTextEdits: [new LspTextEdit(new LspRange(new LspPosition(0, 0), new LspPosition(0, 0)), "import B\n")]);
+
+        var ordered = CompletionItemOrdering.Order(
+            [plain, otherSource, richer, otherSignature, importA, importB]);
+
+        Assert.Equal(5, ordered.Count);
+        Assert.Same(richer, ordered[0]);
+        Assert.Same(otherSignature, ordered[1]);
+        Assert.Contains(importA, ordered);
+        Assert.Contains(importB, ordered);
+        Assert.Contains(otherSource, ordered);
+    }
+
+    [Fact]
     public void SemanticTokensAndSettings_RespectTogglesAndSearchIndex()
     {
         var token = new LspSemanticToken(0, 0, 3, 12, 0) { TypeName = "function" };
@@ -597,6 +626,21 @@ public class IdeRiderExperienceTests
         Assert.Contains("没有适用", none);
         Assert.NotEqual(notStarted, checking);
         Assert.NotEqual(checking, none);
+    }
+
+    [Fact]
+    public void CodeActionMenuRequestGate_DiscardsSupersededAndClosedRequests()
+    {
+        var gate = new CodeActionMenuRequestGate();
+        var first = gate.Begin();
+        Assert.True(gate.IsCurrent(first));
+
+        var second = gate.Begin();
+        Assert.False(gate.IsCurrent(first));
+        Assert.True(gate.IsCurrent(second));
+
+        gate.Invalidate();
+        Assert.False(gate.IsCurrent(second));
     }
 
 }

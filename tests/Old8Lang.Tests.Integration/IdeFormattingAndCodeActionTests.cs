@@ -55,6 +55,33 @@ public class IdeFormattingAndCodeActionTests
             replacement);
     }
 
+    [Fact]
+    public async Task RequestCodeActions_CanceledOverride_IsSilentAndEmpty()
+    {
+        await using var vm = new MainViewModel();
+        var tab = new DocumentTabViewModel("/tmp/cancel-code-actions.old8", "value");
+        vm.OpenTabs.Add(tab);
+        vm.ActiveTab = tab;
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        vm.CodeActionRequestOverride = async (_, _, _, _, cancellationToken) =>
+        {
+            started.TrySetResult();
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            return [];
+        };
+        vm.StatusBarMessage = "before";
+        using var cts = new CancellationTokenSource();
+
+        var request = vm.RequestCodeActionsAsync(
+            new LspRange(new LspPosition(0, 0), new LspPosition(0, 5)),
+            cts.Token);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        cts.Cancel();
+
+        Assert.Empty(await request);
+        Assert.Equal("before", vm.StatusBarMessage);
+    }
+
     private static async Task<LspPublishDiagnosticsParams> WaitForDiagnosticsAsync(
         LspClient client, string file, int version, Func<LspPublishDiagnosticsParams, bool>? predicate = null)
     {

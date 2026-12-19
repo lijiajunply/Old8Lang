@@ -24,8 +24,10 @@ public sealed class DapClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
     private CancellationTokenSource? _readCts;
     private Task? _readTask;
     private int _seq;
+    private long _connectionGeneration;
 
     public bool IsConnected => (_process is { HasExited: false }) || (_tcpClient is { Connected: true });
+    public long ConnectionGeneration => Interlocked.Read(ref _connectionGeneration);
     public DapCapabilities? Capabilities { get; private set; }
     public IReadOnlyList<DapPathMapping> PathMappings { get; set; } = [];
 
@@ -42,6 +44,7 @@ public sealed class DapClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
         CancellationToken ct = default)
     {
         await DisconnectAsync();
+        var generation = Interlocked.Increment(ref _connectionGeneration);
 
         var psi = pathsResolver.CreateCliStartInfo(["--dap"], workingDirectory);
         if (environmentVariables is not null)
@@ -52,10 +55,12 @@ public sealed class DapClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
             }
         }
 
-        _process = Process.Start(psi) ?? throw new InvalidOperationException("无法启动 Old8Lang DAP 调试适配器进程。");
-        _process.EnableRaisingEvents = true;
-        _process.Exited += (_, _) =>
+        var process = Process.Start(psi) ?? throw new InvalidOperationException("无法启动 Old8Lang DAP 调试适配器进程。");
+        _process = process;
+        process.EnableRaisingEvents = true;
+        process.Exited += (_, _) =>
         {
+            if (generation != ConnectionGeneration) return;
             FailAllPending(new IOException("DAP 进程已退出。"));
             Terminated?.Invoke();
         };
@@ -64,11 +69,12 @@ public sealed class DapClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
         {
             try
             {
-                while (_process is { HasExited: false })
+                while (!process.HasExited && generation == ConnectionGeneration)
                 {
-                    var line = await _process.StandardError.ReadLineAsync();
+                    var line = await process.StandardError.ReadLineAsync();
                     if (line is null) break;
-                    OutputReceived?.Invoke(new DapOutputEvent("stderr", line + "\n"));
+                    if (generation == ConnectionGeneration)
+                        OutputReceived?.Invoke(new DapOutputEvent("stderr", line + "\n"));
                 }
             }
             catch
@@ -78,7 +84,7 @@ public sealed class DapClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
 
         _inputStream = _process.StandardInput.BaseStream;
         _outputStream = _process.StandardOutput.BaseStream;
-        StartReadLoop(_outputStream);
+        StartReadLoop(_outputStream, generation);
 
         return await InitializeAsync(ct);
     }
@@ -86,6 +92,7 @@ public sealed class DapClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
     public async Task<DapCapabilities> ConnectTcpAsync(string host, int port, IReadOnlyList<DapPathMapping>? pathMappings = null, CancellationToken ct = default)
     {
         await DisconnectAsync();
+        var generation = Interlocked.Increment(ref _connectionGeneration);
         PathMappings = pathMappings ?? [];
 
         _tcpClient = new TcpClient { NoDelay = true };
@@ -93,7 +100,7 @@ public sealed class DapClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
         var stream = _tcpClient.GetStream();
         _inputStream = stream;
         _outputStream = stream;
-        StartReadLoop(stream);
+        StartReadLoop(stream, generation);
 
         return await InitializeAsync(ct);
     }
@@ -437,6 +444,7 @@ public sealed class DapClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
             }
         }
 
+        Interlocked.Increment(ref _connectionGeneration);
         if (_readCts is not null)
         {
             await _readCts.CancelAsync();
@@ -511,10 +519,11 @@ public sealed class DapClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
         return remotePath;
     }
 
-    private void StartReadLoop(Stream stream)
+    private void StartReadLoop(Stream stream, long generation)
     {
         _readCts = new CancellationTokenSource();
-        _readTask = Task.Run(() => ReadLoopAsync(stream, _readCts.Token));
+        var token = _readCts.Token;
+        _readTask = Task.Run(() => ReadLoopAsync(stream, generation, token));
     }
 
     private async Task<JsonElement> SendRequestAsync(string command, object? arguments, CancellationToken ct, bool redactLog = false)
@@ -560,7 +569,7 @@ public sealed class DapClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
         return await tcs.Task;
     }
 
-    private async Task ReadLoopAsync(Stream stream, CancellationToken ct)
+    private async Task ReadLoopAsync(Stream stream, long generation, CancellationToken ct)
     {
         try
         {
@@ -579,6 +588,7 @@ public sealed class DapClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
                 }
 
                 using var doc = JsonDocument.Parse(buffer);
+                if (generation != ConnectionGeneration) return;
                 HandleMessage(doc.RootElement);
             }
         }
@@ -587,8 +597,11 @@ public sealed class DapClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
         }
         catch (Exception ex)
         {
-            ProtocolLog?.Invoke($"[DAP error] {ex.Message}");
-            Terminated?.Invoke();
+            if (generation == ConnectionGeneration)
+            {
+                ProtocolLog?.Invoke($"[DAP error] {ex.Message}");
+                Terminated?.Invoke();
+            }
         }
     }
 

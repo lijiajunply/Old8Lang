@@ -9,6 +9,13 @@ using Old8Lang.Ide.ViewModels;
 
 namespace Old8Lang.Ide.Editor;
 
+public sealed record IdeBreakpointMarker(
+    BreakpointState State,
+    bool Enabled,
+    string? Message,
+    int? ActualLine = null,
+    string? FilePath = null);
+
 /// <summary>
 /// 行号旁的动作边栏：Old8 源码显示断点（空心待验证 / 实心已绑定 / 警告被拒绝），
 /// 项目配置显示脚本行旁的运行按钮。鼠标点击与 F9 走同一断点切换命令。
@@ -22,15 +29,20 @@ public sealed class IdeMargin : AbstractMargin
     private static readonly IBrush TestFailedBrush = new SolidColorBrush(Color.Parse("#E04C4C"));
     private static readonly IBrush TestPendingBrush = new SolidColorBrush(Color.Parse("#6C9FE8"));
     private static readonly Pen PendingPen = new(BreakpointBrush, 1.4);
+    private static readonly Pen DisabledPen = new(Brushes.Gray, 1.4);
     private static readonly Cursor HandCursor = new(StandardCursorType.Hand);
-    private const double BreakpointColumnWidth = 16;
+    private const double BreakpointColumnWidth = 18;
     private const double TestColumnWidth = 16;
     private int _lastTipLine = -1;
+    private int? _previewLine;
     private ContextMenu? _testMenu;
+    private ContextMenu? _breakpointMenu;
 
-    public Func<int, (BreakpointState State, string? Message)?>? BreakpointLookup { get; set; }
+    public Func<int, IdeBreakpointMarker?>? BreakpointLookup { get; set; }
     public Func<int, bool>? CanToggleBreakpoint { get; set; }
     public Func<int, Task>? BreakpointToggleAsync { get; set; }
+    public Func<int, bool, Task>? BreakpointEnabledChangedAsync { get; set; }
+    public Action? ShowBreakpointsRequested { get; set; }
     public Func<int, ProjectScriptEntry?>? ScriptLookup { get; set; }
     public Func<ProjectScriptEntry, Task>? RunScriptAsync { get; set; }
     public Func<int, IReadOnlyList<TestCaseRowViewModel>>? TestLookup { get; set; }
@@ -54,7 +66,11 @@ public sealed class IdeMargin : AbstractMargin
         }
     }
 
-    private void OnVisualLinesChanged(object? sender, EventArgs e) => InvalidateVisual();
+    private void OnVisualLinesChanged(object? sender, EventArgs e)
+    {
+        _previewLine = null;
+        InvalidateVisual();
+    }
 
     public override void Render(DrawingContext drawingContext)
     {
@@ -73,7 +89,7 @@ public sealed class IdeMargin : AbstractMargin
             var breakpoint = BreakpointLookup?.Invoke(lineNumber);
             var script = ScriptLookup?.Invoke(lineNumber);
             var tests = TestLookup?.Invoke(lineNumber) ?? [];
-            if (breakpoint is null && script is null && tests.Count == 0)
+            if (breakpoint is null && script is null && tests.Count == 0 && _previewLine != lineNumber)
             {
                 continue;
             }
@@ -88,6 +104,11 @@ public sealed class IdeMargin : AbstractMargin
             var center = new Point(centerX, y);
             if (breakpoint is { } state)
             {
+                if (!state.Enabled)
+                {
+                    drawingContext.DrawEllipse(null, DisabledPen, center, 4.2, 4.2);
+                }
+                else
                 switch (state.State)
                 {
                     case BreakpointState.Verified:
@@ -100,6 +121,10 @@ public sealed class IdeMargin : AbstractMargin
                         drawingContext.DrawEllipse(null, PendingPen, center, 4.2, 4.2);
                         break;
                 }
+            }
+            else if (_previewLine == lineNumber && script is null)
+            {
+                drawingContext.DrawEllipse(null, PendingPen, center, 4.2, 4.2);
             }
 
             if (script is not null)
@@ -140,7 +165,22 @@ public sealed class IdeMargin : AbstractMargin
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
+        HandlePointerMoved(e);
+    }
+
+    public void HandlePointerMoved(PointerEventArgs e)
+    {
         var line = GetLine(e);
+        var inBreakpointColumn = e.GetPosition(this).X < BreakpointColumnWidth;
+        var preview = inBreakpointColumn && line is not null &&
+                      BreakpointLookup?.Invoke(line.Value) is null &&
+                      ScriptLookup?.Invoke(line.Value) is null &&
+                      CanToggleBreakpoint?.Invoke(line.Value) == true ? line : null;
+        if (_previewLine != preview)
+        {
+            _previewLine = preview;
+            InvalidateVisual();
+        }
         if (line is null)
         {
             UpdateTip(null, -1);
@@ -152,17 +192,20 @@ public sealed class IdeMargin : AbstractMargin
         var breakpoint = BreakpointLookup?.Invoke(line.Value);
         var tests = TestLookup?.Invoke(line.Value) ?? [];
         var canToggle = CanToggleBreakpoint?.Invoke(line.Value) == true;
-        Cursor = script is not null || canToggle || tests.Count > 0 ? HandCursor : Cursor.Default;
+        Cursor = inBreakpointColumn
+            ? script is not null || canToggle ? HandCursor : Cursor.Default
+            : tests.Count > 0 ? HandCursor : Cursor.Default;
 
-        string? tip = script is not null
-            ? $"{script.DisplayLabel}\n{script.MaskedCommand}" +
-              (script.IsEnvironmentScript ? "\n当前 CLI 不合并执行环境内脚本" : "\n点击运行 old8lang run " + script.Name)
-            : tests.Count > 0
+        string? tip = !inBreakpointColumn
+            ? tests.Count > 0
                 ? string.Join("\n", tests.Select(t => $"用例：{t.Suite} › {t.Name}（{t.Status}）")) +
                   "\n点击运行；右键选择运行/调试/定位"
-                : breakpoint is not null
-                    ? $"断点：第 {line.Value} 行（{DescribeState(breakpoint.Value.State)}）" +
-                      (string.IsNullOrWhiteSpace(breakpoint.Value.Message) ? "" : $"\n{breakpoint.Value.Message}")
+                : null
+            : script is not null
+            ? $"{script.DisplayLabel}\n{script.MaskedCommand}" +
+              (script.IsEnvironmentScript ? "\n当前 CLI 不合并执行环境内脚本" : "\n点击运行 old8lang run " + script.Name)
+            : breakpoint is not null
+                    ? DescribeBreakpointTip(breakpoint, line.Value)
                     : canToggle
                         ? $"第 {line.Value} 行：点击设置断点（F9）"
                         : null;
@@ -173,6 +216,18 @@ public sealed class IdeMargin : AbstractMargin
     protected override void OnPointerExited(PointerEventArgs e)
     {
         base.OnPointerExited(e);
+        HandlePointerExited();
+    }
+
+    public void HandlePointerExited()
+    {
+        if (_previewLine is null && _lastTipLine == -1)
+        {
+            return;
+        }
+
+        _previewLine = null;
+        InvalidateVisual();
         UpdateTip(null, -1);
         Cursor = Cursor.Default;
     }
@@ -180,6 +235,11 @@ public sealed class IdeMargin : AbstractMargin
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
+        HandlePointerPressed(e);
+    }
+
+    public void HandlePointerPressed(PointerPressedEventArgs e)
+    {
         var point = e.GetCurrentPoint(this);
         if (!point.Properties.IsLeftButtonPressed && !point.Properties.IsRightButtonPressed)
         {
@@ -193,9 +253,10 @@ public sealed class IdeMargin : AbstractMargin
         }
 
         var tests = TestLookup?.Invoke(line.Value) ?? [];
-        if (tests.Count > 0 && e.GetPosition(this).X >= BreakpointColumnWidth)
+        if (e.GetPosition(this).X >= BreakpointColumnWidth)
         {
             e.Handled = true;
+            if (tests.Count == 0) return;
             if (point.Properties.IsRightButtonPressed)
             {
                 ShowTestMenu(tests);
@@ -205,6 +266,14 @@ public sealed class IdeMargin : AbstractMargin
                 _ = RunTestCaseAsync?.Invoke(tests[0]);
             }
 
+            return;
+        }
+
+        // 右键不能触发运行或切换；测试列的上下文菜单在上方处理。
+        if (point.Properties.IsRightButtonPressed)
+        {
+            e.Handled = true;
+            ShowBreakpointMenu(line.Value);
             return;
         }
 
@@ -225,14 +294,19 @@ public sealed class IdeMargin : AbstractMargin
     private int? GetLine(PointerEventArgs e)
     {
         var textView = TextView;
-        if (textView is null)
+        if (textView is null || !textView.VisualLinesValid)
         {
             return null;
         }
 
-        // GetPosition 使用文档坐标，需叠加滚动偏移，滚动后点击才落在可见行上。
-        var position = textView.GetPosition(e.GetPosition(textView) + textView.ScrollOffset);
-        return position?.Line;
+        // 按渲染时使用的可视行纵坐标命中，避免边栏的负 X 和文末空白映射到错误行。
+        var y = e.GetPosition(this).Y + textView.VerticalOffset;
+        foreach (var visualLine in textView.VisualLines)
+        {
+            if (y >= visualLine.VisualTop && y < visualLine.VisualTop + visualLine.Height)
+                return visualLine.FirstDocumentLine.LineNumber;
+        }
+        return null;
     }
 
     private void UpdateTip(string? tip, int line)
@@ -248,6 +322,7 @@ public sealed class IdeMargin : AbstractMargin
 
     private void ShowTestMenu(IReadOnlyList<TestCaseRowViewModel> tests)
     {
+        _breakpointMenu?.Close();
         _testMenu?.Close();
         var menu = new ContextMenu();
         foreach (var test in tests)
@@ -269,6 +344,70 @@ public sealed class IdeMargin : AbstractMargin
 
         _testMenu = menu;
         menu.Open(this);
+    }
+
+    private void ShowBreakpointMenu(int line)
+    {
+        _testMenu?.Close();
+        _breakpointMenu?.Close();
+        var breakpoint = BreakpointLookup?.Invoke(line);
+        var canToggle = CanToggleBreakpoint?.Invoke(line) == true;
+        var items = BreakpointMarginMenuModel.Build(breakpoint is not null, breakpoint?.Enabled == true, canToggle);
+        if (items.Count == 0)
+        {
+            return;
+        }
+
+        var menu = new ContextMenu();
+        foreach (var item in items)
+        {
+            var menuItem = new MenuItem { Header = item.Header };
+            switch (item.Action)
+            {
+                case BreakpointMarginAction.TogglePresence:
+                    menuItem.Click += (_, _) => _ = BreakpointToggleAsync?.Invoke(line);
+                    break;
+                case BreakpointMarginAction.ToggleEnabled:
+                    menuItem.Click += (_, _) =>
+                        _ = BreakpointEnabledChangedAsync?.Invoke(line, breakpoint?.Enabled != true);
+                    break;
+                case BreakpointMarginAction.ShowAll:
+                    menuItem.Click += (_, _) => ShowBreakpointsRequested?.Invoke();
+                    break;
+            }
+
+            menu.Items.Add(menuItem);
+        }
+
+        _breakpointMenu = menu;
+        menu.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_breakpointMenu, menu))
+            {
+                _breakpointMenu = null;
+            }
+        };
+        menu.Open(this);
+    }
+
+    private static string DescribeBreakpointTip(IdeBreakpointMarker breakpoint, int line)
+    {
+        var state = breakpoint.Enabled ? DescribeState(breakpoint.State) : "已禁用";
+        var file = string.IsNullOrWhiteSpace(breakpoint.FilePath)
+            ? ""
+            : $"{Path.GetFileName(breakpoint.FilePath)} · ";
+        var tip = $"断点：{file}第 {line} 行（{state}）";
+        if (breakpoint.ActualLine is { } actualLine && actualLine != line)
+        {
+            tip += $"\n绑定到第 {actualLine} 行";
+        }
+
+        if (!string.IsNullOrWhiteSpace(breakpoint.Message))
+        {
+            tip += $"\n{breakpoint.Message}";
+        }
+
+        return tip + "\n单击切换；右键打开操作（F9 切换光标行）";
     }
 
     private static string DescribeState(BreakpointState state) => state switch

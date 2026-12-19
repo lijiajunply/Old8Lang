@@ -13,7 +13,9 @@ public enum BreakpointState
 
 public sealed partial class BreakpointItemViewModel : ViewModelBase
 {
-    public required string FilePath { get; init; }
+    [ObservableProperty]
+    private string _filePath = string.Empty;
+
     public string FileName => Path.GetFileName(FilePath);
 
     [ObservableProperty]
@@ -43,25 +45,39 @@ public sealed partial class BreakpointItemViewModel : ViewModelBase
     [ObservableProperty]
     private string? _statusMessage;
 
-    public string StateGlyph => State switch
+    public string StateGlyph => !Enabled ? "○" : State switch
     {
         BreakpointState.Verified => "●",
         BreakpointState.Rejected => "!",
         _ => "○"
     };
 
-    public string StateDescription => State switch
+    public string StateDescription => !Enabled ? "已禁用" : State switch
     {
         BreakpointState.Verified => "已绑定",
         BreakpointState.Rejected => "适配器拒绝",
         _ => "待验证"
     };
 
+    public string ToggleEnabledHeader => Enabled ? "禁用断点" : "启用断点";
+
     partial void OnStateChanged(BreakpointState value)
     {
         OnPropertyChanged(nameof(StateGlyph));
         OnPropertyChanged(nameof(StateDescription));
         Verified = value == BreakpointState.Verified;
+    }
+
+    partial void OnEnabledChanged(bool value)
+    {
+        OnPropertyChanged(nameof(StateGlyph));
+        OnPropertyChanged(nameof(StateDescription));
+        OnPropertyChanged(nameof(ToggleEnabledHeader));
+    }
+
+    partial void OnFilePathChanged(string value)
+    {
+        OnPropertyChanged(nameof(FileName));
     }
 }
 

@@ -293,11 +293,40 @@
                                 <TextBlock Text="{Binding Debug.WatchResult}" FontSize="12" TextWrapping="Wrap"
                                            Foreground="{DynamicResource Text.Secondary}" />
 
-                                <TextBlock Text="断点列表" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource Text.Secondary}" />
-                                <ListBox Classes="xcode-list" MaxHeight="120" ItemsSource="{Binding Debug.Breakpoints}">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="断点列表" FontWeight="SemiBold" FontSize="12"
+                                               Foreground="{DynamicResource Text.Secondary}" VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="3">
+                                        <Button Classes="xcode-subtle-btn" Padding="5,2" FontSize="10.5"
+                                                Content="全部启用" ToolTip.Tip="启用列表中的全部断点"
+                                                Click="OnEnableAllBreakpointsClicked" />
+                                        <Button Classes="xcode-subtle-btn" Padding="5,2" FontSize="10.5"
+                                                Content="全部禁用" ToolTip.Tip="禁用列表中的全部断点，保留配置"
+                                                Click="OnDisableAllBreakpointsClicked" />
+                                        <Button Classes="xcode-subtle-btn" Padding="5,2" FontSize="10.5"
+                                                Content="删除全部" ToolTip.Tip="确认后移除列表中的全部断点"
+                                                Click="OnRemoveAllBreakpointsClicked" />
+                                    </StackPanel>
+                                </Grid>
+                                <ListBox Name="BreakpointsList" Classes="xcode-list" MaxHeight="120"
+                                         ItemsSource="{Binding Debug.Breakpoints}"
+                                         DoubleTapped="OnBreakpointListDoubleTapped">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate DataType="vm:BreakpointItemViewModel">
                                             <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <StackPanel.ContextMenu>
+                                                    <ContextMenu>
+                                                        <MenuItem Header="{Binding ToggleEnabledHeader}"
+                                                                  Click="OnBreakpointToggleEnabledClicked" />
+                                                        <MenuItem Header="编辑断点…"
+                                                                  Click="OnBreakpointAdvancedEditClicked" />
+                                                        <MenuItem Header="移除断点"
+                                                                  Click="OnBreakpointRemoveClicked" />
+                                                        <Separator />
+                                                        <MenuItem Header="查看所有断点"
+                                                                  Click="OnShowBreakpointsClicked" />
+                                                    </ContextMenu>
+                                                </StackPanel.ContextMenu>
                                                 <CheckBox IsChecked="{Binding Enabled}" />
                                                 <TextBlock FontSize="12" Text="{Binding StateGlyph}" VerticalAlignment="Center"
                                                            Foreground="{DynamicResource Status.Error}" />
@@ -439,10 +468,37 @@
                                 Background="{DynamicResource Surface.JumpBar}"
                                 BorderThickness="0,1,0,0"
                                 BorderBrush="{DynamicResource Border.Default}">
-                            <TextBlock Text="{Binding SignatureHelpText}"
-                                       FontSize="12"
-                                       FontFamily="{DynamicResource Typography.CodeFontFamily}"
-                                       Foreground="{DynamicResource Text.Secondary}" />
+                            <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                                          VerticalScrollBarVisibility="Disabled"
+                                          ToolTip.Tip="{Binding SignatureHelpText}">
+                                <StackPanel Orientation="Horizontal"
+                                            AutomationProperties.Name="{Binding SignatureHelpText}">
+                                    <TextBlock Text="{Binding SignatureHelpPrefix}"
+                                               FontSize="12"
+                                               FontFamily="{DynamicResource Typography.CodeFontFamily}"
+                                               Foreground="{DynamicResource Text.Secondary}" />
+                                    <Border Background="{DynamicResource Selection.Active}"
+                                            CornerRadius="2"
+                                            Padding="2,0"
+                                            IsVisible="{Binding SignatureHelpActiveParameter, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                        <TextBlock Text="{Binding SignatureHelpActiveParameter}"
+                                                   FontSize="12"
+                                                   FontFamily="{DynamicResource Typography.CodeFontFamily}"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource Text.Primary}" />
+                                    </Border>
+                                    <TextBlock Text="{Binding SignatureHelpSuffix}"
+                                               FontSize="12"
+                                               FontFamily="{DynamicResource Typography.CodeFontFamily}"
+                                               Foreground="{DynamicResource Text.Secondary}" />
+                                    <TextBlock Text="{Binding SignatureHelpParameterLabel}"
+                                               FontSize="12"
+                                               FontFamily="{DynamicResource Typography.CodeFontFamily}"
+                                               Foreground="{DynamicResource Text.Secondary}"
+                                               Opacity="0.72"
+                                               Margin="6,0,0,0" />
+                                </StackPanel>
+                            </ScrollViewer>
                         </Border>
 
                         <!-- 4. AvaloniaEdit 源码编辑器 / 配置与环境表单 -->

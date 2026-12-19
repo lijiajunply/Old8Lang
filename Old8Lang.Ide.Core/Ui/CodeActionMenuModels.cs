@@ -38,3 +38,18 @@ public static class CodeActionMenuBuilder
         return "当前位置没有适用的代码修改。";
     }
 }
+
+/// <summary>
+/// 异步代码动作菜单的小型代次门闩：每次重新打开菜单递增代次，
+/// 关闭或切换上下文时显式失效，旧响应只能丢弃。
+/// </summary>
+public sealed class CodeActionMenuRequestGate
+{
+    private long _generation;
+
+    public long Begin() => ++_generation;
+
+    public void Invalidate() => _generation++;
+
+    public bool IsCurrent(long generation) => generation == _generation;
+}

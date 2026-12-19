@@ -336,14 +336,88 @@ public static class CompletionItemOrdering
             return [];
         }
 
-        return items
+        var ordered = items
             .Select((item, index) => (item, index))
             .OrderBy(pair => string.IsNullOrEmpty(pair.item.SortText) ? pair.item.Label : pair.item.SortText,
                 StringComparer.Ordinal)
             .ThenBy(pair => pair.item.Label, StringComparer.Ordinal)
             .ThenBy(pair => pair.index)
-            .Select(pair => pair.item)
             .ToList();
+        var result = new List<LspCompletionItem>(ordered.Count);
+        var indexByKey = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var (item, _) in ordered)
+        {
+            var key = BuildDedupeKey(item);
+            if (indexByKey.TryGetValue(key, out var existingIndex))
+            {
+                if (CompletionRichness(item) > CompletionRichness(result[existingIndex]))
+                {
+                    result[existingIndex] = item;
+                }
+
+                continue;
+            }
+
+            indexByKey[key] = result.Count;
+            result.Add(item);
+        }
+
+        return result;
+    }
+
+    private static string BuildDedupeKey(LspCompletionItem item)
+    {
+        var builder = new System.Text.StringBuilder();
+        void Append(string? value)
+        {
+            builder.Append(value?.Length ?? -1).Append(':').Append(value).Append('|');
+        }
+
+        Append(item.Label);
+        Append(item.Kind?.ToString());
+        Append(item.Detail);
+        Append(item.InsertText);
+        Append(item.InsertTextFormat?.ToString());
+        Append(item.SortText);
+        Append(item.FilterText);
+        Append(item.LabelDetails?.GetRawText());
+        Append(item.TextEdit?.NewText);
+        if (item.TextEdit is { Range: { } range })
+        {
+            Append(range.Start.Line + ":" + range.Start.Character);
+            Append(range.End.Line + ":" + range.End.Character);
+        }
+        else
+        {
+            Append(null);
+            Append(null);
+        }
+
+        Append(item.AdditionalTextEdits?.Count.ToString());
+        if (item.AdditionalTextEdits is not null)
+        {
+            foreach (var edit in item.AdditionalTextEdits)
+            {
+                Append(edit.Range.Start.Line + ":" + edit.Range.Start.Character);
+                Append(edit.Range.End.Line + ":" + edit.Range.End.Character);
+                Append(edit.NewText);
+            }
+        }
+
+        return builder.ToString();
+    }
+
+    private static int CompletionRichness(LspCompletionItem item)
+    {
+        var richness = 0;
+        if (item.Documentation is { ValueKind: not System.Text.Json.JsonValueKind.Undefined and not System.Text.Json.JsonValueKind.Null })
+        {
+            richness += 4;
+        }
+
+        if (!string.IsNullOrWhiteSpace(item.Detail)) richness += 2;
+        if (!string.IsNullOrWhiteSpace(item.InsertText)) richness += 1;
+        return richness;
     }
 
     public static CompletionLabelDetails ReadLabelDetails(LspCompletionItem item)

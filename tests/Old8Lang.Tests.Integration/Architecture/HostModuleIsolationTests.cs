@@ -135,6 +135,25 @@ public class HostModuleIsolationTests
     }
 
     [Fact]
+    public void GetAllLibraryNames_ReturnsSnapshotDetachedFromLaterRegistration()
+    {
+        var catalog = new StandardLibraryCatalog();
+        catalog.Register(new StandardLibraryModuleDescriptor(
+            "SnapshotFirst",
+            "Old8LangLib",
+            [StandardLibraryTypeExport.StaticClass(typeof(MathLib))]));
+        var names = catalog.GetAllLibraryNames();
+
+        catalog.Register(new StandardLibraryModuleDescriptor(
+            "SnapshotSecond",
+            "Old8LangLib",
+            [StandardLibraryTypeExport.StaticClass(typeof(MathLib))]));
+
+        Assert.Equal(["SnapshotFirst"], names.ToArray());
+        Assert.Contains("SnapshotSecond", catalog.GetAllLibraryNames());
+    }
+
+    [Fact]
     public void TwoNonEmptyHosts_DoNotSeeEachOthersModules()
     {
         const string otherModuleName = "HostOnlyMathOther";

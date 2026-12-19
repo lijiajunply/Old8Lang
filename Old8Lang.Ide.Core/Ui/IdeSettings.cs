@@ -108,6 +108,7 @@ public sealed class EditorSettings
     public bool Folding { get; set; } = true;
     public bool DocumentLinks { get; set; } = true;
     public bool SemanticTokens { get; set; } = true;
+    public bool CompletionHistory { get; set; }
     public string DiagnosticsLevel { get; set; } = "warning";
     public Dictionary<string, string> DiagnosticRules { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -137,6 +138,7 @@ public sealed class EditorSettings
         Folding = Folding,
         DocumentLinks = DocumentLinks,
         SemanticTokens = SemanticTokens,
+        CompletionHistory = CompletionHistory,
         DiagnosticsLevel = NormalizeDiagnosticsLevel(DiagnosticsLevel),
         DiagnosticRules = new Dictionary<string, string>(
             (DiagnosticRules ?? []).Where(pair => !string.IsNullOrWhiteSpace(pair.Key)),

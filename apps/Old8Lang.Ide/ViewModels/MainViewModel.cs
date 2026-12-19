@@ -1,4 +1,6 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Security.Cryptography;
 using System.Text;
 using Avalonia;
@@ -105,6 +107,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     private readonly ProcessRunnerService _runnerService;
     private readonly ToolingWorkerClient _workerClient;
     private readonly DapClient _dapClient;
+    private readonly FileBreakpointSyncCoordinator _breakpointSync = new();
     private bool _isApplyingGlobalSettings;
     private const string DefaultEnvironmentLabel = "项目默认";
     private WorkspaceState _activeProjectContext = new();
@@ -151,6 +154,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         Ast = new AstViewModel();
         Artifact = new ArtifactViewModel();
         Debug = new DebugViewModel();
+        Debug.Breakpoints.CollectionChanged += OnBreakpointCollectionChanged;
         Profiler = new ProfilerViewModel();
         CommandRegistry = IdeCommandRegistry.CreateDefault();
         UnifiedSearch = new UnifiedSearchViewModel(
@@ -1441,6 +1445,18 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     [ObservableProperty]
     private string _signatureHelpText = "";
 
+    [ObservableProperty]
+    private string _signatureHelpPrefix = "";
+
+    [ObservableProperty]
+    private string _signatureHelpActiveParameter = "";
+
+    [ObservableProperty]
+    private string _signatureHelpSuffix = "";
+
+    [ObservableProperty]
+    private string _signatureHelpParameterLabel = "";
+
     public IReadOnlyList<string> SeverityFilterOptions { get; } = ["全部", "错误", "警告"];
 
     public event Action<string, int, int>? NavigateToLocationRequested;
@@ -2264,9 +2280,38 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             .Where(t => IsSameOrChildPath(t.FilePath, normalizedOld, wasDirectory))
             .ToArray();
         var wasActiveTab = ActiveTab is not null && affectedTabs.Contains(ActiveTab);
+        var affectedBreakpoints = Debug.Breakpoints
+            .Where(b => IsSameOrChildPath(b.FilePath, normalizedOld, wasDirectory))
+            .ToArray();
+        var previousBreakpointPaths = affectedBreakpoints
+            .Select(b => b.FilePath)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
 
         var newPath = _workspaceService.RenamePath(normalizedOld, newName);
         RefreshFileTree();
+        foreach (var breakpoint in affectedBreakpoints)
+        {
+            breakpoint.FilePath = RemapRenamedPath(breakpoint.FilePath, normalizedOld, newPath);
+            breakpoint.State = BreakpointState.Pending;
+            breakpoint.ActualLine = null;
+            breakpoint.StatusMessage = null;
+        }
+
+        if (affectedBreakpoints.Length > 0)
+        {
+            if (_dapClient.IsConnected)
+            {
+                foreach (var previousPath in previousBreakpointPaths)
+                {
+                    await SyncFileBreakpointsToDapAsync(previousPath);
+                }
+
+                await SyncAllBreakpointsToDapAsync();
+            }
+
+            EditorDecorationsChanged?.Invoke();
+        }
 
         var newActivePath = wasActiveTab && ActiveTab is not null
             ? RemapRenamedPath(ActiveTab.FilePath, normalizedOld, newPath)
@@ -2318,7 +2363,10 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     public async Task RunFileAsync(string filePath)
     {
         await OpenFileAsync(filePath);
-        await RunAsync();
+        await RunInternalAsync(
+            syntaxCheckOnly: false,
+            enableProfiler: false,
+            entryOverride: filePath);
     }
 
     private static bool IsSameOrChildPath(string candidatePath, string targetPath, bool targetIsDirectory)
@@ -2506,7 +2554,11 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     [RelayCommand]
     public Task ProfileAsync() => RunInternalAsync(syntaxCheckOnly: false, enableProfiler: true);
 
-    private async Task RunInternalAsync(bool syntaxCheckOnly, bool enableProfiler, bool projectEntryOnly = false)
+    private async Task RunInternalAsync(
+        bool syntaxCheckOnly,
+        bool enableProfiler,
+        bool projectEntryOnly = false,
+        string? entryOverride = null)
     {
         var actionLabel = syntaxCheckOnly ? "语法检查" : enableProfiler ? "性能分析" : $"运行 ({SelectedMode})";
         var sessionId = _runSession.TryBeginStart(actionLabel);
@@ -2521,7 +2573,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
         try
         {
-            var (entryPath, error) = projectEntryOnly ? ResolveProjectEntry() : ResolveCurrentEntry();
+            var (entryPath, error) = ResolveEntryForAction(entryOverride, projectEntryOnly);
             if (entryPath is null)
             {
                 StatusBarMessage = error ?? "无法确定运行入口。";
@@ -2542,7 +2594,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 return;
             }
 
-            (entryPath, error) = projectEntryOnly ? ResolveProjectEntry() : ResolveCurrentEntry();
+            (entryPath, error) = ResolveEntryForAction(entryOverride, projectEntryOnly);
             if (entryPath is null)
             {
                 StatusBarMessage = error ?? "无法确定运行入口。";
@@ -2682,7 +2734,15 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     // ==================== 调试命令 (D01-D08) ====================
 
     [RelayCommand]
-    public async Task StartDebugAsync()
+    public Task StartDebugAsync() => StartDebugCoreAsync(entryOverride: null);
+
+    public async Task DebugFileAsync(string filePath)
+    {
+        await OpenFileAsync(filePath);
+        await StartDebugCoreAsync(entryOverride: filePath);
+    }
+
+    private async Task StartDebugCoreAsync(string? entryOverride)
     {
         var debugMode = Debug.DebugMode;
         if (SelectedMode == ExecutionMode.Il)
@@ -2713,7 +2773,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
         try
         {
-            var (entryPath, error) = ResolveCurrentEntry();
+            var (entryPath, error) = ResolveEntryForAction(entryOverride, projectEntryOnly: false);
             if (entryPath is null)
             {
                 StatusBarMessage = error ?? "无法确定调试入口。";
@@ -2734,7 +2794,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 return;
             }
 
-            (entryPath, error) = ResolveCurrentEntry();
+            (entryPath, error) = ResolveEntryForAction(entryOverride, projectEntryOnly: false);
             if (entryPath is null)
             {
                 StatusBarMessage = error ?? "无法确定调试入口。";
@@ -2872,13 +2932,16 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         if (sid is null) return;
         try
         {
+            _breakpointSync.ResetSession();
             await ClearDebugInlineSnapshotAsync();
             await _dapClient.DisconnectAsync(terminateDebuggee: true);
         }
         finally
         {
             _debugSession.CompleteExited(sid.Value);
+            ProcessPendingTestDebug();
             Debug.ClearRuntimeState();
+            ResetBreakpointVerification();
             EditorDecorationsChanged?.Invoke();
         }
     }
@@ -2905,24 +2968,183 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             string.Equals(b.FilePath, filePath, StringComparison.OrdinalIgnoreCase) && b.Line == line);
         if (existing is not null)
         {
-            Debug.Breakpoints.Remove(existing);
+            await RemoveBreakpointAsync(filePath, line);
+            return;
         }
-        else
+
+        Debug.Breakpoints.Add(new BreakpointItemViewModel
         {
-            Debug.Breakpoints.Add(new BreakpointItemViewModel
-            {
-                FilePath = filePath,
-                Line = line,
-                State = BreakpointState.Pending
-            });
-        }
+            FilePath = filePath,
+            Line = line,
+            State = BreakpointState.Pending
+        });
 
         if (_dapClient.IsConnected)
         {
-            await SyncFileBreakpointsToDapAsync(filePath);
+            await SyncBreakpointsAfterEditAsync(filePath);
         }
 
         EditorDecorationsChanged?.Invoke();
+    }
+
+    public async Task SetBreakpointEnabledAsync(string filePath, int line, bool enabled)
+    {
+        var breakpoint = Debug.Breakpoints.FirstOrDefault(b =>
+            string.Equals(b.FilePath, filePath, StringComparison.OrdinalIgnoreCase) && b.Line == line);
+        if (breakpoint is null || breakpoint.Enabled == enabled) return;
+
+        // Enabled 的属性通知统一负责重置验证状态并排队同步；这里等待同一路径完成，
+        // 串行协调器会合并本次变更，不会重复向调试适配器发送。
+        breakpoint.Enabled = enabled;
+        if (_dapClient.IsConnected) await SyncBreakpointsAfterEditAsync(filePath);
+        EditorDecorationsChanged?.Invoke();
+    }
+
+    public async Task RemoveBreakpointAsync(string filePath, int line)
+    {
+        var breakpoint = Debug.Breakpoints.FirstOrDefault(b =>
+            string.Equals(b.FilePath, filePath, StringComparison.OrdinalIgnoreCase) && b.Line == line);
+        if (breakpoint is null) return;
+
+        Debug.Breakpoints.Remove(breakpoint);
+        if (_dapClient.IsConnected) await SyncBreakpointsAfterEditAsync(filePath);
+        EditorDecorationsChanged?.Invoke();
+    }
+
+    public async Task SetAllBreakpointsEnabledAsync(bool enabled)
+    {
+        var affected = Debug.Breakpoints.Where(b => b.Enabled != enabled).ToArray();
+        if (affected.Length == 0) return;
+
+        foreach (var breakpoint in affected)
+        {
+            breakpoint.Enabled = enabled;
+        }
+
+        if (_dapClient.IsConnected) await SyncAllBreakpointsToDapAsync();
+        EditorDecorationsChanged?.Invoke();
+    }
+
+    public async Task RemoveAllBreakpointsAsync()
+    {
+        if (Debug.Breakpoints.Count == 0) return;
+        var affectedFiles = Debug.Breakpoints
+            .Select(b => b.FilePath)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        Debug.Breakpoints.Clear();
+        if (_dapClient.IsConnected)
+        {
+            foreach (var filePath in affectedFiles)
+            {
+                await SyncFileBreakpointsToDapAsync(filePath);
+            }
+        }
+
+        EditorDecorationsChanged?.Invoke();
+    }
+
+    public async Task JumpToBreakpointAsync(BreakpointItemViewModel breakpoint)
+    {
+        if (!File.Exists(breakpoint.FilePath))
+        {
+            StatusBarMessage = $"无法定位断点：文件不存在（{Path.GetFileName(breakpoint.FilePath)}）";
+            return;
+        }
+
+        await JumpToSourceAsync(breakpoint.FilePath, breakpoint.Line);
+    }
+
+    public DapCapabilities? DebugCapabilities => _dapClient.Capabilities;
+
+    private bool _applyingBreakpointAdvancedEdit;
+
+    public async Task<bool> ApplyBreakpointAdvancedEditAsync(
+        BreakpointItemViewModel breakpoint,
+        BreakpointAdvancedEdit edit)
+    {
+        if (!BreakpointEditRules.TryValidate(edit.Condition, edit.HitCondition, edit.LogMessage, out var error))
+        {
+            StatusBarMessage = error ?? "断点条件无效。";
+            return false;
+        }
+
+        var condition = BreakpointEditRules.NormalizeOptional(edit.Condition);
+        var hitCondition = BreakpointEditRules.NormalizeOptional(edit.HitCondition);
+        var logMessage = BreakpointEditRules.NormalizeOptional(edit.LogMessage);
+        var capabilities = _dapClient.Capabilities;
+        foreach (var (value, field) in new[]
+                 {
+                     (condition, BreakpointAdvancedField.Condition),
+                     (hitCondition, BreakpointAdvancedField.HitCondition),
+                     (logMessage, BreakpointAdvancedField.LogMessage)
+                 })
+        {
+            if (value is not null && !BreakpointEditRules.CanEdit(capabilities, field))
+            {
+                StatusBarMessage = BreakpointEditRules.DisabledReason(capabilities, field);
+                return false;
+            }
+        }
+
+        if (breakpoint.Condition == condition &&
+            breakpoint.HitCondition == hitCondition &&
+            breakpoint.LogMessage == logMessage)
+        {
+            return true;
+        }
+
+        _applyingBreakpointAdvancedEdit = true;
+        try
+        {
+            breakpoint.Condition = condition;
+            breakpoint.HitCondition = hitCondition;
+            breakpoint.LogMessage = logMessage;
+        }
+        finally
+        {
+            _applyingBreakpointAdvancedEdit = false;
+        }
+
+        breakpoint.State = BreakpointState.Pending;
+        breakpoint.ActualLine = null;
+        breakpoint.StatusMessage = null;
+        EditorDecorationsChanged?.Invoke();
+        if (_dapClient.IsConnected)
+        {
+            await SyncBreakpointsAfterEditAsync(breakpoint.FilePath);
+        }
+
+        return true;
+    }
+
+    private void OnBreakpointCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.OldItems is not null)
+            foreach (BreakpointItemViewModel breakpoint in e.OldItems)
+                breakpoint.PropertyChanged -= OnBreakpointPropertyChanged;
+        if (e.NewItems is not null)
+            foreach (BreakpointItemViewModel breakpoint in e.NewItems)
+                breakpoint.PropertyChanged += OnBreakpointPropertyChanged;
+    }
+
+    private void OnBreakpointPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (_applyingBreakpointAdvancedEdit)
+        {
+            return;
+        }
+
+        if (sender is not BreakpointItemViewModel breakpoint ||
+            e.PropertyName is not (nameof(BreakpointItemViewModel.Enabled) or
+                nameof(BreakpointItemViewModel.Condition) or nameof(BreakpointItemViewModel.HitCondition) or
+                nameof(BreakpointItemViewModel.LogMessage))) return;
+
+        breakpoint.State = BreakpointState.Pending;
+        breakpoint.ActualLine = null;
+        breakpoint.StatusMessage = null;
+        EditorDecorationsChanged?.Invoke();
+        if (_dapClient.IsConnected) _ = SyncBreakpointsAfterEditAsync(breakpoint.FilePath);
     }
 
     public async Task SelectDebugFrameAsync(DapStackFrame frame)
@@ -3502,15 +3724,45 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         int triggerKind = 1,
         string? triggerCharacter = null,
         CancellationToken ct = default)
+        => (await RequestCompletionListAsync(
+            line, character, triggerKind, triggerCharacter, ct)).Items;
+
+    public async Task<LspCompletionList> RequestCompletionListAsync(
+        int line,
+        int character,
+        int triggerKind = 1,
+        string? triggerCharacter = null,
+        CancellationToken ct = default)
     {
-        if (ActiveTab is null || !ActiveTab.IsOld8File || !_lspClient.IsRunning) return [];
+        var outcome = await RequestCompletionOutcomeAsync(line, character, triggerKind, triggerCharacter, ct);
+        return new LspCompletionList(outcome.Items, outcome.IsIncomplete);
+    }
+
+    public async Task<CompletionRequestOutcome> RequestCompletionOutcomeAsync(
+        int line,
+        int character,
+        int triggerKind = 1,
+        string? triggerCharacter = null,
+        CancellationToken ct = default)
+    {
+        if (ActiveTab is null || !ActiveTab.IsOld8File || !_lspClient.IsRunning)
+        {
+            return CompletionRequestOutcome.NotReady;
+        }
+
         try
         {
-            return await _lspClient.RequestCompletionAsync(ActiveTab.FilePath, line, character, triggerKind, triggerCharacter, ct);
+            var list = await _lspClient.RequestCompletionListAsync(
+                ActiveTab.FilePath, line, character, triggerKind, triggerCharacter, ct);
+            return CompletionRequestOutcome.Success(list);
+        }
+        catch (OperationCanceledException)
+        {
+            return CompletionRequestOutcome.Canceled;
         }
         catch
         {
-            return [];
+            return CompletionRequestOutcome.Failed;
         }
     }
 
@@ -3539,21 +3791,67 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         return hover?.MarkdownContent;
     }
 
-    public async Task UpdateHoverAndSignatureAsync(int line, int character)
+    public async Task UpdateHoverAsync(int line, int character)
     {
         if (ActiveTab is not { IsOld8File: true } || !_lspClient.IsRunning) return;
         try
         {
             var hover = await _lspClient.RequestHoverAsync(ActiveTab.FilePath, line, character);
             HoverInfoText = hover?.MarkdownContent ?? "";
-
-            var sig = await _lspClient.RequestSignatureHelpAsync(ActiveTab.FilePath, line, character);
-            SignatureHelpText = sig is null ? "" : $"{sig.ActiveSignatureLabel}  [参数 {sig.ActiveParameter + 1}]";
         }
         catch
         {
         }
     }
+
+    public async Task<LspSignatureHelpResult?> RequestSignatureHelpAsync(
+        int line,
+        int character,
+        CancellationToken cancellationToken = default)
+    {
+        if (ActiveTab is not { IsOld8File: true } tab || !_lspClient.IsRunning)
+        {
+            return null;
+        }
+
+        var requestPath = tab.FilePath;
+        var requestVersion = tab.DocumentVersion;
+        var (ticket, requestToken) = BeginLspRequest("signatureHelp", requestPath, requestVersion);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, requestToken);
+        try
+        {
+            var result = await _lspClient.RequestSignatureHelpAsync(
+                requestPath,
+                line,
+                character,
+                linked.Token);
+            return IsLspRequestCurrent(ticket, requestPath, requestVersion) ? result : null;
+        }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
+        catch
+        {
+            return null;
+        }
+        finally
+        {
+            CompleteLspRequest(ticket);
+        }
+    }
+
+    public void ApplySignatureHelp(LspSignatureHelpResult? result)
+    {
+        var presentation = SignatureHelpFormatter.Present(result);
+        SignatureHelpText = presentation.AccessibleText;
+        SignatureHelpPrefix = presentation.Prefix;
+        SignatureHelpActiveParameter = presentation.ActiveParameter;
+        SignatureHelpSuffix = presentation.Suffix;
+        SignatureHelpParameterLabel = presentation.ParameterLabel;
+    }
+
+    public void ClearSignatureHelp() => ApplySignatureHelp(null);
 
     public async Task GoToDefinitionAsync(int line, int character)
     {
@@ -3805,6 +4103,10 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 diagnostics,
                 cancellationToken,
                 only);
+        }
+        catch (OperationCanceledException)
+        {
+            return [];
         }
         catch (Exception ex)
         {
@@ -4228,16 +4530,14 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                     insertionAtLineStart),
                 1,
                 document.LineCount);
+            breakpoint.State = BreakpointState.Pending;
+            breakpoint.ActualLine = null;
+            breakpoint.StatusMessage = null;
         }
 
-        var seenLines = new HashSet<int>();
-        for (var i = breakpoints.Count - 1; i >= 0; i--)
-        {
-            if (!seenLines.Add(breakpoints[i].Line))
-            {
-                Debug.Breakpoints.Remove(breakpoints[i]);
-            }
-        }
+        foreach (var group in breakpoints.GroupBy(b => b.Line).Where(group => group.Count() > 1))
+            foreach (var breakpoint in group)
+                breakpoint.StatusMessage = "多个断点已移动到同一行，请检查各自配置";
 
         if (_dapClient.IsConnected)
         {
@@ -4676,6 +4976,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         }
 
         var sid = sessionId.Value;
+        await ResetDebugSessionTokenAsync($"dap-{sid}");
         _activeDebugSessionId = sid;
         try
         {
@@ -5622,20 +5923,26 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             }
         };
         _dapClient.ProtocolLog += log => AppendBuildLog(log);
-        _dapClient.Terminated += () => Dispatcher.UIThread.Post(() =>
+        _dapClient.Terminated += () =>
         {
             var sid = _activeDebugSessionId;
-            if (sid > 0)
+            var generation = _dapClient.ConnectionGeneration;
+            Dispatcher.UIThread.Post(() =>
             {
-                _debugSession.CompleteExited(sid);
-            }
+                if (sid != _activeDebugSessionId || generation != _dapClient.ConnectionGeneration) return;
+                _breakpointSync.ResetSession();
+                if (sid > 0)
+                {
+                    _debugSession.CompleteExited(sid);
+                }
 
-            ProcessPendingTestDebug();
-            Debug.ClearRuntimeState();
-            ResetBreakpointVerification();
-            _ = ClearDebugInlineSnapshotAsync();
-            EditorDecorationsChanged?.Invoke();
-        });
+                ProcessPendingTestDebug();
+                Debug.ClearRuntimeState();
+                ResetBreakpointVerification();
+                _ = ClearDebugInlineSnapshotAsync();
+                EditorDecorationsChanged?.Invoke();
+            });
+        };
         _dapClient.Stopped += ev => Dispatcher.UIThread.Post(() => _ = HandleDapStoppedAsync(ev));
         _dapClient.Continued += _ev => Dispatcher.UIThread.Post(() =>
         {
@@ -5712,43 +6019,73 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     private async Task SyncFileBreakpointsToDapAsync(string filePath)
     {
-        var all = Debug.Breakpoints
-            .Where(b => string.Equals(b.FilePath, filePath, StringComparison.OrdinalIgnoreCase))
-            .ToList();
-        var enabled = all.Where(b => b.Enabled).ToList();
-
-        var results = await _dapClient.SetBreakpointsAsync(
-            filePath,
-            enabled.Select(b => new DapSourceBreakpoint(b.Line, b.Condition, b.HitCondition, b.LogMessage)).ToList());
-
-        for (int i = 0; i < enabled.Count; i++)
+        await _breakpointSync.RunAsync(filePath, async () =>
         {
-            if (i < results.Count)
+            var all = Debug.Breakpoints
+                .Where(b => string.Equals(b.FilePath, filePath, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(b => b.Line).ToList();
+            var supported = new List<BreakpointItemViewModel>();
+            var requested = new List<DapSourceBreakpoint>();
+            var conflictingLines = all.GroupBy(b => b.Line)
+                .Where(group => group.Count() > 1).Select(group => group.Key).ToHashSet();
+            var capabilities = _dapClient.Capabilities;
+            foreach (var breakpoint in all)
             {
-                var result = results[i];
-                enabled[i].ActualLine = result.Line;
-                enabled[i].StatusMessage = result.Message;
-                enabled[i].State = result.Verified ? BreakpointState.Verified : BreakpointState.Rejected;
-            }
-            else
-            {
-                enabled[i].State = BreakpointState.Pending;
-                enabled[i].StatusMessage = "适配器未返回该断点的绑定结果";
-            }
-        }
+                breakpoint.State = BreakpointState.Pending;
+                breakpoint.ActualLine = null;
+                breakpoint.StatusMessage = conflictingLines.Contains(breakpoint.Line)
+                    ? "多个断点已移动到同一行，请检查各自配置" : null;
+                if (!breakpoint.Enabled) continue;
 
-        foreach (var disabled in all.Where(b => !b.Enabled))
+                if (capabilities is null ||
+                    (!string.IsNullOrWhiteSpace(breakpoint.Condition) && !capabilities.SupportsConditionalBreakpoints) ||
+                    (!string.IsNullOrWhiteSpace(breakpoint.HitCondition) && !capabilities.SupportsHitConditionalBreakpoints) ||
+                    (!string.IsNullOrWhiteSpace(breakpoint.LogMessage) && !capabilities.SupportsLogPoints))
+                {
+                    breakpoint.StatusMessage = string.Join("；", new[]
+                    {
+                        breakpoint.StatusMessage, "当前调试适配器不支持此断点配置，未提交"
+                    }.Where(message => !string.IsNullOrWhiteSpace(message)));
+                    continue;
+                }
+                supported.Add(breakpoint);
+                requested.Add(new DapSourceBreakpoint(breakpoint.Line, breakpoint.Condition,
+                    breakpoint.HitCondition, breakpoint.LogMessage));
+            }
+
+            EditorDecorationsChanged?.Invoke();
+            var results = await _dapClient.SetBreakpointsAsync(filePath, requested);
+            return (supported, results, conflictingLines);
+        }, response =>
         {
-            disabled.State = BreakpointState.Pending;
-            disabled.ActualLine = null;
-            disabled.StatusMessage = null;
-        }
-
-        EditorDecorationsChanged?.Invoke();
+            for (var i = 0; i < response.supported.Count; i++)
+            {
+                var breakpoint = response.supported[i];
+                if (i < response.results.Count)
+                {
+                    var result = response.results[i];
+                    breakpoint.ActualLine = result.Line;
+                    breakpoint.StatusMessage = string.Join("；", new[]
+                    {
+                        response.conflictingLines.Contains(breakpoint.Line) ? "多个断点已移动到同一行，请检查各自配置" : null,
+                        result.Message
+                    }.Where(message => !string.IsNullOrWhiteSpace(message)));
+                    breakpoint.State = result.Verified ? BreakpointState.Verified : BreakpointState.Rejected;
+                }
+                else
+                {
+                    breakpoint.State = BreakpointState.Pending;
+                    breakpoint.ActualLine = null;
+                    breakpoint.StatusMessage = "适配器未返回该断点的绑定结果";
+                }
+            }
+            EditorDecorationsChanged?.Invoke();
+        });
     }
 
     private async Task ResetDebugSessionTokenAsync(string token)
     {
+        _breakpointSync.ResetSession();
         await ClearDebugInlineSnapshotAsync();
         _debugSessionToken = token;
         _debugPauseGeneration = 0;
@@ -6081,6 +6418,19 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     private (string? EntryPath, string? Error) ResolveCurrentEntry()
         => _workspaceService.ResolveEntryFile(BuildCurrentRunConfig(null), ActiveTab?.FilePath, _activeProjectContext);
+
+    private (string? EntryPath, string? Error) ResolveEntryForAction(string? entryOverride, bool projectEntryOnly)
+    {
+        if (entryOverride is not null)
+        {
+            return _workspaceService.ResolveEntryFile(
+                BuildCurrentRunConfig(entryOverride),
+                ActiveTab?.FilePath,
+                _activeProjectContext);
+        }
+
+        return projectEntryOnly ? ResolveProjectEntry() : ResolveCurrentEntry();
+    }
 
     private RunConfiguration BuildCurrentRunConfig(string? entryOverride) => new()
     {

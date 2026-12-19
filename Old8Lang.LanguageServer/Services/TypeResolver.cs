@@ -419,11 +419,10 @@ public static class TypeResolver
         {
             var available = GetAllMembers(branch, localSymbols, workspaceIndex,
                     accessLevel: MemberAccessLevel.External, preferredUri: preferredUri)
-                .Select(member => member.Name)
-                .ToHashSet(StringComparer.Ordinal);
+                .ToList();
             foreach (var key in common.Keys.ToList())
             {
-                if (!available.Contains(key))
+                if (!available.Any(member => IsUnionMemberCompatible(common[key], member)))
                 {
                     common.Remove(key);
                 }
@@ -437,6 +436,46 @@ public static class TypeResolver
             Location = new SourceLocation { Uri = BuiltInErrorSupport.SyntheticUri, Line = 0, Column = 0 },
             Members = common
         };
+    }
+
+    private static bool IsUnionMemberCompatible(SymbolInfo first, SymbolInfo second)
+    {
+        if (!string.Equals(first.Name, second.Name, StringComparison.Ordinal) ||
+            first.Kind != second.Kind ||
+            first.IsStatic != second.IsStatic)
+        {
+            return false;
+        }
+
+        if (first.Kind is SymbolKind.Method or SymbolKind.Function)
+        {
+            if (first.Parameters.Count != second.Parameters.Count)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < first.Parameters.Count; i++)
+            {
+                if (!string.Equals(
+                        NormalizeTypeName(first.Parameters[i].Type),
+                        NormalizeTypeName(second.Parameters[i].Type),
+                        StringComparison.Ordinal))
+                {
+                    return false;
+                }
+            }
+        }
+
+        if (first.Kind is SymbolKind.Field or SymbolKind.Property or SymbolKind.Constant &&
+            !string.Equals(
+                NormalizeTypeName(first.Type),
+                NormalizeTypeName(second.Type),
+                StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        return true;
     }
 
     /// <summary>判断符号是否为类/接口/枚举类型声明</summary>

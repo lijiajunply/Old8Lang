@@ -99,6 +99,11 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     public event Action? Opened;
     public event Action? Closed;
+    public event Action? CompletionHistoryClearRequested;
+
+    [RelayCommand]
+    public void ClearCompletionHistory()
+        => CompletionHistoryClearRequested?.Invoke();
 
     public string SettingsFilePath { get; }
 
@@ -198,6 +203,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty]
     private bool _formatOnSave;
+
+    [ObservableProperty]
+    private bool _completionHistory;
 
     [ObservableProperty]
     private bool _parameterHints = true;
@@ -385,6 +393,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
             ShowLineNumbers = normalized.Editor.ShowLineNumbers;
             ShowWhitespace = normalized.Editor.ShowWhitespace;
             FormatOnSave = normalized.Editor.FormatOnSave;
+            CompletionHistory = normalized.Editor.CompletionHistory;
             ParameterHints = normalized.Editor.ParameterHints;
             InferredTypeHints = normalized.Editor.InferredTypeHints;
             CodeLensReferences = normalized.Editor.CodeLensReferences;
@@ -445,6 +454,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
             ShowLineNumbers = ShowLineNumbers,
             ShowWhitespace = ShowWhitespace,
             FormatOnSave = FormatOnSave,
+            CompletionHistory = CompletionHistory,
             ParameterHints = ParameterHints,
             InferredTypeHints = InferredTypeHints,
             CodeLensReferences = CodeLensReferences,
@@ -708,6 +718,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     partial void OnShowLineNumbersChanged(bool value) => ApplyCurrentSettings();
     partial void OnShowWhitespaceChanged(bool value) => ApplyCurrentSettings();
     partial void OnFormatOnSaveChanged(bool value) => ApplyCurrentSettings();
+    partial void OnCompletionHistoryChanged(bool value) => ApplyCurrentSettings();
     partial void OnParameterHintsChanged(bool value) => ApplyCurrentSettings();
     partial void OnInferredTypeHintsChanged(bool value) => ApplyCurrentSettings();
     partial void OnCodeLensReferencesChanged(bool value) => ApplyCurrentSettings();

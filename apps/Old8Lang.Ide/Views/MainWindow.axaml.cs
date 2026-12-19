@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
@@ -50,9 +50,23 @@ public partial class MainWindow : Window
     private IReadOnlyList<LspDocumentLink> _documentLinks = [];
     private string _foldingSignature = "";
     private readonly DispatcherTimer _completionTimer = new() { Interval = TimeSpan.FromMilliseconds(100) };
+    private readonly CompletionHistoryPreference _completionHistory = new();
+    private readonly DispatcherTimer _signatureRefreshTimer = new() { Interval = TimeSpan.FromMilliseconds(90) };
     private TextMate.Installation? _textMateInstallation;
     private CompletionWindow? _completionWindow;
     private CancellationTokenSource? _completionCts;
+    private bool _completionRequestPending;
+    private long _completionRequestId;
+    private bool _completionWasIncomplete;
+    private bool _completionHasExplicitSelection;
+    private SnippetPlaceholderSession? _snippetPlaceholderSession;
+    private TextDocument? _snippetPlaceholderDocument;
+    private ContextMenu? _editorContextMenu;
+    private int? _pendingEditorContextOffset;
+    private CancellationTokenSource? _editorContextCodeActionsCts;
+    private readonly CodeActionMenuRequestGate _editorContextCodeActionGate = new();
+    private CancellationTokenSource? _signatureCts;
+    private long _signatureRequestId;
     private CancellationTokenSource? _hoverCts;
     private CancellationTokenSource? _hoverCloseCts;
     private Popup? _hoverPopup;
@@ -141,6 +155,9 @@ public partial class MainWindow : Window
             ResetShortcutSequence();
             _pressedKeys.Clear();
             _isImeComposing = false;
+            _completionTimer.Stop();
+            _completionCts?.Cancel();
+            _completionWindow?.Close();
             HideHover();
         };
         foreach (var splitter in new[] { LeftSplitter, RightSplitter, BottomSplitter })
@@ -154,7 +171,22 @@ public partial class MainWindow : Window
 
         CodeEditor.TextArea.TextView.BackgroundRenderers.Add(_overlayRenderer);
         CodeEditor.TextArea.TextView.ElementGenerators.Add(_inlineHintGenerator);
-        CodeEditor.TextArea.LeftMargins.Add(_ideMargin);
+        CodeEditor.TextArea.LeftMargins.Insert(0, _ideMargin);
+        CodeEditor.TextArea.AddHandler(
+            InputElement.PointerPressedEvent,
+            OnEditorPointerPressedTunnel,
+            RoutingStrategies.Tunnel,
+            handledEventsToo: true);
+        CodeEditor.TextArea.AddHandler(
+            InputElement.PointerMovedEvent,
+            OnEditorPointerMovedTunnel,
+            RoutingStrategies.Tunnel,
+            handledEventsToo: true);
+        CodeEditor.TextArea.AddHandler(
+            InputElement.PointerExitedEvent,
+            OnEditorPointerExitedTunnel,
+            RoutingStrategies.Tunnel,
+            handledEventsToo: true);
         CodeEditor.TextChanged += OnEditorTextChanged;
         CodeEditor.TextArea.TextEntered += OnEditorTextEntered;
         CodeEditor.TextArea.Caret.PositionChanged += OnCaretPositionChanged;
@@ -163,10 +195,21 @@ public partial class MainWindow : Window
         CodeEditor.TextArea.TextView.PointerExited += OnEditorPointerExited;
         CodeEditor.TextArea.TextView.PointerPressed += (_, _) => HideHover();
         _completionTimer.Tick += OnCompletionTimerTick;
+        _signatureRefreshTimer.Tick += OnSignatureRefreshTimerTick;
         _decorationRefreshTimer.Tick += OnDecorationRefreshTimerTick;
         CodeEditor.TextArea.TextView.LineTransformers.Add(_semanticTokenColorizer);
         CodeEditor.TextArea.TextView.PointerPressed += OnEditorPointerPressed;
         ConfigureMargin();
+        _editorContextMenu = new ContextMenu();
+        _editorContextMenu.Opening += OnEditorContextMenuOpening;
+        _editorContextMenu.Closed += (_, _) =>
+        {
+            _pendingEditorContextOffset = null;
+            _editorContextCodeActionsCts?.Cancel();
+            _editorContextCodeActionsCts = null;
+            _editorContextCodeActionGate.Invalidate();
+        };
+        CodeEditor.ContextMenu = _editorContextMenu;
 
         Deactivated += (_, _) => _vm?.MaskSensitiveForms();
 
@@ -240,6 +283,7 @@ public partial class MainWindow : Window
         vm.UnifiedSearch.Closed += OnUnifiedSearchClosed;
         vm.Settings.Opened += OnSettingsOverlayOpened;
         vm.Settings.Closed += OnSettingsOverlayClosed;
+        vm.Settings.CompletionHistoryClearRequested += OnCompletionHistoryClearRequested;
         vm.NewProject.Opened += OnNewProjectOverlayOpened;
         vm.NewProject.Closed += OnNewProjectOverlayClosed;
         vm.NewProject.BrowseParentDirectoryRequested += OnBrowseNewProjectParentDirectoryRequested;
@@ -357,6 +401,7 @@ public partial class MainWindow : Window
         CodeEditor.Options.ConvertTabsToSpaces = editor.ConvertTabsToSpaces;
         CodeEditor.Options.ShowSpaces = editor.ShowWhitespace;
         CodeEditor.Options.ShowTabs = editor.ShowWhitespace;
+        _completionHistory.SetEnabled(editor.CompletionHistory);
     }
 
     private bool AllowPopupTranslation()
@@ -379,6 +424,15 @@ public partial class MainWindow : Window
     private void OnSettingsOverlayClosed()
     {
         RestoreFocusAfterOverlay();
+    }
+
+    private void OnCompletionHistoryClearRequested()
+    {
+        _completionHistory.Clear();
+        if (_vm is not null)
+        {
+            _vm.StatusBarMessage = "已清除本会话的补全接受历史";
+        }
     }
 
     private void OnNewProjectOverlayOpened()
@@ -545,9 +599,46 @@ public partial class MainWindow : Window
         {
             _isImeComposing = true;
             _lastImeKeyDownAt = DateTimeOffset.UtcNow;
+            _completionTimer.Stop();
+            _completionCts?.Cancel();
+            _completionWindow?.Close();
             _doubleShiftDetector.Reset();
             ResetShortcutSequence();
             return;
+        }
+
+        if (!e.Handled &&
+            e.Key == Key.Tab &&
+            _snippetPlaceholderSession is { IsActive: true } snippetSession &&
+            _completionWindow is null &&
+            _vm.ActiveTab is { IsReadOnly: false } &&
+            ResolveShortcutFocus() == ShortcutFocusKind.Editor)
+        {
+            var navigation = snippetSession.Move(
+                CodeEditor.CaretOffset,
+                backward: e.KeyModifiers.HasFlag(KeyModifiers.Shift));
+            if (navigation.Handled)
+            {
+                e.Handled = true;
+                if (navigation.SelectionLength > 0)
+                {
+                    CodeEditor.Select(navigation.SelectionStart, navigation.SelectionLength);
+                }
+                else
+                {
+                    CodeEditor.CaretOffset = Math.Clamp(
+                        navigation.SelectionStart,
+                        0,
+                        CodeEditor.Document?.TextLength ?? 0);
+                }
+
+                if (navigation.Ended)
+                {
+                    _snippetPlaceholderSession = null;
+                }
+
+                return;
+            }
         }
 
         var isShift = e.Key is Key.LeftShift or Key.RightShift;
@@ -611,6 +702,7 @@ public partial class MainWindow : Window
         // Esc 分层消费：补全/悬停 → 菜单浮层 → 新建项目浮层 → 搜索浮层 → 工具面板焦点返回编辑器
         if (e.Key == Key.Escape && !e.Handled)
         {
+            _snippetPlaceholderSession = null;
             if (_vm.NewProject.IsOpen)
             {
                 _vm.NewProject.Close();
@@ -622,6 +714,8 @@ public partial class MainWindow : Window
             switch (action)
             {
                 case EscapeAction.CloseCompletionOrHover:
+                    _completionTimer.Stop();
+                    _completionCts?.Cancel();
                     if (_completionWindow is not null)
                     {
                         _completionWindow.Close();
@@ -654,6 +748,19 @@ public partial class MainWindow : Window
                     e.Handled = true;
                     break;
             }
+        }
+
+        if (!e.Handled &&
+            e.Key is Key.Back or Key.Delete &&
+            _vm.ActiveTab is { IsOld8File: true } &&
+            ResolveShortcutFocus() == ShortcutFocusKind.Editor)
+        {
+            if (_completionWindow is not null && !_vm.ActiveTab.IsReadOnly)
+            {
+                RestartCompletionTimer();
+            }
+
+            ScheduleSignatureHelpRefresh();
         }
     }
 
@@ -697,7 +804,8 @@ public partial class MainWindow : Window
                            focused.GetSelfAndVisualAncestors().Contains(BottomDebugAreaPanel));
 
         return new EscapeLayerState(
-            HasCompletionOrHover: _completionWindow is not null || _hoverPopup is { IsOpen: true },
+            HasCompletionOrHover: _completionWindow is not null || _completionRequestPending ||
+                                  _completionTimer.IsEnabled || _hoverPopup is { IsOpen: true },
             HasOpenPopupMenu: hasPopupMenu,
             HasSearchOverlay: _vm?.UnifiedSearch.IsOpen == true,
             IsFocusInToolPanel: inToolPanel,
@@ -899,7 +1007,16 @@ public partial class MainWindow : Window
     private void BindActiveDocument(DocumentTabViewModel? tab)
     {
         HideHover();
+        CancelSignatureHelp();
+        if (_snippetPlaceholderDocument is not null)
+        {
+            _snippetPlaceholderDocument.Changed -= OnSnippetPlaceholderDocumentChanged;
+        }
+
+        _snippetPlaceholderDocument = null;
+        _snippetPlaceholderSession = null;
         _completionCts?.Cancel();
+        _completionWasIncomplete = false;
         _completionTimer.Stop();
         _completionWindow?.Close();
         _completionWindow = null;
@@ -924,6 +1041,12 @@ public partial class MainWindow : Window
         }
 
         ApplyDocumentLanguage(tab);
+        _snippetPlaceholderDocument = CodeEditor.Document;
+        if (_snippetPlaceholderDocument is not null)
+        {
+            _snippetPlaceholderDocument.Changed += OnSnippetPlaceholderDocumentChanged;
+        }
+
         if (_vm is not null)
         {
             ApplyEditorSettings(_vm.CurrentSettings);
@@ -1088,23 +1211,487 @@ public partial class MainWindow : Window
     private void OnEditorPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         HideHover();
-        if (_vm?.ActiveTab is null || _documentLinks.Count == 0 || CodeEditor.Document is not { } document) return;
-        var modifiers = e.KeyModifiers;
-        if (!modifiers.HasFlag(KeyModifiers.Control) && !modifiers.HasFlag(KeyModifiers.Meta)) return;
+        if (_vm?.ActiveTab is null || CodeEditor.Document is not { } document) return;
         var textView = CodeEditor.TextArea.TextView;
         var position = textView.GetPosition(e.GetPosition(textView) + textView.ScrollOffset);
         if (position is null) return;
-        var offset = OffsetOfPosition(document, new LspPosition(position.Value.Line - 1, position.Value.Column - 1));
+        var pointerOffset = OffsetOfPosition(
+            document,
+            new LspPosition(position.Value.Line - 1, position.Value.Column - 1));
+        if (pointerOffset < 0) return;
+
+        if (e.GetCurrentPoint(textView).Properties.IsRightButtonPressed)
+        {
+            var (anchor, active, hasSelection) = CaptureSelection();
+            var target = EditorContextSelectionResolver.ResolveRightClick(
+                pointerOffset,
+                anchor,
+                active,
+                hasSelection,
+                document.TextLength);
+            RestoreSelection(target.Anchor, target.Active, target.HasSelection);
+            _pendingEditorContextOffset = pointerOffset;
+            return;
+        }
+
+        _pendingEditorContextOffset = null;
+
+        if (_documentLinks.Count == 0) return;
+        var modifiers = e.KeyModifiers;
+        if (!modifiers.HasFlag(KeyModifiers.Control) && !modifiers.HasFlag(KeyModifiers.Meta)) return;
         foreach (var link in _documentLinks)
         {
             if (string.IsNullOrWhiteSpace(link.Target)) continue;
             var start = OffsetOfPosition(document, link.Range.Start);
             var end = OffsetOfPosition(document, link.Range.End);
-            if (offset < start || offset > Math.Max(start, end)) continue;
+            if (pointerOffset < start || pointerOffset > Math.Max(start, end)) continue;
             e.Handled = true;
             _ = OpenDocumentLinkAsync(link.Target);
             return;
         }
+    }
+
+    private void OnEditorContextMenuOpening(object? sender, CancelEventArgs e)
+    {
+        if (sender is not ContextMenu menu || _vm?.ActiveTab is not { } tab || CodeEditor.Document is null)
+        {
+            _pendingEditorContextOffset = null;
+            e.Cancel = true;
+            return;
+        }
+
+        ResetShortcutSequence();
+        HideHover();
+        _completionTimer.Stop();
+        _completionCts?.Cancel();
+        _editorContextCodeActionsCts?.Cancel();
+        _editorContextCodeActionsCts = null;
+        _editorContextCodeActionGate.Invalidate();
+        if (_completionWindow is not null)
+        {
+            _completionWindow.Close();
+            _completionWindow = null;
+        }
+
+        menu.Items.Clear();
+        var document = CodeEditor.Document;
+        var documentVersion = document.Version;
+        var targetOffset = _pendingEditorContextOffset ??
+                           ClampDocumentOffset(CodeEditor.Document, CodeEditor.CaretOffset);
+        _pendingEditorContextOffset = null;
+        var hasSymbolTarget = EditorContextSymbolTarget.TryGetIdentifierRange(
+            CodeEditor.Document.Text,
+            targetOffset,
+            out _,
+            out _);
+        var (_, _, hasSelection) = CaptureSelection();
+        var runAvailability = tab.IsOld8File
+            ? new EditorContextRunAvailability(hasSelection, File.Exists(tab.FilePath))
+            : null;
+        var native = new EditorNativeEditAvailability(
+            CodeEditor.CanUndo,
+            CodeEditor.CanRedo,
+            CodeEditor.CanCut,
+            CodeEditor.CanCopy,
+            CodeEditor.CanPaste,
+            CodeEditor.CanDelete,
+            CodeEditor.CanSelectAll);
+        var groups = EditorContextMenuModel.Build(
+            _vm.CommandRegistry,
+            _vm.BuildCommandContext(),
+            native,
+            includeSourceCommands: tab.IsOld8File,
+            hasSymbolTarget: hasSymbolTarget,
+            runAvailability: runAvailability);
+        foreach (var group in groups)
+        {
+            if (menu.Items.Count > 0)
+            {
+                menu.Items.Add(new Separator());
+            }
+
+            foreach (var item in group.Items)
+            {
+                var header = item.CanExecute || string.IsNullOrWhiteSpace(item.DisabledReason)
+                    ? item.Header
+                    : $"{item.Header}（{item.DisabledReason}）";
+                var menuItem = new MenuItem
+                {
+                    Header = header,
+                    IsEnabled = item.CanExecute
+                };
+                ApplyEditorContextMenuShortcut(menuItem, item.ShortcutHint);
+                var command = item;
+                menuItem.Click += async (_, _) =>
+                    await ExecuteEditorContextMenuCommandAsync(
+                        command,
+                        targetOffset,
+                        document,
+                        documentVersion);
+                menu.Items.Add(menuItem);
+            }
+        }
+
+        if (tab.IsOld8File)
+        {
+            if (menu.Items.Count > 0)
+            {
+                menu.Items.Add(new Separator());
+            }
+
+            var codeActionsItem = new MenuItem { Header = "代码操作" };
+            SetEditorContextCodeActionsState(codeActionsItem, "正在获取代码操作…");
+            menu.Items.Add(codeActionsItem);
+            var cts = new CancellationTokenSource();
+            _editorContextCodeActionsCts = cts;
+            var generation = _editorContextCodeActionGate.Begin();
+            var range = CaptureLspSelectionRange();
+            _ = LoadEditorContextCodeActionsAsync(
+                codeActionsItem,
+                menu,
+                _vm,
+                tab,
+                document,
+                documentVersion,
+                tab.DocumentVersion,
+                range,
+                generation,
+                cts.Token);
+        }
+    }
+
+    private static void SetEditorContextCodeActionsState(MenuItem codeActionsItem, string message)
+    {
+        codeActionsItem.Items.Clear();
+        codeActionsItem.Items.Add(new MenuItem { Header = message, IsEnabled = false });
+    }
+
+    private bool IsEditorContextCodeActionRequestCurrent(
+        long generation,
+        CancellationToken token,
+        MainViewModel vm,
+        ContextMenu menu,
+        DocumentTabViewModel tab,
+        TextDocument document,
+        object documentVersion,
+        int tabVersion)
+    {
+        return !token.IsCancellationRequested &&
+               _editorContextCodeActionGate.IsCurrent(generation) &&
+               ReferenceEquals(_vm, vm) &&
+               ReferenceEquals(_editorContextMenu, menu) &&
+               ReferenceEquals(CodeEditor.Document, document) &&
+               ReferenceEquals(_vm?.ActiveTab, tab) &&
+               tab.DocumentVersion == tabVersion &&
+               Equals(document.Version, documentVersion);
+    }
+
+    private async Task LoadEditorContextCodeActionsAsync(
+        MenuItem codeActionsItem,
+        ContextMenu menu,
+        MainViewModel vm,
+        DocumentTabViewModel tab,
+        TextDocument document,
+        object documentVersion,
+        int tabVersion,
+        LspRange range,
+        long generation,
+        CancellationToken token)
+    {
+        if (!vm.IsLspRequestAvailable)
+        {
+            if (IsEditorContextCodeActionRequestCurrent(
+                    generation, token, vm, menu, tab, document, documentVersion, tabVersion))
+            {
+                SetEditorContextCodeActionsState(
+                    codeActionsItem,
+                    CodeActionMenuBuilder.DescribeEmptyState(lspAvailable: false, stillChecking: false));
+            }
+
+            return;
+        }
+
+        var actions = await vm.RequestCodeActionsAsync(range, token);
+        if (!IsEditorContextCodeActionRequestCurrent(
+                generation, token, vm, menu, tab, document, documentVersion, tabVersion))
+        {
+            return;
+        }
+
+        if (actions.Count == 0)
+        {
+            SetEditorContextCodeActionsState(
+                codeActionsItem,
+                CodeActionMenuBuilder.DescribeEmptyState(
+                    lspAvailable: true,
+                    stillChecking: vm.IsLspStillChecking));
+            return;
+        }
+
+        codeActionsItem.Items.Clear();
+        foreach (var group in CodeActionMenuBuilder.Group(actions))
+        {
+            if (codeActionsItem.Items.Count > 0)
+            {
+                codeActionsItem.Items.Add(new Separator());
+            }
+
+            codeActionsItem.Items.Add(new MenuItem { Header = group.Title, IsEnabled = false });
+            foreach (var action in group.Actions)
+            {
+                var executable = action.IsExecutable;
+                var reason = action.DisabledReason ??
+                             (action.Edit is null
+                                 ? "该操作没有可应用的编辑，当前客户端未注册对应的命令执行入口。"
+                                 : null);
+                var header = action.IsDisabled
+                    ? $"{action.Title}（不可用）"
+                    : action.Edit is null
+                        ? $"{action.Title}（无可应用编辑）"
+                        : action.Title;
+                var actionItem = new MenuItem
+                {
+                    Header = header,
+                    IsEnabled = executable
+                };
+                if (!executable && !string.IsNullOrWhiteSpace(reason))
+                {
+                    ToolTip.SetTip(actionItem, reason);
+                }
+
+                var chosen = action;
+                actionItem.Click += async (_, _) =>
+                    await ApplyEditorContextCodeActionAsync(
+                        chosen,
+                        vm,
+                        tab,
+                        document,
+                        documentVersion,
+                        tabVersion,
+                        range);
+                codeActionsItem.Items.Add(actionItem);
+            }
+        }
+    }
+
+    private async Task ApplyEditorContextCodeActionAsync(
+        LspCodeAction action,
+        MainViewModel vm,
+        DocumentTabViewModel tab,
+        TextDocument document,
+        object documentVersion,
+        int tabVersion,
+        LspRange range)
+    {
+        if (!ReferenceEquals(_vm, vm) ||
+            !ReferenceEquals(vm.ActiveTab, tab) ||
+            !ReferenceEquals(CodeEditor.Document, document) ||
+            tab.DocumentVersion != tabVersion ||
+            !Equals(document.Version, documentVersion))
+        {
+            vm.StatusBarMessage = "文档已变化，已取消应用代码操作。";
+            return;
+        }
+
+        if (!RangesEqual(CaptureLspSelectionRange(), range))
+        {
+            vm.StatusBarMessage = "选区已变化，已取消应用代码操作。";
+            return;
+        }
+
+        if (action.IsDisabled)
+        {
+            vm.StatusBarMessage = $"代码操作「{action.Title}」不可用：{action.DisabledReason}";
+            return;
+        }
+
+        if (action.Edit is null)
+        {
+            vm.StatusBarMessage = $"代码操作「{action.Title}」没有可应用的编辑或已注册的命令执行入口。";
+            return;
+        }
+
+        await vm.ApplyWorkspaceEditSafelyAsync(action.Edit);
+    }
+
+    private static void ApplyEditorContextMenuShortcut(MenuItem menuItem, string? hint)
+    {
+        if (string.IsNullOrWhiteSpace(hint))
+        {
+            return;
+        }
+
+        try
+        {
+            menuItem.InputGesture = KeyGesture.Parse(hint);
+        }
+        catch (Exception)
+        {
+            menuItem.Header = $"{menuItem.Header}    {hint}";
+        }
+    }
+
+    private async Task ExecuteEditorContextMenuCommandAsync(
+        EditorContextMenuItem item,
+        int targetOffset,
+        TextDocument contextDocument,
+        object contextVersion)
+    {
+        if (item.Command is EditorContextMenuCommand.GoToDefinition
+                or EditorContextMenuCommand.FindReferences
+                or EditorContextMenuCommand.RenameSymbol
+                or EditorContextMenuCommand.ShowQuickDocumentation
+                or EditorContextMenuCommand.RunSelectionInSession
+                or EditorContextMenuCommand.RunCurrentFile
+                or EditorContextMenuCommand.DebugCurrentFile &&
+            (!ReferenceEquals(CodeEditor.Document, contextDocument) ||
+             !Equals(contextDocument.Version, contextVersion)))
+        {
+            if (_vm is not null)
+            {
+                _vm.StatusBarMessage = "文档已变化，请重新打开右键菜单。";
+            }
+
+            return;
+        }
+
+        switch (item.Command)
+        {
+            case EditorContextMenuCommand.Undo:
+                CodeEditor.Undo();
+                break;
+            case EditorContextMenuCommand.Redo:
+                CodeEditor.Redo();
+                break;
+            case EditorContextMenuCommand.Cut:
+                CodeEditor.Cut();
+                break;
+            case EditorContextMenuCommand.Copy:
+                CodeEditor.Copy();
+                break;
+            case EditorContextMenuCommand.Paste:
+                CodeEditor.Paste();
+                break;
+            case EditorContextMenuCommand.Delete:
+                CodeEditor.Delete();
+                break;
+            case EditorContextMenuCommand.SelectAll:
+                CodeEditor.SelectAll();
+                break;
+            case EditorContextMenuCommand.RunRegisteredCommand:
+                if (_vm is not null && !string.IsNullOrWhiteSpace(item.CommandId))
+                {
+                    await _vm.ExecuteCommandAsync(item.CommandId);
+                }
+
+                break;
+            case EditorContextMenuCommand.GoToDefinition:
+            case EditorContextMenuCommand.FindReferences:
+            case EditorContextMenuCommand.RenameSymbol:
+                if (_vm?.ActiveTab is not { IsOld8File: true } tab ||
+                    !ReferenceEquals(contextDocument, tab.Document))
+                {
+                    break;
+                }
+
+                var offset = ClampDocumentOffset(contextDocument, targetOffset);
+                var location = contextDocument.GetLocation(offset);
+                if (item.Command == EditorContextMenuCommand.GoToDefinition)
+                {
+                    await _vm.GoToDefinitionAsync(Math.Max(0, location.Line - 1), Math.Max(0, location.Column - 1));
+                }
+                else if (item.Command == EditorContextMenuCommand.FindReferences)
+                {
+                    await _vm.FindReferencesAsync(Math.Max(0, location.Line - 1), Math.Max(0, location.Column - 1));
+                }
+                else
+                {
+                    await RenameSymbolAtOffsetAsync(offset);
+                }
+
+                break;
+            case EditorContextMenuCommand.ShowQuickDocumentation:
+                await ShowQuickDocumentationAtOffsetAsync(targetOffset, contextDocument, contextVersion);
+                break;
+            case EditorContextMenuCommand.RunSelectionInSession:
+                if (_vm?.ActiveTab is not { IsOld8File: true, IsFormMode: false } runTab ||
+                    !ReferenceEquals(runTab.Document, contextDocument) ||
+                    CodeEditor.TextArea.Selection.IsEmpty)
+                {
+                    break;
+                }
+
+                FocusCodeEditorCore();
+                _vm.RunSelectionInSession();
+                return;
+            case EditorContextMenuCommand.RunCurrentFile:
+                if (_vm?.ActiveTab is not { IsOld8File: true, IsFormMode: false } fileRunTab ||
+                    !ReferenceEquals(fileRunTab.Document, contextDocument) ||
+                    !File.Exists(fileRunTab.FilePath))
+                {
+                    break;
+                }
+
+                FocusCodeEditorCore();
+                await _vm.RunFileAsync(fileRunTab.FilePath);
+                return;
+            case EditorContextMenuCommand.DebugCurrentFile:
+                if (_vm?.ActiveTab is not { IsOld8File: true, IsFormMode: false } fileDebugTab ||
+                    !ReferenceEquals(fileDebugTab.Document, contextDocument) ||
+                    !File.Exists(fileDebugTab.FilePath))
+                {
+                    break;
+                }
+
+                FocusCodeEditorCore();
+                await _vm.DebugFileAsync(fileDebugTab.FilePath);
+                return;
+        }
+
+        FocusCodeEditorCore();
+    }
+
+    private async Task ShowQuickDocumentationAtOffsetAsync(
+        int targetOffset,
+        TextDocument contextDocument,
+        object contextVersion)
+    {
+        if (_vm?.ActiveTab is not { IsOld8File: true } tab ||
+            !ReferenceEquals(CodeEditor.Document, contextDocument) ||
+            !Equals(contextDocument.Version, contextVersion))
+        {
+            return;
+        }
+
+        var offset = ClampDocumentOffset(contextDocument, targetOffset);
+        var location = contextDocument.GetLocation(offset);
+        var hover = await _vm.RequestHoverAsync(
+            Math.Max(0, location.Line - 1),
+            Math.Max(0, location.Column - 1));
+        if (_vm.ActiveTab != tab ||
+            !ReferenceEquals(CodeEditor.Document, contextDocument) ||
+            !Equals(contextDocument.Version, contextVersion))
+        {
+            return;
+        }
+
+        if (hover is null || string.IsNullOrWhiteSpace(hover.MarkdownContent))
+        {
+            _vm.StatusBarMessage = "当前位置没有可用的快速文档";
+            return;
+        }
+
+        _hoverLine = location.Line;
+        _hoverColumn = location.Column;
+        var lineText = location.Line >= 1 && location.Line <= contextDocument.LineCount
+            ? contextDocument.GetText(contextDocument.GetLineByNumber(location.Line))
+            : null;
+        _activeHoverRange = EditorHoverHelper.ResolveEffectiveRange(
+            hover.Range,
+            lineText,
+            location.Line - 1,
+            location.Column - 1);
+        ShowHoverPopup(hover.MarkdownContent, location.Line, location.Column);
     }
 
     private async Task OpenDocumentLinkAsync(string target)
@@ -1160,6 +1747,36 @@ public partial class MainWindow : Window
         _vm.OnActiveDocumentTextChanged(_vm.ActiveTab);
     }
 
+    private void OnSnippetPlaceholderDocumentChanged(object? sender, DocumentChangeEventArgs e)
+    {
+        if (_snippetPlaceholderSession is null ||
+            !ReferenceEquals(sender, _snippetPlaceholderDocument))
+        {
+            return;
+        }
+
+        if (!_snippetPlaceholderSession.OnDocumentChanged(
+                e.Offset,
+                e.RemovalLength,
+                e.InsertionLength))
+        {
+            _snippetPlaceholderSession = null;
+        }
+    }
+
+    private void BeginSnippetPlaceholderSession(SnippetExpander.Result expansion, int offset)
+    {
+        _snippetPlaceholderSession = SnippetPlaceholderSession.FromExpansion(
+            expansion,
+            offset,
+            offset + expansion.CaretOffset);
+        if (_snippetPlaceholderSession is not null &&
+            _snippetPlaceholderSession.TryGetCurrentRange(out var start, out var length))
+        {
+            CodeEditor.Select(start, length);
+        }
+    }
+
     private async void OnEditorTextEntered(object? sender, TextInputEventArgs e)
     {
         if (_vm?.ActiveTab is null || string.IsNullOrEmpty(e.Text)) return;
@@ -1181,10 +1798,15 @@ public partial class MainWindow : Window
             CodeEditor.CaretOffset = offset;
         }
 
-        if (e.Text is "(" or "," && _vm.ActiveTab.IsOld8File)
+        if (e.Text is "(" or "," or ")" && _vm.ActiveTab.IsOld8File)
         {
             var loc = CodeEditor.Document.GetLocation(CodeEditor.CaretOffset);
-            await _vm.UpdateHoverAndSignatureAsync(loc.Line - 1, loc.Column - 1);
+            if (e.Text is "(" or ",")
+            {
+                _ = _vm.UpdateHoverAsync(loc.Line - 1, loc.Column - 1);
+            }
+
+            await UpdateSignatureHelpAsync(loc.Line - 1, loc.Column - 1);
             return;
         }
 
@@ -1215,14 +1837,11 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (e.Text.Length == 1 && IsAsciiIdentifierChar(e.Text[0]))
+        if (e.Text.All(Old8EditContext.IsIdentifierPart))
         {
             RestartCompletionTimer();
         }
     }
-
-    private static bool IsAsciiIdentifierChar(char c)
-        => c is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' or '_';
 
     private void RestartCompletionTimer()
     {
@@ -1230,15 +1849,86 @@ public partial class MainWindow : Window
         _completionTimer.Start();
     }
 
+    private async Task UpdateSignatureHelpAsync(int line, int character)
+    {
+        if (_vm?.ActiveTab is not { IsOld8File: true } tab || CodeEditor.Document is not { } document)
+        {
+            return;
+        }
+
+        _signatureRefreshTimer.Stop();
+        _signatureCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        _signatureCts = cts;
+        var requestId = ++_signatureRequestId;
+        var tabVersion = tab.DocumentVersion;
+        var documentVersion = document.Version;
+        try
+        {
+            var result = await _vm.RequestSignatureHelpAsync(line, character, cts.Token);
+            if (cts.IsCancellationRequested ||
+                requestId != _signatureRequestId ||
+                _vm.ActiveTab != tab ||
+                tab.DocumentVersion != tabVersion ||
+                !ReferenceEquals(CodeEditor.Document, document) ||
+                !Equals(document.Version, documentVersion))
+            {
+                return;
+            }
+
+            _vm.ApplySignatureHelp(result);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            if (ReferenceEquals(_signatureCts, cts))
+            {
+                _signatureCts = null;
+            }
+        }
+    }
+
+    private void CancelSignatureHelp()
+    {
+        _signatureRefreshTimer.Stop();
+        _signatureCts?.Cancel();
+        _signatureCts = null;
+        _signatureRequestId++;
+        if (_vm is not null)
+        {
+            _vm.ClearSignatureHelp();
+        }
+    }
+
+    private void ScheduleSignatureHelpRefresh()
+    {
+        _signatureRefreshTimer.Stop();
+        _signatureRefreshTimer.Start();
+    }
+
+    private async void OnSignatureRefreshTimerTick(object? sender, EventArgs e)
+    {
+        _signatureRefreshTimer.Stop();
+        if (_vm?.ActiveTab is not { IsOld8File: true } || CodeEditor.Document is null)
+        {
+            return;
+        }
+
+        var caret = CodeEditor.TextArea.Caret.Location;
+        await UpdateSignatureHelpAsync(Math.Max(0, caret.Line - 1), Math.Max(0, caret.Column - 1));
+    }
+
     private async void OnCompletionTimerTick(object? sender, EventArgs e)
     {
         _completionTimer.Stop();
-        if (_completionWindow is not null) return;
         if (_vm?.ActiveTab is not { IsReadOnly: false } tab) return;
         if (CodeEditor.Document is not { } document) return;
 
         if (tab.IsJson)
         {
+            if (_completionWindow is not null) return;
             var (_, jsonPrefix) = GetJsonPropertyPrefix(document.Text, CodeEditor.CaretOffset);
             if (jsonPrefix.Length > 0)
             {
@@ -1255,7 +1945,16 @@ public partial class MainWindow : Window
         }
 
         var prefix = Old8EditContext.GetIdentifierPrefix(document.Text, CodeEditor.CaretOffset);
-        if (prefix.Text.Length == 0) return;
+        if (prefix.Text.Length == 0)
+        {
+            if (_completionWindow is not null &&
+                Old8EditContext.IsAfterMemberAccessDot(document.Text, CodeEditor.CaretOffset))
+            {
+                await ShowCompletionAsync(includeSnippets: false, triggerKind: 1);
+            }
+
+            return;
+        }
 
         await ShowCompletionAsync(includeSnippets: false, triggerKind: 1);
     }
@@ -1431,17 +2130,32 @@ public partial class MainWindow : Window
         var prefix = Old8EditContext.GetIdentifierPrefix(document.Text, caretOffset);
         var memberAccess = Old8EditContext.IsAfterMemberAccessDot(document.Text, caretOffset);
 
+        if (_completionWindow is { } staleWindow &&
+            !ReferenceEquals(staleWindow.TextArea.Document, document))
+        {
+            _completionWindow = null;
+            staleWindow.Close();
+        }
+
         _completionCts?.Cancel();
         var cts = new CancellationTokenSource();
         _completionCts = cts;
+        var requestId = ++_completionRequestId;
+        _completionRequestPending = true;
+        var requestTriggerKind = triggerKind == 1 &&
+                                 !includeSnippets &&
+                                 _completionWasIncomplete &&
+                                 _completionWindow is not null
+            ? 3
+            : triggerKind;
 
-        IReadOnlyList<LspCompletionItem> items;
+        CompletionRequestOutcome completion;
         try
         {
-            items = await _vm.RequestCompletionAsync(
+            completion = await _vm.RequestCompletionOutcomeAsync(
                 location.Line - 1,
                 location.Column - 1,
-                triggerKind,
+                requestTriggerKind,
                 triggerCharacter,
                 cts.Token);
         }
@@ -1449,27 +2163,85 @@ public partial class MainWindow : Window
         {
             return;
         }
+        finally
+        {
+            if (ReferenceEquals(_completionCts, cts)) _completionRequestPending = false;
+        }
 
-        if (cts.IsCancellationRequested ||
+        if (cts.IsCancellationRequested || requestId != _completionRequestId ||
             CodeEditor.Document != document || document.Version != version ||
             CodeEditor.CaretOffset != caretOffset)
         {
             return;
         }
 
+        if (completion.Status != CompletionRequestStatus.Success)
+        {
+            _completionWasIncomplete = false;
+            if (completion.Status == CompletionRequestStatus.Canceled)
+            {
+                return;
+            }
+
+            _completionWindow?.Close();
+            var failureMessage = CompletionStatusPresenter.ForOutcome(completion, manual: includeSnippets);
+            if (!string.IsNullOrWhiteSpace(failureMessage))
+            {
+                _vm.StatusBarMessage = failureMessage;
+            }
+
+            return;
+        }
+
+        var items = CompletionCandidatePolicy.Filter(completion.Items, includeSnippets);
         if (items.Count == 0 && !includeSnippets)
         {
+            _completionWasIncomplete = false;
             _completionWindow?.Close();
             return;
         }
 
-        _completionWindow?.Close();
-        var window = new CompletionWindow(CodeEditor.TextArea)
+        if (items.Count == 0 && includeSnippets && (memberAccess || _snippets.Count == 0))
         {
-            StartOffset = prefix.StartOffset
-        };
-        ConfigureCompletionWindowGlass(window);
+            _completionWasIncomplete = false;
+            _completionWindow?.Close();
+            _vm.StatusBarMessage = CompletionStatusPresenter.NoResultMessage;
+            return;
+        }
+
+        _completionWasIncomplete = completion.IsIncomplete;
+        var window = _completionWindow;
+        var reusedWindow = window is not null;
+        string? selectedText = null;
+        string? selectedDescription = null;
+        if (window is not null)
+        {
+            var selected = window.CompletionList.SelectedItem;
+            selectedText = selected?.Text;
+            selectedDescription = selected?.Description?.ToString();
+            window.StartOffset = prefix.StartOffset;
+            window.EndOffset = caretOffset;
+        }
+        else
+        {
+            _completionHasExplicitSelection = false;
+            window = new CompletionWindow(CodeEditor.TextArea)
+            {
+                StartOffset = prefix.StartOffset
+            };
+            ConfigureCompletionWindowGlass(window);
+            window.AddHandler(KeyDownEvent, OnCompletionWindowKeyDown, RoutingStrategies.Tunnel);
+        }
+
         var data = window.CompletionList.CompletionData;
+        data.Clear();
+        var snapshot = new CompletionEditSnapshot(
+            document.Text,
+            version,
+            caretOffset,
+            prefix.StartOffset,
+            prefix.Text);
+        _completionHistory.SetScope(_vm.WorkspaceRootDirectory);
 
         foreach (var item in CompletionItemOrdering.Order(items))
         {
@@ -1479,10 +2251,12 @@ public partial class MainWindow : Window
             if (!string.IsNullOrWhiteSpace(item.Detail)) detailParts.Add(item.Detail);
             if (!labelDetails.IsEmpty) detailParts.Add(labelDetails.DisplayText);
             if (item.InsertTextFormat == 2) detailParts.Add("片段");
+            var description = string.Join(" · ", detailParts);
+            var historyKey = CompletionHistoryPreference.BuildKey(item.Label, description);
             data.Add(new Old8CompletionData(
                 item.Label,
                 insertText,
-                string.Join(" · ", detailParts),
+                description,
                 item.TextEdit,
                 item.InsertTextFormat == 2,
                 additionalTextEdits: item.AdditionalTextEdits,
@@ -1492,7 +2266,11 @@ public partial class MainWindow : Window
                     {
                         _vm.StatusBarMessage = message;
                     }
-                }));
+                },
+                snapshot: snapshot,
+                priority: _completionHistory.PriorityFor(historyKey),
+                onAccepted: () => _completionHistory.Record(historyKey),
+                snippetAccepted: BeginSnippetPlaceholderSession));
         }
 
         if (includeSnippets && !memberAccess)
@@ -1504,7 +2282,9 @@ public partial class MainWindow : Window
                     snip.Body,
                     $"[片段] {snip.Description}",
                     null,
-                    isSnippet: true));
+                    isSnippet: true,
+                    snapshot: snapshot,
+                    snippetAccepted: BeginSnippetPlaceholderSession));
             }
         }
 
@@ -1514,24 +2294,119 @@ public partial class MainWindow : Window
             return;
         }
 
-        _completionWindow = window;
-        window.Closed += (_, _) =>
+        if (reusedWindow)
         {
-            if (ReferenceEquals(_completionWindow, window))
-            {
-                _completionWindow = null;
-            }
-        };
+            RefreshCompletionFilter(window, prefix.Text, selectedText, selectedDescription);
+            return;
+        }
+
+        _completionWindow = window;
+        window.Closed += (_, _) => OnCompletionWindowClosed(window);
         window.Show();
+    }
+
+    private void OnCompletionWindowClosed(CompletionWindow window)
+    {
+        if (!ReferenceEquals(_completionWindow, window))
+        {
+            return;
+        }
+
+        _completionWindow = null;
+        _completionRequestPending = false;
+        _completionWasIncomplete = false;
+        _completionHasExplicitSelection = false;
+        _completionCts?.Cancel();
+        _completionRequestId++;
+    }
+
+    private void RefreshCompletionFilter(
+        CompletionWindow window,
+        string query,
+        string? selectedText,
+        string? selectedDescription)
+    {
+        var list = window.CompletionList;
+        // CompletionList 会缓存上一次查询；先写入一个不匹配的哨兵，确保同一前缀也能重新过滤。
+        list.SelectItem("\u0001");
+        list.SelectItem(query);
+        if (selectedText is null)
+        {
+            return;
+        }
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!ReferenceEquals(_completionWindow, window))
+            {
+                return;
+            }
+
+            var restored = list.CurrentList.FirstOrDefault(item =>
+                item.Text == selectedText &&
+                (selectedDescription is null || item.Description?.ToString() == selectedDescription));
+            if (restored is not null)
+            {
+                list.SelectedItem = restored;
+            }
+        }, DispatcherPriority.Loaded);
+    }
+
+    private void OnCompletionWindowKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (sender is not CompletionWindow window ||
+            !ReferenceEquals(_completionWindow, window))
+        {
+            return;
+        }
+
+        var keyName = e.Key.ToString();
+        if (CompletionAcceptancePolicy.MarksExplicitSelection(keyName))
+        {
+            _completionHasExplicitSelection = true;
+            return;
+        }
+
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            if (CompletionAcceptancePolicy.ShouldAcceptEnter(_completionHasExplicitSelection))
+            {
+                window.CompletionList.RequestInsertion(e);
+            }
+            else
+            {
+                window.Close();
+                CodeEditor.TextArea.PerformTextInput("\n");
+            }
+
+            return;
+        }
+
+        if (e.Key is not Key.Tab && e.Key is not Key.Escape)
+        {
+            _completionHasExplicitSelection = false;
+        }
     }
 
     private void OnCaretPositionChanged(object? sender, EventArgs e)
     {
         if (_vm?.ActiveTab is null) return;
+        if (_snippetPlaceholderSession is not null &&
+            !_snippetPlaceholderSession.ContainsCaret(CodeEditor.CaretOffset))
+        {
+            _snippetPlaceholderSession = null;
+        }
+
         var loc = CodeEditor.TextArea.Caret.Location;
         _vm.ActiveTab.CaretLine = loc.Line;
         _vm.ActiveTab.CaretColumn = loc.Column;
         _vm.UpdateCaretContext(loc.Line, loc.Column);
+        if (!string.IsNullOrEmpty(_vm.SignatureHelpText))
+        {
+            ScheduleSignatureHelpRefresh();
+        }
+
         ScheduleDecorationRefresh();
     }
 
@@ -2440,6 +3315,14 @@ public partial class MainWindow : Window
 
     private async void OnRenameSymbolRequested()
     {
+        var currentName = !CodeEditor.TextArea.Selection.IsEmpty
+            ? CodeEditor.TextArea.Selection.GetText()
+            : null;
+        await RenameSymbolAtOffsetAsync(CodeEditor.CaretOffset, currentName);
+    }
+
+    private async Task RenameSymbolAtOffsetAsync(int targetOffset, string? currentName = null)
+    {
         if (_vm is null || _vm.ActiveTab is null || CodeEditor.Document is not { } document) return;
         if (_vm.ActiveTab.IsFormMode || !_vm.ActiveTab.IsOld8File)
         {
@@ -2453,18 +3336,34 @@ public partial class MainWindow : Window
             return;
         }
 
-        var currentName = !CodeEditor.TextArea.Selection.IsEmpty
-            ? CodeEditor.TextArea.Selection.GetText()
-            : null;
+        var offset = ClampDocumentOffset(document, targetOffset);
+        var location = document.GetLocation(offset);
+        if (currentName is null &&
+            EditorContextSymbolTarget.TryGetIdentifierRange(document.Text, offset, out var nameStart, out var nameLength))
+        {
+            currentName = document.GetText(nameStart, nameLength);
+        }
+
+        var tab = _vm.ActiveTab;
+        var version = document.Version;
         var newName = await ShowRenameSymbolDialogAsync(currentName);
         if (string.IsNullOrWhiteSpace(newName))
         {
             return;
         }
 
-        var line = CodeEditor.TextArea.Caret.Line;
-        var column = CodeEditor.TextArea.Caret.Column;
-        await _vm.RenameSymbolAsync(Math.Max(0, line - 1), Math.Max(0, column - 1), newName.Trim());
+        if (_vm.ActiveTab != tab ||
+            !ReferenceEquals(CodeEditor.Document, document) ||
+            document.Version != version)
+        {
+            _vm.StatusBarMessage = "文档在重命名期间已变化，已取消。";
+            return;
+        }
+
+        await _vm.RenameSymbolAsync(
+            Math.Max(0, location.Line - 1),
+            Math.Max(0, location.Column - 1),
+            newName.Trim());
     }
 
     private async Task<string?> ShowRenameSymbolDialogAsync(string? currentName)
@@ -3268,6 +4167,50 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OnEditorPointerPressedTunnel(object? sender, PointerPressedEventArgs e)
+    {
+        if (_ideMargin.Bounds.Width <= 0)
+        {
+            return;
+        }
+
+        var point = e.GetPosition(_ideMargin);
+        if (point.X < 0 || point.X >= _ideMargin.Bounds.Width ||
+            point.Y < 0 || point.Y >= _ideMargin.Bounds.Height)
+        {
+            return;
+        }
+
+        _ideMargin.HandlePointerPressed(e);
+    }
+
+    private void OnEditorPointerMovedTunnel(object? sender, PointerEventArgs e)
+    {
+        if (IsInsideIdeMargin(e))
+        {
+            _ideMargin.HandlePointerMoved(e);
+        }
+        else
+        {
+            _ideMargin.HandlePointerExited();
+        }
+    }
+
+    private void OnEditorPointerExitedTunnel(object? sender, PointerEventArgs e) =>
+        _ideMargin.HandlePointerExited();
+
+    private bool IsInsideIdeMargin(PointerEventArgs e)
+    {
+        if (_ideMargin.Bounds.Width <= 0)
+        {
+            return false;
+        }
+
+        var point = e.GetPosition(_ideMargin);
+        return point.X >= 0 && point.X < _ideMargin.Bounds.Width &&
+               point.Y >= 0 && point.Y < _ideMargin.Bounds.Height;
+    }
+
     private void ConfigureMargin()
     {
         _ideMargin.BreakpointLookup = line =>
@@ -3278,7 +4221,12 @@ public partial class MainWindow : Window
                 b.Line == line);
             return breakpoint is null
                 ? null
-                : (breakpoint.State, breakpoint.StatusMessage);
+                : new IdeBreakpointMarker(
+                    breakpoint.State,
+                    breakpoint.Enabled,
+                    breakpoint.StatusMessage,
+                    breakpoint.ActualLine,
+                    breakpoint.FilePath);
         };
 
         _ideMargin.CanToggleBreakpoint = _ =>
@@ -3290,6 +4238,14 @@ public partial class MainWindow : Window
             await _vm.ToggleBreakpointAsync(tab.FilePath, line);
             _ideMargin.InvalidateVisual();
         };
+
+        _ideMargin.BreakpointEnabledChangedAsync = async (line, enabled) =>
+        {
+            if (_vm?.ActiveTab is not { } tab) return;
+            await _vm.SetBreakpointEnabledAsync(tab.FilePath, line, enabled);
+            _ideMargin.InvalidateVisual();
+        };
+        _ideMargin.ShowBreakpointsRequested = FocusBreakpointsList;
 
         _ideMargin.ScriptLookup = line =>
             _vm?.ActiveTab is { IsProjectConfig: true }
@@ -3326,6 +4282,205 @@ public partial class MainWindow : Window
             await _vm.JumpToTestCaseAsync(row);
             _ideMargin.InvalidateVisual();
         };
+    }
+
+    private async void OnBreakpointToggleEnabledClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_vm is null ||
+            sender is not MenuItem { DataContext: BreakpointItemViewModel breakpoint })
+        {
+            return;
+        }
+
+        await _vm.SetBreakpointEnabledAsync(breakpoint.FilePath, breakpoint.Line, !breakpoint.Enabled);
+        _ideMargin.InvalidateVisual();
+    }
+
+    private async void OnBreakpointRemoveClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_vm is null ||
+            sender is not MenuItem { DataContext: BreakpointItemViewModel breakpoint })
+        {
+            return;
+        }
+
+        await _vm.RemoveBreakpointAsync(breakpoint.FilePath, breakpoint.Line);
+        _ideMargin.InvalidateVisual();
+    }
+
+    private async void OnBreakpointAdvancedEditClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_vm is null ||
+            sender is not MenuItem { DataContext: BreakpointItemViewModel breakpoint })
+        {
+            return;
+        }
+
+        var edit = await ShowBreakpointAdvancedEditDialogAsync(breakpoint, _vm.DebugCapabilities);
+        if (edit is null)
+        {
+            return;
+        }
+
+        if (await _vm.ApplyBreakpointAdvancedEditAsync(breakpoint, edit))
+        {
+            _vm.StatusBarMessage = $"{breakpoint.FileName}:{breakpoint.Line} 断点配置已更新";
+        }
+
+        _ideMargin.InvalidateVisual();
+    }
+
+    private async Task<BreakpointAdvancedEdit?> ShowBreakpointAdvancedEditDialogAsync(
+        BreakpointItemViewModel breakpoint,
+        DapCapabilities? capabilities)
+    {
+        var dialog = new Window
+        {
+            Title = "编辑断点条件",
+            Width = 460,
+            SizeToContent = SizeToContent.Height,
+            CanResize = false,
+            ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Background = Background
+        };
+        var panel = new StackPanel { Margin = new Thickness(18), Spacing = 8 };
+        panel.Children.Add(new TextBlock
+        {
+            Text = $"{breakpoint.FileName}:{breakpoint.Line}",
+            FontWeight = FontWeight.SemiBold,
+            FontSize = 13
+        });
+
+        TextBox AddField(string title, string? initial, BreakpointAdvancedField field, string? placeholder)
+        {
+            var canEdit = BreakpointEditRules.CanEdit(capabilities, field);
+            panel.Children.Add(new TextBlock { Text = title, FontSize = 12, Foreground = Brushes.Gray });
+            var box = new TextBox
+            {
+                Text = initial ?? "",
+                PlaceholderText = placeholder ?? "",
+                IsEnabled = canEdit,
+                FontSize = 13
+            };
+            if (!canEdit)
+            {
+                ToolTip.SetTip(box, BreakpointEditRules.DisabledReason(capabilities, field));
+                panel.Children.Add(new TextBlock
+                {
+                    Text = BreakpointEditRules.DisabledReason(capabilities, field),
+                    FontSize = 11.5,
+                    TextWrapping = TextWrapping.Wrap,
+                    Foreground = new SolidColorBrush(Color.Parse("#B07A1F"))
+                });
+            }
+
+            panel.Children.Add(box);
+            return box;
+        }
+
+        var conditionBox = AddField("条件表达式", breakpoint.Condition, BreakpointAdvancedField.Condition,
+            "留空表示不启用条件（例如 i == 3）");
+        var hitBox = AddField("命中次数", breakpoint.HitCondition, BreakpointAdvancedField.HitCondition,
+            "留空表示每次命中；支持 5、%2、>=3");
+        var logBox = AddField("日志消息", breakpoint.LogMessage, BreakpointAdvancedField.LogMessage,
+            "留空表示不启用日志断点");
+        var errorText = new TextBlock
+        {
+            IsVisible = false,
+            TextWrapping = TextWrapping.Wrap,
+            FontSize = 12,
+            Foreground = new SolidColorBrush(Color.Parse("#D64545"))
+        };
+        panel.Children.Add(errorText);
+
+        var buttons = new StackPanel
+        {
+            Orientation = Avalonia.Layout.Orientation.Horizontal,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+            Spacing = 8
+        };
+        var save = new Button { Content = "保存", IsDefault = true, MinWidth = 84 };
+        var cancel = new Button { Content = "取消", IsCancel = true, MinWidth = 72 };
+        void TrySave()
+        {
+            if (!BreakpointEditRules.TryValidate(
+                    conditionBox.Text,
+                    hitBox.Text,
+                    logBox.Text,
+                    out var error))
+            {
+                errorText.Text = error ?? "断点条件无效。";
+                errorText.IsVisible = true;
+                return;
+            }
+
+            dialog.Close(new BreakpointAdvancedEdit(
+                BreakpointEditRules.NormalizeOptional(conditionBox.Text),
+                BreakpointEditRules.NormalizeOptional(hitBox.Text),
+                BreakpointEditRules.NormalizeOptional(logBox.Text)));
+        }
+
+        save.Click += (_, _) => TrySave();
+        cancel.Click += (_, _) => dialog.Close((BreakpointAdvancedEdit?)null);
+        buttons.Children.Add(save);
+        buttons.Children.Add(cancel);
+        panel.Children.Add(buttons);
+        dialog.Content = panel;
+        dialog.KeyDown += (_, args) =>
+        {
+            if (args.Key == Key.Escape)
+            {
+                args.Handled = true;
+                dialog.Close((BreakpointAdvancedEdit?)null);
+            }
+        };
+
+        return await dialog.ShowDialog<BreakpointAdvancedEdit?>(this);
+    }
+
+    private void OnShowBreakpointsClicked(object? sender, RoutedEventArgs e) => FocusBreakpointsList();
+
+    private async void OnEnableAllBreakpointsClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_vm is null) return;
+        await _vm.SetAllBreakpointsEnabledAsync(true);
+        _ideMargin.InvalidateVisual();
+    }
+
+    private async void OnDisableAllBreakpointsClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_vm is null) return;
+        await _vm.SetAllBreakpointsEnabledAsync(false);
+        _ideMargin.InvalidateVisual();
+    }
+
+    private async void OnRemoveAllBreakpointsClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_vm is null || _vm.Debug.Breakpoints.Count == 0) return;
+        var count = _vm.Debug.Breakpoints.Count;
+        if (!await ShowConfirmDialogAsync(
+                "删除所有断点",
+                $"将从列表和当前调试会话中移除全部 {count} 个断点；此操作不能撤销，断点配置也会一并清除。",
+                "删除全部"))
+        {
+            return;
+        }
+
+        await _vm.RemoveAllBreakpointsAsync();
+        _ideMargin.InvalidateVisual();
+    }
+
+    private async void OnBreakpointListDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (_vm is null || BreakpointsList.SelectedItem is not BreakpointItemViewModel breakpoint) return;
+        await _vm.JumpToBreakpointAsync(breakpoint);
+    }
+
+    private void FocusBreakpointsList()
+    {
+        BreakpointsList.BringIntoView();
+        BreakpointsList.Focus();
     }
 
     private async Task<bool> ConfirmSaveAndRunAsync(string scriptLabel)
@@ -4544,7 +5699,11 @@ public partial class MainWindow : Window
         bool isSnippet = false,
         int trailingRemoval = 0,
         IReadOnlyList<LspTextEdit>? additionalTextEdits = null,
-        Action<string>? reportStatus = null) : ICompletionData
+        Action<string>? reportStatus = null,
+        CompletionEditSnapshot? snapshot = null,
+        double priority = 0,
+        Action? onAccepted = null,
+        Action<SnippetExpander.Result, int>? snippetAccepted = null) : ICompletionData
     {
         public Avalonia.Media.IImage? Image => null;
         public string Text => text;
@@ -4565,43 +5724,45 @@ public partial class MainWindow : Window
                 }
             };
         public object Description => description;
-        public double Priority => 0;
+        public double Priority => priority;
 
         public void Complete(TextArea textArea, ISegment completionSegment, EventArgs insertionRequestEventArgs)
         {
             var document = textArea.Document;
-            if (additionalTextEdits is { Count: > 0 })
+            if (snapshot is not null)
             {
-                CompleteWithAdditionalEdits(document, textArea, completionSegment);
+                if (!CompletionInsertionGuard.TryResolveRange(
+                        document.Text,
+                        textArea.Caret.Offset,
+                        document.Version,
+                        snapshot,
+                        textEdit,
+                        additionalTextEdits is { Count: > 0 },
+                        out var mappedStart,
+                        out var mappedEnd,
+                        out _,
+                        out var guardError))
+                {
+                    reportStatus?.Invoke($"补全已取消：{guardError}");
+                    return;
+                }
+
+                if (additionalTextEdits is { Count: > 0 })
+                {
+                    CompleteWithAdditionalEdits(document, textArea, mappedStart, mappedEnd);
+                    return;
+                }
+
+                Insert(document, mappedStart, mappedEnd - mappedStart, textArea);
                 return;
             }
 
-            if (textEdit is { } edit)
-            {
-                var start = OffsetOf(document, edit.Range.Start);
-                var end = OffsetOf(document, edit.Range.End);
-                if (start >= 0 && end >= start && end <= document.TextLength)
-                {
-                    Insert(document, start, end - start, textArea);
-                    return;
-                }
-            }
-
-            Insert(document, completionSegment.Offset, completionSegment.Length, textArea);
-        }
-
-        private void CompleteWithAdditionalEdits(
-            TextDocument document,
-            TextArea textArea,
-            ISegment completionSegment)
-        {
-            var originalText = document.Text;
             int mainStart;
             int mainEnd;
             if (textEdit is { } edit)
             {
                 if (!TextEditApplier.TryGetOffsets(
-                        originalText,
+                        document.Text,
                         edit.Range,
                         out mainStart,
                         out mainEnd,
@@ -4613,13 +5774,29 @@ public partial class MainWindow : Window
             }
             else
             {
-                mainStart = Math.Clamp(completionSegment.Offset, 0, originalText.Length);
+                mainStart = Math.Clamp(completionSegment.Offset, 0, document.TextLength);
                 mainEnd = Math.Clamp(
                     completionSegment.Offset + completionSegment.Length,
                     mainStart,
-                    originalText.Length);
+                    document.TextLength);
             }
 
+            if (additionalTextEdits is { Count: > 0 })
+            {
+                CompleteWithAdditionalEdits(document, textArea, mainStart, mainEnd);
+                return;
+            }
+
+            Insert(document, mainStart, mainEnd - mainStart, textArea);
+        }
+
+        private void CompleteWithAdditionalEdits(
+            TextDocument document,
+            TextArea textArea,
+            int mainStart,
+            int mainEnd)
+        {
+            var originalText = document.Text;
             var expanded = isSnippet ? SnippetExpander.Expand(insertText) : null;
             var mainNewText = expanded?.Text ?? insertText;
             var mainCaretInNewText = expanded?.CaretOffset ?? mainNewText.Length;
@@ -4651,6 +5828,15 @@ public partial class MainWindow : Window
             }
 
             textArea.Caret.Offset = Math.Clamp(newCaret, 0, document.TextLength);
+            onAccepted?.Invoke();
+            if (expanded is not null)
+            {
+                var mainStartInUpdatedText = TextEditApplier.GetUpdatedMainStartOffset(
+                    originalText,
+                    mainStart,
+                    additionalTextEdits);
+                snippetAccepted?.Invoke(expanded, mainStartInUpdatedText);
+            }
         }
 
         private void Insert(TextDocument document, int offset, int length, TextArea textArea)
@@ -4660,6 +5846,7 @@ public partial class MainWindow : Window
                 var expanded = SnippetExpander.Expand(insertText);
                 document.Replace(offset, length, expanded.Text);
                 textArea.Caret.Offset = offset + expanded.CaretOffset;
+                snippetAccepted?.Invoke(expanded, offset);
             }
             else
             {
@@ -4674,18 +5861,9 @@ public partial class MainWindow : Window
 
                 textArea.Caret.Offset = caret;
             }
+
+            onAccepted?.Invoke();
         }
 
-        private static int OffsetOf(TextDocument document, LspPosition position)
-        {
-            try
-            {
-                return document.GetOffset(position.Line + 1, position.Character + 1);
-            }
-            catch (ArgumentOutOfRangeException)
-            {
-                return -1;
-            }
-        }
     }
 }

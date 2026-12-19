@@ -8,12 +8,14 @@ namespace Old8Lang.Ide.Core.Documents;
 /// </summary>
 public static class SnippetExpander
 {
-    public sealed record Result(string Text, int CaretOffset);
+    public sealed record Placeholder(int Index, int Start, int End);
+    public sealed record Result(string Text, int CaretOffset, IReadOnlyList<Placeholder> Placeholders);
 
     public static Result Expand(string snippet)
     {
         var sb = new StringBuilder(snippet.Length);
         var firstPlaceholderOffset = -1;
+        var placeholders = new List<Placeholder>();
 
         for (var i = 0; i < snippet.Length; i++)
         {
@@ -39,6 +41,7 @@ public static class SnippetExpander
             }
 
             var (index, text, length) = parsed.Value;
+            var placeholderStart = sb.Length;
             if (index == 0)
             {
                 firstPlaceholderOffset = sb.Length;
@@ -49,11 +52,12 @@ public static class SnippetExpander
             }
 
             sb.Append(text);
+            placeholders.Add(new Placeholder(index, placeholderStart, sb.Length));
             i += length - 1;
         }
 
         var caret = firstPlaceholderOffset >= 0 ? firstPlaceholderOffset : sb.Length;
-        return new Result(sb.ToString(), caret);
+        return new Result(sb.ToString(), caret, placeholders);
     }
 
     private static (int Index, string Text, int Length)? TryParsePlaceholder(string snippet, int dollarIndex)

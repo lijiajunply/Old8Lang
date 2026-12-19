@@ -107,8 +107,14 @@ public sealed class StandardLibraryCatalog : IStandardLibraryRegistry
     /// <summary>
     /// 获取全部模块名。
     /// </summary>
-    /// <returns>当前目录中的模块名。</returns>
-    public IEnumerable<string> GetAllLibraryNames() => _libraries.Keys;
+    /// <returns>当前目录中的模块名快照。</returns>
+    public IEnumerable<string> GetAllLibraryNames()
+    {
+        lock (_registrationLock)
+        {
+            return _libraries.Keys.ToArray();
+        }
+    }
 
     private static bool HasSameConfiguration(StandardLibraryInfo first, StandardLibraryInfo second)
     {
