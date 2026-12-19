@@ -9,6 +9,13 @@
 
 ---
 
+## 2026-12-19（桌面 IDE 键位预设与补全接受）
+
+**API**
+
+- 桌面 IDE 快捷键预设统一为 VS Code（默认）与 VS（Visual Studio 2022 General），`navigation.shortcutPreset` 写入 `vscode`/`vs`，旧 `old8Lang`/`visualStudio` 自动迁移，设置页、菜单、命令面板、工具栏与速查表继续由同一绑定表派生。
+- 桌面 IDE 补全弹窗打开时按 Enter 直接接受当前高亮候选（默认首项），Tab 同样接受；无候选时 Enter 关闭补全并换行。
+
 ## 2026-12-18（第四阶段语言演进）
 
 **语法**

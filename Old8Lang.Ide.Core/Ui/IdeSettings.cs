@@ -163,16 +163,16 @@ public sealed class NavigationSettings
     public int DoubleShiftWindowMs { get; set; } = DefaultDoubleShiftWindowMs;
 
     /// <summary>
-    /// 快捷键预设。缺失、未知字符串或越界整数在反序列化与 <see cref="Normalize"/> 中安全回退到 Old8Lang。
+    /// 快捷键预设。缺失、未知字符串或越界整数在反序列化与 <see cref="Normalize"/> 中安全回退到 VS Code。
     /// </summary>
     [JsonConverter(typeof(ShortcutPresetJsonConverter))]
-    public ShortcutPreset ShortcutPreset { get; set; } = ShortcutPreset.Old8Lang;
+    public ShortcutPreset ShortcutPreset { get; set; } = ShortcutPreset.VSCode;
 
     public NavigationSettings Normalize() => new()
     {
         DoubleShiftSearchEnabled = DoubleShiftSearchEnabled,
         DoubleShiftWindowMs = Math.Clamp(DoubleShiftWindowMs, MinDoubleShiftWindowMs, MaxDoubleShiftWindowMs),
-        ShortcutPreset = Enum.IsDefined(ShortcutPreset) ? ShortcutPreset : ShortcutPreset.Old8Lang
+        ShortcutPreset = Enum.IsDefined(ShortcutPreset) ? ShortcutPreset : ShortcutPreset.VSCode
     };
 }
 

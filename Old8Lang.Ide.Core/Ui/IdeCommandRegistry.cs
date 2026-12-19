@@ -32,7 +32,7 @@ public sealed record IdeCommandContext
     public bool HasLastScript { get; init; }
     public bool HasUnsavedDocuments { get; init; }
     public bool HasLocatableProblems { get; init; }
-    public ShortcutPreset ShortcutPreset { get; init; } = ShortcutPreset.Old8Lang;
+    public ShortcutPreset ShortcutPreset { get; init; } = ShortcutPreset.VSCode;
     public IdePlatform? Platform { get; init; }
     public bool IsMacOs { get; init; } = OperatingSystem.IsMacOS();
 

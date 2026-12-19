@@ -107,12 +107,15 @@ public static class CompletionStatusPresenter
     }
 }
 
-/// <summary>补全接受的键盘策略：只有用户明确选择（方向键）才用 Enter 接受；否则 Enter 交还换行。</summary>
+/// <summary>
+/// 补全接受的键盘策略：补全弹窗打开时 Enter 直接接受当前高亮项；没有高亮项时接受首项，
+/// 仅当候选列表为空时才交还换行。Tab 同样接受当前高亮项（无高亮项时回退首项）。
+/// </summary>
 public static class CompletionAcceptancePolicy
 {
-    public static bool ShouldAcceptEnter(bool hasExplicitSelection)
-        => hasExplicitSelection;
+    public static bool ShouldAcceptEnter(int candidateCount)
+        => candidateCount > 0;
 
-    public static bool MarksExplicitSelection(string key)
-        => key is "Up" or "Down" or "PageUp" or "PageDown";
+    public static bool ShouldSelectFirstItem(bool hasSelection)
+        => !hasSelection;
 }

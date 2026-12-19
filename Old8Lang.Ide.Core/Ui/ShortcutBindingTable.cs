@@ -26,13 +26,8 @@ public sealed class ShortcutBindingTable
             [IdeCommandRegistry.ViewShowProblems] = "显示问题",
             [IdeCommandRegistry.EditFind] = "查找",
             [IdeCommandRegistry.EditReplace] = "替换",
-            [IdeCommandRegistry.EditGoToLine] = "转到行"
-        };
-
-    private static readonly IReadOnlyDictionary<string, string> HintFallbacks =
-        new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            [IdeCommandRegistry.SearchEverywhere] = "双 Shift"
+            [IdeCommandRegistry.EditGoToLine] = "转到行",
+            [IdeCommandRegistry.EditRename] = "重命名"
         };
 
     private static readonly ShortcutBindingTable DefaultInstance = CreateDefault();
@@ -53,12 +48,12 @@ public sealed class ShortcutBindingTable
     public IReadOnlyList<ShortcutBinding> Bindings => _bindings;
 
     public static IReadOnlyList<ShortcutPreset> SupportedPresets { get; } =
-        [ShortcutPreset.Old8Lang, ShortcutPreset.VisualStudio];
+        [ShortcutPreset.VSCode, ShortcutPreset.VS];
 
     public static string GetPresetDisplayName(ShortcutPreset preset) => preset switch
     {
-        ShortcutPreset.VisualStudio => "Visual Studio",
-        _ => "Old8Lang"
+        ShortcutPreset.VS => "VS",
+        _ => "VS Code"
     };
 
     public static ShortcutPreset ParsePreset(string? text) => ShortcutPresetJsonConverter.Parse(text);
@@ -112,18 +107,13 @@ public sealed class ShortcutBindingTable
     }
 
     /// <summary>
-    /// 当前预设与平台下某个命令的主快捷键提示；未绑定返回 null（Old8Lang 的双 Shift 作为提示兜底）。
+    /// 当前预设与平台下某个命令的主快捷键提示；未绑定返回 null。
     /// </summary>
     public string? GetHint(string commandId, ShortcutPreset preset, IdePlatform platform)
     {
         var bindings = GetBindingsForCommand(commandId, preset, platform);
         if (bindings.Count == 0)
         {
-            if (preset == ShortcutPreset.Old8Lang && HintFallbacks.TryGetValue(commandId, out var fallback))
-            {
-                return fallback;
-            }
-
             return null;
         }
 
@@ -160,7 +150,7 @@ public sealed class ShortcutBindingTable
         var primary = (current.FirstOrDefault(b => b.IsPrimaryHint) ?? current.FirstOrDefault())?.DisplayText;
         var aliases = new List<string>();
 
-        // 同平台其它绑定（例如 macOS VS 预设下保留的 Cmd+S / Cmd+W / Cmd+R 等）
+        // 同平台其它绑定（同一命令在同一预设/平台的次要绑定）
         foreach (var binding in current)
         {
             if (string.Equals(binding.DisplayText, primary, StringComparison.Ordinal)) continue;
@@ -390,81 +380,145 @@ public sealed class ShortcutBindingTable
     private static ShortcutBindingTable CreateDefault()
     {
         var builder = new Builder();
-        foreach (var preset in new[] { ShortcutPreset.Old8Lang, ShortcutPreset.VisualStudio })
-        {
-            AddLegacyOld8LangBindings(builder, preset);
-        }
-
+        AddVSCodeBindings(builder);
         AddVisualStudioBindings(builder);
         return new ShortcutBindingTable(builder.Build());
     }
 
     /// <summary>
-    /// 既有 Old8Lang 预设键位。Mod 语义：Windows/Linux 为物理 Ctrl；macOS 主提示为 Cmd，
-    /// 并对既有 Ctrl/Cmd 混用（旧实现使用 Control || Meta）的键保留 Ctrl 别名。
+    /// VS Code 官方默认键位（US 键盘）：macOS 使用 Cmd（Meta），Windows/Linux 使用 Ctrl；
+    /// 官方明确使用 Control/Alt 的组合（如 macOS Ctrl+G、Ctrl+Space、Option+Cmd+F 等）按平台分别登记。
+    /// IDE 特有扩展键位（右侧检查器）在注释中明确标识，不冒充官方默认。
     /// </summary>
-    private static void AddLegacyOld8LangBindings(Builder builder, ShortcutPreset preset)
+    private static void AddVSCodeBindings(Builder builder)
     {
-        const int stageA = 1;
+        const ShortcutPreset p = ShortcutPreset.VSCode;
+        const ShortcutScope s = ShortcutScope.Global;
+        const ShortcutScope e = ShortcutScope.Editor;
         const IdeKeyModifiers none = IdeKeyModifiers.None;
         const IdeKeyModifiers ctrl = IdeKeyModifiers.Control;
+        const IdeKeyModifiers meta = IdeKeyModifiers.Meta;
         const IdeKeyModifiers shift = IdeKeyModifiers.Shift;
         const IdeKeyModifiers alt = IdeKeyModifiers.Alt;
-        const IdeKeyModifiers meta = IdeKeyModifiers.Meta;
 
-        // 文件
-        AddMod(builder, preset, ShortcutScope.Global, IdeCommandRegistry.FileNewProject, IdeKey.N, shift, macCtrlAlias: true, stageA);
-        AddMod(builder, preset, ShortcutScope.Global, IdeCommandRegistry.FileOpen, IdeKey.O, none, macCtrlAlias: false, stageA);
-        AddMod(builder, preset, ShortcutScope.Global, IdeCommandRegistry.FileOpenFolder, IdeKey.O, shift, macCtrlAlias: false, stageA);
-        AddMod(builder, preset, ShortcutScope.Global, IdeCommandRegistry.FileSave, IdeKey.S, none, macCtrlAlias: true, stageA);
-        AddMod(builder, preset, ShortcutScope.Global, IdeCommandRegistry.FileSaveAs, IdeKey.S, shift, macCtrlAlias: true, stageA);
-        AddMod(builder, preset, ShortcutScope.Global, IdeCommandRegistry.FileCloseTab, IdeKey.W, none, macCtrlAlias: false, stageA);
+        // 文件管理
+        AddPrimarySingle(builder, p, s, IdeCommandRegistry.FileNewProject, IdeKey.N, shift, 1);
+        AddPrimarySingle(builder, p, s, IdeCommandRegistry.FileOpen, IdeKey.O, none, 1);
+        AddSequence(builder, p, s, IdeCommandRegistry.FileOpenFolder, ShortcutPlatforms.MacOs, 1,
+            new ShortcutGesture(IdeKey.K, meta), new ShortcutGesture(IdeKey.O, meta));
+        AddSequence(builder, p, s, IdeCommandRegistry.FileOpenFolder, ShortcutPlatforms.NonMac, 1,
+            new ShortcutGesture(IdeKey.K, ctrl), new ShortcutGesture(IdeKey.O, ctrl));
+        AddPrimarySingle(builder, p, s, IdeCommandRegistry.FileSave, IdeKey.S, none, 1);
+        AddPrimarySingle(builder, p, s, IdeCommandRegistry.FileSaveAs, IdeKey.S, shift, 1);
+        // Save All：macOS Option+Cmd+S；Windows/Linux Ctrl+K S（第二键不带修饰键，与 VS Code 默认一致）
+        AddSingle(builder, p, s, IdeCommandRegistry.FileSaveAll, ShortcutPlatforms.MacOs, 1,
+            new ShortcutGesture(IdeKey.S, alt | meta));
+        AddSequence(builder, p, s, IdeCommandRegistry.FileSaveAll, ShortcutPlatforms.NonMac, 1,
+            new ShortcutGesture(IdeKey.K, ctrl), new ShortcutGesture(IdeKey.S, none));
+        // 关闭标签：macOS Cmd+W；Windows Ctrl+F4；Linux Ctrl+W
+        AddSingle(builder, p, s, IdeCommandRegistry.FileCloseTab, ShortcutPlatforms.MacOs, 1,
+            new ShortcutGesture(IdeKey.W, meta));
+        AddSingle(builder, p, s, IdeCommandRegistry.FileCloseTab, ShortcutPlatforms.Windows, 1,
+            new ShortcutGesture(IdeKey.F4, ctrl));
+        AddSingle(builder, p, s, IdeCommandRegistry.FileCloseTab, ShortcutPlatforms.Linux, 1,
+            new ShortcutGesture(IdeKey.W, ctrl));
 
-        // 搜索与导航
-        AddMod(builder, preset, ShortcutScope.Global, IdeCommandRegistry.AppOpenSettings, IdeKey.Comma, none, macCtrlAlias: true, stageA);
-        AddMod(builder, preset, ShortcutScope.Global, IdeCommandRegistry.SearchCommands, IdeKey.P, shift, macCtrlAlias: true, stageA);
-        AddMod(builder, preset, ShortcutScope.Global, IdeCommandRegistry.ViewToggleNavFiles, IdeKey.D1, none, macCtrlAlias: true, stageA);
-        AddMod(builder, preset, ShortcutScope.Global, IdeCommandRegistry.ViewToggleNavOutline, IdeKey.D2, none, macCtrlAlias: true, stageA);
-        AddMod(builder, preset, ShortcutScope.Global, IdeCommandRegistry.ViewToggleNavSearch, IdeKey.D3, none, macCtrlAlias: true, stageA);
-        AddMod(builder, preset, ShortcutScope.Global, IdeCommandRegistry.ViewToggleNavDebug, IdeKey.D4, none, macCtrlAlias: true, stageA);
+        // 偏好与搜索（VS Code 默认）
+        AddPrimarySingle(builder, p, s, IdeCommandRegistry.AppOpenSettings, IdeKey.Comma, none, 1);
+        AddPrimarySingle(builder, p, s, IdeCommandRegistry.SearchEverywhere, IdeKey.P, none, 1);
+        AddPrimarySingle(builder, p, s, IdeCommandRegistry.SearchCommands, IdeKey.P, shift, 1);
+        AddPrimarySingle(builder, p, s, IdeCommandRegistry.SearchInProject, IdeKey.F, shift, 1);
+        AddPrimarySingle(builder, p, s, IdeCommandRegistry.ViewShowProblems, IdeKey.M, shift, 1);
+        AddAll(builder, p, s, IdeCommandRegistry.ViewNextProblem, IdeKey.F8, none, 1);
+        AddAll(builder, p, s, IdeCommandRegistry.ViewPreviousProblem, IdeKey.F8, shift, 1);
+        // Show Output：macOS Cmd+Shift+U；Windows Ctrl+Shift+U；Linux Ctrl+K Ctrl+H
+        AddSingle(builder, p, s, IdeCommandRegistry.ViewShowOutput, ShortcutPlatforms.MacOs, 1,
+            new ShortcutGesture(IdeKey.U, meta | shift));
+        AddSingle(builder, p, s, IdeCommandRegistry.ViewShowOutput, ShortcutPlatforms.Windows, 1,
+            new ShortcutGesture(IdeKey.U, ctrl | shift));
+        AddSequence(builder, p, s, IdeCommandRegistry.ViewShowOutput, ShortcutPlatforms.Linux, 1,
+            new ShortcutGesture(IdeKey.K, ctrl), new ShortcutGesture(IdeKey.H, ctrl));
 
-        // 编辑
-        AddAll(builder, preset, ShortcutScope.Global, IdeCommandRegistry.EditContextActions, IdeKey.Enter, alt, primary: true, stageA);
-        AddMod(builder, preset, ShortcutScope.Editor, IdeCommandRegistry.EditToggleComment, IdeKey.Slash, none, macCtrlAlias: true, stageA);
-        AddAll(builder, preset, ShortcutScope.Editor, IdeCommandRegistry.EditComplete, IdeKey.Space, ctrl, primary: true, stageA);
-        AddAll(builder, preset, ShortcutScope.Editor, IdeCommandRegistry.EditGoToDefinition, IdeKey.F12, none, primary: true, stageA);
-        AddAll(builder, preset, ShortcutScope.Editor, IdeCommandRegistry.EditFindReferences, IdeKey.F12, shift, primary: true, stageA);
-        AddAll(builder, preset, ShortcutScope.Editor, IdeCommandRegistry.EditRename, IdeKey.F2, none, primary: true, stageA);
+        // 视图与面板（VS Code 官方默认 + 明确标注的 IDE 扩展）
+        AddPrimarySingle(builder, p, s, IdeCommandRegistry.ViewToggleLeftSidebar, IdeKey.B, none, 1);
+        AddPrimarySingle(builder, p, s, IdeCommandRegistry.ViewToggleNavFiles, IdeKey.E, shift, 1);
+        AddPrimarySingle(builder, p, s, IdeCommandRegistry.ViewToggleNavOutline, IdeKey.O, shift, 1);
+        AddPrimarySingle(builder, p, s, IdeCommandRegistry.ViewToggleNavDebug, IdeKey.D, shift, 1);
+        AddPrimarySingle(builder, p, s, IdeCommandRegistry.ViewToggleBottomArea, IdeKey.J, none, 1);
+        // IDE 扩展：VS Code 无右侧检查器命令，保留 Ctrl/Cmd+Alt+0 作为本 IDE 面板开关
+        AddSingle(builder, p, s, IdeCommandRegistry.ViewToggleRightInspector, ShortcutPlatforms.MacOs, 1,
+            new ShortcutGesture(IdeKey.D0, alt | meta));
+        AddSingle(builder, p, s, IdeCommandRegistry.ViewToggleRightInspector, ShortcutPlatforms.NonMac, 1,
+            new ShortcutGesture(IdeKey.D0, ctrl | alt));
 
-        // 视图
-        AddMod(builder, preset, ShortcutScope.Global, IdeCommandRegistry.ViewToggleLeftSidebar, IdeKey.D0, none, macCtrlAlias: false, stageA);
-        AddMod(builder, preset, ShortcutScope.Global, IdeCommandRegistry.ViewToggleBottomArea, IdeKey.Y, shift, macCtrlAlias: false, stageA);
-        AddMod(builder, preset, ShortcutScope.Global, IdeCommandRegistry.ViewToggleRightInspector, IdeKey.D0, alt, macCtrlAlias: false, stageA);
+        // 编辑、导航与重构
+        AddPrimarySingle(builder, p, s, IdeCommandRegistry.EditContextActions, IdeKey.Period, none, 1);
+        AddAll(builder, p, e, IdeCommandRegistry.EditComplete, IdeKey.Space, ctrl, 1);
+        // Format Document：macOS/Windows Shift+Alt+F；Linux Ctrl+Shift+I
+        AddSingle(builder, p, e, IdeCommandRegistry.EditFormat, ShortcutPlatforms.MacOs, 1,
+            new ShortcutGesture(IdeKey.F, shift | alt));
+        AddSingle(builder, p, e, IdeCommandRegistry.EditFormat, ShortcutPlatforms.Windows, 1,
+            new ShortcutGesture(IdeKey.F, shift | alt));
+        AddSingle(builder, p, e, IdeCommandRegistry.EditFormat, ShortcutPlatforms.Linux, 1,
+            new ShortcutGesture(IdeKey.I, ctrl | shift));
+        AddPrimarySingle(builder, p, e, IdeCommandRegistry.EditToggleComment, IdeKey.Slash, none, 1);
+        AddPrimarySequence(builder, p, e, IdeCommandRegistry.EditCommentLines, IdeKey.K, IdeKey.C, 1);
+        AddPrimarySequence(builder, p, e, IdeCommandRegistry.EditUncommentLines, IdeKey.K, IdeKey.U, 1);
+        AddPrimarySingle(builder, p, e, IdeCommandRegistry.EditFind, IdeKey.F, none, 1);
+        // Replace：macOS Option+Cmd+F；Windows/Linux Ctrl+H
+        AddSingle(builder, p, e, IdeCommandRegistry.EditReplace, ShortcutPlatforms.MacOs, 1,
+            new ShortcutGesture(IdeKey.F, alt | meta));
+        AddSingle(builder, p, e, IdeCommandRegistry.EditReplace, ShortcutPlatforms.NonMac, 1,
+            new ShortcutGesture(IdeKey.H, ctrl));
+        // Go to Line：三平台均为 Control+G（macOS 官方为 Ctrl+G）
+        AddAll(builder, p, e, IdeCommandRegistry.EditGoToLine, IdeKey.G, ctrl, 1);
+        AddAll(builder, p, e, IdeCommandRegistry.EditGoToDefinition, IdeKey.F12, none, 1);
+        AddAll(builder, p, e, IdeCommandRegistry.EditFindReferences, IdeKey.F12, shift, 1);
+        AddAll(builder, p, e, IdeCommandRegistry.EditRename, IdeKey.F2, none, 1);
+        // Expand/Shrink AST Selection：macOS Ctrl+Shift+Cmd+Right/Left；Windows/Linux Shift+Alt+Right/Left
+        AddSingle(builder, p, e, IdeCommandRegistry.EditExpandSelection, ShortcutPlatforms.MacOs, 1,
+            new ShortcutGesture(IdeKey.Right, ctrl | shift | meta));
+        AddSingle(builder, p, e, IdeCommandRegistry.EditExpandSelection, ShortcutPlatforms.NonMac, 1,
+            new ShortcutGesture(IdeKey.Right, shift | alt));
+        AddSingle(builder, p, e, IdeCommandRegistry.EditShrinkSelection, ShortcutPlatforms.MacOs, 1,
+            new ShortcutGesture(IdeKey.Left, ctrl | shift | meta));
+        AddSingle(builder, p, e, IdeCommandRegistry.EditShrinkSelection, ShortcutPlatforms.NonMac, 1,
+            new ShortcutGesture(IdeKey.Left, shift | alt));
+        // 导航历史：Go Back / Go Forward
+        AddSingle(builder, p, e, IdeCommandRegistry.EditNavigateBack, ShortcutPlatforms.MacOs, 1,
+            new ShortcutGesture(IdeKey.Minus, ctrl));
+        AddSingle(builder, p, e, IdeCommandRegistry.EditNavigateBack, ShortcutPlatforms.Windows, 1,
+            new ShortcutGesture(IdeKey.Left, alt));
+        AddSingle(builder, p, e, IdeCommandRegistry.EditNavigateBack, ShortcutPlatforms.Linux, 1,
+            new ShortcutGesture(IdeKey.Minus, ctrl | alt));
+        AddSingle(builder, p, e, IdeCommandRegistry.EditNavigateForward, ShortcutPlatforms.MacOs, 1,
+            new ShortcutGesture(IdeKey.Minus, ctrl | shift));
+        AddSingle(builder, p, e, IdeCommandRegistry.EditNavigateForward, ShortcutPlatforms.Windows, 1,
+            new ShortcutGesture(IdeKey.Right, alt));
+        AddSingle(builder, p, e, IdeCommandRegistry.EditNavigateForward, ShortcutPlatforms.Linux, 1,
+            new ShortcutGesture(IdeKey.Minus, ctrl | shift));
 
-        // 运行与构建
-        AddMod(builder, preset, ShortcutScope.Global, IdeCommandRegistry.RunStart, IdeKey.R, none, macCtrlAlias: false, stageA);
-        AddMod(builder, preset, ShortcutScope.Global, IdeCommandRegistry.RunStop, IdeKey.Period, none, macCtrlAlias: false, stageA);
-        AddMod(builder, preset, ShortcutScope.Global, IdeCommandRegistry.BuildStart, IdeKey.B, none, macCtrlAlias: false, stageA);
-
-        // 调试（F 键不带 Mod 语义；精确比较全部修饰键）
-        AddAll(builder, preset, ShortcutScope.Editor, IdeCommandRegistry.DebugToggleBreakpoint, IdeKey.F9, none, primary: true, stageA);
-        AddAll(builder, preset, ShortcutScope.Global, DebugStartOrContinueCommandId, IdeKey.F5, none, primary: true, stageA);
-        AddAll(builder, preset, ShortcutScope.Global, IdeCommandRegistry.DebugStop, IdeKey.F5, shift, primary: true, stageA);
-        AddAll(builder, preset, ShortcutScope.Global, IdeCommandRegistry.DebugStepOver, IdeKey.F10, none, primary: true, stageA);
-        AddAll(builder, preset, ShortcutScope.Global, IdeCommandRegistry.DebugStepIn, IdeKey.F11, none, primary: true, stageA);
-        AddAll(builder, preset, ShortcutScope.Global, IdeCommandRegistry.DebugStepOut, IdeKey.F11, shift, primary: true, stageA);
-
-        // 预留 meta 常量避免未使用告警（Meta 仅在 AddMod 内生成）
-        _ = meta;
+        // 运行与调试
+        // Run Without Debugging：macOS/Windows/Linux 均为 Ctrl+F5
+        AddAll(builder, p, s, IdeCommandRegistry.RunStart, IdeKey.F5, ctrl, 1);
+        AddPrimarySingle(builder, p, s, IdeCommandRegistry.BuildStart, IdeKey.B, shift, 1);
+        AddAll(builder, p, s, DebugStartOrContinueCommandId, IdeKey.F5, none, 1);
+        AddAll(builder, p, s, IdeCommandRegistry.DebugStop, IdeKey.F5, shift, 1);
+        AddAll(builder, p, e, IdeCommandRegistry.DebugToggleBreakpoint, IdeKey.F9, none, 1);
+        AddAll(builder, p, s, IdeCommandRegistry.DebugPause, IdeKey.F6, none, 1);
+        AddAll(builder, p, s, IdeCommandRegistry.DebugStepOver, IdeKey.F10, none, 1);
+        AddAll(builder, p, s, IdeCommandRegistry.DebugStepIn, IdeKey.F11, none, 1);
+        AddAll(builder, p, s, IdeCommandRegistry.DebugStepOut, IdeKey.F11, shift, 1);
     }
 
     /// <summary>
-    /// Visual Studio 2022 General 默认键位（A/B/C 全部阶段）+ 显式保留的 Old8Lang 快捷键。
-    /// 表中的 Ctrl 是物理 Control（macOS 不批量替换为 Cmd），macOS 原生 Cmd 键位由 legacy 基础保留。
+    /// Visual Studio 2022 General 默认键位（物理 Ctrl，三平台一致）+ 标注清楚的 IDE 扩展键位。
     /// </summary>
     private static void AddVisualStudioBindings(Builder builder)
     {
-        const ShortcutPreset vs = ShortcutPreset.VisualStudio;
+        const ShortcutPreset vs = ShortcutPreset.VS;
+        const ShortcutScope g = ShortcutScope.Global;
+        const ShortcutScope e = ShortcutScope.Editor;
         const IdeKeyModifiers none = IdeKeyModifiers.None;
         const IdeKeyModifiers ctrl = IdeKeyModifiers.Control;
         const IdeKeyModifiers ctrlShift = IdeKeyModifiers.Control | IdeKeyModifiers.Shift;
@@ -472,83 +526,77 @@ public sealed class ShortcutBindingTable
         const IdeKeyModifiers shift = IdeKeyModifiers.Shift;
         const IdeKeyModifiers alt = IdeKeyModifiers.Alt;
 
-        // ---- A 阶段：现有能力接入 ----
-        AddAll(builder, vs, ShortcutScope.Global, IdeCommandRegistry.FileNewProject, IdeKey.N, ctrlShift, primary: true, stage: 1);
-        AddAll(builder, vs, ShortcutScope.Global, IdeCommandRegistry.FileOpen, IdeKey.O, ctrl, primary: true, stage: 1);
-        AddAll(builder, vs, ShortcutScope.Global, IdeCommandRegistry.FileSave, IdeKey.S, ctrl, primary: true, stage: 1);
-        AddAll(builder, vs, ShortcutScope.Global, IdeCommandRegistry.FileCloseTab, IdeKey.F4, ctrl, primary: true, stage: 1);
-        AddAll(builder, vs, ShortcutScope.Global, IdeCommandRegistry.SearchEverywhere, IdeKey.T, ctrl, primary: true, stage: 1);
-        AddAll(builder, vs, ShortcutScope.Global, IdeCommandRegistry.SearchInProject, IdeKey.F, ctrlShift, primary: true, stage: 1);
-        AddAll(builder, vs, ShortcutScope.Editor, IdeCommandRegistry.EditGoToDefinition, IdeKey.F12, none, primary: true, stage: 1);
-        AddAll(builder, vs, ShortcutScope.Editor, IdeCommandRegistry.EditFindReferences, IdeKey.F12, shift, primary: true, stage: 1);
-        AddAll(builder, vs, ShortcutScope.Editor, IdeCommandRegistry.EditRename, IdeKey.F2, none, primary: true, stage: 1);
-        AddAll(builder, vs, ShortcutScope.Global, IdeCommandRegistry.BuildStart, IdeKey.B, ctrlShift, primary: true, stage: 1);
-        AddAll(builder, vs, ShortcutScope.Global, IdeCommandRegistry.RunStart, IdeKey.F5, ctrl, primary: true, stage: 1);
-        AddAll(builder, vs, ShortcutScope.Global, DebugStartOrContinueCommandId, IdeKey.F5, none, primary: true, stage: 1);
-        AddAll(builder, vs, ShortcutScope.Global, IdeCommandRegistry.DebugStop, IdeKey.F5, shift, primary: true, stage: 1);
-        AddAll(builder, vs, ShortcutScope.Editor, IdeCommandRegistry.DebugToggleBreakpoint, IdeKey.F9, none, primary: true, stage: 1);
-        AddAll(builder, vs, ShortcutScope.Global, IdeCommandRegistry.DebugStepOver, IdeKey.F10, none, primary: true, stage: 1);
-        AddAll(builder, vs, ShortcutScope.Global, IdeCommandRegistry.DebugStepIn, IdeKey.F11, none, primary: true, stage: 1);
-        AddAll(builder, vs, ShortcutScope.Global, IdeCommandRegistry.DebugStepOut, IdeKey.F11, shift, primary: true, stage: 1);
-        AddAll(builder, vs, ShortcutScope.Global, IdeCommandRegistry.ViewShowOutput, IdeKey.O, ctrlAlt, primary: true, stage: 1);
+        // 文件
+        AddAll(builder, vs, g, IdeCommandRegistry.FileNewProject, IdeKey.N, ctrlShift, 1);
+        AddAll(builder, vs, g, IdeCommandRegistry.FileOpen, IdeKey.O, ctrl, 1);
+        AddAll(builder, vs, g, IdeCommandRegistry.FileOpenFolder, IdeKey.O, ctrlShift, 1);
+        AddAll(builder, vs, g, IdeCommandRegistry.FileSave, IdeKey.S, ctrl, 1);
+        AddAll(builder, vs, g, IdeCommandRegistry.FileSaveAll, IdeKey.S, ctrlShift, 1);
+        AddAll(builder, vs, g, IdeCommandRegistry.FileCloseTab, IdeKey.F4, ctrl, 1);
+        // IDE 扩展：VS 默认无独立设置页快捷键，保留 Ctrl+, 打开设置
+        AddAll(builder, vs, g, IdeCommandRegistry.AppOpenSettings, IdeKey.Comma, ctrl, 1);
 
-        // 冲突决策中明确继续保留的 Old8Lang 快捷键（显式登记，提示与分发一致）
-        AddAll(builder, vs, ShortcutScope.Global, IdeCommandRegistry.SearchCommands, IdeKey.P, ctrlShift, primary: true, stage: 1);
-        AddAll(builder, vs, ShortcutScope.Global, IdeCommandRegistry.ViewToggleNavFiles, IdeKey.D1, ctrl, primary: true, stage: 1);
-        AddAll(builder, vs, ShortcutScope.Global, IdeCommandRegistry.ViewToggleNavOutline, IdeKey.D2, ctrl, primary: true, stage: 1);
-        AddAll(builder, vs, ShortcutScope.Global, IdeCommandRegistry.ViewToggleNavSearch, IdeKey.D3, ctrl, primary: true, stage: 1);
-        AddAll(builder, vs, ShortcutScope.Global, IdeCommandRegistry.ViewToggleNavDebug, IdeKey.D4, ctrl, primary: true, stage: 1);
-        AddAll(builder, vs, ShortcutScope.Global, IdeCommandRegistry.EditContextActions, IdeKey.Enter, alt, primary: true, stage: 1);
-        AddAll(builder, vs, ShortcutScope.Editor, IdeCommandRegistry.EditComplete, IdeKey.Space, ctrl, primary: true, stage: 1);
-        AddAll(builder, vs, ShortcutScope.Editor, IdeCommandRegistry.EditToggleComment, IdeKey.Slash, ctrl, primary: true, stage: 1);
-        AddAll(builder, vs, ShortcutScope.Global, IdeCommandRegistry.RunStop, IdeKey.Period, ctrl, primary: true, stage: 1);
+        // 搜索与导航
+        AddAll(builder, vs, g, IdeCommandRegistry.SearchEverywhere, IdeKey.T, ctrl, 1);
+        // IDE 扩展：命令面板保留 Ctrl+Shift+P
+        AddAll(builder, vs, g, IdeCommandRegistry.SearchCommands, IdeKey.P, ctrlShift, 1);
+        AddAll(builder, vs, g, IdeCommandRegistry.SearchInProject, IdeKey.F, ctrlShift, 1);
+        AddSequence(builder, vs, g, IdeCommandRegistry.ViewShowProblems,
+            ShortcutPlatforms.All, 1,
+            new ShortcutGesture(IdeKey.Backslash, ctrl), new ShortcutGesture(IdeKey.E, ctrl));
+        AddAll(builder, vs, g, IdeCommandRegistry.ViewShowOutput, IdeKey.O, ctrlAlt, 1);
+        AddAll(builder, vs, g, IdeCommandRegistry.ViewNextProblem, IdeKey.F8, none, 1);
+        AddAll(builder, vs, g, IdeCommandRegistry.ViewPreviousProblem, IdeKey.F8, shift, 1);
 
-        // ---- B 阶段：连续按键与编辑增强 ----
-        AddSequence(
-            builder, vs, ShortcutScope.Editor, IdeCommandRegistry.EditCommentLines,
-            [new ShortcutGesture(IdeKey.K, ctrl), new ShortcutGesture(IdeKey.C, ctrl)],
-            stage: 2);
-        AddSequence(
-            builder, vs, ShortcutScope.Editor, IdeCommandRegistry.EditUncommentLines,
-            [new ShortcutGesture(IdeKey.K, ctrl), new ShortcutGesture(IdeKey.U, ctrl)],
-            stage: 2);
-        AddSequence(
-            builder, vs, ShortcutScope.Editor, IdeCommandRegistry.EditFormat,
-            [new ShortcutGesture(IdeKey.K, ctrl), new ShortcutGesture(IdeKey.D, ctrl)],
-            stage: 2);
-        AddSequence(
-            builder, vs, ShortcutScope.Global, IdeCommandRegistry.ViewShowProblems,
-            [new ShortcutGesture(IdeKey.Backslash, ctrl), new ShortcutGesture(IdeKey.E, ctrl)],
-            stage: 2);
+        // IDE 扩展：左侧导航与面板切换（VS 官方无对应命令，沿用 IDE 既有面板快捷键）
+        AddAll(builder, vs, g, IdeCommandRegistry.ViewToggleLeftSidebar, IdeKey.D0, ctrl, 1);
+        AddAll(builder, vs, g, IdeCommandRegistry.ViewToggleNavFiles, IdeKey.D1, ctrl, 1);
+        AddAll(builder, vs, g, IdeCommandRegistry.ViewToggleNavOutline, IdeKey.D2, ctrl, 1);
+        AddAll(builder, vs, g, IdeCommandRegistry.ViewToggleNavSearch, IdeKey.D3, ctrl, 1);
+        AddAll(builder, vs, g, IdeCommandRegistry.ViewToggleNavDebug, IdeKey.D4, ctrl, 1);
+        AddAll(builder, vs, g, IdeCommandRegistry.ViewToggleBottomArea, IdeKey.Y, ctrlShift, 1);
+        AddAll(builder, vs, g, IdeCommandRegistry.ViewToggleRightInspector, IdeKey.D0, ctrlAlt, 1);
 
-        // ---- C 阶段：新增工作流 ----
-        AddAll(builder, vs, ShortcutScope.Global, IdeCommandRegistry.FileSaveAll, IdeKey.S, ctrlShift, primary: true, stage: 3);
-        AddAll(builder, vs, ShortcutScope.Editor, IdeCommandRegistry.EditFind, IdeKey.F, ctrl, primary: true, stage: 3);
-        AddAll(builder, vs, ShortcutScope.Editor, IdeCommandRegistry.EditReplace, IdeKey.H, ctrl, primary: true, stage: 3);
-        AddAll(builder, vs, ShortcutScope.Editor, IdeCommandRegistry.EditGoToLine, IdeKey.G, ctrl, primary: true, stage: 3);
-        AddAll(builder, vs, ShortcutScope.Global, IdeCommandRegistry.ViewNextProblem, IdeKey.F8, none, primary: true, stage: 3);
-        AddAll(builder, vs, ShortcutScope.Global, IdeCommandRegistry.ViewPreviousProblem, IdeKey.F8, shift, primary: true, stage: 3);
-    }
+        // 编辑
+        // Visual Studio Show Smart Tag / Quick Actions：Ctrl+.
+        AddAll(builder, vs, g, IdeCommandRegistry.EditContextActions, IdeKey.Period, ctrl, 1);
+        AddAll(builder, vs, e, IdeCommandRegistry.EditComplete, IdeKey.Space, ctrl, 1);
+        AddSequence(builder, vs, e, IdeCommandRegistry.EditCommentLines,
+            ShortcutPlatforms.All, 1,
+            new ShortcutGesture(IdeKey.K, ctrl), new ShortcutGesture(IdeKey.C, ctrl));
+        AddSequence(builder, vs, e, IdeCommandRegistry.EditUncommentLines,
+            ShortcutPlatforms.All, 1,
+            new ShortcutGesture(IdeKey.K, ctrl), new ShortcutGesture(IdeKey.U, ctrl));
+        AddSequence(builder, vs, e, IdeCommandRegistry.EditFormat,
+            ShortcutPlatforms.All, 1,
+            new ShortcutGesture(IdeKey.K, ctrl), new ShortcutGesture(IdeKey.D, ctrl));
+        // VS 2022 17.11+ Toggle Line Comment：Ctrl+/
+        AddAll(builder, vs, e, IdeCommandRegistry.EditToggleComment, IdeKey.Slash, ctrl, 1);
+        AddAll(builder, vs, e, IdeCommandRegistry.EditFind, IdeKey.F, ctrl, 1);
+        AddAll(builder, vs, e, IdeCommandRegistry.EditReplace, IdeKey.H, ctrl, 1);
+        AddAll(builder, vs, e, IdeCommandRegistry.EditGoToLine, IdeKey.G, ctrl, 1);
+        AddAll(builder, vs, e, IdeCommandRegistry.EditGoToDefinition, IdeKey.F12, none, 1);
+        AddAll(builder, vs, e, IdeCommandRegistry.EditFindReferences, IdeKey.F12, shift, 1);
+        // Refactor.Rename：Visual Studio General 默认 Ctrl+R, Ctrl+R（不是 VS Code 的 F2）
+        AddSequence(builder, vs, e, IdeCommandRegistry.EditRename,
+            ShortcutPlatforms.All, 1,
+            new ShortcutGesture(IdeKey.R, ctrl), new ShortcutGesture(IdeKey.R, ctrl));
+        // Text Editor Expand/Contract Selection：Shift+Alt+= / Shift+Alt+-
+        AddAll(builder, vs, e, IdeCommandRegistry.EditExpandSelection, IdeKey.Equal, shift | alt, 1);
+        AddAll(builder, vs, e, IdeCommandRegistry.EditShrinkSelection, IdeKey.Minus, shift | alt, 1);
+        // View.NavigateBackward / NavigateForward：Ctrl+- / Ctrl+Shift+-
+        AddAll(builder, vs, e, IdeCommandRegistry.EditNavigateBack, IdeKey.Minus, ctrl, 1);
+        AddAll(builder, vs, e, IdeCommandRegistry.EditNavigateForward, IdeKey.Minus, ctrl | shift, 1);
 
-    private static void AddMod(
-        Builder builder,
-        ShortcutPreset preset,
-        ShortcutScope scope,
-        string commandId,
-        IdeKey key,
-        IdeKeyModifiers extraModifiers,
-        bool macCtrlAlias,
-        int stage)
-    {
-        builder.Add(preset, scope, commandId, ShortcutPlatforms.NonMac, primary: true, stage,
-            new ShortcutGesture(key, IdeKeyModifiers.Control | extraModifiers));
-        builder.Add(preset, scope, commandId, ShortcutPlatforms.MacOs, primary: true, stage,
-            new ShortcutGesture(key, IdeKeyModifiers.Meta | extraModifiers));
-        if (macCtrlAlias)
-        {
-            builder.Add(preset, scope, commandId, ShortcutPlatforms.MacOs, primary: false, stage,
-                new ShortcutGesture(key, IdeKeyModifiers.Control | extraModifiers));
-        }
+        // 构建、运行与调试
+        AddAll(builder, vs, g, IdeCommandRegistry.BuildStart, IdeKey.B, ctrlShift, 1);
+        AddAll(builder, vs, g, IdeCommandRegistry.RunStart, IdeKey.F5, ctrl, 1);
+        AddAll(builder, vs, g, DebugStartOrContinueCommandId, IdeKey.F5, none, 1);
+        AddAll(builder, vs, g, IdeCommandRegistry.DebugStop, IdeKey.F5, shift, 1);
+        AddAll(builder, vs, e, IdeCommandRegistry.DebugToggleBreakpoint, IdeKey.F9, none, 1);
+        AddAll(builder, vs, g, IdeCommandRegistry.DebugStepOver, IdeKey.F10, none, 1);
+        AddAll(builder, vs, g, IdeCommandRegistry.DebugStepIn, IdeKey.F11, none, 1);
+        AddAll(builder, vs, g, IdeCommandRegistry.DebugStepOut, IdeKey.F11, shift, 1);
     }
 
     private static void AddAll(
@@ -558,22 +606,60 @@ public sealed class ShortcutBindingTable
         string commandId,
         IdeKey key,
         IdeKeyModifiers modifiers,
-        bool primary,
-        int stage)
-    {
-        builder.Add(preset, scope, commandId, ShortcutPlatforms.All, primary, stage,
+        int stage) =>
+        builder.Add(preset, scope, commandId, ShortcutPlatforms.All, primary: true, stage,
             new ShortcutGesture(key, modifiers));
-    }
+
+    private static void AddSingle(
+        Builder builder,
+        ShortcutPreset preset,
+        ShortcutScope scope,
+        string commandId,
+        ShortcutPlatforms platforms,
+        int stage,
+        ShortcutGesture step) =>
+        builder.Add(preset, scope, commandId, platforms, primary: true, stage, step);
 
     private static void AddSequence(
         Builder builder,
         ShortcutPreset preset,
         ShortcutScope scope,
         string commandId,
-        IReadOnlyList<ShortcutGesture> steps,
+        ShortcutPlatforms platforms,
+        int stage,
+        params ShortcutGesture[] steps) =>
+        builder.Add(preset, scope, commandId, platforms, primary: true, stage, steps);
+
+    private static void AddPrimarySingle(
+        Builder builder,
+        ShortcutPreset preset,
+        ShortcutScope scope,
+        string commandId,
+        IdeKey key,
+        IdeKeyModifiers extraModifiers,
         int stage)
     {
-        builder.Add(preset, scope, commandId, ShortcutPlatforms.All, primary: true, stage, steps.ToArray());
+        builder.Add(preset, scope, commandId, ShortcutPlatforms.NonMac, primary: true, stage,
+            new ShortcutGesture(key, IdeKeyModifiers.Control | extraModifiers));
+        builder.Add(preset, scope, commandId, ShortcutPlatforms.MacOs, primary: true, stage,
+            new ShortcutGesture(key, IdeKeyModifiers.Meta | extraModifiers));
+    }
+
+    private static void AddPrimarySequence(
+        Builder builder,
+        ShortcutPreset preset,
+        ShortcutScope scope,
+        string commandId,
+        IdeKey firstKey,
+        IdeKey secondKey,
+        int stage)
+    {
+        builder.Add(preset, scope, commandId, ShortcutPlatforms.NonMac, primary: true, stage,
+            new ShortcutGesture(firstKey, IdeKeyModifiers.Control),
+            new ShortcutGesture(secondKey, IdeKeyModifiers.Control));
+        builder.Add(preset, scope, commandId, ShortcutPlatforms.MacOs, primary: true, stage,
+            new ShortcutGesture(firstKey, IdeKeyModifiers.Meta),
+            new ShortcutGesture(secondKey, IdeKeyModifiers.Meta));
     }
 
     private sealed class Builder

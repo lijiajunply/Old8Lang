@@ -134,7 +134,7 @@ public class IdeRealDesktopTests : IDisposable
         Assert.EndsWith("PrintLine(userAge", clips[0]);
         Assert.EndsWith("PrintLine(us", clips[1]);
 
-        // Enter 在无明确选择时只换行，不误接受候选。
+        // Enter 直接接受默认高亮首项（userAge），不插入换行。
         var replaceScript = new StringBuilder();
         replaceScript.AppendLine("activate");
         replaceScript.AppendLine($"click {F(window.X + 396)} {F(LineY(window, 1))}");
@@ -161,7 +161,7 @@ public class IdeRealDesktopTests : IDisposable
         var enter = await RunHelperAsync(replaceScript.ToString());
         Assert.True(enter.ExitCode == 0, enter.Output);
         var enterClip = ParseClipboards(enter.Stdout).Single();
-        Assert.Equal("func greet(userName: string) -> void {\n    userAge <- 2\n    PrintLine(us\n    ", enterClip);
+        Assert.Equal("func greet(userName: string) -> void {\n    userAge <- 2\n    PrintLine(userAge", enterClip);
 
         // 自动闭合括号、跳过重复右括号、签名帮助与顶部翻转。
         var editScript = new StringBuilder();

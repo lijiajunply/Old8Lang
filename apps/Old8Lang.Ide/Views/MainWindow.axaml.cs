@@ -60,7 +60,6 @@ public partial class MainWindow : Window
     private bool _completionRequestPending;
     private long _completionRequestId;
     private bool _completionWasIncomplete;
-    private bool _completionHasExplicitSelection;
     private SnippetPlaceholderSession? _snippetPlaceholderSession;
     private TextDocument? _snippetPlaceholderDocument;
     private ContextMenu? _editorContextMenu;
@@ -2370,7 +2369,6 @@ public partial class MainWindow : Window
         }
         else
         {
-            _completionHasExplicitSelection = false;
             window = new CompletionWindow(CodeEditor.TextArea)
             {
                 StartOffset = prefix.StartOffset
@@ -2474,7 +2472,6 @@ public partial class MainWindow : Window
         _completionWindow = null;
         _completionRequestPending = false;
         _completionWasIncomplete = false;
-        _completionHasExplicitSelection = false;
         _completionCts?.Cancel();
         _completionRequestId++;
     }
@@ -2519,26 +2516,18 @@ public partial class MainWindow : Window
             return;
         }
 
-        var keyName = e.Key.ToString();
-        if (CompletionAcceptancePolicy.MarksExplicitSelection(keyName))
-        {
-            _completionHasExplicitSelection = true;
-            return;
-        }
-
         if (e.Key == Key.Enter)
         {
             e.Handled = true;
-            if (CompletionAcceptancePolicy.ShouldAcceptEnter(_completionHasExplicitSelection))
-            {
-                window.CompletionList.RequestInsertion(e);
-            }
-            else
+            var list = window.CompletionList;
+            if (!CompletionAcceptancePolicy.ShouldAcceptEnter(list.CurrentList.Count))
             {
                 window.Close();
                 CodeEditor.TextArea.PerformTextInput("\n");
+                return;
             }
 
+            AcceptSelectedCompletion(window, e);
             return;
         }
 
@@ -2547,16 +2536,22 @@ public partial class MainWindow : Window
             e.Handled = true;
             if (window.CompletionList.CurrentList.Count > 0)
             {
-                window.CompletionList.RequestInsertion(e);
+                AcceptSelectedCompletion(window, e);
             }
 
             return;
         }
+    }
 
-        if (e.Key is not Key.Tab && e.Key is not Key.Escape)
+    private static void AcceptSelectedCompletion(CompletionWindow window, KeyEventArgs e)
+    {
+        var list = window.CompletionList;
+        if (CompletionAcceptancePolicy.ShouldSelectFirstItem(list.SelectedItem is not null))
         {
-            _completionHasExplicitSelection = false;
+            list.SelectedItem = list.CurrentList[0];
         }
+
+        list.RequestInsertion(e);
     }
 
     private void OnCaretPositionChanged(object? sender, EventArgs e)
@@ -2759,11 +2754,18 @@ public partial class MainWindow : Window
         if (diagnostic is not null && _vm?.ActiveTab is { } sourceTab)
         {
             var version = sourceTab.DocumentVersion;
-            var fix = new Button { Content = "查看修复操作  (Alt+Enter)", FontSize = 12 };
+            var actionHint = _vm?.GetShortcutHint(IdeCommandRegistry.EditContextActions);
+            var fix = new Button
+            {
+                Content = string.IsNullOrWhiteSpace(actionHint)
+                    ? "查看修复操作"
+                    : $"查看修复操作  ({actionHint})",
+                FontSize = 12
+            };
             fix.Click += async (_, _) =>
             {
                 HideHover();
-                if (_vm.ActiveTab != sourceTab || version != sourceTab.DocumentVersion ||
+                if (_vm?.ActiveTab != sourceTab || version != sourceTab.DocumentVersion ||
                     !sourceTab.Diagnostics.Contains(diagnostic)) return;
                 await ShowCodeActionsAsync(diagnostic.Range, fixesOnly: true);
             };
@@ -3130,7 +3132,7 @@ public partial class MainWindow : Window
 
     private NativeMenuItem CreateNativeMenuItem(string commandId)
     {
-        var preset = _vm?.ShortcutPreset ?? ShortcutPreset.Old8Lang;
+        var preset = _vm?.ShortcutPreset ?? ShortcutPreset.VSCode;
         var platform = ShortcutFormatting.DetectCurrentPlatform();
         var table = ShortcutBindingTable.Default;
         var title = (string.Equals(commandId, ShortcutBindingTable.DebugStartOrContinueCommandId, StringComparison.Ordinal)

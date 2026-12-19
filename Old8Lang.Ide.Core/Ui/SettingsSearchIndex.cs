@@ -92,7 +92,7 @@ public static class SettingsSearchIndex
             ["diagnostic", "severity", "level", "诊断", "级别"]),
 
         // 导航与快捷键
-        new("navigation.shortcutPreset", CategoryNavigation, "导航与快捷键", "快捷键预设", "在 Old8Lang 默认键位与 Visual Studio 2022 键位之间切换，切换前列出将改变用途的键",
+        new("navigation.shortcutPreset", CategoryNavigation, "导航与快捷键", "快捷键预设", "在 VS Code 与 VS 键位预设之间切换，切换前列出将改变用途的键",
             ["shortcut", "keymap", "keyboard", "preset", "visual studio", "vs", "快捷键", "键位", "预设"]),
         new("navigation.doubleShiftEnabled", CategoryNavigation, "导航与快捷键", "双 Shift 统一搜索", "连续两次轻按 Shift 打开统一搜索浮层",
             ["shift", "double", "search", "everywhere", "双shift", "统一搜索"]),

@@ -4,12 +4,12 @@ using System.Text.Json.Serialization;
 namespace Old8Lang.Ide.Core.Ui;
 
 /// <summary>
-/// 桌面 IDE 快捷键预设。首版提供 Old8Lang（既有默认键位）与 Visual Studio 两套。
+/// 桌面 IDE 快捷键预设：VS Code 官方默认键位（默认）与 Visual Studio 2022 General 键位。
 /// </summary>
 public enum ShortcutPreset
 {
-    Old8Lang = 0,
-    VisualStudio = 1
+    VSCode = 0,
+    VS = 1
 }
 
 /// <summary>桌面平台；用于按键显示别名与平台限定绑定。</summary>
@@ -325,19 +325,21 @@ public static class ShortcutFormatting
 }
 
 /// <summary>
-/// 容错解析 <see cref="ShortcutPreset"/>：缺失、未知字符串或越界整数都安全回退到 Old8Lang，
-/// 避免手工改坏 settings.json 时整份设置被判为损坏。
+/// 容错解析 <see cref="ShortcutPreset"/>：缺失、未知字符串或越界整数安全回退到 VS Code；
+/// 旧版 <c>old8Lang</c> 迁移到 VS Code，旧版 <c>visualStudio</c> 迁移到 VS。
 /// </summary>
 public sealed class ShortcutPresetJsonConverter : JsonConverter<ShortcutPreset>
 {
     public static ShortcutPreset Parse(string? text)
     {
-        if (string.IsNullOrWhiteSpace(text)) return ShortcutPreset.Old8Lang;
+        if (string.IsNullOrWhiteSpace(text)) return ShortcutPreset.VSCode;
         return text.Trim().ToLowerInvariant() switch
         {
-            "visualstudio" or "visual studio" or "vs" or "vs2022" or "visualstudiopreset" => ShortcutPreset.VisualStudio,
-            "old8lang" or "old8" or "default" or "legacy" => ShortcutPreset.Old8Lang,
-            _ => ShortcutPreset.Old8Lang
+            "vscode" or "vs code" or "vscodekeymap" or "code" or
+                "old8lang" or "old8" or "default" or "legacy" => ShortcutPreset.VSCode,
+            "vs" or "visualstudio" or "visual studio" or "vs2022" or
+                "visual studio 2022" or "visualstudiopreset" => ShortcutPreset.VS,
+            _ => ShortcutPreset.VSCode
         };
     }
 
@@ -350,17 +352,17 @@ public sealed class ShortcutPresetJsonConverter : JsonConverter<ShortcutPreset>
             case JsonTokenType.Number:
                 return reader.TryGetInt32(out var value) && Enum.IsDefined(typeof(ShortcutPreset), value)
                     ? (ShortcutPreset)value
-                    : ShortcutPreset.Old8Lang;
+                    : ShortcutPreset.VSCode;
             case JsonTokenType.Null:
-                return ShortcutPreset.Old8Lang;
+                return ShortcutPreset.VSCode;
             default:
                 reader.Skip();
-                return ShortcutPreset.Old8Lang;
+                return ShortcutPreset.VSCode;
         }
     }
 
     public override void Write(Utf8JsonWriter writer, ShortcutPreset value, JsonSerializerOptions options)
     {
-        writer.WriteStringValue(value == ShortcutPreset.VisualStudio ? "visualStudio" : "old8Lang");
+        writer.WriteStringValue(value == ShortcutPreset.VS ? "vs" : "vscode");
     }
 }

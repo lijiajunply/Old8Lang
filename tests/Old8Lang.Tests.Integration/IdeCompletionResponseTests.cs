@@ -57,14 +57,13 @@ public class IdeCompletionResponseTests
     }
 
     [Fact]
-    public void CompletionAcceptancePolicyRequiresExplicitSelectionForEnter()
+    public void CompletionAcceptancePolicyAcceptsHighlightedOrFirstItemWithEnter()
     {
-        Assert.False(CompletionAcceptancePolicy.ShouldAcceptEnter(hasExplicitSelection: false));
-        Assert.True(CompletionAcceptancePolicy.ShouldAcceptEnter(hasExplicitSelection: true));
-        Assert.True(CompletionAcceptancePolicy.MarksExplicitSelection("Down"));
-        Assert.True(CompletionAcceptancePolicy.MarksExplicitSelection("PageUp"));
-        Assert.False(CompletionAcceptancePolicy.MarksExplicitSelection("Enter"));
-        Assert.False(CompletionAcceptancePolicy.MarksExplicitSelection("Tab"));
+        Assert.True(CompletionAcceptancePolicy.ShouldAcceptEnter(candidateCount: 1));
+        Assert.True(CompletionAcceptancePolicy.ShouldAcceptEnter(candidateCount: 3));
+        Assert.False(CompletionAcceptancePolicy.ShouldAcceptEnter(candidateCount: 0));
+        Assert.True(CompletionAcceptancePolicy.ShouldSelectFirstItem(hasSelection: false));
+        Assert.False(CompletionAcceptancePolicy.ShouldSelectFirstItem(hasSelection: true));
     }
 
     [Fact]

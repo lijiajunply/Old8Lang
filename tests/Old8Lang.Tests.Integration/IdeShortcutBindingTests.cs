@@ -10,7 +10,7 @@ namespace Old8Lang.Tests.Integration;
 public class IdeShortcutBindingTests
 {
     private static readonly ShortcutPreset[] AllPresets =
-        [ShortcutPreset.Old8Lang, ShortcutPreset.VisualStudio];
+        [ShortcutPreset.VSCode, ShortcutPreset.VS];
 
     private static readonly IdePlatform[] AllPlatforms =
         [IdePlatform.Windows, IdePlatform.Linux, IdePlatform.MacOs];
@@ -33,7 +33,7 @@ public class IdeShortcutBindingTests
 
     /// <summary>构造具有真实可执行条件的命令上下文；平台显式指定，避免依赖宿主操作系统。</summary>
     private static IdeCommandContext CommandCtx(
-        ShortcutPreset preset = ShortcutPreset.Old8Lang,
+        ShortcutPreset preset = ShortcutPreset.VSCode,
         IdePlatform platform = IdePlatform.Windows,
         bool hasActiveDocument = true,
         bool isDebugging = false,
@@ -65,7 +65,7 @@ public class IdeShortcutBindingTests
         ShortcutDispatcher dispatcher,
         IdeKey key,
         IdeKeyModifiers modifiers = None,
-        ShortcutPreset preset = ShortcutPreset.Old8Lang,
+        ShortcutPreset preset = ShortcutPreset.VSCode,
         IdePlatform platform = IdePlatform.Windows,
         ShortcutFocusKind focus = ShortcutFocusKind.Editor,
         IdeCommandContext? commandContext = null,
@@ -101,6 +101,56 @@ public class IdeShortcutBindingTests
         Assert.Null(result.CommandId);
     }
 
+    private static void AssertBinding(
+        ShortcutPreset preset,
+        IdePlatform platform,
+        string commandId,
+        params (IdeKey Key, IdeKeyModifiers Modifiers)[] steps)
+    {
+        var gestures = steps.Select(s => new ShortcutGesture(s.Key, s.Modifiers)).ToArray();
+        var expectedHint = ShortcutFormatting.FormatSteps(gestures, platform);
+        var actualHint = Table.GetHint(commandId, preset, platform);
+        Assert.NotNull(actualHint);
+        Assert.Equal(expectedHint, actualHint);
+
+        var dispatcher = new ShortcutDispatcher();
+        var context = CommandCtx(preset, platform);
+        ShortcutDispatchResult? result = null;
+        for (var index = 0; index < gestures.Length; index++)
+        {
+            result = Press(
+                dispatcher,
+                gestures[index].Key,
+                gestures[index].Modifiers,
+                preset: preset,
+                platform: platform,
+                commandContext: context);
+            if (index < gestures.Length - 1)
+            {
+                Assert.Equal(ShortcutDispatchKind.SequenceWaiting, result.Kind);
+            }
+        }
+
+        AssertExecuted(
+            result!,
+            commandId == ShortcutBindingTable.DebugStartOrContinueCommandId
+                ? IdeCommandRegistry.DebugStart
+                : commandId);
+    }
+
+    private static void AssertUnbound(
+        ShortcutPreset preset,
+        IdePlatform platform,
+        string commandId,
+        IdeKey key,
+        IdeKeyModifiers modifiers)
+    {
+        Assert.Null(Table.GetHint(commandId, preset, platform));
+        Assert.DoesNotContain(
+            Table.GetBindings(preset, platform),
+            binding => binding.CommandId == commandId);
+    }
+
     // ---------------------------------------------------------------------
     // A1：两套预设 × 三平台：结构合法、命令存在、提示与分发一致
     // ---------------------------------------------------------------------
@@ -111,7 +161,7 @@ public class IdeShortcutBindingTests
         var table = Table;
         Assert.Empty(table.Validate());
         Assert.Equal(
-            new[] { ShortcutPreset.Old8Lang, ShortcutPreset.VisualStudio },
+            new[] { ShortcutPreset.VSCode, ShortcutPreset.VS },
             ShortcutBindingTable.SupportedPresets.ToArray());
 
         var registry = NewRegistry();
@@ -268,38 +318,37 @@ public class IdeShortcutBindingTests
 
         foreach (var platform in AllPlatforms)
         {
-            var oldCtx = CommandCtx(ShortcutPreset.Old8Lang, platform);
-            var vsCtx = CommandCtx(ShortcutPreset.VisualStudio, platform);
+            foreach (var preset in AllPresets)
+            {
+                var ctx = CommandCtx(preset, platform);
 
-            // Ctrl+F5：Old8Lang 预设未绑定（不触发调试），Visual Studio 预设执行普通运行
-            AssertPassThrough(Press(
-                new ShortcutDispatcher(), IdeKey.F5, Ctrl,
-                preset: ShortcutPreset.Old8Lang, platform: platform, commandContext: oldCtx));
-            var vsRun = Press(
-                new ShortcutDispatcher(), IdeKey.F5, Ctrl,
-                preset: ShortcutPreset.VisualStudio, platform: platform, commandContext: vsCtx);
-            AssertExecuted(vsRun, IdeCommandRegistry.RunStart);
+                // Ctrl+F5：两种预设均按官方默认绑定为 Run Without Debugging（run.start）
+                var run = Press(
+                    new ShortcutDispatcher(), IdeKey.F5, Ctrl,
+                    preset: preset, platform: platform, commandContext: ctx);
+                AssertExecuted(run, IdeCommandRegistry.RunStart);
 
-            // Shift+F5：停止调试；无调试会话时注册表禁用并给出合理原因，有会话时可用
-            var stop = Press(
-                new ShortcutDispatcher(), IdeKey.F5, Shift,
-                preset: ShortcutPreset.Old8Lang, platform: platform, commandContext: oldCtx);
-            AssertExecuted(stop, IdeCommandRegistry.DebugStop);
-            var stopWithoutSession = registry.Evaluate(IdeCommandRegistry.DebugStop, oldCtx);
-            Assert.False(stopWithoutSession.CanExecute);
-            Assert.False(string.IsNullOrWhiteSpace(stopWithoutSession.DisabledReason));
-            Assert.Contains("调试会话", stopWithoutSession.DisabledReason);
-            Assert.True(registry.Evaluate(
-                IdeCommandRegistry.DebugStop,
-                CommandCtx(ShortcutPreset.Old8Lang, platform, isDebugging: true)).CanExecute);
+                // Shift+F5：停止调试；无调试会话时注册表禁用并给出合理原因，有会话时可用
+                var stop = Press(
+                    new ShortcutDispatcher(), IdeKey.F5, Shift,
+                    preset: preset, platform: platform, commandContext: ctx);
+                AssertExecuted(stop, IdeCommandRegistry.DebugStop);
+                var stopWithoutSession = registry.Evaluate(IdeCommandRegistry.DebugStop, ctx);
+                Assert.False(stopWithoutSession.CanExecute);
+                Assert.False(string.IsNullOrWhiteSpace(stopWithoutSession.DisabledReason));
+                Assert.Contains("调试会话", stopWithoutSession.DisabledReason);
+                Assert.True(registry.Evaluate(
+                    IdeCommandRegistry.DebugStop,
+                    CommandCtx(preset, platform, isDebugging: true)).CanExecute);
 
-            // Alt+F5 / Ctrl+Alt+F5：不能误触发 F12 或任何其它命令
-            AssertPassThrough(Press(
-                new ShortcutDispatcher(), IdeKey.F5, Alt,
-                preset: ShortcutPreset.Old8Lang, platform: platform, commandContext: oldCtx));
-            AssertPassThrough(Press(
-                new ShortcutDispatcher(), IdeKey.F5, Ctrl | Alt,
-                preset: ShortcutPreset.VisualStudio, platform: platform, commandContext: vsCtx));
+                // Alt+F5 / Ctrl+Alt+F5 / Shift+Alt+F5：不能误触发任何命令
+                AssertPassThrough(Press(
+                    new ShortcutDispatcher(), IdeKey.F5, Alt,
+                    preset: preset, platform: platform, commandContext: ctx));
+                AssertPassThrough(Press(
+                    new ShortcutDispatcher(), IdeKey.F5, Ctrl | Alt,
+                    preset: preset, platform: platform, commandContext: ctx));
+            }
         }
     }
 
@@ -308,49 +357,79 @@ public class IdeShortcutBindingTests
     // ---------------------------------------------------------------------
 
     [Fact]
-    public void CtrlShiftS_NeverSavesCurrentDocument_AndFollowsPresetPlatformMatrix()
+    public void SaveAllSaveAs_NeverFallBackToSaveCurrent_AndFollowVSCodeVSDefaultMappings()
     {
         var ctrlShiftS = Ctrl | Shift;
+        var registry = NewRegistry();
 
-        // Old8Lang：Windows/Linux 与 macOS Ctrl 均保持“另存为”
+        // VS Code：macOS Cmd+Shift+S 另存为；Windows/Linux Ctrl+Shift+S 另存为；macOS Ctrl+Shift+S 不是旧别名
         foreach (var platform in AllPlatforms)
         {
-            var result = Press(
+            var ctx = CommandCtx(ShortcutPreset.VSCode, platform);
+            var expectedMod = platform == IdePlatform.MacOs ? Cmd : Ctrl;
+            var saveAs = Press(
+                new ShortcutDispatcher(), IdeKey.S, expectedMod | Shift,
+                preset: ShortcutPreset.VSCode, platform: platform, commandContext: ctx);
+            AssertExecuted(saveAs, IdeCommandRegistry.FileSaveAs);
+            Assert.NotEqual(IdeCommandRegistry.FileSave, saveAs.CommandId);
+
+            var ctrlShift = Press(
                 new ShortcutDispatcher(), IdeKey.S, ctrlShiftS,
-                preset: ShortcutPreset.Old8Lang, platform: platform,
-                commandContext: CommandCtx(ShortcutPreset.Old8Lang, platform));
-            AssertExecuted(result, IdeCommandRegistry.FileSaveAs);
-            Assert.NotEqual(IdeCommandRegistry.FileSave, result.CommandId);
+                preset: ShortcutPreset.VSCode, platform: platform, commandContext: ctx);
+            if (platform == IdePlatform.MacOs)
+            {
+                AssertPassThrough(ctrlShift);
+            }
+            else
+            {
+                AssertExecuted(ctrlShift, IdeCommandRegistry.FileSaveAs);
+                Assert.NotEqual(IdeCommandRegistry.FileSave, ctrlShift.CommandId);
+            }
+
+            // Save All：macOS Option+Cmd+S；Windows/Linux Ctrl+K S
+            if (platform == IdePlatform.MacOs)
+            {
+                var saveAll = Press(
+                    new ShortcutDispatcher(), IdeKey.S, Cmd | Alt,
+                    preset: ShortcutPreset.VSCode, platform: platform, commandContext: ctx);
+                AssertExecuted(saveAll, IdeCommandRegistry.FileSaveAll);
+                Assert.Equal("Cmd+Alt+S", Table.GetHint(IdeCommandRegistry.FileSaveAll, ShortcutPreset.VSCode, platform));
+            }
+            else
+            {
+                var dispatcher = new ShortcutDispatcher();
+                var first = Press(
+                    dispatcher, IdeKey.K, Ctrl,
+                    preset: ShortcutPreset.VSCode, platform: platform, commandContext: ctx);
+                Assert.Equal(ShortcutDispatchKind.SequenceWaiting, first.Kind);
+                var saveAll = Press(
+                    dispatcher, IdeKey.S, None,
+                    preset: ShortcutPreset.VSCode, platform: platform, commandContext: ctx);
+                AssertExecuted(saveAll, IdeCommandRegistry.FileSaveAll);
+                Assert.Equal("Ctrl+K, S", Table.GetHint(IdeCommandRegistry.FileSaveAll, ShortcutPreset.VSCode, platform));
+            }
         }
 
-        // Visual Studio Windows/Linux：Ctrl+Shift+S 为“全部保存”
-        foreach (var platform in NonMacPlatforms)
+        // VS：Ctrl+Shift+S 全部保存；macOS 不再保留 Cmd+Shift+S/Cmd+W 等旧别名
+        foreach (var platform in AllPlatforms)
         {
-            var result = Press(
+            var ctx = CommandCtx(ShortcutPreset.VS, platform);
+            var saveAll = Press(
                 new ShortcutDispatcher(), IdeKey.S, ctrlShiftS,
-                preset: ShortcutPreset.VisualStudio, platform: platform,
-                commandContext: CommandCtx(ShortcutPreset.VisualStudio, platform));
-            AssertExecuted(result, IdeCommandRegistry.FileSaveAll);
-            Assert.NotEqual(IdeCommandRegistry.FileSave, result.CommandId);
+                preset: ShortcutPreset.VS, platform: platform, commandContext: ctx);
+            AssertExecuted(saveAll, IdeCommandRegistry.FileSaveAll);
+            Assert.NotEqual(IdeCommandRegistry.FileSave, saveAll.CommandId);
+            Assert.Null(Table.GetHint(IdeCommandRegistry.FileSaveAs, ShortcutPreset.VS, platform));
         }
 
-        // Visual Studio macOS：Ctrl+Shift+S 全部保存 与 Cmd+Shift+S 另存为 并存
         const IdePlatform mac = IdePlatform.MacOs;
-        var macCtrlShiftS = Press(
-            new ShortcutDispatcher(), IdeKey.S, ctrlShiftS,
-            preset: ShortcutPreset.VisualStudio, platform: mac,
-            commandContext: CommandCtx(ShortcutPreset.VisualStudio, mac));
-        AssertExecuted(macCtrlShiftS, IdeCommandRegistry.FileSaveAll);
-        var macCmdShiftS = Press(
+        AssertPassThrough(Press(
             new ShortcutDispatcher(), IdeKey.S, Cmd | Shift,
-            preset: ShortcutPreset.VisualStudio, platform: mac,
-            commandContext: CommandCtx(ShortcutPreset.VisualStudio, mac));
-        AssertExecuted(macCmdShiftS, IdeCommandRegistry.FileSaveAs);
-        Assert.Equal("Ctrl+Shift+S", Table.GetHint(IdeCommandRegistry.FileSaveAll, ShortcutPreset.VisualStudio, mac));
-        Assert.Equal("Cmd+Shift+S", Table.GetHint(IdeCommandRegistry.FileSaveAs, ShortcutPreset.VisualStudio, mac));
+            preset: ShortcutPreset.VS, platform: mac,
+            commandContext: CommandCtx(ShortcutPreset.VS, mac)));
+        Assert.Equal("Ctrl+Shift+S", Table.GetHint(IdeCommandRegistry.FileSaveAll, ShortcutPreset.VS, mac));
 
-        // 全矩阵：Ctrl+Shift+S 绝不能降级成保存当前文档；没有脏文档时“全部保存”也不回退
-        var registry = NewRegistry();
+        // 全矩阵：Ctrl+Shift+S 绝不降级成保存当前文档；没有脏文档时“全部保存”也不回退
         foreach (var preset in AllPresets)
         {
             foreach (var platform in AllPlatforms)
@@ -369,7 +448,8 @@ public class IdeShortcutBindingTests
                 }
                 else
                 {
-                    Assert.Equal(IdeCommandRegistry.FileSaveAs, dispatched.CommandId);
+                    Assert.True(dispatched.Kind is ShortcutDispatchKind.PassThrough or ShortcutDispatchKind.Execute);
+                    Assert.NotEqual(IdeCommandRegistry.FileSave, dispatched.CommandId);
                 }
             }
         }
@@ -408,7 +488,7 @@ public class IdeShortcutBindingTests
 
         // 按住 F5：首次 Execute，重复事件 Swallow 且不产生命令；松开后再按仍可执行
         var dispatcher = new ShortcutDispatcher();
-        var idleCtx = CommandCtx(ShortcutPreset.Old8Lang, IdePlatform.Windows);
+        var idleCtx = CommandCtx(ShortcutPreset.VSCode, IdePlatform.Windows);
         var firstPress = Press(dispatcher, IdeKey.F5, commandContext: idleCtx);
         AssertExecuted(firstPress, IdeCommandRegistry.DebugStart);
 
@@ -423,152 +503,185 @@ public class IdeShortcutBindingTests
     }
 
     // ---------------------------------------------------------------------
-    // A5：旧预设（Old8Lang）既有键位与主提示回归
+    // A5：VS Code 与 VS 官方默认键位
     // ---------------------------------------------------------------------
 
     [Fact]
-    public void LegacyPreset_KeepsExistingKeyBindings_ForWindowsLinuxAndMac()
+    public void VSCodePreset_UsesOfficialDefaultKeymapOnAllPlatforms()
     {
-        const ShortcutPreset legacy = ShortcutPreset.Old8Lang;
-
-        // (命令, 键, 额外修饰键, 是否使用 Mod, macOS 是否保留 Ctrl 别名, Windows/Linux 主提示, macOS 主提示)
-        var cases = new (string CommandId, IdeKey Key, IdeKeyModifiers Extra, bool UsesMod, bool MacCtrlAlias, string WinHint, string MacHint)[]
-        {
-            (IdeCommandRegistry.FileNewProject, IdeKey.N, Shift, true, true, "Ctrl+Shift+N", "Cmd+Shift+N"),
-            (IdeCommandRegistry.FileOpen, IdeKey.O, None, true, false, "Ctrl+O", "Cmd+O"),
-            (IdeCommandRegistry.FileOpenFolder, IdeKey.O, Shift, true, false, "Ctrl+Shift+O", "Cmd+Shift+O"),
-            (IdeCommandRegistry.FileSave, IdeKey.S, None, true, true, "Ctrl+S", "Cmd+S"),
-            (IdeCommandRegistry.FileSaveAs, IdeKey.S, Shift, true, true, "Ctrl+Shift+S", "Cmd+Shift+S"),
-            (IdeCommandRegistry.FileCloseTab, IdeKey.W, None, true, false, "Ctrl+W", "Cmd+W"),
-            (IdeCommandRegistry.AppOpenSettings, IdeKey.Comma, None, true, true, "Ctrl+,", "Cmd+,"),
-            (IdeCommandRegistry.SearchCommands, IdeKey.P, Shift, true, true, "Ctrl+Shift+P", "Cmd+Shift+P"),
-            (IdeCommandRegistry.EditContextActions, IdeKey.Enter, Alt, false, false, "Alt+Enter", "Alt+Enter"),
-            (IdeCommandRegistry.EditToggleComment, IdeKey.Slash, None, true, true, "Ctrl+/", "Cmd+/"),
-            (IdeCommandRegistry.EditComplete, IdeKey.Space, Ctrl, false, false, "Ctrl+Space", "Ctrl+Space"),
-            (IdeCommandRegistry.EditGoToDefinition, IdeKey.F12, None, false, false, "F12", "F12"),
-            (IdeCommandRegistry.EditFindReferences, IdeKey.F12, Shift, false, false, "Shift+F12", "Shift+F12"),
-            (IdeCommandRegistry.EditRename, IdeKey.F2, None, false, false, "F2", "F2"),
-            (IdeCommandRegistry.ViewToggleBottomArea, IdeKey.Y, Shift, true, false, "Ctrl+Shift+Y", "Cmd+Shift+Y"),
-            (IdeCommandRegistry.RunStart, IdeKey.R, None, true, false, "Ctrl+R", "Cmd+R"),
-            (IdeCommandRegistry.RunStop, IdeKey.Period, None, true, false, "Ctrl+.", "Cmd+."),
-            (IdeCommandRegistry.BuildStart, IdeKey.B, None, true, false, "Ctrl+B", "Cmd+B"),
-            (IdeCommandRegistry.DebugToggleBreakpoint, IdeKey.F9, None, false, false, "F9", "F9"),
-            (IdeCommandRegistry.DebugStepOver, IdeKey.F10, None, false, false, "F10", "F10"),
-            (IdeCommandRegistry.DebugStepIn, IdeKey.F11, None, false, false, "F11", "F11"),
-            (IdeCommandRegistry.DebugStepOut, IdeKey.F11, Shift, false, false, "Shift+F11", "Shift+F11")
-        };
+        const ShortcutPreset p = ShortcutPreset.VSCode;
+        var mac = IdePlatform.MacOs;
+        var win = IdePlatform.Windows;
+        var linux = IdePlatform.Linux;
 
         foreach (var platform in AllPlatforms)
         {
-            var isMac = platform == IdePlatform.MacOs;
-            var ctx = CommandCtx(legacy, platform);
+            var mod = ModOn(platform);
+            // 文件与搜索
+            AssertBinding(p, platform, IdeCommandRegistry.FileNewProject, (IdeKey.N, mod | Shift));
+            AssertBinding(p, platform, IdeCommandRegistry.FileOpen, (IdeKey.O, mod));
+            AssertBinding(p, platform, IdeCommandRegistry.FileSave, (IdeKey.S, mod));
+            AssertBinding(p, platform, IdeCommandRegistry.FileSaveAs, (IdeKey.S, mod | Shift));
+            AssertBinding(p, platform, IdeCommandRegistry.AppOpenSettings, (IdeKey.Comma, mod));
+            AssertBinding(p, platform, IdeCommandRegistry.SearchEverywhere, (IdeKey.P, mod));
+            AssertBinding(p, platform, IdeCommandRegistry.SearchCommands, (IdeKey.P, mod | Shift));
+            AssertBinding(p, platform, IdeCommandRegistry.SearchInProject, (IdeKey.F, mod | Shift));
+            AssertBinding(p, platform, IdeCommandRegistry.ViewShowProblems, (IdeKey.M, mod | Shift));
 
-            foreach (var (commandId, key, extra, usesMod, macCtrlAlias, winHint, macHint) in cases)
-            {
-                var expectedHint = isMac ? macHint : winHint;
-                Assert.Equal(expectedHint, Table.GetHint(commandId, legacy, platform));
+            // 编辑、导航与重构
+            AssertBinding(p, platform, IdeCommandRegistry.EditComplete, (IdeKey.Space, Ctrl));
+            AssertBinding(p, platform, IdeCommandRegistry.EditContextActions, (IdeKey.Period, mod));
+            AssertBinding(p, platform, IdeCommandRegistry.EditToggleComment, (IdeKey.Slash, mod));
+            AssertBinding(p, platform, IdeCommandRegistry.EditFind, (IdeKey.F, mod));
+            AssertBinding(p, platform, IdeCommandRegistry.EditGoToLine, (IdeKey.G, Ctrl));
+            AssertBinding(p, platform, IdeCommandRegistry.EditGoToDefinition, (IdeKey.F12, None));
+            AssertBinding(p, platform, IdeCommandRegistry.EditFindReferences, (IdeKey.F12, Shift));
+            AssertBinding(p, platform, IdeCommandRegistry.EditRename, (IdeKey.F2, None));
 
-                var modifiers = (usesMod ? ModOn(platform) : None) | extra;
-                var dispatched = Press(
-                    new ShortcutDispatcher(), key, modifiers,
-                    preset: legacy, platform: platform, commandContext: ctx);
-                AssertExecuted(dispatched, commandId);
+            // 视图与面板
+            AssertBinding(p, platform, IdeCommandRegistry.ViewToggleLeftSidebar, (IdeKey.B, mod));
+            AssertBinding(p, platform, IdeCommandRegistry.ViewToggleNavFiles, (IdeKey.E, mod | Shift));
+            AssertBinding(p, platform, IdeCommandRegistry.ViewToggleNavOutline, (IdeKey.O, mod | Shift));
+            AssertBinding(p, platform, IdeCommandRegistry.ViewToggleNavDebug, (IdeKey.D, mod | Shift));
+            AssertBinding(p, platform, IdeCommandRegistry.ViewToggleBottomArea, (IdeKey.J, mod));
+            AssertBinding(p, platform, IdeCommandRegistry.ViewToggleRightInspector, (IdeKey.D0, mod | Alt));
+            AssertBinding(p, platform, IdeCommandRegistry.ViewNextProblem, (IdeKey.F8, None));
+            AssertBinding(p, platform, IdeCommandRegistry.ViewPreviousProblem, (IdeKey.F8, Shift));
 
-                if (!isMac || !usesMod)
-                {
-                    continue;
-                }
-
-                // 旧实现仅对 Control || Meta 混用的键保留 Ctrl 别名；纯 Cmd 语义的键不应被 Ctrl 误触发
-                var ctrlAlias = Press(
-                    new ShortcutDispatcher(), key, Ctrl | extra,
-                    preset: legacy, platform: platform, commandContext: ctx);
-                if (macCtrlAlias)
-                {
-                    AssertExecuted(ctrlAlias, commandId);
-                }
-                else
-                {
-                    AssertPassThrough(ctrlAlias);
-                }
-            }
+            // 运行与调试
+            AssertBinding(p, platform, IdeCommandRegistry.RunStart, (IdeKey.F5, Ctrl));
+            AssertBinding(p, platform, IdeCommandRegistry.BuildStart, (IdeKey.B, mod | Shift));
+            AssertBinding(p, platform, ShortcutBindingTable.DebugStartOrContinueCommandId, (IdeKey.F5, None));
+            AssertBinding(p, platform, IdeCommandRegistry.DebugStop, (IdeKey.F5, Shift));
+            AssertBinding(p, platform, IdeCommandRegistry.DebugPause, (IdeKey.F6, None));
+            AssertBinding(p, platform, IdeCommandRegistry.DebugToggleBreakpoint, (IdeKey.F9, None));
+            AssertBinding(p, platform, IdeCommandRegistry.DebugStepOver, (IdeKey.F10, None));
+            AssertBinding(p, platform, IdeCommandRegistry.DebugStepIn, (IdeKey.F11, None));
+            AssertBinding(p, platform, IdeCommandRegistry.DebugStepOut, (IdeKey.F11, Shift));
         }
 
-        // 重点回归：macOS 原生 Cmd 键位仍可用，主提示保持 Cmd
-        Assert.Equal("Cmd+W", Table.GetHint(IdeCommandRegistry.FileCloseTab, legacy, IdePlatform.MacOs));
-        Assert.Equal("Cmd+Shift+S", Table.GetHint(IdeCommandRegistry.FileSaveAs, legacy, IdePlatform.MacOs));
-        Assert.Equal("Cmd+R", Table.GetHint(IdeCommandRegistry.RunStart, legacy, IdePlatform.MacOs));
-        Assert.Equal("Cmd+B", Table.GetHint(IdeCommandRegistry.BuildStart, legacy, IdePlatform.MacOs));
-        Assert.Equal("Cmd+Shift+N", Table.GetHint(IdeCommandRegistry.FileNewProject, legacy, IdePlatform.MacOs));
-        Assert.Equal("Cmd+O", Table.GetHint(IdeCommandRegistry.FileOpen, legacy, IdePlatform.MacOs));
-        Assert.Equal("Alt+Enter", Table.GetHint(IdeCommandRegistry.EditContextActions, legacy, IdePlatform.MacOs));
-        Assert.Equal("Ctrl+Space", Table.GetHint(IdeCommandRegistry.EditComplete, legacy, IdePlatform.MacOs));
+        // 文件目录、保存全部与关闭标签的平台差异
+        AssertBinding(p, mac, IdeCommandRegistry.FileOpenFolder,
+            (IdeKey.K, Cmd), (IdeKey.O, Cmd));
+        AssertBinding(p, win, IdeCommandRegistry.FileOpenFolder,
+            (IdeKey.K, Ctrl), (IdeKey.O, Ctrl));
+        AssertBinding(p, linux, IdeCommandRegistry.FileOpenFolder,
+            (IdeKey.K, Ctrl), (IdeKey.O, Ctrl));
+        AssertBinding(p, mac, IdeCommandRegistry.FileSaveAll, (IdeKey.S, Cmd | Alt));
+        AssertBinding(p, win, IdeCommandRegistry.FileSaveAll, (IdeKey.K, Ctrl), (IdeKey.S, None));
+        AssertBinding(p, linux, IdeCommandRegistry.FileSaveAll, (IdeKey.K, Ctrl), (IdeKey.S, None));
+        AssertBinding(p, mac, IdeCommandRegistry.FileCloseTab, (IdeKey.W, Cmd));
+        AssertBinding(p, win, IdeCommandRegistry.FileCloseTab, (IdeKey.F4, Ctrl));
+        AssertBinding(p, linux, IdeCommandRegistry.FileCloseTab, (IdeKey.W, Ctrl));
+
+        // 逐平台官方差异：Replace、Format、Show Output、展开/收缩选区、导航历史
+        AssertBinding(p, mac, IdeCommandRegistry.EditReplace, (IdeKey.F, Cmd | Alt));
+        AssertBinding(p, win, IdeCommandRegistry.EditReplace, (IdeKey.H, Ctrl));
+        AssertBinding(p, linux, IdeCommandRegistry.EditReplace, (IdeKey.H, Ctrl));
+        AssertBinding(p, mac, IdeCommandRegistry.EditFormat, (IdeKey.F, Shift | Alt));
+        AssertBinding(p, win, IdeCommandRegistry.EditFormat, (IdeKey.F, Shift | Alt));
+        AssertBinding(p, linux, IdeCommandRegistry.EditFormat, (IdeKey.I, Ctrl | Shift));
+        AssertBinding(p, mac, IdeCommandRegistry.ViewShowOutput, (IdeKey.U, Cmd | Shift));
+        AssertBinding(p, win, IdeCommandRegistry.ViewShowOutput, (IdeKey.U, Ctrl | Shift));
+        AssertBinding(p, linux, IdeCommandRegistry.ViewShowOutput, (IdeKey.K, Ctrl), (IdeKey.H, Ctrl));
+        AssertBinding(p, mac, IdeCommandRegistry.EditExpandSelection, (IdeKey.Right, Ctrl | Shift | Cmd));
+        AssertBinding(p, win, IdeCommandRegistry.EditExpandSelection, (IdeKey.Right, Shift | Alt));
+        AssertBinding(p, linux, IdeCommandRegistry.EditExpandSelection, (IdeKey.Right, Shift | Alt));
+        AssertBinding(p, mac, IdeCommandRegistry.EditShrinkSelection, (IdeKey.Left, Ctrl | Shift | Cmd));
+        AssertBinding(p, win, IdeCommandRegistry.EditShrinkSelection, (IdeKey.Left, Shift | Alt));
+        AssertBinding(p, linux, IdeCommandRegistry.EditShrinkSelection, (IdeKey.Left, Shift | Alt));
+        AssertBinding(p, mac, IdeCommandRegistry.EditNavigateBack, (IdeKey.Minus, Ctrl));
+        AssertBinding(p, win, IdeCommandRegistry.EditNavigateBack, (IdeKey.Left, Alt));
+        AssertBinding(p, linux, IdeCommandRegistry.EditNavigateBack, (IdeKey.Minus, Ctrl | Alt));
+        AssertBinding(p, mac, IdeCommandRegistry.EditNavigateForward, (IdeKey.Minus, Ctrl | Shift));
+        AssertBinding(p, win, IdeCommandRegistry.EditNavigateForward, (IdeKey.Right, Alt));
+        AssertBinding(p, linux, IdeCommandRegistry.EditNavigateForward, (IdeKey.Minus, Ctrl | Shift));
+        AssertBinding(p, mac, IdeCommandRegistry.EditCommentLines, (IdeKey.K, Cmd), (IdeKey.C, Cmd));
+        AssertBinding(p, win, IdeCommandRegistry.EditCommentLines, (IdeKey.K, Ctrl), (IdeKey.C, Ctrl));
+        AssertBinding(p, mac, IdeCommandRegistry.EditUncommentLines, (IdeKey.K, Cmd), (IdeKey.U, Cmd));
+        AssertBinding(p, win, IdeCommandRegistry.EditUncommentLines, (IdeKey.K, Ctrl), (IdeKey.U, Ctrl));
+
+        // VS Code 无默认的 IDE 命令保持未绑定，不伪造键位
+        AssertUnbound(p, win, IdeCommandRegistry.RunStop, IdeKey.Period, Ctrl);
+        AssertUnbound(p, mac, IdeCommandRegistry.RunStop, IdeKey.Period, Cmd);
+        AssertUnbound(p, win, IdeCommandRegistry.EditGoToLastEdit, IdeKey.Back, Ctrl | Shift);
+        AssertUnbound(p, mac, IdeCommandRegistry.EditGoToLastEdit, IdeKey.Back, Cmd | Shift);
+        AssertUnbound(p, win, IdeCommandRegistry.ViewToggleNavSearch, IdeKey.F, Ctrl | Shift);
     }
 
     [Fact]
-    public void LegacyPreset_DigitKeyShortcuts_DispatchNavAndHintsUseDigitKeys()
+    public void VSPreset_UsesOfficialVisualStudioKeymapOnAllPlatforms()
     {
-        const ShortcutPreset legacy = ShortcutPreset.Old8Lang;
-
-        // 分发：Mod+1..4 以及 Mod+0 / Mod+Alt+0 仍映射到既有导航、侧栏与检查器命令
-        var dispatchCases = new (IdeKey Key, IdeKeyModifiers Extra, bool MacCtrlAlias, string CommandId)[]
-        {
-            (IdeKey.D1, None, true, IdeCommandRegistry.ViewToggleNavFiles),
-            (IdeKey.D2, None, true, IdeCommandRegistry.ViewToggleNavOutline),
-            (IdeKey.D3, None, true, IdeCommandRegistry.ViewToggleNavSearch),
-            (IdeKey.D4, None, true, IdeCommandRegistry.ViewToggleNavDebug),
-            (IdeKey.D0, None, false, IdeCommandRegistry.ViewToggleLeftSidebar),
-            (IdeKey.D0, Alt, false, IdeCommandRegistry.ViewToggleRightInspector)
-        };
-
+        const ShortcutPreset vs = ShortcutPreset.VS;
         foreach (var platform in AllPlatforms)
         {
-            var isMac = platform == IdePlatform.MacOs;
-            var ctx = CommandCtx(legacy, platform);
+            AssertBinding(vs, platform, IdeCommandRegistry.FileNewProject, (IdeKey.N, Ctrl | Shift));
+            AssertBinding(vs, platform, IdeCommandRegistry.FileOpen, (IdeKey.O, Ctrl));
+            AssertBinding(vs, platform, IdeCommandRegistry.FileOpenFolder, (IdeKey.O, Ctrl | Shift));
+            AssertBinding(vs, platform, IdeCommandRegistry.FileSave, (IdeKey.S, Ctrl));
+            AssertBinding(vs, platform, IdeCommandRegistry.FileSaveAll, (IdeKey.S, Ctrl | Shift));
+            AssertBinding(vs, platform, IdeCommandRegistry.FileCloseTab, (IdeKey.F4, Ctrl));
+            AssertBinding(vs, platform, IdeCommandRegistry.AppOpenSettings, (IdeKey.Comma, Ctrl));
+            AssertBinding(vs, platform, IdeCommandRegistry.SearchEverywhere, (IdeKey.T, Ctrl));
+            AssertBinding(vs, platform, IdeCommandRegistry.SearchCommands, (IdeKey.P, Ctrl | Shift));
+            AssertBinding(vs, platform, IdeCommandRegistry.SearchInProject, (IdeKey.F, Ctrl | Shift));
+            AssertBinding(vs, platform, IdeCommandRegistry.ViewShowProblems,
+                (IdeKey.Backslash, Ctrl), (IdeKey.E, Ctrl));
+            AssertBinding(vs, platform, IdeCommandRegistry.ViewShowOutput, (IdeKey.O, Ctrl | Alt));
+            AssertBinding(vs, platform, IdeCommandRegistry.ViewNextProblem, (IdeKey.F8, None));
+            AssertBinding(vs, platform, IdeCommandRegistry.ViewPreviousProblem, (IdeKey.F8, Shift));
 
-            foreach (var (key, extra, macCtrlAlias, commandId) in dispatchCases)
-            {
-                var modifiers = ModOn(platform) | extra;
-                AssertExecuted(
-                    Press(
-                        new ShortcutDispatcher(), key, modifiers,
-                        preset: legacy, platform: platform, commandContext: ctx),
-                    commandId);
+            // IDE 扩展面板键位在 VS 预设保留
+            AssertBinding(vs, platform, IdeCommandRegistry.ViewToggleLeftSidebar, (IdeKey.D0, Ctrl));
+            AssertBinding(vs, platform, IdeCommandRegistry.ViewToggleNavFiles, (IdeKey.D1, Ctrl));
+            AssertBinding(vs, platform, IdeCommandRegistry.ViewToggleNavOutline, (IdeKey.D2, Ctrl));
+            AssertBinding(vs, platform, IdeCommandRegistry.ViewToggleNavSearch, (IdeKey.D3, Ctrl));
+            AssertBinding(vs, platform, IdeCommandRegistry.ViewToggleNavDebug, (IdeKey.D4, Ctrl));
+            AssertBinding(vs, platform, IdeCommandRegistry.ViewToggleBottomArea, (IdeKey.Y, Ctrl | Shift));
+            AssertBinding(vs, platform, IdeCommandRegistry.ViewToggleRightInspector, (IdeKey.D0, Ctrl | Alt));
 
-                if (!isMac)
-                {
-                    continue;
-                }
-
-                // 仅 Mod+1..4 保留 macOS 的 Ctrl 别名；Mod+0、Mod+Alt+0 在 macOS 只有 Cmd 语义
-                var ctrlAlias = Press(
-                    new ShortcutDispatcher(), key, Ctrl | extra,
-                    preset: legacy, platform: platform, commandContext: ctx);
-                if (macCtrlAlias)
-                {
-                    AssertExecuted(ctrlAlias, commandId);
-                }
-                else
-                {
-                    AssertPassThrough(ctrlAlias);
-                }
-            }
+            AssertBinding(vs, platform, IdeCommandRegistry.EditContextActions, (IdeKey.Period, Ctrl));
+            AssertBinding(vs, platform, IdeCommandRegistry.EditComplete, (IdeKey.Space, Ctrl));
+            AssertBinding(vs, platform, IdeCommandRegistry.EditCommentLines, (IdeKey.K, Ctrl), (IdeKey.C, Ctrl));
+            AssertBinding(vs, platform, IdeCommandRegistry.EditUncommentLines, (IdeKey.K, Ctrl), (IdeKey.U, Ctrl));
+            AssertBinding(vs, platform, IdeCommandRegistry.EditFormat, (IdeKey.K, Ctrl), (IdeKey.D, Ctrl));
+            AssertBinding(vs, platform, IdeCommandRegistry.EditToggleComment, (IdeKey.Slash, Ctrl));
+            AssertBinding(vs, platform, IdeCommandRegistry.EditFind, (IdeKey.F, Ctrl));
+            AssertBinding(vs, platform, IdeCommandRegistry.EditReplace, (IdeKey.H, Ctrl));
+            AssertBinding(vs, platform, IdeCommandRegistry.EditGoToLine, (IdeKey.G, Ctrl));
+            AssertBinding(vs, platform, IdeCommandRegistry.EditGoToDefinition, (IdeKey.F12, None));
+            AssertBinding(vs, platform, IdeCommandRegistry.EditFindReferences, (IdeKey.F12, Shift));
+            AssertBinding(vs, platform, IdeCommandRegistry.EditRename,
+                (IdeKey.R, Ctrl), (IdeKey.R, Ctrl));
+            Assert.NotEqual(
+                "F2",
+                Table.GetHint(IdeCommandRegistry.EditRename, ShortcutPreset.VS, platform));
+            AssertBinding(vs, platform, IdeCommandRegistry.EditExpandSelection, (IdeKey.Equal, Shift | Alt));
+            AssertBinding(vs, platform, IdeCommandRegistry.EditShrinkSelection, (IdeKey.Minus, Shift | Alt));
+            AssertBinding(vs, platform, IdeCommandRegistry.EditNavigateBack, (IdeKey.Minus, Ctrl));
+            AssertBinding(vs, platform, IdeCommandRegistry.EditNavigateForward, (IdeKey.Minus, Ctrl | Shift));
+            AssertBinding(vs, platform, IdeCommandRegistry.RunStart, (IdeKey.F5, Ctrl));
+            AssertBinding(vs, platform, IdeCommandRegistry.BuildStart, (IdeKey.B, Ctrl | Shift));
+            AssertBinding(vs, platform, ShortcutBindingTable.DebugStartOrContinueCommandId, (IdeKey.F5, None));
+            AssertBinding(vs, platform, IdeCommandRegistry.DebugStop, (IdeKey.F5, Shift));
+            AssertBinding(vs, platform, IdeCommandRegistry.DebugToggleBreakpoint, (IdeKey.F9, None));
+            AssertBinding(vs, platform, IdeCommandRegistry.DebugStepOver, (IdeKey.F10, None));
+            AssertBinding(vs, platform, IdeCommandRegistry.DebugStepIn, (IdeKey.F11, None));
+            AssertBinding(vs, platform, IdeCommandRegistry.DebugStepOut, (IdeKey.F11, Shift));
         }
 
-        // 主提示：数字键必须显示为 1..4 / 0（旧文档 Cmd+1 ~ Cmd+4 / Ctrl+1 ~ Ctrl+4），不能显示成 D1 / D0
-        Assert.Equal("Ctrl+1", Table.GetHint(IdeCommandRegistry.ViewToggleNavFiles, legacy, IdePlatform.Windows));
-        Assert.Equal("Ctrl+2", Table.GetHint(IdeCommandRegistry.ViewToggleNavOutline, legacy, IdePlatform.Linux));
-        Assert.Equal("Ctrl+3", Table.GetHint(IdeCommandRegistry.ViewToggleNavSearch, legacy, IdePlatform.Windows));
-        Assert.Equal("Ctrl+4", Table.GetHint(IdeCommandRegistry.ViewToggleNavDebug, legacy, IdePlatform.Linux));
-        Assert.Equal("Ctrl+0", Table.GetHint(IdeCommandRegistry.ViewToggleLeftSidebar, legacy, IdePlatform.Windows));
-        Assert.Equal("Ctrl+Alt+0", Table.GetHint(IdeCommandRegistry.ViewToggleRightInspector, legacy, IdePlatform.Windows));
-
-        Assert.Equal("Cmd+1", Table.GetHint(IdeCommandRegistry.ViewToggleNavFiles, legacy, IdePlatform.MacOs));
-        Assert.Equal("Cmd+2", Table.GetHint(IdeCommandRegistry.ViewToggleNavOutline, legacy, IdePlatform.MacOs));
-        Assert.Equal("Cmd+3", Table.GetHint(IdeCommandRegistry.ViewToggleNavSearch, legacy, IdePlatform.MacOs));
-        Assert.Equal("Cmd+4", Table.GetHint(IdeCommandRegistry.ViewToggleNavDebug, legacy, IdePlatform.MacOs));
-        Assert.Equal("Cmd+0", Table.GetHint(IdeCommandRegistry.ViewToggleLeftSidebar, legacy, IdePlatform.MacOs));
-        Assert.Equal("Cmd+Alt+0", Table.GetHint(IdeCommandRegistry.ViewToggleRightInspector, legacy, IdePlatform.MacOs));
+        // VS 默认无快捷键的命令不伪装绑定；上下文动作使用官方 Quick Actions（Ctrl+.，而非旧 Alt+Enter）
+        AssertUnbound(ShortcutPreset.VS, IdePlatform.Windows, IdeCommandRegistry.FileSaveAs, IdeKey.S, Ctrl | Shift);
+        AssertUnbound(ShortcutPreset.VS, IdePlatform.MacOs, IdeCommandRegistry.FileSaveAs, IdeKey.S, Cmd | Shift);
+        Assert.NotEqual(
+            "Alt+Enter",
+            Table.GetHint(IdeCommandRegistry.EditContextActions, ShortcutPreset.VS, IdePlatform.Windows));
+        AssertPassThrough(Press(
+            new ShortcutDispatcher(), IdeKey.Enter, Alt,
+            preset: ShortcutPreset.VS, platform: IdePlatform.Windows,
+            commandContext: CommandCtx(ShortcutPreset.VS, IdePlatform.Windows)));
+        AssertUnbound(ShortcutPreset.VS, IdePlatform.Windows, IdeCommandRegistry.RunStop, IdeKey.Period, Ctrl);
+        AssertUnbound(ShortcutPreset.VS, IdePlatform.Windows, IdeCommandRegistry.DebugPause, IdeKey.F6, None);
     }
 
     // ---------------------------------------------------------------------
@@ -578,7 +691,7 @@ public class IdeShortcutBindingTests
     [Fact]
     public void FocusMatrix_PopupOverlayTextInputUiControlEditor_AllowOnlyExpectedScopes()
     {
-        const ShortcutPreset vs = ShortcutPreset.VisualStudio;
+        const ShortcutPreset vs = ShortcutPreset.VS;
         const IdePlatform win = IdePlatform.Windows;
         var vsCtx = CommandCtx(vs, win);
 
@@ -587,7 +700,7 @@ public class IdeShortcutBindingTests
             (IdeKey.S, Ctrl),       // 全局：file.save
             (IdeKey.Comma, Ctrl),   // 全局：app.openSettings
             (IdeKey.F5, None),      // 全局：F5 调试启动
-            (IdeKey.Enter, Alt),    // 全局：edit.contextActions
+            (IdeKey.Period, Ctrl),   // 源码：edit.contextActions（VS 预设 Ctrl+.）
             (IdeKey.F12, None),     // 源码：edit.goToDefinition
             (IdeKey.Slash, Ctrl),   // 源码：edit.toggleComment
             (IdeKey.Space, Ctrl),   // 源码：edit.complete
@@ -647,7 +760,7 @@ public class IdeShortcutBindingTests
                     IdeKey.S when mods == Ctrl => IdeCommandRegistry.FileSave,
                     IdeKey.Comma when mods == Ctrl => IdeCommandRegistry.AppOpenSettings,
                     IdeKey.F5 when mods == None => IdeCommandRegistry.DebugStart,
-                    IdeKey.Enter when mods == Alt => IdeCommandRegistry.EditContextActions,
+                    IdeKey.Period when mods == Ctrl => IdeCommandRegistry.EditContextActions,
                     _ => null
                 };
 
@@ -670,7 +783,7 @@ public class IdeShortcutBindingTests
             (IdeKey.S, Ctrl, IdeCommandRegistry.FileSave),
             (IdeKey.Comma, Ctrl, IdeCommandRegistry.AppOpenSettings),
             (IdeKey.F5, None, IdeCommandRegistry.DebugStart),
-            (IdeKey.Enter, Alt, IdeCommandRegistry.EditContextActions),
+            (IdeKey.Period, Ctrl, IdeCommandRegistry.EditContextActions),
             (IdeKey.F12, None, IdeCommandRegistry.EditGoToDefinition),
             (IdeKey.Slash, Ctrl, IdeCommandRegistry.EditToggleComment),
             (IdeKey.Space, Ctrl, IdeCommandRegistry.EditComplete),
@@ -704,7 +817,7 @@ public class IdeShortcutBindingTests
     public void CtrlKSequence_EntersWaitingWithExactHint_AndExecutesEachCandidate()
     {
         const string expectedHint = "已按 Ctrl+K，C 注释 / U 取消注释 / D 格式化（需按住 Ctrl）";
-        const ShortcutPreset vs = ShortcutPreset.VisualStudio;
+        const ShortcutPreset vs = ShortcutPreset.VS;
 
         var secondKeyCases = new (IdeKey SecondKey, string CommandId)[]
         {
@@ -761,7 +874,7 @@ public class IdeShortcutBindingTests
     [Fact]
     public void CtrlKSequence_EscCancels_MismatchDoesNotReplayPrefix_AndRedispatchWorks()
     {
-        const ShortcutPreset vs = ShortcutPreset.VisualStudio;
+        const ShortcutPreset vs = ShortcutPreset.VS;
         const IdePlatform win = IdePlatform.Windows;
         var ctx = CommandCtx(vs, win);
 
@@ -824,7 +937,7 @@ public class IdeShortcutBindingTests
     [Fact]
     public void CtrlKSequence_ClearedByImeDeadKeyFocusPreset_AndTimesOutAfterTwoSeconds()
     {
-        const ShortcutPreset vs = ShortcutPreset.VisualStudio;
+        const ShortcutPreset vs = ShortcutPreset.VS;
         const IdePlatform win = IdePlatform.Windows;
         var ctx = CommandCtx(vs, win);
 
@@ -876,10 +989,10 @@ public class IdeShortcutBindingTests
         Assert.Equal(
             ShortcutDispatchKind.SequenceWaiting,
             Press(presetDispatcher, IdeKey.K, Ctrl, preset: vs, platform: win, commandContext: ctx).Kind);
-        var legacyCtx = CommandCtx(ShortcutPreset.Old8Lang, win);
+        var legacyCtx = CommandCtx(ShortcutPreset.VSCode, win);
         var afterPresetChange = Press(
             presetDispatcher, IdeKey.C, Ctrl,
-            preset: ShortcutPreset.Old8Lang, platform: win, commandContext: legacyCtx);
+            preset: ShortcutPreset.VSCode, platform: win, commandContext: legacyCtx);
         Assert.Equal(ShortcutDispatchKind.PassThrough, afterPresetChange.Kind);
         Assert.False(presetDispatcher.HasPendingSequence);
         var staleAfterPreset = Press(presetDispatcher, IdeKey.C, Ctrl, preset: vs, platform: win, commandContext: ctx);
@@ -925,10 +1038,10 @@ public class IdeShortcutBindingTests
     }
 
     [Fact]
-    public void CtrlBackslashE_Sequence_ShowsProblemsInVisualStudio_AndIsUnboundInLegacyPreset()
+    public void CtrlBackslashE_Sequence_ShowsProblemsInVS_AndIsUnboundInVSCodePreset()
     {
-        const ShortcutPreset vs = ShortcutPreset.VisualStudio;
-        const ShortcutPreset legacy = ShortcutPreset.Old8Lang;
+        const ShortcutPreset vs = ShortcutPreset.VS;
+        const ShortcutPreset vscode = ShortcutPreset.VSCode;
 
         foreach (var platform in AllPlatforms)
         {
@@ -959,13 +1072,13 @@ public class IdeShortcutBindingTests
             AssertExecuted(second, IdeCommandRegistry.ViewShowProblems);
             Assert.False(dispatcher.HasPendingSequence);
 
-            // Old8Lang 预设未绑定 Ctrl+\，不得进入序列等待
-            var legacyDispatcher = new ShortcutDispatcher();
-            var legacyFirst = Press(
-                legacyDispatcher, IdeKey.Backslash, Ctrl,
-                preset: legacy, platform: platform, commandContext: CommandCtx(legacy, platform));
-            AssertPassThrough(legacyFirst);
-            Assert.False(legacyDispatcher.HasPendingSequence);
+            // VS Code 预设未绑定 Ctrl+\，不得进入序列等待
+            var vscodeDispatcher = new ShortcutDispatcher();
+            var vscodeFirst = Press(
+                vscodeDispatcher, IdeKey.Backslash, Ctrl,
+                preset: vscode, platform: platform, commandContext: CommandCtx(vscode, platform));
+            AssertPassThrough(vscodeFirst);
+            Assert.False(vscodeDispatcher.HasPendingSequence);
         }
 
         Assert.Equal(
@@ -974,123 +1087,88 @@ public class IdeShortcutBindingTests
     }
 
     // ---------------------------------------------------------------------
-    // A8：C 阶段新增工作流只在 Visual Studio 预设绑定
+    // A8 / A9：预设差异 DiffPresets 与两套官方键位切换
     // ---------------------------------------------------------------------
 
     [Fact]
-    public void StageC_WorkflowKeys_OnlyBoundInVisualStudioPreset()
-    {
-        const ShortcutPreset vs = ShortcutPreset.VisualStudio;
-        const ShortcutPreset legacy = ShortcutPreset.Old8Lang;
-
-        var workflowCases = new (IdeKey Key, IdeKeyModifiers Mods, string CommandId, string Hint)[]
-        {
-            (IdeKey.F, Ctrl, IdeCommandRegistry.EditFind, "Ctrl+F"),
-            (IdeKey.H, Ctrl, IdeCommandRegistry.EditReplace, "Ctrl+H"),
-            (IdeKey.G, Ctrl, IdeCommandRegistry.EditGoToLine, "Ctrl+G"),
-            (IdeKey.F8, None, IdeCommandRegistry.ViewNextProblem, "F8"),
-            (IdeKey.F8, Shift, IdeCommandRegistry.ViewPreviousProblem, "Shift+F8")
-        };
-
-        foreach (var platform in AllPlatforms)
-        {
-            var vsCtx = CommandCtx(vs, platform);
-            var legacyCtx = CommandCtx(legacy, platform);
-
-            foreach (var (key, mods, commandId, hint) in workflowCases)
-            {
-                Assert.Equal(hint, Table.GetHint(commandId, vs, platform));
-                Assert.Null(Table.GetHint(commandId, legacy, platform));
-
-                var vsDispatch = Press(
-                    new ShortcutDispatcher(), key, mods,
-                    preset: vs, platform: platform, commandContext: vsCtx);
-                AssertExecuted(vsDispatch, commandId);
-
-                var legacyDispatch = Press(
-                    new ShortcutDispatcher(), key, mods,
-                    preset: legacy, platform: platform, commandContext: legacyCtx);
-                AssertPassThrough(legacyDispatch);
-            }
-        }
-    }
-
-    // ---------------------------------------------------------------------
-    // A9：预设差异 DiffPresets
-    // ---------------------------------------------------------------------
-
-    [Fact]
-    public void DiffPresets_VisualStudioSwitch_ReportsChangedAddedRemoved_AndMacCmdShiftSIsNotChanged()
+    public void DiffPresets_VSCodeAndVS_ReportsChangedAddedAndRemovedWithPlatformDifferences()
     {
         var table = Table;
         var registry = NewRegistry();
         string ResolveTitle(string id) => registry.Find(id)?.Title ?? id;
 
-        // Windows：Old8Lang → Visual Studio
-        var forward = table.DiffPresets(ShortcutPreset.Old8Lang, ShortcutPreset.VisualStudio, IdePlatform.Windows, ResolveTitle);
-        var changed = Assert.Single(forward, c => c.Kind == ShortcutPresetChangeKind.Changed);
-        Assert.Equal("Ctrl+Shift+S", changed.Gesture);
-        Assert.Equal(IdeCommandRegistry.FileSaveAs, changed.OldCommandId);
-        Assert.Equal(IdeCommandRegistry.FileSaveAll, changed.NewCommandId);
-        Assert.Equal(registry.Find(IdeCommandRegistry.FileSaveAs)!.Title, changed.OldCommandTitle);
-        Assert.Equal(registry.Find(IdeCommandRegistry.FileSaveAll)!.Title, changed.NewCommandTitle);
-        Assert.Equal("改变用途", changed.KindLabel);
-        Assert.Equal($"{changed.Gesture}：{changed.OldCommandTitle} → {changed.NewCommandTitle}", changed.Summary);
-        Assert.DoesNotContain(forward, c => c.Kind == ShortcutPresetChangeKind.Removed);
+        var forward = table.DiffPresets(ShortcutPreset.VSCode, ShortcutPreset.VS, IdePlatform.Windows, ResolveTitle);
+        Assert.Contains(forward, c =>
+            c.Kind == ShortcutPresetChangeKind.Changed && c.Gesture == "Ctrl+Shift+S" &&
+            c.OldCommandId == IdeCommandRegistry.FileSaveAs && c.NewCommandId == IdeCommandRegistry.FileSaveAll);
+        Assert.Contains(forward, c =>
+            c.Kind == ShortcutPresetChangeKind.Changed && c.Gesture == "Ctrl+Shift+O" &&
+            c.OldCommandId == IdeCommandRegistry.ViewToggleNavOutline && c.NewCommandId == IdeCommandRegistry.FileOpenFolder);
+        Assert.Contains(forward, c =>
+            c.Kind == ShortcutPresetChangeKind.Added && c.Gesture == "Ctrl+T" &&
+            c.NewCommandId == IdeCommandRegistry.SearchEverywhere);
+        Assert.Contains(forward, c =>
+            c.Kind == ShortcutPresetChangeKind.Removed && c.Gesture == "Ctrl+P" &&
+            c.OldCommandId == IdeCommandRegistry.SearchEverywhere);
+        Assert.Contains(forward, c =>
+            c.Kind == ShortcutPresetChangeKind.Added && c.Gesture == "Ctrl+K, Ctrl+D" &&
+            c.NewCommandId == IdeCommandRegistry.EditFormat);
+        Assert.Contains(forward, c =>
+            c.Kind == ShortcutPresetChangeKind.Removed && c.Gesture == "Alt+Shift+F" &&
+            c.OldCommandId == IdeCommandRegistry.EditFormat);
+        Assert.Contains(forward, c =>
+            c.Kind == ShortcutPresetChangeKind.Added && c.Gesture == "Ctrl+\\, Ctrl+E" &&
+            c.NewCommandId == IdeCommandRegistry.ViewShowProblems);
+        Assert.Contains(forward, c =>
+            c.Kind == ShortcutPresetChangeKind.Removed && c.Gesture == "Ctrl+Shift+M" &&
+            c.OldCommandId == IdeCommandRegistry.ViewShowProblems);
+        Assert.Contains(forward, c =>
+            c.Kind == ShortcutPresetChangeKind.Removed && c.Gesture == "Ctrl+B" &&
+            c.OldCommandId == IdeCommandRegistry.ViewToggleLeftSidebar);
+        Assert.Contains(forward, c =>
+            c.Kind == ShortcutPresetChangeKind.Added && c.Gesture == "Ctrl+0" &&
+            c.NewCommandId == IdeCommandRegistry.ViewToggleLeftSidebar);
+        // 相同的官方键位（F5/Ctrl+F5/Ctrl+.）不出现在差异清单
+        Assert.DoesNotContain(forward, c => c.Gesture is "F5" or "Ctrl+F5" or "Ctrl+.");
 
-        var added = forward.Where(c => c.Kind == ShortcutPresetChangeKind.Added).ToArray();
-        Assert.NotEmpty(added);
-        Assert.All(added, c => Assert.Null(c.OldCommandId));
-        Assert.All(added, c => Assert.NotNull(c.NewCommandId));
+        // 反向：VS → VS Code
+        var backward = table.DiffPresets(ShortcutPreset.VS, ShortcutPreset.VSCode, IdePlatform.Windows, ResolveTitle);
+        Assert.Contains(backward, c =>
+            c.Kind == ShortcutPresetChangeKind.Changed && c.Gesture == "Ctrl+Shift+S" &&
+            c.OldCommandId == IdeCommandRegistry.FileSaveAll && c.NewCommandId == IdeCommandRegistry.FileSaveAs);
+        Assert.Contains(backward, c =>
+            c.Kind == ShortcutPresetChangeKind.Removed && c.Gesture == "Ctrl+T" &&
+            c.OldCommandId == IdeCommandRegistry.SearchEverywhere);
+        Assert.Contains(backward, c =>
+            c.Kind == ShortcutPresetChangeKind.Added && c.Gesture == "Ctrl+P" &&
+            c.NewCommandId == IdeCommandRegistry.SearchEverywhere);
+        Assert.Contains(backward, c =>
+            c.Kind == ShortcutPresetChangeKind.Added && c.Gesture == "Ctrl+K, Ctrl+O" &&
+            c.NewCommandId == IdeCommandRegistry.FileOpenFolder);
 
-        var addedByGesture = added.ToDictionary(c => c.Gesture, StringComparer.Ordinal);
-        Assert.Equal(IdeCommandRegistry.SearchEverywhere, addedByGesture["Ctrl+T"].NewCommandId);
-        Assert.Equal(IdeCommandRegistry.SearchInProject, addedByGesture["Ctrl+Shift+F"].NewCommandId);
-        Assert.Equal(IdeCommandRegistry.FileCloseTab, addedByGesture["Ctrl+F4"].NewCommandId);
-        Assert.Equal(IdeCommandRegistry.BuildStart, addedByGesture["Ctrl+Shift+B"].NewCommandId);
-        Assert.Equal(IdeCommandRegistry.RunStart, addedByGesture["Ctrl+F5"].NewCommandId);
-        Assert.Equal(IdeCommandRegistry.ViewShowOutput, addedByGesture["Ctrl+Alt+O"].NewCommandId);
-        Assert.Equal(IdeCommandRegistry.EditFind, addedByGesture["Ctrl+F"].NewCommandId);
-        Assert.Equal(IdeCommandRegistry.EditReplace, addedByGesture["Ctrl+H"].NewCommandId);
-        Assert.Equal(IdeCommandRegistry.EditGoToLine, addedByGesture["Ctrl+G"].NewCommandId);
-        Assert.Equal(IdeCommandRegistry.ViewNextProblem, addedByGesture["F8"].NewCommandId);
-        Assert.Equal(IdeCommandRegistry.ViewPreviousProblem, addedByGesture["Shift+F8"].NewCommandId);
-        Assert.Equal(IdeCommandRegistry.EditCommentLines, addedByGesture["Ctrl+K, Ctrl+C"].NewCommandId);
-        Assert.Equal(IdeCommandRegistry.EditUncommentLines, addedByGesture["Ctrl+K, Ctrl+U"].NewCommandId);
-        Assert.Equal(IdeCommandRegistry.EditFormat, addedByGesture["Ctrl+K, Ctrl+D"].NewCommandId);
-        Assert.Equal(IdeCommandRegistry.ViewShowProblems, addedByGesture["Ctrl+\\, Ctrl+E"].NewCommandId);
+        // macOS：VS Code 的 Cmd+Shift+S 另存为在物理 Ctrl 的 VS 预设未绑定（移除），Ctrl+Shift+S 新增为全部保存
+        var macForward = table.DiffPresets(ShortcutPreset.VSCode, ShortcutPreset.VS, IdePlatform.MacOs, ResolveTitle);
+        Assert.Contains(macForward, c =>
+            c.Kind == ShortcutPresetChangeKind.Removed && c.Gesture == "Cmd+Shift+S" &&
+            c.OldCommandId == IdeCommandRegistry.FileSaveAs);
+        Assert.Contains(macForward, c =>
+            c.Kind == ShortcutPresetChangeKind.Added && c.Gesture == "Ctrl+Shift+S" &&
+            c.NewCommandId == IdeCommandRegistry.FileSaveAll);
+        Assert.Contains(macForward, c =>
+            c.Kind == ShortcutPresetChangeKind.Removed && c.Gesture == "Cmd+P" &&
+            c.OldCommandId == IdeCommandRegistry.SearchEverywhere);
+        Assert.Contains(macForward, c =>
+            c.Kind == ShortcutPresetChangeKind.Added && c.Gesture == "Ctrl+T" &&
+            c.NewCommandId == IdeCommandRegistry.SearchEverywhere);
+        Assert.Contains(macForward, c =>
+            c.Kind == ShortcutPresetChangeKind.Removed && c.Gesture == "Cmd+F" &&
+            c.OldCommandId == IdeCommandRegistry.EditFind);
+        Assert.Contains(macForward, c =>
+            c.Kind == ShortcutPresetChangeKind.Added && c.Gesture == "Ctrl+F" &&
+            c.NewCommandId == IdeCommandRegistry.EditFind);
 
-        // 反向：Visual Studio → Old8Lang
-        var backward = table.DiffPresets(ShortcutPreset.VisualStudio, ShortcutPreset.Old8Lang, IdePlatform.Windows, ResolveTitle);
-        var backChanged = Assert.Single(backward, c => c.Kind == ShortcutPresetChangeKind.Changed);
-        Assert.Equal("Ctrl+Shift+S", backChanged.Gesture);
-        Assert.Equal(IdeCommandRegistry.FileSaveAll, backChanged.OldCommandId);
-        Assert.Equal(IdeCommandRegistry.FileSaveAs, backChanged.NewCommandId);
-        Assert.DoesNotContain(backward, c => c.Kind == ShortcutPresetChangeKind.Added);
-
-        var removed = backward.Where(c => c.Kind == ShortcutPresetChangeKind.Removed).ToArray();
-        Assert.Contains(removed, c => c.Gesture == "Ctrl+T" && c.OldCommandId == IdeCommandRegistry.SearchEverywhere);
-        Assert.Contains(removed, c => c.Gesture == "Ctrl+F" && c.OldCommandId == IdeCommandRegistry.EditFind);
-        Assert.Contains(removed, c => c.Gesture == "Ctrl+K, Ctrl+C" && c.OldCommandId == IdeCommandRegistry.EditCommentLines);
-        Assert.Contains(removed, c => c.Gesture == "Ctrl+\\, Ctrl+E" && c.OldCommandId == IdeCommandRegistry.ViewShowProblems);
-        Assert.Equal(
-            added.Select(c => c.Gesture).OrderBy(g => g, StringComparer.Ordinal),
-            removed.Select(c => c.Gesture).OrderBy(g => g, StringComparer.Ordinal));
-
-        // macOS：Cmd+Shift+S 用途不变，不算 Changed；Ctrl+Shift+S 仍由另存为变为全部保存
-        var macForward = table.DiffPresets(ShortcutPreset.Old8Lang, ShortcutPreset.VisualStudio, IdePlatform.MacOs, ResolveTitle);
-        Assert.DoesNotContain(macForward, c => c.Gesture == "Cmd+Shift+S");
-        var macChanged = Assert.Single(macForward, c => c.Kind == ShortcutPresetChangeKind.Changed);
-        Assert.Equal("Ctrl+Shift+S", macChanged.Gesture);
-        Assert.Equal(IdeCommandRegistry.FileSaveAs, macChanged.OldCommandId);
-        Assert.Equal(IdeCommandRegistry.FileSaveAll, macChanged.NewCommandId);
-
-        var macBackward = table.DiffPresets(ShortcutPreset.VisualStudio, ShortcutPreset.Old8Lang, IdePlatform.MacOs, ResolveTitle);
-        Assert.DoesNotContain(macBackward, c => c.Gesture == "Cmd+Shift+S");
-        var macBackChanged = Assert.Single(macBackward, c => c.Kind == ShortcutPresetChangeKind.Changed);
-        Assert.Equal("Ctrl+Shift+S", macBackChanged.Gesture);
-        Assert.Equal(IdeCommandRegistry.FileSaveAll, macBackChanged.OldCommandId);
-        Assert.Equal(IdeCommandRegistry.FileSaveAs, macBackChanged.NewCommandId);
+        Assert.All(forward, c => Assert.False(string.IsNullOrWhiteSpace(c.Summary)));
+        Assert.All(forward, c => Assert.Contains(c.KindLabel, new[] { "改变用途", "新增", "移除" }));
     }
 
     // ---------------------------------------------------------------------
@@ -1098,34 +1176,34 @@ public class IdeShortcutBindingTests
     // ---------------------------------------------------------------------
 
     [Fact]
-    public void NavigationSettings_ShortcutPreset_DefaultsToOld8Lang_AndNormalizeFallsBackOnUnknownEnum()
+    public void NavigationSettings_ShortcutPreset_DefaultsToVSCode_AndNormalizeFallsBackOnUnknownEnum()
     {
-        Assert.Equal(ShortcutPreset.Old8Lang, new NavigationSettings().ShortcutPreset);
-        Assert.Equal(ShortcutPreset.Old8Lang, IdeSettings.CreateDefault().Navigation.ShortcutPreset);
+        Assert.Equal(ShortcutPreset.VSCode, new NavigationSettings().ShortcutPreset);
+        Assert.Equal(ShortcutPreset.VSCode, IdeSettings.CreateDefault().Navigation.ShortcutPreset);
         Assert.Equal(
-            ShortcutPreset.VisualStudio,
-            new NavigationSettings { ShortcutPreset = ShortcutPreset.VisualStudio }.Normalize().ShortcutPreset);
+            ShortcutPreset.VS,
+            new NavigationSettings { ShortcutPreset = ShortcutPreset.VS }.Normalize().ShortcutPreset);
 
         foreach (var invalid in new[] { (ShortcutPreset)(-1), (ShortcutPreset)2, (ShortcutPreset)99, (ShortcutPreset)int.MaxValue })
         {
             Assert.Equal(
-                ShortcutPreset.Old8Lang,
+                ShortcutPreset.VSCode,
                 new NavigationSettings { ShortcutPreset = invalid }.Normalize().ShortcutPreset);
             var normalized = new IdeSettings
             {
                 Navigation = new NavigationSettings { ShortcutPreset = invalid }
             }.Normalize();
-            Assert.Equal(ShortcutPreset.Old8Lang, normalized.Navigation.ShortcutPreset);
+            Assert.Equal(ShortcutPreset.VSCode, normalized.Navigation.ShortcutPreset);
         }
 
-        // 旧工作区会话迁移不改动快捷键预设，仍保持默认 Old8Lang
+        // 旧工作区会话迁移不改动快捷键预设，仍保持默认 VS Code
         var migrated = IdeSettings.MigrateFromLegacySession(new IdeSessionState { DoubleShiftSearchEnabled = false });
-        Assert.Equal(ShortcutPreset.Old8Lang, migrated.Navigation.ShortcutPreset);
+        Assert.Equal(ShortcutPreset.VSCode, migrated.Navigation.ShortcutPreset);
         Assert.False(migrated.Navigation.DoubleShiftSearchEnabled);
     }
 
     [Fact]
-    public void SettingsStore_RoundTripsShortcutPreset_AndFallsBackSafelyForMissingOrUnknownValues()
+    public void SettingsStore_RoundTripsShortcutPreset_MapsLegacyValues_AndFallsBackSafely()
     {
         var dir = Path.Combine(Path.GetTempPath(), "old8lang-ide-shortcuts-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
@@ -1134,20 +1212,26 @@ public class IdeShortcutBindingTests
         {
             var store = new IdeSettingsStore(path);
 
-            // 往返保存 VisualStudio：JSON 中写 visualStudio，并能读回
+            // 往返保存 VS：JSON 中写 "vs"，并能读回
             var settings = IdeSettings.CreateDefault();
-            settings.Navigation.ShortcutPreset = ShortcutPreset.VisualStudio;
+            settings.Navigation.ShortcutPreset = ShortcutPreset.VS;
             store.Save(settings);
 
             var json = File.ReadAllText(path);
             Assert.Contains("\"shortcutPreset\"", json);
-            Assert.Contains("\"visualStudio\"", json);
+            Assert.Contains("\"vs\"", json);
 
             var roundTripped = store.Load();
             Assert.False(roundTripped.FellBackDueToCorruption);
-            Assert.Equal(ShortcutPreset.VisualStudio, roundTripped.Settings.Navigation.ShortcutPreset);
+            Assert.Equal(ShortcutPreset.VS, roundTripped.Settings.Navigation.ShortcutPreset);
 
-            // settings.json 缺少 shortcutPreset 字段 → 回退 Old8Lang，不算损坏
+            // 默认 VS Code 写入 "vscode" 并可读回
+            settings.Navigation.ShortcutPreset = ShortcutPreset.VSCode;
+            store.Save(settings);
+            Assert.Contains("\"vscode\"", File.ReadAllText(path));
+            Assert.Equal(ShortcutPreset.VSCode, store.Load().Settings.Navigation.ShortcutPreset);
+
+            // settings.json 缺少 shortcutPreset 字段 → 回退 VS Code，不算损坏
             File.WriteAllText(path, """
                 {
                   "schemaVersion": 1,
@@ -1159,33 +1243,36 @@ public class IdeShortcutBindingTests
                 """);
             var missing = store.Load();
             Assert.False(missing.FellBackDueToCorruption);
-            Assert.Equal(ShortcutPreset.Old8Lang, missing.Settings.Navigation.ShortcutPreset);
+            Assert.Equal(ShortcutPreset.VSCode, missing.Settings.Navigation.ShortcutPreset);
             Assert.False(missing.Settings.Navigation.DoubleShiftSearchEnabled);
             Assert.Equal(400, missing.Settings.Navigation.DoubleShiftWindowMs);
 
-            // 未知字符串 "vscode" → 回退 Old8Lang，且不把整份设置判为损坏
-            File.WriteAllText(path, """
-                { "navigation": { "shortcutPreset": "vscode" } }
-                """);
-            var unknownString = store.Load();
-            Assert.False(unknownString.FellBackDueToCorruption);
-            Assert.Equal(ShortcutPreset.Old8Lang, unknownString.Settings.Navigation.ShortcutPreset);
+            ShortcutPreset LoadPreset(string json)
+            {
+                File.WriteAllText(path, json);
+                var loaded = store.Load();
+                Assert.False(loaded.FellBackDueToCorruption);
+                return loaded.Settings.Navigation.ShortcutPreset;
+            }
 
-            // 未知整数 → 回退 Old8Lang，且不判为损坏
-            File.WriteAllText(path, """
-                { "navigation": { "shortcutPreset": 99 } }
-                """);
-            var unknownNumber = store.Load();
-            Assert.False(unknownNumber.FellBackDueToCorruption);
-            Assert.Equal(ShortcutPreset.Old8Lang, unknownNumber.Settings.Navigation.ShortcutPreset);
-
-            // 合法整数 1 → VisualStudio（兼容数值写法）
-            File.WriteAllText(path, """
-                { "navigation": { "shortcutPreset": 1 } }
-                """);
-            var numericVisualStudio = store.Load();
-            Assert.False(numericVisualStudio.FellBackDueToCorruption);
-            Assert.Equal(ShortcutPreset.VisualStudio, numericVisualStudio.Settings.Navigation.ShortcutPreset);
+            // 旧版设置键值兼容迁移
+            Assert.Equal(ShortcutPreset.VSCode, LoadPreset("""{ "navigation": { "shortcutPreset": "old8Lang" } }"""));
+            Assert.Equal(ShortcutPreset.VSCode, LoadPreset("""{ "navigation": { "shortcutPreset": "old8" } }"""));
+            Assert.Equal(ShortcutPreset.VSCode, LoadPreset("""{ "navigation": { "shortcutPreset": "default" } }"""));
+            Assert.Equal(ShortcutPreset.VS, LoadPreset("""{ "navigation": { "shortcutPreset": "visualStudio" } }"""));
+            Assert.Equal(ShortcutPreset.VS, LoadPreset("""{ "navigation": { "shortcutPreset": "Visual Studio 2022" } }"""));
+            // 新预设名称及常见大小写/空格写法
+            Assert.Equal(ShortcutPreset.VSCode, LoadPreset("""{ "navigation": { "shortcutPreset": "vscode" } }"""));
+            Assert.Equal(ShortcutPreset.VSCode, LoadPreset("""{ "navigation": { "shortcutPreset": "VS Code" } }"""));
+            Assert.Equal(ShortcutPreset.VSCode, LoadPreset("""{ "navigation": { "shortcutPreset": "code" } }"""));
+            Assert.Equal(ShortcutPreset.VS, LoadPreset("""{ "navigation": { "shortcutPreset": "vs" } }"""));
+            Assert.Equal(ShortcutPreset.VS, LoadPreset("""{ "navigation": { "shortcutPreset": "visual studio" } }"""));
+            // 未知值安全回退 VS Code，不把整份设置判为损坏
+            Assert.Equal(ShortcutPreset.VSCode, LoadPreset("""{ "navigation": { "shortcutPreset": "emacs" } }"""));
+            Assert.Equal(ShortcutPreset.VSCode, LoadPreset("""{ "navigation": { "shortcutPreset": 99 } }"""));
+            // 兼容旧数值：0=VS Code，1=VS
+            Assert.Equal(ShortcutPreset.VSCode, LoadPreset("""{ "navigation": { "shortcutPreset": 0 } }"""));
+            Assert.Equal(ShortcutPreset.VS, LoadPreset("""{ "navigation": { "shortcutPreset": 1 } }"""));
         }
         finally
         {
@@ -1217,15 +1304,19 @@ public class IdeShortcutBindingTests
             }
         }
 
-        // 需求点名的提示
-        Assert.Equal("Cmd+Shift+P", registry.GetShortcutHint(IdeCommandRegistry.SearchCommands, ShortcutPreset.Old8Lang, IdePlatform.MacOs));
-        Assert.Equal("Ctrl+Shift+P", registry.GetShortcutHint(IdeCommandRegistry.SearchCommands, ShortcutPreset.Old8Lang, IdePlatform.Windows));
-        Assert.Equal("Ctrl+T", registry.GetShortcutHint(IdeCommandRegistry.SearchEverywhere, ShortcutPreset.VisualStudio, IdePlatform.Windows));
-        Assert.Equal("Ctrl+T", registry.GetShortcutHint(IdeCommandRegistry.SearchEverywhere, ShortcutPreset.VisualStudio, IdePlatform.MacOs));
-        Assert.Equal("Ctrl+K, Ctrl+C", registry.GetShortcutHint(IdeCommandRegistry.EditCommentLines, ShortcutPreset.VisualStudio, IdePlatform.Windows));
-        Assert.Equal("Ctrl+K, Ctrl+C", registry.GetShortcutHint(IdeCommandRegistry.EditCommentLines, ShortcutPreset.VisualStudio, IdePlatform.MacOs));
-        Assert.Null(registry.GetShortcutHint(IdeCommandRegistry.EditCommentLines, ShortcutPreset.Old8Lang, IdePlatform.Windows));
-        Assert.Null(registry.GetShortcutHint(IdeCommandRegistry.EditCommentLines, ShortcutPreset.Old8Lang, IdePlatform.MacOs));
+        // 需求点名的提示：两套官方预设分别映射
+        Assert.Equal("Cmd+Shift+P", registry.GetShortcutHint(IdeCommandRegistry.SearchCommands, ShortcutPreset.VSCode, IdePlatform.MacOs));
+        Assert.Equal("Ctrl+Shift+P", registry.GetShortcutHint(IdeCommandRegistry.SearchCommands, ShortcutPreset.VSCode, IdePlatform.Windows));
+        Assert.Equal("Cmd+P", registry.GetShortcutHint(IdeCommandRegistry.SearchEverywhere, ShortcutPreset.VSCode, IdePlatform.MacOs));
+        Assert.Equal("Ctrl+P", registry.GetShortcutHint(IdeCommandRegistry.SearchEverywhere, ShortcutPreset.VSCode, IdePlatform.Windows));
+        Assert.Equal("Ctrl+T", registry.GetShortcutHint(IdeCommandRegistry.SearchEverywhere, ShortcutPreset.VS, IdePlatform.Windows));
+        Assert.Equal("Ctrl+T", registry.GetShortcutHint(IdeCommandRegistry.SearchEverywhere, ShortcutPreset.VS, IdePlatform.MacOs));
+        Assert.Equal("Ctrl+K, Ctrl+C", registry.GetShortcutHint(IdeCommandRegistry.EditCommentLines, ShortcutPreset.VS, IdePlatform.Windows));
+        Assert.Equal("Ctrl+K, Ctrl+C", registry.GetShortcutHint(IdeCommandRegistry.EditCommentLines, ShortcutPreset.VS, IdePlatform.MacOs));
+        Assert.Equal("Ctrl+K, Ctrl+C", registry.GetShortcutHint(IdeCommandRegistry.EditCommentLines, ShortcutPreset.VSCode, IdePlatform.Windows));
+        Assert.Equal("Cmd+K, Cmd+C", registry.GetShortcutHint(IdeCommandRegistry.EditCommentLines, ShortcutPreset.VSCode, IdePlatform.MacOs));
+        Assert.Equal("Ctrl+F", registry.GetShortcutHint(IdeCommandRegistry.EditFind, ShortcutPreset.VS, IdePlatform.Windows));
+        Assert.Equal("Ctrl+F", registry.GetShortcutHint(IdeCommandRegistry.EditFind, ShortcutPreset.VSCode, IdePlatform.Windows));
 
         // F5 对 debug.start / debug.continue 都显示 F5，并与 F5 合成绑定一致
         foreach (var preset in AllPresets)
@@ -1245,9 +1336,9 @@ public class IdeShortcutBindingTests
         var registry = NewRegistry();
         using var engine = new UnifiedSearchEngine(registry, debounceDelay: TimeSpan.Zero);
         var vsCtx = CommandCtx(
-            ShortcutPreset.VisualStudio, IdePlatform.Windows,
+            ShortcutPreset.VS, IdePlatform.Windows,
             hasUnsavedDocuments: true, hasLocatableProblems: true);
-        var legacyCtx = CommandCtx(ShortcutPreset.Old8Lang, IdePlatform.Windows);
+        var vscodeCtx = CommandCtx(ShortcutPreset.VSCode, IdePlatform.Windows);
 
         async Task<UnifiedSearchResult> SearchCommandsAsync(string query, IdeCommandContext context)
         {
@@ -1269,32 +1360,39 @@ public class IdeShortcutBindingTests
         Assert.Contains(f5Results.Items, i => i.CommandId == IdeCommandRegistry.DebugStart && i.ShortcutHint == "F5");
         Assert.Contains(f5Results.Items, i => i.CommandId == IdeCommandRegistry.DebugContinue && i.ShortcutHint == "F5");
 
-        // 按 Ctrl+K 查找：连续按键候选命令都命中
+        // 按 Ctrl+K 查找：VS 连续按键候选命令都命中
         var ctrlKResults = await SearchCommandsAsync("Ctrl+K", vsCtx);
         Assert.Contains(ctrlKResults.Items, i => i.CommandId == IdeCommandRegistry.EditCommentLines && i.ShortcutHint == "Ctrl+K, Ctrl+C");
         Assert.Contains(ctrlKResults.Items, i => i.CommandId == IdeCommandRegistry.EditUncommentLines && i.ShortcutHint == "Ctrl+K, Ctrl+U");
         Assert.Contains(ctrlKResults.Items, i => i.CommandId == IdeCommandRegistry.EditFormat && i.ShortcutHint == "Ctrl+K, Ctrl+D");
 
-        // 按 Ctrl+T 查找：统一搜索
+        // VS 的 Ctrl+T 与 VS Code 的 Ctrl+P 都映射到统一搜索
         var ctrlTResults = await SearchCommandsAsync("Ctrl+T", vsCtx);
         Assert.Contains(ctrlTResults.Items, i => i.CommandId == IdeCommandRegistry.SearchEverywhere && i.ShortcutHint == "Ctrl+T");
+        var ctrlPResults = await SearchCommandsAsync("Ctrl+P", vscodeCtx);
+        Assert.Contains(ctrlPResults.Items, i => i.CommandId == IdeCommandRegistry.SearchEverywhere && i.ShortcutHint == "Ctrl+P");
 
-        // Old8Lang 预设下 edit.find 未绑定快捷键，但仍出现在 EvaluateAll 与命令面板结果中
-        var legacyEvaluated = registry.EvaluateAll(legacyCtx);
-        var legacyFind = Assert.Single(legacyEvaluated, e => e.Descriptor.Id == IdeCommandRegistry.EditFind);
-        Assert.Null(legacyFind.ShortcutHint);
-        Assert.True(legacyFind.Availability.CanExecute);
+        // 按 Ctrl+R 查找：VS 预设的重命名序列可反查，VS Code 下重命名为 F2
+        var ctrlRResults = await SearchCommandsAsync("Ctrl+R", vsCtx);
+        Assert.Contains(ctrlRResults.Items, i => i.CommandId == IdeCommandRegistry.EditRename && i.ShortcutHint == "Ctrl+R, Ctrl+R");
+        var f2Results = await SearchCommandsAsync("F2", vscodeCtx);
+        Assert.Contains(f2Results.Items, i => i.CommandId == IdeCommandRegistry.EditRename && i.ShortcutHint == "F2");
 
-        var legacySearch = await SearchCommandsAsync("查找", legacyCtx);
-        var findItem = Assert.Single(legacySearch.Items, i => i.CommandId == IdeCommandRegistry.EditFind);
-        Assert.Null(findItem.ShortcutHint);
-        Assert.True(findItem.IsEnabled);
-        Assert.Equal(IdeCommandRegistry.EditFind, findItem.CommandId);
+        // VS Code 下未绑定快捷键的命令仍出现在 EvaluateAll 与命令面板结果中，可按标题/命令 ID 执行
+        const string unboundId = IdeCommandRegistry.EditGoToLastEdit;
+        var vscodeEvaluated = registry.EvaluateAll(vscodeCtx);
+        var unbound = Assert.Single(vscodeEvaluated, e => e.Descriptor.Id == unboundId);
+        Assert.Null(unbound.ShortcutHint);
+        Assert.True(unbound.Availability.CanExecute);
 
-        // 通过 Item 的 CommandId 路由执行
+        var unboundSearch = await SearchCommandsAsync("最后编辑", vscodeCtx);
+        var item = Assert.Single(unboundSearch.Items, i => i.CommandId == unboundId);
+        Assert.Null(item.ShortcutHint);
+        Assert.True(item.IsEnabled);
+
         var executed = 0;
-        registry.BindHandler(IdeCommandRegistry.EditFind, () => { executed++; });
-        var route = await registry.ExecuteAsync(findItem.CommandId!, legacyCtx);
+        registry.BindHandler(unboundId, () => { executed++; });
+        var route = await registry.ExecuteAsync(item.CommandId!, vscodeCtx);
         Assert.True(route.Executed);
         Assert.Null(route.Reason);
         Assert.Equal(1, executed);
@@ -1304,49 +1402,55 @@ public class IdeShortcutBindingTests
     public void ShortcutHints_FollowCommandContextPresetAndPlatform()
     {
         var registry = NewRegistry();
-        var legacyWin = new IdeCommandContext
+        var vscodeWin = new IdeCommandContext
         {
-            ShortcutPreset = ShortcutPreset.Old8Lang,
+            ShortcutPreset = ShortcutPreset.VSCode,
             Platform = IdePlatform.Windows,
             IsMacOs = false
         };
-        var vsWin = legacyWin with { ShortcutPreset = ShortcutPreset.VisualStudio };
-        var legacyMac = new IdeCommandContext
+        var vsWin = vscodeWin with { ShortcutPreset = ShortcutPreset.VS };
+        var vscodeMac = new IdeCommandContext
         {
-            ShortcutPreset = ShortcutPreset.Old8Lang,
+            ShortcutPreset = ShortcutPreset.VSCode,
             Platform = IdePlatform.MacOs,
             IsMacOs = true
         };
-        var vsMac = legacyMac with { ShortcutPreset = ShortcutPreset.VisualStudio };
+        var vsMac = vscodeMac with { ShortcutPreset = ShortcutPreset.VS };
 
         // 同一命令随预设切换
-        Assert.Equal("Ctrl+Shift+S", registry.GetShortcutHint(IdeCommandRegistry.FileSaveAs, legacyWin));
+        Assert.Equal("Ctrl+Shift+S", registry.GetShortcutHint(IdeCommandRegistry.FileSaveAs, vscodeWin));
         Assert.Null(registry.GetShortcutHint(IdeCommandRegistry.FileSaveAs, vsWin));
-        Assert.Null(registry.GetShortcutHint(IdeCommandRegistry.FileSaveAll, legacyWin));
+        Assert.Equal("Ctrl+K, S", registry.GetShortcutHint(IdeCommandRegistry.FileSaveAll, vscodeWin));
         Assert.Equal("Ctrl+Shift+S", registry.GetShortcutHint(IdeCommandRegistry.FileSaveAll, vsWin));
-        Assert.Equal("双 Shift", registry.GetShortcutHint(IdeCommandRegistry.SearchEverywhere, legacyWin));
+        Assert.Equal("Ctrl+P", registry.GetShortcutHint(IdeCommandRegistry.SearchEverywhere, vscodeWin));
         Assert.Equal("Ctrl+T", registry.GetShortcutHint(IdeCommandRegistry.SearchEverywhere, vsWin));
-        Assert.Null(registry.GetShortcutHint(IdeCommandRegistry.EditCommentLines, legacyWin));
+        Assert.Equal("Ctrl+K, Ctrl+C", registry.GetShortcutHint(IdeCommandRegistry.EditCommentLines, vscodeWin));
         Assert.Equal("Ctrl+K, Ctrl+C", registry.GetShortcutHint(IdeCommandRegistry.EditCommentLines, vsWin));
+        Assert.Equal("Ctrl+F", registry.GetShortcutHint(IdeCommandRegistry.EditFind, vscodeWin));
+        Assert.Equal("Ctrl+F", registry.GetShortcutHint(IdeCommandRegistry.EditFind, vsWin));
 
-        // 同一命令随平台切换：macOS 主提示为 Cmd；Visual Studio 的 Ctrl 组合保持物理 Ctrl
-        Assert.Equal("Cmd+Shift+P", registry.GetShortcutHint(IdeCommandRegistry.SearchCommands, legacyMac));
-        Assert.Equal("Ctrl+Shift+P", registry.GetShortcutHint(IdeCommandRegistry.SearchCommands, legacyWin));
+        // 同一命令随平台切换：VS Code 的 macOS 主提示为 Cmd；VS 保持物理 Ctrl
+        Assert.Equal("Cmd+Shift+P", registry.GetShortcutHint(IdeCommandRegistry.SearchCommands, vscodeMac));
+        Assert.Equal("Ctrl+Shift+P", registry.GetShortcutHint(IdeCommandRegistry.SearchCommands, vscodeWin));
         Assert.Equal("Ctrl+Shift+P", registry.GetShortcutHint(IdeCommandRegistry.SearchCommands, vsMac));
-        Assert.Equal("Cmd+Shift+S", registry.GetShortcutHint(IdeCommandRegistry.FileSaveAs, legacyMac));
-        Assert.Equal("Cmd+Shift+S", registry.GetShortcutHint(IdeCommandRegistry.FileSaveAs, vsMac));
+        Assert.Equal("Cmd+Shift+S", registry.GetShortcutHint(IdeCommandRegistry.FileSaveAs, vscodeMac));
+        Assert.Null(registry.GetShortcutHint(IdeCommandRegistry.FileSaveAs, vsMac));
+        Assert.Equal("Cmd+Alt+S", registry.GetShortcutHint(IdeCommandRegistry.FileSaveAll, vscodeMac));
         Assert.Equal("Ctrl+Shift+S", registry.GetShortcutHint(IdeCommandRegistry.FileSaveAll, vsMac));
-        Assert.Null(registry.GetShortcutHint(IdeCommandRegistry.FileSaveAll, legacyMac));
+        Assert.Equal("Cmd+K, Cmd+C", registry.GetShortcutHint(IdeCommandRegistry.EditCommentLines, vscodeMac));
         Assert.Equal("Ctrl+K, Ctrl+C", registry.GetShortcutHint(IdeCommandRegistry.EditCommentLines, vsMac));
+        Assert.Equal("Cmd+P", registry.GetShortcutHint(IdeCommandRegistry.SearchEverywhere, vscodeMac));
 
         // EvaluateAll 输出的 ShortcutHint 与上下文一致
-        var legacyEval = registry.EvaluateAll(legacyWin).ToDictionary(e => e.Descriptor.Id, StringComparer.Ordinal);
+        var vscodeEval = registry.EvaluateAll(vscodeWin).ToDictionary(e => e.Descriptor.Id, StringComparer.Ordinal);
         var vsEval = registry.EvaluateAll(vsWin).ToDictionary(e => e.Descriptor.Id, StringComparer.Ordinal);
-        Assert.Equal("双 Shift", legacyEval[IdeCommandRegistry.SearchEverywhere].ShortcutHint);
+        Assert.Equal("Ctrl+P", vscodeEval[IdeCommandRegistry.SearchEverywhere].ShortcutHint);
         Assert.Equal("Ctrl+T", vsEval[IdeCommandRegistry.SearchEverywhere].ShortcutHint);
-        Assert.Null(legacyEval[IdeCommandRegistry.EditFind].ShortcutHint);
+        Assert.Equal("Ctrl+F", vscodeEval[IdeCommandRegistry.EditFind].ShortcutHint);
         Assert.Equal("Ctrl+F", vsEval[IdeCommandRegistry.EditFind].ShortcutHint);
-        Assert.Null(legacyEval[IdeCommandRegistry.EditGoToLine].ShortcutHint);
+        Assert.Equal("Ctrl+G", vscodeEval[IdeCommandRegistry.EditGoToLine].ShortcutHint);
         Assert.Equal("Ctrl+G", vsEval[IdeCommandRegistry.EditGoToLine].ShortcutHint);
+        Assert.Equal("F2", vscodeEval[IdeCommandRegistry.EditRename].ShortcutHint);
+        Assert.Equal("Ctrl+R, Ctrl+R", vsEval[IdeCommandRegistry.EditRename].ShortcutHint);
     }
 }

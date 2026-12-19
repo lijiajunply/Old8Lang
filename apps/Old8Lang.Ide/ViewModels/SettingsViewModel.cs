@@ -61,7 +61,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private readonly List<ShortcutReferenceItem> _allShortcuts = [];
     private HashSet<string> _matchedEntryIds = new(StringComparer.Ordinal);
     private bool _suppressApply;
-    private ShortcutPreset _appliedShortcutPreset = ShortcutPreset.Old8Lang;
+    private ShortcutPreset _appliedShortcutPreset = ShortcutPreset.VSCode;
     private Dictionary<string, string> _diagnosticRules = new(StringComparer.OrdinalIgnoreCase);
 
     public SettingsViewModel(
@@ -112,8 +112,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     public IReadOnlyList<SettingsChoice<ShortcutPreset>> ShortcutPresetChoices { get; } =
     [
-        new(ShortcutPreset.Old8Lang, "Old8Lang（默认）"),
-        new(ShortcutPreset.VisualStudio, "Visual Studio 2022")
+        new(ShortcutPreset.VSCode, "VS Code（默认）"),
+        new(ShortcutPreset.VS, "VS")
     ];
 
     public IReadOnlyList<SettingsChoice<UiThemePreference>> ThemeChoices { get; } =
@@ -240,7 +240,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty]
     private SettingsChoice<ShortcutPreset> _selectedShortcutPresetChoice =
-        new(ShortcutPreset.Old8Lang, "Old8Lang（默认）");
+        new(ShortcutPreset.VSCode, "VS Code（默认）");
 
     [ObservableProperty]
     private bool _hasPendingShortcutPresetChange;
@@ -576,7 +576,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     [RelayCommand]
     public void ApplyShortcutPreset()
     {
-        var target = SelectedShortcutPresetChoice?.Value ?? ShortcutPreset.Old8Lang;
+        var target = SelectedShortcutPresetChoice?.Value ?? ShortcutPreset.VSCode;
         if (target == _appliedShortcutPreset)
         {
             ClearPendingShortcutPresetDiff();
@@ -693,7 +693,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     partial void OnSelectedShortcutPresetChoiceChanged(SettingsChoice<ShortcutPreset> value)
     {
         if (_suppressApply) return;
-        var target = value?.Value ?? ShortcutPreset.Old8Lang;
+        var target = value?.Value ?? ShortcutPreset.VSCode;
         if (target == _appliedShortcutPreset)
         {
             ClearPendingShortcutPresetDiff();

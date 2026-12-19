@@ -353,7 +353,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     private int _doubleShiftWindowMs = NavigationSettings.DefaultDoubleShiftWindowMs;
 
     [ObservableProperty]
-    private ShortcutPreset _shortcutPreset = ShortcutPreset.Old8Lang;
+    private ShortcutPreset _shortcutPreset = ShortcutPreset.VSCode;
 
     [ObservableProperty]
     private bool _useIslandsLayout = true;
@@ -1900,7 +1900,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     }
 
     /// <summary>
-    /// 全部保存（C 阶段，Ctrl+Shift+S）：按标签顺序保存已修改文档；复用外部修改冲突检测，
+    /// 全部保存（快捷键由预设绑定表决定）：按标签顺序保存已修改文档；复用外部修改冲突检测，
     /// 遇到冲突/配置无效/保存失败立即停止，绝不强制覆盖，并在状态栏列出已保存、失败与未处理项。
     /// </summary>
     [RelayCommand]

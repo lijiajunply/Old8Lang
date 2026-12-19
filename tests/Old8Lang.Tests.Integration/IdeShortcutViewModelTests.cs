@@ -24,7 +24,7 @@ public class IdeShortcutViewModelTests
     }
 
     [Fact]
-    public void MainViewModel_DefaultPresetKeepsLegacyHints_AndSwitchingUpdatesHintsAndPersists()
+    public void MainViewModel_DefaultPresetIsVSCode_AndSwitchingUpdatesHintsAndPersists()
     {
         var path = CreateTempSettingsPath();
         var dir = Path.GetDirectoryName(path)!;
@@ -35,21 +35,28 @@ public class IdeShortcutViewModelTests
             var platform = ShortcutFormatting.DetectCurrentPlatform();
             var table = ShortcutBindingTable.Default;
 
-            Assert.Equal(ShortcutPreset.Old8Lang, vm.ShortcutPreset);
+            Assert.Equal(ShortcutPreset.VSCode, vm.ShortcutPreset);
             Assert.Equal(
-                table.GetHint(IdeCommandRegistry.SearchCommands, ShortcutPreset.Old8Lang, platform),
+                table.GetHint(IdeCommandRegistry.SearchCommands, ShortcutPreset.VSCode, platform),
                 vm.GetShortcutHint(IdeCommandRegistry.SearchCommands));
-            Assert.Equal("双 Shift", vm.GetShortcutHint(IdeCommandRegistry.SearchEverywhere));
-            Assert.Contains(table.GetHint(IdeCommandRegistry.RunStart, ShortcutPreset.Old8Lang, platform)!, vm.RunTooltip);
-            Assert.Contains(table.GetHint(IdeCommandRegistry.BuildStart, ShortcutPreset.Old8Lang, platform)!, vm.BuildMenuHeader);
-            Assert.Contains(table.GetHint(IdeCommandRegistry.AppOpenSettings, ShortcutPreset.Old8Lang, platform)!, vm.SettingsTooltip);
-            Assert.Null(vm.GetShortcutHint(IdeCommandRegistry.FileSaveAll));
-            Assert.Null(vm.GetShortcutHint(IdeCommandRegistry.EditFind));
+            var vscodeSearchHint = table.GetHint(IdeCommandRegistry.SearchEverywhere, ShortcutPreset.VSCode, platform);
+            Assert.Equal(vscodeSearchHint, vm.GetShortcutHint(IdeCommandRegistry.SearchEverywhere));
+            Assert.NotEqual("双 Shift", vscodeSearchHint);
+            Assert.NotEqual("双 Shift", vm.GetShortcutHint(IdeCommandRegistry.EditFind));
+            Assert.Contains(table.GetHint(IdeCommandRegistry.RunStart, ShortcutPreset.VSCode, platform)!, vm.RunTooltip);
+            Assert.Contains(table.GetHint(IdeCommandRegistry.BuildStart, ShortcutPreset.VSCode, platform)!, vm.BuildMenuHeader);
+            Assert.Contains(table.GetHint(IdeCommandRegistry.AppOpenSettings, ShortcutPreset.VSCode, platform)!, vm.SettingsTooltip);
+            Assert.Equal(
+                table.GetHint(IdeCommandRegistry.FileSaveAll, ShortcutPreset.VSCode, platform),
+                vm.GetShortcutHint(IdeCommandRegistry.FileSaveAll));
+            Assert.Equal(
+                table.GetHint(IdeCommandRegistry.EditFind, ShortcutPreset.VSCode, platform),
+                vm.GetShortcutHint(IdeCommandRegistry.EditFind));
 
-            vm.ShortcutPreset = ShortcutPreset.VisualStudio;
+            vm.ShortcutPreset = ShortcutPreset.VS;
 
             Assert.Equal(
-                ShortcutPreset.VisualStudio,
+                ShortcutPreset.VS,
                 store.Load().Settings.Navigation.ShortcutPreset);
             Assert.Equal("Ctrl+Shift+S", vm.GetShortcutHint(IdeCommandRegistry.FileSaveAll));
             Assert.Equal("Ctrl+T", vm.GetShortcutHint(IdeCommandRegistry.SearchEverywhere));
@@ -62,13 +69,15 @@ public class IdeShortcutViewModelTests
             Assert.Contains("Ctrl+Shift+B", vm.BuildMenuHeader);
             Assert.Contains("F5", vm.DebugMenuHeader);
 
-            vm.ShortcutPreset = ShortcutPreset.Old8Lang;
+            vm.ShortcutPreset = ShortcutPreset.VSCode;
 
             Assert.Equal(
-                ShortcutPreset.Old8Lang,
+                ShortcutPreset.VSCode,
                 store.Load().Settings.Navigation.ShortcutPreset);
-            Assert.Equal("双 Shift", vm.GetShortcutHint(IdeCommandRegistry.SearchEverywhere));
-            Assert.Null(vm.GetShortcutHint(IdeCommandRegistry.FileSaveAll));
+            Assert.Equal(vscodeSearchHint, vm.GetShortcutHint(IdeCommandRegistry.SearchEverywhere));
+            Assert.Equal(
+                table.GetHint(IdeCommandRegistry.FileSaveAll, ShortcutPreset.VSCode, platform),
+                vm.GetShortcutHint(IdeCommandRegistry.FileSaveAll));
         }
         finally
         {
@@ -77,37 +86,43 @@ public class IdeShortcutViewModelTests
     }
 
     [Fact]
-    public void ShortcutBindingTable_PlatformAliasesExposeRetainedMacCmdKeys()
+    public void ShortcutBindingTable_PlatformAliasesExposeCrossPlatformKeysAndDoubleShift()
     {
         var table = ShortcutBindingTable.Default;
         foreach (var platform in new[] { IdePlatform.MacOs, IdePlatform.Windows, IdePlatform.Linux })
         {
-            var saveAlias = table.GetPlatformAliasText(IdeCommandRegistry.FileSave, ShortcutPreset.VisualStudio, platform);
+            var saveAlias = table.GetPlatformAliasText(IdeCommandRegistry.FileSave, ShortcutPreset.VSCode, platform);
             Assert.NotNull(saveAlias);
-            Assert.Contains("Cmd+S", saveAlias);
-            var closeAlias = table.GetPlatformAliasText(IdeCommandRegistry.FileCloseTab, ShortcutPreset.VisualStudio, platform);
+            Assert.True(saveAlias!.Contains("Cmd+S") || saveAlias.Contains("Ctrl+S"));
+
+            var closeAlias = table.GetPlatformAliasText(IdeCommandRegistry.FileCloseTab, ShortcutPreset.VSCode, platform);
             Assert.NotNull(closeAlias);
-            Assert.Contains("Cmd+W", closeAlias);
-            var paletteAlias = table.GetPlatformAliasText(IdeCommandRegistry.SearchCommands, ShortcutPreset.VisualStudio, platform);
+            Assert.True(closeAlias!.Contains("Cmd+W") || closeAlias.Contains("Ctrl+F4") || closeAlias.Contains("Ctrl+W"));
+
+            var paletteAlias = table.GetPlatformAliasText(IdeCommandRegistry.SearchCommands, ShortcutPreset.VSCode, platform);
             Assert.NotNull(paletteAlias);
-            Assert.Contains("Cmd+Shift+P", paletteAlias);
+            Assert.True(paletteAlias!.Contains("Cmd+Shift+P") || paletteAlias.Contains("Ctrl+Shift+P"));
+
+            // 两种预设下双 Shift 仍作为统一搜索的 IDE 扩展别名展示
+            Assert.Contains("双 Shift",
+                table.GetPlatformAliasText(IdeCommandRegistry.SearchEverywhere, ShortcutPreset.VSCode, platform));
+            Assert.Contains("双 Shift",
+                table.GetPlatformAliasText(IdeCommandRegistry.SearchEverywhere, ShortcutPreset.VS, platform));
         }
 
-        // VS 预设下保留的旧平台主键（Windows 上查 macOS 的 Cmd 别名、macOS 上查 Ctrl 别名）均应可见
-        var runAliasOnMac = table.GetPlatformAliasText(IdeCommandRegistry.RunStart, ShortcutPreset.VisualStudio, IdePlatform.MacOs);
-        Assert.Contains("Cmd+R", runAliasOnMac);
-        Assert.Contains("Ctrl+R", runAliasOnMac);
-        var runAliasOnWindows = table.GetPlatformAliasText(IdeCommandRegistry.RunStart, ShortcutPreset.VisualStudio, IdePlatform.Windows);
-        Assert.Contains("Cmd+R", runAliasOnWindows);
-        Assert.Contains("Ctrl+R", runAliasOnWindows);
+        // VS Code macOS 主提示 Cmd，其它平台为 Ctrl；VS 预设所有平台均为物理 Ctrl，互不混入旧 Cmd 别名
+        var vscodeMacAlias = table.GetPlatformAliasText(IdeCommandRegistry.SearchCommands, ShortcutPreset.VSCode, IdePlatform.MacOs);
+        Assert.NotNull(vscodeMacAlias);
+        Assert.Contains("Ctrl+Shift+P", vscodeMacAlias);
+        var vscodeWindowsAlias = table.GetPlatformAliasText(IdeCommandRegistry.SearchCommands, ShortcutPreset.VSCode, IdePlatform.Windows);
+        Assert.NotNull(vscodeWindowsAlias);
+        Assert.Contains("Cmd+Shift+P", vscodeWindowsAlias);
+        Assert.Null(table.GetPlatformAliasText(IdeCommandRegistry.SearchCommands, ShortcutPreset.VS, IdePlatform.MacOs));
+        Assert.Null(table.GetPlatformAliasText(IdeCommandRegistry.RunStart, ShortcutPreset.VS, IdePlatform.MacOs));
 
-        // VS 预设下双 Shift 仍可用并作为别名展示
-        Assert.Contains("双 Shift", table.GetPlatformAliasText(IdeCommandRegistry.SearchEverywhere, ShortcutPreset.VisualStudio, IdePlatform.Windows));
-        // VS Windows/Linux 下另存为未绑定，但可看到 macOS 的 Cmd+Shift+S 别名
-        var saveAsAlias = table.GetPlatformAliasText(IdeCommandRegistry.FileSaveAs, ShortcutPreset.VisualStudio, IdePlatform.Windows);
-        Assert.NotNull(saveAsAlias);
-        Assert.Contains("macOS", saveAsAlias);
-        Assert.Contains("Cmd+Shift+S", saveAsAlias);
+        // VS 预设下另存为按官方默认未绑定，不再保留旧 macOS Cmd+Shift+S 别名
+        Assert.Null(table.GetPlatformAliasText(IdeCommandRegistry.FileSaveAs, ShortcutPreset.VS, IdePlatform.Windows));
+        Assert.Null(table.GetPlatformAliasText(IdeCommandRegistry.FileSaveAs, ShortcutPreset.VS, IdePlatform.MacOs));
     }
 
     [Fact]
@@ -127,43 +142,58 @@ public class IdeShortcutViewModelTests
             Assert.True(settings.IsOpen);
 
             settings.SelectedShortcutPresetChoice =
-                settings.ShortcutPresetChoices.Single(c => c.Value == ShortcutPreset.VisualStudio);
+                settings.ShortcutPresetChoices.Single(c => c.Value == ShortcutPreset.VS);
 
             // 切换前列出差异；尚未应用，仍保持旧预设
             Assert.True(settings.HasPendingShortcutPresetChange);
             Assert.True(settings.ShowShortcutPresetDiff);
             Assert.True(settings.HasShortcutPresetChanges);
             Assert.False(string.IsNullOrWhiteSpace(settings.ShortcutPresetDiffSummary));
-            Assert.Equal(ShortcutPreset.Old8Lang, vm.ShortcutPreset);
+            Assert.Equal(ShortcutPreset.VSCode, vm.ShortcutPreset);
             Assert.Equal(
                 table.DiffPresets(
-                    ShortcutPreset.Old8Lang,
-                    ShortcutPreset.VisualStudio,
+                    ShortcutPreset.VSCode,
+                    ShortcutPreset.VS,
                     platform,
                     id => vm.CommandRegistry.Find(id)?.Title ?? id).Count,
                 settings.ShortcutPresetChanges.Count);
-            Assert.Contains(settings.ShortcutPresetChanges, c =>
-                c.Kind == ShortcutPresetChangeKind.Changed &&
-                c.Gesture == "Ctrl+Shift+S" &&
-                c.OldCommandId == IdeCommandRegistry.FileSaveAs &&
-                c.NewCommandId == IdeCommandRegistry.FileSaveAll);
+            var saveAllChange = Assert.Single(settings.ShortcutPresetChanges, c =>
+                c.Gesture == "Ctrl+Shift+S" && c.NewCommandId == IdeCommandRegistry.FileSaveAll);
+            if (platform == IdePlatform.MacOs)
+            {
+                Assert.Equal(ShortcutPresetChangeKind.Added, saveAllChange.Kind);
+                Assert.Null(saveAllChange.OldCommandId);
+            }
+            else
+            {
+                Assert.Equal(ShortcutPresetChangeKind.Changed, saveAllChange.Kind);
+                Assert.Equal(IdeCommandRegistry.FileSaveAs, saveAllChange.OldCommandId);
+            }
+
             Assert.Contains(settings.ShortcutPresetChanges, c =>
                 c.Kind == ShortcutPresetChangeKind.Added &&
                 c.Gesture == "Ctrl+T" &&
                 c.NewCommandId == IdeCommandRegistry.SearchEverywhere);
             Assert.Contains(settings.ShortcutPresetChanges, c =>
                 c.Kind == ShortcutPresetChangeKind.Added &&
-                c.Gesture == "Ctrl+K, Ctrl+C" &&
-                c.NewCommandId == IdeCommandRegistry.EditCommentLines);
+                c.Gesture == "Ctrl+K, Ctrl+D" &&
+                c.NewCommandId == IdeCommandRegistry.EditFormat);
+            if (platform == IdePlatform.MacOs)
+            {
+                Assert.Contains(settings.ShortcutPresetChanges, c =>
+                    c.Kind == ShortcutPresetChangeKind.Added &&
+                    c.Gesture == "Ctrl+K, Ctrl+C" &&
+                    c.NewCommandId == IdeCommandRegistry.EditCommentLines);
+            }
 
             settings.ApplyShortcutPreset();
 
-            Assert.Equal(ShortcutPreset.VisualStudio, vm.ShortcutPreset);
+            Assert.Equal(ShortcutPreset.VS, vm.ShortcutPreset);
             Assert.False(settings.HasPendingShortcutPresetChange);
             Assert.False(settings.ShowShortcutPresetDiff);
             Assert.Empty(settings.ShortcutPresetChanges);
             Assert.Equal(
-                ShortcutPreset.VisualStudio,
+                ShortcutPreset.VS,
                 store.Load().Settings.Navigation.ShortcutPreset);
             Assert.Contains(settings.FilteredShortcuts, i =>
                 i.CommandId == IdeCommandRegistry.FileSaveAll && i.IsBound && i.Shortcut == "Ctrl+Shift+S");
@@ -179,20 +209,22 @@ public class IdeShortcutViewModelTests
 
             // 取消切换：保持当前预设且清除待确认差异
             settings.SelectedShortcutPresetChoice =
-                settings.ShortcutPresetChoices.Single(c => c.Value == ShortcutPreset.Old8Lang);
+                settings.ShortcutPresetChoices.Single(c => c.Value == ShortcutPreset.VSCode);
             Assert.True(settings.HasPendingShortcutPresetChange);
             Assert.Contains(settings.ShortcutPresetChanges, c =>
-                c.Kind == ShortcutPresetChangeKind.Changed && c.Gesture == "Ctrl+Shift+S");
+                c.Kind == ShortcutPresetChangeKind.Removed &&
+                c.Gesture == "Ctrl+T" &&
+                c.OldCommandId == IdeCommandRegistry.SearchEverywhere);
             settings.CancelShortcutPreset();
             Assert.False(settings.HasPendingShortcutPresetChange);
-            Assert.Equal(ShortcutPreset.VisualStudio, vm.ShortcutPreset);
+            Assert.Equal(ShortcutPreset.VS, vm.ShortcutPreset);
             Assert.Empty(settings.ShortcutPresetChanges);
 
-            // 恢复本页默认会把快捷键预设一并恢复为 Old8Lang 并持久化
+            // 恢复本页默认会把快捷键预设一并恢复为 VS Code 并持久化
             settings.ResetCurrentCategory();
-            Assert.Equal(ShortcutPreset.Old8Lang, vm.ShortcutPreset);
+            Assert.Equal(ShortcutPreset.VSCode, vm.ShortcutPreset);
             Assert.Equal(
-                ShortcutPreset.Old8Lang,
+                ShortcutPreset.VSCode,
                 store.Load().Settings.Navigation.ShortcutPreset);
             Assert.Contains("已恢复", settings.StatusMessage);
         }
@@ -214,14 +246,14 @@ public class IdeShortcutViewModelTests
             vm.OpenSettings(SettingsSearchIndex.CategoryNavigation);
             var settings = vm.Settings;
 
-            // 旧预设：未绑定命令仍列出、可按动作名查找并显示禁用原因；快捷键条目显示作用域与平台别名
+            // VS Code 默认预设：未绑定命令仍列出、可按动作名查找并显示禁用原因；快捷键条目显示作用域与平台别名
             settings.RefreshShortcutReference();
-            var unboundFind = settings.FilteredShortcuts.Single(i => i.CommandId == IdeCommandRegistry.EditFind);
-            Assert.False(unboundFind.IsBound);
-            Assert.Contains("未绑定", unboundFind.Shortcut);
-            Assert.True(unboundFind.HasDisabledReason);
-            Assert.Contains("未打开文档", unboundFind.DisabledReason);
-            Assert.Equal("编辑器", unboundFind.ScopeDisplay);
+            var unbound = settings.FilteredShortcuts.Single(i => i.CommandId == IdeCommandRegistry.FileReload);
+            Assert.False(unbound.IsBound);
+            Assert.Contains("未绑定", unbound.Shortcut);
+            Assert.True(unbound.HasDisabledReason);
+            Assert.Contains("文档", unbound.DisabledReason);
+            Assert.Equal("全局", unbound.ScopeDisplay);
 
             var saveItem = settings.FilteredShortcuts.Single(i => i.CommandId == IdeCommandRegistry.FileSave);
             Assert.True(saveItem.IsBound);
@@ -236,10 +268,10 @@ public class IdeShortcutViewModelTests
             Assert.Contains(settings.FilteredShortcuts, i => i.CommandId == IdeCommandRegistry.EditFind);
             Assert.Contains(settings.FilteredShortcuts, i => i.CommandId == IdeCommandRegistry.EditFindReferences);
 
-            // 按按键查找：切到 Visual Studio 后 Ctrl+K 能反查到批量注释/取消注释/格式化
+            // 按按键查找：切到 VS 后 Ctrl+K 能反查到批量注释/取消注释/格式化
             settings.SearchQuery = "";
             settings.SelectedShortcutPresetChoice =
-                settings.ShortcutPresetChoices.Single(c => c.Value == ShortcutPreset.VisualStudio);
+                settings.ShortcutPresetChoices.Single(c => c.Value == ShortcutPreset.VS);
             settings.ApplyShortcutPreset();
             settings.SearchQuery = "Ctrl+K";
             Assert.Contains(settings.FilteredShortcuts, i => i.CommandId == IdeCommandRegistry.EditCommentLines);
@@ -254,7 +286,7 @@ public class IdeShortcutViewModelTests
             Assert.Contains(settings.FilteredShortcuts, i => !i.IsBound);
 
             // 搜索预设名称会展示预设卡片
-            settings.SearchQuery = "Visual Studio";
+            settings.SearchQuery = "VS Code";
             Assert.True(settings.HasAnySearchMatch);
             Assert.True(settings.ShowNavShortcutPreset);
 
@@ -400,7 +432,7 @@ public class IdeShortcutViewModelTests
         vm.OpenTabs.Add(tab);
         vm.ActiveTab = tab;
         var vsSettings = IdeSettings.CreateDefault();
-        vsSettings.Navigation.ShortcutPreset = ShortcutPreset.VisualStudio;
+        vsSettings.Navigation.ShortcutPreset = ShortcutPreset.VS;
         vm.ApplyGlobalSettings(vsSettings, persist: false);
         Assert.True(await vm.ExecuteShortcutCommandAsync(ShortcutBindingTable.DebugStartOrContinueCommandId));
         Assert.False(vm.Debug.IsDebugging);
