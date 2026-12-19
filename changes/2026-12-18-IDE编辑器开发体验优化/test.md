@@ -1238,3 +1238,19 @@ P1 重点 Integration 与调试，P2/P3 重点 LanguageServer 和 Integration，
 - 对照首轮门槛的通过项、阻塞项、已知限制
 - 失败复现、修复版本、复验编号与证据
 - 是否满足发布条件及剩余风险
+
+### 2026-12-19 第 125 轮：当前 HEAD 独立完成度复核
+
+- 复核基线：`fe5d72c42aa9032140bc9470f72a2d93d1008830`，工作区干净；macOS arm64，.NET SDK 11.0.100。
+- 静态复核：`task.md` 61 项中仅 MEM-04 已勾选（60 项未勾选）；`test.md` R01–R13 验收表 61 行中仅 MEM-04 为通过，其余 60 行未执行；第 120 轮以外无真实桌面验收记录，spec §5 要求的三项实机流程均无完整记录。详细缺口与行号证据见 [完成度复核](audit.md)。
+- `dotnet build Old8Lang.slnx -c Release --no-restore`：通过，0 错误、3 条既有警告（Syntax CS9107、Compiler CS0162、LanguageServer 测试 xUnit2013）；`dotnet build Old8Lang.slnx --no-restore`（Debug）：通过，0 错误、同 3 条警告。
+- `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`：exit 0；Parser 1370/1370、Conformance 1279/1279、Runtime 409/409、Backends 2791/2793（2 跳过）、Libraries 170/170、LanguageServer 909/909、Integration 537/537；总计 7467，通过 7465、跳过 2、失败 0，`knownFailures`/`failures`/`knownDefectRecovered`/`emptyProjects`/`infrastructureErrors` 均为空。
+- `dotnet test tests/Old8Lang.Tests.Integration/… -c Release --no-build --no-restore --filter "FullyQualifiedName~MainViewModel_ExecuteShortcutCommand_ResolvesF5AndReportsDisabledReasons"`：通过 1/1；现有断言证实 IL 模式 F5 被禁用，未满足 design §2.3 的“F5 与工具栏共用临时后端选择器”（仅工具栏 `StartDebugCommand` 能进入 `StartDebugCoreAsync` 选择器）。
+- 真实 LanguageServer 进程探针（当前 Release `Old8Lang.LanguageServer.dll`）：
+  - 外层函数花括号未闭合 + 当前行未闭合调用：`func greet(userName:string) -> void {\n    userAge <- 2\n    PrintLine(us` → 515 项通用关键字/函数/操作符/片段候选，不含 `userName`/`userAge`；
+  - 外层花括号未闭合 + 局部前缀：`func greet(userName:string) -> void {\n    userAge <- 2\n    user` → 515 项通用候选，不含局部变量/参数；
+  - 外层花括号未闭合 + 成员前缀：`class User { name: string }\nfunc run() -> void {\n    user <- User()\n    user.na` → 0 项；
+  - 平衡花括号对照：补上 `}` 后同一 `user.na` → 1 项 `name`。
+  以上结果说明未闭合代码块的保守回退只在花括号平衡时启用，未闭合块会退化为通用候选/空候选。
+- 静态确认的其它缺口：本地片段追加未与 LSP snippet 去重（可能显示同名重复项）；`SignatureHelpBar` 为 `IsHitTestVisible=False` 且隐藏滚动条的裁剪浮层，无 `ToolTip`（与本文第 312 行“完整文本同时作为工具提示”不一致）且无空间翻转/回退；`IdeMargin` 使用写死颜色而非主题资源；补全项无详情区/种类图标；`OnEditorTextEntered` 无右括号跳过自动闭合逻辑；`CompletionHandler` 未接入设计中的“最近有效快照”映射（REC-03）。
+- 未执行：真实桌面鼠标/键盘/输入法/焦点/主题验收、真实 VM/解释器 DAP 暂停与条件/命中/日志断点、VS Code 等第三方客户端兼容性、Windows/Linux 验收、真实端到端性能指标（PERF-01/02/03）。本轮全量门禁通过不等于本 change 首轮验收通过。
