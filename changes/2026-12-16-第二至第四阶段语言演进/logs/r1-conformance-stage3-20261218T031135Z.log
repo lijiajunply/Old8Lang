@@ -1,4 +1,0 @@
-Test run for /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Conformance/bin/Release/net10.0/Old8Lang.Tests.Conformance.dll (.NETCoreApp,Version=v10.0)
-A total of 1 test files matched the specified pattern.
-No test matches the given testcase filter `(((Category!=Performance)&(Category!=EnvironmentRequired))|(Category=PerformanceSmoke))&(DisplayName~STAGE3)` in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/Old8Lang.Tests.Conformance/bin/Release/net10.0/Old8Lang.Tests.Conformance.dll
-

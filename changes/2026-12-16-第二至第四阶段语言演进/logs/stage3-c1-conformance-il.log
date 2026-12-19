@@ -1,9 +1,0 @@
-[编译信息] 编译成功
-["Alice"]
-["Alice"]
-STAGE3_LAMBDA_CONTEXT_OK
-------------------
-Parser Build Time : 51.8938ms
-IL Compile Time : 69.0918ms
-Process Run Time : 9.3324ms
-Total : 130.318ms
