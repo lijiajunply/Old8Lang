@@ -1,3 +1,0 @@
-// P0: object destructuring on non-object
-{name: n} <- 5
-PrintLine(n)

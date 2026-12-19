@@ -1,3 +1,0 @@
-// P0: existing no-rest destructuring duplicate target name
-[x, x] <- [1, 2]
-PrintLine(x)

@@ -1,3 +1,0 @@
-b <- {0, ...['a'~'c']}
-PrintLine(b[1].ToStr())
-PrintLine(b[1].ToStr() == "a")

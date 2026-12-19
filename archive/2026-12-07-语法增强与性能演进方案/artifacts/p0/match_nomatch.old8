@@ -1,5 +1,0 @@
-// P0: match with no successful branch
-r <- match 5 {
-    case 1 -> "one"
-}
-PrintLine(r)

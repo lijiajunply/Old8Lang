@@ -1,3 +1,0 @@
-// P0: object destructuring with missing key
-{name: n} <- {"age": 1}
-PrintLine(n)
