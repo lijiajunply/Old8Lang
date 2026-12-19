@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -22,21 +23,21 @@ public sealed record IdeBreakpointMarker(
 /// </summary>
 public sealed class IdeMargin : AbstractMargin
 {
-    private static readonly IBrush BreakpointBrush = new SolidColorBrush(Color.Parse("#E04C4C"));
-    private static readonly IBrush RejectedBrush = new SolidColorBrush(Color.Parse("#E0A03C"));
-    private static readonly IBrush RunBrush = new SolidColorBrush(Color.Parse("#3FAE7A"));
-    private static readonly IBrush TestPassedBrush = new SolidColorBrush(Color.Parse("#3FAE7A"));
-    private static readonly IBrush TestFailedBrush = new SolidColorBrush(Color.Parse("#E04C4C"));
-    private static readonly IBrush TestPendingBrush = new SolidColorBrush(Color.Parse("#6C9FE8"));
-    private static readonly Pen PendingPen = new(BreakpointBrush, 1.4);
-    private static readonly Pen DisabledPen = new(Brushes.Gray, 1.4);
-    private static readonly Cursor HandCursor = new(StandardCursorType.Hand);
+    private readonly Cursor _handCursor = new(StandardCursorType.Hand);
     private const double BreakpointColumnWidth = 18;
     private const double TestColumnWidth = 16;
     private int _lastTipLine = -1;
     private int? _previewLine;
     private ContextMenu? _testMenu;
     private ContextMenu? _breakpointMenu;
+
+    public IdeMargin()
+    {
+        AutomationProperties.SetName(this, "断点与测试边栏");
+    }
+
+    /// <summary>高对比模式下加粗边栏形状描边（颜色仍来自主题资源）。</summary>
+    public bool IsHighContrast { get; set; }
 
     public Func<int, IdeBreakpointMarker?>? BreakpointLookup { get; set; }
     public Func<int, bool>? CanToggleBreakpoint { get; set; }
@@ -49,6 +50,18 @@ public sealed class IdeMargin : AbstractMargin
     public Func<TestCaseRowViewModel, Task>? RunTestCaseAsync { get; set; }
     public Func<TestCaseRowViewModel, Task>? DebugTestCaseAsync { get; set; }
     public Func<TestCaseRowViewModel, Task>? JumpToTestCaseAsync { get; set; }
+
+    private IBrush ResolveBrush(string resourceKey, Color fallback)
+    {
+        if (Application.Current is { } application &&
+            application.TryFindResource(resourceKey, ActualThemeVariant, out var value) &&
+            value is IBrush brush)
+        {
+            return brush;
+        }
+
+        return new SolidColorBrush(fallback);
+    }
 
     protected override Size MeasureOverride(Size availableSize) => new(BreakpointColumnWidth + TestColumnWidth, 0);
 
@@ -83,6 +96,15 @@ public sealed class IdeMargin : AbstractMargin
 
         var centerX = BreakpointColumnWidth / 2;
         var testCenterX = BreakpointColumnWidth + TestColumnWidth / 2;
+        var breakpointBrush = ResolveBrush("Status.Error", Color.Parse("#E04C4C"));
+        var rejectedBrush = ResolveBrush("Status.Warning", Color.Parse("#E0A03C"));
+        var runBrush = ResolveBrush("Status.Success", Color.Parse("#3FAE7A"));
+        var disabledBrush = ResolveBrush("Text.Disabled", Color.Parse("#77777D"));
+        var testPendingBrush = ResolveBrush("Accent", Color.Parse("#6C9FE8"));
+        var strokeWidth = IsHighContrast ? 2.2 : 1.4;
+        var pendingPen = new Pen(breakpointBrush, strokeWidth);
+        var disabledPen = new Pen(disabledBrush, strokeWidth);
+        var testBorderPen = new Pen(ResolveBrush("Surface.Editor", Colors.White), IsHighContrast ? 1.6 : 0.9);
         foreach (var visualLine in textView.VisualLines)
         {
             var lineNumber = visualLine.FirstDocumentLine.LineNumber;
@@ -106,40 +128,54 @@ public sealed class IdeMargin : AbstractMargin
             {
                 if (!state.Enabled)
                 {
-                    drawingContext.DrawEllipse(null, DisabledPen, center, 4.2, 4.2);
+                    drawingContext.DrawEllipse(null, disabledPen, center, 4.2, 4.2);
                 }
                 else
                 switch (state.State)
                 {
                     case BreakpointState.Verified:
-                        drawingContext.DrawEllipse(BreakpointBrush, null, center, 4.6, 4.6);
+                        drawingContext.DrawEllipse(breakpointBrush, null, center, 4.6, 4.6);
                         break;
                     case BreakpointState.Rejected:
-                        DrawDiamond(drawingContext, center);
+                        DrawDiamond(drawingContext, center, rejectedBrush, IsHighContrast);
                         break;
                     default:
-                        drawingContext.DrawEllipse(null, PendingPen, center, 4.2, 4.2);
+                        drawingContext.DrawEllipse(null, pendingPen, center, 4.2, 4.2);
                         break;
                 }
             }
             else if (_previewLine == lineNumber && script is null)
             {
-                drawingContext.DrawEllipse(null, PendingPen, center, 4.2, 4.2);
+                drawingContext.DrawEllipse(null, pendingPen, center, 4.2, 4.2);
             }
 
             if (script is not null)
             {
-                DrawPlayGlyph(drawingContext, new Point(centerX, y));
+                DrawPlayGlyph(drawingContext, new Point(centerX, y), runBrush);
             }
 
             if (tests.Count > 0)
             {
-                DrawTestMarker(drawingContext, new Point(testCenterX, y), tests);
+                DrawTestMarker(
+                    drawingContext,
+                    new Point(testCenterX, y),
+                    tests,
+                    runBrush,
+                    breakpointBrush,
+                    testPendingBrush,
+                    testBorderPen);
             }
         }
     }
 
-    private static void DrawTestMarker(DrawingContext drawingContext, Point center, IReadOnlyList<TestCaseRowViewModel> tests)
+    private static void DrawTestMarker(
+        DrawingContext drawingContext,
+        Point center,
+        IReadOnlyList<TestCaseRowViewModel> tests,
+        IBrush passedBrush,
+        IBrush failedBrush,
+        IBrush pendingBrush,
+        Pen borderPen)
     {
         var status = tests.Any(t => string.Equals(t.Status, "failed", StringComparison.Ordinal) ||
                                     string.Equals(t.Status, "未完成", StringComparison.Ordinal) ||
@@ -150,14 +186,14 @@ public sealed class IdeMargin : AbstractMargin
                 : "pending";
         var brush = status switch
         {
-            "failed" => TestFailedBrush,
-            "passed" => TestPassedBrush,
-            _ => TestPendingBrush
+            "failed" => failedBrush,
+            "passed" => passedBrush,
+            _ => pendingBrush
         };
         drawingContext.DrawRectangle(brush, null, new Rect(center.X - 3.6, center.Y - 3.6, 7.2, 7.2));
         if (tests.Count > 1)
         {
-            drawingContext.DrawRectangle(null, new Pen(Brushes.White, 0.9),
+            drawingContext.DrawRectangle(null, borderPen,
                 new Rect(center.X - 4.8, center.Y - 4.8, 9.6, 9.6));
         }
     }
@@ -193,8 +229,8 @@ public sealed class IdeMargin : AbstractMargin
         var tests = TestLookup?.Invoke(line.Value) ?? [];
         var canToggle = CanToggleBreakpoint?.Invoke(line.Value) == true;
         Cursor = inBreakpointColumn
-            ? script is not null || canToggle ? HandCursor : Cursor.Default
-            : tests.Count > 0 ? HandCursor : Cursor.Default;
+            ? script is not null || canToggle ? _handCursor : Cursor.Default
+            : tests.Count > 0 ? _handCursor : Cursor.Default;
 
         string? tip = !inBreakpointColumn
             ? tests.Count > 0
@@ -318,6 +354,13 @@ public sealed class IdeMargin : AbstractMargin
 
         _lastTipLine = line;
         ToolTip.SetTip(this, tip);
+        AutomationProperties.SetName(this, string.IsNullOrWhiteSpace(tip) ? "断点与测试边栏" : tip.Replace('\n', ' '));
+    }
+
+    public void CloseMenus()
+    {
+        _testMenu?.Close();
+        _breakpointMenu?.Close();
     }
 
     private void ShowTestMenu(IReadOnlyList<TestCaseRowViewModel> tests)
@@ -417,7 +460,7 @@ public sealed class IdeMargin : AbstractMargin
         _ => "待验证"
     };
 
-    private static void DrawDiamond(DrawingContext context, Point center)
+    private static void DrawDiamond(DrawingContext context, Point center, IBrush brush, bool highContrast)
     {
         var geometry = new StreamGeometry();
         using (var ctx = geometry.Open())
@@ -429,10 +472,10 @@ public sealed class IdeMargin : AbstractMargin
             ctx.EndFigure(true);
         }
 
-        context.DrawGeometry(RejectedBrush, null, geometry);
+        context.DrawGeometry(brush, highContrast ? new Pen(brush, 1.2) : null, geometry);
     }
 
-    private static void DrawPlayGlyph(DrawingContext context, Point center)
+    private static void DrawPlayGlyph(DrawingContext context, Point center, IBrush brush)
     {
         var geometry = new StreamGeometry();
         using (var ctx = geometry.Open())
@@ -443,6 +486,6 @@ public sealed class IdeMargin : AbstractMargin
             ctx.EndFigure(true);
         }
 
-        context.DrawGeometry(RunBrush, null, geometry);
+        context.DrawGeometry(brush, null, geometry);
     }
 }

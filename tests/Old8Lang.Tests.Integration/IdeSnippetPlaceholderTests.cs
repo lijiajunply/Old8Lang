@@ -45,6 +45,41 @@ public class IdeSnippetPlaceholderTests
     }
 
     [Fact]
+    public void SessionBackwardTabFromFinalTabstopSelectsLastPlaceholderThenEarlierOnes()
+    {
+        var expansion = SnippetExpander.Expand("if ${1:cond} {\n\t${2:body}\n}");
+        var finalOffset = 10 + expansion.Text.Length;
+        var session = SnippetPlaceholderSession.FromExpansion(
+            expansion,
+            baseOffset: 10,
+            initialCaretOffset: finalOffset);
+        Assert.NotNull(session);
+
+        var last = session.Move(finalOffset, backward: true);
+        Assert.True(last.Handled);
+        Assert.False(last.Ended);
+        var secondPlaceholder = expansion.Placeholders.First(p => p.Index == 2);
+        Assert.Equal(10 + secondPlaceholder.Start, last.SelectionStart);
+        Assert.Equal(secondPlaceholder.End - secondPlaceholder.Start, last.SelectionLength);
+
+        var first = session.Move(last.SelectionStart, backward: true);
+        Assert.True(first.Handled);
+        Assert.False(first.Ended);
+        var firstPlaceholder = expansion.Placeholders.First(p => p.Index == 1);
+        Assert.Equal(10 + firstPlaceholder.Start, first.SelectionStart);
+        Assert.Equal(firstPlaceholder.End - firstPlaceholder.Start, first.SelectionLength);
+
+        var atStart = session.Move(first.SelectionStart, backward: true);
+        Assert.True(atStart.Handled);
+        Assert.False(atStart.Ended);
+        Assert.Equal(0, atStart.SelectionLength);
+
+        var forward = session.Move(first.SelectionStart, backward: false);
+        Assert.True(forward.Handled);
+        Assert.Equal(10 + secondPlaceholder.Start, forward.SelectionStart);
+    }
+
+    [Fact]
     public void SessionTracksReplacementInsideFirstPlaceholderAndShiftsLaterRanges()
     {
         var expansion = SnippetExpander.Expand("let ${1:name} = ${2:value}");
@@ -118,6 +153,27 @@ public class IdeSnippetPlaceholderTests
             withFinalTabstop.CaretOffset);
         Assert.NotNull(finalCaret);
         Assert.False(finalCaret.TryGetCurrentRange(out _, out _));
+    }
+
+    [Fact]
+    public void LocalSnippetResourceLoadsArrayPrefixesAndPreservesPlaceholders()
+    {
+        var snippets = Old8Lang.Ide.Editor.Old8SnippetLoader.LoadSnippets();
+
+        Assert.NotEmpty(snippets);
+        Assert.Contains(snippets, snippet => snippet.Prefix == "func");
+        Assert.Contains(snippets, snippet => snippet.Prefix == "fn");
+        Assert.Contains(snippets, snippet => snippet.Prefix == "class");
+        var functionSnippet = snippets.First(snippet => snippet.Prefix == "func");
+        Assert.Contains("${1:name}", functionSnippet.Body, StringComparison.Ordinal);
+        Assert.Contains("$0", functionSnippet.Body, StringComparison.Ordinal);
+
+        var expansion = SnippetExpander.Expand(functionSnippet.Body);
+        Assert.Contains(expansion.Placeholders, placeholder => placeholder.Index == 1);
+        Assert.Contains(expansion.Placeholders, placeholder => placeholder.Index == 0);
+        var session = SnippetPlaceholderSession.FromExpansion(expansion, 0, expansion.CaretOffset);
+        Assert.NotNull(session);
+        Assert.True(session.IsActive);
     }
 
     [Fact]

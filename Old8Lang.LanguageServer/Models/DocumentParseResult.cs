@@ -96,6 +96,12 @@ public class DocumentParseResult
 
     /// <summary>3.0 只读语义模型快照，供第三阶段诊断、提示与代码操作复用符号身份和项目快照。</summary>
     public Old8Lang.Semantic.SemanticAnalysisSnapshot? SemanticSnapshot { get; set; }
+
+    /// <summary>
+    /// 同一文档在本次解析失败前最近一次成功解析的快照（不包含恢复/占位 AST）。
+    /// 仅用于受限补全回退，不写回缓存或正式索引。
+    /// </summary>
+    public DocumentParseResult? LastValidSnapshot { get; set; }
 }
 
 /// <summary>

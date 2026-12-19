@@ -20,6 +20,35 @@ public static class CompletionCandidatePolicy
             ? items
             : items.Where(item => item.Kind != SnippetKind).ToList();
     }
+
+    /// <summary>
+    /// 手动补全同时合并本地片段与 LSP 片段时，若本地片段已有同名片段，移除 LSP 重复项，
+    /// 保留本地片段带完整占位符编辑信息的条目；其它同名不同标签或非片段候选不受影响。
+    /// </summary>
+    public static IReadOnlyList<LspCompletionItem> RemoveLocalSnippetDuplicates(
+        IReadOnlyList<LspCompletionItem>? items,
+        IEnumerable<string>? localSnippetLabels)
+    {
+        if (items is null || items.Count == 0)
+        {
+            return [];
+        }
+
+        if (localSnippetLabels is null)
+        {
+            return items;
+        }
+
+        var labels = new HashSet<string>(localSnippetLabels, StringComparer.Ordinal);
+        if (labels.Count == 0)
+        {
+            return items;
+        }
+
+        return items
+            .Where(item => item.Kind != SnippetKind || !labels.Contains(item.Label))
+            .ToList();
+    }
 }
 
 public enum CompletionRequestStatus

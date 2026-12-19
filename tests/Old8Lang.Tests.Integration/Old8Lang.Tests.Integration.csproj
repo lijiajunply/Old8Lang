@@ -30,5 +30,6 @@
 
   <ItemGroup>
     <None Update="Gui\macos_ax_helper.swift" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Ide\macos_ide_ax_helper.swift" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

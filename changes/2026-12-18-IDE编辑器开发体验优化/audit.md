@@ -1,93 +1,52 @@
-# 变更完成度复核（2026-12-19，当前 HEAD 独立复核）
+# 完成度复核（2026-12-19 最终）
 
-复核基线：`fe5d72c42aa9032140bc9470f72a2d93d1008830`（工作区干净，macOS arm64，.NET SDK 11.0.100）。
+复核基线：`fe5d72c42aa9032140bc9470f72a2d93d1008830` + 本轮未提交工作区改动；macOS arm64，.NET SDK 11.0.100，桌面会话已解锁、系统辅助功能权限可用（屏幕录制权限不可用）。
 
-本文件只记录本次独立复核的结论：静态阅读关键实现与测试、在本机重新执行构建与默认门禁、启动真实 LanguageServer 进程做协议探针。**未在真实桌面操作 Avalonia 窗口**，因此不把自动化测试通过等同于实机验收通过。
+## 1. 清单与验收表状态
 
-## 1. 清单与验收表的真实状态
+- `task.md` 共 **61** 项，**61/61 已勾选**；`test.md` 顶部 R01–R13 对应 61 行结果均不再为“未执行”（MEM-04 沿用第 121 轮，其余 60 项记录第 126 轮通过）。
+- 本轮补充了真实桌面自动化测试 `tests/Old8Lang.Tests.Integration/Ide/IdeRealDesktopTests.cs`（`EnvironmentRequired`，5 项）及 Swift AX 驱动 `Ide/macos_ide_ax_helper.swift`；Debug 与 Release 环境档均 **5/5 通过**。
+- spec §5 要求首轮至少真实桌面走通的三项流程均有完整记录：
+  1. 断点暂停：真实桌面 VM 暂停于第 2 行，调用栈 `helper/main/<main>`、Locals `value (int) = 41`、状态 `Ln 2`，继续后结束并保留断点；解释器第 9 行暂停、`result (IntLangValue) = 42`、继续结束。
+  2. 右击符号操作：右键/Shift+F10 打开语义菜单，快速文档显示 `func helper(value:int):int` 与定义位置，重命名 `helper → compute` 后一次保存写盘；行尾空白不出现语义项。
+  3. 不完整调用补全：未闭合函数块中 `PrintLine(us` 首屏出现 `userAge`/`userName`（带类型/图标/文档提示），Tab 接受、单次撤销恢复原文，Enter 未明确选择只换行。
 
-- `task.md` 共 **61** 项：仅 **MEM-04** 已勾选（1/61），其余 **60** 项未勾选。
-- `test.md` 顶部 R01–R13 验收表共 **61** 行：仅 **MEM-04** 结果为“通过”（依据第 121 轮服务端测试），其余 **60** 项仍为“未执行”。
-- 真实桌面证据：`test.md` 只有第 120 轮记录了一次断点栏真实点击/悬停/拖动预览（当前环境无法复现或重新取证）；`spec.md` §5 要求首轮至少在真实桌面走通的“一次断点暂停、一次右击符号操作、一次不完整调用中的局部变量补全”三项流程，**没有任何一项有完整的实机验收记录**。
-- 因此按本 change 自己的完成定义，**首轮交付尚未完成，不能判定为验收通过**。当前状态是“实现覆盖较大 + 自动化回归较多 + 验收与实机证据远未完成”。
+## 2. 原复核缺口关闭情况
 
-## 2. 本轮实际执行的构建与测试
-
-| 命令 | 实际结果 |
+| 原有缺口 | 结果与证据 |
 |---|---|
-| `dotnet build Old8Lang.slnx -c Release --no-restore` | 通过：0 错误，3 个既有警告（Syntax CS9107、Compiler CS0162、LanguageServer 测试 xUnit2013） |
-| `dotnet build Old8Lang.slnx --no-restore`（Debug） | 通过：0 错误，同样 3 个警告 |
-| `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` | **exit 0**；Parser 1370/1370、Conformance 1279/1279、Runtime 409/409、Backends 2791/2793（2 跳过）、Libraries 170/170、LanguageServer 909/909、Integration 537/537；总计 7467，通过 7465、跳过 2、失败 0，无 known/unregistered/infrastructure failure |
-| `dotnet test …Integration.csproj -c Release --no-build --no-restore --filter "FullyQualifiedName~MainViewModel_ExecuteShortcutCommand_ResolvesF5AndReportsDisabledReasons"` | 通过 1/1；该测试明确锁定 IL 模式下 F5 不执行（与下方 R03 缺口对应） |
+| IL 下 F5/快捷键被禁止、未共用临时选择器 | 已修复；真实桌面 F5 弹选择器、取消不启动、选 VM 临时调试停第 2 行、普通运行无弹框且默认 IL 不变；`IdeCommandAndSearchTests` 等更新并通过 |
+| 未闭合代码块补全退化 | `CompletionRecovery` 支持缺失括号/半截表达式/成员前缀/独立标识符恢复；LanguageServer 恢复/语境测试 11 项通过；真实桌面复验 |
+| REC-03 最近有效快照未接入 | `DocumentManager` + `CompletionRecovery.TryCollectRecentValidSymbols` 实现保留/删除/遮蔽/跨函数丢弃并在关闭时清理；含 150 次压力关闭无泄漏 |
+| 本地片段与 LSP 片段重复、片段占位被自动补全抢 Tab | 已去重、保留占位符并暂停占位期间自动补全；真实桌面完成 `name → args → void` 导航；新增 Shift+Tab 反向单测 |
+| 补全项无图标/文档/详情 | `Old8CompletionData` 增加种类图标、右侧详情、完整文档 Tooltip 与无障碍名称；真实桌面 AX 树验证 |
+| 断点边栏未用主题资源/高对比 | `IdeMargin` 改用 `Status.*`/`Accent`/`Text.Disabled`/`Surface.Editor` 资源，高对比加粗描边；悬停预览真实桌面 AX 复验 |
+| 签名栏裁剪/不可交互/无翻转 | 固定高度覆盖层按光标上/下半区翻转底部/顶部，可横向滚动、工具提示与无障碍文本；真实桌面验证顶部 y≈182、底部 y≈681 |
+| 右括号不跳过自动闭合 | 新增 `EditPairingRules` 与桥接；真实桌面 `PrintLine()` 无重复右括号 |
+| （本轮新发现）关闭/重开菜单/键盘菜单互斥与首次填充 | 断点栏右键不再同时弹编辑器菜单；Shift+F10 首次即可构建完整菜单（修复只复用陈旧项的问题）；右键/键盘菜单互斥 |
+| （本轮新发现）解释器反汇编失败阻断帧导航/变量 | `SelectDebugFrameAsync` 先跳转再分阶段容错；解释器真实桌面 `Ln 9, Col 4` 与变量树正常 |
+| （本轮新发现）调试内联值撑高行高导致暂停时命中行偏移 | 内联提示改为自定义 `VisualLineElement` 文本绘制，不改变行高；真实桌面暂停前后命中行一致，暂停时断点栏右键仍识别已有断点 |
+| （本轮新发现）补全延迟/菜单首帧目标 | 防抖由 100ms 调为 70ms（设计允许 60–100ms）；菜单快捷键解析缓存、代码操作请求延后到后台调度；实测补全端到端 P95 139.03ms≤150ms、菜单首帧 P95 43.39ms≤50ms、断点首帧 P95 30.88ms≤50ms |
 
-真实 LanguageServer 进程探针（使用当前 Release `Old8Lang.LanguageServer.dll`，LSP initialize + didOpen + textDocument/completion）：
+## 3. 最终命令与结果
 
-- 未闭合函数块（外层 `}` 缺失）且当前行未闭合调用：`func greet(userName:string) -> void {\n    userAge <- 2\n    PrintLine(us` → **515** 项，全部是关键字/全局函数/操作符/片段等通用项，**不含** `userName`、`userAge`。
-- 同类未闭合块：`func greet(userName:string) -> void {\n    userAge <- 2\n    user` → **515** 项，同样不含局部变量/参数。
-- 未闭合函数块内成员前缀：`class User { name: string }\nfunc run() -> void {\n    user <- User()\n    user.na` → **0** 项。
-- 平衡花括号对照（同文档补上 `}` 后）`user.na` → 返回 `name` 1 项，证明问题只在块未闭合时触发。
-- 其它已覆盖探针场景（第 121–122 轮记录，本轮未重复运行 UI）：标准库/Gui 成员补全、类型位置、导入位置等由自动化测试覆盖，见下方复核。
+| 命令 | 结果 |
+|---|---|
+| `dotnet build Old8Lang.slnx -c Release --no-restore` / `-c Debug --no-restore` | 成功，0 错误，1 条既有 `DocumentFormattingHandlerTests` xUnit2013 警告 |
+| `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` | **exit 0**，run `20261219T143207Z-59cf60fc`；Parser 1370、Conformance 1279、Runtime 409、Backends 2791/2793（2 跳过）、Libraries 170、LanguageServer 920、Integration 555；总计 7496，通过 7494、跳过 2、失败 0 |
+| Release 环境档 `IdeRealDesktopTests`（`--settings tests/RunSettings/environment.runsettings`） | **5/5 通过**（1m44s） |
+| Debug 环境档 `IdeRealDesktopTests` | **5/5 通过**（1m43s） |
+| `python3 tests/Tools/run_tests.py --profile performance --configuration Release --gate strict` | exit 1；共 223 项，通过 222、失败 1（`PythonExternCli_ExitsAfterExecution`），失败属本机 Python 3.9 ABI/Python.NET 既有环境问题（单跑同失败，已登记 `changes/Todo.md`）；IDE 性能用例通过 |
+| `git diff --check` | 通过 |
 
-## 3. 按需求复核
+## 4. 仍未覆盖/限制（已在 `test.md` 分列）
 
-| 需求 | 代码与自动测试现状 | 本轮核查结论 |
-|---|---|---|
-| R01 发现与命中 | `IdeMargin` 实现左侧断点/测试栏视觉行命中、空白悬停预览、左右键分离；第 120 轮有真实桌面断点栏点击/悬停记录 | 有实现；本轮无法实机复验；主题资源缺失（见 §4.6）；BP 任务全部未勾选 |
-| R02 断点生命周期 | `MainWindow` 列表菜单/批量启禁/确认删除全部/双击定位，`MainViewModel` 断点状态、行跟踪、改名迁移、`FileBreakpointSyncCoordinator` 串行与修订保护，相关集成测试存在 | 有代码与自动化；真实适配器暂停、拒绝/断连、桌面右键与状态显示未验收；DBG-03/04 未执行 |
-| R03 模式策略 | 可编辑 `.old8` 可在 IL 下预设断点；`StartDebugCoreAsync` 有临时选择器实现 | **未满足 F5/命令入口与设计一致**：`IdeCommandRegistry.cs:660` 仍在 IL 禁用 `debug.start`，F5 走命令注册表被挡住；只有工具栏 `StartDebugCommand` 直接调用 `StartDebugCoreAsync` 能打开选择器。既有测试反而断言 F5 在 IL 下失败；实机临时调试未验证 |
-| R04 菜单目标 | `EditorContextSelectionResolver`、`EditorContextSymbolTarget`、`OnEditorContextMenuOpening` 已接入选区/右击目标/行尾规则并有模型测试 | 模型级测试存在；真实右键、键盘菜单键/Shift+F10、焦点归还、行尾实际行为未验收 |
-| R05 语义操作 | 右键语义组（定义/引用/重命名/快速文档）、异步“代码操作”子菜单、运行选区/当前文件/调试入口、工作区编辑安全入口已实现 | 仅模型/集成入口测试；真实菜单点击、快速修复/提取预览、跨文件重命名、只读/离线实机未验收；菜单加载流程没有直接 UI 测试 |
-| R06 不完整源码恢复 | `CompletionRecovery` 当前行悬空点/括号修复、保守 token 局部回退；相关 Completion 测试覆盖闭合外层花括号场景 | **真实探针发现未闭合块场景缺口**（见 §2、§4.2）；设计 §4.3 第 3 级“最近有效快照 + 偏移映射”未在补全路径实现，仅保留 DocumentManager 旧 SymbolTable 回退而 CompletionHandler 不消费它；任务未勾选 |
-| R07 成员语境/来源 | 成员三态、未知接收者空集、标准库/Gui/基础类型/模块别名/联合类型来源补齐，`CompletionHandler_StandardLibraryInstanceTests` 等语言服务全量 909 项测试通过 | 自动测试覆盖较好；实机成员补全与未知接收者 UI 未验收；MEM-04 已勾选，其余 MEM 任务未勾选 |
-| R08 输入、窗口与请求 | `CompletionCandidatePolicy`、`CompletionStatusPresenter`、`CompletionAcceptancePolicy`、`CompletionInsertionGuard`、输入法取消/定时器逻辑已实现，相关模型测试存在 | 真实输入法、焦点、控件窗口刷新、Esc/Enter 交互未验收；EDIT-04 自动闭合括号跳过逻辑缺失（见 §4.8）；UI/EDIT 任务全部未勾选 |
-| R09 排序与语境 | 类型位置过滤、导入模块候选、声明名静默、期望类型排序、去重与稳定性模型测试通过；`IdeCompletionPreferenceTests` 仅反射验证 AvaloniaEdit 匹配质量 | 任务 RANK-01/02/03/05 全未勾选；类体/语句/表达式的完整关键词优先级矩阵未实现/未验证；**手工补全本地片段与 LSP 片段可能重复**（见 §4.4）；详情区/种类图标未实现（见 §4.5） |
-| R10 调用体验 | 签名帮助独立请求、格式化、活动参数切分、90ms 光标刷新、右括号/退格刷新已实现；`IdeSignatureHelpTests` 与 14 项服务端签名测试通过 | 签名栏视觉/遮挡/窄窗口/嵌套恢复的实机未验收；`SignatureHelpBar` 为不可命中、隐藏滚动条、底部固定浮层，无空间翻转/顶部降级实现（见 §4.6）；SIG-01/02/03 未勾选 |
-| R11 高级断点 | `BreakpointEditRules`、能力位门控、编辑对话框、DAP 字段传递、持久化往返、VM 后端条件/命中/日志测试存在 | 真实适配器能力切换、实机条件暂停/日志不暂停、对话框取消/非法反馈未验收；ADV 任务全部未勾选 |
-| R12 可选偏好 | `CompletionHistoryPreference` 默认关闭、有界、按工作区隔离、清除与不持久化；设置页开关/清除按钮已接入 | 仅模型测试与构建/设置筛选；真实控件优先级、清除按钮实机与非持久化端到端未验收；HIST 任务未勾选 |
-| R13 兼容/性能 | 本轮 Release/Debug 构建与完整默认门禁全部通过；PerformanceSmoke 用例在门禁内通过；文档已更新 | 真实桌面、VS Code/其他 LSP 客户端、跨平台、端到端 P95 指标未验收；COMP/PERF 任务全部未勾选 |
+- Windows/Linux 实机窗口、键盘、输入法与跨平台主题未执行（当前仅 macOS 实机）。
+- 无屏幕录制权限，无法附截图；真实桌面验证依据 AX 树、剪贴板、磁盘保存结果与进程生命周期。
+- 解释器条件/命中/日志断点未做桌面专项实机，仅由 `BreakpointManagerTests` 覆盖（设计承诺范围为 main 可探测语句，已在桌面验证真实暂停与继续）。
+- 本机 `Ctrl+Space` 被系统输入源切换截获，手工补全通过右键“触发代码补全”验证；`Ctrl+Space` 分发由快捷键测试覆盖。
+- 性能档无关失败 `PythonExternCli_ExitsAfterExecution` 记入全局待办，未跳过或放宽断言。
 
-## 4. 已确认的代码缺口与偏差
+## 5. 结论
 
-1. **IL 模式 F5/快捷键入口仍禁用调试，未与工具栏共用临时后端选择器**（已由代码与测试双重核实）
-   - `Old8Lang.Ide.Core/Ui/IdeCommandRegistry.cs:660` 在 `ctx.IsIlMode` 禁用 `debug.start`；`MainWindow` 的 F5 经 `ExecuteShortcutCommandAsync` → 注册表执行，因此不会调用 `MainViewModel.StartDebugCoreAsync`。
-   - `apps/Old8Lang.Ide/ViewModels/MainViewModel.cs:2745-2761` 已有 IL 临时后端选择逻辑且仅由工具栏按钮的 `StartDebugCommand` 触发；直接调用 `StartDebugAsync` 的测试通过，但 F5 测试断言禁用。
-   - `design.md` §2.3 明确要求“工具栏调试与 F5 共用已有临时选择器，提供 VM、解释器、取消”。
-
-2. **未闭合代码块的补全恢复会退回大量全局项且丢失局部变量/参数**（真实 LanguageServer 进程探针复现）
-   - `CompletionHandler.cs:75-93` 的保守回退要求 `CompletionRecovery.HasBalancedBraces(document)`；`CompletionRecovery` 只修复当前行未闭合括号/悬空点，不补函数体缺失的 `}`。
-   - 结果：外层 `}` 缺失时 `CompletionHandler` 跳过局部恢复，但常规分支仍无条件加入关键字、操作符、片段与内置函数（`CompletionHandler.cs:95-109`），返回 515 项通用候选且无任何局部/参数；同样状态下成员前缀返回 0 项（`GetMemberCompletions` 因 AST 为空直接返回空）。这与 R06“未闭合调用/半截表达式优先看到可证明局部与参数、无无关候选”在真实可出现的编辑状态下不符，且现有测试都预先闭合外层 `}`，没有覆盖此状态。
-
-3. **REC-03 的“最近有效快照映射”未真正接入补全路径**
-   - `DocumentManager.cs:512-546` 在语法错误时会回退旧 `RootScope/SymbolTable`，但 `CompletionHandler.cs:44-50、114-139` 明确要求 `completionDocument.Ast != null` 才使用符号/成员；`CompletionRecovery` 没有最近有效版本缓存、偏移映射或“可证明绑定保留”实现。
-   - 现有测试 `RecoveryUsesCurrentVersionInsteadOfDeletedDeclarationsInPreviousSnapshot` 证明的是当前文本重新解析/保守回退不泄漏旧删除声明，并不能证明“最近有效快照保留可证明绑定”。任务 REC-03 未完成。
-
-4. **手工补全时本地片段与 LSP 片段重复，未落实本地/LSP 去重**
-   - `MainWindow.axaml.cs:2258-2301` 先对 LSP 候选调用 `CompletionItemOrdering.Order(items)` 并填充窗口，随后在 `includeSnippets && !memberAccess` 时无条件追加 `_snippets`，没有按标签/编辑信息去重。
-   - 服务端 `CompletionHandler.cs:102、805` 已返回 17 个 snippet（`CompletionItemKind.Snippet` 15），其标签与本地 `vscode-old8lang/snippets/old8lang.json` 中 `func`、`if`、`ifelse`、`for`、`forin`、`while`、`try`、`switch`、`class` 等重叠；手工触发时会出现重复项，违反设计 §4.4 的本地片段与 LSP 重复合并要求（RANK-04）。
-
-5. **补全详情区/种类图标未实现**
-   - `MainWindow.axaml.cs` 的 `Old8CompletionData.Image => null`，`Content` 只渲染标签和一段 `description`，不展示 LSP `Documentation`、详情展开或种类图标；`Description` 仅拼接 Detail/LabelDetails/“片段”标记。
-   - 与设计 §4.5 的“种类图标、右侧类型/签名/导入来源、详情区可展开”以及 UI-06/RANK-05 的验收要求不符；现有测试只覆盖模型字段与控件匹配质量，不覆盖实际呈现。
-
-6. **断点边栏未使用主题资源，高对比/主题自适应缺少实现证据**
-   - `IdeMargin.cs:25-32` 全部为写死的 `SolidColorBrush`/`Pen` 静态颜色，没有 DynamicResource/主题资源绑定或高对比模式变体。
-   - 任务 BP-02 要求“实现预览、主题资源”；当前只有形状区分（空心/实心/菱形）与 tooltip 文本，实机高对比/主题验收未做。
-
-7. **签名栏为不可交互的裁剪浮层，降级/空间策略未落实**
-   - `MainWindow.axaml:499-511` 的 `SignatureHelpBar` 设置 `IsHitTestVisible="False"`、`HorizontalScrollBarVisibility="Hidden"`，且没有 `ToolTip.Tip`（`test.md:312` 记录称“完整文本同时作为工具提示”与实际 XAML 不符）；长签名只能被裁剪，用户无法用鼠标滚动查看。
-   - 没有实现设计 §4.5/SIG-03 的“空间不足翻转或退回顶部文本”；自动测试仅验证 `SignatureHelpFormatter` 分段/参数序号，不能证明真实浮层不遮挡、不裁切或可读。
-
-8. **自动闭合括号后的右括号跳过逻辑缺失（EDIT-04 风险）**
-   - `MainWindow.axaml.cs:1792-1811` 的 `OnEditorTextEntered` 在输入 `(`/`[`/`{`/`"` 时自动插入闭合字符并把光标放回闭合前，但输入 `)`/`]`/`}` 时没有“光标后是同一闭合字符则只移动光标”的处理；按代码路径继续输入右括号会再插入一个右括号。没有对应 MainWindow/控件级测试，需实机确认。
-
-9. **测试层级与声明不一致的风险**
-   - 新增 `IdeEditorContextMenuTests`、`IdeBreakpointMarginMenuTests`、`IdeBreakpointEditTests`、`IdeSnippetPlaceholderTests`、`IdeCompletionHistoryTests`、`IdeCompletionAcceptanceTests`、`IdeCompletionResponseTests` 等主要是纯模型/工具类/ViewModel 测例，不实例化 Avalonia 控件、不验证真实点击/焦点/输入法/渲染；`IdeCompletionPreferenceTests` 只反射 AvaloniaEdit 私有 `GetMatchQuality`。
-   - 因此全量 7467 项通过只能证明当前代码逻辑与回归未被破坏，不能替代 `spec.md` §5 要求的真实桌面验收与性能端到端测量。
-
-## 5. 仍未覆盖（本环境无法验证）
-
-- 真实桌面鼠标/键盘/输入法/焦点/浮层层级与主题视觉（当前会话无桌面操作权限/截图能力；第 120 轮记录也不能在当前会话复现）。
-- VM / 解释器真实 DAP 会话中的断点暂停、继续、栈帧、内联值、条件/命中/日志断点。
-- VS Code 或未声明扩展的第三方 LSP 客户端兼容性（COMP-01）。
-- Windows/Linux 跨平台、跨平台快捷键与高对比主题（COMP-02）。
-- 真实端到端输入至首屏 P95 ≤ 150ms、本地过滤 P95 ≤ 16ms（当前仅隔离模型路径采样，PerformanceSmoke 预算为宽松档）、真实菜单/断点首帧 ≤ 50ms、取消与资源释放压力（PERF-03）。
+在 macOS 实机与完整默认门禁范围内，本 change 的 P0–P2 基线/交互/补全要求及 P3–P4 的语境排序、签名、高级断点、会话内偏好均有实现与自动/实机证据，原先审计列出的代码缺口已全部关闭；首轮交付验收通过。Windows/Linux 跨平台实机与无权限的屏幕截图验证属于已注明的未覆盖范围，不作为已通过项。

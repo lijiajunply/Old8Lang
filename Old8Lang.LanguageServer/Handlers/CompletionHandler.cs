@@ -72,23 +72,35 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
             return Task.FromResult(new CompletionList([], isIncomplete: false));
         }
 
-        if (document is not null &&
-            completionDocument?.Ast is null &&
-            CompletionRecovery.HasBalancedBraces(document) &&
-            document.Diagnostics.Any(diagnostic =>
-                diagnostic.Severity == Old8Lang.LanguageServer.Models.DiagnosticSeverity.Error &&
-                diagnostic.Line > 0 &&
-                diagnostic.Line - 1 < request.Position.Line))
+        if (document is not null && completionDocument?.Ast is null)
         {
-            var conservative = CompletionRecovery.TryCollectConservativeLocals(
+            var recentSymbols = CompletionRecovery.TryCollectRecentValidSymbols(
                 document,
                 request.Position,
                 cancellationToken);
-            var locals = ConvertSymbolsToCompletionItems(conservative.ToList()).ToList();
-            if (locals.Count > 0)
+            if (recentSymbols is not null)
             {
-                ApplySmartSorting(locals);
-                return Task.FromResult(new CompletionList(locals, isIncomplete: false));
+                var recentItems = ConvertSymbolsToCompletionItems(recentSymbols.ToList()).ToList();
+                ApplySmartSorting(recentItems);
+                return Task.FromResult(new CompletionList(recentItems, isIncomplete: false));
+            }
+
+            if (CompletionRecovery.HasBalancedBraces(document) &&
+                document.Diagnostics.Any(diagnostic =>
+                    diagnostic.Severity == Old8Lang.LanguageServer.Models.DiagnosticSeverity.Error &&
+                    diagnostic.Line > 0 &&
+                    diagnostic.Line - 1 < request.Position.Line))
+            {
+                var conservative = CompletionRecovery.TryCollectConservativeLocals(
+                    document,
+                    request.Position,
+                    cancellationToken);
+                var locals = ConvertSymbolsToCompletionItems(conservative.ToList()).ToList();
+                if (locals.Count > 0)
+                {
+                    ApplySmartSorting(locals);
+                    return Task.FromResult(new CompletionList(locals, isIncomplete: false));
+                }
             }
         }
 
@@ -145,16 +157,38 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
         }
 
         // 智能排序：设置排序优先级
+        var positionKind = CompletionPositionClassifier.Classify(document, request.Position);
         ApplySmartSorting(
             completionItems,
             explicitImportLabels,
-            ExpectedTypeCompletionContext.TryGetExpectedType(document, request.Position, effectiveWorkspace));
-        if (TypePositionCompletionFilter.IsTypePosition(document, request.Position))
+            ExpectedTypeCompletionContext.TryGetExpectedType(document, request.Position, effectiveWorkspace),
+            positionKind);
+        var typePosition = TypePositionCompletionFilter.IsTypePosition(document, request.Position);
+        if (typePosition)
         {
             completionItems.RemoveAll(item => !TypePositionCompletionFilter.IsTypeCandidate(item));
         }
+        else if (positionKind == CompletionPositionKind.ClassBody)
+        {
+            completionItems.RemoveAll(IsDisallowedClassBodyItem);
+        }
 
         return Task.FromResult(new CompletionList(completionItems, isIncomplete: false));
+    }
+
+    private static bool IsDisallowedClassBodyItem(CompletionItem item)
+    {
+        return item.Kind switch
+        {
+            CompletionItemKind.Keyword =>
+                CompletionPositionClassifier.IsDisallowedInClassBody(item.Label),
+            CompletionItemKind.Snippet =>
+                !CompletionPositionClassifier.IsAllowedClassBodyKeyword(item.Label),
+            CompletionItemKind.Operator or CompletionItemKind.Function or CompletionItemKind.Method
+                or CompletionItemKind.Module
+                => true,
+            _ => false
+        };
     }
 
     private static void AddAutoImportCompletions(
@@ -659,12 +693,20 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
     private static void ApplySmartSorting(
         List<CompletionItem> items,
         HashSet<string>? explicitImportLabels = null,
-        string? expectedType = null)
+        string? expectedType = null,
+        CompletionPositionKind positionKind = CompletionPositionKind.Unspecified)
     {
         for (int i = 0; i < items.Count; i++)
         {
             var item = items[i];
             var priority = GetCompletionPriority(item.Kind);
+            if (positionKind == CompletionPositionKind.StatementStart &&
+                item.Kind == CompletionItemKind.Keyword &&
+                CompletionPositionClassifier.IsStatementKeyword(item.Label))
+            {
+                priority = Math.Min(priority, 15);
+            }
+
             if (expectedType is not null)
             {
                 priority = MatchesExpectedType(item, expectedType)

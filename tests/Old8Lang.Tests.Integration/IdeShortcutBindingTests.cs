@@ -255,15 +255,14 @@ public class IdeShortcutBindingTests
                 Assert.False(runningAvailability.CanExecute);
                 Assert.Contains("已有调试会话进行中", runningAvailability.DisabledReason);
 
-                // IL 模式 → 解析为 debug.start，由注册表禁用并提示 IL
+                // IL 模式 → 解析为 debug.start，由启动入口弹出临时后端选择器（不直接使用 IL 调试）
                 var ilCtx = CommandCtx(preset, platform, isIlMode: true);
                 var il = Press(
                     new ShortcutDispatcher(), IdeKey.F5,
                     preset: preset, platform: platform, commandContext: ilCtx);
                 AssertExecuted(il, IdeCommandRegistry.DebugStart);
                 var ilAvailability = registry.Evaluate(IdeCommandRegistry.DebugStart, ilCtx);
-                Assert.False(ilAvailability.CanExecute);
-                Assert.Contains("IL", ilAvailability.DisabledReason);
+                Assert.True(ilAvailability.CanExecute);
             }
         }
 

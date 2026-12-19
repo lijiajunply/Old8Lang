@@ -181,6 +181,16 @@ public class IdeExecutionSessionTests
             Assert.True(vm.Debug.IsIlModeBlocked);
             Assert.True(vm.CanStartDebug);
             Assert.Contains("临时调试后端", vm.DebugStartTooltip);
+            var pickerCalls = 0;
+            vm.ChooseDebugBackendForIlAsync = () =>
+            {
+                pickerCalls++;
+                return Task.FromResult<string?>(null);
+            };
+            Assert.True(await vm.ExecuteShortcutCommandAsync(ShortcutBindingTable.DebugStartOrContinueCommandId));
+            Assert.Equal(1, pickerCalls);
+            Assert.False(vm.Debug.IsDebugging);
+            Assert.Contains("已取消", vm.Debug.StatusText);
 
             await vm.ToggleBreakpointAsync(mainPath, 1);
             Assert.Single(vm.Debug.Breakpoints);

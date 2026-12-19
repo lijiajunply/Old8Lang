@@ -657,7 +657,6 @@ public sealed class IdeCommandRegistry
             ["debug", "dap", "调试"],
             ctx =>
             {
-                if (ctx.IsIlMode) return CommandAvailability.Disabled("IL 模式不支持源码断点调试，请切换到 VM 或解释模式");
                 if (ctx.IsDebugging) return CommandAvailability.Disabled("已有调试会话进行中");
                 if (!ctx.HasActiveDocument && !ctx.IsProjectWorkspace) return CommandAvailability.Disabled("请先打开 .old8 文件或项目");
                 return CommandAvailability.Enabled;

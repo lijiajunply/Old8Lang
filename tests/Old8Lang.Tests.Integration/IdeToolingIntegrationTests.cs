@@ -620,6 +620,12 @@ public class IdeToolingIntegrationTests
 
             var frames = await dap.GetStackTraceAsync(stopped.ThreadId);
             Assert.NotEmpty(frames);
+            if (!string.IsNullOrWhiteSpace(frames[0].InstructionPointerReference))
+            {
+                var disassembly = await dap.DisassembleAsync(frames[0].InstructionPointerReference!, 10);
+                Assert.NotEmpty(disassembly);
+                Assert.All(disassembly, instruction => Assert.False(string.IsNullOrWhiteSpace(instruction.Address)));
+            }
 
             var scopes = await dap.GetScopesAsync(frames[0].Id);
             Assert.NotEmpty(scopes);

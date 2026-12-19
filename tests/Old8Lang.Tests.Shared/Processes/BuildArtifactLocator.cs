@@ -31,6 +31,26 @@ public static class BuildArtifactLocator
         FindAppAssembly() ?? throw new FileNotFoundException(
             "无法定位已构建的 Old8Lang.App.dll，请先按当前配置执行 dotnet build Old8Lang.slnx。");
 
+    public static string IdeAssemblyPath
+    {
+        get
+        {
+            var configurations = new[] { Configuration, Configuration == "Debug" ? "Release" : "Debug" };
+            foreach (var configuration in configurations)
+            {
+                var candidate = Path.Combine(
+                    RepositoryRoot, "apps", "Old8Lang.Ide", "bin", configuration, "net10.0", "Old8Lang.Ide.dll");
+                if (File.Exists(candidate))
+                {
+                    return candidate;
+                }
+            }
+
+            throw new FileNotFoundException(
+                "无法定位已构建的 Old8Lang.Ide.dll，请先按当前配置执行 dotnet build Old8Lang.slnx。");
+        }
+    }
+
     private static string ResolveConfiguration()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

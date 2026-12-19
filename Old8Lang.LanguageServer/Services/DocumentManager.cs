@@ -22,6 +22,7 @@ public class DocumentManager
     }
 
     private readonly ConcurrentDictionary<string, DocumentParseResult> Documents = new();
+    private readonly ConcurrentDictionary<string, DocumentParseResult> _lastValidDocuments = new();
     private readonly ConcurrentDictionary<string, StagedDocument> _stagedTexts = new();
     private readonly ConcurrentDictionary<string, long> _latestInternalVersions = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, int> _latestDocumentVersions = new(StringComparer.Ordinal);
@@ -226,7 +227,9 @@ public class DocumentManager
         _parsingUrisOnThread.Add(uri);
         try
         {
+            _lastValidDocuments.TryGetValue(uri, out var previousValid);
             var result = ParseDocument(uri, text, version, documentVersion, cancellationToken);
+            result.LastValidSnapshot = previousValid;
 
             // 若文档在解析期间已关闭，不再写回缓存，避免复活已关闭文档
             bool stillOpen;
@@ -238,6 +241,13 @@ public class DocumentManager
             if (!stillOpen)
             {
                 return result;
+            }
+
+            var syntaxFailed = result.Diagnostics.Any(diagnostic =>
+                diagnostic.Code is DiagnosticCodes.SyntaxError or DiagnosticCodes.ParseError);
+            if (result.Ast is not null && !syntaxFailed)
+            {
+                _lastValidDocuments[uri] = result;
             }
 
             Documents.AddOrUpdate(
@@ -300,6 +310,7 @@ public class DocumentManager
             _stagedTexts.TryRemove(uri, out _);
         }
         Documents.TryRemove(uri, out _);
+        _lastValidDocuments.TryRemove(uri, out _);
         _parseLocks.TryRemove(uri, out _);
     }
 
@@ -539,7 +550,13 @@ public class DocumentManager
             }
         }
 
-        if (Documents.TryGetValue(uri, out var previous) && previous.SymbolTable != null)
+        var previous = result.LastValidSnapshot;
+        if (previous is null && Documents.TryGetValue(uri, out var cachedPrevious))
+        {
+            previous = cachedPrevious;
+        }
+
+        if (previous?.SymbolTable != null)
         {
             result.RootScope = previous.RootScope;
             result.SymbolTable = previous.SymbolTable;

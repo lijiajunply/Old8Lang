@@ -200,3 +200,7 @@
 ## 第三阶段验证中发现（2026-12-18）
 
 - [ ] **枚举未声明数值在 IL 与解释/VM 间行为不一致（既有问题，未在第三阶段修改）**：`func Label(c: Color) -> string` 传入原始整数 `99` 时，解释模式与 VM 运行时报类型错误，IL 因既有隐式 int↔enum 转换而接受；`99 as Color` 在解释/VM 得到 null，IL 报空引用；`Color(99)` 三方报错信息不同。静态分析按开放域处理枚举并要求兜底分支（`DomainClosed=false`），未断言具体未声明数值的运行结果。待产品决定枚举是否封闭/校验数值成员及各模式统一策略，本轮保持既有行为并记录，不自行修改运行时或编码不一致语义。
+
+## IDE 编辑器开发体验优化验证中发现（2026-12-19）
+
+- [ ] **`PythonExternCli_ExitsAfterExecution` 在本机性能档中因 Python ABI 不匹配失败**：`python3 tests/Tools/run_tests.py --profile performance --gate strict` 其余 222 项通过（Parser 4/4、Conformance 9/9、Runtime 34/34、Backends 164/165、Libraries 5/5、LanguageServer 4/4、Integration 2/2；总计 223，失败 1），唯一失败为 `Old8Lang.Tests.Compiler.Modules.Extern.PythonProcessExitTests.PythonExternCli_ExitsAfterExecution`；单跑同一用例同样失败，直接运行 `Old8Lang.App.dll -f tests/TestFiles/Backends/Interpreter/test_python_simple.old8` 报 `Python ABI v3.9.6 is not supported: Searching for Python.Runtime.TypeOffset39, found TypeOffset,TypeOffset311,...`。属本机 Python 运行时/环境与 Python.NET ABI 既有问题，与本次 IDE 改动无关，未跳过或修改断言。

@@ -64,7 +64,26 @@ public static class Old8SnippetLoader
             foreach (var prop in doc.RootElement.EnumerateObject())
             {
                 var obj = prop.Value;
-                var prefix = obj.TryGetProperty("prefix", out var p) ? p.GetString() ?? "" : "";
+                var prefixes = new List<string>();
+                if (obj.TryGetProperty("prefix", out var p))
+                {
+                    if (p.ValueKind == JsonValueKind.Array)
+                    {
+                        prefixes.AddRange(p.EnumerateArray()
+                            .Where(item => item.ValueKind == JsonValueKind.String)
+                            .Select(item => item.GetString() ?? "")
+                            .Where(prefix => !string.IsNullOrEmpty(prefix)));
+                    }
+                    else if (p.ValueKind == JsonValueKind.String)
+                    {
+                        var prefix = p.GetString() ?? "";
+                        if (!string.IsNullOrEmpty(prefix))
+                        {
+                            prefixes.Add(prefix);
+                        }
+                    }
+                }
+
                 var desc = obj.TryGetProperty("description", out var d) ? d.GetString() ?? "" : "";
                 string body = "";
                 if (obj.TryGetProperty("body", out var b))
@@ -74,9 +93,10 @@ public static class Old8SnippetLoader
                         : b.GetString() ?? "";
                 }
 
-                if (!string.IsNullOrEmpty(prefix))
+                // 保留 `${1:name}` / `$0` 等占位符，供 SnippetExpander 在补全接受时展开并支持占位导航。
+                foreach (var prefix in prefixes.Distinct(StringComparer.Ordinal))
                 {
-                    list.Add(new Old8Snippet(prop.Name, prefix, ExpandSnippetPlaceholders(body), desc));
+                    list.Add(new Old8Snippet(prop.Name, prefix, body, desc));
                 }
             }
 
@@ -86,13 +106,5 @@ public static class Old8SnippetLoader
         {
             return [];
         }
-    }
-
-    private static string ExpandSnippetPlaceholders(string body)
-    {
-        // 将 ${1:name} / $1 / $0 转换为简洁可编辑文本
-        var result = System.Text.RegularExpressions.Regex.Replace(body, @"\$\{\d+:([^}]*)\}", "$1");
-        result = System.Text.RegularExpressions.Regex.Replace(result, @"\$\d+", "");
-        return result;
     }
 }

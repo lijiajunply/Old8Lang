@@ -24,9 +24,10 @@ public class IdeCommandAndSearchTests
             IsIlMode = true,
             IsMacOs = false
         };
-        var debugStart = registry.Evaluate(IdeCommandRegistry.DebugStart, ilCtx);
-        Assert.False(debugStart.CanExecute);
-        Assert.Contains("IL", debugStart.DisabledReason);
+        var ilDebugStart = registry.Evaluate(IdeCommandRegistry.DebugStart, ilCtx);
+        // IL 模式下源码调试命令可用，但只能弹出临时后端选择器；IL 本身仍不可直接源码调试。
+        Assert.True(ilDebugStart.CanExecute);
+        Assert.Null(ilDebugStart.DisabledReason);
         var bp = registry.Evaluate(IdeCommandRegistry.DebugToggleBreakpoint, ilCtx);
         Assert.True(bp.CanExecute);
         Assert.False(registry.Evaluate(IdeCommandRegistry.DebugToggleBreakpoint,
@@ -237,10 +238,18 @@ public class IdeCommandAndSearchTests
         Assert.Equal(UiDensity.Compact, vm.DensityPreference);
         Assert.Contains(IdeCommandRegistry.ViewToggleDensity, vm.RecentCommandIds);
 
-        // IL 模式下执行调试命令会被统一目录拒绝并给出原因
+        // IL 模式下调试命令仍可用，实际操作会弹出临时调试后端选择器；
+        // 没有选择器时取消启动，不会把 IL 本身当成源码调试后端。
+        var tab = new DocumentTabViewModel("/tmp/old8-command-test.old8", "PrintLine(1)\n");
+        vm.OpenTabs.Add(tab);
+        vm.ActiveTab = tab;
         vm.SelectedMode = ExecutionMode.Il;
         var debugOk = await vm.ExecuteCommandAsync(IdeCommandRegistry.DebugStart);
-        Assert.False(debugOk);
-        Assert.Contains("IL", vm.StatusBarMessage);
+        Assert.True(debugOk);
+        Assert.False(vm.Debug.IsDebugging);
+        Assert.Contains("已取消", vm.Debug.StatusText);
+        Assert.Contains("IL", vm.Debug.StatusText);
+        Assert.Contains(IdeCommandRegistry.DebugStart, vm.RecentCommandIds);
+        Assert.False(vm.Debug.DebugMode.Equals("il", StringComparison.OrdinalIgnoreCase));
     }
 }

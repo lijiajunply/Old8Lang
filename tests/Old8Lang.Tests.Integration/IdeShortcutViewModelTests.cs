@@ -375,12 +375,18 @@ public class IdeShortcutViewModelTests
                 ShortcutBindingTable.DebugStartOrContinueCommandId,
                 idleContext with { IsDebugging = true, IsDebugPaused = true, CanDebugContinue = true }));
 
+        var tab = new DocumentTabViewModel("/tmp/old8-f5-test.old8", "PrintLine(1)\n");
+        vm.OpenTabs.Add(tab);
+        vm.ActiveTab = tab;
         vm.SelectedMode = ExecutionMode.Il;
         var ilContext = vm.BuildCommandContext();
-        var ilReason = vm.CommandRegistry.Evaluate(IdeCommandRegistry.DebugStart, ilContext).DisabledReason;
-        Assert.False(await vm.ExecuteShortcutCommandAsync(ShortcutBindingTable.DebugStartOrContinueCommandId));
-        Assert.Equal(ilReason, vm.StatusBarMessage);
-        Assert.Contains("IL", vm.StatusBarMessage);
+        Assert.True(vm.CommandRegistry.Evaluate(IdeCommandRegistry.DebugStart, ilContext).CanExecute);
+        Assert.True(await vm.ExecuteShortcutCommandAsync(ShortcutBindingTable.DebugStartOrContinueCommandId));
+        Assert.False(vm.Debug.IsDebugging);
+        Assert.Contains("已取消", vm.Debug.StatusText);
+        Assert.Contains("IL", vm.Debug.StatusText);
+        vm.OpenTabs.Remove(tab);
+        vm.ActiveTab = null;
 
         // 无调试会话时 Shift+F5 不执行且给出原因
         Assert.False(await vm.ExecuteShortcutCommandAsync(IdeCommandRegistry.DebugStop));
@@ -390,15 +396,17 @@ public class IdeShortcutViewModelTests
         Assert.False(await vm.ExecuteShortcutCommandAsync(IdeCommandRegistry.RunStart));
         Assert.Contains("请先打开", vm.StatusBarMessage);
 
-        // VS 预设 IL 下 F5 禁用原因附带 Ctrl+F5 替代入口提示；Old8Lang 预设不追加
-        var ilOldReason = vm.StatusBarMessage;
+        // VS 预设下 F5 同样进入临时后端选择流程，不因预设而变成 IL 调试或普通运行
+        vm.OpenTabs.Add(tab);
+        vm.ActiveTab = tab;
         var vsSettings = IdeSettings.CreateDefault();
         vsSettings.Navigation.ShortcutPreset = ShortcutPreset.VisualStudio;
         vm.ApplyGlobalSettings(vsSettings, persist: false);
-        Assert.False(await vm.ExecuteShortcutCommandAsync(ShortcutBindingTable.DebugStartOrContinueCommandId));
-        Assert.Contains("IL", vm.StatusBarMessage);
-        Assert.Contains("Ctrl+F5", vm.StatusBarMessage);
-        Assert.NotEqual(ilOldReason, vm.StatusBarMessage);
+        Assert.True(await vm.ExecuteShortcutCommandAsync(ShortcutBindingTable.DebugStartOrContinueCommandId));
+        Assert.False(vm.Debug.IsDebugging);
+        Assert.Contains("IL", vm.Debug.StatusText);
+        vm.OpenTabs.Remove(tab);
+        vm.ActiveTab = null;
 
         // 未打开文档时查找/注释等源码命令给出原因且不触发事件
         var findRaised = false;

@@ -224,7 +224,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     public bool CanStopRun => RunSessionState is ExecutionSessionState.Starting or ExecutionSessionState.Running;
     public bool CanStartDebug => !Debug.IsDebugging;
     public string DebugStartTooltip => SelectedMode == ExecutionMode.Il
-        ? "IL 模式不支持源码断点调试；点击可选择临时调试后端或取消"
+        ? "IL 模式可预设断点；点击选择本次临时调试后端（VM 或解释）或取消"
         : Debug.IsDebugging
             ? "已有调试会话进行中"
             : "启动 DAP 调试 (F5)";
@@ -1074,7 +1074,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             return true;
         }
 
-        var decoratedReason = DecorateDisabledReason(commandId, reason, context);
+        var decoratedReason = DecorateDisabledReason(reason);
         if (!string.IsNullOrWhiteSpace(decoratedReason))
         {
             StatusBarMessage = decoratedReason;
@@ -1084,24 +1084,10 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     }
 
     /// <summary>
-    /// 为部分禁用原因补充当前预设下的替代入口：VS 预设 IL 模式下 F5 禁用时提示可用 Ctrl+F5 直接运行；
-    /// Old8Lang 预设不追加该提示（其运行键为 Cmd+R / Ctrl+R）。
+    /// 为部分禁用原因补充当前预设下的替代入口提示。
     /// </summary>
-    private string? DecorateDisabledReason(string commandId, string? reason, IdeCommandContext context)
+    private static string? DecorateDisabledReason(string? reason)
     {
-        if (string.IsNullOrWhiteSpace(reason)) return reason;
-        if (commandId == IdeCommandRegistry.DebugStart &&
-            context.IsIlMode &&
-            context.ShortcutPreset == ShortcutPreset.VisualStudio)
-        {
-            var runHint = CommandRegistry.GetShortcutHint(IdeCommandRegistry.RunStart, context);
-            if (!string.IsNullOrWhiteSpace(runHint) &&
-                runHint.Contains("Ctrl+F5", StringComparison.Ordinal))
-            {
-                return $"{reason}（可用 {runHint} 直接运行）";
-            }
-        }
-
         return reason;
     }
 
@@ -3151,14 +3137,46 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     {
         Debug.SelectedFrame = frame;
         Debug.ScopesAndVariables.Clear();
+        Debug.Disassembly.Clear();
+
+        // 先跳转到帧源码或拉取只读 sourceReference；作用域/反汇编失败不能阻碍暂停位置定位。
+        if (!string.IsNullOrWhiteSpace(frame.SourcePath) && File.Exists(frame.SourcePath))
+        {
+            await OpenFileAsync(frame.SourcePath);
+            NavigateToLocationRequested?.Invoke(frame.SourcePath, frame.Line, Math.Max(1, frame.Column));
+            EditorDecorationsChanged?.Invoke();
+        }
+        else if (frame.SourceReference > 0 && _dapClient.IsConnected)
+        {
+            try
+            {
+                var remoteSource = await _dapClient.FetchSourceAsync(frame.SourceReference);
+                if (remoteSource is not null)
+                {
+                    var virtualPath = $"[只读源码 #{frame.SourceReference}] {frame.SourceName ?? "remote.old8"}";
+                    var tab = OpenTabs.FirstOrDefault(t => t.FilePath == virtualPath);
+                    if (tab is null)
+                    {
+                        tab = new DocumentTabViewModel(virtualPath, remoteSource, isReadOnly: true);
+                        OpenTabs.Add(tab);
+                    }
+                    ActiveTab = tab;
+                    NavigateToLocationRequested?.Invoke(virtualPath, frame.Line, Math.Max(1, frame.Column));
+                    EditorDecorationsChanged?.Invoke();
+                }
+            }
+            catch (Exception ex)
+            {
+                AppendBuildLog($"[DAP] 读取远程栈帧源码失败：{ex.Message}");
+            }
+        }
 
         if (!_dapClient.IsConnected) return;
 
+        var inlineSnapshot = new Dictionary<string, string>(StringComparer.Ordinal);
         try
         {
             var scopes = await _dapClient.GetScopesAsync(frame.Id);
-            var inlineSnapshot = new Dictionary<string, string>(StringComparer.Ordinal);
-
             foreach (var scope in scopes)
             {
                 var scopeNode = new VariableTreeItemViewModel
@@ -3183,51 +3201,41 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
                 Debug.ScopesAndVariables.Add(scopeNode);
             }
+        }
+        catch (Exception ex)
+        {
+            AppendBuildLog($"[DAP] 加载作用域或变量失败：{ex.Message}");
+        }
 
-            // D06：如果支持反汇编且存在指令指针，拉取反汇编
-            Debug.Disassembly.Clear();
-            if (Debug.SupportsDisassemble && !string.IsNullOrWhiteSpace(frame.InstructionPointerReference))
+        // D06：如果支持反汇编且存在指令指针，拉取反汇编；解释器等后端未加载字节码时返回错误，不应中断帧加载。
+        if (Debug.SupportsDisassemble && !string.IsNullOrWhiteSpace(frame.InstructionPointerReference))
+        {
+            try
             {
                 var insts = await _dapClient.DisassembleAsync(frame.InstructionPointerReference, 40);
                 foreach (var i in insts) Debug.Disassembly.Add(i);
             }
-
-            // 跳转到源码或拉取只读 sourceReference
-            if (!string.IsNullOrWhiteSpace(frame.SourcePath) && File.Exists(frame.SourcePath))
+            catch (Exception ex)
             {
-                await OpenFileAsync(frame.SourcePath);
-                NavigateToLocationRequested?.Invoke(frame.SourcePath, frame.Line, Math.Max(1, frame.Column));
+                AppendBuildLog($"[DAP] 加载反汇编失败：{ex.Message}");
             }
-            else if (frame.SourceReference > 0)
-            {
-                var remoteSource = await _dapClient.FetchSourceAsync(frame.SourceReference);
-                if (remoteSource is not null)
-                {
-                    var virtualPath = $"[只读源码 #{frame.SourceReference}] {frame.SourceName ?? "remote.old8"}";
-                    var tab = OpenTabs.FirstOrDefault(t => t.FilePath == virtualPath);
-                    if (tab is null)
-                    {
-                        tab = new DocumentTabViewModel(virtualPath, remoteSource, isReadOnly: true);
-                        OpenTabs.Add(tab);
-                    }
-                    ActiveTab = tab;
-                    NavigateToLocationRequested?.Invoke(virtualPath, frame.Line, Math.Max(1, frame.Column));
-                }
-            }
+        }
 
-            // D08：帧源码打开并定位后再推送快照与读取行内值，保证文档版本和目标文件一致。
+        // D08：帧源码打开并定位后再推送快照与读取行内值，保证文档版本和目标文件一致。
+        try
+        {
             if (_lspClient.IsRunning && frame.SourcePath is { } inlineSourcePath &&
                 DocumentClassifier.IsOld8Source(inlineSourcePath) && File.Exists(inlineSourcePath))
             {
                 await UpdateDebugInlineSnapshotForFrameAsync(frame, inlineSnapshot);
             }
-
-            EditorDecorationsChanged?.Invoke();
         }
         catch (Exception ex)
         {
-            AppendBuildLog($"[DAP] 加载栈帧失败：{ex.Message}");
+            AppendBuildLog($"[DAP] 更新调试内联快照失败：{ex.Message}");
         }
+
+        EditorDecorationsChanged?.Invoke();
     }
 
     public IReadOnlyList<(int Offset, string Label)> GetDebugInlineHintsForFile(string? filePath)
@@ -6017,6 +6025,44 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         }
     }
 
+    internal static (List<BreakpointItemViewModel> Supported, List<DapSourceBreakpoint> Requested) PlanBreakpointSync(
+        IEnumerable<BreakpointItemViewModel> all,
+        DapCapabilities? capabilities,
+        IReadOnlySet<int> conflictingLines)
+    {
+        var supported = new List<BreakpointItemViewModel>();
+        var requested = new List<DapSourceBreakpoint>();
+        foreach (var breakpoint in all.OrderBy(b => b.Line))
+        {
+            breakpoint.State = BreakpointState.Pending;
+            breakpoint.ActualLine = null;
+            breakpoint.StatusMessage = conflictingLines.Contains(breakpoint.Line)
+                ? "多个断点已移动到同一行，请检查各自配置" : null;
+            if (!breakpoint.Enabled) continue;
+
+            if (capabilities is null ||
+                (!string.IsNullOrWhiteSpace(breakpoint.Condition) && !capabilities.SupportsConditionalBreakpoints) ||
+                (!string.IsNullOrWhiteSpace(breakpoint.HitCondition) && !capabilities.SupportsHitConditionalBreakpoints) ||
+                (!string.IsNullOrWhiteSpace(breakpoint.LogMessage) && !capabilities.SupportsLogPoints))
+            {
+                breakpoint.StatusMessage = string.Join("；", new[]
+                {
+                    breakpoint.StatusMessage, "当前调试适配器不支持此断点配置，未提交"
+                }.Where(message => !string.IsNullOrWhiteSpace(message)));
+                continue;
+            }
+
+            supported.Add(breakpoint);
+            requested.Add(new DapSourceBreakpoint(
+                breakpoint.Line,
+                breakpoint.Condition,
+                breakpoint.HitCondition,
+                breakpoint.LogMessage));
+        }
+
+        return (supported, requested);
+    }
+
     private async Task SyncFileBreakpointsToDapAsync(string filePath)
     {
         await _breakpointSync.RunAsync(filePath, async () =>
@@ -6024,63 +6070,47 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             var all = Debug.Breakpoints
                 .Where(b => string.Equals(b.FilePath, filePath, StringComparison.OrdinalIgnoreCase))
                 .OrderBy(b => b.Line).ToList();
-            var supported = new List<BreakpointItemViewModel>();
-            var requested = new List<DapSourceBreakpoint>();
             var conflictingLines = all.GroupBy(b => b.Line)
                 .Where(group => group.Count() > 1).Select(group => group.Key).ToHashSet();
             var capabilities = _dapClient.Capabilities;
-            foreach (var breakpoint in all)
-            {
-                breakpoint.State = BreakpointState.Pending;
-                breakpoint.ActualLine = null;
-                breakpoint.StatusMessage = conflictingLines.Contains(breakpoint.Line)
-                    ? "多个断点已移动到同一行，请检查各自配置" : null;
-                if (!breakpoint.Enabled) continue;
-
-                if (capabilities is null ||
-                    (!string.IsNullOrWhiteSpace(breakpoint.Condition) && !capabilities.SupportsConditionalBreakpoints) ||
-                    (!string.IsNullOrWhiteSpace(breakpoint.HitCondition) && !capabilities.SupportsHitConditionalBreakpoints) ||
-                    (!string.IsNullOrWhiteSpace(breakpoint.LogMessage) && !capabilities.SupportsLogPoints))
-                {
-                    breakpoint.StatusMessage = string.Join("；", new[]
-                    {
-                        breakpoint.StatusMessage, "当前调试适配器不支持此断点配置，未提交"
-                    }.Where(message => !string.IsNullOrWhiteSpace(message)));
-                    continue;
-                }
-                supported.Add(breakpoint);
-                requested.Add(new DapSourceBreakpoint(breakpoint.Line, breakpoint.Condition,
-                    breakpoint.HitCondition, breakpoint.LogMessage));
-            }
+            var (supported, requested) = PlanBreakpointSync(all, capabilities, conflictingLines);
 
             EditorDecorationsChanged?.Invoke();
             var results = await _dapClient.SetBreakpointsAsync(filePath, requested);
             return (supported, results, conflictingLines);
         }, response =>
         {
-            for (var i = 0; i < response.supported.Count; i++)
-            {
-                var breakpoint = response.supported[i];
-                if (i < response.results.Count)
-                {
-                    var result = response.results[i];
-                    breakpoint.ActualLine = result.Line;
-                    breakpoint.StatusMessage = string.Join("；", new[]
-                    {
-                        response.conflictingLines.Contains(breakpoint.Line) ? "多个断点已移动到同一行，请检查各自配置" : null,
-                        result.Message
-                    }.Where(message => !string.IsNullOrWhiteSpace(message)));
-                    breakpoint.State = result.Verified ? BreakpointState.Verified : BreakpointState.Rejected;
-                }
-                else
-                {
-                    breakpoint.State = BreakpointState.Pending;
-                    breakpoint.ActualLine = null;
-                    breakpoint.StatusMessage = "适配器未返回该断点的绑定结果";
-                }
-            }
+            ApplyBreakpointSyncResults(response.supported, response.results, response.conflictingLines);
             EditorDecorationsChanged?.Invoke();
         });
+    }
+
+    internal static void ApplyBreakpointSyncResults(
+        IReadOnlyList<BreakpointItemViewModel> supported,
+        IReadOnlyList<DapBreakpointResult> results,
+        IReadOnlySet<int> conflictingLines)
+    {
+        for (var i = 0; i < supported.Count; i++)
+        {
+            var breakpoint = supported[i];
+            if (i < results.Count)
+            {
+                var result = results[i];
+                breakpoint.ActualLine = result.Line;
+                breakpoint.StatusMessage = string.Join("；", new[]
+                {
+                    conflictingLines.Contains(breakpoint.Line) ? "多个断点已移动到同一行，请检查各自配置" : null,
+                    result.Message
+                }.Where(message => !string.IsNullOrWhiteSpace(message)));
+                breakpoint.State = result.Verified ? BreakpointState.Verified : BreakpointState.Rejected;
+            }
+            else
+            {
+                breakpoint.State = BreakpointState.Pending;
+                breakpoint.ActualLine = null;
+                breakpoint.StatusMessage = "适配器未返回该断点的绑定结果";
+            }
+        }
     }
 
     private async Task ResetDebugSessionTokenAsync(string token)

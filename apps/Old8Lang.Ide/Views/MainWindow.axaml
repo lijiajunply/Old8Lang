@@ -242,7 +242,7 @@
                                         BorderThickness="1"
                                         CornerRadius="{DynamicResource Radius.ControlSmall}"
                                         Padding="8,5">
-                                    <TextBlock Text="IL 模式仅支持运行与错误定位，已禁用源码断点调试。请切换到 VM 或 Interpreter 模式。"
+                                    <TextBlock Text="IL 模式可预设本地断点；IL 运行不会停在源码断点，启动调试时需临时选择 VM 或解释后端。"
                                                FontSize="12"
                                                TextWrapping="Wrap"
                                                Foreground="{DynamicResource Status.Warning}" />
@@ -495,18 +495,18 @@
                                            VerticalScrollBarVisibility="Auto"
                                            WordWrap="False" />
 
-                            <!-- 签名提示浮层：覆盖在编辑器底部，不参与布局测量，避免出现/消失时挤动编辑器与滚动条。 -->
+                            <!-- 签名提示浮层：覆盖在编辑器底部/顶部，不参与布局测量，避免出现/消失时挤动编辑器与滚动条。 -->
                             <Border Name="SignatureHelpBar"
                                     VerticalAlignment="Bottom"
                                     HorizontalAlignment="Stretch"
-                                    Height="28"
+                                    Height="32"
                                     Padding="10,4"
-                                    IsHitTestVisible="False"
+                                    ToolTip.Tip="{Binding SignatureHelpText}"
                                     IsVisible="{Binding SignatureHelpText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                     Background="{DynamicResource Surface.JumpBar}"
                                     BorderThickness="0,1,0,0"
                                     BorderBrush="{DynamicResource Border.Default}">
-                                <ScrollViewer HorizontalScrollBarVisibility="Hidden"
+                                <ScrollViewer HorizontalScrollBarVisibility="Auto"
                                               VerticalScrollBarVisibility="Disabled"
                                               ClipToBounds="True">
                                     <StackPanel Orientation="Horizontal"

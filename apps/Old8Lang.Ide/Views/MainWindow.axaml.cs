@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
@@ -20,6 +21,7 @@ using AvaloniaEdit.Editing;
 using AvaloniaEdit.Folding;
 using AvaloniaEdit.Rendering;
 using AvaloniaEdit.TextMate;
+using IconPacks.Avalonia.Codicons;
 using Old8Lang.Ide.Core.Dap;
 using Old8Lang.Ide.Core.Documents;
 using Old8Lang.Ide.Core.Lsp;
@@ -49,7 +51,7 @@ public partial class MainWindow : Window
     private FoldingManager? _foldingManager;
     private IReadOnlyList<LspDocumentLink> _documentLinks = [];
     private string _foldingSignature = "";
-    private readonly DispatcherTimer _completionTimer = new() { Interval = TimeSpan.FromMilliseconds(100) };
+    private readonly DispatcherTimer _completionTimer = new() { Interval = TimeSpan.FromMilliseconds(70) };
     private readonly CompletionHistoryPreference _completionHistory = new();
     private readonly DispatcherTimer _signatureRefreshTimer = new() { Interval = TimeSpan.FromMilliseconds(90) };
     private TextMate.Installation? _textMateInstallation;
@@ -78,6 +80,8 @@ public partial class MainWindow : Window
     private int _hoverColumn = -1;
     private WorkspaceLayoutPlan? _lastLayoutPlan;
     private bool _workspaceLayoutInitialized;
+    private bool _suppressEditorContextMenu;
+    private bool _skipNextEditorContextMenuPopulation;
     private readonly DoubleShiftDetector _doubleShiftDetector = new();
     private readonly ShortcutDispatcher _shortcutDispatcher;
     private readonly DispatcherTimer _shortcutSequenceTimer = new();
@@ -223,6 +227,13 @@ public partial class MainWindow : Window
         {
             Services.IdeAppearance.ApplyHighContrast(Application.Current, true, ActualThemeVariant);
         }
+
+        if (_vm is not null)
+        {
+            _ideMargin.IsHighContrast = _vm.HighContrastEnabled;
+        }
+
+        _ideMargin.InvalidateVisual();
     }
 
     private void InstallTextMate()
@@ -358,6 +369,8 @@ public partial class MainWindow : Window
                 this,
                 _vm.UseIslandsLayout,
                 _vm.EnableWindowTransparency);
+            _ideMargin.IsHighContrast = _vm.HighContrastEnabled;
+            _ideMargin.InvalidateVisual();
         }
     }
 
@@ -401,6 +414,8 @@ public partial class MainWindow : Window
         CodeEditor.Options.ConvertTabsToSpaces = editor.ConvertTabsToSpaces;
         CodeEditor.Options.ShowSpaces = editor.ShowWhitespace;
         CodeEditor.Options.ShowTabs = editor.ShowWhitespace;
+        _ideMargin.IsHighContrast = settings.Appearance.HighContrast;
+        _ideMargin.InvalidateVisual();
         _completionHistory.SetEnabled(editor.CompletionHistory);
     }
 
@@ -584,10 +599,33 @@ public partial class MainWindow : Window
 
     private void OnWindowTunnelTextInput(object? sender, TextInputEventArgs e)
     {
+        var imeComposing = IsImeComposingActive();
         // 一旦有字符提交（含 IME 上屏），清除挂起状态，避免 Shift 切换中英文或输入标点误触双 Shift
         _isImeComposing = false;
         _doubleShiftDetector.Reset();
         ResetShortcutSequence();
+
+        if (!imeComposing &&
+            e.Text is { Length: 1 } text &&
+            _vm?.ActiveTab is { IsReadOnly: false } &&
+            CodeEditor.Document is { } document &&
+            IsEditorFocused() &&
+            EditPairingRules.ShouldSkipClosing(
+                document.Text,
+                CodeEditor.CaretOffset,
+                text[0],
+                !CodeEditor.TextArea.Selection.IsEmpty))
+        {
+            CodeEditor.CaretOffset = Math.Min(document.TextLength, CodeEditor.CaretOffset + 1);
+            e.Handled = true;
+        }
+    }
+
+    private bool IsEditorFocused()
+    {
+        var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Visual;
+        return focused is not null &&
+               (focused == CodeEditor || focused.GetSelfAndVisualAncestors().Contains(CodeEditor));
     }
 
     private void OnWindowTunnelKeyDown(object? sender, KeyEventArgs e)
@@ -604,6 +642,25 @@ public partial class MainWindow : Window
             _completionWindow?.Close();
             _doubleShiftDetector.Reset();
             ResetShortcutSequence();
+            return;
+        }
+
+        if (!e.Handled &&
+            ResolveShortcutFocus() == ShortcutFocusKind.Editor &&
+            (e.Key == Key.Apps ||
+             (e.Key == Key.F10 && e.KeyModifiers == KeyModifiers.Shift)))
+        {
+            _pendingEditorContextOffset = null;
+            HideHover();
+            if (_editorContextMenu is { } menu)
+            {
+                PopulateEditorContextMenu(menu);
+                _skipNextEditorContextMenuPopulation = true;
+                menu.Open(CodeEditor);
+                _skipNextEditorContextMenuPopulation = false;
+            }
+
+            e.Handled = true;
             return;
         }
 
@@ -1265,13 +1322,38 @@ public partial class MainWindow : Window
 
     private void OnEditorContextMenuOpening(object? sender, CancelEventArgs e)
     {
-        if (sender is not ContextMenu menu || _vm?.ActiveTab is not { } tab || CodeEditor.Document is null)
+        if (sender is not ContextMenu menu || _vm?.ActiveTab is null || CodeEditor.Document is null)
         {
             _pendingEditorContextOffset = null;
             e.Cancel = true;
             return;
         }
 
+        if (_suppressEditorContextMenu)
+        {
+            _suppressEditorContextMenu = false;
+            _pendingEditorContextOffset = null;
+            e.Cancel = true;
+            return;
+        }
+
+        if (_skipNextEditorContextMenuPopulation && ReferenceEquals(menu, _editorContextMenu))
+        {
+            _skipNextEditorContextMenuPopulation = false;
+            return;
+        }
+
+        PopulateEditorContextMenu(menu);
+    }
+
+    private void PopulateEditorContextMenu(ContextMenu menu)
+    {
+        if (_vm?.ActiveTab is not { } tab || CodeEditor.Document is not { } document)
+        {
+            return;
+        }
+
+        _ideMargin.CloseMenus();
         ResetShortcutSequence();
         HideHover();
         _completionTimer.Stop();
@@ -1286,7 +1368,6 @@ public partial class MainWindow : Window
         }
 
         menu.Items.Clear();
-        var document = CodeEditor.Document;
         var documentVersion = document.Version;
         var targetOffset = _pendingEditorContextOffset ??
                            ClampDocumentOffset(CodeEditor.Document, CodeEditor.CaretOffset);
@@ -1358,17 +1439,26 @@ public partial class MainWindow : Window
             _editorContextCodeActionsCts = cts;
             var generation = _editorContextCodeActionGate.Begin();
             var range = CaptureLspSelectionRange();
-            _ = LoadEditorContextCodeActionsAsync(
-                codeActionsItem,
-                menu,
-                _vm,
-                tab,
-                document,
-                documentVersion,
-                tab.DocumentVersion,
-                range,
-                generation,
-                cts.Token);
+            // 首帧先显示菜单，再异步取代码操作，避免语言服务序列化影响本地打开延迟。
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (cts.IsCancellationRequested || !_editorContextCodeActionGate.IsCurrent(generation))
+                {
+                    return;
+                }
+
+                _ = LoadEditorContextCodeActionsAsync(
+                    codeActionsItem,
+                    menu,
+                    _vm,
+                    tab,
+                    document,
+                    documentVersion,
+                    tab.DocumentVersion,
+                    range,
+                    generation,
+                    cts.Token);
+            }, DispatcherPriority.Background);
         }
     }
 
@@ -1526,6 +1616,8 @@ public partial class MainWindow : Window
         await vm.ApplyWorkspaceEditSafelyAsync(action.Edit);
     }
 
+    private static readonly Dictionary<string, KeyGesture?> ShortcutGestureCache = new(StringComparer.Ordinal);
+
     private static void ApplyEditorContextMenuShortcut(MenuItem menuItem, string? hint)
     {
         if (string.IsNullOrWhiteSpace(hint))
@@ -1533,11 +1625,25 @@ public partial class MainWindow : Window
             return;
         }
 
-        try
+        if (!ShortcutGestureCache.TryGetValue(hint, out var gesture))
         {
-            menuItem.InputGesture = KeyGesture.Parse(hint);
+            try
+            {
+                gesture = KeyGesture.Parse(hint);
+            }
+            catch (Exception)
+            {
+                gesture = null;
+            }
+
+            ShortcutGestureCache[hint] = gesture;
         }
-        catch (Exception)
+
+        if (gesture is not null)
+        {
+            menuItem.InputGesture = gesture;
+        }
+        else
         {
             menuItem.Header = $"{menuItem.Header}    {hint}";
         }
@@ -1793,20 +1899,28 @@ public partial class MainWindow : Window
     {
         if (_vm?.ActiveTab is null || string.IsNullOrEmpty(e.Text)) return;
 
-        // 自动闭合括号与引号 (E01)
-        var closing = e.Text switch
+        // 自动闭合的右符号已在光标后时，输入同字符只越过它，不再插入第二个。
+        var skipAutoClose = false;
+        if (e.Text.Length == 1 &&
+            EditPairingRules.IsClosingCharacter(e.Text[0]) &&
+            CodeEditor.Document is { } pairedDocument &&
+            CodeEditor.CaretOffset > 0 &&
+            CodeEditor.CaretOffset < pairedDocument.TextLength &&
+            pairedDocument.GetCharAt(CodeEditor.CaretOffset) == e.Text[0] &&
+            pairedDocument.GetCharAt(CodeEditor.CaretOffset - 1) == e.Text[0])
         {
-            "(" => ")",
-            "[" => "]",
-            "{" => "}",
-            "\"" => "\"",
-            _ => null
-        };
+            pairedDocument.Remove(CodeEditor.CaretOffset, 1);
+            skipAutoClose = true;
+        }
 
+        // 自动闭合括号与引号 (E01)
+        var closing = !skipAutoClose && e.Text.Length == 1
+            ? EditPairingRules.GetAutoClosingCharacter(e.Text[0])
+            : null;
         if (closing is not null)
         {
             var offset = CodeEditor.CaretOffset;
-            CodeEditor.Document.Insert(offset, closing);
+            CodeEditor.Document.Insert(offset, closing.Value.ToString());
             CodeEditor.CaretOffset = offset;
         }
 
@@ -1837,6 +1951,11 @@ public partial class MainWindow : Window
 
         if (e.Text == ".")
         {
+            if (_snippetPlaceholderSession is { IsActive: true })
+            {
+                return;
+            }
+
             if (CodeEditor.Document is { } document &&
                 (Old8EditContext.IsDecimalPoint(document.Text, CodeEditor.CaretOffset) ||
                  Old8EditContext.IsInCommentOrString(document.Text, CodeEditor.CaretOffset)))
@@ -1857,6 +1976,11 @@ public partial class MainWindow : Window
 
     private void RestartCompletionTimer()
     {
+        if (_snippetPlaceholderSession is { IsActive: true })
+        {
+            return;
+        }
+
         _completionTimer.Stop();
         _completionTimer.Start();
     }
@@ -1889,6 +2013,7 @@ public partial class MainWindow : Window
             }
 
             _vm.ApplySignatureHelp(result);
+            UpdateSignatureBarPlacement();
         }
         catch (OperationCanceledException)
         {
@@ -1935,6 +2060,7 @@ public partial class MainWindow : Window
     private async void OnCompletionTimerTick(object? sender, EventArgs e)
     {
         _completionTimer.Stop();
+        if (_snippetPlaceholderSession is { IsActive: true }) return;
         if (_vm?.ActiveTab is not { IsReadOnly: false } tab) return;
         if (CodeEditor.Document is not { } document) return;
 
@@ -1959,10 +2085,18 @@ public partial class MainWindow : Window
         var prefix = Old8EditContext.GetIdentifierPrefix(document.Text, CodeEditor.CaretOffset);
         if (prefix.Text.Length == 0)
         {
-            if (_completionWindow is not null &&
-                Old8EditContext.IsAfterMemberAccessDot(document.Text, CodeEditor.CaretOffset))
+            if (_completionWindow is not null)
             {
-                await ShowCompletionAsync(includeSnippets: false, triggerKind: 1);
+                if (Old8EditContext.IsAfterMemberAccessDot(document.Text, CodeEditor.CaretOffset))
+                {
+                    await ShowCompletionAsync(includeSnippets: false, triggerKind: 1);
+                }
+                else
+                {
+                    // 退格删空普通标识符前缀后不再保留上一轮候选，避免旧列表继续吸附或闪回。
+                    _completionWindow.Close();
+                    _completionWindow = null;
+                }
             }
 
             return;
@@ -2255,7 +2389,15 @@ public partial class MainWindow : Window
             prefix.Text);
         _completionHistory.SetScope(_vm.WorkspaceRootDirectory);
 
-        foreach (var item in CompletionItemOrdering.Order(items))
+        var orderedItems = CompletionItemOrdering.Order(items);
+        if (includeSnippets && !memberAccess)
+        {
+            orderedItems = CompletionCandidatePolicy.RemoveLocalSnippetDuplicates(
+                orderedItems,
+                _snippets.Select(snippet => snippet.Prefix));
+        }
+
+        foreach (var item in orderedItems)
         {
             var insertText = item.TextEdit?.NewText ?? item.InsertText ?? item.Label;
             var labelDetails = CompletionItemOrdering.ReadLabelDetails(item);
@@ -2282,7 +2424,9 @@ public partial class MainWindow : Window
                 snapshot: snapshot,
                 priority: _completionHistory.PriorityFor(historyKey),
                 onAccepted: () => _completionHistory.Record(historyKey),
-                snippetAccepted: BeginSnippetPlaceholderSession));
+                snippetAccepted: BeginSnippetPlaceholderSession,
+                kind: item.Kind ?? 0,
+                documentation: CompletionItemOrdering.ReadDocumentationText(item)));
         }
 
         if (includeSnippets && !memberAccess)
@@ -2296,7 +2440,9 @@ public partial class MainWindow : Window
                     null,
                     isSnippet: true,
                     snapshot: snapshot,
-                    snippetAccepted: BeginSnippetPlaceholderSession));
+                    snippetAccepted: BeginSnippetPlaceholderSession,
+                    kind: CompletionCandidatePolicy.SnippetKind,
+                    documentation: snip.Description));
             }
         }
 
@@ -2315,6 +2461,7 @@ public partial class MainWindow : Window
         _completionWindow = window;
         window.Closed += (_, _) => OnCompletionWindowClosed(window);
         window.Show();
+        RefreshCompletionFilter(window, prefix.Text, selectedText, selectedDescription);
     }
 
     private void OnCompletionWindowClosed(CompletionWindow window)
@@ -2395,6 +2542,17 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (e.Key == Key.Tab)
+        {
+            e.Handled = true;
+            if (window.CompletionList.CurrentList.Count > 0)
+            {
+                window.CompletionList.RequestInsertion(e);
+            }
+
+            return;
+        }
+
         if (e.Key is not Key.Tab && e.Key is not Key.Escape)
         {
             _completionHasExplicitSelection = false;
@@ -2417,15 +2575,57 @@ public partial class MainWindow : Window
         if (!string.IsNullOrEmpty(_vm.SignatureHelpText))
         {
             ScheduleSignatureHelpRefresh();
+            UpdateSignatureBarPlacement();
         }
 
         ScheduleDecorationRefresh();
+    }
+
+    /// <summary>
+    /// 签名栏为固定高度覆盖浮层：优先放在光标所在区域的对侧（光标偏下时置顶，否则置底），
+    /// 为光标附近的补全列表留出空间，且不触发编辑器布局变化。
+    /// </summary>
+    private void UpdateSignatureBarPlacement()
+    {
+        if (_vm is null || string.IsNullOrEmpty(_vm.SignatureHelpText))
+        {
+            return;
+        }
+
+        var textView = CodeEditor.TextArea.TextView;
+        var viewportHeight = textView.Bounds.Height;
+        if (viewportHeight <= 0)
+        {
+            return;
+        }
+
+        double caretTop;
+        try
+        {
+            var position = new TextViewPosition(
+                CodeEditor.TextArea.Caret.Line,
+                CodeEditor.TextArea.Caret.Column);
+            caretTop = textView.GetVisualPosition(position, VisualYPosition.LineTop).Y - textView.VerticalOffset;
+        }
+        catch
+        {
+            caretTop = 0;
+        }
+
+        var alignment = caretTop > viewportHeight * 0.55
+            ? Avalonia.Layout.VerticalAlignment.Top
+            : Avalonia.Layout.VerticalAlignment.Bottom;
+        if (SignatureHelpBar.VerticalAlignment != alignment)
+        {
+            SignatureHelpBar.VerticalAlignment = alignment;
+        }
     }
 
     private void OnEditorScrollOffsetChanged(object? sender, EventArgs e)
     {
         HideHover();
         _ideMargin.InvalidateVisual();
+        UpdateSignatureBarPlacement();
         ScheduleDecorationRefresh();
     }
 
@@ -4190,7 +4390,19 @@ public partial class MainWindow : Window
         if (point.X < 0 || point.X >= _ideMargin.Bounds.Width ||
             point.Y < 0 || point.Y >= _ideMargin.Bounds.Height)
         {
+            _suppressEditorContextMenu = false;
             return;
+        }
+
+        var rightPressed = e.GetCurrentPoint(_ideMargin).Properties.IsRightButtonPressed;
+        if (rightPressed)
+        {
+            _suppressEditorContextMenu = true;
+            _editorContextMenu?.Close();
+        }
+        else
+        {
+            _suppressEditorContextMenu = false;
         }
 
         _ideMargin.HandlePointerPressed(e);
@@ -4727,7 +4939,7 @@ public partial class MainWindow : Window
 
         var message = new TextBlock
         {
-            Text = "当前运行模式为 IL，IL 不支持源码断点调试。\n请选择本次临时调试后端，或取消（IL 仍可运行、分析与定位错误）：",
+            Text = "当前运行模式为 IL，IL 运行不会停在源码断点。\n请选择本次临时调试后端（不改变默认 IL 模式），或取消：",
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 14)
         };
@@ -5715,26 +5927,113 @@ public partial class MainWindow : Window
         CompletionEditSnapshot? snapshot = null,
         double priority = 0,
         Action? onAccepted = null,
-        Action<SnippetExpander.Result, int>? snippetAccepted = null) : ICompletionData
+        Action<SnippetExpander.Result, int>? snippetAccepted = null,
+        int kind = 0,
+        string? documentation = null) : ICompletionData
     {
+        private object? _content;
+
         public Avalonia.Media.IImage? Image => null;
         public string Text => text;
-        public object Content => string.IsNullOrWhiteSpace(description) || text == description
-            ? text
-            : new StackPanel
+        public object Content => _content ??= CreateContent();
+
+        private object CreateContent()
+        {
+            var hasDescription = !string.IsNullOrWhiteSpace(description) && text != description;
+            if (kind == 0 && !hasDescription && string.IsNullOrWhiteSpace(documentation))
+            {
+                return text;
+            }
+
+            var panel = new StackPanel
             {
                 Orientation = Avalonia.Layout.Orientation.Horizontal,
-                Spacing = 12,
-                Children =
-                {
-                    new TextBlock { Text = text },
-                    new TextBlock
-                    {
-                        Text = description, Opacity = 0.72, MaxWidth = 280,
-                        TextTrimming = TextTrimming.CharacterEllipsis
-                    }
-                }
+                Spacing = 8
             };
+            if (kind != 0)
+            {
+                panel.Children.Add(new PackIconCodicons
+                {
+                    Kind = MapKind(kind),
+                    Width = 14,
+                    Height = 14,
+                    VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
+                });
+            }
+
+            panel.Children.Add(new TextBlock
+            {
+                Text = text,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
+            });
+            if (hasDescription)
+            {
+                panel.Children.Add(new TextBlock
+                {
+                    Text = description,
+                    Opacity = 0.72,
+                    MaxWidth = 280,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
+                });
+            }
+
+            var tipContent = new StackPanel { Spacing = 4, MaxWidth = 520 };
+            tipContent.Children.Add(new TextBlock
+            {
+                Text = text,
+                FontWeight = FontWeight.SemiBold,
+                TextWrapping = TextWrapping.Wrap
+            });
+            if (hasDescription)
+            {
+                tipContent.Children.Add(new TextBlock
+                {
+                    Text = description,
+                    TextWrapping = TextWrapping.Wrap,
+                    Opacity = 0.85
+                });
+            }
+
+            if (!string.IsNullOrWhiteSpace(documentation))
+            {
+                tipContent.Children.Add(new TextBlock
+                {
+                    Text = documentation,
+                    TextWrapping = TextWrapping.Wrap
+                });
+            }
+
+            ToolTip.SetTip(panel, tipContent);
+            var accessible = string.Join(" ", new[] { text, description, documentation }
+                .Where(part => !string.IsNullOrWhiteSpace(part)));
+            AutomationProperties.SetName(panel, accessible);
+            return panel;
+        }
+
+        private static PackIconCodiconsKind MapKind(int value) => value switch
+        {
+            2 or 3 or 4 => PackIconCodiconsKind.SymbolMethod,
+            5 => PackIconCodiconsKind.SymbolField,
+            6 => PackIconCodiconsKind.SymbolVariable,
+            7 or 22 => PackIconCodiconsKind.SymbolClass,
+            8 => PackIconCodiconsKind.SymbolInterface,
+            9 or 19 => PackIconCodiconsKind.SymbolNamespace,
+            10 => PackIconCodiconsKind.SymbolProperty,
+            12 or 21 => PackIconCodiconsKind.SymbolConstant,
+            13 => PackIconCodiconsKind.SymbolEnum,
+            14 => PackIconCodiconsKind.SymbolKeyword,
+            15 => PackIconCodiconsKind.SymbolSnippet,
+            16 => PackIconCodiconsKind.SymbolColor,
+            17 => PackIconCodiconsKind.SymbolFile,
+            18 => PackIconCodiconsKind.SymbolStructure,
+            20 => PackIconCodiconsKind.SymbolEnumMember,
+            23 => PackIconCodiconsKind.SymbolEvent,
+            24 => PackIconCodiconsKind.SymbolOperator,
+            25 => PackIconCodiconsKind.SymbolVariable,
+            _ => PackIconCodiconsKind.SymbolMisc
+        };
+
         public object Description => description;
         public double Priority => priority;
 

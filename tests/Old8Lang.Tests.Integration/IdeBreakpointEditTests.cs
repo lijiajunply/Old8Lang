@@ -67,6 +67,124 @@ public class IdeBreakpointEditTests
     }
 
     [Fact]
+    public async Task CapabilityCombinationsGateEachAdvancedFieldIndependently()
+    {
+        foreach (var condition in new[] { false, true })
+        foreach (var hit in new[] { false, true })
+        foreach (var log in new[] { false, true })
+        {
+            var caps = new DapCapabilities(
+                true, false, condition, hit, log, false, false, false, false, []);
+            Assert.Equal(condition, BreakpointEditRules.CanEdit(caps, BreakpointAdvancedField.Condition));
+            Assert.Equal(hit, BreakpointEditRules.CanEdit(caps, BreakpointAdvancedField.HitCondition));
+            Assert.Equal(log, BreakpointEditRules.CanEdit(caps, BreakpointAdvancedField.LogMessage));
+        }
+    }
+
+    [Fact]
+    public void SyncPlannerKeepsUnsupportedConfiguredBreakpointLocalAndSkipsSubmission()
+    {
+        var plain = new BreakpointItemViewModel { FilePath = "/p/a.old8", Line = 1 };
+        var conditionOnly = new BreakpointItemViewModel
+        {
+            FilePath = "/p/a.old8", Line = 2, Condition = "i == 2"
+        };
+        var configuredUnsupported = new BreakpointItemViewModel
+        {
+            FilePath = "/p/a.old8", Line = 3, Condition = "i == 3", HitCondition = ">=2", LogMessage = "hit"
+        };
+        var disabled = new BreakpointItemViewModel { FilePath = "/p/a.old8", Line = 4, Enabled = false };
+        var caps = new DapCapabilities(
+            true, false, SupportsConditionalBreakpoints: true,
+            SupportsHitConditionalBreakpoints: false, SupportsLogPoints: false,
+            false, false, false, false, []);
+
+        var (supported, requested) = MainViewModel.PlanBreakpointSync(
+            [plain, conditionOnly, configuredUnsupported, disabled],
+            caps,
+            new HashSet<int>());
+
+        Assert.Equal([plain, conditionOnly], supported);
+        Assert.Equal([1, 2], requested.Select(item => item.Line));
+        Assert.Equal("i == 3", configuredUnsupported.Condition);
+        Assert.Equal(">=2", configuredUnsupported.HitCondition);
+        Assert.Equal("hit", configuredUnsupported.LogMessage);
+        Assert.Contains("不支持", configuredUnsupported.StatusMessage);
+        Assert.Equal(BreakpointState.Pending, configuredUnsupported.State);
+        Assert.Equal(BreakpointState.Pending, disabled.State);
+        Assert.DoesNotContain(disabled, supported);
+    }
+
+    [Fact]
+    public void SyncPlannerDoesNotDowngradeUnsupportedConfigToPlainBreakpoint()
+    {
+        var configured = new BreakpointItemViewModel
+        {
+            FilePath = "/p/a.old8", Line = 5, Condition = "i > 0", HitCondition = "%2"
+        };
+        var denied = new DapCapabilities(
+            true, false, false, false, false, false, false, false, false, []);
+
+        var (supported, requested) = MainViewModel.PlanBreakpointSync(
+            [configured],
+            denied,
+            new HashSet<int>());
+
+        Assert.Empty(supported);
+        Assert.Empty(requested);
+        Assert.Equal("i > 0", configured.Condition);
+        Assert.Equal("%2", configured.HitCondition);
+    }
+
+    [Fact]
+    public void SyncPlannerReportsConflictingMovedLinesAndPreservesUserConfiguration()
+    {
+        var first = new BreakpointItemViewModel { FilePath = "/p/a.old8", Line = 7, Condition = "a == 1" };
+        var second = new BreakpointItemViewModel { FilePath = "/p/a.old8", Line = 7, LogMessage = "log" };
+        var caps = new DapCapabilities(
+            true, false, true, true, true, false, false, false, false, []);
+
+        var (supported, requested) = MainViewModel.PlanBreakpointSync(
+            [first, second],
+            caps,
+            new HashSet<int> { 7 });
+
+        Assert.Equal([first, second], supported);
+        Assert.Equal([7, 7], requested.Select(item => item.Line));
+        Assert.Contains("多个断点", first.StatusMessage);
+        Assert.Contains("多个断点", second.StatusMessage);
+        Assert.Equal("a == 1", first.Condition);
+        Assert.Equal("log", second.LogMessage);
+    }
+
+    [Fact]
+    public void SyncResultsPreserveRequestedLineWhenAdapterMovesOrOmitsBinding()
+    {
+        var moved = new BreakpointItemViewModel { FilePath = "/p/a.old8", Line = 10 };
+        var rejected = new BreakpointItemViewModel { FilePath = "/p/a.old8", Line = 12 };
+        var missing = new BreakpointItemViewModel { FilePath = "/p/a.old8", Line = 14 };
+
+        MainViewModel.ApplyBreakpointSyncResults(
+            [moved, rejected, missing],
+            [
+                new DapBreakpointResult(1, Verified: true, Line: 11, Message: null),
+                new DapBreakpointResult(2, Verified: false, Line: 12, Message: "no executable code")
+            ],
+            new HashSet<int>());
+
+        Assert.Equal(10, moved.Line);
+        Assert.Equal(11, moved.ActualLine);
+        Assert.Equal(BreakpointState.Verified, moved.State);
+        Assert.Equal(12, rejected.Line);
+        Assert.Equal(BreakpointState.Rejected, rejected.State);
+        Assert.Contains("no executable code", rejected.StatusMessage);
+        Assert.Equal(14, missing.Line);
+        Assert.Null(missing.ActualLine);
+        Assert.Equal(BreakpointState.Pending, missing.State);
+        Assert.Contains("未返回", missing.StatusMessage);
+    }
+
+    [Fact]
     public async Task AdvancedEditWithoutDebugCapabilitiesDoesNotChangeBreakpoint()
     {
         await using var vm = new MainViewModel();

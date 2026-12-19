@@ -438,6 +438,29 @@ public static class CompletionItemOrdering
             ? value.GetString() ?? ""
             : "";
     }
+
+    /// <summary>读取 LSP Documentation（字符串或 MarkupContent），用于补全详情。</summary>
+    public static string ReadDocumentationText(LspCompletionItem item)
+    {
+        if (item.Documentation is not { } documentation)
+        {
+            return "";
+        }
+
+        if (documentation.ValueKind == System.Text.Json.JsonValueKind.String)
+        {
+            return documentation.GetString() ?? "";
+        }
+
+        if (documentation.ValueKind == System.Text.Json.JsonValueKind.Object &&
+            documentation.TryGetProperty("value", out var value) &&
+            value.ValueKind == System.Text.Json.JsonValueKind.String)
+        {
+            return value.GetString() ?? "";
+        }
+
+        return "";
+    }
 }
 
 /// <summary>桌面按项目根下发的配置载荷：不包含环境变量值、工具路径或本机文件路径信息。</summary>

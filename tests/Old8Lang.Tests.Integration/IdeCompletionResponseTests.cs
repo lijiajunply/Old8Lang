@@ -66,4 +66,43 @@ public class IdeCompletionResponseTests
         Assert.False(CompletionAcceptancePolicy.MarksExplicitSelection("Enter"));
         Assert.False(CompletionAcceptancePolicy.MarksExplicitSelection("Tab"));
     }
+
+    [Fact]
+    public void LocalSnippetsReplaceOnlySnippetKindWithSameLabel()
+    {
+        var items = new[]
+        {
+            new LspCompletionItem("func", Kind: CompletionCandidatePolicy.SnippetKind, InsertTextFormat: 2),
+            new LspCompletionItem("fn", Kind: CompletionCandidatePolicy.SnippetKind, InsertTextFormat: 2),
+            new LspCompletionItem("func", Kind: 3),
+            new LspCompletionItem("func", Kind: 14)
+        };
+
+        var filtered = CompletionCandidatePolicy.RemoveLocalSnippetDuplicates(items, ["func", "class"]);
+
+        Assert.Equal(3, filtered.Count);
+        Assert.DoesNotContain(filtered, item =>
+            item.Kind == CompletionCandidatePolicy.SnippetKind && item.Label == "func");
+        Assert.Contains(filtered, item =>
+            item.Kind == CompletionCandidatePolicy.SnippetKind && item.Label == "fn");
+        Assert.Contains(filtered, item => item.Kind == 3 && item.Label == "func");
+        Assert.Contains(filtered, item => item.Kind == 14 && item.Label == "func");
+    }
+
+    [Fact]
+    public void DocumentationTextReadsStringAndMarkupContent()
+    {
+        using var plainDoc = JsonDocument.Parse("""
+        {"label":"a","documentation":"plain docs"}
+        """);
+        using var markupDoc = JsonDocument.Parse("""
+        {"label":"b","documentation":{"kind":"markdown","value":"**markdown** docs"}}
+        """);
+
+        Assert.Equal("plain docs", CompletionItemOrdering.ReadDocumentationText(
+            new LspCompletionItem("a", Documentation: plainDoc.RootElement.GetProperty("documentation").Clone())));
+        Assert.Equal("**markdown** docs", CompletionItemOrdering.ReadDocumentationText(
+            new LspCompletionItem("b", Documentation: markupDoc.RootElement.GetProperty("documentation").Clone())));
+        Assert.Equal("", CompletionItemOrdering.ReadDocumentationText(new LspCompletionItem("c")));
+    }
 }

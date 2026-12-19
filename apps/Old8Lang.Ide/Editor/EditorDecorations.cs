@@ -165,25 +165,35 @@ public sealed class InlineHintElementGenerator : VisualLineElementGenerator
         var label = debug.Label ?? string.Join(" · ", matches.Select(h => h.Label).Distinct(StringComparer.Ordinal));
         var isDebug = debug.Label is not null;
 
-        var badge = new Border
-        {
-            Background = isDebug
-                ? new SolidColorBrush(Color.Parse("#33CCA700"))
-                : new SolidColorBrush(Color.Parse("#22888888")),
-            CornerRadius = new CornerRadius(3),
-            Padding = new Thickness(4, 0),
-            Margin = new Thickness(4, 0, 2, 0),
-            Child = new TextBlock
-            {
-                Text = label,
-                FontSize = 11,
-                Foreground = isDebug
-                    ? new SolidColorBrush(Color.Parse("#E5C07B"))
-                    : new SolidColorBrush(Color.Parse("#8A8A8A"))
-            }
-        };
+        return new InlineHintTextElement(label, isDebug);
+    }
 
-        return new InlineObjectElement(0, badge);
+    /// <summary>
+    /// 以普通文本运行绘制内联提示，避免 <see cref="InlineObjectElement"/> 把行高撑大导致暂停时命中行错位；
+    /// 运行值与静态提示使用不同前景/背景标记。
+    /// </summary>
+    private sealed class InlineHintTextElement : VisualLineElement
+    {
+        private readonly string _displayText;
+        private readonly bool _isDebug;
+
+        public InlineHintTextElement(string label, bool isDebug)
+            : base((" " + label + " ").Length, 0)
+        {
+            _displayText = " " + label + " ";
+            _isDebug = isDebug;
+        }
+
+        public override Avalonia.Media.TextFormatting.TextRun CreateTextRun(
+            int endOffset,
+            ITextRunConstructionContext context)
+        {
+            var properties = TextRunProperties.Clone();
+            properties.SetFontRenderingEmSize(11);
+            properties.SetForegroundBrush(new SolidColorBrush(Color.Parse(_isDebug ? "#E5C07B" : "#8A8A8A")));
+            properties.SetBackgroundBrush(new SolidColorBrush(Color.Parse(_isDebug ? "#33CCA700" : "#22888888")));
+            return new Avalonia.Media.TextFormatting.TextCharacters(_displayText, properties);
+        }
     }
 }
 

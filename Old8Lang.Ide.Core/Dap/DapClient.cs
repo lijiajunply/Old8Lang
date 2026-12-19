@@ -410,8 +410,16 @@ public sealed class DapClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
                     srcPath = MapRemoteToLocal(lp.GetString());
                 }
 
+                string address = inst.TryGetProperty("address", out var a)
+                    ? a.ValueKind switch
+                    {
+                        JsonValueKind.String => a.GetString() ?? "",
+                        JsonValueKind.Number => a.GetRawText(),
+                        _ => ""
+                    }
+                    : "";
                 list.Add(new DapDisassembledInstruction(
-                    inst.TryGetProperty("address", out var a) ? a.GetString() ?? "" : "",
+                    address,
                     inst.TryGetProperty("instruction", out var i) ? i.GetString() ?? "" : "",
                     inst.TryGetProperty("line", out var l) && l.ValueKind == JsonValueKind.Number ? l.GetInt32() : null,
                     srcPath));
