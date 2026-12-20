@@ -26,6 +26,16 @@ internal sealed class ClassInstanceLayout
     /// </summary>
     internal object? DeferredFieldDefaultsPlan { get; set; }
 
+    /// <summary>
+    /// 继承链上是否存在 init 专用属性 setter：只有这类类在构造阶段需要维护属性初始化守卫。
+    /// </summary>
+    public bool RequiresPropertyInitGuard { get; set; }
+
+    /// <summary>
+    /// 需要检查「缺少必填属性」的槽位下标；空表示该类没有 required 标记字段。
+    /// </summary>
+    public int[] RequiredMarkerSlotIndices { get; set; } = [];
+
     public ClassInstanceLayout(
         ClassMetadata classMetadata,
         string[] fieldNames,

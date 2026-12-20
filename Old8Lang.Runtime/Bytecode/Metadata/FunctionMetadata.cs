@@ -34,6 +34,17 @@ public class FunctionMetadata
     private FastParameterTypeKind _fastReturnTypeKind;
     private bool _hasReturnTypeCheck;
 
+    /// <summary>
+    /// VM 热点函数编译缓存（运行时按需填充，不参与序列化）。
+    /// 编译产物只描述字节码到专用委托的映射，不保存任何宿主变量值，可跨虚拟机实例复用。
+    /// </summary>
+    internal object? VmCompiledCache;
+
+    /// <summary>
+    /// VM 运行期判定：该函数可能通过 MakeClosure 获得非空闭包环境（不参与序列化，可按字节码重建）。
+    /// </summary>
+    internal bool? VmMayHaveClosureEnvironment;
+
     /// <summary>函数名称</summary>
     public string Name { get; set; } = "";
 

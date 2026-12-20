@@ -13,6 +13,7 @@ using Old8Lang.ModuleSystem.StandardLibrary;
 using Old8Lang.Runtime.Dsl;
 using System.Buffers;
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using ClassMetadata = Old8Lang.Bytecode.Metadata.ClassMetadata;
 
 namespace Old8Lang.Bytecode.VM;
@@ -573,6 +574,7 @@ public partial class VirtualMachine : IVirtualMachine
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static VmValue[] RentLocalsBuffer(int localCount)
     {
         if (localCount <= 0)
@@ -596,6 +598,7 @@ public partial class VirtualMachine : IVirtualMachine
         return buffer;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void ReturnLocalsBuffer(CallFrame frame)
     {
         if (!frame.UsesPooledLocals || frame.LocalCount <= 0)
@@ -895,6 +898,16 @@ public partial class VirtualMachine : IVirtualMachine
 
                     case OpCode.AddLocalConst:
                     {
+                        if (!_toolingEnabled)
+                        {
+                            var hint = GetOrBuildIntegerWriteBackFusionHint(function, instructionArray, ip - 1, instruction);
+                            if (hint is IntegerWriteBackFusionHint fusion &&
+                                TryExecuteIntegerWriteBackFusion(fusion, locals, constantPool, ref ip))
+                            {
+                                continue;
+                            }
+                        }
+
                         int packed = instruction.IntOperand;
                         var lv = locals[(packed >> 16) & 0xFFFF];
                         if (lv.Kind == VmValueKind.UpValue) lv = lv.AsUpValue.Value;
@@ -905,6 +918,16 @@ public partial class VirtualMachine : IVirtualMachine
 
                     case OpCode.SubLocalConst:
                     {
+                        if (!_toolingEnabled)
+                        {
+                            var hint = GetOrBuildIntegerWriteBackFusionHint(function, instructionArray, ip - 1, instruction);
+                            if (hint is IntegerWriteBackFusionHint fusion &&
+                                TryExecuteIntegerWriteBackFusion(fusion, locals, constantPool, ref ip))
+                            {
+                                continue;
+                            }
+                        }
+
                         int packed = instruction.IntOperand;
                         var lv = locals[(packed >> 16) & 0xFFFF];
                         if (lv.Kind == VmValueKind.UpValue) lv = lv.AsUpValue.Value;
@@ -915,6 +938,16 @@ public partial class VirtualMachine : IVirtualMachine
 
                     case OpCode.AddLocals:
                     {
+                        if (!_toolingEnabled)
+                        {
+                            var hint = GetOrBuildIntegerWriteBackFusionHint(function, instructionArray, ip - 1, instruction);
+                            if (hint is IntegerWriteBackFusionHint fusion &&
+                                TryExecuteIntegerWriteBackFusion(fusion, locals, constantPool, ref ip))
+                            {
+                                continue;
+                            }
+                        }
+
                         int packed = instruction.IntOperand;
                         var la = locals[(packed >> 16) & 0xFFFF];
                         if (la.Kind == VmValueKind.UpValue) la = la.AsUpValue.Value;
@@ -926,6 +959,16 @@ public partial class VirtualMachine : IVirtualMachine
 
                     case OpCode.SubLocals:
                     {
+                        if (!_toolingEnabled)
+                        {
+                            var hint = GetOrBuildIntegerWriteBackFusionHint(function, instructionArray, ip - 1, instruction);
+                            if (hint is IntegerWriteBackFusionHint fusion &&
+                                TryExecuteIntegerWriteBackFusion(fusion, locals, constantPool, ref ip))
+                            {
+                                continue;
+                            }
+                        }
+
                         int packed = instruction.IntOperand;
                         var la = locals[(packed >> 16) & 0xFFFF];
                         if (la.Kind == VmValueKind.UpValue) la = la.AsUpValue.Value;
@@ -937,6 +980,16 @@ public partial class VirtualMachine : IVirtualMachine
 
                     case OpCode.MulLocals:
                     {
+                        if (!_toolingEnabled)
+                        {
+                            var hint = GetOrBuildIntegerWriteBackFusionHint(function, instructionArray, ip - 1, instruction);
+                            if (hint is IntegerWriteBackFusionHint fusion &&
+                                TryExecuteIntegerWriteBackFusion(fusion, locals, constantPool, ref ip))
+                            {
+                                continue;
+                            }
+                        }
+
                         int packed = instruction.IntOperand;
                         var la = locals[(packed >> 16) & 0xFFFF];
                         if (la.Kind == VmValueKind.UpValue) la = la.AsUpValue.Value;
@@ -1601,7 +1654,7 @@ public partial class VirtualMachine : IVirtualMachine
                                         instruction.InlineCache is MethodCallInlineCache methodCache &&
                                         cachedObj.Metadata is { } cachedClassMeta)
                                     {
-                                        var cachedEntry = methodCache.Lookup(cachedClassMeta, _globalsOwnerId);
+                                        var cachedEntry = LookupMethodCallInlineCache(methodCache, cachedClassMeta);
                                         if (cachedEntry is { CanFastPositional: true } &&
                                             cachedEntry.ExpectedArgCount == argCount &&
                                             TryInvokeResolvedFunctionPositionalFastFromStack(
@@ -1930,7 +1983,39 @@ public partial class VirtualMachine : IVirtualMachine
         }
         try
         {
-            ExecuteFrameLoop(frame, stack);
+            bool executedCompiled = false;
+            if (!_toolingEnabled && !_globalsState.IsConcurrent &&
+                Environment.CurrentManagedThreadId == _ownerThreadId)
+            {
+                var instructionArray = frame.Function.GetInstructionArray();
+                if (TryGetCompiledFunction(frame.Function, instructionArray, out var compiled))
+                {
+                    var compiledDefiningFile = frame.DefiningFile ??
+                                               ResolveFunctionBytecodeFile(frame.Function, frame.ConstantPool);
+                    var compiledConstantPool = frame.ConstantPool ?? compiledDefiningFile.ConstantPool;
+                    bool hasValue = compiled!.Body(
+                        compiled,
+                        this,
+                        frame.Locals,
+                        frame.ClosureEnvironment,
+                        compiledConstantPool,
+                        compiledDefiningFile,
+                        out var compiledReturnValue);
+                    if (hasValue)
+                    {
+                        stack.Push(compiledReturnValue);
+                    }
+
+                    frame.LeftReturnValue = hasValue;
+                    frame.IP = frame.Function.Instructions.Count;
+                    executedCompiled = true;
+                }
+            }
+
+            if (!executedCompiled)
+            {
+                ExecuteFrameLoop(frame, stack);
+            }
 
             if (!frame.LeftReturnValue)
             {

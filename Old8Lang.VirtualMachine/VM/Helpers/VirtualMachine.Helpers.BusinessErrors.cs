@@ -178,7 +178,12 @@ public partial class VirtualMachine
 
     private void AttachVmBusinessState(ClassMetadata? metadata, BytecodeObjectInstance instance)
     {
-        if (metadata == null || BusinessErrorRuntime.GetState(instance) != null)
+        if (metadata == null || metadata.IsBusinessExceptionClass == false)
+        {
+            return;
+        }
+
+        if (BusinessErrorRuntime.GetState(instance) != null)
             return;
 
         var info = EnsureVmBusinessRegistration(metadata);

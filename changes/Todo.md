@@ -204,3 +204,7 @@
 ## IDE 编辑器开发体验优化验证中发现（2026-12-19）
 
 - [ ] **`PythonExternCli_ExitsAfterExecution` 在本机性能档中因 Python ABI 不匹配失败**：`python3 tests/Tools/run_tests.py --profile performance --gate strict` 其余 222 项通过（Parser 4/4、Conformance 9/9、Runtime 34/34、Backends 164/165、Libraries 5/5、LanguageServer 4/4、Integration 2/2；总计 223，失败 1），唯一失败为 `Old8Lang.Tests.Compiler.Modules.Extern.PythonProcessExitTests.PythonExternCli_ExitsAfterExecution`；单跑同一用例同样失败，直接运行 `Old8Lang.App.dll -f tests/TestFiles/Backends/Interpreter/test_python_simple.old8` 报 `Python ABI v3.9.6 is not supported: Searching for Python.Runtime.TypeOffset39, found TypeOffset,TypeOffset311,...`。属本机 Python 运行时/环境与 Python.NET ABI 既有问题，与本次 IDE 改动无关，未跳过或修改断言。
+
+## VM 执行提速验证中发现（2026-12-20）
+
+- [ ] **VM Nightly 的 `VMXN_Concurrency_Semaphore_Contention` 基准脚本与新 API 不一致**：`changes/2026-12-16-VM执行提速评估/plan.md` 要求运行 `dotnet run --project Old8Lang.Benchmarks -c Release -- --vm-report-nightly`；本轮 16 个可执行基准中 15 个产生有效结果，唯一失败项 `Old8Lang.Benchmarks.Benchmarks.VM.Suites.VMNightlyPerformanceBenchmarks.ConcurrencySemaphoreContention` 在 `ConcurrencySemaphoreContentionCode` 中调用 `SemaphoreCreate(4)`，而当前运行时全局函数要求至少 2 个参数，执行报 `SemaphoreCreate 函数需要至少 2 个参数，但只提供了 1 个`，BenchmarkDotNet 输出 Adjacent NA（`Reports/VM_Nightly_Performance_Report_20261220_014524.json/.md`），夜跑门禁因此返回 1。属基准脚本未跟随 `SemaphoreCreate(maxCount, initialCount)` API 更新的既有问题，与本次 VM 优化无关；未擅自修改基准或放宽门禁，待单独更新基准脚本并复跑 Nightly。

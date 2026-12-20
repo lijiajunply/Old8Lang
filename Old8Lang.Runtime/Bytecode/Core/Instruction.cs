@@ -63,6 +63,12 @@ public class Instruction
     internal object? InlineCache;
 
     /// <summary>
+    /// VM 带检查整数写回融合的静态分析结果（运行时按需填充，不参与序列化）。
+    /// 只描述指令序列结构，不保存任何宿主或变量值，可跨虚拟机实例安全复用。
+    /// </summary>
+    internal object? VmFusionHint;
+
+    /// <summary>
     /// 设置调试信息
     /// </summary>
     public Instruction WithDebugInfo(string? sourceFile, int? lineNumber, int? columnNumber = null)

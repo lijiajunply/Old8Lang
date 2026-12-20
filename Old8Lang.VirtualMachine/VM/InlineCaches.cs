@@ -1,6 +1,7 @@
 using System.Reflection;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
+using Old8Lang.Bytecode.ModuleSystem;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.InstanceMethods.Core;
 
@@ -126,7 +127,9 @@ internal sealed class MethodCallInlineCache
         ConstantPool? moduleConstantPool,
         FunctionMetadata.FastParameterTypeKind[]? fastParamKinds,
         int expectedArgCount,
-        long ownerId)
+        long ownerId,
+        LoadedModule? definingModule,
+        ClassMetadata? declaringClass)
     {
         public readonly ClassMetadata Class = classMetadata;
         public readonly MethodMetadata Method = method;
@@ -134,6 +137,8 @@ internal sealed class MethodCallInlineCache
         public readonly FunctionMetadata.FastParameterTypeKind[]? FastParamKinds = fastParamKinds;
         public readonly int ExpectedArgCount = expectedArgCount;
         public readonly long OwnerId = ownerId;
+        public readonly LoadedModule? DefiningModule = definingModule;
+        public readonly ClassMetadata? DeclaringClass = declaringClass;
         public readonly bool CanFastPositional =
             method.AccessModifier == AccessModifier.Public &&
             !method.Function.IsAsync &&
@@ -176,9 +181,19 @@ internal sealed class MethodCallInlineCache
         ConstantPool? moduleConstantPool,
         FunctionMetadata.FastParameterTypeKind[]? fastParamKinds,
         int expectedArgCount,
-        long ownerId)
+        long ownerId,
+        LoadedModule? definingModule = null,
+        ClassMetadata? declaringClass = null)
     {
-        var entry = new Entry(classMetadata, method, moduleConstantPool, fastParamKinds, expectedArgCount, ownerId);
+        var entry = new Entry(
+            classMetadata,
+            method,
+            moduleConstantPool,
+            fastParamKinds,
+            expectedArgCount,
+            ownerId,
+            definingModule,
+            declaringClass);
 
         if (_primary == null || _primary.OwnerId != ownerId)
         {

@@ -821,7 +821,7 @@ public partial class VirtualMachine
                         receiverVal.ObjectRef is BytecodeObjectInstance cachedObj &&
                         cachedObj.Metadata is { } cachedClassMeta)
                     {
-                        var cachedEntry = methodCache.Lookup(cachedClassMeta, _globalsOwnerId);
+                        var cachedEntry = LookupMethodCallInlineCache(methodCache, cachedClassMeta);
                         if (cachedEntry is { CanFastPositional: true } &&
                             cachedEntry.ExpectedArgCount == argCount &&
                             TryInvokeResolvedFunctionPositionalFastFromStack(
@@ -1332,10 +1332,19 @@ public partial class VirtualMachine
                     }
 
                     // 回填方法调用内联缓存（仅无命名参数且对象携带 ClassMetadata 时）。
-                    // 同名同元数的多个重载不能按「类 + 元数」缓存，否则第二次用另一类型实参
-                    // 调用会命中错误重载并直接抛类型错误；这类调用退回常规分派。
+                    // 需按现有解析顺序证明目标唯一：允许同签名覆盖折叠，但真实重载、
+                    // 同名跨模块、非公开/默认参数/泛型/异步或参数形态不确定时退回常规分派。
                     if (operands.Length == 2 && bytecodeObj.Metadata != null &&
-                        CountAcceptingOverloads(bytecodeObj.Metadata, methodName, args.Length, 1) <= 1)
+                        TryGetUniqueMethodCacheTarget(
+                            bytecodeObj.Metadata,
+                            classFile,
+                            methodFile,
+                            methodName,
+                            methodMetadata,
+                            args.Length,
+                            argCount,
+                            out var cachedDeclaringClass,
+                            out var cachedDefiningModule))
                     {
                         var fastKindsReady = methodMetadata.Function.TryGetPositionalFastCallTypeKinds(argCount, out var fastParamKinds);
                         var callMethodCache = instruction.InlineCache as MethodCallInlineCache;
@@ -1350,7 +1359,9 @@ public partial class VirtualMachine
                             methodFile.ConstantPool,
                             fastKindsReady ? fastParamKinds : null,
                             argCount,
-                            _globalsOwnerId);
+                            _globalsOwnerId,
+                            cachedDefiningModule,
+                            cachedDeclaringClass);
                     }
 
                     // 准备方法调用参数：第一个参数是 this（对象本身）

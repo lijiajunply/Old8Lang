@@ -506,6 +506,33 @@ public partial class VirtualMachine
             mixins.ToArray(),
             assignableTypes.ToArray());
 
+        bool requiresPropertyInitGuard = false;
+        foreach (var (current, _) in hierarchy)
+        {
+            foreach (var method in current.Methods)
+            {
+                if (method.Name.StartsWith(Old8Lang.AST.PropertyRuntime.InitSetterPrefix, StringComparison.Ordinal))
+                {
+                    requiresPropertyInitGuard = true;
+                    break;
+                }
+            }
+
+            if (requiresPropertyInitGuard) break;
+        }
+
+        layout.RequiresPropertyInitGuard = requiresPropertyInitGuard;
+        var requiredMarkerSlots = new List<int>();
+        for (int i = 0; i < fieldNames.Count; i++)
+        {
+            if (fieldNames[i].StartsWith(Old8Lang.AST.PropertyRuntime.RequiredMarkerPrefix, StringComparison.Ordinal))
+            {
+                requiredMarkerSlots.Add(i);
+            }
+        }
+
+        layout.RequiredMarkerSlotIndices = requiredMarkerSlots.Count == 0 ? [] : requiredMarkerSlots.ToArray();
+
         _classLayoutCache[classMetadata] = layout;
         return layout;
     }

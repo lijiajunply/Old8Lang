@@ -1,8 +1,10 @@
 using System.Collections;
 using Old8Lang.AST.Expression;
+using Old8Lang.Bytecode;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Metadata;
+using Old8Lang.Bytecode.ModuleSystem;
 using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
 using Old8Lang.TypeSystem;
@@ -1017,6 +1019,225 @@ public partial class VirtualMachine
         }
 
         return count;
+    }
+
+    /// <summary>
+    /// 方法调用内联缓存命中时的模块有效性校验：缓存条目的定义模块必须仍是当前已加载模块。
+    /// 模块重载/卸载后旧条目立即失效，回到完整解析。
+    /// </summary>
+    private MethodCallInlineCache.Entry? LookupMethodCallInlineCache(
+        MethodCallInlineCache cache,
+        ClassMetadata classMetadata)
+    {
+        var entry = cache.Lookup(classMetadata, _globalsOwnerId);
+        if (entry is null)
+        {
+            return null;
+        }
+
+        if (entry.DefiningModule is { } definingModule &&
+            !ReferenceEquals(_moduleRegistry.GetModule(definingModule.Name), definingModule))
+        {
+            return null;
+        }
+
+        return entry;
+    }
+
+    /// <summary>
+    /// 判断一条已完整解析的实例方法调用能否安全回填方法内联缓存。
+    /// 必须同时满足：
+    /// 1. 目标方法是公开、固定位置参数、无默认值、无泛型、同步且非装饰器/非闭包环境的方法；
+    /// 2. 沿接收者类继承链、按现有解析顺序能找到的目标是唯一的：同签名覆盖会折叠为同一目标，
+    ///    出现真实重载、不同签名、非公开候选、Mixin、跨模块继承或定义模块不一致时一律返回 false；
+    /// 3. 调用点无命名参数（仅由调用方在 operands.Length == 2 时调用本方法保证）。
+    /// </summary>
+    private bool TryGetUniqueMethodCacheTarget(
+        ClassMetadata receiverMetadata,
+        BytecodeFile receiverClassFile,
+        BytecodeFile resolvedMethodFile,
+        string methodName,
+        MethodMetadata resolvedMethod,
+        int providedArgCount,
+        int argCountIncludingReceiver,
+        out ClassMetadata? declaringClass,
+        out LoadedModule? definingModule)
+    {
+        declaringClass = null;
+        definingModule = null;
+
+        if (receiverMetadata.IsInterface || receiverMetadata.IsMixin || receiverMetadata.IsUnion ||
+            receiverMetadata.Mixins.Count > 0)
+        {
+            return false;
+        }
+
+        var resolvedFunction = resolvedMethod.Function;
+        if (!HasEligibleFixedMethodShape(resolvedMethod, resolvedFunction) ||
+            resolvedFunction.Parameters.Count != argCountIncludingReceiver ||
+            !HasNoDeclaredDefaults(resolvedFunction) ||
+            !resolvedFunction.TryGetPositionalFastCallTypeKinds(argCountIncludingReceiver, out _))
+        {
+            return false;
+        }
+
+        if (!ReferenceEquals(resolvedMethodFile, receiverClassFile))
+        {
+            return false;
+        }
+
+        ClassMetadata? firstAcceptingClass = null;
+        ClassMetadata? resolvedDeclaringClass = null;
+        foreach (var (candidateClass, candidateFile) in GetClassHierarchyWithFiles(receiverMetadata, receiverClassFile))
+        {
+            // 跨模块/跨字节码文件的继承链解析走原路径，避免同名跨模块绑定变化影响缓存。
+            if (!ReferenceEquals(candidateFile, receiverClassFile))
+            {
+                return false;
+            }
+
+            if (candidateClass.Mixins.Count > 0 ||
+                candidateClass.IsUnion ||
+                candidateClass.GenericTypeMapping is { Count: > 0 })
+            {
+                return false;
+            }
+
+            int acceptingCountInClass = 0;
+            foreach (var candidateMethod in candidateClass.Methods)
+            {
+                if (candidateMethod.Name != methodName ||
+                    !AcceptsArity(candidateMethod.Function, providedArgCount, 1))
+                {
+                    continue;
+                }
+
+                acceptingCountInClass++;
+                if (!HasEligibleFixedMethodShape(candidateMethod, resolvedFunction) ||
+                    !HasSameFixedSignature(candidateMethod.Function, resolvedFunction, 1))
+                {
+                    return false;
+                }
+            }
+
+            if (acceptingCountInClass > 1)
+            {
+                return false;
+            }
+
+            if (acceptingCountInClass == 1)
+            {
+                firstAcceptingClass ??= candidateClass;
+                if (candidateClass.Methods.Contains(resolvedMethod))
+                {
+                    resolvedDeclaringClass = candidateClass;
+                }
+            }
+            else if (candidateClass.Methods.Contains(resolvedMethod))
+            {
+                // 完整解析得到的方法必须本身可接受当前实参数量。
+                return false;
+            }
+        }
+
+        if (resolvedDeclaringClass is null || !ReferenceEquals(firstAcceptingClass, resolvedDeclaringClass))
+        {
+            return false;
+        }
+
+        if (!ReferenceEquals(receiverClassFile, _bytecodeFile))
+        {
+            LoadedModule? module = null;
+            foreach (var moduleName in _moduleRegistry.GetLoadedModuleNames())
+            {
+                var candidateModule = _moduleRegistry.GetModule(moduleName);
+                if (candidateModule is not null &&
+                    ReferenceEquals(candidateModule.BytecodeFile, receiverClassFile))
+                {
+                    module = candidateModule;
+                    break;
+                }
+            }
+
+            if (module is null)
+            {
+                return false;
+            }
+
+            definingModule = module;
+        }
+
+        declaringClass = resolvedDeclaringClass;
+        return true;
+    }
+
+    private static bool HasEligibleFixedMethodShape(MethodMetadata method, FunctionMetadata function)
+    {
+        if (method.AccessModifier != AccessModifier.Public || method.IsStatic || method.IsAbstract)
+        {
+            return false;
+        }
+
+        if (function.IsAsync || function.IsGenerator || function.IsDecorated ||
+            function.NeedsClosureEnvironment)
+        {
+            return false;
+        }
+
+        if (function.ParamsParameterIndex >= 0 ||
+            function.GenericTypeMapping is { Count: > 0 })
+        {
+            return false;
+        }
+
+        return HasNoDeclaredDefaults(function);
+    }
+
+    private static bool HasNoDeclaredDefaults(FunctionMetadata function)
+    {
+        if (function.DefaultValues.Count == 0)
+        {
+            return true;
+        }
+
+        foreach (var defaultValue in function.DefaultValues)
+        {
+            if (defaultValue is not null)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool HasSameFixedSignature(
+        FunctionMetadata candidate,
+        FunctionMetadata target,
+        int thisOffset)
+    {
+        if (candidate.Parameters.Count != target.Parameters.Count ||
+            candidate.ParamsParameterIndex >= 0 ||
+            target.ParamsParameterIndex >= 0)
+        {
+            return false;
+        }
+
+        for (int i = thisOffset; i < target.Parameters.Count; i++)
+        {
+            string candidateType = i < candidate.ParameterTypes.Count
+                ? candidate.ParameterTypes[i] ?? ""
+                : "";
+            string targetType = i < target.ParameterTypes.Count
+                ? target.ParameterTypes[i] ?? ""
+                : "";
+            if (!string.Equals(candidateType, targetType, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static bool FastTypeMatches(FunctionMetadata.FastParameterTypeKind kind, VmValue value)
