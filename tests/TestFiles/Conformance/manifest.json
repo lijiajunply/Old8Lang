@@ -2283,6 +2283,40 @@
         "stdout": "temporary:payload-3/3\nbusiness:TypeError:business/1\ncancel:OperationCancelledError:cancelled/1\ntimeout:TimeoutError\nbody:loading\nrelease-start:loader\nrelease-end:loader\nstate:LoadState.Ready(\"payload-3\")\nbody:loading\nrelease-start:loader\nrelease-error-state:LoadState.Failed(\"ValueError:cleanup-loader\")\nSTAGE4_ASYNC_OK\n",
         "completionMarker": "STAGE4_ASYNC_OK"
       }
+    },
+    {
+      "id": "CONTRACT-FN-001",
+      "file": "contracts/function_contracts.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "2\n4\n4\nfinally\n5\nPOSTCONDITION_ERROR\n1\nPRECONDITION_ERROR\n0\nPRECONDITION_ERROR\n6\nPRECONDITION_ERROR\nCONTRACT_FN_OK\n",
+        "completionMarker": "CONTRACT_FN_OK"
+      }
+    },
+    {
+      "id": "CONTRACT-INV-001",
+      "file": "contracts/type_invariants.old8",
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "scenario": "Normal",
+      "timeoutMs": 60000,
+      "resources": [],
+      "expectation": {
+        "kind": "success",
+        "stdout": "5\nPRECONDITION_ERROR\n5\nINVARIANT_ERROR\n0\nINVARIANT_ERROR\nINVARIANT_ERROR\nblocked\n0\n7\nPRECONDITION_ERROR\nINVARIANT_ERROR\nCONTRACT_INV_OK\n",
+        "completionMarker": "CONTRACT_INV_OK"
+      }
     }
   ],
   "resources": [

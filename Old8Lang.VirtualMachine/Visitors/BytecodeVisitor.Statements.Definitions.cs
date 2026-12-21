@@ -77,9 +77,11 @@ public partial class BytecodeVisitor
 
         if (!alreadyCompiled)
         {
+            funcValue.EnsureContractsBound();
             var compiledFunction = _compiler.CompileFunction(funcName, paramNames, paramTypes, defaultValues,
                 funcValue.BlockStatement, paramsIndex, capturedVars, returnType,
-                ComputeDiscardParameters(funcValue.Ids), funcValue.Position);
+                ComputeDiscardParameters(funcValue.Ids), funcValue.Position,
+                funcValue.Contract, funcValue.OwnerContract);
 
             if (isNestedFunction)
             {
@@ -285,7 +287,8 @@ public partial class BytecodeVisitor
             typeTemplate.IsUnion,
             typeTemplate.IsUnion ? ToUnionTagMetadata(typeTemplate.UnionTags) : null,
             typeTemplate.IsUnion ? typeTemplate.ClassName : null,
-            typeTemplate.DeclarationIdentity);
+            typeTemplate.DeclarationIdentity,
+            classContract: typeTemplate.Contract);
 
         // 接口先于类声明时，默认方法的模板已经就绪：把带方法体的默认方法并入类方法表。
         // 类自身同名方法与 mixin 提供的方法优先（AppendInterfaceDefaultMethods 跳过已有类方法，

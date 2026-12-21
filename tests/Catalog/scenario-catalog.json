@@ -4,17 +4,17 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261220T172858Z-04a02de1",
-    "catalogVersion": "381753580dff34db"
+    "inventoryRunId": "20261221T012912Z-6875675d",
+    "catalogVersion": "968074085a6a8003"
   },
   "summary": {
-    "entries": 929,
-    "declarationEntries": 151,
+    "entries": 931,
+    "declarationEntries": 153,
     "executableCases": 658,
     "applicableScenarios": 3044,
     "coveredScenarios": 2752,
     "declaredScenarios": 292,
-    "excludedDimensions": 673,
+    "excludedDimensions": 679,
     "uncoveredScenarios": 0,
     "extraScenarios": 267,
     "mappingRate": 0.9041
@@ -29152,6 +29152,106 @@
           "dimension": "exhaustiveness",
           "status": "excluded",
           "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "SYN-FN-007",
+      "kind": "syntax",
+      "family": "FunctionsAndGenerics",
+      "name": "函数规约 requires / ensures / result（入口检查、正常出口、静态诊断与 JSON 导出）",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（CONTRACT-FN-001）三模式执行覆盖，静态检查与导出由 CLI/LSP 套件覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "static_check_export"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（CONTRACT-FN-001）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "negative_syntax": "由 Conformance 文件桥接共享入口（CONTRACT-FN-001）与 Parser/Backends 负例套件覆盖，不计入 C# CaseId 维度映射。",
+        "static_check_export": "由 CLI 与 Backends/LanguageServer 契约套件覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "SYN-FN-007:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（CONTRACT-FN-001）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-FN-007:negative_syntax",
+          "dimension": "negative_syntax",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（CONTRACT-FN-001）与 Parser/Backends 负例套件覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-FN-007:static_check_export",
+          "dimension": "static_check_export",
+          "status": "excluded",
+          "reason": "由 CLI 与 Backends/LanguageServer 契约套件覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "SYN-OOP-012",
+      "kind": "syntax",
+      "family": "ClassesAndOOP",
+      "name": "类型不变量 invariant（构造/方法边界、入口出口检查与写入限制）",
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（CONTRACT-INV-001）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "reentrancy"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（CONTRACT-INV-001）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "negative_syntax": "由 Conformance 文件桥接共享入口（CONTRACT-INV-001）与 Parser/Backends 负例套件覆盖，不计入 C# CaseId 维度映射。",
+        "reentrancy": "由 Backends 跨模式契约套件覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "scenarios": [
+        {
+          "id": "SYN-OOP-012:normal",
+          "dimension": "normal",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（CONTRACT-INV-001）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-OOP-012:negative_syntax",
+          "dimension": "negative_syntax",
+          "status": "excluded",
+          "reason": "由 Conformance 文件桥接共享入口（CONTRACT-INV-001）与 Parser/Backends 负例套件覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        },
+        {
+          "id": "SYN-OOP-012:reentrancy",
+          "dimension": "reentrancy",
+          "status": "excluded",
+          "reason": "由 Backends 跨模式契约套件覆盖，不计入 C# CaseId 维度映射。",
           "caseIds": []
         }
       ],

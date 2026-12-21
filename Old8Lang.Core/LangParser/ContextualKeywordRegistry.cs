@@ -41,7 +41,19 @@ public static class ContextualKeywordRegistry
             "其余位置保留普通名称绑定", IgnoreCase: true),
         new("union", ContextualKeywordType.Union,
             "仅当顶层语句以 `union <类型名> [<...>] {` 形式声明闭合可辨识联合类型时生效",
-            "其余位置（包括同名变量、函数参数与成员调用）保留普通名称绑定")
+            "其余位置（包括同名变量、函数参数与成员调用）保留普通名称绑定"),
+        new("requires", ContextualKeywordType.Requires,
+            "仅在函数签名尾部（返回类型与 where 之后、块体之前）引导前置条件子句时生效",
+            "其余位置（含同名函数、字段、变量与成员访问）保留普通名称绑定"),
+        new("ensures", ContextualKeywordType.Ensures,
+            "仅在函数签名尾部（返回类型与 where 之后、块体之前）引导后置条件子句时生效",
+            "其余位置（含同名函数、字段、变量与成员访问）保留普通名称绑定"),
+        new("invariant", ContextualKeywordType.Invariant,
+            "仅在类成员位置且紧跟左花括号 `{` 时引导类型不变量子句",
+            "其余位置（含同名字段、方法、变量）保留普通名称绑定"),
+        new("result", ContextualKeywordType.Result,
+            "仅在 ensures 子句表达式内作为上下文返回值引用生效",
+            "其余位置（含变量、字段、函数与实参名）保留普通名称绑定")
     ];
 
     private static readonly Dictionary<string, ContextualKeywordType> BySpelling =

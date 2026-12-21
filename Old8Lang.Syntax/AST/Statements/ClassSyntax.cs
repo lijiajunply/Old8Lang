@@ -71,7 +71,8 @@ public sealed class ClassSyntax(
     List<RecordFieldSyntax>? recordFields = null,
     bool isRecord = false,
     List<UnionTagSyntax>? unionTags = null,
-    bool isUnion = false) : IOldLangTree
+    bool isUnion = false,
+    IReadOnlyList<ContractClauseSyntax>? invariants = null) : IOldLangTree
 {
     /// <summary>类名。</summary>
     public string ClassName { get; } = className;
@@ -129,6 +130,9 @@ public sealed class ClassSyntax(
 
     /// <summary>联合类型的封闭标签集合（按声明顺序）。</summary>
     public List<UnionTagSyntax> UnionTags { get; } = unionTags ?? [];
+
+    /// <summary>按源码顺序保存的类型不变量子句。</summary>
+    public IReadOnlyList<ContractClauseSyntax> Invariants { get; } = invariants ?? [];
 
     public SourcePosition Position { get; } = position;
 

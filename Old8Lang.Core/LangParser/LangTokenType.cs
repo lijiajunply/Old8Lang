@@ -640,5 +640,9 @@ public enum ContextualKeywordType
     Cdecl = 8,
     StdCall = 9,
     WinApi = 10,
-    Union = 11
+    Union = 11,
+    Requires = 12,
+    Ensures = 13,
+    Invariant = 14,
+    Result = 15
 }

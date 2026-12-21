@@ -132,7 +132,7 @@ public class VMBytecodeSerializationTests
     }
 
     [Fact]
-    public void ExceptionChain_NewThrowSyntax_RoundTripsThroughVersion22Bytecode()
+    public void ExceptionChain_NewThrowSyntax_RoundTripsThroughVersion23Bytecode()
     {
         const string code = """
             try {
@@ -166,7 +166,7 @@ public class VMBytecodeSerializationTests
         }
 
         var bytes = stream.ToArray();
-        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x02, 0x00 }, bytes[..8]);
+        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x03, 0x00 }, bytes[..8]);
         Assert.False(LegacyVersion12ReaderAccepts(bytes));
 
         stream.Position = 0;
@@ -209,7 +209,7 @@ public class VMBytecodeSerializationTests
 
     [Theory]
     [InlineData(3, 0)]
-    [InlineData(2, 3)]
+    [InlineData(2, 4)]
     [InlineData(1, 3)]
     public void BytecodeReader_RejectsUnknownVersions(ushort major, ushort minor)
     {
@@ -456,7 +456,7 @@ public class VMBytecodeSerializationTests
     }
 
     [Fact]
-    public void UnionMetadata_RoundTripsThroughVersion22BytecodeAndExecutes()
+    public void UnionMetadata_RoundTripsThroughVersion23BytecodeAndExecutes()
     {
         const string code = """
             union LoadState<T> {
@@ -521,7 +521,7 @@ public class VMBytecodeSerializationTests
         Assert.Equal("string", Assert.Single(specializedClass.UnionTags[2].Fields).TypeName);
 
         var bytes = Serialize(bytecode);
-        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x02, 0x00 }, bytes[..8]);
+        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x03, 0x00 }, bytes[..8]);
         var reloaded = RoundTrip(bytecode);
         var loadedUnion = Assert.Single(reloaded.Classes, c => c.Name == "LoadState");
         Assert.True(loadedUnion.IsUnion);
@@ -536,7 +536,7 @@ public class VMBytecodeSerializationTests
     }
 
     [Fact]
-    public void UnionJsonIdentity_RoundTripsThroughVersion22BytecodeWithFilePath()
+    public void UnionJsonIdentity_RoundTripsThroughVersion23BytecodeWithFilePath()
     {
         const string code = """
             union LoadState<T> {
@@ -584,7 +584,7 @@ public class VMBytecodeSerializationTests
     }
 
     [Fact]
-    public void SyntheticVersion21Header_LoadsClassFreeVersion22Payload()
+    public void SyntheticVersion21Header_LoadsClassFreeLegacyPayload()
     {
         var bytecode = new BytecodeFile();
         bytecode.Functions.Add(new Old8Lang.Bytecode.Metadata.FunctionMetadata
@@ -595,10 +595,10 @@ public class VMBytecodeSerializationTests
         });
         bytecode.EntryPointIndex = 0;
         Assert.Empty(bytecode.Classes);
-        var bytes = Serialize(bytecode);
-        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x02, 0x00 }, bytes[..8]);
-        bytes[6] = 0x01;
-        bytes[7] = 0x00;
+        var current = Serialize(bytecode);
+        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x03, 0x00 }, current[..8]);
+        var bytes = DowngradePayloadToVersion21(current);
+        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x01, 0x00 }, bytes[..8]);
 
         using var stream = new MemoryStream(bytes);
         using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
@@ -623,7 +623,7 @@ public class VMBytecodeSerializationTests
         var userClass = Assert.Single(bytecode.Classes, c => c.Name == "User");
         Assert.True(userClass.IsRecord);
 
-        var bytes = DowngradeClassPayloadToVersion21(Serialize(bytecode));
+        var bytes = DowngradePayloadToVersion21(Serialize(bytecode));
         Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x01, 0x00 }, bytes[..8]);
 
         BytecodeFile loaded;
@@ -639,45 +639,45 @@ public class VMBytecodeSerializationTests
         Assert.Equal(expected, ExecuteVM(loaded));
     }
 
-    private static byte[] DowngradeClassPayloadToVersion21(byte[] version22)
+    private static byte[] DowngradePayloadToVersion21(byte[] current)
     {
-        using var input = new MemoryStream(version22);
+        using var input = new MemoryStream(current);
         using var reader = new BinaryReader(input, Encoding.UTF8, leaveOpen: true);
-        _ = reader.ReadUInt32();
-        _ = reader.ReadUInt16();
-        _ = reader.ReadUInt16();
-        Old8Lang.Bytecode.Metadata.ConstantPool.ReadFrom(reader);
+        using var output = new MemoryStream();
+        using var writer = new BinaryWriter(output, Encoding.UTF8, leaveOpen: true);
+
+        writer.Write(reader.ReadUInt32());
+        writer.Write(reader.ReadUInt16());
+        writer.Write(reader.ReadUInt16());
+        Old8Lang.Bytecode.Metadata.ConstantPool.ReadFrom(reader).WriteTo(writer);
 
         var globalCount = reader.ReadInt32();
+        writer.Write(globalCount);
         for (var i = 0; i < globalCount; i++)
-            _ = reader.ReadString();
+            writer.Write(reader.ReadString());
 
         var functionCount = reader.ReadInt32();
+        writer.Write(functionCount);
         for (var i = 0; i < functionCount; i++)
-            Old8Lang.Bytecode.Metadata.FunctionMetadata.ReadFrom(reader);
+        {
+            var function = Old8Lang.Bytecode.Metadata.FunctionMetadata.ReadFrom(
+                reader, legacyFormat: false, hasContractMetadata: true);
+            function.WriteTo(writer, includeContractMetadata: false);
+        }
 
-        var classCountPosition = (int)input.Position;
         var classCount = reader.ReadInt32();
-        var classRanges = new List<(int Start, int End)>(classCount);
+        writer.Write(classCount);
         for (var i = 0; i < classCount; i++)
         {
-            var start = (int)input.Position;
-            Old8Lang.Bytecode.Metadata.ClassMetadata.ReadFrom(reader, legacyFormat: false,
-                hasRecordMetadata: true, hasUnionMetadata: true);
-            classRanges.Add((start, (int)input.Position));
+            var classMetadata = Old8Lang.Bytecode.Metadata.ClassMetadata.ReadFrom(
+                reader, legacyFormat: false, hasRecordMetadata: true,
+                hasUnionMetadata: true, hasContractMetadata: true);
+            classMetadata.WriteTo(writer, includeUnionMetadata: false,
+                includeContractMetadata: false);
         }
 
-        var afterClasses = (int)input.Position;
-        using var output = new MemoryStream();
-        output.Write(version22, 0, classCountPosition + 4);
-        foreach (var (start, end) in classRanges)
-        {
-            // bool IsUnion + 空声明名字符串 + int32 类型实参数量 + int32 标签数量
-            const int unionTrailerLength = 10;
-            output.Write(version22, start, end - start - unionTrailerLength);
-        }
-
-        output.Write(version22, afterClasses, version22.Length - afterClasses);
+        var restStart = (int)input.Position;
+        output.Write(current, restStart, current.Length - restStart);
         var downgraded = output.ToArray();
         downgraded[6] = 0x01;
         downgraded[7] = 0x00;
@@ -685,7 +685,7 @@ public class VMBytecodeSerializationTests
     }
 
     [Fact]
-    public void TamperedVersion21HeaderOnVersion22UnionPayload_IsRejected()
+    public void TamperedVersion21HeaderOnCurrentUnionPayload_IsRejected()
     {
         // 2.2 的 union 元数据无法降级成 2.1 布局；把版本头篡改为 2.1 后按 2.1 布局解析
         // 会因字段错位被拒绝（属于受损/篡改头拒绝，不冒充真实旧读取器行为）。
@@ -720,13 +720,14 @@ public class VMBytecodeSerializationTests
         var bytes = Serialize(bytecode);
         bytes[4] = 0x02;
         bytes[5] = 0x00;
-        bytes[6] = 0x03;
+        bytes[6] = 0x04;
         bytes[7] = 0x00;
 
         using var stream = new MemoryStream(bytes);
         using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
         var error = Assert.Throws<InvalidDataException>(() => BytecodeFile.ReadFrom(reader));
         Assert.Contains("不兼容的字节码版本", error.Message);
+        Assert.Contains("2.4", error.Message);
         Assert.Contains("2.3", error.Message);
     }
 

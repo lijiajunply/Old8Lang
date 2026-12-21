@@ -32,7 +32,8 @@ public partial class TypeTemplate(
     RecordTypeInfo? recordTypeInfo = null,
     List<UnionTagSyntax>? unionTags = null,
     bool isUnion = false,
-    object? declarationIdentity = null)
+    object? declarationIdentity = null,
+    IReadOnlyList<ContractClauseSyntax>? invariants = null)
     : ImportInfo(position)
 {
 
@@ -75,6 +76,12 @@ public partial class TypeTemplate(
 
     /// <summary>联合标签集合（泛型特化共享同一份声明）。</summary>
     public readonly List<UnionTagSyntax> UnionTags = unionTags ?? [];
+
+    /// <summary>按源码顺序保存的类型不变量子句。</summary>
+    public readonly IReadOnlyList<ContractClauseSyntax> Invariants = invariants ?? [];
+
+    /// <summary>已绑定的类型不变量契约（仅带 invariant 的普通类）。</summary>
+    public Old8Lang.Runtime.Contracts.BoundClassContract? Contract { get; internal set; }
 
     /// <summary>
     /// 泛型参数列表
@@ -721,7 +728,8 @@ public partial class TypeTemplate(
             unionTypeArguments: BuildOwnGenericArgumentNames()
         )
         {
-            SourceTemplate = this
+            SourceTemplate = this,
+            Contract = Contract
         };
 
         try

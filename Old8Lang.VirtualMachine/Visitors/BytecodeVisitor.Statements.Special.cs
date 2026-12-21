@@ -221,7 +221,9 @@ public partial class BytecodeVisitor
         // 循环内每次迭代都重新构造闭包（捕获当轮的变量单元），因此互不覆盖；
         // 函数出口由 ExecuteDefers 在独立调用帧中逐个执行，defer 体内出现
         // return/throw 也不会误触外层 using 的 finally。
-        var deferName = $"<defer_{Guid.NewGuid():N}>";
+        var deferName = _compiler.CurrentClassName is { } deferOwnerClass
+            ? $"{deferOwnerClass}.<defer_{Guid.NewGuid():N}>"
+            : $"<defer_{Guid.NewGuid():N}>";
         var body = node.Statement as BlockStatement ?? new BlockStatement([node.Statement]);
         var capturedVars = AnalyzeClosureCaptures(body, []);
         _compiler.CompileFunction(deferName, [], [], [], body, -1, capturedVars, "", null, node.Position);

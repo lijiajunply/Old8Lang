@@ -1,0 +1,95 @@
+// 共享文件契约 CONTRACT-FN-001：函数 requires / ensures 在三模式执行一致。
+func floorAt(x:int, lower:int):int
+    requires { lower >= 0 }
+    ensures { result >= lower }
+    ensures { result >= x }
+{
+    if x < lower { return lower }
+    return x
+}
+PrintLine(floorAt(-3, 2).ToStr())
+PrintLine(floorAt(4, 0).ToStr())
+
+func mutate(x:int):int
+    requires { x >= 0 }
+    ensures { result >= x }
+{
+    x <- -9
+    return 4
+}
+PrintLine(mutate(0).ToStr())
+
+func withFinally(x:int):int
+    ensures { result >= x }
+{
+    try {
+        return x
+    } finally {
+        PrintLine("finally")
+    }
+}
+PrintLine(withFinally(5).ToStr())
+
+retCalls <- 0
+func compute(x:int):int {
+    retCalls <- retCalls + 1
+    return x
+}
+func badReturn():int
+    ensures { result >= 0 }
+{
+    return compute(-1)
+}
+try {
+    badReturn()
+} catch (e) {
+    PrintLine(e.ErrorCode)
+}
+PrintLine(retCalls.ToStr())
+
+side <- 0
+func guarded(x:int):int
+    requires { x >= 0 }
+{
+    side <- side + 1
+    return x
+}
+try {
+    guarded(-1)
+} catch (e) {
+    PrintLine(e.ErrorCode)
+}
+PrintLine(side.ToStr())
+
+func failReq():int
+    requires { false }
+{
+    return 1
+}
+func exceptionSkips():int
+    ensures { false }
+{
+    return failReq()
+}
+try {
+    exceptionSkips()
+} catch (e) {
+    PrintLine(e.ErrorCode)
+}
+
+func sumDown(n:int):int
+    requires { n >= 0 }
+    ensures { result >= 0 }
+{
+    if n == 0 { return 0 }
+    return sumDown(n - 1) + n
+}
+PrintLine(sumDown(3).ToStr())
+
+f <- floorAt
+try {
+    f(1, -1)
+} catch (e) {
+    PrintLine(e.ErrorCode)
+}
+PrintLine("CONTRACT_FN_OK")

@@ -7,6 +7,7 @@ using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
+using Old8Lang.Runtime.Contracts;
 // ReSharper disable CheckNamespace
 using Old8Lang.AST.Visitor;
 
@@ -36,7 +37,10 @@ public partial class FuncLangValue
         // 创建带有捕获作用域的函数副本
         return new FuncLangValue(Id, Ids ?? [], BlockStatement, GenericParameters, Position, IsLambda)
         {
-            CapturedScope = manager.Clone()
+            CapturedScope = manager.Clone(),
+            Contract = Contract,
+            OwnerContract = OwnerContract,
+            ContractSyntax = ContractSyntax
         };
     }
 
@@ -128,15 +132,11 @@ public partial class FuncLangValue
     public virtual LangValueType Run(VariateManager variateManagerFunc, List<LangExpression> positionalArgs,
         List<NamedArgument>? namedArgs, SourcePosition callPosition, object? obj = null)
     {
-        // 如果没有命名参数，使用原有的逻辑
+        // 如果没有命名参数，直接进入统一执行核心并保留调用点位置。
+        // IL 委托包装器（IlDelegateFuncLangValue）同时重写五参 Run，拦截其委托调用。
         if (namedArgs is null || namedArgs.Count == 0)
         {
-            // 保留对三参 Run 的虚分派：IL 委托包装器（IlDelegateFuncLangValue）只重写该重载，
-            // 直接进 RunCore 会绕过它，执行空函数体并返回 void。
-            // 原生方法需要调用点位置，不在包装器的覆盖范围内，仍走 RunCore。
-            return Method is null
-                ? Run(variateManagerFunc, positionalArgs, obj)
-                : RunCore(variateManagerFunc, positionalArgs, obj, callPosition);
+            return RunCore(variateManagerFunc, positionalArgs, obj, callPosition);
         }
 
         // 如果是原生 .NET 方法，需要特殊处理
@@ -843,6 +843,7 @@ public partial class FuncLangValue
                 }
             }
 
+            var boundParamValues = new List<LangValueType>();
             if (Ids is not null && Ids.Count != 0)
             {
                 // 首次调用时初始化默认参数值缓存
@@ -853,6 +854,7 @@ public partial class FuncLangValue
 
                 // 使用统一的参数处理方法
                 var paramValues = ProcessAndValidateParameters(ids, variateManagerFunc, executionManager);
+                boundParamValues = paramValues;
 
                 // 然后将所有参数值（包括默认参数）设置到函数的变量管理器中
                 // 使用SetParameter确保参数在当前作用域中创建新变量，保持递归调用中的独立性
@@ -861,6 +863,64 @@ public partial class FuncLangValue
                     if (IsDiscardLambdaParameter(i)) continue;
                     executionManager.SetParameter(Ids[i], paramValues[i]);
                 }
+            }
+
+            // 规约入口检查：先校验动态实参为严格标量并保存入口快照，再按入口不变量 → requires 顺序检查。
+            EnsureContractsBound();
+            var activeContract = Contract;
+            var effectiveCallPosition = callPosition.Line > 0 ? callPosition : (SourcePosition?)null;
+            Dictionary<int, ContractScalar>? contractSnapshots = null;
+            Func<string, ContractScalar?>? contractFieldLookup = null;
+            if (activeContract is not null || OwnerContract is not null)
+            {
+                if (activeContract is not null)
+                {
+                    ContractRuntime.ValidateInterpreterArguments(activeContract, boundParamValues, effectiveCallPosition);
+                    contractSnapshots = ContractRuntime.CaptureInterpreterSnapshots(activeContract, boundParamValues);
+                }
+
+                if ((activeContract?.HasImplicitThis ?? false) || OwnerContract is not null)
+                {
+                    var contractThisValue = executionManager.GetValue(new LangId("this")) as AnyLangValue;
+                    contractFieldLookup = fieldName =>
+                    {
+                        LangValueType? value = null;
+                        if (contractThisValue is not null)
+                        {
+                            // 仅当名字最近绑定确实是字段克隆帧、且没有被形参/局部变量遮蔽，
+                            // 也没有通过 this.field 改写时，字段帧才是当前值；否则实例数据是权威来源。
+                            var boundToFieldScope = executionManager.FieldBindingScopeDepth >= 0 &&
+                                executionManager.GetBindingScopeDepth(fieldName) ==
+                                executionManager.FieldBindingScopeDepth &&
+                                executionManager.ParameterShadowedFields?.Contains(fieldName) != true &&
+                                !contractThisValue.FieldsModifiedBySetField.Contains(fieldName);
+                            if (boundToFieldScope)
+                            {
+                                value = executionManager.GetValue(new LangId(fieldName));
+                            }
+
+                            if (value is null &&
+                                contractThisValue.InstanceData.TryGetValue(fieldName, out var instanceValue))
+                            {
+                                value = instanceValue;
+                            }
+                        }
+                        else
+                        {
+                            value = executionManager.GetValue(new LangId(fieldName));
+                        }
+
+                        return ContractRuntime.TryReadField(value);
+                    };
+                }
+
+                ContractRuntime.CheckInterpreterEntry(
+                    activeContract,
+                    OwnerContract,
+                    Id?.IdName == "init",
+                    contractSnapshots,
+                    contractFieldLookup,
+                    effectiveCallPosition);
             }
 
             // 保持函数上下文标志，确保变量遮蔽正常工作
@@ -876,6 +936,28 @@ public partial class FuncLangValue
 
             // 保存返回值
             var result = executionManager.Result;
+
+                // 规约出口检查：正常完成、defer 与 finally 收束后，先 ensures 再出口不变量。
+            executionManager.ExecuteDefers();
+            var exitOwnerContract = OwnerContract;
+            if (activeContract is not null || exitOwnerContract is not null)
+            {
+                ContractScalar? resultScalar = null;
+                if (activeContract is { HasResultValue: true })
+                {
+                    resultScalar = ContractRuntime.RequireInterpreterScalar(
+                        result, activeContract.ReturnKind, activeContract.DeclarationPosition,
+                        $"函数 '{activeContract.QualifiedName}' 的返回值 result");
+                }
+
+                ContractRuntime.CheckInterpreterExit(
+                    activeContract,
+                    exitOwnerContract,
+                    contractSnapshots,
+                    resultScalar,
+                    contractFieldLookup,
+                    effectiveCallPosition);
+            }
 
             // 恢复调用者的返回值槽：闭包可能在外层帧上执行，返回值已存进 result，
             // 不能让它覆盖外层函数稍后自己的 return 结果

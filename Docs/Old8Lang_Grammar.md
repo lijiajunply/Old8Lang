@@ -158,7 +158,7 @@ class Calculator {
 
 **模式支持**: `[✅ | ✅ | ✅]`
 
-全部保留字来自 `KeywordType` 枚举（共 71 个，区分大小写）：小写关键字不可作为标识符使用，`IF`、`DEL` 等大写写法则是普通标识符。`record` 与 `required` 是正式保留关键字，不能作为变量、参数、成员或函数名，也没有任何转义写法。`union` 是统一登记的上下文关键字：仅在 `union 名称[<...>] { ... }` 声明位置生效，变量、参数、成员与调用等位置继续保留普通同名绑定。
+全部保留字来自 `KeywordType` 枚举（共 71 个，区分大小写）：小写关键字不可作为标识符使用，`IF`、`DEL` 等大写写法则是普通标识符。`record` 与 `required` 是正式保留关键字，不能作为变量、参数、成员或函数名，也没有任何转义写法。其余上下文关键字统一登记在上下文词表中：`get`、`set`、`init`、`nameof`、`dsl`、`cdecl`、`stdcall`、`winapi`、`union`、`requires`、`ensures`、`invariant`、`result`。它们只在各自语法位置生效，其他位置继续保留普通同名绑定：`union` 仅在 `union 名称[<...>] { ... }` 声明位置；`requires` / `ensures` 仅在函数签名尾部引导规约子句；`invariant` 仅在类成员位置且紧跟 `{` 时引导类型不变量；`result` 仅在 `ensures` 谓词内表示返回值。
 
 ```
 not null true false
@@ -2207,6 +2207,46 @@ static func staticFunc() {
 }
 ```
 
+#### 5.6.8 函数规约（requires / ensures）
+
+**模式支持**: `[✅ | ✅ | ✅]`
+
+在显式 `func` 声明的返回类型之后、块体之前，可写有序的 `requires` 与 `ensures` 子句；`requires` 必须写在 `ensures` 之前，每个子句花括号内只能有一条严格为 `bool` 的谓词表达式（允许跨行）：
+
+```old8
+func floorAt(x:int, lower:int):int
+    requires { lower >= 0 }
+    ensures { result >= lower }
+    ensures { result >= x }
+{
+    if x < lower { return lower }
+    return x
+}
+
+PrintLine(floorAt(-3, 2).ToStr())   // 2
+```
+
+**支持范围**：
+
+- 仅支持显式 `func`、同步、块体、无装饰器、无泛型、无可变参数 `params`、无弃元形参的顶层具名函数或普通类实例方法。嵌套函数、表达式体、旧式 `-> 返回类型` 箭头写法、接口方法、`extern`、异步函数与生成器均明确报不支持。
+- 返回类型必须写成后缀注解 `:int` 或 `:bool`；类构造函数 `init` 可不写返回类型或写 `void`。每个形参必须显式标注 `int` 或 `bool`，允许同类型字面量默认值（含负整数）。
+- 含 `ensures` 的函数拒绝名为 `result` 的形参并提示改名；函数体内同名的普通局部变量仍可正常使用。`requires` 不能引用 `result`；无返回值的构造/void 函数也没有 `result`。
+- 谓词仅允许 `int` / `bool` 字面量（含负整数字面量）、形参、`ensures` 中的 `result`、括号、`!` / `not`、短路 `&&` / `and` 与 `||` / `or`、同型 `==` / `!=`、整数 `>` / `<` / `>=` / `<=`。类实例方法的子句还可直接读取本类直接声明的 `private` 非静态 `int`/`bool` 字段 `this.field`。禁止算术、函数调用、属性 getter、索引、赋值、lambda、全局/闭包读取与未绑定名字。
+- `requires`、`ensures`、`result` 是上下文关键字：在非规约位置仍可作为普通变量、函数、字段或成员名；`func requires(...)` 等旧代码不受影响。
+
+**执行语义**：
+
+- 实参只按原语言规则求值一次。完成默认值绑定与标量转换后按源码顺序检查 `requires`，首个失败立即抛出 `PRECONDITION_ERROR`，函数体不执行。动态实参不是标量时先报 `TYPE_ERROR`，不调用用户转换或重载。直接调用、递归与通过函数值调用均经过同一入口。
+- 返回表达式只求值一次。等待 `defer` 与 `finally` 完成并确定最终返回值后绑定 `result`，按源码顺序检查 `ensures`，失败抛出 `POSTCONDITION_ERROR`。异常退出跳过 `ensures`，保留原异常。
+- 前后条件读取形参入口快照：即使函数体改写形参，`result >= x` 中的 `x` 仍是调用时的值。
+- 检查位于被调函数自身处理区之外，调用者可用 `try/catch` 捕获；规约错误不回滚函数体已产生的副作用。
+- 三种执行模式（`-f` / `-il` / `-vm`）对已声明规约一律强制执行，与静态检查级别无关；`-s` 只做解析。
+
+**错误与静态检查**：
+
+- 契约违例错误码为 `PRECONDITION_ERROR`、`POSTCONDITION_ERROR`、`INVARIANT_ERROR`，主位置取失败子句声明位置，消息包含限定名、子句序号与谓词文本（不输出实参值）。声明绑定失败抛 `CONTRACT_DECLARATION_ERROR`，静态诊断编号为 `O8-CONTRACT-003`。
+- `check` / 运行命令的 `--type-check checked` 对确定的同文件直接调用前置条件违反与单返回字面量后置条件违反报告 `O8-CONTRACT-001` / `O8-CONTRACT-002` 警告；`strict` 在执行前以错误拒绝；信息不足时保持未知并仍由运行时检查。`dynamic` 跳过新增的静态推断。CLI 与 LSP 共享同一分析结果。
+
 ### 5.7 类声明
 
 **模式支持**: `[✅ | ✅ | ✅]`
@@ -2959,6 +2999,42 @@ idle <- LoadState<string>.Idle
 - JSON 仅接受严格的 `{"$union": "...", "$unionId": "...", "$typeArgs": [...], "$tag": "...", "$payload": {...}}` 结构：未知声明/标签、额外字段、缺失或类型不匹配负载、声明身份或泛型实参与模板不一致报 `INVALID_OPERATION_ERROR`；`JsonSerialize` 输出同样结构。`$unionId` 为 `union:<moduleKey>:<line>:<column>:<name>`，其中 `moduleKey` 明确区分命名空间与完整路径：项目/包内为 `project:<逻辑项目身份>:<项目根相对路径>`（逻辑项目身份仅取 `o8package.json` 中显式非空的 `name`，无有效 `name` 或只有 `.git` / `Old8Lang.slnx` 根标记时按独立脚本保留完整绝对路径；相对路径保留完整层级并以 POSIX `/` 分隔，各段与身份做转义，**不按临时目录或末尾段数截断**），无稳定项目根的独立脚本为 `standalone:<规范化绝对路径>`（唯一定位），虚拟源码 `<ResultPrelude>` 与无文件名内联源码保持原样。项目整体移动时若逻辑项目身份与内部相对路径不变，`$unionId` 保持可重定位；独立脚本移动/改名或项目改名/包名变化会改变身份，须按迁移规则重序列化或校正；`$typeArgs` 按声明顺序规范化（基础类型统一语言名，`any`/`object` 统一为 `any`）。旧仅含 `$union/$tag/$payload` 的 JSON（缺 `$unionId`/`$typeArgs`）与 R2 截断/未带项目命名空间的 `$unionId` 均不再接受，报 `INVALID_OPERATION_ERROR` 并提示迁移：用当前版本重新 `JsonSerialize`，或按上述规则补齐/改写 `$unionId` 与 `$typeArgs`（不可猜测截断路径）。
 - 首版不支持跨文件追加标签、标签继承、任意递归值布局或隐式注入；union 声明不支持继承与 mixin，空声明、重复标签、重复负载字段名、尾随逗号与 `_` 名称均在解析期拒绝。
 
+#### 5.7.12 类型不变量（invariant）
+
+**模式支持**: `[✅ | ✅ | ✅]`
+
+类体成员位置可写 `invariant { 谓词 }`，用于在构造完成与实例方法边界检查对象不变量；`invariant` 仅在类成员位置且紧跟 `{` 时是上下文关键字，其他位置仍是普通字段、方法或变量名：
+
+```old8
+class Counter {
+    private count:int <- 0
+    invariant { this.count >= 0 }
+
+    public func set(n:int):int
+        requires { n >= 0 }
+        ensures { result == n }
+    {
+        this.count <- n
+        return this.count
+    }
+}
+```
+
+**支持范围**：
+
+- 仅支持无继承、无 mixin、无接口实现、非泛型、非抽象的普通类；接口、`record`、`union`、`mixin` 与派生自带不变量类的子类明确拒绝。引用不变量或规约的字段必须是本类直接声明的 `private` 非静态 `int` / `bool` 标量字段。
+- 谓词受限操作与 [§5.6.8](#568-函数规约requires--ensures) 相同，并允许 `this.field` 直接读取受约束字段；属性隐藏存储、静态字段、公开字段、属性 getter 与其他成员访问均拒绝。
+- 构造期只允许无参默认构造或简单同步 `init`：构造体中不允许泄露 `this`、调用实例方法或属性访问器、声明嵌套函数/lambda/嵌套类；只能直接读写 `this.field`。
+- 含不变量的类禁止异步或生成器方法，并禁止通过属性 `set`/`init` 访问器修改受约束字段；不支持继承与 mixin 组合。
+- 外部代码直接写入受约束字段会被拒绝；实例字段的普通读取不触发检查。
+
+**执行语义**：
+
+- 默认构造或显式 `init` 正常完成后检查一次不变量；显式 `init` 的 `requires` 仍在进入方法体前检查。构造失败或异常退出保留原异常，不检查类型不变量。
+- 每次实例方法调用按“入口不变量 → `requires` → 方法体 → `ensures` → 出口不变量”顺序执行，包含类内调用、重入与通过 `this` 调用其他方法。
+- 方法执行中途可以暂时破坏不变量，但返回前必须恢复；异常退出保留原异常并跳过出口检查，下一次方法入口重新检查不变量。检查失败不回滚已有字段写入。
+- 三种执行模式均强制执行；错误码 `INVARIANT_ERROR`（类型不变量失败）与 `PRECONDITION_ERROR` / `POSTCONDITION_ERROR` 均可被 `try/catch` 捕获。互操作、并发可见性与跨线程时序不在保证范围内。
+
 ### 5.8 枚举声明
 
 **模式支持**: `[✅ | ✅ | ✅]`
@@ -3440,6 +3516,8 @@ func demo() -> int {
 ```
 
 模式差异：生成器与异步状态机 `finally` 内的 `return` 在 IL 模式编译期报错（解释器与虚拟机允许）。
+
+**契约违例错误**（三模式一致）：函数规约与类型不变量失败分别抛出可捕获的 `PreconditionError` / `PostconditionError` / `InvariantError`，错误码为 `PRECONDITION_ERROR`、`POSTCONDITION_ERROR`、`INVARIANT_ERROR`，均继承 `RuntimeError`；主位置为失败子句的声明位置，消息包含函数或类型限定名、子句序号与谓词文本（不输出实参值）。
 
 #### 5.11.2 throw 语句
 

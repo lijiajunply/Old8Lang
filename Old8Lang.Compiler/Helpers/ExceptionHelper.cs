@@ -51,6 +51,11 @@ public static class ExceptionHelper
 
         if (exception is Old8Exception old8)
         {
+            if (string.Equals(old8.ErrorCode, exceptionType, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
             var languageType = LangErrorRuntime.GetOrCreateBody(old8).TypeName;
             if (languageType == exceptionType || LangErrorTypes.IsSameOrSubtype(languageType, exceptionType))
             {

@@ -1060,6 +1060,14 @@ internal sealed partial class StaticSemanticAnalyzer
                 }
             }
 
+            // P3：唯一显式 init 构造器复用与实例方法相同的静态前置检查；
+            // 重载构造器无法静态唯一确定目标时保持未知，交由运行时检查。
+            var initCandidates = classDecl.Methods.Where(method => method.Name == "init").ToList();
+            if (initCandidates.Count == 1)
+            {
+                CheckContractCall(initCandidates[0], arguments, namedArguments, position);
+            }
+
             if (classDecl.IsRecord)
             {
                 var providedNames = namedArguments.Select(n => n.Name).ToHashSet(StringComparer.Ordinal);
@@ -1888,6 +1896,11 @@ internal sealed partial class StaticSemanticAnalyzer
         List<StaticCallCandidateInfo>? candidateInfos,
         bool recordEvidence)
     {
+        if (recordEvidence)
+        {
+            CheckContractCall(fn, arguments, namedArguments, position);
+        }
+
         var (_, result, reason) = AnalyzeCandidateBody(fn, arguments, namedArguments, map, receiverType, expected,
             recordEvidence, trial: false);
         var infos = candidateInfos?.Select(c => c with

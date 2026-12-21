@@ -5157,9 +5157,19 @@ public static class DotOperatorILHelper
     }
 
     /// <summary>
-    /// 为捕获类实例的动态 lambda 写入字段或属性。
+    /// 为捕获类实例的动态 lambda 写入字段或属性（外部写入路径，受约束字段禁止改写）。
     /// </summary>
     public static void SetDynamicObjectProperty(object? receiver, string propertyName, object? value)
+        => SetDynamicObjectPropertyCore(receiver, propertyName, value, allowInvariantFieldWrite: false);
+
+    /// <summary>
+    /// 当前类内部（含方法体中的 lambda/defer 闭包）写入自身字段；允许写本类受约束字段。
+    /// </summary>
+    public static void SetDynamicObjectPropertyInCurrentClass(object? receiver, string propertyName, object? value)
+        => SetDynamicObjectPropertyCore(receiver, propertyName, value, allowInvariantFieldWrite: true);
+
+    private static void SetDynamicObjectPropertyCore(object? receiver, string propertyName, object? value,
+        bool allowInvariantFieldWrite)
     {
         if (receiver is null)
         {
@@ -5183,6 +5193,15 @@ public static class DotOperatorILHelper
         }
 
         var type = receiver.GetType();
+        if (!allowInvariantFieldWrite &&
+            Old8Lang.Runtime.Contracts.ContractTypeRegistry.TryGet(type, out var invariantContract) &&
+            invariantContract is not null &&
+            invariantContract.FieldKinds.ContainsKey(propertyName))
+        {
+            var guardPosition = IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition();
+            throw new AccessViolationError(guardPosition, propertyName, invariantContract.ClassName, "private");
+        }
+
         var field = type.GetField(propertyName, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
         if (field is not null)
         {

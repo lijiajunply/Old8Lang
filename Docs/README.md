@@ -10,7 +10,7 @@
 ### 🚀 入门指南
 
 - **[语言特性 (LANGUAGE_FEATURES.md)](./LANGUAGE_FEATURES.md)**
-  - 模式匹配、高级控制流、并发模型、运算符重载、高级类型系统、互操作性。
+  - 模式匹配、高级控制流、并发模型、函数规约与类型不变量、运算符重载、高级类型系统、互操作性。
 - **[CLI 指南 (CLI_GUIDE.md)](./CLI_GUIDE.md)**
   - 三种模式的运行与编译命令、性能监控、包管理（`pack`/`unpack`/`sign`/`verify`/`cert`/`publish`）、调试命令。
 - **[常见问题 (FAQ.md)](./FAQ.md)**

@@ -1985,8 +1985,13 @@ public partial class VirtualMachine : IVirtualMachine
         {
             OnFrameEnter(frame);
         }
+        var contractFunction = frame.Function;
+        var hasContracts = contractFunction.Contract is not null || contractFunction.OwnerContract is not null;
+        var completedNormally = false;
         try
         {
+            if (hasContracts)
+                RunFunctionEntryContracts(frame);
             bool executedCompiled = false;
             if (!_toolingEnabled && !_globalsState.IsConcurrent &&
                 Environment.CurrentManagedThreadId == _ownerThreadId)
@@ -2025,6 +2030,8 @@ public partial class VirtualMachine : IVirtualMachine
             {
                 stack.PushRef(VoidLangValue.Instance);
             }
+
+            completedNormally = true;
         }
         finally
         {
@@ -2034,6 +2041,11 @@ public partial class VirtualMachine : IVirtualMachine
                 if (frame.HasDeferredInstructions)
                 {
                     ExecuteDefers(frame);
+                }
+
+                if (completedNormally && hasContracts)
+                {
+                    RunFunctionExitContracts(frame, stack);
                 }
             }
             finally

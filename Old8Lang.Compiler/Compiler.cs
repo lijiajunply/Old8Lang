@@ -296,6 +296,7 @@ public static class Compiler
 
         try
         {
+            Old8Lang.Runtime.Contracts.ContractProgramValidator.ValidateProgram(statement, path);
             DeletionAnalysis.Current.Value = DeletionAnalysis.Analyze(statement);
             return CompileCore(statement, path, i, debugMap);
         }

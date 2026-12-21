@@ -21,6 +21,7 @@
   - [可空类型 (Nullable Types)](#可空类型-nullable-types)
   - [泛型集合](#泛型集合)
   - [泛型类型推断](#泛型类型推断)
+- [函数规约与类型不变量](#函数规约与类型不变量)
 - [互操作性](#互操作性)
   - [原生 P/Invoke](#原生-pinvoke)
   - [Python 互操作](#python-互操作)
@@ -39,6 +40,7 @@ Old8Lang 支持三种执行模式，不同模式下某些语言特性的支持�
 | **基础语法** | ✅ | ✅ | ✅ |
 | **函数和类** | ✅ | ✅ | ✅ |
 | **异常处理** | ✅ | ✅ | ✅ |
+| **函数规约与类型不变量** | ✅ | ✅ | ✅ |
 | **模式匹配** | ✅ | ✅ | ✅ |
 | **Async/Await** | ✅ | ⚠️ | ✅ |
 | **生成器（同步 `yield`）** | ✅ | ❌ | ✅ |
@@ -678,6 +680,53 @@ func identity<T>(val: T) -> T { return val }
 
 x <- identity(42) // 自动推断 T 为 int
 ```
+
+---
+
+## 函数规约与类型不变量
+
+函数可在签名与块体之间声明有序的 `requires`（调用方约束）与 `ensures`（返回值保证），
+`result` 在 `ensures` 中表示最终返回值；类可在成员位置声明 `invariant` 约束对象状态。
+三模式（解释 / IL / 虚拟机）都强制执行已声明规约，静态检查级别只影响提前提示。
+
+```old8
+func floorAt(x:int, lower:int):int
+    requires { lower >= 0 }
+    ensures { result >= lower }
+    ensures { result >= x }
+{
+    if x < lower { return lower }
+    return x
+}
+
+class Counter {
+    private count:int <- 0
+    invariant { this.count >= 0 }
+
+    public func set(n:int):int
+        requires { n >= 0 }
+        ensures { result == n && this.count == n }
+    {
+        this.count <- n
+        return this.count
+    }
+}
+```
+
+- **入口与出口**：实参只求值一次；按顺序检查 `requires`，失败抛可捕获的 `PRECONDITION_ERROR` 且函数体不执行。
+  正常返回等待 `defer` / `finally` 后按顺序检查 `ensures`，失败抛 `POSTCONDITION_ERROR`；异常退出跳过 `ensures`
+  并保留原异常。前后条件读取形参入口快照，函数体改写形参不会影响判定。
+- **受限谓词**：仅允许 `int`/`bool` 字面量（含负整数）、形参、`ensures` 中的 `result`、括号、`!`、短路
+  `&&`/`||`、同型 `==`/`!=` 与整数大小比较；类实例方法/不变量另可直读本类直接声明的 `private` 非静态标量字段。
+  禁止算术、函数调用、属性 getter、索引、赋值与全局读取，谓词必须严格为 `bool`。
+- **类型不变量**：仅支持无继承、无 mixin、无接口实现、非泛型、非抽象的普通类；默认构造或同步 `init`
+  正常完成后检查一次，实例方法按“入口不变量 → `requires` → 方法体 → `ensures` → 出口不变量”执行。
+  失败抛可捕获的 `INVARIANT_ERROR`，不回滚字段写入；外部直接写受约束字段、构造期泄露 `this`、
+  属性访问器写受约束字段与异步/生成器方法等组合会被拒绝。
+- **静态检查与导出**：`check` / `--type-check checked|strict` 诊断 `O8-CONTRACT-001/002/003`；
+  `check sample.old8 --emit-contracts contracts.json` 在不执行脚本的前提下导出带版本号的 JSON 规约，
+  供 AI 与测试工具按绑定树生成边界用例。完整语法与边界见 [语法文档 §5.6.8 / §5.7.12](./Old8Lang_Grammar.md#568-函数规约requires--ensures)
+  与 [CLI 指南 §3.1](./CLI_GUIDE.md#31-无执行语义检查与检查级别)。
 
 ---
 

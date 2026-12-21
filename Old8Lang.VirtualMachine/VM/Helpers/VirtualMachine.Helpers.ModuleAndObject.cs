@@ -746,6 +746,7 @@ public partial class VirtualMachine
             ApplyDeferredFieldDefaults(obj, deferred);
         }
 
+        CheckDefaultConstructorInvariants(classMetadata, obj);
         return obj;
     }
 

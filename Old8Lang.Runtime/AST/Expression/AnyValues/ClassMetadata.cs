@@ -104,6 +104,9 @@ public class ClassMetadata(
     /// <summary>当前泛型特化的类型实参名（按声明顺序）。</summary>
     public IReadOnlyList<string> UnionTypeArguments { get; } = unionTypeArguments ?? [];
 
+    /// <summary>类型不变量契约（仅带 invariant 的普通类）。</summary>
+    public Old8Lang.Runtime.Contracts.BoundClassContract? Contract { get; internal set; }
+
     /// <summary>
     /// 继承深度缓存
     /// 用于优化继承链遍历

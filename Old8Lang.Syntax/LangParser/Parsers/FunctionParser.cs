@@ -102,6 +102,12 @@ public class FunctionParser(
             }
             else
             {
+                if (IsLegacyArrowReturnWithContract(arrowPos))
+                {
+                    throw CreateSyntaxError(arrowPos, "->",
+                        "旧式箭头返回函数暂不支持规约，请改用 `:返回类型` 写法");
+                }
+
                 if (!isUseFunc)
                 {
                     throw CreateSyntaxError("表达式函数体只能用于显式 func 声明");
@@ -125,6 +131,12 @@ public class FunctionParser(
         }
 
         var updatedFuncName = ParseFunctionSignatureTail(funcName, ref genericParameters, returnType);
+
+        var contractClauses = ParseContractClauses(decorators, genericParameters, arrowPosition, isUseFunc);
+        if (contractClauses is not null)
+        {
+            ValidateContractClauseShape(contractClauses);
+        }
 
         BlockStatement block;
         var isDeclarationOnly = CurrentToken.Type == LangTokenType.RightBrace;
@@ -161,7 +173,8 @@ public class FunctionParser(
             startPosition,
             isDeclarationOnly: isDeclarationOnly,
             isExpressionBody: isExpressionBody,
-            arrowPosition: arrowPosition);
+            arrowPosition: arrowPosition,
+            contractClauses: contractClauses);
 
         return new FuncInit(syntax, startPosition);
 
@@ -213,6 +226,12 @@ public class FunctionParser(
         if (CurrentToken.Type == LangTokenType.Where)
         {
             ParseWhereClause(ref genericParameters);
+        }
+
+        if (IsContractClauseKeyword(CurrentToken))
+        {
+            throw CreateSyntaxError(
+                $"异步函数暂不支持 requires/ensures 规约：'{CurrentToken.Value}' 子句仅适用于同步函数");
         }
 
         // 检查是否有箭头语法用于返回类型注解；异步函数只支持块体，不接受表达式函数体
@@ -412,6 +431,42 @@ public class FunctionParser(
             or "function" or "tuple" or "range" or "dynamic";
 
     /// <summary>
+    /// 探测旧式箭头返回类型后紧跟 requires/ensures 子句的组合，用于给出明确的不支持诊断。
+    /// </summary>
+    private bool IsLegacyArrowReturnWithContract(SourcePosition arrowPosition)
+    {
+        if (CurrentToken.Type != LangTokenType.Arrow)
+        {
+            return false;
+        }
+
+        var savedIndex = CurrentIndex;
+        try
+        {
+            Expect(LangTokenType.Arrow);
+            if (CurrentToken.Type is not (LangTokenType.Identifier or LangTokenType.Null))
+            {
+                return false;
+            }
+
+            try
+            {
+                _ = ParseComplexTypeAnnotation();
+            }
+            catch (Old8Exception)
+            {
+                return false;
+            }
+
+            return IsContractClauseKeyword(CurrentToken);
+        }
+        finally
+        {
+            CurrentIndex = savedIndex;
+        }
+    }
+
+    /// <summary>
     /// 兼容旧写法 <c>func f(...) -&gt; ReturnType { ... }</c>：仅当箭头后的类型注解一直延伸到
     /// 块体、where 或接口声明结尾时按旧返回类型处理；否则留给表达式函数体。
     /// </summary>
@@ -555,6 +610,198 @@ public class FunctionParser(
         return string.IsNullOrEmpty(returnType)
             ? funcName
             : new LangId(funcName.IdName, returnType, position: funcName.Position);
+    }
+
+    /// <summary>
+    /// 判断当前词是否携带 requires/ensures 的统一上下文关键字身份。
+    /// </summary>
+    private static bool IsContractClauseKeyword(LangToken token) =>
+        token.Type == LangTokenType.Identifier &&
+        token.ContextualKeyword is ContextualKeywordType.Requires or ContextualKeywordType.Ensures;
+
+    /// <summary>
+    /// 解析函数签名尾部的有序规约子句（requires / ensures）。
+    /// </summary>
+    private List<ContractClauseSyntax>? ParseContractClauses(
+        List<FunctionDecorator>? decorators,
+        List<GenericParameter>? genericParameters,
+        SourcePosition? legacyArrowPosition,
+        bool isUseFunc)
+    {
+        List<ContractClauseSyntax>? clauses = null;
+        var seenEnsures = false;
+
+        while (IsContractClauseKeyword(CurrentToken))
+        {
+            var keywordToken = CurrentToken;
+            var kind = keywordToken.ContextualKeyword == ContextualKeywordType.Requires
+                ? ContractClauseKind.Requires
+                : ContractClauseKind.Ensures;
+
+            if (kind == ContractClauseKind.Requires && seenEnsures)
+            {
+                throw CreateSyntaxError(CreateSourcePosition(keywordToken), keywordToken.Value,
+                    "requires 子句必须写在 ensures 子句之前");
+            }
+
+            if (kind == ContractClauseKind.Ensures)
+            {
+                seenEnsures = true;
+            }
+
+            CurrentIndex++;
+            var clause = ParseContractClauseTail(kind, keywordToken);
+            (clauses ??= []).Add(clause);
+        }
+
+        if (clauses is null)
+        {
+            return null;
+        }
+
+        if (Context.FunctionScopeDepth > 0)
+        {
+            throw CreateSyntaxError(clauses[0].Position, clauses[0].Position.TokenValue ?? "requires",
+                "嵌套函数暂不支持 requires/ensures 规约");
+        }
+
+        if (decorators is { Count: > 0 })
+        {
+            throw CreateSyntaxError(clauses[0].Position, clauses[0].Position.TokenValue ?? "requires",
+                "带装饰器的函数暂不支持 requires/ensures 规约");
+        }
+
+        if (genericParameters is not null)
+        {
+            throw CreateSyntaxError(clauses[0].Position, clauses[0].Position.TokenValue ?? "requires",
+                "泛型函数暂不支持 requires/ensures 规约");
+        }
+
+        if (!isUseFunc)
+        {
+            throw CreateSyntaxError(clauses[0].Position, clauses[0].Position.TokenValue ?? "requires",
+                "规约只能用于显式 func 函数声明");
+        }
+
+        if (legacyArrowPosition is not null)
+        {
+            throw CreateSyntaxError(clauses[0].Position, clauses[0].Position.TokenValue ?? "requires",
+                "旧式箭头返回函数暂不支持规约，请改用 `:返回类型` 写法");
+        }
+
+        if (CurrentToken.Type == LangTokenType.Arrow)
+        {
+            throw CreateSyntaxError(CreateSourcePosition(CurrentToken), CurrentToken.Value,
+                "表达式体函数暂不支持 requires/ensures 规约，请改用块体 { ... }");
+        }
+
+        if (Context.IsInsideInterfaceBody)
+        {
+            throw CreateSyntaxError(clauses[0].Position, clauses[0].Position.TokenValue ?? "requires",
+                "接口方法声明暂不支持 requires/ensures 规约");
+        }
+
+        return clauses;
+    }
+
+    /// <summary>
+    /// 规约函数必须显式声明 int/bool 返回类型（此处仅拦截缺失/明显不支持场景，类型绑定在 Runtime 完成）。
+    /// </summary>
+    private void ValidateContractClauseShape(List<ContractClauseSyntax> clauses)
+    {
+        // 规约子句中的 Predicate 类型、绑定名字与允许操作由 Runtime 绑定阶段统一校验。
+    }
+
+    /// <summary>
+    /// 解析单个规约子句的 `{ 谓词 }` 部分；关键字本身已由调用方消费。
+    /// </summary>
+    public ContractClauseSyntax ParseContractClauseTail(ContractClauseKind kind, LangToken keywordToken)
+    {
+        var keywordPosition = new SourcePosition(keywordToken.Line, keywordToken.Column, Context.FileName, keywordToken.Value);
+        if (CurrentToken.Type != LangTokenType.LeftBrace)
+        {
+            throw CreateSyntaxError(keywordPosition, keywordToken.Value,
+                $"'{keywordToken.Value}' 子句后需要左花括号 '{{'");
+        }
+
+        Expect(LangTokenType.LeftBrace);
+
+        if (CurrentToken.Type == LangTokenType.RightBrace)
+        {
+            throw CreateSyntaxError(CreateSourcePosition(CurrentToken), "}",
+                $"'{keywordToken.Value}' 子句缺少布尔谓词表达式");
+        }
+
+        if (CurrentToken.Type == LangTokenType.EndOfFile)
+        {
+            throw CreateSyntaxError(CreateSourcePosition(CurrentToken), "<EOF>",
+                $"'{keywordToken.Value}' 子句缺少谓词与右花括号 '}}'");
+        }
+
+        var predicateStartToken = CurrentToken;
+        var predicate = expressionParserFactory().ParseExpression();
+        var endIndex = CurrentIndex - 1;
+        var predicateEndToken = endIndex >= 0 ? Tokens[endIndex] : predicateStartToken;
+
+        if (CurrentToken.Type != LangTokenType.RightBrace)
+        {
+            throw CreateSyntaxError(CreateSourcePosition(CurrentToken), CurrentToken.Value,
+                $"'{keywordToken.Value}' 子句谓词后需要右花括号 '}}'");
+        }
+
+        Expect(LangTokenType.RightBrace);
+        var closeToken = Tokens[CurrentIndex - 1];
+        var endPosition = new SourcePosition(closeToken.Line, closeToken.Column + closeToken.Value.Length,
+            Context.FileName, closeToken.Value);
+        var text = ExtractSourceSlice(predicateStartToken, predicateEndToken);
+
+        return new ContractClauseSyntax(kind, predicate, keywordPosition, endPosition, text);
+    }
+
+    private string ExtractSourceSlice(LangToken startToken, LangToken endToken)
+    {
+        var code = Context.SourceCode;
+        if (string.IsNullOrEmpty(code))
+        {
+            return string.Empty;
+        }
+
+        var startOffset = AbsoluteOffset(code, startToken.Line, startToken.Column);
+        var endOffset = AbsoluteOffset(code, endToken.Line, endToken.Column) + endToken.Value.Length;
+        if (startOffset < 0 || endOffset < startOffset || endOffset > code.Length)
+        {
+            return string.Empty;
+        }
+
+        return code[startOffset..endOffset].Trim();
+    }
+
+    private static int AbsoluteOffset(string code, int line, int column)
+    {
+        if (line < 1 || column < 0)
+        {
+            return -1;
+        }
+
+        var currentLine = 1;
+        var index = 0;
+        while (index < code.Length && currentLine < line)
+        {
+            if (code[index] == '\n')
+            {
+                currentLine++;
+            }
+
+            index++;
+        }
+
+        if (currentLine != line)
+        {
+            return -1;
+        }
+
+        var offset = index + column;
+        return offset <= code.Length ? offset : -1;
     }
 
     /// <summary>
@@ -770,6 +1017,13 @@ public class FunctionParser(
                 {
                     throw CreateSyntaxError("类型注解不能为空");
                 }
+
+                // 带类型注解的默认参数：identifier:type <- default 或 identifier:type: default
+                if (isNeedDefaultValue && CurrentToken.Type is LangTokenType.Assignment or LangTokenType.Colon)
+                {
+                    CurrentIndex++;
+                    defaultValue = expressionParserFactory().ParseExpression();
+                }
             }
             else if (isNeedDefaultValue)
             {
@@ -779,7 +1033,10 @@ public class FunctionParser(
             }
         }
 
-        return new LangId(value, typeAnnotation, defaultValue, isParams, position);
+        return new LangId(value, typeAnnotation, defaultValue, isParams, position)
+        {
+            ContextualKeyword = identifierToken.ContextualKeyword
+        };
     }
 
     /// <summary>
@@ -804,6 +1061,15 @@ public class FunctionParser(
         // 持续读取类型注解，直到遇到终止符
         while (true)
         {
+            // 签名尾部的 requires/ensures 与类体随后的 invariant 是上下文关键字子句，
+            // 不能在已有类型名之后被当成相邻类型名继续吞入（`:int requires { ... }` / `count:int` + `invariant`）。
+            if (result.Length > 0 && CurrentToken.Type == LangTokenType.Identifier &&
+                CurrentToken.ContextualKeyword is ContextualKeywordType.Requires
+                    or ContextualKeywordType.Ensures or ContextualKeywordType.Invariant)
+            {
+                break;
+            }
+
             // 检查是否遇到终止符
             if (CurrentToken.Type is LangTokenType.Assignment      // <-
                 or LangTokenType.Comma                             // ,

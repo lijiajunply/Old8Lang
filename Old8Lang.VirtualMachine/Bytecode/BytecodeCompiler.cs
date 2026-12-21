@@ -309,6 +309,8 @@ public class BytecodeCompiler : IBytecodeCompiler
 
         _bytecodeFile.ConstantPool = ConstantPool;
 
+        Old8Lang.Runtime.Contracts.ContractProgramValidator.ValidateProgram(ast, ImportResolutionFileName);
+
         // `del` 的保守分析：收集删除目标名与 const 声明名，供读写点决定是否附加删除检查。
         Deletion = DeletionAnalysis.Analyze(ast);
 
@@ -1381,7 +1383,9 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// </summary>
     public FunctionMetadata CompileFunction(string funcName, List<string> parameters, List<string> parameterTypes, List<object?> defaultValues,
         BlockStatement body, int paramsParameterIndex = -1, List<string>? capturedVars = null, string returnType = "",
-        IReadOnlyList<bool>? discardParameters = null, SourcePosition declarationPosition = default)
+        IReadOnlyList<bool>? discardParameters = null, SourcePosition declarationPosition = default,
+        Old8Lang.Runtime.Contracts.BoundFunctionContract? contract = null,
+        Old8Lang.Runtime.Contracts.BoundClassContract? ownerContract = null)
     {
         // 检测函数是否包含yield语句
         bool isGenerator = ContainsYieldStatement(body);
@@ -1399,7 +1403,9 @@ public class BytecodeCompiler : IBytecodeCompiler
             IsGenerator = isGenerator, // 设置生成器标记
             GenericTypeMapping = CurrentTypeParameterMapping.Count > 0
                 ? new Dictionary<string, string>(CurrentTypeParameterMapping)
-                : null
+                : null,
+            Contract = contract,
+            OwnerContract = ownerContract
         };
 
         return CompileFunctionBody(func, parameters, body, capturedVars, discardParameters);
@@ -2799,7 +2805,8 @@ public class BytecodeCompiler : IBytecodeCompiler
         List<UnionTagMetadata>? unionTags = null,
         string? unionDeclarationName = null,
         object? unionIdentity = null,
-        List<string>? unionTypeArguments = null)
+        List<string>? unionTypeArguments = null,
+        Old8Lang.Runtime.Contracts.BoundClassContract? classContract = null)
     {
         var classMetadata = new ClassMetadata
         {
@@ -2825,7 +2832,8 @@ public class BytecodeCompiler : IBytecodeCompiler
             UnionTags = unionTags ?? [],
             UnionDeclarationName = unionDeclarationName,
             UnionIdentity = unionIdentity ?? new object(),
-            UnionTypeArguments = unionTypeArguments ?? []
+            UnionTypeArguments = unionTypeArguments ?? [],
+            Contract = classContract
         };
 
         // 处理实例字段
@@ -3129,6 +3137,7 @@ public class BytecodeCompiler : IBytecodeCompiler
             classMethodDiscards.Insert(0, false); // 实例方法的 this 参数占首位
         }
 
+        funcValue.EnsureContractsBound();
         methodMetadata.Function = CompileFunction(
             $"{className}.{methodName}",
             paramNames,
@@ -3136,7 +3145,9 @@ public class BytecodeCompiler : IBytecodeCompiler
             defaultValues,
             funcValue.BlockStatement,
             discardParameters: classMethodDiscards,
-            declarationPosition: funcValue.Position
+            declarationPosition: funcValue.Position,
+            contract: funcValue.Contract,
+            ownerContract: funcValue.OwnerContract
         );
     }
 

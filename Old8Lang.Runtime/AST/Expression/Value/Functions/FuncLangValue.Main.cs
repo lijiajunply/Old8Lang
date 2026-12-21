@@ -2,6 +2,7 @@ using System.Reflection;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Statement;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime.Contracts;
 using Old8Lang.TypeSystem;
 
 // ReSharper disable CheckNamespace
@@ -151,7 +152,10 @@ public partial class FuncLangValue : ImportInfo
             CachedDefaultValues = CachedDefaultValues,
             DocComment = DocComment,
             Decorators = Decorators,
-            IsDeclarationOnly = IsDeclarationOnly
+            IsDeclarationOnly = IsDeclarationOnly,
+            Contract = Contract,
+            OwnerContract = OwnerContract,
+            ContractSyntax = ContractSyntax
         };
         cloned._decoratedFunc = _decoratedFunc;
         cloned._decoratorsApplied = _decoratorsApplied;
@@ -185,6 +189,26 @@ public partial class FuncLangValue : ImportInfo
     /// 是否为接口中只有签名、没有实现体的方法声明（继承到实现类后不可调用）。
     /// </summary>
     public bool IsDeclarationOnly { get; init; }
+
+    /// <summary>已绑定的函数规约（requires/ensures）；无规约时为 null。</summary>
+    public BoundFunctionContract? Contract { get; set; }
+
+    /// <summary>所属类的类型不变量契约（仅带不变量类的实例方法）。</summary>
+    public BoundClassContract? OwnerContract { get; set; }
+
+    /// <summary>声明来源语法节点，供延迟绑定与诊断位置使用。</summary>
+    public FunctionSyntax? ContractSyntax { get; set; }
+
+    /// <summary>
+    /// 确保契约已绑定（用于直接编译 / 调用的兜底路径）。
+    /// </summary>
+    internal void EnsureContractsBound()
+    {
+        if (ContractSyntax is { } syntax && Contract is null && syntax.ContractClauses.Count > 0)
+        {
+            Contract = ContractBinder.GetOrBindFunction(syntax);
+        }
+    }
 
     /// <summary>
     /// 静态方法的声明类名（类体 <c>static func</c> 所在的类）。

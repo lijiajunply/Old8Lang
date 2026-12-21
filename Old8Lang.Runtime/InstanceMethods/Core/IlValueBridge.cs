@@ -732,5 +732,16 @@ internal sealed class IlDelegateFuncLangValue(Delegate function)
         return IlValueBridge.Wrap(result);
     }
 
+    public override LangValueType Run(VariateManager variateManagerFunc, List<LangExpression> positionalArgs,
+        List<NamedArgument>? namedArgs, SourcePosition callPosition, object? obj = null)
+    {
+        if (namedArgs is null || namedArgs.Count == 0)
+        {
+            return Run(variateManagerFunc, positionalArgs, obj);
+        }
+
+        return base.Run(variateManagerFunc, positionalArgs, namedArgs, callPosition, obj);
+    }
+
     public override string ToString() => Function.Method.Name;
 }

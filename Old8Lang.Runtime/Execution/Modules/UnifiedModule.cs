@@ -279,7 +279,10 @@ public class UnifiedModule(
                     funcValue.Position,
                     funcValue.Id is null)
                 {
-                    CapturedScope = sharedScope
+                    CapturedScope = sharedScope,
+                    Contract = funcValue.Contract,
+                    OwnerContract = funcValue.OwnerContract,
+                    ContractSyntax = funcValue.ContractSyntax
                 };
                 module._symbols[name] = funcWithClosure;
                 module._caseInsensitiveSymbols[name] = funcWithClosure;

@@ -265,6 +265,7 @@ internal sealed partial class StaticSemanticAnalyzer
         BeginScope("module:" + _uri);
 
         CollectImportsAndTopLevel();
+        AnalyzeContracts();
         var ast = _options.Ast;
         AnalyzeBlockBody(ast, createScope: false);
 
@@ -437,7 +438,8 @@ internal sealed partial class StaticSemanticAnalyzer
                     function.IsExpressionBody,
                     function.ArrowPosition,
                     function.ExpressionBodyPosition,
-                    function.ExpressionBodyEndPosition);
+                    function.ExpressionBodyEndPosition,
+                    function.ContractClauses);
                 var decl = new FunctionDecl(
                     methodName,
                     syntaxWithId,
@@ -449,7 +451,10 @@ internal sealed partial class StaticSemanticAnalyzer
                     returnAnnotation,
                     function.IsAsync,
                     memberId.Position,
-                    ++_declarationCounter);
+                    ++_declarationCounter)
+                {
+                    ContractSyntax = function
+                };
                 methods.Add(decl);
                 if (!Functions.TryGetValue(methodName, out var methodList))
                 {
@@ -1117,6 +1122,10 @@ internal sealed class FunctionDecl(
 {
     public string Name { get; } = name;
     public FunctionSyntax Syntax { get; } = syntax;
+
+    /// <summary>绑定规约时使用的原始方法/函数语法节点（类方法副本可能换了带修饰符的 Id）。</summary>
+    public FunctionSyntax ContractSyntax { get; init; } = syntax;
+
     public string Uri { get; } = uri;
     public bool IsTopLevel { get; } = isTopLevel;
     public string? MethodOwner { get; } = methodOwner;
@@ -1135,7 +1144,11 @@ internal sealed class FunctionDecl(
 
     public FunctionDecl WithImportedName(string newName, string importingUri)
         => new(newName, Syntax, Uri, IsTopLevel, MethodOwner, Parameters, GenericParameters, ReturnAnnotation,
-            IsAsync, Position, DeclarationId) { SnapshotIdentity = SnapshotIdentity };
+            IsAsync, Position, DeclarationId)
+        {
+            SnapshotIdentity = SnapshotIdentity,
+            ContractSyntax = ContractSyntax
+        };
 }
 
 internal sealed class ClassDecl(

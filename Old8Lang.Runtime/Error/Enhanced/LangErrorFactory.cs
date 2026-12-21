@@ -281,6 +281,16 @@ public static class LangErrorAccess
                 return new LangErrorMember(LangErrorMemberKind.Capture, capture);
             case "Count" when body.IsAggregate:
                 return new LangErrorMember(LangErrorMemberKind.Int, body.Errors.Count);
+            case "ContractOwner" when body.ContractOwner is not null:
+                return new LangErrorMember(LangErrorMemberKind.String, body.ContractOwner);
+            case "ClauseIndex" when body.ClauseIndex.HasValue:
+                return new LangErrorMember(LangErrorMemberKind.Int, body.ClauseIndex.Value);
+            case "ClauseText" when body.ClauseText is not null:
+                return new LangErrorMember(LangErrorMemberKind.String, body.ClauseText);
+            case "CallPosition" when body.ContractOwner is not null || body.ClauseIndex.HasValue:
+                return body.CallPosition is { Line: > 0 } callPosition
+                    ? new LangErrorMember(LangErrorMemberKind.String, callPosition.ToString())
+                    : new LangErrorMember(LangErrorMemberKind.Null);
             default:
                 return new LangErrorMember(LangErrorMemberKind.None);
         }

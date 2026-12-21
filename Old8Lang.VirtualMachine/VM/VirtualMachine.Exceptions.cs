@@ -987,6 +987,12 @@ public partial class VirtualMachine
         if (exceptionValue == null)
             return false;
 
+        if (exceptionValue is Old8Exception codedException &&
+            string.Equals(codedException.ErrorCode, expectedType, StringComparison.Ordinal))
+        {
+            return true;
+        }
+
         if (exceptionValue is BytecodeObjectInstance businessInstance)
         {
             var businessMatch = TryMatchBusinessExceptionType(
@@ -1055,6 +1061,12 @@ public partial class VirtualMachine
         // 2. 检查 .NET 异常类型
         if (exceptionValue is Exception ex)
         {
+            if (ex is Old8Exception exOld8 &&
+                string.Equals(exOld8.ErrorCode, expectedType, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
             // 获取异常的类型名称
             string actualType = ex.GetType().Name;
 

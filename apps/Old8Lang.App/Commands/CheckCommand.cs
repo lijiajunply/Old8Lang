@@ -10,11 +10,43 @@ public class CheckCommand : ICommand
 {
     public string Name => "check";
     public string Description => "对文件、目录或项目执行不执行脚本的静态语义检查";
-    public string Help => "使用: Old8Lang.App check <文件|目录>... [--type-check <dynamic|checked|strict>] [--target <f|il|vm>]";
+    public string Help => "使用: Old8Lang.App check <文件|目录>... [--type-check <dynamic|checked|strict>] [--target <f|il|vm>] [--emit-contracts <json文件>]";
 
     public int Execute(string[] args)
     {
-        var parsed = TypeCheckCli.Parse(args);
+        string? emitContractsPath = null;
+        var remainingArgs = new List<string>();
+        for (var i = 0; i < args.Length; i++)
+        {
+            var arg = args[i];
+            if (arg == "--emit-contracts")
+            {
+                if (i + 1 >= args.Length || args[i + 1].StartsWith("--", StringComparison.Ordinal))
+                {
+                    Console.WriteLine("错误: --emit-contracts 缺少输出文件路径");
+                    return 1;
+                }
+
+                emitContractsPath = args[++i];
+                continue;
+            }
+
+            if (arg.StartsWith("--emit-contracts=", StringComparison.Ordinal))
+            {
+                emitContractsPath = arg["--emit-contracts=".Length..];
+                if (string.IsNullOrWhiteSpace(emitContractsPath))
+                {
+                    Console.WriteLine("错误: --emit-contracts 缺少输出文件路径");
+                    return 1;
+                }
+
+                continue;
+            }
+
+            remainingArgs.Add(arg);
+        }
+
+        var parsed = TypeCheckCli.Parse(remainingArgs.ToArray());
         if (parsed.MissingValue)
         {
             Console.WriteLine($"错误: {TypeCheckCli.ArgumentName} 缺少取值，可选值: {string.Join(" / ", TypeCheckConfig.ValidValues)}");
@@ -64,6 +96,7 @@ public class CheckCommand : ICommand
         }
 
         var hasErrors = false;
+        var exportSources = new List<Old8Lang.Runtime.Contracts.ContractExportSource>();
         foreach (var file in targets.Distinct(StringComparer.Ordinal))
         {
             string source;
@@ -93,9 +126,99 @@ public class CheckCommand : ICommand
             {
                 hasErrors = true;
             }
+
+            if (emitContractsPath is not null)
+            {
+                string? projectRoot = null;
+                try
+                {
+                    projectRoot = ProjectConfig.FindProjectRoot(
+                        Path.GetDirectoryName(Path.GetFullPath(file)) ?? Environment.CurrentDirectory);
+                }
+                catch
+                {
+                    // 无法定位项目根时退回到当前工作目录相对路径。
+                }
+
+                exportSources.Add(new Old8Lang.Runtime.Contracts.ContractExportSource(file, source, projectRoot));
+            }
+        }
+
+        if (emitContractsPath is not null)
+        {
+            if (hasErrors)
+            {
+                return 1;
+            }
+
+            string json;
+            try
+            {
+                json = Old8Lang.Runtime.Contracts.ContractJsonExporter.ExportMany(exportSources);
+            }
+            catch (Old8Lang.Error.Old8Exception ex)
+            {
+                var path = exportSources.Count == 1 ? exportSources[0].FilePath : string.Empty;
+                var displayPath = string.IsNullOrEmpty(path) ? "<contract>" : path;
+                Console.WriteLine(
+                    $"[Old8Lang] {displayPath}({Math.Max(1, ex.Position.Line)}:{Math.Max(0, ex.Position.Column)}): error {StaticDiagnosticCodes.ContractDeclarationInvalid}: {ex.Message}");
+                return 1;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Old8Lang] 导出契约失败: {ex.Message}");
+                return 1;
+            }
+
+            if (!TryWriteAllTextAtomically(emitContractsPath, json, out var writeError))
+            {
+                Console.WriteLine($"错误: 无法写入契约导出文件 '{emitContractsPath}': {writeError}");
+                return 1;
+            }
         }
 
         return hasErrors ? 1 : 0;
+    }
+
+    private static bool TryWriteAllTextAtomically(string targetPath, string content, out string? error)
+    {
+        string? tempPath = null;
+        try
+        {
+            var fullPath = Path.GetFullPath(targetPath);
+            var directory = Path.GetDirectoryName(fullPath);
+            if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory))
+            {
+                error = "目标目录不存在";
+                return false;
+            }
+
+            tempPath = Path.Combine(directory, $".{Path.GetFileName(fullPath)}.{Guid.NewGuid():N}.tmp");
+            File.WriteAllText(tempPath, content, new System.Text.UTF8Encoding(false));
+            File.Move(tempPath, fullPath, overwrite: true);
+            tempPath = null;
+            error = null;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            return false;
+        }
+        finally
+        {
+            if (tempPath is not null)
+            {
+                try
+                {
+                    File.Delete(tempPath);
+                }
+                catch
+                {
+                    // 清理失败不影响原文件保护
+                }
+            }
+        }
     }
 
     private static IEnumerable<string> EnumerateSourceFiles(string directory)

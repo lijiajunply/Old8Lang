@@ -559,7 +559,10 @@ public class ModuleSystemService
                     CapturedScope = captureScope ?? manager.Clone(),
                     DocComment = func.DocComment,
                     Decorators = func.Decorators,
-                    TypeArgumentMapping = func.TypeArgumentMapping
+                    TypeArgumentMapping = func.TypeArgumentMapping,
+                    Contract = func.Contract,
+                    OwnerContract = func.OwnerContract,
+                    ContractSyntax = func.ContractSyntax
                 };
 
                 // 替换列表中的函数

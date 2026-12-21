@@ -9,6 +9,18 @@
 
 ---
 
+## 2026-12-21（函数规约与类型不变量）
+
+**语法**
+
+- 新增上下文关键字 `requires` / `ensures` / `invariant` / `result`：函数签名可声明前置与后置条件，类体可声明类型不变量；规约谓词仅允许受限标量比较与布尔运算，实例方法/不变量可直读本类私有标量字段。
+- 三模式（解释 / IL / 虚拟机）在函数入口、正常出口及类型不变量边界强制执行已声明规约；**新增可捕获错误** `PRECONDITION_ERROR`、`POSTCONDITION_ERROR`、`INVARIANT_ERROR`，异常退出保留原异常并跳过 `ensures`。
+
+**API**
+
+- 新增静态诊断 `O8-CONTRACT-001/002/003`（前置条件、后置条件、声明绑定），`--type-check checked` 报告警告、`strict` 在执行前拒绝，未知情况保留运行时检查。
+- `check` 新增 `--emit-contracts <json文件>`：不执行脚本，导出带 `schemaVersion` 的函数规约与类型不变量 JSON；失败时返回非零并保留旧文件。
+
 ## 2026-12-21（Todo 存量问题修复）
 
 **语法**

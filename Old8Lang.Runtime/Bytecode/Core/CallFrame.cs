@@ -150,6 +150,11 @@ public class CallFrame
     public bool LeftReturnValue { get; set; }
 
     /// <summary>
+    /// 带规约函数入口时捕获的参数标量快照（仅函数有 requires/ensures 时分配）。
+    /// </summary>
+    public Dictionary<int, Old8Lang.Runtime.Contracts.ContractScalar>? ContractParameterSnapshots { get; set; }
+
+    /// <summary>
     /// 创建调用栈帧（默认分配新的局部变量数组）
     /// </summary>
     public CallFrame(FunctionMetadata function, int localCount)
@@ -195,6 +200,7 @@ public class CallFrame
         // 否则复用该帧的无返回值函数会被误判为"已留下返回值"，或异常展开时截断到旧深度
         LeftReturnValue = false;
         OperandStackBase = 0;
+        ContractParameterSnapshots = null;
     }
 
     /// <summary>
@@ -218,6 +224,7 @@ public class CallFrame
         AbortAllObjectInitializations();
         _objectInitScopes = null;
         OperandStackBase = 0;
+        ContractParameterSnapshots = null;
     }
 
     /// <summary>

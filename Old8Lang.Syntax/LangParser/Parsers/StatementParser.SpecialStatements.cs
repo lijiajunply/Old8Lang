@@ -463,6 +463,13 @@ public partial class StatementParser
             Expect(LangTokenType.Identifier);
         }
 
+        if (CurrentToken.Type == LangTokenType.Identifier &&
+            CurrentToken.ContextualKeyword is ContextualKeywordType.Requires or ContextualKeywordType.Ensures)
+        {
+            throw CreateSyntaxError(CreateSourcePosition(CurrentToken), CurrentToken.Value,
+                "extern 函数暂不支持 requires/ensures 规约");
+        }
+
         if (CurrentToken.Type == LangTokenType.Arrow)
         {
             if (!string.IsNullOrEmpty(returnType))
@@ -476,6 +483,13 @@ public partial class StatementParser
                 returnType = CurrentToken.Value;
                 Expect(LangTokenType.Identifier);
             }
+        }
+
+        if (CurrentToken.Type == LangTokenType.Identifier &&
+            CurrentToken.ContextualKeyword is ContextualKeywordType.Requires or ContextualKeywordType.Ensures)
+        {
+            throw CreateSyntaxError(CreateSourcePosition(CurrentToken), CurrentToken.Value,
+                "extern 函数暂不支持 requires/ensures 规约");
         }
 
         // 创建函数签名（使用 FuncInit 来存储签名信息）

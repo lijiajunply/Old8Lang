@@ -17,6 +17,10 @@ public class ContextualKeywordRegistryTests
     [InlineData("stdcall", ContextualKeywordType.StdCall)]
     [InlineData("winapi", ContextualKeywordType.WinApi)]
     [InlineData("union", ContextualKeywordType.Union)]
+    [InlineData("requires", ContextualKeywordType.Requires)]
+    [InlineData("ensures", ContextualKeywordType.Ensures)]
+    [InlineData("invariant", ContextualKeywordType.Invariant)]
+    [InlineData("result", ContextualKeywordType.Result)]
     public void ContextualWord_StaysIdentifier_WithRegisteredIdentity(string word, ContextualKeywordType identity)
     {
         var token = Assert.Single(LangTokenizer.Tokenize(word), t => t.Type != LangTokenType.EndOfFile);
@@ -65,13 +69,17 @@ public class ContextualKeywordRegistryTests
         Assert.Equal(9, (int)ContextualKeywordType.StdCall);
         Assert.Equal(10, (int)ContextualKeywordType.WinApi);
         Assert.Equal(11, (int)ContextualKeywordType.Union);
+        Assert.Equal(12, (int)ContextualKeywordType.Requires);
+        Assert.Equal(13, (int)ContextualKeywordType.Ensures);
+        Assert.Equal(14, (int)ContextualKeywordType.Invariant);
+        Assert.Equal(15, (int)ContextualKeywordType.Result);
 
         var definitions = ContextualKeywordRegistry.Definitions
             .Select(d => d.Spelling)
             .OrderBy(spelling => spelling, StringComparer.Ordinal)
             .ToArray();
         Assert.Equal(
-            ["cdecl", "dsl", "get", "init", "nameof", "set", "stdcall", "union", "winapi"],
+            ["cdecl", "dsl", "ensures", "get", "init", "invariant", "nameof", "requires", "result", "set", "stdcall", "union", "winapi"],
             definitions);
     }
 

@@ -2695,7 +2695,8 @@ public partial class CompilerVisitor
                             }
 
                             ilGenerator.Emit(OpCodes.Call,
-                                typeof(DotOperatorILHelper).GetMethod(nameof(DotOperatorILHelper.SetDynamicObjectProperty))!);
+                                typeof(DotOperatorILHelper).GetMethod(
+                                    nameof(DotOperatorILHelper.SetDynamicObjectPropertyInCurrentClass))!);
                             return null;
                         }
 
@@ -2787,6 +2788,16 @@ public partial class CompilerVisitor
 
                     if (memberField is not null)
                     {
+                        if (memberField.IsPrivate &&
+                            !Equals(memberField.DeclaringType, local.InClassEnv) &&
+                            Old8Lang.Runtime.Contracts.ContractTypeRegistry.TryGet(memberField.DeclaringType, out var invariantClassContract) &&
+                            invariantClassContract is not null &&
+                            invariantClassContract.FieldKinds.ContainsKey(memberId.IdName))
+                        {
+                            throw new Old8Lang.Error.AccessViolationError(node, memberId.IdName,
+                                invariantClassContract.ClassName, "private");
+                        }
+
                         // 加载右值
                         node.Value.Accept(this);
                         var memberValueType = node.Value.Accept(new TypeInferenceVisitor(local));

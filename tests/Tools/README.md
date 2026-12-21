@@ -5,6 +5,7 @@
 | 脚本 | 作用 | 退出码 |
 |------|------|--------|
 | `run_tests.py` | 统一入口：构建、七项目独立执行、TRX/summary、门禁判定 | 0 接受；1 未登记失败/strict 失败；2 计划或结果基础设施错误；3 必需环境缺失 |
+| `contract_consumer.py` | 函数规约 JSON 示例消费者：读取 `check --emit-contracts` 输出，提取边界并仅按下界后置条件生成测试计划 | 0 成功；1 输入格式或版本不支持 |
 | `check_layout.py` | 项目布局、必需/禁止路径、资源索引覆盖与哈希 | 0 通过；2 有问题 |
 | `refresh_resource_index.py` | 生成或 `--check` 校验 `tests/TestFiles/resource-index.json` | 0 通过；2 不一致 |
 | `reconcile_results.py` | 对账 run-plan、TRX 与 summary 的计数和终态 | 0 一致；2 不一致 |

@@ -458,7 +458,7 @@ public class Stage2SemanticsTests
     }
 
     [Fact]
-    public void Stage2_NamedTupleAndSpread_SurviveVersion22BytecodeRoundTrip()
+    public void Stage2_NamedTupleAndSpread_SurviveVersion23BytecodeRoundTrip()
     {
         const string code = """
             record User(id:int, name:string) {}
@@ -480,7 +480,7 @@ public class Stage2SemanticsTests
             bytecode.WriteTo(writer);
 
         var bytes = stream.ToArray();
-        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x02, 0x00 }, bytes[..8]);
+        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x03, 0x00 }, bytes[..8]);
 
         BytecodeFile loaded;
         using (var reader = new BinaryReader(new MemoryStream(bytes), Encoding.UTF8))

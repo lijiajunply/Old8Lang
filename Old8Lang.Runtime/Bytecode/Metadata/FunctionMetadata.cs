@@ -7,6 +7,12 @@ namespace Old8Lang.Bytecode.Metadata;
 /// </summary>
 public class FunctionMetadata
 {
+    /// <summary>已绑定的函数规约（requires/ensures）；无规约为 null（2.3 起随字节码持久化）。</summary>
+    public Old8Lang.Runtime.Contracts.BoundFunctionContract? Contract { get; set; }
+
+    /// <summary>实例方法所属类的类型不变量契约（2.3 起随字节码持久化）。</summary>
+    public Old8Lang.Runtime.Contracts.BoundClassContract? OwnerContract { get; set; }
+
     public enum FastParameterTypeKind : byte
     {
         None = 0,
@@ -121,7 +127,7 @@ public class FunctionMetadata
     /// <summary>
     /// 写入二进制流
     /// </summary>
-    public void WriteTo(BinaryWriter writer)
+    public void WriteTo(BinaryWriter writer, bool includeContractMetadata = true)
     {
         writer.Write(Name);
 
@@ -192,12 +198,17 @@ public class FunctionMetadata
 
         // 2.0：声明位置用于从 .o8c 恢复调用帧
         SourcePositionSerializer.Write(writer, DeclarationPosition);
+
+        // 2.3：函数规约与所属类不变量（JSON 内含谓词树、子句位置与源码行）
+        if (includeContractMetadata)
+            writer.Write(Old8Lang.Runtime.Contracts.ContractCodec.SerializeFunctionPayload(Contract, OwnerContract) ?? string.Empty);
     }
 
     /// <summary>
     /// 从二进制流读取
     /// </summary>
-    public static FunctionMetadata ReadFrom(BinaryReader reader, bool legacyFormat = false)
+    public static FunctionMetadata ReadFrom(BinaryReader reader, bool legacyFormat = false,
+        bool hasContractMetadata = false)
     {
         var func = new FunctionMetadata
         {
@@ -261,6 +272,15 @@ public class FunctionMetadata
 
         if (!legacyFormat)
             func.DeclarationPosition = SourcePositionSerializer.Read(reader);
+
+        if (hasContractMetadata)
+        {
+            var contractJson = reader.ReadString();
+            var (contract, ownerContract) =
+                Old8Lang.Runtime.Contracts.ContractCodec.DeserializeFunctionPayload(contractJson);
+            func.Contract = contract;
+            func.OwnerContract = ownerContract;
+        }
 
         return func;
     }

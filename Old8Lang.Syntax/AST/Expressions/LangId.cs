@@ -1,4 +1,5 @@
 using Old8Lang.AST.Visitor;
+using Old8Lang.LangParser;
 
 namespace Old8Lang.AST.Expression;
 
@@ -45,6 +46,11 @@ public partial class LangId(
     /// 是否为 params 可变参数
     /// </summary>
     public bool IsParams { get; } = isParams;
+
+    /// <summary>
+    /// 标识符在源码中携带的上下文关键字身份（仅上下文关键字词携带；不影响普通同名绑定）。
+    /// </summary>
+    public ContextualKeywordType? ContextualKeyword { get; init; }
 
     /// <summary>
     /// 将标识符转换为字符串表示

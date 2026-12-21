@@ -29,9 +29,13 @@ public static class ClassSyntaxRuntimeFactory
             isRecord: syntax.IsRecord,
             recordFields: syntax.RecordFields,
             unionTags: syntax.UnionTags,
-            isUnion: syntax.IsUnion);
+            isUnion: syntax.IsUnion,
+            invariants: syntax.Invariants);
 
         if (syntax.DocComment is not null) template.DocComment = syntax.DocComment;
+        var classContract = Old8Lang.Runtime.Contracts.ContractBinder.BindClass(syntax);
+        template.Contract = classContract;
+        Old8Lang.Runtime.Contracts.ContractProgramValidator.ApplyClassContracts(syntax, classContract);
         return template;
     }
 
@@ -59,9 +63,13 @@ public static class ClassSyntaxRuntimeFactory
             isRecord: syntax.IsRecord,
             recordFields: syntax.RecordFields,
             unionTags: syntax.UnionTags,
-            isUnion: syntax.IsUnion);
+            isUnion: syntax.IsUnion,
+            invariants: syntax.Invariants);
 
         if (syntax.DocComment is not null) template.DocComment = syntax.DocComment;
+        var classContract = Old8Lang.Runtime.Contracts.ContractBinder.BindClass(syntax);
+        template.Contract = classContract;
+        Old8Lang.Runtime.Contracts.ContractProgramValidator.ApplyClassContracts(syntax, classContract);
         return template;
     }
 
@@ -122,7 +130,8 @@ public static partial class ClassInitRuntimeExtensions
             isRecord: template.IsRecord,
             recordFields: template.RecordFields,
             unionTags: template.UnionTags,
-            isUnion: template.IsUnion);
+            isUnion: template.IsUnion,
+            invariants: template.Invariants);
         var init = new ClassInit(syntax, template.Position);
         TemplateOverrides.Add(init, template);
         return init;

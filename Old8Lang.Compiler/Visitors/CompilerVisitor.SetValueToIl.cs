@@ -10,6 +10,7 @@ using Old8Lang.Compiler.Helpers;
 using Old8Lang.Execution;
 using Old8Lang.TypeSystem;
 using Old8Lang.Runtime;
+using System.Reflection;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -1190,15 +1191,53 @@ public partial class CompilerVisitor
                 funcLocal.ReturnValueLocal = methodIl.DeclareLocal(returnType);
             }
 
+            var paramLocals = new LocalBuilder?[funcIds.Count];
             for (var i = 0; i < funcIds.Count; i++)
             {
                 var id = funcIds[i];
                 if (id.IdName == "_") continue; // `_` 形参是弃元，不建立局部变量
                 var paramType = parameterTypes[i];
                 var localVar = methodIl.DeclareLocal(paramType);
+                paramLocals[i] = localVar;
                 funcLocal.AddLocalVar(id.IdName, localVar);
                 methodIl.Emit(OpCodes.Ldarg, i);
                 methodIl.Emit(OpCodes.Stloc, localVar);
+            }
+
+            // 规约入口检查：快照规约引用的标量形参，在进入函数体前检查 requires。
+            func.EnsureContractsBound();
+            var functionContract = func.Contract;
+            var ownerContract = func.OwnerContract;
+            Dictionary<int, LocalBuilder>? contractSnapshots = null;
+            Action<ILGenerator>? contractLoadThis = null;
+            Func<string, FieldInfo?>? contractResolveField = null;
+            if (functionContract is not null || ownerContract is not null)
+            {
+                if (ownerContract is not null || functionContract is { HasImplicitThis: true })
+                {
+                    contractLoadThis = il => il.Emit(OpCodes.Ldarg_0);
+                    contractResolveField = name =>
+                        funcLocal.FieldVar.TryGetValue(name, out var field) ? field : null;
+                }
+
+                if (functionContract is not null)
+                {
+                    contractSnapshots = Old8Lang.Runtime.Contracts.ContractIlEmitter.EmitParameterSnapshots(
+                        methodIl, functionContract,
+                        index => il =>
+                        {
+                            var local = index < paramLocals.Length ? paramLocals[index] : null;
+                            if (local is not null)
+                                il.Emit(OpCodes.Ldloc, local);
+                            else
+                                il.Emit(OpCodes.Ldarg, index);
+                        });
+                }
+
+                Old8Lang.Runtime.Contracts.ContractIlEmitter.EmitEntryChecks(
+                    methodIl, functionContract, ownerContract, contractSnapshots,
+                    contractLoadThis, contractResolveField,
+                    isConstructor: functionContract?.IsConstructor ?? false);
             }
 
             methodIl.BeginExceptionBlock();
@@ -1230,6 +1269,18 @@ public partial class CompilerVisitor
             methodIl.EndExceptionBlock();
 
             methodIl.MarkLabel(funcLocal.ReturnLabel.Value);
+            if (functionContract is not null || ownerContract is not null)
+            {
+                Action<ILGenerator>? loadResult =
+                    functionContract is { HasResultValue: true } && funcLocal.ReturnValueLocal is not null
+                        ? il => Old8Lang.Runtime.Contracts.ContractIlEmitter.EmitLoadLocalScalar(
+                            il, funcLocal.ReturnValueLocal, functionContract.ReturnKind)
+                        : null;
+                Old8Lang.Runtime.Contracts.ContractIlEmitter.EmitExitChecks(
+                    methodIl, functionContract, ownerContract, contractSnapshots,
+                    loadResult, contractLoadThis, contractResolveField);
+            }
+
             if (funcLocal.ReturnValueLocal is not null)
             {
                 methodIl.Emit(OpCodes.Ldloc, funcLocal.ReturnValueLocal);

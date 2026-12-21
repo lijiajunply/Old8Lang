@@ -2,6 +2,13 @@
 
 记录在各开发任务测试中发现的、与当次任务范围无关的遗留问题与后续待办。
 
+## 函数规约与类型不变量审查发现（2026-12-21）
+
+- [ ] **`ContractIlEmitter` / `ContractTypeRegistry` 仍位于 `Old8Lang.Runtime`，与程序集边界约定有张力**
+  - **来源**：函数规约与类型不变量实现审查；`ContractIlEmitter.cs` 直接使用 `System.Reflection.Emit`，`ContractTypeRegistry` 为 IL 编译期类型映射。
+  - **现象**：当前未触犯 `BackendAssemblyBoundaryTests`，但 `DEVELOPMENT_WORKFLOW.md §4.1` 约定 IL 生成逻辑应归 `Old8Lang.Compiler`；现因 `Old8Lang.Runtime/Execution/LegacyNodeExtensions/Declarations/ClassInitRuntimeExtensions.cs` 仍在 Runtime 发射 IL 而暂留。
+  - **待办**：随 `ClassInitRuntimeExtensions` 一起将契约 IL 发射与类型登记迁入 `Old8Lang.Compiler`，并同步更新三后端引用与架构测试。
+
 ## Todo 存量修复复验中发现（2026-12-21）
 
 - [ ] **VM：返回嵌套闭包写回外层共享变量时运行期按 null 处理**

@@ -1210,7 +1210,10 @@ public partial class InterpreterVisitor
                         {
                             // 生成器需要独立的作用域副本，使用深拷贝
                             CapturedScope = manager.Clone(),
-                            TypeArgumentMapping = frozenMapping
+                            TypeArgumentMapping = frozenMapping,
+                            Contract = node.Contract,
+                            OwnerContract = node.OwnerContract,
+                            ContractSyntax = node.ContractSyntax
                         };
 
                     return new GeneratorLangValue(generatorClosure, node.Position);
@@ -1221,7 +1224,10 @@ public partial class InterpreterVisitor
                 {
                     // 生成器需要独立的作用域副本，使用深拷贝
                     CapturedScope = manager.Clone(),
-                    TypeArgumentMapping = frozenMapping
+                    TypeArgumentMapping = frozenMapping,
+                    Contract = node.Contract,
+                    OwnerContract = node.OwnerContract,
+                    ContractSyntax = node.ContractSyntax
                 };
 
                 return new GeneratorLangValue(noParamClosure, node.Position);
@@ -1246,7 +1252,10 @@ public partial class InterpreterVisitor
                 CapturedHomeTokens = canUseHomeFrame ? manager.ScopeTokens.ToArray() : null,
                 CapturedHomeThreadId = Environment.CurrentManagedThreadId,
                 // 局部帧：与同帧惰性推导式共享绑定字典；外层帧退出后闭包写回对序列可见
-                CapturedFrame = canUseHomeFrame && manager.Scopes.Count > 1 ? manager.CaptureFrame() : null
+                CapturedFrame = canUseHomeFrame && manager.Scopes.Count > 1 ? manager.CaptureFrame() : null,
+                Contract = node.Contract,
+                OwnerContract = node.OwnerContract,
+                ContractSyntax = node.ContractSyntax
             };
 
             return closureFunc;

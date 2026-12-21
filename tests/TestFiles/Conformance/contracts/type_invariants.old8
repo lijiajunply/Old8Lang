@@ -1,0 +1,89 @@
+// 共享文件契约 CONTRACT-INV-001：类型不变量在构造、方法边界与外部写入限制上三模式一致。
+class Counter {
+    private count:int <- 0
+    invariant { this.count >= 0 }
+
+    public func set(n:int):int
+        requires { n >= 0 }
+        ensures { result == n }
+    {
+        this.count <- n
+        return this.count
+    }
+
+    public func get():int { return this.count }
+
+    public func breakThenCall():int {
+        this.count <- -1
+        try {
+            this.get()
+        } catch (e) {
+            PrintLine(e.ErrorCode)
+            this.count <- 0
+        }
+        return 0
+    }
+
+    public func breakAtExit():int {
+        this.count <- -2
+        return 0
+    }
+}
+c <- Counter()
+PrintLine(c.set(5).ToStr())
+try {
+    c.set(-1)
+} catch (e) {
+    PrintLine(e.ErrorCode)
+}
+PrintLine(c.get().ToStr())
+PrintLine(c.breakThenCall().ToStr())
+try {
+    c.breakAtExit()
+} catch (e) {
+    PrintLine(e.ErrorCode)
+}
+try {
+    c.get()
+} catch (e) {
+    PrintLine(e.ErrorCode)
+}
+
+c2 <- Counter()
+try {
+    c2.count <- -1
+} catch (e) {
+    PrintLine("blocked")
+}
+PrintLine(c2.get().ToStr())
+
+class Boxed {
+    private value:int <- 0
+    invariant { this.value >= 0 }
+
+    public func init(v:int)
+        requires { v >= 0 }
+    {
+        this.value <- v
+    }
+
+    public func get():int { return this.value }
+}
+b <- Boxed(7)
+PrintLine(b.get().ToStr())
+try {
+    Boxed(-1)
+} catch (e) {
+    PrintLine(e.ErrorCode)
+}
+
+class Broken {
+    private value:int <- -1
+    invariant { this.value >= 0 }
+}
+try {
+    Broken()
+} catch (e) {
+    PrintLine(e.ErrorCode)
+}
+PrintLine("CONTRACT_INV_OK")

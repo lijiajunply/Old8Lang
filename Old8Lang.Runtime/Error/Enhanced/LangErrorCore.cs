@@ -69,6 +69,10 @@ public static class LangErrorTypes
         new("VariableDeletedError", typeof(VariableDeletedError), "VARIABLE_DELETED_ERROR", false, RuntimeErrorName),
         new("CastError", typeof(CastError), "CAST_ERROR", false, RuntimeErrorName),
         new("UnsupportedOperationError", typeof(UnsupportedOperationError), "UNSUPPORTED_OPERATION_ERROR", false, RuntimeErrorName),
+        new("ContractViolationError", typeof(ContractViolationError), "RUNTIME_ERROR", false, RuntimeErrorName),
+        new("PreconditionError", typeof(PreconditionError), "PRECONDITION_ERROR", false, "ContractViolationError"),
+        new("PostconditionError", typeof(PostconditionError), "POSTCONDITION_ERROR", false, "ContractViolationError"),
+        new("InvariantError", typeof(InvariantError), "INVARIANT_ERROR", false, "ContractViolationError"),
         new("TypeInferenceError", typeof(TypeInferenceError), "TYPE_INFERENCE_ERROR", false, RuntimeErrorName),
         new("TypeConstraintError", typeof(TypeConstraintError), "TYPE_CONSTRAINT_ERROR", false, RuntimeErrorName),
         new("RangeError", typeof(RangeError), "RANGE_ERROR", false, RuntimeErrorName),
@@ -286,11 +290,26 @@ public sealed class LangErrorBody
     public bool HasData => _dataView is not null;
     public List<LangErrorFrame>? CapturedFrames { get; set; }
     public string? Suggestion { get; set; }
+
+    /// <summary>契约违例所属函数/类型限定名；非契约错误为 null。</summary>
+    public string? ContractOwner { get; init; }
+
+    /// <summary>契约违例失败子句序号（1 起始）；非契约错误为 null。</summary>
+    public int? ClauseIndex { get; init; }
+
+    /// <summary>契约违例失败子句谓词文本；非契约错误为 null。</summary>
+    public string? ClauseText { get; init; }
+
+    /// <summary>契约违例可获得调用位置；无调用位置或非契约错误为 null。</summary>
+    public SourcePosition? CallPosition { get; init; }
+
     public bool IsAggregate => TypeName == LangErrorTypes.AggregateErrorName;
 
     public LangErrorBody(string typeName, string message, string errorCode,
         object? rawValue = null, bool hasRawValue = false, Old8Exception? nativeException = null,
-        int? httpStatusCode = null, object? businessInstance = null)
+        int? httpStatusCode = null, object? businessInstance = null,
+        string? contractOwner = null, int? clauseIndex = null, string? clauseText = null,
+        SourcePosition? callPosition = null)
     {
         TypeName = typeName;
         FullMessage = message;
@@ -303,6 +322,10 @@ public sealed class LangErrorBody
         HttpStatusCode = httpStatusCode;
         BusinessInstance = businessInstance;
         Suggestion = nativeException?.Suggestion;
+        ContractOwner = contractOwner;
+        ClauseIndex = clauseIndex;
+        ClauseText = clauseText;
+        CallPosition = callPosition;
     }
 }
 
@@ -392,12 +415,20 @@ public static class LangErrorRuntime
             return language.Body;
 
         var descriptor = LangErrorTypes.DescribeException(exception);
-        return LangErrorRuntimeState.NativeBodies.GetValue(exception, ex => new LangErrorBody(
-            descriptor.Name,
-            FirstLine(ex.OriginalMessage),
-            ex.ErrorCode,
-            nativeException: ex,
-            httpStatusCode: ex is HttpError http ? http.StatusCode : null));
+        return LangErrorRuntimeState.NativeBodies.GetValue(exception, ex =>
+        {
+            var violation = ex as ContractViolationError;
+            return new LangErrorBody(
+                descriptor.Name,
+                FirstLine(ex.OriginalMessage),
+                ex.ErrorCode,
+                nativeException: ex,
+                httpStatusCode: ex is HttpError http ? http.StatusCode : null,
+                contractOwner: violation?.ContractOwner,
+                clauseIndex: violation?.ClauseIndex,
+                clauseText: violation?.ClauseText,
+                callPosition: violation?.CallPosition);
+        });
     }
 
     public static string FirstLine(string? message)

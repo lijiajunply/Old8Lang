@@ -682,6 +682,13 @@ try {
 `ArgumentError` 提供 `ThrowIfNull(value)`、`ThrowIfEmpty(value)`、`ThrowIfNegative(value)`、
 `ThrowIfOutOfRange(value, min, max)`；失败抛 `ArgumentError`，类型不符抛 `TypeError`，位置为调用点。
 
+**契约错误**
+
+函数规约与类型不变量失败抛出 `PreconditionError`、`PostconditionError`、`InvariantError`，均继承 `RuntimeError`，
+默认错误码分别为 `PRECONDITION_ERROR`、`POSTCONDITION_ERROR`、`INVARIANT_ERROR`，可被 `try/catch` 按类型或错误码捕获。
+除通用成员外还提供 `.ContractOwner`（函数限定名或类名）、`.ClauseIndex`（失败子句序号）、`.ClauseText`（谓词文本）
+与 `.CallPosition`（可获得的调用位置，未知为 `null`）；声明绑定失败抛 `ContractDeclarationError`（`CONTRACT_DECLARATION_ERROR`）。
+
 **业务异常**
 
 业务异常类可直接继承内置错误类型，父类捕获、字段与默认错误码沿用原规则：

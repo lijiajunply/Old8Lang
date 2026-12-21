@@ -1947,6 +1947,11 @@ public partial class CompilerVisitor
             typeAttributes,
             baseType);
 
+        if (node.GetTypeTemplate().Contract is { HasInvariants: true } invariantContract)
+        {
+            Old8Lang.Runtime.Contracts.ContractTypeRegistry.Register(typeBuilder, invariantContract);
+        }
+
         if (isBusinessClass)
         {
             var businessTemplate = node.GetTypeTemplate();
@@ -2099,7 +2104,10 @@ public partial class CompilerVisitor
             var fieldBuilders = node.DefineFields(typeBuilder, classLocal);
 
             // 6.2 定义类的构造函数 (先于方法定义，以便方法中可以创建类的实例)
-            ClassInitRuntimeExtensions.DefineConstructor(typeBuilder, baseType!, fieldBuilders, classLocal);
+            var classTemplate = node.GetTypeTemplate();
+            var hasExplicitInit = classTemplate.Variates.Keys.Any(k => k.IdName == "init");
+            ClassInitRuntimeExtensions.DefineConstructor(typeBuilder, baseType!, fieldBuilders, classLocal,
+                hasExplicitInit ? null : classTemplate.Contract);
 
             // 6.3 定义方法
             node.DefineMethods(typeBuilder, classLocal);
@@ -2118,6 +2126,11 @@ public partial class CompilerVisitor
                 recordTemplate.UnionTags,
                 recordTemplate.DeclarationIdentity);
         var createdType = typeBuilder.CreateType();
+
+        if (recordTemplate.Contract is { HasInvariants: true } createdContract)
+        {
+            Old8Lang.Runtime.Contracts.ContractTypeRegistry.Register(createdType, createdContract);
+        }
 
         if (isBusinessClass)
         {
@@ -2420,6 +2433,9 @@ public partial class CompilerVisitor
 
         // 验证 params 参数的合法性
         node.ValidateParamsParameter();
+
+        // 生成器 / 泛型等提前返回路径也先完成规约绑定与声明合法性校验。
+        node.GetFuncValue().EnsureContractsBound();
 
         // 应用装饰器（如果有）
         // 在 IL 模式下，我们需要在编译时应用装饰器
@@ -2790,6 +2806,35 @@ public partial class CompilerVisitor
         var endLabel = methodIl.DefineLabel();
         funcLocal.ReturnLabel = endLabel;
 
+        // 规约入口检查：快照规约引用的标量形参，在进入函数体前检查 requires。
+        funcToCompile.EnsureContractsBound();
+        var functionContract = funcToCompile.Contract;
+        var ownerContract = funcToCompile.OwnerContract;
+        Dictionary<int, LocalBuilder>? contractSnapshots = null;
+        Action<ILGenerator>? contractLoadThis = null;
+        Func<string, FieldInfo?>? contractResolveField = null;
+        if (functionContract is not null || ownerContract is not null)
+        {
+            if (ownerContract is not null || functionContract is { HasImplicitThis: true })
+            {
+                contractLoadThis = il => il.Emit(OpCodes.Ldarg_0);
+                contractResolveField = name =>
+                    funcLocal.FieldVar.TryGetValue(name, out var field) ? field : null;
+            }
+
+            if (functionContract is not null)
+            {
+                contractSnapshots = Old8Lang.Runtime.Contracts.ContractIlEmitter.EmitParameterSnapshots(
+                    methodIl, functionContract,
+                    index => il => il.Emit(OpCodes.Ldarg, index));
+            }
+
+            Old8Lang.Runtime.Contracts.ContractIlEmitter.EmitEntryChecks(
+                methodIl, functionContract, ownerContract, contractSnapshots,
+                contractLoadThis, contractResolveField,
+                isConstructor: functionContract?.IsConstructor ?? false);
+        }
+
         // 开始 try-finally 块
         methodIl.BeginExceptionBlock();
         // 纯计算函数（无 try/throw）保持无分配入口：不登记调用帧，避免每次调用分配。
@@ -2872,6 +2917,18 @@ public partial class CompilerVisitor
 
         // 标记函数结束位置
         methodIl.MarkLabel(endLabel);
+
+        // 规约出口检查：所有正常返回与 finally 完成后、加载返回值前检查 ensures / 类型不变量。
+        if (functionContract is not null || ownerContract is not null)
+        {
+            Action<ILGenerator>? loadResult = functionContract is { HasResultValue: true } && funcLocal.ReturnValueLocal is not null
+                ? il => Old8Lang.Runtime.Contracts.ContractIlEmitter.EmitLoadLocalScalar(
+                    il, funcLocal.ReturnValueLocal, functionContract.ReturnKind)
+                : null;
+            Old8Lang.Runtime.Contracts.ContractIlEmitter.EmitExitChecks(
+                methodIl, functionContract, ownerContract, contractSnapshots,
+                loadResult, contractLoadThis, contractResolveField);
+        }
 
         // 加载返回值并返回
         if (returnType != typeof(void))

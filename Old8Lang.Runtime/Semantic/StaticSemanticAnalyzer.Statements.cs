@@ -381,6 +381,7 @@ internal sealed partial class StaticSemanticAnalyzer
         }
 
         AnalyzeBlockBody(syntax.Body, createScope: true);
+        CheckContractFunctionPostcondition(existingFn?.ContractSyntax ?? syntax);
         var inferred = MergeReturnTypes(fnCtx.ReturnTypes);
         if (declaredReturn.IsUnknown)
         {

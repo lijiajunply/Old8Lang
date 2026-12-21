@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.AST.Statement;
 
 namespace Old8Lang.AST.Statement;
 
@@ -24,7 +25,8 @@ public static class FunctionSyntaxRuntimeFactory
             syntax.GenericParameters,
             syntax.Position)
         {
-            IsDeclarationOnly = syntax.IsDeclarationOnly
+            IsDeclarationOnly = syntax.IsDeclarationOnly,
+            ContractSyntax = syntax
         };
 
         if (syntax.Decorators is not null) func.Decorators = syntax.Decorators;

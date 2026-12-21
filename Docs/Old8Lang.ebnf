@@ -132,9 +132,16 @@ functionDeclaration = decorators
 
 (* 返回注解推荐写在参数列表后 :type；旧 -> type 块体写法保持兼容。
    显式 func 普通/对象/扩展方法支持 -> expression 表达式体（隐式返回），
-   异步/生成器/构造函数/接口声明不支持；重复返回注解为解析期错误 *)
+   异步/生成器/构造函数/接口声明不支持；重复返回注解为解析期错误。
+   函数规约仅允许显式 func 同步块体：requires 必须先于 ensures，谓词仅支持
+   受限标量表达式；result 仅在 ensures 中表示返回值（详见 Runtime 绑定约束）。 *)
 functionTail = ( "->" type )? blockStatement
-             | ":" type ( "->" expression | blockStatement ) ;
+             | ":" type ( "->" expression | contractClauses? blockStatement )
+             | contractClauses? blockStatement ;
+
+contractClauses = requiresClause+ ensuresClause* | ensuresClause+ ;
+requiresClause = "requires" "{" expression "}" ;
+ensuresClause = "ensures" "{" expression "}" ;
 
 asyncFunctionDeclaration = decorators
                           accessModifier*
@@ -159,7 +166,7 @@ genericTypeArguments = "<" type ( "," type )* ">" ;
 
 (* Class & Mixin Declarations *)
 
-(* 保留关键字：record/required 使用专用 Token，不能作普通标识符且无转义语法；上下文关键字：get/set/init/nameof/dsl/cdecl/stdcall/winapi/union 仅在对应语法位置生效，仍可作普通标识符；value 是访问器隐式参数名，不是关键字；类成员误写 function 仅做诊断提示，不作为关键字 *)
+(* 保留关键字：record/required 使用专用 Token，不能作普通标识符且无转义语法；上下文关键字统一登记：get/set/init/nameof/dsl/cdecl/stdcall/winapi/union/requires/ensures/invariant/result，仅在对应语法位置生效，仍可作普通标识符；value 是访问器隐式参数名，不是关键字；类成员误写 function 仅做诊断提示，不作为关键字 *)
 classDeclaration = accessModifier*
                   "class" identifier
                   genericTypeParameters?
@@ -206,8 +213,10 @@ mixinDeclaration = accessModifier*
 
 classBlock = "{" classMember* "}" ;
 
-(* 类型名与类成员名（字段/方法）不能是 "_" *)
-classMember = accessModifier* ( declarationStatement | propertyDeclaration | functionDeclaration | importStatement ) ;
+(* 类型名与类成员名（字段/方法）不能是 "_"；invariant 仅在紧跟 { 时作为类成员位置的子句 *)
+classMember = accessModifier* ( invariantClause | declarationStatement | propertyDeclaration | functionDeclaration | importStatement ) ;
+
+invariantClause = "invariant" "{" expression "}" ;
 
 (* 属性：自动属性可带初始化器；计算属性用 =>；手写访问器可含 get/set/init 块，set/init 内 value 为隐式参数 *)
 propertyDeclaration = accessModifier* ( "required" accessModifier* )? identifier ":" type
@@ -574,7 +583,8 @@ EOF = End of input ;
 
 (* ============== Keywords ============== *)
 
-(* 与 KeywordType 枚举一一对应，共 71 个；spawn 不是关键字而是全局函数 *)
+(* 与 KeywordType 枚举一一对应，共 71 个；spawn 不是关键字而是全局函数；
+   上下文关键字（含 requires/ensures/invariant/result）统一登记在上下文词表，不属于保留关键字 *)
 KEYWORDS = "not" | "null" | "true" | "false"
          | "if" | "elif" | "else" | "then" | "for" | "while" | "switch" | "case" | "default"
          | "func" | "class" | "enum" | "mixin" | "interface" | "extends" | "implements"

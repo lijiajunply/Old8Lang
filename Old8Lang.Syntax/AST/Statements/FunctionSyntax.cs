@@ -22,7 +22,8 @@ public sealed class FunctionSyntax(
     bool isExpressionBody = false,
     SourcePosition? arrowPosition = null,
     SourcePosition? expressionBodyPosition = null,
-    SourcePosition? expressionBodyEndPosition = null) : IOldLangTree
+    SourcePosition? expressionBodyEndPosition = null,
+    IReadOnlyList<ContractClauseSyntax>? contractClauses = null) : IOldLangTree
 {
     /// <summary>函数名与返回类型注解。</summary>
     public LangId? Id { get; } = id;
@@ -61,6 +62,9 @@ public sealed class FunctionSyntax(
 
     /// <summary>表达式体结束位置（表达式最后一个记号）。</summary>
     public SourcePosition? ExpressionBodyEndPosition { get; } = expressionBodyEndPosition;
+
+    /// <summary>按源码顺序保存的函数规约子句（requires / ensures）。</summary>
+    public IReadOnlyList<ContractClauseSyntax> ContractClauses { get; } = contractClauses ?? [];
 
     public SourcePosition Position { get; } = position;
 

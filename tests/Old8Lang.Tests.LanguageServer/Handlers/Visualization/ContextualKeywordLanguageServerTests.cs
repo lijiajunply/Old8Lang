@@ -362,6 +362,42 @@ public class ContextualKeywordLanguageServerTests
     }
 
     [Fact]
+    public async Task SemanticTokens_ContractClausesAndResultUseContextualIdentity()
+    {
+        const string code = """
+            func floorAt(x:int, lower:int):int
+                requires { lower >= 0 }
+                ensures { result >= lower && result >= x }
+            {
+                result <- x
+                return result
+            }
+            class Counter {
+                private count:int <- 0
+                invariant { this.count >= 0 }
+            }
+            requires <- 1
+            ensures <- 2
+            invariant <- 3
+            result <- 4
+            PrintLine((requires + ensures + invariant + result).ToStr())
+            """;
+        var tokens = await GetSemanticTokensAsync(code, "file:///contract_semantic.old8");
+        var lines = code.Replace("\r\n", "\n").Split('\n');
+
+        Assert.True(IsKeywordAt(tokens, lines, 1, "requires"));
+        Assert.True(IsKeywordAt(tokens, lines, 2, "ensures"));
+        Assert.True(IsKeywordAt(tokens, lines, 2, "result"));
+        Assert.False(IsKeywordAt(tokens, lines, 4, "result"));
+        Assert.False(IsKeywordAt(tokens, lines, 5, "result"));
+        Assert.True(IsKeywordAt(tokens, lines, 9, "invariant"));
+        Assert.False(IsKeywordAt(tokens, lines, 11, "requires"));
+        Assert.False(IsKeywordAt(tokens, lines, 12, "ensures"));
+        Assert.False(IsKeywordAt(tokens, lines, 13, "invariant"));
+        Assert.False(IsKeywordAt(tokens, lines, 14, "result"));
+    }
+
+    [Fact]
     public async Task Completion_UnionTypeMemberListsTags()
     {
         var items = await CompleteAtAsync("""

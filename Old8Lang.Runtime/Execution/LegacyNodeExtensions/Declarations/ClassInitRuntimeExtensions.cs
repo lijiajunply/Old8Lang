@@ -401,7 +401,9 @@ public static partial class ClassInitRuntimeExtensions
     /// <param name="baseType">基类类型</param>
     /// <param name="fieldBuilders">字段列表</param>
     /// <param name="local">局部变量管理器</param>
-    internal static void DefineConstructor(TypeBuilder typeBuilder, Type baseType, List<(FieldInfo, LangExpression)> fieldBuilders, LocalManager local)
+    internal static void DefineConstructor(TypeBuilder typeBuilder, Type baseType,
+        List<(FieldInfo, LangExpression)> fieldBuilders, LocalManager local,
+        Old8Lang.Runtime.Contracts.BoundClassContract? classContract = null)
     {
         // 定义无参数构造函数
         var constructorBuilder = typeBuilder.DefineConstructor(
@@ -465,7 +467,16 @@ public static partial class ClassInitRuntimeExtensions
             ctorIl.Emit(OpCodes.Stfld, fieldBuilder);
         }
 
-        // 3. 返回
+        // 3. 构造完成后执行一次类型不变量检查（无显式 init 的默认构造路径）
+        if (classContract is { HasInvariants: true })
+        {
+            Old8Lang.Runtime.Contracts.ContractIlEmitter.EmitExitChecks(
+                ctorIl, null, classContract, null, null,
+                il => il.Emit(OpCodes.Ldarg_0),
+                name => local.FieldVar.TryGetValue(name, out var field) ? field : null);
+        }
+
+        // 4. 返回
         ctorIl.Emit(OpCodes.Ret);
     }
     /// <summary>
@@ -760,7 +771,9 @@ public static partial class ClassInitRuntimeExtensions
         // 处理方法参数
         // 对于实例方法，参数索引从 1 开始（0 是 this）
         // 对于静态方法，参数索引从 0 开始
-        int paramIndex = (attributes & MethodAttributes.Static) == 0 ? 1 : 0;
+        var isStaticMethod = (attributes & MethodAttributes.Static) != 0;
+        int paramIndex = isStaticMethod ? 0 : 1;
+        var parameterLocals = new List<LocalBuilder>();
         if (funcValue.Ids is not null)
         {
             int paramTypeIndex = 0;
@@ -768,6 +781,7 @@ public static partial class ClassInitRuntimeExtensions
             {
                 var paramType = parameterTypes[paramTypeIndex];
                 var localVar = methodIl.DeclareLocal(paramType);
+                parameterLocals.Add(localVar);
 
                 methodIl.Emit(OpCodes.Ldarg, paramIndex);
                 methodIl.Emit(OpCodes.Stloc, localVar);
@@ -777,6 +791,42 @@ public static partial class ClassInitRuntimeExtensions
                 paramIndex++;
                 paramTypeIndex++;
             }
+        }
+
+        // 规约入口检查：先入口不变量再 requires，位于函数体处理区之外。
+        funcValue.EnsureContractsBound();
+        var methodContract = funcValue.Contract;
+        var ownerContract = funcValue.OwnerContract;
+        Dictionary<int, LocalBuilder>? contractSnapshots = null;
+        Action<ILGenerator>? contractLoadThis = null;
+        Func<string, FieldInfo?>? contractResolveField = null;
+        if (methodContract is not null || ownerContract is not null)
+        {
+            if (!isStaticMethod)
+            {
+                contractLoadThis = il => il.Emit(OpCodes.Ldarg_0);
+                contractResolveField = name =>
+                    methodLocal.FieldVar.TryGetValue(name, out var field) ? field : null;
+            }
+
+            if (methodContract is not null)
+            {
+                contractSnapshots = Old8Lang.Runtime.Contracts.ContractIlEmitter.EmitParameterSnapshots(
+                    methodIl, methodContract,
+                    index => il =>
+                    {
+                        var local = index < parameterLocals.Count ? parameterLocals[index] : null;
+                        if (local is not null)
+                            il.Emit(OpCodes.Ldloc, local);
+                        else
+                            il.Emit(OpCodes.Ldarg, index + (isStaticMethod ? 0 : 1));
+                    });
+            }
+
+            Old8Lang.Runtime.Contracts.ContractIlEmitter.EmitEntryChecks(
+                methodIl, methodContract, ownerContract, contractSnapshots,
+                contractLoadThis, contractResolveField,
+                isConstructor: methodName == "init" && !isStaticMethod);
         }
 
         // catch 块里被赋值的变量需要 object 槽位承载异常值。
@@ -838,6 +888,20 @@ public static partial class ClassInitRuntimeExtensions
         methodIl.EndExceptionBlock();
 
         methodIl.MarkLabel(methodLocal.ReturnLabel!.Value);
+
+        // 规约出口检查：正常返回且 finally 收束后先 ensures 再出口不变量。
+        if (methodContract is not null || ownerContract is not null)
+        {
+            Action<ILGenerator>? loadResult =
+                methodContract is { HasResultValue: true } && methodLocal.ReturnValueLocal is not null
+                    ? il => Old8Lang.Runtime.Contracts.ContractIlEmitter.EmitLoadLocalScalar(
+                        il, methodLocal.ReturnValueLocal, methodContract.ReturnKind)
+                    : null;
+            Old8Lang.Runtime.Contracts.ContractIlEmitter.EmitExitChecks(
+                methodIl, methodContract, ownerContract, contractSnapshots,
+                loadResult, contractLoadThis, contractResolveField);
+        }
+
         if (methodLocal.ReturnValueLocal is not null)
         {
             methodIl.Emit(OpCodes.Ldloc, methodLocal.ReturnValueLocal);

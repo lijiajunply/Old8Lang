@@ -105,10 +105,12 @@ dotnet run --project apps/Old8Lang.App -- -s <文件路径>
 
 `check` 读取文件或目录并检查静态语义，不执行脚本、静态初始化或 DSL 插件。
 `--target` 选择需要检查的后端，取值为 `f`、`il` 或 `vm`。
+`--emit-contracts <json文件>` 在检查成功后导出目标源码中带规约的声明。
 
 ```bash
 dotnet run --project apps/Old8Lang.App -- check script.old8 --target il --type-check strict
 dotnet run --project apps/Old8Lang.App -- -f script.old8 --type-check checked
+dotnet run --project apps/Old8Lang.App -- check sample.old8 --emit-contracts contracts.json
 ```
 
 检查级别独立于执行模式。`dynamic` 为默认值，保留既有动态行为与后端限制。
@@ -120,6 +122,47 @@ dotnet run --project apps/Old8Lang.App -- -f script.old8 --type-check checked
 导入文件使用自己的配置上下文。旧 `--no-type-check` 映射为新增检查策略的
 `dynamic`，与显式级别同时指定时报告冲突并以显式级别为准。
 推断开关继续决定是否寻找类型证据。`-s` 始终只做解析。
+
+**契约静态诊断**：`O8-CONTRACT-001` 表示确定的 `requires` 调用点违反，
+`O8-CONTRACT-002` 表示确定的 `ensures` 后置条件违反，两者在 `checked` 为警告、
+`strict` 为错误；`O8-CONTRACT-003` 表示规约声明绑定失败（非法结构、未绑定名字、
+不允许的操作或不支持组合），在所有级别均为错误且阻止执行。
+运行时检查始终保留，不因静态检查已满足而移除。
+
+**契约导出格式**：`--emit-contracts` 只解析与绑定目标源码，不执行模块、
+不求值默认表达式、不调用 AI 服务；分析存在任何错误时不写文件并返回非零，成功时
+先写同目录临时文件再原子替换，失败时保留旧文件。输出为 UTF-8 JSON：
+
+```json
+{
+  "schemaVersion": 1,
+  "functions": [{
+    "id": "sample.old8::floorAt(int,int)",
+    "parameters": [{"name": "x", "type": "int"}, {"name": "lower", "type": "int"}],
+    "returns": "int",
+    "clauses": [
+      {"kind": "requires", "line": 2, "text": "lower >= 0",
+       "expr": {"op": "ge", "args": [{"param": 1}, {"int": 0}]}},
+      {"kind": "ensures", "line": 3, "text": "result >= lower",
+       "expr": {"op": "ge", "args": [{"result": true}, {"param": 1}]}}
+    ]
+  }],
+  "types": [{
+    "id": "sample.old8::Counter",
+    "clauses": [
+      {"kind": "invariant", "line": 3, "text": "this.count >= 0",
+       "expr": {"op": "ge", "args": [{"field": "count"}, {"int": 0}]}}
+    ]
+  }]
+}
+```
+
+标识取项目相对路径、限定名与形参类型序列（方法为 `Class.method`，类型不变量为
+`relative::ClassName`），源行从 1 开始，形参序号从 0 开始，`functions` / `types`
+按标识排序，子句保持声明顺序。`text` 仅供人阅读，工具应消费绑定后的 `expr` 树，
+不得对文本求值；未知 `op` 或破坏性格式变更通过主版本号升级区分。完整示例消费者见
+`tests/Tools/contract_consumer.py`（从第一条 `requires` 提取边界并仅按声明的
+`ensures` 生成下界断言，不推断精确返回值，也不执行脚本）。
 
 ### 4. 虚拟机模式 (Virtual Machine Mode)
 使用 Old8Lang 虚拟机执行字节码（实验性功能）。

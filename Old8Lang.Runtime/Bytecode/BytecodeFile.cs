@@ -23,8 +23,12 @@ public class BytecodeFile
     //      2.0 加载器无法解析这些字段/指令，2.1 加载器兼容读取 1.2 与 2.0。
     // 2.2: 第四阶段 union 声明。ClassMetadata 追加 IsUnion/UnionDeclarationName/UnionTags；
     //      2.2 加载器兼容只读 1.2、2.0、2.1。
+    // 2.3: 函数规约与类型不变量。FunctionMetadata/ClassMetadata 追加契约元数据（JSON），
+    //      旧 2.2 加载器按版本拒绝 2.3；2.3 加载器兼容读取 1.2、2.0、2.1、2.2。
     private const ushort MajorVersion = 2;
-    private const ushort MinorVersion = 2;
+    private const ushort MinorVersion = 3;
+    private const ushort ReadOnly22MajorVersion = 2;
+    private const ushort ReadOnly22MinorVersion = 2;
     private const ushort ReadOnly21MajorVersion = 2;
     private const ushort ReadOnly21MinorVersion = 1;
     private const ushort LegacyMajorVersion = 1;
@@ -218,35 +222,48 @@ public class BytecodeFile
         bool legacyFormat;
         bool hasClassRecordMetadata;
         bool hasClassUnionMetadata;
+        bool hasContractMetadata;
         if (majorVersion == LegacyMajorVersion && minorVersion == LegacyMinorVersion)
         {
             legacyFormat = true;
             hasClassRecordMetadata = false;
             hasClassUnionMetadata = false;
+            hasContractMetadata = false;
         }
         else if (majorVersion == ReadOnly20MajorVersion && minorVersion == ReadOnly20MinorVersion)
         {
             legacyFormat = false;
             hasClassRecordMetadata = false;
             hasClassUnionMetadata = false;
+            hasContractMetadata = false;
         }
         else if (majorVersion == ReadOnly21MajorVersion && minorVersion == ReadOnly21MinorVersion)
         {
             legacyFormat = false;
             hasClassRecordMetadata = true;
             hasClassUnionMetadata = false;
+            hasContractMetadata = false;
+        }
+        else if (majorVersion == ReadOnly22MajorVersion && minorVersion == ReadOnly22MinorVersion)
+        {
+            legacyFormat = false;
+            hasClassRecordMetadata = true;
+            hasClassUnionMetadata = true;
+            hasContractMetadata = false;
         }
         else if (majorVersion == MajorVersion && minorVersion == MinorVersion)
         {
             legacyFormat = false;
             hasClassRecordMetadata = true;
             hasClassUnionMetadata = true;
+            hasContractMetadata = true;
         }
         else
         {
             throw new InvalidDataException(
                 $"不兼容的字节码版本: {majorVersion}.{minorVersion} " +
                 $"(支持: {MajorVersion}.{MinorVersion} 当前格式，" +
+                $"{ReadOnly22MajorVersion}.{ReadOnly22MinorVersion}、" +
                 $"{ReadOnly21MajorVersion}.{ReadOnly21MinorVersion}、" +
                 $"{ReadOnly20MajorVersion}.{ReadOnly20MinorVersion} 与 " +
                 $"{LegacyMajorVersion}.{LegacyMinorVersion} 只读兼容；请用当前版本重新编译)");
@@ -266,13 +283,13 @@ public class BytecodeFile
         // 函数列表
         int funcCount = reader.ReadInt32();
         for (int i = 0; i < funcCount; i++)
-            bytecodeFile.Functions.Add(FunctionMetadata.ReadFrom(reader, legacyFormat));
+            bytecodeFile.Functions.Add(FunctionMetadata.ReadFrom(reader, legacyFormat, hasContractMetadata));
 
         // 类列表
         int classCount = reader.ReadInt32();
         for (int i = 0; i < classCount; i++)
         {
-            var loadedClass = ClassMetadata.ReadFrom(reader, legacyFormat, hasClassRecordMetadata, hasClassUnionMetadata);
+            var loadedClass = ClassMetadata.ReadFrom(reader, legacyFormat, hasClassRecordMetadata, hasClassUnionMetadata, hasContractMetadata);
             if (loadedClass.IsUnion)
             {
                 loadedClass.UnionIdentity = Old8Lang.Execution.UnionRuntime.CreateDeclarationIdentity(
@@ -290,12 +307,12 @@ public class BytecodeFile
         // Mixin列表
         int mixinCount = reader.ReadInt32();
         for (int i = 0; i < mixinCount; i++)
-            bytecodeFile.Mixins.Add(MixinMetadata.ReadFrom(reader, legacyFormat));
+            bytecodeFile.Mixins.Add(MixinMetadata.ReadFrom(reader, legacyFormat, hasContractMetadata));
 
         // 扩展方法列表
         int extensionCount = reader.ReadInt32();
         for (int i = 0; i < extensionCount; i++)
-            bytecodeFile.Extensions.Add(ExtensionMetadata.ReadFrom(reader, legacyFormat));
+            bytecodeFile.Extensions.Add(ExtensionMetadata.ReadFrom(reader, legacyFormat, hasContractMetadata));
 
         // 入口点
         bytecodeFile.EntryPointIndex = reader.ReadInt32();

@@ -168,7 +168,7 @@ public class ClassParser(
             }
         }
 
-        var classBlock = ParseClassBlock();
+        var classBlock = ParseClassBlock(out var classInvariants);
         var classSyntax = new ClassSyntax(
             className,
             classBlock,
@@ -184,7 +184,8 @@ public class ClassParser(
             position: startPosition,
             namePosition: classNamePosition,
             baseTypeReferences: baseTypeReferences,
-            inheritanceSyntaxKind: inheritanceSyntaxKind);
+            inheritanceSyntaxKind: inheritanceSyntaxKind,
+            invariants: classInvariants.Count > 0 ? classInvariants : null);
 
         return new ClassInit(classSyntax, startPosition);
     }
@@ -268,7 +269,12 @@ public class ClassParser(
         }
         Expect(LangTokenType.RightParen);
 
-        var bodyBlock = ParseClassBlock();
+        var bodyBlock = ParseClassBlock(out var recordInvariants);
+        if (recordInvariants.Count > 0)
+        {
+            throw CreateSyntaxError(recordInvariants[0].Position, "invariant",
+                "record 声明暂不支持 invariant 子句");
+        }
         var memberNames = new HashSet<string>(StringComparer.Ordinal);
         ValidateRecordBody(bodyBlock, memberNames);
         foreach (var field in recordFields)
@@ -391,6 +397,12 @@ public class ClassParser(
             {
                 CurrentIndex++;
                 continue;
+            }
+            if (ContextualKeywordRegistry.HasIdentity(CurrentToken, ContextualKeywordType.Invariant) &&
+                Peek().Type == LangTokenType.LeftBrace)
+            {
+                throw CreateSyntaxError(CreateSourcePosition(CurrentToken), CurrentToken.Value,
+                    "union 声明暂不支持 invariant 子句");
             }
             if (CurrentToken.Type != LangTokenType.Identifier)
                 throw CreateSyntaxError($"union 标签期望标识符，但得到 {CurrentToken.Type}");
@@ -789,13 +801,20 @@ public class ClassParser(
         // 解析接口块
         Context.EnterInterfaceBody();
         BlockStatement interfaceBlock;
+        List<ContractClauseSyntax> interfaceInvariants;
         try
         {
-            interfaceBlock = ParseClassBlock();
+            interfaceBlock = ParseClassBlock(out interfaceInvariants);
         }
         finally
         {
             Context.ExitInterfaceBody();
+        }
+
+        if (interfaceInvariants.Count > 0)
+        {
+            throw CreateSyntaxError(interfaceInvariants[0].Position, "invariant",
+                "接口声明暂不支持 invariant 子句");
         }
 
         // 接口作为特殊的类处理，isInterface 标志为 true
@@ -860,8 +879,16 @@ public class ClassParser(
     /// </summary>
     /// <returns>类块</returns>
     /// <exception cref="Exception">期望声明或函数声明</exception>
-    public BlockStatement ParseClassBlock()
+    public BlockStatement ParseClassBlock() => ParseClassBlock(out _);
+
+    /// <summary>
+    /// 解析类块，并按源码顺序收集成员位置的 invariant 子句。
+    /// </summary>
+    /// <param name="invariants">收集到的类型不变量子句</param>
+    /// <returns>类块</returns>
+    public BlockStatement ParseClassBlock(out List<ContractClauseSyntax> invariants)
     {
+        invariants = [];
         var openBracePos = CreateSourcePosition(CurrentToken);
         Expect(LangTokenType.LeftBrace);
         var statements = new List<IOldLangTree>();
@@ -878,6 +905,17 @@ public class ClassParser(
             if (CurrentToken.Type == LangTokenType.DocComment)
             {
                 CurrentIndex++;
+                continue;
+            }
+
+            // invariant 仅在类成员位置且紧跟左花括号时作为子句引导；否则保留普通成员名字。
+            if (ContextualKeywordRegistry.HasIdentity(CurrentToken, ContextualKeywordType.Invariant) &&
+                Peek().Type == LangTokenType.LeftBrace)
+            {
+                var keywordToken = CurrentToken;
+                CurrentIndex++;
+                invariants.Add(functionParserFactory().ParseContractClauseTail(
+                    ContractClauseKind.Invariant, keywordToken));
                 continue;
             }
 

@@ -1334,7 +1334,10 @@ public partial class InterpreterVisitor
                 CapturedScope = manager.Clone(),
                 DocComment = finalFunc.DocComment,
                 Decorators = finalFunc.Decorators,
-                TypeArgumentMapping = finalFunc.TypeArgumentMapping
+                TypeArgumentMapping = finalFunc.TypeArgumentMapping,
+                Contract = finalFunc.Contract,
+                OwnerContract = finalFunc.OwnerContract,
+                ContractSyntax = finalFunc.ContractSyntax
             };
         }
 
@@ -1359,7 +1362,10 @@ public partial class InterpreterVisitor
                 CapturedFrame = canUseHomeFrame && manager.Scopes.Count > 1 ? manager.CaptureFrame() : null,
                 DocComment = finalFunc.DocComment,
                 Decorators = finalFunc.Decorators,
-                TypeArgumentMapping = finalFunc.TypeArgumentMapping
+                TypeArgumentMapping = finalFunc.TypeArgumentMapping,
+                Contract = finalFunc.Contract,
+                OwnerContract = finalFunc.OwnerContract,
+                ContractSyntax = finalFunc.ContractSyntax
             };
         }
 
@@ -1388,7 +1394,10 @@ public partial class InterpreterVisitor
                     DocComment = finalFunc.DocComment,
                     Decorators = finalFunc.Decorators,
                     TypeArgumentMapping = finalFunc.TypeArgumentMapping,
-                    CachedDefaultValues = finalFunc.CachedDefaultValues
+                    CachedDefaultValues = finalFunc.CachedDefaultValues,
+                    Contract = finalFunc.Contract,
+                    OwnerContract = finalFunc.OwnerContract,
+                    ContractSyntax = finalFunc.ContractSyntax
                 };
             }
 

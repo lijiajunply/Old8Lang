@@ -582,6 +582,12 @@ public partial class VirtualMachine
     private bool CheckTypeMatchInContext(string typeName, object? val,
         string? sourceFile, BytecodeFile? definingFile)
     {
+        if (val is Old8Exception codedError &&
+            string.Equals(codedError.ErrorCode, typeName.Trim(), StringComparison.Ordinal))
+        {
+            return true;
+        }
+
         if (val is BytecodeObjectInstance businessObj)
         {
             var businessMatch = TryMatchBusinessExceptionType(
@@ -594,6 +600,8 @@ public partial class VirtualMachine
         {
             var expected = typeName.Trim();
             if (expected is "any" or "object" or "Exception" or "Old8Exception")
+                return true;
+            if (string.Equals(sharedErrorCapture.Body.ErrorCode, expected, StringComparison.Ordinal))
                 return true;
             return LangErrorTypes.IsSameOrSubtype(sharedErrorCapture.Body.TypeName, expected);
         }

@@ -113,20 +113,21 @@ public class MethodMetadata
     /// <summary>
     /// 写入二进制流
     /// </summary>
-    public void WriteTo(BinaryWriter writer)
+    public void WriteTo(BinaryWriter writer, bool includeContractMetadata = true)
     {
         writer.Write(Name);
         writer.Write((byte)AccessModifier);
         writer.Write(IsStatic);
         writer.Write(IsAbstract);
         writer.Write(IsVirtual);
-        Function.WriteTo(writer);
+        Function.WriteTo(writer, includeContractMetadata);
     }
 
     /// <summary>
     /// 从二进制流读取
     /// </summary>
-    public static MethodMetadata ReadFrom(BinaryReader reader, bool legacyFormat = false)
+    public static MethodMetadata ReadFrom(BinaryReader reader, bool legacyFormat = false,
+        bool hasContractMetadata = false)
     {
         var method = new MethodMetadata
         {
@@ -135,7 +136,7 @@ public class MethodMetadata
             IsStatic = reader.ReadBoolean(),
             IsAbstract = reader.ReadBoolean(),
             IsVirtual = reader.ReadBoolean(),
-            Function = FunctionMetadata.ReadFrom(reader, legacyFormat)
+            Function = FunctionMetadata.ReadFrom(reader, legacyFormat, hasContractMetadata)
         };
 
         return method;
@@ -309,6 +310,9 @@ public class ClassMetadata
     /// <summary>业务异常类型登记信息（仅运行期使用，不写入 .o8c）</summary>
     public BusinessErrorInfo? BusinessInfo { get; set; }
 
+    /// <summary>类型不变量契约（2.3 起随字节码持久化）。</summary>
+    public Old8Lang.Runtime.Contracts.BoundClassContract? Contract { get; set; }
+
     /// <summary>union 声明身份（运行期使用，泛型特化与声明共享；不写入 .o8c）</summary>
     public object UnionIdentity { get; set; } = new();
 
@@ -318,7 +322,8 @@ public class ClassMetadata
     /// <summary>
     /// 写入二进制流
     /// </summary>
-    public void WriteTo(BinaryWriter writer)
+    public void WriteTo(BinaryWriter writer, bool includeUnionMetadata = true,
+        bool includeContractMetadata = true)
     {
         // 基本信息
         writer.Write(Name);
@@ -347,7 +352,7 @@ public class ClassMetadata
         // 实例方法
         writer.Write(Methods.Count);
         foreach (var method in Methods)
-            method.WriteTo(writer);
+            method.WriteTo(writer, includeContractMetadata);
 
         // 静态字段
         writer.Write(StaticFields.Count);
@@ -357,7 +362,7 @@ public class ClassMetadata
         // 静态方法
         writer.Write(StaticMethods.Count);
         foreach (var method in StaticMethods)
-            method.WriteTo(writer);
+            method.WriteTo(writer, includeContractMetadata);
 
         // 类型标志
         writer.Write(IsInterface);
@@ -397,21 +402,28 @@ public class ClassMetadata
             field.WriteTo(writer);
 
         // 2.2：union 声明、泛型类型实参与标签元数据
-        writer.Write(IsUnion);
-        writer.Write(UnionDeclarationName ?? "");
-        writer.Write(UnionTypeArguments.Count);
-        foreach (var typeArgument in UnionTypeArguments)
-            writer.Write(typeArgument);
-        writer.Write(UnionTags.Count);
-        foreach (var tag in UnionTags)
-            tag.WriteTo(writer);
+        if (includeUnionMetadata)
+        {
+            writer.Write(IsUnion);
+            writer.Write(UnionDeclarationName ?? "");
+            writer.Write(UnionTypeArguments.Count);
+            foreach (var typeArgument in UnionTypeArguments)
+                writer.Write(typeArgument);
+            writer.Write(UnionTags.Count);
+            foreach (var tag in UnionTags)
+                tag.WriteTo(writer);
+        }
+
+        // 2.3：类型不变量契约
+        if (includeContractMetadata)
+            writer.Write(Old8Lang.Runtime.Contracts.ContractCodec.SerializeClassContract(Contract) ?? string.Empty);
     }
 
     /// <summary>
     /// 从二进制流读取
     /// </summary>
     public static ClassMetadata ReadFrom(BinaryReader reader, bool legacyFormat = false,
-        bool hasRecordMetadata = false, bool hasUnionMetadata = false)
+        bool hasRecordMetadata = false, bool hasUnionMetadata = false, bool hasContractMetadata = false)
     {
         var classMetadata = new ClassMetadata
         {
@@ -445,7 +457,7 @@ public class ClassMetadata
         // 实例方法
         int methodCount = reader.ReadInt32();
         for (int i = 0; i < methodCount; i++)
-            classMetadata.Methods.Add(MethodMetadata.ReadFrom(reader, legacyFormat));
+            classMetadata.Methods.Add(MethodMetadata.ReadFrom(reader, legacyFormat, hasContractMetadata));
 
         // 静态字段
         int staticFieldCount = reader.ReadInt32();
@@ -455,7 +467,7 @@ public class ClassMetadata
         // 静态方法
         int staticMethodCount = reader.ReadInt32();
         for (int i = 0; i < staticMethodCount; i++)
-            classMetadata.StaticMethods.Add(MethodMetadata.ReadFrom(reader, legacyFormat));
+            classMetadata.StaticMethods.Add(MethodMetadata.ReadFrom(reader, legacyFormat, hasContractMetadata));
 
         // 类型标志
         classMetadata.IsInterface = reader.ReadBoolean();
@@ -508,6 +520,13 @@ public class ClassMetadata
                 int unionTagCount = reader.ReadInt32();
                 for (int i = 0; i < unionTagCount; i++)
                     classMetadata.UnionTags.Add(UnionTagMetadata.ReadFrom(reader));
+            }
+
+            if (hasContractMetadata)
+            {
+                var contractJson = reader.ReadString();
+                classMetadata.Contract =
+                    Old8Lang.Runtime.Contracts.ContractCodec.DeserializeClassContract(contractJson);
             }
         }
 

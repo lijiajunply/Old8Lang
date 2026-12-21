@@ -667,6 +667,12 @@ internal static class TryStatementRuntimeExtensions
             return true;
         }
 
+        if (exception is Old8Exception codedException &&
+            string.Equals(codedException.ErrorCode, exceptionType, StringComparison.Ordinal))
+        {
+            return true;
+        }
+
         // 语言层 throw 的值按自身类型名参与匹配（如 throw 一个类实例后 catch (类名 e)）。
         if (exception is LangThrownException thrown)
         {

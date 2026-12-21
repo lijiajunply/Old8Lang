@@ -135,6 +135,117 @@ public static class ContextualKeywordUsageAnalyzer
             case ExternStatement externStatement:
                 MarkExternCallingConventions(externStatement, document, result);
                 break;
+
+            case FunctionSyntax functionSyntax:
+                foreach (var clause in functionSyntax.ContractClauses)
+                {
+                    if (clause.Kind == ContractClauseKind.Requires)
+                    {
+                        MarkAt(document, clause.Position, ContextualKeywordType.Requires, result);
+                    }
+                    else if (clause.Kind == ContractClauseKind.Ensures)
+                    {
+                        MarkAt(document, clause.Position, ContextualKeywordType.Ensures, result);
+                        MarkResultReferences(clause.Predicate, document, result,
+                            new HashSet<object>(ReferenceEqualityComparer.Instance));
+                    }
+                }
+
+                break;
+
+            case ClassSyntax classSyntax:
+                foreach (var invariant in classSyntax.Invariants)
+                {
+                    MarkAt(document, invariant.Position, ContextualKeywordType.Invariant, result);
+                }
+
+                break;
+        }
+    }
+
+    private static void MarkResultReferences(
+        object? value,
+        DocumentParseResult document,
+        HashSet<int> result,
+        HashSet<object> visited)
+    {
+        if (value is null || value is string || !visited.Add(value))
+        {
+            return;
+        }
+
+        if (value is LangId id && id.ContextualKeyword == ContextualKeywordType.Result)
+        {
+            MarkAt(document, id.Position, ContextualKeywordType.Result, result);
+        }
+
+        switch (value)
+        {
+            case LangId:
+            case IEnumerable:
+                break;
+        }
+
+        foreach (var field in value.GetType().GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
+        {
+            if (field.Name is "Parent" or "_parent" || field.IsStatic)
+                continue;
+
+            object? fieldValue;
+            try
+            {
+                fieldValue = field.GetValue(value);
+            }
+            catch
+            {
+                continue;
+            }
+
+            MarkResultReferencesValue(fieldValue, document, result, visited);
+        }
+
+        foreach (var property in value.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        {
+            if (property.GetIndexParameters().Length > 0 || !property.CanRead ||
+                property.Name is "Position" or "Count" or "Item" or "Parent" or "Scope" or "Manager")
+                continue;
+
+            object? propertyValue;
+            try
+            {
+                propertyValue = property.GetValue(value);
+            }
+            catch
+            {
+                continue;
+            }
+
+            MarkResultReferencesValue(propertyValue, document, result, visited);
+        }
+    }
+
+    private static void MarkResultReferencesValue(
+        object? value,
+        DocumentParseResult document,
+        HashSet<int> result,
+        HashSet<object> visited)
+    {
+        switch (value)
+        {
+            case null:
+            case string:
+                return;
+            case IOldLangTree tree:
+                MarkResultReferences(tree, document, result, visited);
+                break;
+            case IDictionary dictionary:
+                foreach (DictionaryEntry entry in dictionary)
+                    MarkResultReferencesValue(entry.Value, document, result, visited);
+                break;
+            case IEnumerable enumerable:
+                foreach (var item in enumerable)
+                    MarkResultReferencesValue(item, document, result, visited);
+                break;
         }
     }
 

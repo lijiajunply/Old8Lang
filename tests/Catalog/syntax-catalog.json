@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "generatedDate": "2026-12-17",
+  "generatedDate": "2026-12-21",
   "phase": "P2",
   "sources": [
     "Docs/Old8Lang.ebnf",
@@ -9,21 +9,21 @@
     "changes/Todo.md"
   ],
   "summary": {
-    "totalFeatures": 69,
+    "totalFeatures": 71,
     "byFamily": {
       "LexicalAndPreprocessor": 9,
       "OperatorsAndAccess": 9,
       "CollectionsAndDestructuring": 8,
       "ScopeAndControlFlow": 7,
-      "FunctionsAndGenerics": 6,
-      "ClassesAndOOP": 11,
+      "FunctionsAndGenerics": 7,
+      "ClassesAndOOP": 12,
       "PatternQueryAndGenerators": 6,
       "ExceptionsResourcesAndAsync": 6,
       "ModulesExternAndTypes": 7
     },
     "docConflictCount": 15,
     "knownDefectLinkedCount": 20,
-    "mappedFeatures": 69,
+    "mappedFeatures": 71,
     "coverageStatus": "P2_Syntax_Mapped"
   },
   "entries": [
@@ -2456,6 +2456,74 @@
       ],
       "status": "MappedSpecialized",
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "SYN-FN-007",
+      "family": "FunctionsAndGenerics",
+      "name": "函数规约 requires / ensures / result（入口检查、正常出口、静态诊断与 JSON 导出）",
+      "ebnfRules": [
+        "contractClauses",
+        "requiresClause",
+        "ensuresClause"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#568-函数规约requires--ensures",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#6-函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "static_check_export"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（CONTRACT-FN-001）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "negative_syntax": "由 Conformance 文件桥接共享入口（CONTRACT-FN-001）与 Parser/Backends 负例套件覆盖，不计入 C# CaseId 维度映射。",
+        "static_check_export": "由 CLI 与 Backends/LanguageServer 契约套件覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "knownDifferences": [],
+      "knownDefects": [],
+      "docConflicts": [],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（CONTRACT-FN-001）三模式执行覆盖，静态检查与导出由 CLI/LSP 套件覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "SYN-OOP-012",
+      "family": "ClassesAndOOP",
+      "name": "类型不变量 invariant（构造/方法边界、入口出口检查与写入限制）",
+      "ebnfRules": [
+        "invariantClause"
+      ],
+      "grammarAnchor": "Docs/Old8Lang_Grammar.md#5712-类型不变量invariant",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#7-类和面向对象",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "applicableDimensions": [
+        "normal",
+        "negative_syntax",
+        "reentrancy"
+      ],
+      "excludedDimensions": {
+        "normal": "由 Conformance 文件桥接共享入口（CONTRACT-INV-001）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "negative_syntax": "由 Conformance 文件桥接共享入口（CONTRACT-INV-001）与 Parser/Backends 负例套件覆盖，不计入 C# CaseId 维度映射。",
+        "reentrancy": "由 Backends 跨模式契约套件覆盖，不计入 C# CaseId 维度映射。"
+      },
+      "knownDifferences": [],
+      "knownDefects": [],
+      "docConflicts": [],
+      "mappedCases": [
+        "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
+      ],
+      "status": "MappedSpecialized",
+      "statusNote": "由 Conformance 文件桥接共享入口（CONTRACT-INV-001）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     }
   ]
 }

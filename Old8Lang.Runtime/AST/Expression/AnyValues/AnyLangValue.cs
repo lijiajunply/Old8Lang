@@ -334,7 +334,7 @@ public partial class AnyLangValue : LangValueType
         }
 
         // 执行方法，传递命名参数（确保不传递 null）
-        return ExecuteMethod(selectedMethod, instance.Ids, instance.NamedArgs, manager);
+        return ExecuteMethod(selectedMethod, instance.Ids, instance.NamedArgs, manager, instance.Position);
     }
 
     /// <summary>
@@ -412,7 +412,7 @@ public partial class AnyLangValue : LangValueType
     /// 执行方法
     /// </summary>
     protected LangValueType ExecuteMethod(LangMethodInfo methodInfo, List<LangExpression> arguments,
-        List<NamedArgument>? namedArgs, VariateManager manager)
+        List<NamedArgument>? namedArgs, VariateManager manager, SourcePosition? callPosition = null)
     {
         var outerFieldsModifiedBySetField = new HashSet<string>(FieldsModifiedBySetField);
         FieldsModifiedBySetField.Clear();
@@ -497,7 +497,9 @@ public partial class AnyLangValue : LangValueType
                 })
                 .ToList();
 
-            var result = funcValue.Run(executionManager, evaluatedArguments, evaluatedNamedArgs, Position);
+            var effectiveCallPosition = callPosition is { Line: > 0 } ? callPosition.Value : Position;
+            var result = funcValue.Run(executionManager, evaluatedArguments, evaluatedNamedArgs,
+                effectiveCallPosition);
 
             // 7. 恢复函数上下文标志
             executionManager.IsFunc = false;
@@ -906,6 +908,8 @@ public partial class AnyLangValue : LangValueType
                 BusinessErrorRuntime.InitializeBase(this, evaluated, evaluatedNamed, Position);
                 BusinessErrorRuntime.EnsureInitialized(this, Position);
             }
+
+            CheckTypeInvariants();
             return;
         }
 
@@ -958,6 +962,19 @@ public partial class AnyLangValue : LangValueType
 
             // init 形参与字段同名时同样按形参处理：字段帧深度用于即时校验的遮蔽判断。
             initManager.MarkFieldBindingScope();
+            if (InstanceData.Count > 0 && initMethod.Ids is { Count: > 0 })
+            {
+                HashSet<string>? shadowedFields = null;
+                foreach (var parameter in initMethod.Ids)
+                {
+                    if (!string.IsNullOrEmpty(parameter.IdName) && InstanceData.ContainsKey(parameter.IdName))
+                    {
+                        (shadowedFields ??= new HashSet<string>(StringComparer.Ordinal)).Add(parameter.IdName);
+                    }
+                }
+
+                initManager.ParameterShadowedFields = shadowedFields;
+            }
 
             // 4. 将类型信息添加到字段作用域（从 InstanceScope 继承）
             initManager.AddImportInfoRange(InstanceScope.ImportInfos);
@@ -993,6 +1010,21 @@ public partial class AnyLangValue : LangValueType
 
         // 9. 清空SetField修改标记（方法执行结束）
         FieldsModifiedBySetField.Clear();
+    }
+
+    private void CheckTypeInvariants()
+    {
+        if (Metadata.Contract is not { HasInvariants: true } contract)
+        {
+            return;
+        }
+
+        Old8Lang.Runtime.Contracts.ContractRuntime.CheckInterpreterInvariants(
+            contract,
+            fieldName => InstanceData.TryGetValue(fieldName, out var value)
+                ? Old8Lang.Runtime.Contracts.ContractRuntime.TryReadField(value)
+                : null,
+            Position);
     }
 
     public void BeginObjectInitialization() => _constructionDepth++;

@@ -95,7 +95,10 @@ public partial class FuncLangValue
             CapturedHomeTokens = CapturedHomeTokens,
             CapturedHomeThreadId = CapturedHomeThreadId,
             CapturedFrame = CapturedFrame,
-            DeclaringManager = DeclaringManager
+            DeclaringManager = DeclaringManager,
+            Contract = Contract,
+            OwnerContract = OwnerContract,
+            ContractSyntax = ContractSyntax
         };
 
         return instantiated;

@@ -34,6 +34,9 @@ public static class StaticDiagnosticCodes
     public const string Configuration = "O8-CONFIG-001";
     public const string AmbiguousCall = "O8-TYPE-002";
     public const string RecursiveInference = "O8-TYPE-003";
+    public const string ContractPreconditionViolation = "O8-CONTRACT-001";
+    public const string ContractPostconditionViolation = "O8-CONTRACT-002";
+    public const string ContractDeclarationInvalid = "O8-CONTRACT-003";
 }
 
 public static class StaticDiagnosticSource

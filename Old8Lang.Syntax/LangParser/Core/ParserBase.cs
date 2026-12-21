@@ -219,7 +219,10 @@ public abstract class ParserBase(ParserContext context)
             Expect(LangTokenType.Identifier);
         }
 
-        return new LangId(value, position: position);
+        return new LangId(value, position: position)
+        {
+            ContextualKeyword = identifierToken.ContextualKeyword
+        };
     }
 
     /// <summary>
