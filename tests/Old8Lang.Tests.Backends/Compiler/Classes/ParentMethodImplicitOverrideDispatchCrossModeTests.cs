@@ -2,21 +2,20 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Classes;
+namespace Old8Lang.Tests.Backends.Compiler.Classes;
 
 /// <summary>
 /// 批次 43 回归：父类方法体内的裸名实例方法调用要按运行期接收者分派。
 /// 泛型特化类（<c>Derived&lt;T&gt;</c>）的实例方法此前只标 <c>Public</c>，不占父类虚表槽位，
 /// 父类方法体内的 <c>hello()</c> 因此静态落到父类实现；解释器/VM 按子类覆盖分派。
 /// </summary>
-[Collection("Sequential")]
 public class ParentMethodImplicitOverrideDispatchCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -24,7 +23,7 @@ public class ParentMethodImplicitOverrideDispatchCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

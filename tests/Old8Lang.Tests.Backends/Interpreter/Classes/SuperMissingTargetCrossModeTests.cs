@@ -3,7 +3,7 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Interpreter.Classes;
+namespace Old8Lang.Tests.Backends.Interpreter.Classes;
 
 /// <summary>
 /// 批次 43 / 45 / 46 的 super 调用跨模式回归：
@@ -13,7 +13,6 @@ namespace Old8Lang.Tests.Interpreter.Classes;
 /// 3. 批次 46：目标存在但实参不匹配报 ARGUMENT_ERROR、没有父类报 INVALID_OPERATION_ERROR、
 ///    super.父类名(...) 映射到父类构造，三者三模式同码同文。
 /// </summary>
-[Collection("Sequential")]
 public class SuperMissingTargetCrossModeTests
 {
     private const string ModeInterpreter = "interpreter";
@@ -70,15 +69,15 @@ public class SuperMissingTargetCrossModeTests
     private static string CaptureOutput(string code, string mode)
     {
         var writer = new StringWriter();
-        var original = Console.Out;
-        Console.SetOut(writer);
+        var original = TestOutput.Out;
+        TestOutput.SetOut(writer);
         try
         {
             Execute(code, mode);
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString();
@@ -172,8 +171,8 @@ public class SuperMissingTargetCrossModeTests
     private static string CaptureOutputIgnoringThrow(string code, string mode)
     {
         var writer = new StringWriter();
-        var original = Console.Out;
-        Console.SetOut(writer);
+        var original = TestOutput.Out;
+        TestOutput.SetOut(writer);
         try
         {
             Execute(code, mode);
@@ -184,7 +183,7 @@ public class SuperMissingTargetCrossModeTests
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString();

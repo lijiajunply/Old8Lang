@@ -4,7 +4,7 @@ using Old8Lang.Interpreter;
 using Xunit;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Async;
+namespace Old8Lang.Tests.Backends.Async;
 
 /// <summary>
 /// 批次 22：锁等待点位置的跨模式契约。
@@ -17,7 +17,6 @@ namespace Old8Lang.Tests.Async;
 /// 已在求值栈上，IL 状态机无法挂起）。</item>
 /// </list>
 /// </summary>
-[Collection("Sequential")]
 public class AwaitPlacementCrossModeTests
 {
     private const string FinallyAwaitCode = """
@@ -102,9 +101,9 @@ public class AwaitPlacementCrossModeTests
 
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -112,7 +111,7 @@ public class AwaitPlacementCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

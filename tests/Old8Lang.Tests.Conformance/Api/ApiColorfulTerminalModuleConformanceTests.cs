@@ -1,4 +1,4 @@
-using Old8Lang.Tests.TestInfrastructure;
+using Old8Lang.Tests.Conformance.Infrastructure;
 
 namespace Old8Lang.Tests.Conformance.Api;
 
@@ -6,7 +6,6 @@ namespace Old8Lang.Tests.Conformance.Api;
 /// ColorfulTerminal 模块方法（API-MOD-144..147）公共行为契约。stdout 被重定向时
 /// Colorful.Console 输出纯文本，ASCII 艺术字为固定帧，可精确比对三模式输出。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P3Api")]
 public class ApiColorfulTerminalModuleConformanceTests

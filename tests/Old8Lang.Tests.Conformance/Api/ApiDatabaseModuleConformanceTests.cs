@@ -1,4 +1,4 @@
-using Old8Lang.Tests.TestInfrastructure;
+using Old8Lang.Tests.Conformance.Infrastructure;
 
 namespace Old8Lang.Tests.Conformance.Api;
 
@@ -7,7 +7,6 @@ namespace Old8Lang.Tests.Conformance.Api;
 /// 使用宿主包装对象在同一用例内串起连接、SQL、事务与统计；ORM 实体与 Type 参数为宿主专用，
 /// 语言侧统一给出可捕获的 ARGUMENT_ERROR。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P3Api")]
 public class ApiDatabaseModuleConformanceTests

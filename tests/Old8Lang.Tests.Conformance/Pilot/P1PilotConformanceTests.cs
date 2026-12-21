@@ -1,4 +1,4 @@
-using Old8Lang.Tests.TestInfrastructure;
+using Old8Lang.Tests.Conformance.Infrastructure;
 
 namespace Old8Lang.Tests.Conformance.Pilot;
 
@@ -7,7 +7,6 @@ namespace Old8Lang.Tests.Conformance.Pilot;
 /// 明确语言错误、既定溢出差异、错误时点差异、环境依赖、分级门禁与子进程超时隔离。
 /// 对照 CrossModeGrammarMatrixTests 与 StandardLibraryCrossModeImportTests 保留全部有效断言，不删除旧用例。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P1Pilot")]
 public class P1PilotConformanceTests

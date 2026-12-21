@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using Old8Lang.App.Services;
 using Old8Lang.Debugger;
 using Old8Lang.Interpreter;
@@ -17,15 +18,15 @@ public class DebugStartCommand : ICommand
     {
         if (args.Length < 1)
         {
-            Console.WriteLine("错误: 请指定要调试的文件");
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine("错误: 请指定要调试的文件");
+            ExecutionOutput.WriteLine(Help);
             return 1;
         }
 
         var filePath = args[0];
         if (!File.Exists(filePath))
         {
-            Console.WriteLine($"错误: 文件不存在: {filePath}");
+            ExecutionOutput.WriteLine($"错误: 文件不存在: {filePath}");
             return 1;
         }
 
@@ -36,7 +37,7 @@ public class DebugStartCommand : ICommand
             DebugService.SetDebugger(debugger);
 
             debugger.StartDebugging(filePath);
-            Console.WriteLine($"已启动调试会话: {filePath}");
+            ExecutionOutput.WriteLine($"已启动调试会话: {filePath}");
 
             // 设置事件处理器
             SetupEventHandlers(debugger);
@@ -48,7 +49,7 @@ public class DebugStartCommand : ICommand
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"启动调试失败: {ex.Message}");
+            ExecutionOutput.WriteLine($"启动调试失败: {ex.Message}");
             return 1;
         }
     }
@@ -58,14 +59,14 @@ public class DebugStartCommand : ICommand
         debugger.StateChanged += (sender, e) =>
         {
             Console.ForegroundColor = ConsoleColor.Green;
-            Console.WriteLine($"[调试] {e.Message}");
+            ExecutionOutput.WriteLine($"[调试] {e.Message}");
             Console.ResetColor();
         };
 
         debugger.BreakpointHit += (sender, e) =>
         {
             Console.ForegroundColor = ConsoleColor.Yellow;
-            Console.WriteLine($"[断点] {e.Message}");
+            ExecutionOutput.WriteLine($"[断点] {e.Message}");
             Console.ResetColor();
             ShowContext(e.Position, debugger.CallStack);
         };
@@ -73,7 +74,7 @@ public class DebugStartCommand : ICommand
         debugger.ErrorOccurred += (sender, e) =>
         {
             Console.ForegroundColor = ConsoleColor.Red;
-            Console.WriteLine($"[错误] {e.Message}");
+            ExecutionOutput.WriteLine($"[错误] {e.Message}");
             Console.ResetColor();
         };
     }
@@ -90,25 +91,25 @@ public class DebugStartCommand : ICommand
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"程序执行错误: {ex.Message}");
+            ExecutionOutput.WriteLine($"程序执行错误: {ex.Message}");
         }
     }
 
     private static void ShowContext(SourcePosition position, CallStack callStack)
     {
-        Console.WriteLine($"位置: 行 {position.Line}, 列 {position.Column}");
+        ExecutionOutput.WriteLine($"位置: 行 {position.Line}, 列 {position.Column}");
 
         var currentFrame = callStack.CurrentFrame;
         if (currentFrame != null)
         {
-            Console.WriteLine($"当前函数: {currentFrame.FunctionName}");
+            ExecutionOutput.WriteLine($"当前函数: {currentFrame.FunctionName}");
 
             if (currentFrame.LocalVariables.Count > 0)
             {
-                Console.WriteLine("局部变量:");
+                ExecutionOutput.WriteLine("局部变量:");
                 foreach (var (name, value) in currentFrame.LocalVariables)
                 {
-                    Console.WriteLine($"  {name} = {value}");
+                    ExecutionOutput.WriteLine($"  {name} = {value}");
                 }
             }
         }
@@ -136,14 +137,14 @@ public class DebugBreakpointCommand : ICommand
         var debugger = DebugService.GetDebugger();
         if (debugger == null)
         {
-            Console.WriteLine("错误: 调试器未初始化");
+            ExecutionOutput.WriteLine("错误: 调试器未初始化");
             return 1;
         }
 
         if (args.Length == 0)
         {
-            Console.WriteLine("错误: 缺少子命令");
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine("错误: 缺少子命令");
+            ExecutionOutput.WriteLine(Help);
             return 1;
         }
 
@@ -163,26 +164,26 @@ public class DebugBreakpointCommand : ICommand
     {
         if (args.Length < 2)
         {
-            Console.WriteLine("错误: 请指定文件路径和行号");
+            ExecutionOutput.WriteLine("错误: 请指定文件路径和行号");
             return 1;
         }
 
         var filePath = args[0];
         if (!File.Exists(filePath))
         {
-            Console.WriteLine($"错误: 文件不存在: {filePath}");
+            ExecutionOutput.WriteLine($"错误: 文件不存在: {filePath}");
             return 1;
         }
 
         if (!int.TryParse(args[1], out var line))
         {
-            Console.WriteLine("错误: 行号必须是数字");
+            ExecutionOutput.WriteLine("错误: 行号必须是数字");
             return 1;
         }
 
         var condition = args.Length > 2 ? string.Join(" ", args.Skip(2)) : null;
         var bpId = debugger.BreakpointManager.AddLineBreakpoint(filePath, line, condition);
-        Console.WriteLine($"已添加断点 #{bpId}: {filePath}:{line}" + (condition != null ? $" (条件: {condition})" : ""));
+        ExecutionOutput.WriteLine($"已添加断点 #{bpId}: {filePath}:{line}" + (condition != null ? $" (条件: {condition})" : ""));
         return 0;
     }
 
@@ -190,13 +191,13 @@ public class DebugBreakpointCommand : ICommand
     {
         if (args.Length < 1)
         {
-            Console.WriteLine("错误: 请指定函数名");
+            ExecutionOutput.WriteLine("错误: 请指定函数名");
             return 1;
         }
 
         var functionName = args[0];
         var bpId = debugger.BreakpointManager.AddFunctionBreakpoint(functionName);
-        Console.WriteLine($"已添加函数断点 #{bpId}: {functionName}");
+        ExecutionOutput.WriteLine($"已添加函数断点 #{bpId}: {functionName}");
         return 0;
     }
 
@@ -205,15 +206,15 @@ public class DebugBreakpointCommand : ICommand
         var breakpoints = debugger.BreakpointManager.GetAllBreakpoints();
         if (breakpoints.Count == 0)
         {
-            Console.WriteLine("没有设置断点");
+            ExecutionOutput.WriteLine("没有设置断点");
             return 0;
         }
 
-        Console.WriteLine("断点列表:");
+        ExecutionOutput.WriteLine("断点列表:");
         foreach (var bp in breakpoints)
         {
             var status = bp.IsEnabled ? "启用" : "禁用";
-            Console.WriteLine($"  #{bp.Id} [{status}] {bp} (命中 {bp.HitCount} 次)");
+            ExecutionOutput.WriteLine($"  #{bp.Id} [{status}] {bp} (命中 {bp.HitCount} 次)");
         }
 
         return 0;
@@ -223,18 +224,18 @@ public class DebugBreakpointCommand : ICommand
     {
         if (args.Length < 1 || !int.TryParse(args[0], out var id))
         {
-            Console.WriteLine("错误: 请提供有效的断点ID");
+            ExecutionOutput.WriteLine("错误: 请提供有效的断点ID");
             return 1;
         }
 
         var success = debugger.BreakpointManager.RemoveBreakpoint(id);
         if (success)
         {
-            Console.WriteLine($"已移除断点 #{id}");
+            ExecutionOutput.WriteLine($"已移除断点 #{id}");
         }
         else
         {
-            Console.WriteLine($"断点 #{id} 不存在");
+            ExecutionOutput.WriteLine($"断点 #{id} 不存在");
         }
 
         return success ? 0 : 1;
@@ -243,14 +244,14 @@ public class DebugBreakpointCommand : ICommand
     private static int ClearBreakpoints(Old8Lang.Debugger.Debugger debugger)
     {
         debugger.BreakpointManager.ClearAllBreakpoints();
-        Console.WriteLine("已清除所有断点");
+        ExecutionOutput.WriteLine("已清除所有断点");
         return 0;
     }
 
     private static int InvalidSubCommand(string subCommand)
     {
-        Console.WriteLine($"错误: 未知子命令 '{subCommand}'");
-        Console.WriteLine("用法: debug-bp <子命令> [参数]");
+        ExecutionOutput.WriteLine($"错误: 未知子命令 '{subCommand}'");
+        ExecutionOutput.WriteLine("用法: debug-bp <子命令> [参数]");
         return 1;
     }
 }
@@ -280,14 +281,14 @@ public class DebugControlCommand : ICommand
         var debugger = DebugService.GetDebugger();
         if (debugger == null)
         {
-            Console.WriteLine("错误: 调试器未初始化");
+            ExecutionOutput.WriteLine("错误: 调试器未初始化");
             return 1;
         }
 
         if (args.Length == 0)
         {
-            Console.WriteLine("错误: 缺少命令");
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine("错误: 缺少命令");
+            ExecutionOutput.WriteLine(Help);
             return 1;
         }
 
@@ -309,21 +310,21 @@ public class DebugControlCommand : ICommand
     private static int Continue(Old8Lang.Debugger.Debugger debugger)
     {
         debugger.Continue();
-        Console.WriteLine("继续执行");
+        ExecutionOutput.WriteLine("继续执行");
         return 0;
     }
 
     private static int Step(StepType stepType, Old8Lang.Debugger.Debugger debugger)
     {
         debugger.Step(stepType);
-        Console.WriteLine($"单步执行: {stepType}");
+        ExecutionOutput.WriteLine($"单步执行: {stepType}");
         return 0;
     }
 
     private static int Pause(Old8Lang.Debugger.Debugger debugger)
     {
         debugger.Pause();
-        Console.WriteLine("暂停执行");
+        ExecutionOutput.WriteLine("暂停执行");
         return 0;
     }
 
@@ -331,7 +332,7 @@ public class DebugControlCommand : ICommand
     {
         debugger.StopDebugging();
         DebugService.ClearDebugger();
-        Console.WriteLine("停止调试");
+        ExecutionOutput.WriteLine("停止调试");
         return 0;
     }
 
@@ -340,16 +341,16 @@ public class DebugControlCommand : ICommand
         var frames = debugger.CallStack.GetAllFrames();
         if (frames.Count == 0)
         {
-            Console.WriteLine("调用栈为空");
+            ExecutionOutput.WriteLine("调用栈为空");
             return 0;
         }
 
-        Console.WriteLine("调用栈:");
+        ExecutionOutput.WriteLine("调用栈:");
         for (int i = 0; i < frames.Count; i++)
         {
             var frame = frames[i];
             var prefix = i == 0 ? "->" : "  ";
-            Console.WriteLine($"{prefix} {frame}");
+            ExecutionOutput.WriteLine($"{prefix} {frame}");
         }
 
         return 0;
@@ -360,14 +361,14 @@ public class DebugControlCommand : ICommand
         var currentFrame = debugger.CallStack.CurrentFrame;
         if (currentFrame == null)
         {
-            Console.WriteLine("没有当前上下文");
+            ExecutionOutput.WriteLine("没有当前上下文");
             return 0;
         }
 
-        Console.WriteLine("局部变量:");
+        ExecutionOutput.WriteLine("局部变量:");
         foreach (var kvp in currentFrame.LocalVariables)
         {
-            Console.WriteLine($"  {kvp.Key} = {kvp.Value}");
+            ExecutionOutput.WriteLine($"  {kvp.Key} = {kvp.Value}");
         }
 
         return 0;
@@ -375,8 +376,8 @@ public class DebugControlCommand : ICommand
 
     private static int InvalidCommand(string command)
     {
-        Console.WriteLine($"错误: 未知命令 '{command}'");
-        Console.WriteLine("用法: debug <命令>");
+        ExecutionOutput.WriteLine($"错误: 未知命令 '{command}'");
+        ExecutionOutput.WriteLine("用法: debug <命令>");
         return 1;
     }
 }

@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Types;
+namespace Old8Lang.Tests.Backends.Compiler.Types;
 
 /// <summary>
 /// 元组泛型返回注解（<c>tuple&lt;...&gt;</c>）的跨模式回归：
@@ -10,21 +10,20 @@ namespace Old8Lang.Tests.Compiler.Types;
 /// <c>VmTupleShape</c> 登记的直接元素逐项比较，不能把 <c>tuple&lt;int, int&gt;</c>
 /// 当成未知自定义类型而误报。
 /// </summary>
-[Collection("Sequential")]
 public class TupleReturnAnnotationCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

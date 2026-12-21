@@ -1,6 +1,6 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Threading;
+namespace Old8Lang.Tests.Backends.Compiler.Threading;
 
 /// <summary>
 /// IL 模式下 select 接收分支的变量绑定。
@@ -11,7 +11,6 @@ namespace Old8Lang.Tests.Compiler.Threading;
 /// 目标被闭包捕获或提升为全局槽时新建的局部槽也不会被读取端看到。
 /// 现在接收值与普通赋值共用存储路径，按目标槽的实际 CLR 类型收敛后写回。
 /// </remarks>
-[Collection("Sequential")]
 public class SelectReceiveBindingIlTests
 {
     [Fact]
@@ -99,9 +98,9 @@ public class SelectReceiveBindingIlTests
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var stringWriter = new StringWriter();
-        Console.SetOut(stringWriter);
+        TestOutput.SetOut(stringWriter);
 
         try
         {
@@ -117,7 +116,7 @@ public class SelectReceiveBindingIlTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 }

@@ -1,12 +1,11 @@
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Functions;
+namespace Old8Lang.Tests.Parser.Declarations;
 
 /// <summary>
 /// 函数重载测试
 /// </summary>
-[Collection("Sequential")]
 public class FunctionOverloadingTests
 {
     #region 函数重载正确语法

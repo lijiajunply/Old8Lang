@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using Old8Lang.App.Services;
 
 namespace Old8Lang.App.Commands;
@@ -32,7 +33,7 @@ public class VerifyCommand : ICommand
         // 解析参数
         if (args.Contains("-h") || args.Contains("--help"))
         {
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine(Help);
             return 0;
         }
 
@@ -41,7 +42,7 @@ public class VerifyCommand : ICommand
         if (string.IsNullOrEmpty(packagePath))
         {
             CommandHelper.PrintError("错误: 缺少包文件路径参数");
-            Console.WriteLine("使用 old8lang verify -h 查看帮助");
+            ExecutionOutput.WriteLine("使用 old8lang verify -h 查看帮助");
             return 1;
         }
 
@@ -89,14 +90,14 @@ public class VerifyCommand : ICommand
             // 显示签名信息
             if (verbose)
             {
-                Console.WriteLine("\n签名信息:");
-                Console.WriteLine($"  算法: {signature.Algorithm}");
-                Console.WriteLine($"  哈希算法: {signature.HashAlgorithm}");
-                Console.WriteLine($"  签名者: {signature.Signer.Name}");
-                Console.WriteLine($"  邮箱: {signature.Signer.Email}");
-                Console.WriteLine($"  签名时间: {signature.Timestamp:yyyy-MM-dd HH:mm:ss} UTC");
-                Console.WriteLine($"  证书指纹: {signature.Signer.CertificateThumbprint}");
-                Console.WriteLine($"  证书有效期: {signature.Signer.NotBefore:yyyy-MM-dd} 至 {signature.Signer.NotAfter:yyyy-MM-dd}");
+                ExecutionOutput.WriteLine("\n签名信息:");
+                ExecutionOutput.WriteLine($"  算法: {signature.Algorithm}");
+                ExecutionOutput.WriteLine($"  哈希算法: {signature.HashAlgorithm}");
+                ExecutionOutput.WriteLine($"  签名者: {signature.Signer.Name}");
+                ExecutionOutput.WriteLine($"  邮箱: {signature.Signer.Email}");
+                ExecutionOutput.WriteLine($"  签名时间: {signature.Timestamp:yyyy-MM-dd HH:mm:ss} UTC");
+                ExecutionOutput.WriteLine($"  证书指纹: {signature.Signer.CertificateThumbprint}");
+                ExecutionOutput.WriteLine($"  证书有效期: {signature.Signer.NotBefore:yyyy-MM-dd} 至 {signature.Signer.NotAfter:yyyy-MM-dd}");
             }
 
             // 检查证书有效期
@@ -111,36 +112,36 @@ public class VerifyCommand : ICommand
             }
 
             // 验证签名
-            Console.WriteLine("\n正在验证签名...");
+            ExecutionOutput.WriteLine("\n正在验证签名...");
             bool isValid = service.VerifySignatureAsync(packagePath, signature).GetAwaiter().GetResult();
 
             if (isValid)
             {
                 // 签名验证通过
                 Console.ForegroundColor = ConsoleColor.Green;
-                Console.WriteLine("\n✓ 签名验证通过");
+                ExecutionOutput.WriteLine("\n✓ 签名验证通过");
                 Console.ResetColor();
 
                 if (!verbose)
                 {
-                    Console.WriteLine($"签名者: {signature.Signer.Name}");
-                    Console.WriteLine($"签名时间: {signature.Timestamp:yyyy-MM-dd HH:mm:ss} UTC");
+                    ExecutionOutput.WriteLine($"签名者: {signature.Signer.Name}");
+                    ExecutionOutput.WriteLine($"签名时间: {signature.Timestamp:yyyy-MM-dd HH:mm:ss} UTC");
                 }
 
-                Console.WriteLine("\n此包的完整性已验证，未被篡改。");
+                ExecutionOutput.WriteLine("\n此包的完整性已验证，未被篡改。");
                 return 0;
             }
             else
             {
                 // 签名验证失败
                 Console.ForegroundColor = ConsoleColor.Red;
-                Console.WriteLine("\n✗ 签名验证失败");
+                ExecutionOutput.WriteLine("\n✗ 签名验证失败");
                 Console.ResetColor();
 
-                Console.WriteLine("\n可能的原因:");
-                Console.WriteLine("  1. 包文件已被篡改");
-                Console.WriteLine("  2. 签名文件损坏");
-                Console.WriteLine("  3. 签名与包文件不匹配");
+                ExecutionOutput.WriteLine("\n可能的原因:");
+                ExecutionOutput.WriteLine("  1. 包文件已被篡改");
+                ExecutionOutput.WriteLine("  2. 签名文件损坏");
+                ExecutionOutput.WriteLine("  3. 签名与包文件不匹配");
 
                 CommandHelper.PrintWarning("\n⚠ 警告: 此包可能不安全，请勿安装或使用！");
                 return 1;
@@ -150,7 +151,7 @@ public class VerifyCommand : ICommand
         {
             CommandHelper.PrintError($"验证失败: {ex.Message}");
 #if DEBUG
-            Console.WriteLine($"堆栈跟踪: {ex.StackTrace}");
+            ExecutionOutput.WriteLine($"堆栈跟踪: {ex.StackTrace}");
 #endif
             return 1;
         }

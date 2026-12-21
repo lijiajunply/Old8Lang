@@ -1,7 +1,7 @@
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Types;
+namespace Old8Lang.Tests.Backends.Interpreter.Types;
 
 /// <summary>
 /// 函数内注解局部变量的后续赋值校验（与 VM 的局部类型守卫对齐）。

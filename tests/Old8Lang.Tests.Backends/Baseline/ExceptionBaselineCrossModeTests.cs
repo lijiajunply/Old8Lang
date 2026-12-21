@@ -1,13 +1,12 @@
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Baseline;
+namespace Old8Lang.Tests.Backends.Baseline;
 
 /// <summary>
 /// S0 旧行为特征：异常原值、catch 头与作用域、匹配/过滤、finally、错误成员、重抛与模块同名。
 /// 断言刻意锁定当前三模式输出及已知差异，作为后续增强的迁移对照。
 /// </summary>
-[Collection("Sequential")]
 public partial class ExceptionBaselineCrossModeTests
 {
     private sealed record RunResult(string Output, Exception? Error);
@@ -22,9 +21,9 @@ public partial class ExceptionBaselineCrossModeTests
 
     private static RunResult Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         Exception? error = null;
         try
         {
@@ -36,7 +35,7 @@ public partial class ExceptionBaselineCrossModeTests
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return new RunResult(Normalize(writer.ToString()), error);

@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using Old8Lang.LangParser;
@@ -19,22 +20,22 @@ public class CompileBytecodeCommand : ICommand
     {
         if (args.Length < 2)
         {
-            Console.WriteLine("错误: 缺少参数");
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine("错误: 缺少参数");
+            ExecutionOutput.WriteLine(Help);
             return 1;
         }
 
         var typeCheckOption = TypeCheckCli.Parse(args);
         if (typeCheckOption.MissingValue)
         {
-            Console.WriteLine("错误: --type-check 缺少取值");
+            ExecutionOutput.WriteLine("错误: --type-check 缺少取值");
             return 1;
         }
         args = typeCheckOption.RemainingArgs;
         if (args.Length < 2)
         {
-            Console.WriteLine("错误: 缺少参数");
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine("错误: 缺少参数");
+            ExecutionOutput.WriteLine(Help);
             return 1;
         }
         var inputFile = args[0];
@@ -73,7 +74,7 @@ public class CompileBytecodeCommand : ICommand
         var inputExt = Path.GetExtension(inputFile).ToLower();
         if (inputExt != ".old8" && inputExt != ".ol")
         {
-            Console.WriteLine($"不支持的输入文件扩展名: {inputExt}，仅支持 .old8 和 .ol 文件");
+            ExecutionOutput.WriteLine($"不支持的输入文件扩展名: {inputExt}，仅支持 .old8 和 .ol 文件");
             return 1;
         }
 
@@ -81,19 +82,19 @@ public class CompileBytecodeCommand : ICommand
         var outputExt = Path.GetExtension(outputFile).ToLower();
         if (outputExt != ".o8c")
         {
-            Console.WriteLine($"警告: 输出文件扩展名应为 .o8c，当前为: {outputExt}");
+            ExecutionOutput.WriteLine($"警告: 输出文件扩展名应为 .o8c，当前为: {outputExt}");
         }
 
         // 检查输入文件是否存在
         if (!File.Exists(inputFile))
         {
-            Console.WriteLine($"错误: 输入文件不存在: {inputFile}");
+            ExecutionOutput.WriteLine($"错误: 输入文件不存在: {inputFile}");
             return 1;
         }
 
         try
         {
-            Console.WriteLine($"正在编译: {inputFile}");
+            ExecutionOutput.WriteLine($"正在编译: {inputFile}");
 
             // 创建预编译符号管理器
             PreprocessorSymbols preprocessorSymbols = new PreprocessorSymbols(symbols);
@@ -105,7 +106,7 @@ public class CompileBytecodeCommand : ICommand
                 preprocessorSymbols: preprocessorSymbols);
             if (TypeCheckCli.ShouldReportDiagnostics(semantic, typeCheckOption.HasExplicitOverride))
             {
-                TypeCheckCli.WriteDiagnostics(semantic, Console.Out, inputFile);
+                TypeCheckCli.WriteDiagnostics(semantic, ExecutionOutput.Out, inputFile);
             }
             if (TypeCheckCli.ShouldBlockBeforeExecution(semantic))
             {
@@ -126,18 +127,18 @@ public class CompileBytecodeCommand : ICommand
             // 保存到文件
             bytecodeFile.SaveToFile(outputFile);
 
-            Console.WriteLine($"编译成功: {outputFile}");
-            Console.WriteLine($"  函数数量: {bytecodeFile.Functions.Count}");
-            Console.WriteLine($"  常量池大小: {bytecodeFile.ConstantPool.Count}");
-            Console.WriteLine($"  全局变量数量: {bytecodeFile.GlobalVariables.Count}");
+            ExecutionOutput.WriteLine($"编译成功: {outputFile}");
+            ExecutionOutput.WriteLine($"  函数数量: {bytecodeFile.Functions.Count}");
+            ExecutionOutput.WriteLine($"  常量池大小: {bytecodeFile.ConstantPool.Count}");
+            ExecutionOutput.WriteLine($"  全局变量数量: {bytecodeFile.GlobalVariables.Count}");
 
             // 显示函数列表
             if (bytecodeFile.Functions.Count > 0)
             {
-                Console.WriteLine("\n函数列表:");
+                ExecutionOutput.WriteLine("\n函数列表:");
                 foreach (var func in bytecodeFile.Functions)
                 {
-                    Console.WriteLine($"  - {func.Name}({string.Join(", ", func.Parameters)}) " +
+                    ExecutionOutput.WriteLine($"  - {func.Name}({string.Join(", ", func.Parameters)}) " +
                                     $"[{func.Instructions.Count} 指令, 栈深度: {func.MaxStackSize}]");
                 }
             }
@@ -147,10 +148,10 @@ public class CompileBytecodeCommand : ICommand
         catch (Exception e)
         {
             Console.ForegroundColor = ConsoleColor.Red;
-            Console.WriteLine($"编译错误: {e.Message}");
+            ExecutionOutput.WriteLine($"编译错误: {e.Message}");
 #if DEBUG
-            Console.WriteLine($"错误类型: {e.GetType().Name}");
-            Console.WriteLine($"堆栈跟踪: {e.StackTrace}");
+            ExecutionOutput.WriteLine($"错误类型: {e.GetType().Name}");
+            ExecutionOutput.WriteLine($"堆栈跟踪: {e.StackTrace}");
 #endif
             Console.ResetColor();
             return 1;

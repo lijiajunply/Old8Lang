@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Modules;
+namespace Old8Lang.Tests.Backends.Compiler.Modules;
 
 /// <summary>
 /// 被导入模块的函数体读取本模块顶层变量的跨模式契约（Todo：模块命名空间隔离与提升顺序 m3）。
@@ -18,7 +18,6 @@ namespace Old8Lang.Tests.Compiler.Modules;
 /// 批次 41 在内联模块前按模块补齐全局槽位，并让别名成员快照覆盖这些槽位；
 /// 批次 44 把这些槽位按「模块 + 变量名」隔离，并让 VM 模块函数写回落在模块存储上。
 /// </remarks>
-[Collection("Sequential")]
 public class ModuleTopLevelVariableCrossModeTests
 {
     private const string CounterModule = """
@@ -31,16 +30,16 @@ public class ModuleTopLevelVariableCrossModeTests
 
     private static string Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

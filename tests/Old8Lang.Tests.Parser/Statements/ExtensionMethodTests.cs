@@ -2,12 +2,11 @@ using Old8Lang.AST.Statement;
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser;
+namespace Old8Lang.Tests.Parser.Statements;
 
 /// <summary>
 /// 扩展方法语法解析测试
 /// </summary>
-[Collection("Sequential")]
 public class ExtensionMethodTests
 {
     /// <summary>

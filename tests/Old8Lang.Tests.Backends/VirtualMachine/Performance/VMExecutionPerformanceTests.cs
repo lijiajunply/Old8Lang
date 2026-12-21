@@ -2,9 +2,8 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using System.Diagnostics;
 
-namespace Old8Lang.Tests.VirtualMachine.Performance;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Performance;
 
-[Collection("Sequential")]
 [Trait("Category", "Performance")]
 public class VMExecutionPerformanceTests
 {
@@ -16,9 +15,9 @@ public class VMExecutionPerformanceTests
         var compiler = new BytecodeCompiler();
         var bytecodeFile = compiler.Compile(ast);
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var stringWriter = new StringWriter();
-        Console.SetOut(stringWriter);
+        TestOutput.SetOut(stringWriter);
 
         var stopwatch = Stopwatch.StartNew();
 
@@ -33,7 +32,7 @@ public class VMExecutionPerformanceTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

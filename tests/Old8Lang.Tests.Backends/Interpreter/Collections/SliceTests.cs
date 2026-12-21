@@ -2,7 +2,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.Interpreter;
 using Old8Lang.AST.Expression.Value;
 
-namespace Old8Lang.Tests.Interpreter.Collections;
+namespace Old8Lang.Tests.Backends.Interpreter.Collections;
 
 /// <summary>
 /// 切片操作解释模式测试

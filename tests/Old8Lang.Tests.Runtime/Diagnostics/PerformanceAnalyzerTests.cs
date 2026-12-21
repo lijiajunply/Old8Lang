@@ -1,6 +1,6 @@
 using Old8Lang.Profiler;
 
-namespace Old8Lang.Tests.Diagnostics;
+namespace Old8Lang.Tests.Runtime.Diagnostics;
 
 /// <summary>
 /// 性能分析引擎测试

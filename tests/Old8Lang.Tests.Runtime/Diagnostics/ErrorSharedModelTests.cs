@@ -3,9 +3,8 @@ using Old8Lang.AsyncGeneration;
 using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
 
-namespace Old8Lang.Tests.Error;
+namespace Old8Lang.Tests.Runtime.Diagnostics;
 
-[Collection("Sequential")]
 public class ErrorSharedModelTests
 {
     private static readonly string[] BaseConstructibleTypes =

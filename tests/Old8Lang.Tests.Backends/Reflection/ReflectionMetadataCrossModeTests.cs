@@ -3,7 +3,7 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Reflection;
+namespace Old8Lang.Tests.Backends.Reflection;
 
 /// <summary>
 /// 反射元数据的三模式一致性契约：
@@ -11,9 +11,8 @@ namespace Old8Lang.Tests.Reflection;
 /// 独立类的 <c>baseClass</c> 为 null 且显式 <c>extends LangObject</c> 不被误伤。
 /// </summary>
 /// <remarks>
-/// 用例会替换 <see cref="Console.Out"/> 捕获 <c>PrintLine</c> 输出，故并入串行集合。
+/// 用例会替换 <see cref="TestOutput.Out"/> 捕获 <c>PrintLine</c> 输出，故并入串行集合。
 /// </remarks>
-[Collection("Sequential")]
 public class ReflectionMetadataCrossModeTests
 {
     private static string RunInterpreter(string code)
@@ -38,9 +37,9 @@ public class ReflectionMetadataCrossModeTests
 
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -48,22 +47,22 @@ public class ReflectionMetadataCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 
     private static Old8Exception CaptureError(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             return Assert.ThrowsAny<Old8Exception>(action);
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

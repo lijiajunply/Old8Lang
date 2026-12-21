@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using Old8Lang.PackageManager.Core.Models;
 using Old8Lang.ProjectManagement;
 using Old8Lang.App.Services;
@@ -39,7 +40,7 @@ public class InstallCommand : ICommand
     {
         if (args.Contains("-h") || args.Contains("--help"))
         {
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine(Help);
             return 0;
         }
 
@@ -90,7 +91,7 @@ public class InstallCommand : ICommand
         }
 
         using var packageService = new PackageService(projectRoot, config, registryOverride, apiKeyOverride);
-        Console.WriteLine($"正在从 {packageService.RegistryUrl} 安装 {packageName}@{requestedVersion}...");
+        ExecutionOutput.WriteLine($"正在从 {packageService.RegistryUrl} 安装 {packageName}@{requestedVersion}...");
 
         var result = packageService.InstallPackageAsync(packageName, requestedVersion, isDev).GetAwaiter().GetResult();
 
@@ -147,9 +148,9 @@ public class InstallCommand : ICommand
 
         using var packageService = new PackageService(projectRoot, config, registryOverride, apiKeyOverride);
 
-        Console.WriteLine($"安装 {config.ProjectName}@{config.Version} 的依赖...");
-        Console.WriteLine($"包仓库: {packageService.RegistryUrl}");
-        Console.WriteLine();
+        ExecutionOutput.WriteLine($"安装 {config.ProjectName}@{config.Version} 的依赖...");
+        ExecutionOutput.WriteLine($"包仓库: {packageService.RegistryUrl}");
+        ExecutionOutput.WriteLine();
 
         Directory.CreateDirectory(packageService.PackagesDir);
 
@@ -172,8 +173,8 @@ public class InstallCommand : ICommand
         var devDeps = config.References.Where(r => r.IsDevDependency).ToList();
         if (!productionOnly && devDeps.Count > 0)
         {
-            Console.WriteLine();
-            Console.WriteLine("安装开发依赖...");
+            ExecutionOutput.WriteLine();
+            ExecutionOutput.WriteLine("安装开发依赖...");
 
             foreach (var dep in devDeps)
             {
@@ -187,8 +188,8 @@ public class InstallCommand : ICommand
             }
         }
 
-        Console.WriteLine();
-        Console.WriteLine("========================================");
+        ExecutionOutput.WriteLine();
+        ExecutionOutput.WriteLine("========================================");
         CommandHelper.PrintSuccess($"安装完成: {installedCount} 个包已安装");
         if (skippedCount > 0)
         {
@@ -198,7 +199,7 @@ public class InstallCommand : ICommand
         {
             CommandHelper.PrintError($"失败: {failedCount} 个包");
         }
-        Console.WriteLine("========================================");
+        ExecutionOutput.WriteLine("========================================");
 
         return failedCount > 0 ? 1 : 0;
     }
@@ -224,27 +225,27 @@ public class InstallCommand : ICommand
     {
         try
         {
-            Console.Write($"  安装 {packageName}@{versionRange}...");
+            ExecutionOutput.Write($"  安装 {packageName}@{versionRange}...");
             var result = packageService.InstallPackageAsync(packageName, versionRange, isDev).GetAwaiter().GetResult();
 
             if (!result.Success)
             {
-                Console.WriteLine($" 失败: {result.Message}");
+                ExecutionOutput.WriteLine($" 失败: {result.Message}");
                 return InstallOutcome.Failed;
             }
 
             if (result.Skipped)
             {
-                Console.WriteLine($" 已存在 ({result.Version})");
+                ExecutionOutput.WriteLine($" 已存在 ({result.Version})");
                 return InstallOutcome.Skipped;
             }
 
-            Console.WriteLine($" 完成 ({result.Version})");
+            ExecutionOutput.WriteLine($" 完成 ({result.Version})");
             return InstallOutcome.Success;
         }
         catch (Exception ex)
         {
-            Console.WriteLine($" 失败: {ex.Message}");
+            ExecutionOutput.WriteLine($" 失败: {ex.Message}");
             return InstallOutcome.Failed;
         }
     }

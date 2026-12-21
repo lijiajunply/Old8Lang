@@ -2,12 +2,11 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Statements;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Statements;
 
 /// <summary>
 /// VM defer 机制保留：defer 中抛异常的传播行为仅 VM 有独立语义，属已知跨模式差异（changes/Todo.md）。
 /// </summary>
-[Collection("Sequential")]
 public class VMDeferStatementRetainedTests
 {
     private string ExecuteVMCode(string code)
@@ -17,9 +16,9 @@ public class VMDeferStatementRetainedTests
         var compiler = new BytecodeCompiler();
         var bytecodeFile = compiler.Compile(ast);
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var stringWriter = new StringWriter();
-        Console.SetOut(stringWriter);
+        TestOutput.SetOut(stringWriter);
 
         try
         {
@@ -29,7 +28,7 @@ public class VMDeferStatementRetainedTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

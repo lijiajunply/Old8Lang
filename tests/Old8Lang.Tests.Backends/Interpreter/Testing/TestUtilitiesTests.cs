@@ -4,7 +4,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Testing;
+namespace Old8Lang.Tests.Backends.Interpreter.Testing;
 
 /// <summary>
 /// 内置测试工具类测试 - 覆盖 Assert、TestRunner、Mock (MockLibClassLangValue) 的完整解释模式行为

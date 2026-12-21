@@ -8,7 +8,7 @@ using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Architecture;
+namespace Old8Lang.Tests.Integration.Architecture;
 
 /// <summary>
 /// 阶段 3 的后端程序集边界门禁：每个执行后端独立成程序集，只依赖共享 Runtime；

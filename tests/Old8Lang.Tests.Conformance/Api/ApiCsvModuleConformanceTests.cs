@@ -1,11 +1,10 @@
-using Old8Lang.Tests.TestInfrastructure;
+using Old8Lang.Tests.Conformance.Infrastructure;
 
 namespace Old8Lang.Tests.Conformance.Api;
 
 /// <summary>
 /// Csv 模块方法（API-MOD-129..139）公共行为契约。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P3Api")]
 public class ApiCsvModuleConformanceTests

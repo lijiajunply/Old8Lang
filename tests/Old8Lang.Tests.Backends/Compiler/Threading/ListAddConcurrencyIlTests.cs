@@ -1,6 +1,6 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Threading;
+namespace Old8Lang.Tests.Backends.Compiler.Threading;
 
 /// <summary>
 /// IL 模式并发 List.Add 的写入完整性回归（共享全局 List&lt;object?&gt; 路径）。

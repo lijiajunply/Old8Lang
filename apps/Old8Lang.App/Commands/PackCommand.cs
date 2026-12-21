@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using Old8Lang.App.Services;
 
 namespace Old8Lang.App.Commands;
@@ -32,7 +33,7 @@ public class PackCommand : ICommand
         // 解析参数
         if (args.Contains("-h") || args.Contains("--help"))
         {
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine(Help);
             return 0;
         }
 
@@ -41,7 +42,7 @@ public class PackCommand : ICommand
         if (string.IsNullOrEmpty(sourcePath))
         {
             CommandHelper.PrintError("错误: 缺少源路径参数");
-            Console.WriteLine("使用 old8lang pack -h 查看帮助");
+            ExecutionOutput.WriteLine("使用 old8lang pack -h 查看帮助");
             return 1;
         }
 
@@ -82,10 +83,10 @@ public class PackCommand : ICommand
                 return 1;
             }
 
-            Console.WriteLine($"包名称: {package.Id}");
-            Console.WriteLine($"包版本: {package.Version}");
-            Console.WriteLine($"包作者: {package.Author}");
-            Console.WriteLine($"包描述: {package.Description}");
+            ExecutionOutput.WriteLine($"包名称: {package.Id}");
+            ExecutionOutput.WriteLine($"包版本: {package.Version}");
+            ExecutionOutput.WriteLine($"包作者: {package.Author}");
+            ExecutionOutput.WriteLine($"包描述: {package.Description}");
 
             // 如果只是验证，到这里就结束
             if (validateOnly)
@@ -101,9 +102,9 @@ public class PackCommand : ICommand
             // 4. 显示结果
             var fileInfo = new FileInfo(resultPath);
             CommandHelper.PrintSuccess($"\n✓ 打包完成!");
-            Console.WriteLine($"输出文件: {resultPath}");
-            Console.WriteLine($"文件大小: {FormatFileSize(fileInfo.Length)}");
-            Console.WriteLine($"包校验和: {package.Checksum}");
+            ExecutionOutput.WriteLine($"输出文件: {resultPath}");
+            ExecutionOutput.WriteLine($"文件大小: {FormatFileSize(fileInfo.Length)}");
+            ExecutionOutput.WriteLine($"包校验和: {package.Checksum}");
 
             return 0;
         }
@@ -111,7 +112,7 @@ public class PackCommand : ICommand
         {
             CommandHelper.PrintError($"打包失败: {ex.Message}");
 #if DEBUG
-            Console.WriteLine($"堆栈跟踪: {ex.StackTrace}");
+            ExecutionOutput.WriteLine($"堆栈跟踪: {ex.StackTrace}");
 #endif
             return 1;
         }

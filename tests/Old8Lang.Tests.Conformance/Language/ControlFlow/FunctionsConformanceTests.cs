@@ -1,13 +1,12 @@
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.InstanceMethods.Core;
-using Old8Lang.Tests.TestInfrastructure;
+using Old8Lang.Tests.Conformance.Infrastructure;
 
-namespace Old8Lang.Tests.Conformance.Syntax;
+namespace Old8Lang.Tests.Conformance.Language.ControlFlow;
 
 /// <summary>
 /// 函数、Lambda、闭包、装饰器、泛型与扩展方法语法族（SYN-FN-001..006）公共行为契约。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P2Syntax")]
 public class FunctionsConformanceTests

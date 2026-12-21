@@ -8,7 +8,7 @@ using Old8Lang.Compiler;
 using Old8Lang.Hosting;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Functions;
+namespace Old8Lang.Tests.Backends.Compiler.Functions;
 
 /// <summary>
 /// 第五轮阶段 2 编译会话生命周期回归测试：

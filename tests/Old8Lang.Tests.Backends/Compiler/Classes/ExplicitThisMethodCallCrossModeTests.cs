@@ -2,21 +2,20 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Classes;
+namespace Old8Lang.Tests.Backends.Compiler.Classes;
 
 /// <summary>
 /// 显式 <c>this.method()</c> 在类方法体内改字段时的跨模式回归。
 /// 缺陷背景：解释器走嵌套 ExecuteMethod，返回后调用方同步字段时
 /// 用旧局部值覆盖了被调方法写回的字段值。
 /// </summary>
-[Collection("Sequential")]
 public class ExplicitThisMethodCallCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -24,7 +23,7 @@ public class ExplicitThisMethodCallCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

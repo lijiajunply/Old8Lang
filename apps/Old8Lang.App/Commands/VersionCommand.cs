@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 namespace Old8Lang.App.Commands;
 
 /// <summary>
@@ -12,7 +13,7 @@ public class VersionCommand : ICommand
     public int Execute(string[] args)
     {
         var langInfo = Apis.ReadJson();
-        Console.WriteLine($"Old8Lang 版本: {langInfo.Var}");
+        ExecutionOutput.WriteLine($"Old8Lang 版本: {langInfo.Var}");
         return 0;
     }
 }

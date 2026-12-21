@@ -1,7 +1,7 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.VirtualMachine.Collections;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Collections;
 
 public class VMTupleDestructuringRegressionTests
 {

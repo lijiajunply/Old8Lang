@@ -2,12 +2,11 @@ using Old8Lang.Bytecode;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// E2 执行完整性回归：多级继承 super 分派、联合类型 GetType、void 比较、tuple 与非法索引。
 /// </summary>
-[Collection("Sequential")]
 public class E2ExecutionIntegrityRegressionsTests
 {
     private static Exception Unwrap(Exception exception)

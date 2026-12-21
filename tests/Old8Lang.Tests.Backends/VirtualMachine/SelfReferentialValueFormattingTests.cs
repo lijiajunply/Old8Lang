@@ -1,7 +1,7 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Bytecode.Generators;
 
-namespace Old8Lang.Tests.VirtualMachine;
+namespace Old8Lang.Tests.Backends.VirtualMachine;
 
 public class SelfReferentialValueFormattingTests
 {

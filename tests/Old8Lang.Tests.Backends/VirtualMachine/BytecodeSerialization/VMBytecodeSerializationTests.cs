@@ -3,9 +3,8 @@ using Old8Lang.Bytecode;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.VirtualMachine.BytecodeSerialization;
+namespace Old8Lang.Tests.Backends.VirtualMachine.BytecodeSerialization;
 
-[Collection("Sequential")]
 public class VMBytecodeSerializationTests
 {
     [Fact]
@@ -16,18 +15,18 @@ public class VMBytecodeSerializationTests
             directory = directory.Parent;
         Assert.NotNull(directory);
 
-        var path = Path.Combine(directory.FullName, "tests", "TestFiles", "Backends", "VirtualMachine", "bytecode", "migration_baseline.o8c");
+        var path = Path.Combine(directory.FullName, "tests", "TestFiles", "Backends", "Fixtures", "VirtualMachine", "bytecode", "migration_baseline.o8c");
         var bytecode = BytecodeFile.LoadFromFile(path);
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var output = new StringWriter();
         try
         {
-            Console.SetOut(output);
+            TestOutput.SetOut(output);
             new Bytecode.VM.VirtualMachine(bytecode).Execute();
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
 
         Assert.Equal($"migration baseline{Environment.NewLine}42", output.ToString().Trim());
@@ -37,7 +36,7 @@ public class VMBytecodeSerializationTests
     public void MigrationBaseline_HistoricalBytecodeHeadersAndChecksumsAreFrozen()
     {
         var directory = FindRepositoryRoot();
-        var oldPath = Path.Combine(directory, "tests", "TestFiles", "Backends", "VirtualMachine",
+        var oldPath = Path.Combine(directory, "tests", "TestFiles", "Backends", "Fixtures", "VirtualMachine",
             "bytecode", "migration_baseline.o8c");
         var bytes = File.ReadAllBytes(oldPath);
 
@@ -55,7 +54,7 @@ public class VMBytecodeSerializationTests
     public void ExceptionBaseline_LoadsFrozenVersion12BytecodeAndExecutes()
     {
         var directory = FindRepositoryRoot();
-        var folder = Path.Combine(directory, "tests", "TestFiles", "Backends", "VirtualMachine", "bytecode");
+        var folder = Path.Combine(directory, "tests", "TestFiles", "Backends", "Fixtures", "VirtualMachine", "bytecode");
         var sourcePath = Path.Combine(folder, "exception_baseline.old8");
         var bytecodePath = Path.Combine(folder, "exception_baseline.o8c");
 
@@ -72,16 +71,16 @@ public class VMBytecodeSerializationTests
         Assert.Equal(10, bytecode.ConstantPool.Count);
         Assert.Empty(bytecode.GlobalVariables);
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var output = new StringWriter();
         try
         {
-            Console.SetOut(output);
+            TestOutput.SetOut(output);
             new Bytecode.VM.VirtualMachine(bytecode).Execute();
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
 
         Assert.Equal("""
@@ -99,7 +98,7 @@ public class VMBytecodeSerializationTests
     public void LegacyClass_LoadsFrozenVersion20BytecodeAndExecutes()
     {
         var directory = FindRepositoryRoot();
-        var folder = Path.Combine(directory, "tests", "TestFiles", "Backends", "VirtualMachine", "bytecode");
+        var folder = Path.Combine(directory, "tests", "TestFiles", "Backends", "Fixtures", "VirtualMachine", "bytecode");
         var sourcePath = Path.Combine(folder, "legacy_class_v20.old8");
         var bytecodePath = Path.Combine(folder, "legacy_class_v20.o8c");
 
@@ -116,16 +115,16 @@ public class VMBytecodeSerializationTests
         Assert.Empty(legacyClass.RecordFields);
         Assert.False(legacyClass.HasExplicitInit);
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var output = new StringWriter();
         try
         {
-            Console.SetOut(output);
+            TestOutput.SetOut(output);
             new Bytecode.VM.VirtualMachine(bytecode).Execute();
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
 
         Assert.Equal("legacy:7", output.ToString().Trim());
@@ -176,16 +175,16 @@ public class VMBytecodeSerializationTests
             loaded = BytecodeFile.ReadFrom(reader);
         }
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var output = new StringWriter();
         try
         {
-            Console.SetOut(output);
+            TestOutput.SetOut(output);
             new Bytecode.VM.VirtualMachine(loaded).Execute();
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
 
         Assert.Equal(expected, output.ToString().Replace("\r\n", "\n").Trim());
@@ -195,7 +194,7 @@ public class VMBytecodeSerializationTests
     public void BytecodeReader_RejectsMinorVersionOlderThanSupported()
     {
         var directory = FindRepositoryRoot();
-        var oldPath = Path.Combine(directory, "tests", "TestFiles", "Backends", "VirtualMachine",
+        var oldPath = Path.Combine(directory, "tests", "TestFiles", "Backends", "Fixtures", "VirtualMachine",
             "bytecode", "migration_baseline.o8c");
         var bytes = File.ReadAllBytes(oldPath);
         bytes[6] = 0x01;
@@ -751,17 +750,17 @@ public class VMBytecodeSerializationTests
 
     private static string ExecuteVM(BytecodeFile bytecode)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var output = new StringWriter();
         try
         {
-            Console.SetOut(output);
+            TestOutput.SetOut(output);
             new Bytecode.VM.VirtualMachine(bytecode).Execute();
             return output.ToString().Trim();
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 
@@ -798,9 +797,9 @@ public class VMBytecodeSerializationTests
         var compiler = new BytecodeCompiler();
         var bytecodeFile = compiler.Compile(ast);
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var stringWriter = new StringWriter();
-        Console.SetOut(stringWriter);
+        TestOutput.SetOut(stringWriter);
 
         try
         {
@@ -811,7 +810,7 @@ public class VMBytecodeSerializationTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 
@@ -823,9 +822,9 @@ public class VMBytecodeSerializationTests
         var compiler = new BytecodeCompiler();
         var bytecodeFile = compiler.Compile(ast);
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var stringWriter = new StringWriter();
-        Console.SetOut(stringWriter);
+        TestOutput.SetOut(stringWriter);
 
         try
         {
@@ -836,7 +835,7 @@ public class VMBytecodeSerializationTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

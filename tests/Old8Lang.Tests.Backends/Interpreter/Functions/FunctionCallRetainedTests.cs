@@ -3,7 +3,7 @@ using Old8Lang.Interpreter;
 using Old8Lang.AST.Expression.Value;
 using Xunit.Abstractions;
 
-namespace Old8Lang.Tests.Interpreter.Functions;
+namespace Old8Lang.Tests.Backends.Interpreter.Functions;
 
 /// <summary>
 /// 函数调用解释模式测试

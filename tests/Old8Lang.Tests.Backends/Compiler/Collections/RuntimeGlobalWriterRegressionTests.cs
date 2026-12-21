@@ -3,7 +3,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Collections;
+namespace Old8Lang.Tests.Backends.Compiler.Collections;
 
 public class RuntimeGlobalWriterRegressionTests
 {

@@ -1,6 +1,6 @@
 using Old8Lang.Profiler;
 
-namespace Old8Lang.Tests.Diagnostics;
+namespace Old8Lang.Tests.Runtime.Diagnostics;
 
 /// <summary>
 /// M1 观测层演进测试：Markdown 报告、内存字段与 ProfilerManager 生命周期。

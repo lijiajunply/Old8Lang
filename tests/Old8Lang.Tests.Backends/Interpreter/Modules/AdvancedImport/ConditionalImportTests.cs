@@ -1,8 +1,8 @@
 using Old8Lang.AST.Expression;
-using Old8Lang.Tests.Interpreter.Modules.Core;
+using Old8Lang.Tests.Backends.Interpreter.Modules.Core;
 using Xunit.Abstractions;
 
-namespace Old8Lang.Tests.Interpreter.Modules.AdvancedImport;
+namespace Old8Lang.Tests.Backends.Interpreter.Modules.AdvancedImport;
 
 /// <summary>
 /// 条件导入功能测试

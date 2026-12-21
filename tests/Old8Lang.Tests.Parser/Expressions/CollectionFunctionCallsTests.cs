@@ -1,12 +1,11 @@
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.FunctionCalls;
+namespace Old8Lang.Tests.Parser.Expressions;
 
 /// <summary>
 /// 集合函数调用语法测试 - cla[0](a) 语法
 /// </summary>
-[Collection("Sequential")]
 public class CollectionFunctionCallsTests
 {
     #region 集合函数调用正确语法

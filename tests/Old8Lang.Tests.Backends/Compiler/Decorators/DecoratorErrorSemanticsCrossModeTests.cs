@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Decorators;
+namespace Old8Lang.Tests.Backends.Compiler.Decorators;
 
 /// <summary>
 /// 装饰器错误语义三模式一致性（Todo 1626）。
@@ -14,21 +14,20 @@ namespace Old8Lang.Tests.Compiler.Decorators;
 /// 解释器与 VM 的装饰器在运行期应用，因此这些错误可被 try/catch 捕获；IL 在编译期
 /// 应用装饰器，同一错误码表现为编译错误，无法进入 try/catch。
 /// </remarks>
-[Collection("Sequential")]
 public class DecoratorErrorSemanticsCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

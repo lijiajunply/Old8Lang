@@ -1,7 +1,7 @@
 using Old8Lang.Tests.Shared.IO;
 using Xunit;
 
-namespace Old8Lang.Tests.Infrastructure;
+namespace Old8Lang.Tests.Integration.Infrastructure;
 
 /// <summary>
 /// 共享资源路径行为：分隔符归一化、越界拒绝与平台无关解析，三平台默认档共同验证。
@@ -20,7 +20,7 @@ public class ResourcePathBehaviorTests
     [Fact]
     public void ResolveTestFile_AcceptsForwardAndBackwardSeparators()
     {
-        const string relative = "Backends/Interpreter/test_python_simple.old8";
+        const string relative = "Backends/Fixtures/Interpreter/test_python_simple.old8";
         var forward = ResourceLocator.ResolveTestFile(relative);
         var backward = ResourceLocator.ResolveTestFile(relative.Replace('/', '\\'));
         Assert.Equal(forward, backward);

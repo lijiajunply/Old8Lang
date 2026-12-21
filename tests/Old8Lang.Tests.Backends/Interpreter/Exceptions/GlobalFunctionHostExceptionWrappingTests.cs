@@ -3,7 +3,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Exceptions;
+namespace Old8Lang.Tests.Backends.Interpreter.Exceptions;
 
 /// <summary>
 /// 解释器全局函数调用边界的宿主异常包装：全局函数直接调用 .NET API（并发原语、反射等），

@@ -1,12 +1,11 @@
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.EdgeCases;
+namespace Old8Lang.Tests.Parser.Diagnostics;
 
 /// <summary>
 /// 简化的边界条件测试
 /// </summary>
-[Collection("Sequential")]
 public class SimpleBoundaryTests
 {
     #region 数值边界测试

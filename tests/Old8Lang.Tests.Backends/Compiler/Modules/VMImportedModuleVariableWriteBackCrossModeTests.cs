@@ -1,7 +1,7 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Modules;
+namespace Old8Lang.Tests.Backends.Compiler.Modules;
 
 /// <summary>
 /// 模块函数写入导入模块变量的跨模式契约（批次 50，Todo 条目 2456）。
@@ -10,7 +10,6 @@ namespace Old8Lang.Tests.Compiler.Modules;
 /// 契约（解释器 / IL / VM 三模式一致）：模块 A 导入模块 B 后，A 的函数对 B 的模块级变量
 /// 赋值写回 B 的同一份存储，B 自己的函数立即读到新值。普通 / 别名 / 选择性导入三种入口同形。
 /// </remarks>
-[Collection("Sequential")]
 public class VMImportedModuleVariableWriteBackCrossModeTests
 {
     private const string LeafModule = """
@@ -35,16 +34,16 @@ public class VMImportedModuleVariableWriteBackCrossModeTests
 
     private static string Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Debugger;
 using Old8Lang.Bytecode.VM;
@@ -28,13 +29,13 @@ public static class VmDebugSession
     private static void Handle(VMDebugger debugger, CallFrame frame, Instruction instruction)
     {
         int line = instruction.LineNumber ?? 0;
-        Console.WriteLine();
-        Console.WriteLine($"[调试] 暂停于 {frame.Function.Name} (行 {line}, 指令 {frame.IP - 1})");
-        Console.WriteLine("输入 h 查看命令。");
+        ExecutionOutput.WriteLine();
+        ExecutionOutput.WriteLine($"[调试] 暂停于 {frame.Function.Name} (行 {line}, 指令 {frame.IP - 1})");
+        ExecutionOutput.WriteLine("输入 h 查看命令。");
 
         while (true)
         {
-            Console.Write("(debug) ");
+            ExecutionOutput.Write("(debug) ");
             var input = Console.ReadLine();
             if (input is null)
             {
@@ -80,7 +81,7 @@ public static class VmDebugSession
                 case "print":
                     if (parts.Length < 2)
                     {
-                        Console.WriteLine("用法: p <变量名>");
+                        ExecutionOutput.WriteLine("用法: p <变量名>");
                         break;
                     }
 
@@ -99,7 +100,7 @@ public static class VmDebugSession
                     throw new AbortException();
 
                 default:
-                    Console.WriteLine($"未知命令: {parts[0]}（输入 h 查看帮助）");
+                    ExecutionOutput.WriteLine($"未知命令: {parts[0]}（输入 h 查看帮助）");
                     break;
             }
         }
@@ -110,14 +111,14 @@ public static class VmDebugSession
         var frames = debugger.GetCallStack().ToArray();
         if (frames.Length == 0)
         {
-            Console.WriteLine("(调用栈为空)");
+            ExecutionOutput.WriteLine("(调用栈为空)");
             return;
         }
 
-        Console.WriteLine("调用栈（栈顶在下）:");
+        ExecutionOutput.WriteLine("调用栈（栈顶在下）:");
         for (int i = frames.Length - 1; i >= 0; i--)
         {
-            Console.WriteLine($"  #{frames.Length - 1 - i} {frames[i].FunctionName} (行 {frames[i].Line})");
+            ExecutionOutput.WriteLine($"  #{frames.Length - 1 - i} {frames[i].FunctionName} (行 {frames[i].Line})");
         }
     }
 
@@ -126,14 +127,14 @@ public static class VmDebugSession
         var variables = VirtualMachine.GetFrameVariables(frame);
         if (variables.TryGetValue(name, out var value))
         {
-            Console.WriteLine($"{name} = {value switch { null => "null", _ => value.ToString() }}");
+            ExecutionOutput.WriteLine($"{name} = {value switch { null => "null", _ => value.ToString() }}");
             return;
         }
 
-        Console.WriteLine($"当前帧没有变量 '{name}'（可用: {string.Join(", ", variables.Keys)}）");
+        ExecutionOutput.WriteLine($"当前帧没有变量 '{name}'（可用: {string.Join(", ", variables.Keys)}）");
     }
 
-    private static void PrintHelp() => Console.WriteLine(
+    private static void PrintHelp() => ExecutionOutput.WriteLine(
         "命令:\n" +
         "  c / continue   继续执行\n" +
         "  s / step       单步进入\n" +

@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Old8Lang.NetLib;
 
-namespace Old8Lang.Tests.Libraries;
+namespace Old8Lang.Tests.Libraries.Net;
 
 public class WebSocketClientTests
 {

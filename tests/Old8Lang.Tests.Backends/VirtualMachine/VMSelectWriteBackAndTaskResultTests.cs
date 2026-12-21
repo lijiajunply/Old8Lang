@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine;
+namespace Old8Lang.Tests.Backends.VirtualMachine;
 
 /// <summary>
 /// 批次 11 回归：VM 的 select 接收写回位置，以及 Task 续延的 <c>.Result</c> 传播。
@@ -17,16 +17,15 @@ namespace Old8Lang.Tests.VirtualMachine;
 /// </list>
 /// 用例断言精确值；解释器/IL 是这两处的参照实现。
 /// </remarks>
-[Collection("Sequential")]
 public class VMSelectWriteBackAndTaskResultTests
 {
     private static BytecodeFile Compile(string code) => CompileHelper.CompileToBytecode(code);
 
     private static string ExecuteVMCode(string code)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var stringWriter = new StringWriter();
-        Console.SetOut(stringWriter);
+        TestOutput.SetOut(stringWriter);
 
         try
         {
@@ -35,7 +34,7 @@ public class VMSelectWriteBackAndTaskResultTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

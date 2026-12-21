@@ -2,14 +2,13 @@ using System.Runtime.InteropServices;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Extern;
+namespace Old8Lang.Tests.Backends.Compiler.Extern;
 
 /// <summary>
 /// Extern 语句 IL 模式测试
 /// 测试 Native DLL extern 的 IL 生成和执行
 /// 注意：Python 和 JavaScript extern 不支持 IL 模式
 /// </summary>
-[Collection("Sequential")]
 public class ExternCompilerTests
 {
     #region Native DLL 编译测试 - Windows

@@ -2,12 +2,11 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// 字典单标识符迭代与元组切片/相等性的跨模式契约（以解释器行为为基准）。
 /// </summary>
-[Collection("Sequential")]
 public class TupleAndDictionaryCrossModeContractTests
 {
     private static void RunAllThreeModes(string code)

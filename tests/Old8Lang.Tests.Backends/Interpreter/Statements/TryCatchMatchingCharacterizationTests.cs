@@ -1,6 +1,6 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Statements;
+namespace Old8Lang.Tests.Backends.Interpreter.Statements;
 
 /// <summary>
 /// P4 特征测试：解释器 try/catch 的匹配、过滤器与变量绑定。
@@ -8,14 +8,13 @@ namespace Old8Lang.Tests.Interpreter.Statements;
 /// 未命名 catch 绑定 exception、无匹配时向外层重抛、生成器上下文的 catch 路径
 /// 与 finally 执行。
 /// </summary>
-[Collection("Sequential")]
 public class TryCatchMatchingCharacterizationTests
 {
     private static string Run(string code)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             var interpreter = new LangInterpreter();
@@ -24,7 +23,7 @@ public class TryCatchMatchingCharacterizationTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

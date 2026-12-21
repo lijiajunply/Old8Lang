@@ -1,11 +1,10 @@
-using Old8Lang.Tests.TestInfrastructure;
+using Old8Lang.Tests.Conformance.Infrastructure;
 
-namespace Old8Lang.Tests.Conformance.Syntax;
+namespace Old8Lang.Tests.Conformance.Language.PatternsQuery;
 
 /// <summary>
 /// 模式匹配、推导式、LINQ 查询与同步生成器语法族（SYN-PAT-001..006）公共行为契约。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P2Syntax")]
 public class PatternQueryConformanceTests

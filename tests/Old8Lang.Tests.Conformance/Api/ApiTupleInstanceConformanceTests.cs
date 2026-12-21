@@ -1,11 +1,10 @@
-using Old8Lang.Tests.TestInfrastructure;
+using Old8Lang.Tests.Conformance.Infrastructure;
 
 namespace Old8Lang.Tests.Conformance.Api;
 
 /// <summary>
 /// Tuple 实例方法（API-INS-215..260）公共行为契约。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P3Api")]
 public class ApiTupleInstanceConformanceTests

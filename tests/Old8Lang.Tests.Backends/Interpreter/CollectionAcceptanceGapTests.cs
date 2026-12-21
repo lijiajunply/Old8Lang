@@ -1,8 +1,7 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter;
+namespace Old8Lang.Tests.Backends.Interpreter;
 
-[Collection("Sequential")]
 public class CollectionAcceptanceGapTests
 {
     [Theory]

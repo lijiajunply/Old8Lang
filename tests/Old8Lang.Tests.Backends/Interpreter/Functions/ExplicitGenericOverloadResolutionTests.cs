@@ -5,7 +5,7 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Interpreter.Functions;
+namespace Old8Lang.Tests.Backends.Interpreter.Functions;
 
 /// <summary>
 /// 显式泛型调用的重载解析测试。

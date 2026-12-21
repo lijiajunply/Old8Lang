@@ -2,7 +2,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Exceptions;
+namespace Old8Lang.Tests.Backends.Interpreter.Exceptions;
 
 /// <summary>
 /// 解释器的 catch 绑定语义：「保留被抛出的值」。

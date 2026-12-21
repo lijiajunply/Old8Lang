@@ -1,11 +1,10 @@
-using Old8Lang.Tests.TestInfrastructure;
+using Old8Lang.Tests.Conformance.Infrastructure;
 
-namespace Old8Lang.Tests.Conformance.Syntax;
+namespace Old8Lang.Tests.Conformance.Language.Classes;
 
 /// <summary>
 /// 冒号继承列表（class A : Base, I, M）三模式行为契约测试，含 VM 字节码往返与错误校验。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P2Syntax")]
 public class ColonInheritanceConformanceTests

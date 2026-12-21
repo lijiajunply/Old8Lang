@@ -6,7 +6,6 @@ namespace Old8Lang.Tests.Backends.Errors;
 /// <summary>
 /// S6 throw 表达式：?? 末项、match/switch 结果、三元分支、求值顺序、惰性、原因链与异步操作数。
 /// </summary>
-[Collection("Sequential")]
 public class ThrowExpressionS6CrossModeTests
 {
     private sealed record RunResult(string Output, Exception? Error);
@@ -21,9 +20,9 @@ public class ThrowExpressionS6CrossModeTests
 
     private static RunResult Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         Exception? error = null;
         try
         {
@@ -35,7 +34,7 @@ public class ThrowExpressionS6CrossModeTests
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return new RunResult(Normalize(writer.ToString()), error);

@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using System.Diagnostics;
 
 namespace Old8Lang.AST.Expression.StaticValues;
@@ -259,14 +260,14 @@ public static class TestRunner
             totalTime += result.ElapsedMilliseconds;
         }
 
-        Console.WriteLine("\n" + new string('=', 60));
-        Console.WriteLine("测试结果摘要");
-        Console.WriteLine(new string('=', 60));
-        Console.WriteLine($"总测试数: {results.Count}");
-        Console.WriteLine($"通过: {passed}");
-        Console.WriteLine($"失败: {failed}");
-        Console.WriteLine($"总耗时: {totalTime}ms");
-        Console.WriteLine(new string('=', 60));
+        ExecutionOutput.WriteLine("\n" + new string('=', 60));
+        ExecutionOutput.WriteLine("测试结果摘要");
+        ExecutionOutput.WriteLine(new string('=', 60));
+        ExecutionOutput.WriteLine($"总测试数: {results.Count}");
+        ExecutionOutput.WriteLine($"通过: {passed}");
+        ExecutionOutput.WriteLine($"失败: {failed}");
+        ExecutionOutput.WriteLine($"总耗时: {totalTime}ms");
+        ExecutionOutput.WriteLine(new string('=', 60));
     }
 
     /// <summary>
@@ -275,21 +276,21 @@ public static class TestRunner
     /// <param name="results">测试结果列表</param>
     public static void PrintDetailed(List<TestResult> results)
     {
-        Console.WriteLine("\n详细测试结果:");
-        Console.WriteLine(new string('-', 60));
+        ExecutionOutput.WriteLine("\n详细测试结果:");
+        ExecutionOutput.WriteLine(new string('-', 60));
 
         foreach (var result in results)
         {
             var status = result.Passed ? "✓ 通过" : "✗ 失败";
-            Console.WriteLine($"{status} | {result.TestName} ({result.ElapsedMilliseconds}ms)");
+            ExecutionOutput.WriteLine($"{status} | {result.TestName} ({result.ElapsedMilliseconds}ms)");
 
             if (!result.Passed && result.ErrorMessage != null)
             {
-                Console.WriteLine($"  错误: {result.ErrorMessage}");
+                ExecutionOutput.WriteLine($"  错误: {result.ErrorMessage}");
             }
         }
 
-        Console.WriteLine(new string('-', 60));
+        ExecutionOutput.WriteLine(new string('-', 60));
     }
 
     /// <summary>

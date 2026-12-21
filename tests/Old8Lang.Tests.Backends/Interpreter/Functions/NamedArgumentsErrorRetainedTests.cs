@@ -1,7 +1,7 @@
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Functions;
+namespace Old8Lang.Tests.Backends.Interpreter.Functions;
 
 /// <summary>
 /// 命名参数错误和边界测试

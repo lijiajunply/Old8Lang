@@ -6,7 +6,6 @@ namespace Old8Lang.Tests.Parser.Types;
 /// <summary>
 /// 泛型语法解析测试
 /// </summary>
-[Collection("Sequential")]
 public class GenericsParserTests
 {
     #region 基本泛型类解析

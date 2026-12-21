@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Classes;
+namespace Old8Lang.Tests.Backends.Compiler.Classes;
 
 /// <summary>
 /// 实例方法体内裸名访问静态字段的跨模式测试。
@@ -12,14 +12,13 @@ namespace Old8Lang.Tests.Compiler.Classes;
 /// `count &lt;- count + 1` 只改局部副本（两次调用输出 1/1，类字段仍为 0）。
 /// 形参同名时按语言惯例遮蔽静态字段（不注入、不回写）。
 /// </remarks>
-[Collection("Sequential")]
 public class StaticFieldBareNameCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -27,7 +26,7 @@ public class StaticFieldBareNameCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

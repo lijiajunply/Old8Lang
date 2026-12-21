@@ -3,21 +3,20 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// 定长解构 <c>[a, b, c] &lt;- [1, 2]</c> / <c>(a, b, c) &lt;- (1, 2)</c> 的跨模式回归：
 /// 元素不足时必须抛可捕获的语言错误，并且在写任何目标之前完成校验（原子失败）。
 /// 同时锁定 const 目标不落值、以及多出的元素仍被忽略这两条既有契约。
 /// </summary>
-[Collection("Sequential")]
 public class FixedDestructuringAtomicityTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -25,7 +24,7 @@ public class FixedDestructuringAtomicityTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

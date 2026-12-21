@@ -7,12 +7,11 @@ using System.Text.Json.Nodes;
 using Old8Lang.NetLib;
 using Old8Lang.Tests.Shared.IO;
 
-namespace Old8Lang.Tests.ProjectManagement;
+namespace Old8Lang.Tests.Integration.ProjectSystem;
 
 /// <summary>
 /// WebAPI 模板与项目矩阵验收：生成校验、测试脚本、三模式启动、环境优先级与端口生命周期。
 /// </summary>
-[Collection("Sequential")]
 public class WebApiTemplateEndToEndTests : IDisposable
 {
     private const string IlMarker = "IL Compile Time :";

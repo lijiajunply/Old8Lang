@@ -2,13 +2,12 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// 反射 API IsInstanceOf / HasMember 的三模式语义回归（Todo 1701 / 1706）。
 /// 契约：IsInstanceOf 为类名精确匹配（不沿继承链判断）；HasMember 覆盖实例与静态成员。
 /// </summary>
-[Collection("Sequential")]
 public class ReflectionSemanticsCrossModeTests
 {
     private static void RunAllThreeModes(string code)

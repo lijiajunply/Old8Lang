@@ -2,13 +2,12 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Statements;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Statements;
 
 /// <summary>
 /// 虚拟机 Select 语句测试
 /// 测试 Select 语句的发送操作、接收操作、默认分支和多路复用功能
 /// </summary>
-[Collection("Sequential")]
 public class VMSelectStatementTests
 {
     private string ExecuteVMCode(string code)
@@ -18,9 +17,9 @@ public class VMSelectStatementTests
         var compiler = new BytecodeCompiler();
         var bytecodeFile = compiler.Compile(ast);
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var stringWriter = new StringWriter();
-        Console.SetOut(stringWriter);
+        TestOutput.SetOut(stringWriter);
 
         try
         {
@@ -30,7 +29,7 @@ public class VMSelectStatementTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

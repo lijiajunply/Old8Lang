@@ -8,7 +8,6 @@ namespace Old8Lang.Tests.Backends.Compiler;
 /// <summary>
 /// T36：枚举形参接收原始整数、as 安全转换与显式枚举构造的三模式结果登记。
 /// </summary>
-[Collection("Sequential")]
 public class EnumArgumentConversionCrossModeTests
 {
     private static void Execute(string code, string mode)
@@ -39,15 +38,15 @@ public class EnumArgumentConversionCrossModeTests
     private static string CaptureOutput(string code, string mode)
     {
         var writer = new StringWriter();
-        var original = Console.Out;
-        Console.SetOut(writer);
+        var original = TestOutput.Out;
+        TestOutput.SetOut(writer);
         try
         {
             Execute(code, mode);
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         var output = writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

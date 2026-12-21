@@ -3,13 +3,12 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
 
-namespace Old8Lang.Tests.Error;
+namespace Old8Lang.Tests.Runtime.Diagnostics;
 
 /// <summary>
 /// S9 手工 AggregateError：构造约束、Errors/Count 快照、Flatten 次序与环检测。
 /// 语言侧三模式对照见 <c>Old8Lang.Tests.Backends.Errors.AggregateErrorCrossModeTests</c>。
 /// </summary>
-[Collection("Sequential")]
 public class AggregateErrorS9Tests
 {
     private static readonly SourcePosition Pos = new(3, 5, "aggregate.old8");

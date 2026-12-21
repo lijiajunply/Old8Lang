@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace Old8Lang.Tests.TestInfrastructure;
+namespace Old8Lang.Tests.Conformance.Infrastructure;
 
 /// <summary>
 /// Old8Lang 执行模式。

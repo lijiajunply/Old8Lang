@@ -2,7 +2,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Collections;
+namespace Old8Lang.Tests.Backends.Interpreter.Collections;
 
 /// <summary>
 /// 解释器：数组 / 列表的 <c>+</c> 按顺序拼接。
@@ -11,7 +11,6 @@ namespace Old8Lang.Tests.Interpreter.Collections;
 /// 2026-11-15 起 <c>+</c> 对同类型集合做拼接（此前解释器报 INVALID_OPERATION_ERROR，
 /// 只有虚拟机支持数组拼接）。数组 + 数组得到数组，列表 + 列表得到列表。
 /// </remarks>
-[Collection("Sequential")]
 public class CollectionConcatTests
 {
     [Fact]

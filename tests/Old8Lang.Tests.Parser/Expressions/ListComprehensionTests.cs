@@ -3,12 +3,11 @@ using Old8Lang.AST.Statement;
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Advanced;
+namespace Old8Lang.Tests.Parser.Expressions;
 
 /// <summary>
 /// 列表推导式解析测试
 /// </summary>
-[Collection("Sequential")]
 public class ListComprehensionTests
 {
     #region 基本列表推导式测试

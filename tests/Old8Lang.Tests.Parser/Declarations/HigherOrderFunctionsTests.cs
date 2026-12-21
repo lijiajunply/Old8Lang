@@ -1,12 +1,11 @@
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Functions;
+namespace Old8Lang.Tests.Parser.Declarations;
 
 /// <summary>
 /// 高阶函数测试
 /// </summary>
-[Collection("Sequential")]
 public class HigherOrderFunctionsTests
 {
     #region 高阶函数正确语法

@@ -10,7 +10,6 @@ namespace Old8Lang.Tests.Backends.Dsl;
 /// <summary>
 /// IL 与 VM 后端的 DSL 执行时机与字节码重载契约。
 /// </summary>
-[Collection("Sequential")]
 public class DslBackendExecutionTests
 {
     private const string Source = "piece <- dsl echo \"\"\"\nbody\n\"\"\"\n";

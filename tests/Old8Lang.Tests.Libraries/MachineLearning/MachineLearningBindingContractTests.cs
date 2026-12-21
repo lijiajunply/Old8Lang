@@ -1,7 +1,7 @@
 using Microsoft.ML;
 using Old8Lang.MachineLearningLib;
 
-namespace Old8Lang.Tests.Libraries;
+namespace Old8Lang.Tests.Libraries.MachineLearning;
 
 /// <summary>
 /// MachineLearning 模块绑定契约：分类标签规范化、模型句柄与错误实参诊断。
@@ -9,7 +9,6 @@ namespace Old8Lang.Tests.Libraries;
 /// <remarks>
 /// <see cref="MachineLearningLibBinding"/> 持有进程级静态 ML 上下文，本类用例需要串行执行。
 /// </remarks>
-[Collection("Sequential")]
 public class MachineLearningBindingContractTests
 {
     [Fact]

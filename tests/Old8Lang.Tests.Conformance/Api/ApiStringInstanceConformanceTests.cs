@@ -1,11 +1,10 @@
-using Old8Lang.Tests.TestInfrastructure;
+using Old8Lang.Tests.Conformance.Infrastructure;
 
 namespace Old8Lang.Tests.Conformance.Api;
 
 /// <summary>
 /// String 实例方法（API-INS-094..114）公共行为契约：正常、边界、空串、非法输入与返回值/副作用。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P3Api")]
 public class ApiStringInstanceConformanceTests

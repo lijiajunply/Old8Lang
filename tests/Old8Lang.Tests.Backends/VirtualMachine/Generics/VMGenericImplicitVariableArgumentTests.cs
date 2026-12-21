@@ -3,7 +3,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Generics;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Generics;
 
 /// <summary>
 /// 虚拟机泛型调用「变量实参」推断测试（Todo 1595）

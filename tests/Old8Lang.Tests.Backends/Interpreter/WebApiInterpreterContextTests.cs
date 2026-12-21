@@ -3,13 +3,12 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter;
+namespace Old8Lang.Tests.Backends.Interpreter;
 
 /// <summary>
 /// WebAPI 路由回调的解释器控制状态边界：回调结束后恢复宿主的 IsReturn/Result，
 /// 异常和嵌套回调都不能把返回控制状态泄漏给下一次调用。
 /// </summary>
-[Collection("Sequential")]
 public class WebApiInterpreterContextTests
 {
     private const string Script = """

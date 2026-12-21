@@ -3,7 +3,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Reflection;
+namespace Old8Lang.Tests.Backends.Interpreter.Reflection;
 
 /// <summary>
 /// TypeLangValue 反射系统测试（解释器模式）

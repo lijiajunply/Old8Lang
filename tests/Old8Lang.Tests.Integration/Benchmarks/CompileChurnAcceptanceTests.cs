@@ -9,6 +9,7 @@ namespace Old8Lang.Tests.Integration.Benchmarks;
 /// <summary>
 /// CompileChurnRunner 独立验收门禁的单元测试故障注入与端到端退出码验证。
 /// </summary>
+[Trait("Category", "PerformanceSmoke")]
 public class CompileChurnAcceptanceTests
 {
     private static CompileChurnRunner.CheckpointSample MakeSample(

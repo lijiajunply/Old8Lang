@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Classes;
+namespace Old8Lang.Tests.Backends.Compiler.Classes;
 
 /// <summary>
 /// 类方法体内按裸名读写 mixin 静态字段的跨模式测试。
@@ -13,14 +13,13 @@ namespace Old8Lang.Tests.Compiler.Classes;
 /// IL 曾把混入的静态字段复制成实现类自己的一份字段（裸名写只改副本，`MC.count` 仍为 0），
 /// VM 的裸名静态字段解析过去只认本类，mixin 静态字段退化成全局变量查找（`NAME_ERROR`）。
 /// </remarks>
-[Collection("Sequential")]
 public class MixinStaticFieldBareNameCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -28,7 +27,7 @@ public class MixinStaticFieldBareNameCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

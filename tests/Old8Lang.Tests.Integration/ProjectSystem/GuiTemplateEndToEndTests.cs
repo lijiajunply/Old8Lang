@@ -4,7 +4,7 @@ using Old8Lang.ProjectManagement;
 using Old8Lang.ProjectManagement.Templates;
 using Old8Lang.Tests.Shared.Processes;
 
-namespace Old8Lang.Tests.ProjectManagement;
+namespace Old8Lang.Tests.Integration.ProjectSystem;
 
 /// <summary>
 /// GUI 官方模板端到端：清单/帮助、两种 --tests 分支、路径与名称限制、无桌面逻辑测试、模式拒绝。

@@ -1,13 +1,12 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Types;
+namespace Old8Lang.Tests.Backends.Compiler.Types;
 
 /// <summary>
 /// 泛型函数隐式类型实参的递归、转发与嵌套推断保留：IL 对复用特化会向 stdout 打印
 /// [DEBUG] Reusing existing specialization（见 changes/Todo.md），无法收敛为共享 stdout。
 /// </summary>
-[Collection("Sequential")]
 public class GenericInferenceRetainedTests
 {
     private const string Code = """
@@ -90,16 +89,16 @@ public class GenericInferenceRetainedTests
 
     private static string Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');
@@ -244,9 +243,9 @@ public class GenericInferenceRetainedTests
 
     private static Exception CaptureError(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -257,7 +256,7 @@ public class GenericInferenceRetainedTests
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         throw new InvalidOperationException("期望泛型转发保守拒绝，但执行成功。");

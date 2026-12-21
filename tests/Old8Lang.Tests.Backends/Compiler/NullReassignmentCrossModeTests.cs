@@ -3,14 +3,13 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// 变量重赋 null 的跨模式回归：IL 曾把首次赋 int 的变量槽位固定在 int，
 /// 第二次赋 null（字面量或 object 返回值的函数调用）时按槽位收敛成 0，
 /// 使 <c>y == null</c> 恒为 false、<c>typeof(y)</c> 报 Int，与解释器/虚拟机不一致。
 /// </summary>
-[Collection("Sequential")]
 public class NullReassignmentCrossModeTests
 {
     /// <summary>
@@ -30,12 +29,12 @@ public class NullReassignmentCrossModeTests
 
     private static (string Out, string Err) CaptureOutputs(Action action)
     {
-        var originalOut = Console.Out;
-        var originalError = Console.Error;
+        var originalOut = TestOutput.Out;
+        var originalError = TestOutput.Error;
         using var outWriter = new StringWriter();
         using var errorWriter = new StringWriter();
-        Console.SetOut(outWriter);
-        Console.SetError(errorWriter);
+        TestOutput.SetOut(outWriter);
+        TestOutput.SetError(errorWriter);
 
         try
         {
@@ -44,8 +43,8 @@ public class NullReassignmentCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
-            Console.SetError(originalError);
+            TestOutput.SetOut(originalOut);
+            TestOutput.SetError(originalError);
         }
     }
 

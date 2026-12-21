@@ -3,7 +3,7 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// <c>TypeValue.IsAssignableFrom</c> 非类型实参的三模式契约：解释器一直抛

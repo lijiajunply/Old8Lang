@@ -1,11 +1,10 @@
-using Old8Lang.Tests.TestInfrastructure;
+using Old8Lang.Tests.Conformance.Infrastructure;
 
-namespace Old8Lang.Tests.Conformance.Syntax;
+namespace Old8Lang.Tests.Conformance.Language.Types;
 
 /// <summary>
 /// 模块导入、extern、类型注解与显式转换语法族（SYN-MOD-001..006）公共行为契约。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P2Syntax")]
 public class ModulesTypesConformanceTests

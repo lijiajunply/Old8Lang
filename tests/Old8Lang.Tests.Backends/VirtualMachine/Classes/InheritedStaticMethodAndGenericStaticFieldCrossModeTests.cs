@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Classes;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Classes;
 
 /// <summary>
 /// 批次 46 回归：VM 的类继承静态成员对齐。
@@ -13,14 +13,13 @@ namespace Old8Lang.Tests.VirtualMachine.Classes;
 /// 2. 泛型类静态方法体内裸名读写静态字段报 NAME_ERROR（静态字段声明在未特化外壳类上）。
 /// 三种执行模式输出逐行一致。
 /// </remarks>
-[Collection("Sequential")]
 public class InheritedStaticMethodAndGenericStaticFieldCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -28,7 +27,7 @@ public class InheritedStaticMethodAndGenericStaticFieldCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

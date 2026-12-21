@@ -8,7 +8,6 @@ namespace Old8Lang.Tests.Parser.Differential;
 /// <summary>
 /// 固定 ParserCoreBenchmark 使用的三份 TestData 语料：输入规模、声明数量与首尾声明。
 /// </summary>
-[Collection("Sequential")]
 public class ParserBenchmarkCorpusTests
 {
     public static TheoryData<string, int, int, int, int, int, int, int, string, int> CorpusFiles =>

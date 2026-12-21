@@ -1,13 +1,12 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Language;
+namespace Old8Lang.Tests.Conformance.Language.Collections;
 
 /// <summary>
 /// P5 回归：剩余解构 [head, ..tail] 与集合展开 ...items 在解释器 / IL / 虚拟机三模式
 /// 行为一致，覆盖空尾、元素不足、弃元、别名、const、快照时点、浅拷贝与非法来源。
 /// </summary>
-[Collection("Sequential")]
 public class SpreadAndRestDestructuringTests
 {
     private static void RunAllThreeModes(string code)
@@ -848,19 +847,19 @@ public class SpreadAndRestDestructuringTests
             bytecode.SaveToFile(path);
             var loaded = BytecodeFile.LoadFromFile(path);
 
-            var originalOut = Console.Out;
+            var originalOut = TestOutput.Out;
             using var writer = new StringWriter();
             try
             {
-                Console.SetOut(writer);
+                TestOutput.SetOut(writer);
                 new Old8Lang.Bytecode.VM.VirtualMachine(loaded).Execute();
             }
             finally
             {
-                Console.SetOut(originalOut);
+                TestOutput.SetOut(originalOut);
             }
 
-            Assert.Equal($"3{Environment.NewLine}7", writer.ToString().Trim());
+            Assert.Equal($"3{System.Environment.NewLine}7", writer.ToString().Trim());
         }
         finally
         {

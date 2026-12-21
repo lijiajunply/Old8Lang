@@ -6,10 +6,19 @@
       "path": "tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj",
       "rootNamespace": "Old8Lang.Tests.Parser",
       "isTest": true,
-      "allowedRootFiles": ["GlobalUsings.cs"],
+      "allowedRootFiles": [
+        "GlobalUsings.cs"
+      ],
       "allowedTopDirectories": [
-        "Lexing", "Preprocessor", "Expressions", "Statements", "Declarations",
-        "Types", "Diagnostics", "Differential", "Infrastructure"
+        "Lexing",
+        "Preprocessor",
+        "Expressions",
+        "Statements",
+        "Declarations",
+        "Types",
+        "Diagnostics",
+        "Differential",
+        "Infrastructure"
       ]
     },
     {
@@ -18,10 +27,18 @@
       "rootNamespace": "Old8Lang.Tests.Conformance",
       "isTest": true,
       "allowedRootFiles": [
-        "AssemblyInfo.cs", "ConformanceHarness.cs", "GlobalUsings.cs", "ScenarioInventoryTests.cs"
+        "AssemblyInfo.cs",
+        "ConformanceHarness.cs",
+        "GlobalUsings.cs",
+        "ScenarioInventoryTests.cs"
       ],
       "allowedTopDirectories": [
-        "Language", "Api", "Combinatorial", "FileBridge", "Environment", "Infrastructure"
+        "Language",
+        "Api",
+        "Combinatorial",
+        "FileBridge",
+        "Environment",
+        "Infrastructure"
       ]
     },
     {
@@ -29,10 +46,20 @@
       "path": "tests/Old8Lang.Tests.Runtime/Old8Lang.Tests.Runtime.csproj",
       "rootNamespace": "Old8Lang.Tests.Runtime",
       "isTest": true,
-      "allowedRootFiles": ["GlobalUsings.cs"],
+      "allowedRootFiles": [
+        "GlobalUsings.cs"
+      ],
       "allowedTopDirectories": [
-        "Values", "TypeSystem", "Semantic", "Diagnostics", "Concurrency",
-        "Debugging", "Dsl", "Text", "Testing", "Infrastructure"
+        "Values",
+        "TypeSystem",
+        "Semantic",
+        "Diagnostics",
+        "Concurrency",
+        "Debugging",
+        "Dsl",
+        "Text",
+        "Testing",
+        "Infrastructure"
       ]
     },
     {
@@ -40,17 +67,33 @@
       "path": "tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj",
       "rootNamespace": "Old8Lang.Tests.Backends",
       "isTest": true,
-      "allowedRootFiles": ["GlobalUsings.cs"],
-      "allowedTopDirectories": ["Interpreter", "Compiler", "VirtualMachine", "Infrastructure"]
+      "allowedRootFiles": [
+        "GlobalUsings.cs"
+      ],
+      "allowedTopDirectories": [
+        "Interpreter",
+        "Compiler",
+        "VirtualMachine",
+        "Infrastructure"
+      ]
     },
     {
       "name": "Libraries",
       "path": "tests/Old8Lang.Tests.Libraries/Old8Lang.Tests.Libraries.csproj",
       "rootNamespace": "Old8Lang.Tests.Libraries",
       "isTest": true,
-      "allowedRootFiles": ["GlobalUsings.cs"],
+      "allowedRootFiles": [
+        "GlobalUsings.cs"
+      ],
       "allowedTopDirectories": [
-        "Standard", "Net", "Database", "Serialization", "MachineLearning", "Gui", "Dsl", "Infrastructure"
+        "Standard",
+        "Net",
+        "Database",
+        "Serialization",
+        "MachineLearning",
+        "Gui",
+        "Dsl",
+        "Infrastructure"
       ]
     },
     {
@@ -58,9 +101,17 @@
       "path": "tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj",
       "rootNamespace": "Old8Lang.Tests.LanguageServer",
       "isTest": true,
-      "allowedRootFiles": ["GlobalUsings.cs"],
+      "allowedRootFiles": [
+        "GlobalUsings.cs"
+      ],
       "allowedTopDirectories": [
-        "Completion", "Handlers", "Protocol", "Services", "Performance", "Integration", "Infrastructure"
+        "Completion",
+        "Handlers",
+        "Protocol",
+        "Services",
+        "Performance",
+        "Integration",
+        "Infrastructure"
       ]
     },
     {
@@ -68,9 +119,19 @@
       "path": "tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj",
       "rootNamespace": "Old8Lang.Tests.Integration",
       "isTest": true,
-      "allowedRootFiles": ["GlobalUsings.cs"],
+      "allowedRootFiles": [
+        "GlobalUsings.cs"
+      ],
       "allowedTopDirectories": [
-        "Architecture", "Cli", "ProjectSystem", "Protocol", "Ide", "Gui", "Dsl", "Benchmarks", "Infrastructure"
+        "Architecture",
+        "Cli",
+        "ProjectSystem",
+        "Protocol",
+        "Ide",
+        "Gui",
+        "Dsl",
+        "Benchmarks",
+        "Infrastructure"
       ]
     },
     {
@@ -123,5 +184,15 @@
     "Manual",
     "Performance",
     "Scripts"
+  ],
+  "timingExemptFiles": [
+    {
+      "path": "tests/Old8Lang.Tests.Conformance/Environment/EnvironmentContractTests.cs",
+      "reason": "EnvironmentRequired 档专用进程探针；默认档不执行，含超时/延时等待"
+    },
+    {
+      "path": "tests/Old8Lang.Tests.Integration/Ide/IdeRealDesktopTests.cs",
+      "reason": "EnvironmentRequired 真桌面验收；延时用于 UI 等待与可访问性轮询"
+    }
   ]
 }

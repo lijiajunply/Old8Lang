@@ -1,6 +1,6 @@
 using Old8Lang.Profiler;
 
-namespace Old8Lang.Tests.Interpreter.Performance;
+namespace Old8Lang.Tests.Backends.Interpreter.Performance;
 
 /// <summary>
 /// 性能报告生成器测试

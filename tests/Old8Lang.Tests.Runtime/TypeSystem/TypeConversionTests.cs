@@ -2,9 +2,8 @@ using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 
-namespace Old8Lang.Tests.TypeSystem;
+namespace Old8Lang.Tests.Runtime.TypeSystem;
 
-[Collection("Sequential")]
 public class TypeConversionTests
 {
     [Fact]

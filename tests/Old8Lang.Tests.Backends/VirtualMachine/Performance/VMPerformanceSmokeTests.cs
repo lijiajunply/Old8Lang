@@ -3,7 +3,7 @@ using System.Diagnostics;
 using Xunit.Abstractions;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Performance;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Performance;
 
 /// <summary>
 /// VM Quick 关键场景的快速阈值测试（不依赖 BenchmarkDotNet）。
@@ -17,7 +17,6 @@ namespace Old8Lang.Tests.VirtualMachine.Performance;
 /// BenchmarkDotNet 的 Quick 报告与 CI 回归门禁。
 /// 因为足够宽松，这些用例被放进常规 <c>dotnet test</c> 档（<c>Category=PerformanceSmoke</c>）。
 /// </remarks>
-[Collection("Sequential")]
 [Trait("Category", "PerformanceSmoke")]
 public class VMPerformanceSmokeTests(ITestOutputHelper output)
 {

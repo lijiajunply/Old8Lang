@@ -1,13 +1,12 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Language;
+namespace Old8Lang.Tests.Conformance.Language.Collections;
 
 /// <summary>
 /// P2 回归：直接范围字面量作为 for-in 来源时的计数循环快路径与
 /// 「先物化到变量再迭代」的原路径在取值、顺序、控制流与异常时点上等价。
 /// </summary>
-[Collection("Sequential")]
 public class RangeForInFastPathTests
 {
     private static void RunInterpreter(string code)

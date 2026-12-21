@@ -7,7 +7,6 @@ namespace Old8Lang.Tests.Backends.Errors;
 /// <summary>
 /// S4 联合捕获：类型集合任一命中、绑定形式、父子重叠、重复项与后续候选回退。
 /// </summary>
-[Collection("Sequential")]
 public partial class CatchClauseS4CrossModeTests
 {
     private sealed record RunResult(string Output, Exception? Error);
@@ -22,9 +21,9 @@ public partial class CatchClauseS4CrossModeTests
 
     private static RunResult Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         Exception? error = null;
         try
         {
@@ -36,7 +35,7 @@ public partial class CatchClauseS4CrossModeTests
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return new RunResult(Normalize(writer.ToString()), error);

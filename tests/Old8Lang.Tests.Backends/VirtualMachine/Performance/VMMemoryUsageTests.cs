@@ -2,9 +2,8 @@ using System.Runtime.CompilerServices;
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.VirtualMachine.Performance;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Performance;
 
-[Collection("Sequential")]
 [Trait("Category", "Performance")]
 public class VMMemoryUsageTests
 {
@@ -16,9 +15,9 @@ public class VMMemoryUsageTests
         var compiler = new BytecodeCompiler();
         var bytecodeFile = compiler.Compile(ast);
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var stringWriter = new StringWriter();
-        Console.SetOut(stringWriter);
+        TestOutput.SetOut(stringWriter);
 
         GC.Collect();
         GC.WaitForPendingFinalizers();
@@ -43,7 +42,7 @@ public class VMMemoryUsageTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

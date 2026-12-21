@@ -3,9 +3,8 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.Runtime;
 
-namespace Old8Lang.Tests.Text;
+namespace Old8Lang.Tests.Runtime.Text;
 
-[Collection("Sequential")]
 public class CommonTextRuntimeTests
 {
     private static T WithCulture<T>(string cultureName, Func<T> action)

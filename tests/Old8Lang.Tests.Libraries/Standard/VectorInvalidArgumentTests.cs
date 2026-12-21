@@ -2,7 +2,7 @@ using Old8Lang.Error;
 using Old8Lang.Runtime;
 using Old8LangLib;
 
-namespace Old8Lang.Tests.Libraries;
+namespace Old8Lang.Tests.Libraries.Standard;
 
 /// <summary>
 /// Vector 构造与静态工厂非法实参的库级契约（Todo 850）：

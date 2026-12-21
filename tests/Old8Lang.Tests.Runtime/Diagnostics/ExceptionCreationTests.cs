@@ -1,9 +1,8 @@
 using Old8Lang.AST;using Old8Lang.Error;
 using Old8Lang;
 
-namespace Old8Lang.Tests.Error;
+namespace Old8Lang.Tests.Runtime.Diagnostics;
 
-[Collection("Sequential")]
 public class ExceptionCreationTests
 {
     [Fact]

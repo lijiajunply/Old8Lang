@@ -1,12 +1,11 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Integration;
+namespace Old8Lang.Tests.Backends.Compiler.Integration;
 
 /// <summary>
 /// IL 模式端到端测试 - 验证从源代码到目标代码输出的全过程
 /// 测试 IL 模式下的完整流程：解析 -> IL生成 -> 验证 -> 执行
 /// </summary>
-[Collection("Sequential")]
 public class EndToEndCompileTests
 {
     /// <summary>

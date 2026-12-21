@@ -4,9 +4,8 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Optimization;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Optimization;
 
-[Collection("Sequential")]
 public class VMCompiledHotPathTests
 {
     private static BytecodeFile CompileCode(string code)

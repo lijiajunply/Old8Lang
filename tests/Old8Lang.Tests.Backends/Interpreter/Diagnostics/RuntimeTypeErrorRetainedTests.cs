@@ -1,12 +1,11 @@
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Diagnostics;
+namespace Old8Lang.Tests.Backends.Interpreter.Diagnostics;
 
 /// <summary>
 /// 运行时类型错误测试 - 覆盖空引用访问、正负越界访问、非法类型转换与非法调用
 /// </summary>
-[Collection("Sequential")]
 public class RuntimeTypeErrorRetainedTests
 {
     #region 空引用错误

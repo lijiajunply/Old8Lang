@@ -7,12 +7,12 @@ using System.Text.Json.Nodes;
 using Old8Lang.Modules.Official;
 using Old8Lang.NetLib;
 
-namespace Old8Lang.Tests.ProjectManagement;
+namespace Old8Lang.Tests.Integration.ProjectSystem;
 
 /// <summary>
 /// 自定义脚本跨模式 HTTP 语义验收：请求/响应契约、错误隔离、注册校验与模块闭包。
 /// </summary>
-[Collection("Sequential")]
+[Trait("Category", "PerformanceSmoke")]
 public class WebApiCrossModeContractTests : IDisposable
 {
     private readonly string _tempDir;

@@ -2,7 +2,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.InstanceMethods;
+namespace Old8Lang.Tests.Conformance.Api.Instances;
 
 /// <summary>
 /// 实例方法重载集成测试 - 测试实际代码执行

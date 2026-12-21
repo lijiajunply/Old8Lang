@@ -2,12 +2,13 @@ using System.Diagnostics;
 using System.Text.Json;
 using Old8Lang.Tests.Shared.Processes;
 
-namespace Old8Lang.Tests.ProjectManagement;
+namespace Old8Lang.Tests.Integration.ProjectSystem;
 
 /// <summary>
 /// F 批：持久解释会话进程协议（绑定存活、重复定义、异常恢复、标准输入、重置、错误位置）。
 /// </summary>
 [Collection("Sequential")]
+[Trait("Category", "PerformanceSmoke")]
 public class SessionProtocolCliTests : IDisposable
 {
     private readonly string _tempDir;

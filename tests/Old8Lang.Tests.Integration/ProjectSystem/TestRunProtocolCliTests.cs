@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using Old8Lang.Tests.Shared.Processes;
 
-namespace Old8Lang.Tests.ProjectManagement;
+namespace Old8Lang.Tests.Integration.ProjectSystem;
 
 /// <summary>
 /// E 批：显式测试运行的筛选、独立事件通道与完成状态。

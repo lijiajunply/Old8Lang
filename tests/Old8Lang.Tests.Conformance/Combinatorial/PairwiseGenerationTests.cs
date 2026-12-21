@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
-using Old8Lang.Tests.TestInfrastructure;
+using Old8Lang.Tests.Conformance.Infrastructure;
 
 namespace Old8Lang.Tests.Conformance.Combinatorial;
 
@@ -9,7 +9,6 @@ namespace Old8Lang.Tests.Conformance.Combinatorial;
 /// 受限成对组合：receiver（list/array）× element（int/string）× size（0/1/4）。
 /// 固定种子生成，覆盖全部维度对；failure 输出保存 seed、维度元组、最小化源码与三模式结果。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P4Combinatorial")]
 public class PairwiseGenerationTests

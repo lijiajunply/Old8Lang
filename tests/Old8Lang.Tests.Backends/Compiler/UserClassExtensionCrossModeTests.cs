@@ -3,13 +3,12 @@ using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// 用户类扩展方法的跨模式回归：类自身没有同名方法时回退到扩展方法，
 /// 类自身有同名方法时仍以类定义为准；内置类型扩展行为保持不变。
 /// </summary>
-[Collection("Sequential")]
 public class UserClassExtensionCrossModeTests
 {
     private static void RunAllThreeModes(string code)

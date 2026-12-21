@@ -2,12 +2,11 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Expression;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Classes;
+namespace Old8Lang.Tests.Backends.Interpreter.Classes;
 
 /// <summary>
 /// 扩展方法解释器模式测试
 /// </summary>
-[Collection("Sequential")]
 public class ExtensionMethodInterpreterTests
 {
     [Fact]

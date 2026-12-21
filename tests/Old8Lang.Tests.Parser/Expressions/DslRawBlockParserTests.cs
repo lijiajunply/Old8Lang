@@ -4,12 +4,11 @@ using Old8Lang.Error;
 using Old8Lang.LangParser;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Expression;
+namespace Old8Lang.Tests.Parser.Expressions;
 
 /// <summary>
 /// 原文 DSL 块 <c>dsl &lt;id&gt; """…"""</c> 的解析与正文保真测试。
 /// </summary>
-[Collection("Sequential")]
 public class DslRawBlockParserTests
 {
     private static DslExpression ParseDslAssignment(string code, int statementIndex = 0)

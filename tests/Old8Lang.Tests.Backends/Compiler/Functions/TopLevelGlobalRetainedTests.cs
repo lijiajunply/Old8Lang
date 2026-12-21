@@ -3,7 +3,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Functions;
+namespace Old8Lang.Tests.Backends.Compiler.Functions;
 
 /// <summary>
 /// IL 模式下具名函数访问顶层变量的回归测试。

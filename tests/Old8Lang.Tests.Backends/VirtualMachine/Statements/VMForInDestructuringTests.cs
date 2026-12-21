@@ -1,7 +1,7 @@
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Statements;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Statements;
 
 /// <summary>
 /// 虚拟机 for-in 多标识符绑定（解构遍历）测试
@@ -10,7 +10,6 @@ namespace Old8Lang.Tests.VirtualMachine.Statements;
 /// 文档 §5.4.4 给出的 "for key, value in dict" 写法此前在虚拟机模式下报
 /// 名称 'v' 未定义 —— 字节码访问者只绑定了首个标识符，忽略了附加标识符。
 /// </remarks>
-[Collection("Sequential")]
 public class VMForInDestructuringTests
 {
     private static string ExecuteVm(string code)
@@ -19,9 +18,9 @@ public class VMForInDestructuringTests
         var ast = interpreter.Build(code);
         var bytecodeFile = new Bytecode.BytecodeCompiler().Compile(ast);
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
 
         try
         {
@@ -30,7 +29,7 @@ public class VMForInDestructuringTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 
@@ -39,9 +38,9 @@ public class VMForInDestructuringTests
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
 
         try
         {
@@ -50,7 +49,7 @@ public class VMForInDestructuringTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

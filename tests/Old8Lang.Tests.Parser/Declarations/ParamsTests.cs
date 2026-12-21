@@ -1,7 +1,7 @@
 using Old8Lang.AST.Statement;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Functions;
+namespace Old8Lang.Tests.Parser.Declarations;
 
 /// <summary>
 /// 测试 params 可变参数语法解析

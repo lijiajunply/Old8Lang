@@ -1,6 +1,6 @@
 using Old8Lang.Syntax;
 
-namespace Old8Lang.Tests.Architecture;
+namespace Old8Lang.Tests.Integration.Architecture;
 
 /// <summary>
 /// 阶段 2 门禁：语法模型与解析器都位于只依赖 Core 的 Old8Lang.Syntax 程序集。

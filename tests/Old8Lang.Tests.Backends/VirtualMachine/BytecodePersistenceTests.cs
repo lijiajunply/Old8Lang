@@ -2,12 +2,11 @@ using Old8Lang.Bytecode;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.VirtualMachine;
+namespace Old8Lang.Tests.Backends.VirtualMachine;
 
 /// <summary>
 /// 字节码文件往返兼容性测试：编译产物写入磁盘后重新读入并执行，行为保持不变。
 /// </summary>
-[Collection("Sequential")]
 public class BytecodePersistenceTests
 {
     [Fact]
@@ -30,16 +29,16 @@ public class BytecodePersistenceTests
             Assert.Equal(original.EntryPointIndex, loaded.EntryPointIndex);
             Assert.Equal(original.GlobalVariables.Count, loaded.GlobalVariables.Count);
 
-            var originalOut = Console.Out;
+            var originalOut = TestOutput.Out;
             using var stringWriter = new StringWriter();
-            Console.SetOut(stringWriter);
+            TestOutput.SetOut(stringWriter);
             try
             {
                 new Bytecode.VM.VirtualMachine(loaded).Execute();
             }
             finally
             {
-                Console.SetOut(originalOut);
+                TestOutput.SetOut(originalOut);
             }
 
             Assert.Equal("42", stringWriter.ToString().Trim());
@@ -74,16 +73,16 @@ public class BytecodePersistenceTests
             Assert.Contains(loaded.Functions.SelectMany(function => function.Instructions),
                 instruction => instruction.OpCode == OpCode.IsNull);
 
-            var originalOut = Console.Out;
+            var originalOut = TestOutput.Out;
             using var stringWriter = new StringWriter();
-            Console.SetOut(stringWriter);
+            TestOutput.SetOut(stringWriter);
             try
             {
                 new Bytecode.VM.VirtualMachine(loaded).Execute();
             }
             finally
             {
-                Console.SetOut(originalOut);
+                TestOutput.SetOut(originalOut);
             }
 
             Assert.Equal("41", stringWriter.ToString().Trim());

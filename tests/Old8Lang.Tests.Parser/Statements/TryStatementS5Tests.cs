@@ -2,12 +2,11 @@ using Old8Lang.AST.Statement;
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Statement;
+namespace Old8Lang.Tests.Parser.Statements;
 
 /// <summary>
 /// S5 成功分支：else 的语法位置、孤立/重复/次序错误，以及 AST Count 与索引遍历顺序。
 /// </summary>
-[Collection("Sequential")]
 public class TryStatementS5Tests
 {
     [Fact]

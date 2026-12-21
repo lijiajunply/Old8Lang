@@ -3,12 +3,11 @@ using Old8Lang.Interpreter;
 using Xunit;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Async;
+namespace Old8Lang.Tests.Backends.Async;
 
 /// <summary>
 /// Task.WaitAll 赋值与语句上下文的三模式回归（T26）。
 /// </summary>
-[Collection("Sequential")]
 public class TaskWaitAllAssignmentCrossModeTests
 {
     private static void Execute(string code, string mode)
@@ -39,15 +38,15 @@ public class TaskWaitAllAssignmentCrossModeTests
     private static string CaptureOutput(string code, string mode)
     {
         var writer = new StringWriter();
-        var original = Console.Out;
-        Console.SetOut(writer);
+        var original = TestOutput.Out;
+        TestOutput.SetOut(writer);
         try
         {
             Execute(code, mode);
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         var output = writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

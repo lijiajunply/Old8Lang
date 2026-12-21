@@ -1,11 +1,10 @@
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.FunctionCalls;
+namespace Old8Lang.Tests.Parser.Expressions;
 
 /// <summary>
 /// 链式函数调用语法测试
 /// </summary>
-[Collection("Sequential")]
 public class ChainedFunctionCallsTests
 {
     #region 链式函数调用正确语法

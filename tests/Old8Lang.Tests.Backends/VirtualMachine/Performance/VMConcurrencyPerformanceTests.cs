@@ -2,9 +2,8 @@ using Old8Lang.AST.Expression.Value;
 using System.Diagnostics;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Performance;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Performance;
 
-[Collection("Sequential")]
 [Trait("Category", "Performance")]
 public class VMConcurrencyPerformanceTests
 {

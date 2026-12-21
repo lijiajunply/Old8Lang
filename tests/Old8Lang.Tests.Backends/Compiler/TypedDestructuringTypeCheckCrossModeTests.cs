@@ -3,7 +3,7 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// 批次 22：带类型标注目标的解构必须按语言赋值规则校验类型。锁定以下跨模式契约：
@@ -14,14 +14,13 @@ namespace Old8Lang.Tests.Compiler;
 /// <item>匹配的成功路径不受新增校验影响。</item>
 /// </list>
 /// </summary>
-[Collection("Sequential")]
 public class TypedDestructuringTypeCheckCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -29,7 +28,7 @@ public class TypedDestructuringTypeCheckCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

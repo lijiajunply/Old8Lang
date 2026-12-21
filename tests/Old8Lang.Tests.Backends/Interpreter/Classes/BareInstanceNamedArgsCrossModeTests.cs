@@ -2,21 +2,20 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Interpreter.Classes;
+namespace Old8Lang.Tests.Backends.Interpreter.Classes;
 
 /// <summary>
 /// 实例方法体内裸名调用同类实例方法并传命名实参的跨模式测试（Todo 2064）。
 /// 缺陷背景：VM 的隐式 this 裸名调用只覆盖位置实参，带命名实参时退化为按全局函数
 /// 名查找，报 NAME_ERROR；解释器与 IL 模式输出正常。
 /// </summary>
-[Collection("Sequential")]
 public class BareInstanceNamedArgsCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -24,7 +23,7 @@ public class BareInstanceNamedArgsCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

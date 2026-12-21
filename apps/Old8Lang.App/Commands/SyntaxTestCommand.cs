@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using Old8Lang.Interpreter;
 using Old8Lang.Semantic;
 
@@ -16,15 +17,15 @@ public class SyntaxTestCommand : ICommand
     {
         if (args.Length < 1)
         {
-            Console.WriteLine("错误: 缺少文件参数");
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine("错误: 缺少文件参数");
+            ExecutionOutput.WriteLine(Help);
             return 1;
         }
 
         var ext = Path.GetExtension(args[0]).ToLower();
         if (ext != ".old8" && ext != ".ol")
         {
-            Console.WriteLine($"不支持的文件扩展名: {ext}，仅支持 .old8 和 .ol 文件");
+            ExecutionOutput.WriteLine($"不支持的文件扩展名: {ext}，仅支持 .old8 和 .ol 文件");
             return 1;
         }
 
@@ -48,24 +49,24 @@ public class SyntaxTestCommand : ICommand
                     var diagnosticLine = $"[Old8Lang] {fullPath}({line}:{column}): [{parsed.Error.Code}] {message}";
                     if (Environment.GetEnvironmentVariable("OLD8_EDITOR_DIAGNOSTICS") == "1")
                     {
-                        Console.Error.WriteLine(diagnosticLine);
+                        ExecutionOutput.ErrorWriteLine(diagnosticLine);
                     }
                     else
                     {
-                        Console.WriteLine(diagnosticLine);
+                        ExecutionOutput.WriteLine(diagnosticLine);
                     }
                 }
                 else
                 {
-                    Console.WriteLine("解析失败：未生成 AST");
+                    ExecutionOutput.WriteLine("解析失败：未生成 AST");
                 }
 
                 return 1;
             }
 
-            Console.WriteLine(
+            ExecutionOutput.WriteLine(
                 $"------------------\nSyntax Test Result\nParser Build Time : {parseTime}ms\n------------------");
-            Console.WriteLine(parsed.Ast.ToCode());
+            ExecutionOutput.WriteLine(parsed.Ast.ToCode());
 
             return 0;
         }
@@ -79,7 +80,7 @@ public class SyntaxTestCommand : ICommand
         catch (Exception e)
         {
             EditorDiagnostic.Report(e, args[0]);
-            Console.WriteLine(e.Message);
+            ExecutionOutput.WriteLine(e.Message);
             return 1;
         }
 #endif

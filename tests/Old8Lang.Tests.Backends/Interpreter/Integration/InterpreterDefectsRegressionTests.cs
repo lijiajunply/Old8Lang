@@ -3,15 +3,14 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
-using Old8Lang.Tests.Interpreter.Modules.Core;
+using Old8Lang.Tests.Backends.Interpreter.Modules.Core;
 using Xunit.Abstractions;
 
-namespace Old8Lang.Tests.Interpreter.Integration;
+namespace Old8Lang.Tests.Backends.Interpreter.Integration;
 
 /// <summary>
 /// 2026-11-28 解释器缺陷与边角缺口回归测试
 /// </summary>
-[Collection("Sequential")]
 public class InterpreterDefectsRegressionTests(ITestOutputHelper output) : ModuleImportTestBase(output)
 {
     [Fact]

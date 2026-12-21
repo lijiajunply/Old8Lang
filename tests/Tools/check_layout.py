@@ -238,6 +238,7 @@ def scan_test_tree(
 ) -> list[Violation]:
     violations: list[Violation] = []
     allow_console = set(layout.get("consoleSetOutAllowlist", []))
+    timing_exempt = {entry["path"] for entry in layout.get("timingExemptFiles", [])}
     for entry in layout.get("projects", []):
         if not entry.get("isTest"):
             continue
@@ -315,7 +316,7 @@ def scan_test_tree(
                 violations.append(Violation("R-LAYOUT-06", rel, "禁止全局 Console.SetOut/SetError，改用实例级 Output/StringWriter"))
 
             # R-LAYOUT-07 延时/计时未标性能分类
-            if include_perf and PERF_USAGE_RE.search(code) and not PERF_TRAIT_RE.search(text):
+            if include_perf and rel not in timing_exempt and PERF_USAGE_RE.search(code) and not PERF_TRAIT_RE.search(text):
                 violations.append(Violation("R-LAYOUT-07", rel, "含 Sleep/Delay/Stopwatch/GC 计量但未标 Performance Trait"))
 
             # R-LAYOUT-08 无断言 / 纯弱断言

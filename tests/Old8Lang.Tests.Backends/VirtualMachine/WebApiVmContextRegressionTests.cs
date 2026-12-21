@@ -4,14 +4,13 @@ using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine;
+namespace Old8Lang.Tests.Backends.VirtualMachine;
 
 /// <summary>
 /// WebAPI 回调经 VMContext 回到绑定虚拟机时的栈/帧/上下文边界：
 /// 调用前压入哨兵值与哨兵帧，分别执行返回值、无返回、异常和嵌套回调后，
 /// 栈深、帧深、CurrentVM 必须恢复且哨兵保持不变。
 /// </summary>
-[Collection("Sequential")]
 public class WebApiVmContextRegressionTests
 {
     private const string Script = """

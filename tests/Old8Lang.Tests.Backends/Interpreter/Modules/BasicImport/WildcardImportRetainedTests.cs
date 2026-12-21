@@ -1,14 +1,15 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Tests.Interpreter.Modules.Core;
+using Old8Lang.Tests.Backends.Interpreter.Modules.Core;
 using Xunit.Abstractions;
 
-namespace Old8Lang.Tests.Interpreter.Modules.BasicImport;
+namespace Old8Lang.Tests.Backends.Interpreter.Modules.BasicImport;
 
 /// <summary>
 /// 通配符导入功能测试
 /// </summary>
+[Trait("Category", "PerformanceSmoke")]
 public class WildcardImportRetainedTests(ITestOutputHelper output) : ModuleImportTestBase(output)
 {
 

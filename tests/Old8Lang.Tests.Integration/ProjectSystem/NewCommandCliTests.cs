@@ -4,7 +4,7 @@ using System.Text.Json;
 using Old8Lang.ProjectManagement.Templates;
 using Old8Lang.Tests.Shared.Processes;
 
-namespace Old8Lang.Tests.ProjectManagement;
+namespace Old8Lang.Tests.Integration.ProjectSystem;
 
 /// <summary>
 /// G1 / G3 / G4：CLI new 命令分派、内置 console/library 模板、init 兼容与本地模板包端到端测试

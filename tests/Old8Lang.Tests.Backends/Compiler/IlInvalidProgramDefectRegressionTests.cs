@@ -3,7 +3,7 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// Todo 中「IL 生成无效程序（IL001）」类缺陷的回归用例：
@@ -14,7 +14,6 @@ namespace Old8Lang.Tests.Compiler;
 /// 这些缺陷的共同表现是「IL 编译期验证失败 → 整个程序不可运行」，因此用例断言的是
 /// 三模式的可执行性与可见输出，而不是某条具体 IL 指令。
 /// </remarks>
-[Collection("Sequential")]
 public class IlInvalidProgramDefectRegressionTests
 {
     private static Exception Unwrap(Exception exception)
@@ -30,12 +29,12 @@ public class IlInvalidProgramDefectRegressionTests
     /// <summary>在捕获 stdout / stderr 的前提下执行 action。</summary>
     private static (string Out, string Err) CaptureOutputs(Action action)
     {
-        var originalOut = Console.Out;
-        var originalError = Console.Error;
+        var originalOut = TestOutput.Out;
+        var originalError = TestOutput.Error;
         using var outWriter = new StringWriter();
         using var errorWriter = new StringWriter();
-        Console.SetOut(outWriter);
-        Console.SetError(errorWriter);
+        TestOutput.SetOut(outWriter);
+        TestOutput.SetError(errorWriter);
 
         try
         {
@@ -44,8 +43,8 @@ public class IlInvalidProgramDefectRegressionTests
         }
         finally
         {
-            Console.SetOut(originalOut);
-            Console.SetError(originalError);
+            TestOutput.SetOut(originalOut);
+            TestOutput.SetError(originalError);
         }
     }
 

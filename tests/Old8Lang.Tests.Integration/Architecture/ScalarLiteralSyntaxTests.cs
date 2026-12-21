@@ -1,6 +1,6 @@
 using Old8Lang.Syntax;
 
-namespace Old8Lang.Tests.Architecture;
+namespace Old8Lang.Tests.Integration.Architecture;
 
 /// <summary>
 /// 验证标量字面量的解析数据可在不加载 Runtime 的 Syntax 程序集中生成。

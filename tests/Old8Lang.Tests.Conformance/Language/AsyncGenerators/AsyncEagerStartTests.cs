@@ -1,14 +1,13 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Language;
+namespace Old8Lang.Tests.Conformance.Language.AsyncGenerators;
 
 /// <summary>
 /// T09 回归：async 调用 eager 启动——同步段在调用返回前执行，
 /// 首个未完成 await 才放行调用方；已完成任务的 await 不切换线程。
 /// 用 TaskCompletionSource 作为受控挂起点，不依赖 Sleep。
 /// </summary>
-[Collection("Sequential")]
 public class AsyncEagerStartTests
 {
     private static void RunAllThreeModes(string code)

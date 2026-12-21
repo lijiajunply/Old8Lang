@@ -2,7 +2,7 @@ using System.Reflection.Emit;
 using Old8Lang.Compiler.Verification;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Unit;
+namespace Old8Lang.Tests.Backends.Compiler.Unit;
 
 /// <summary>
 /// IL验证器单元测试

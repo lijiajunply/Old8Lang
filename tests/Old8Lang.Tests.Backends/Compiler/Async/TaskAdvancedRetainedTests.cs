@@ -2,12 +2,12 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Async;
+namespace Old8Lang.Tests.Backends.Compiler.Async;
 
 /// <summary>
 /// Task 高级功能测试 - 测试 TaskCompletionSource、TaskFactory 等高级特性
 /// </summary>
-[Collection("Sequential")]
+[Trait("Category", "PerformanceSmoke")]
 public class TaskAdvancedRetainedTests
 {
     #region TaskCompletionSource 测试

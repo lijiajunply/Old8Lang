@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using System.Text;
 using Old8Lang.ProjectManagement;
 using Old8Lang.ProjectManagement.Templates;
@@ -35,7 +36,7 @@ public class InitCommand : ICommand
     {
         if (args.Contains("-h") || args.Contains("--help"))
         {
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine(Help);
             return 0;
         }
 
@@ -76,16 +77,16 @@ public class InitCommand : ICommand
         }
 
         CommandHelper.PrintSuccess("项目初始化完成！");
-        Console.WriteLine();
-        Console.WriteLine("项目信息:");
-        Console.WriteLine($"  名称: {config.ProjectName}");
-        Console.WriteLine($"  版本: {config.Version}");
-        Console.WriteLine($"  描述: {config.Description}");
-        Console.WriteLine();
-        Console.WriteLine("下一步:");
-        Console.WriteLine("  1. old8lang install <包名>  - 添加依赖包");
-        Console.WriteLine("  2. old8lang install         - 安装所有依赖");
-        Console.WriteLine($"  3. old8lang run {config.Main}  - 运行主文件");
+        ExecutionOutput.WriteLine();
+        ExecutionOutput.WriteLine("项目信息:");
+        ExecutionOutput.WriteLine($"  名称: {config.ProjectName}");
+        ExecutionOutput.WriteLine($"  版本: {config.Version}");
+        ExecutionOutput.WriteLine($"  描述: {config.Description}");
+        ExecutionOutput.WriteLine();
+        ExecutionOutput.WriteLine("下一步:");
+        ExecutionOutput.WriteLine("  1. old8lang install <包名>  - 添加依赖包");
+        ExecutionOutput.WriteLine("  2. old8lang install         - 安装所有依赖");
+        ExecutionOutput.WriteLine($"  3. old8lang run {config.Main}  - 运行主文件");
 
         return 0;
     }
@@ -102,11 +103,11 @@ public class InitCommand : ICommand
 
     private ProjectConfig CreateInteractiveConfig()
     {
-        Console.WriteLine();
-        Console.WriteLine("========================================");
-        Console.WriteLine("  Old8Lang 项目初始化");
-        Console.WriteLine("========================================");
-        Console.WriteLine();
+        ExecutionOutput.WriteLine();
+        ExecutionOutput.WriteLine("========================================");
+        ExecutionOutput.WriteLine("  Old8Lang 项目初始化");
+        ExecutionOutput.WriteLine("========================================");
+        ExecutionOutput.WriteLine();
 
         var dirName = new DirectoryInfo(Directory.GetCurrentDirectory()).Name;
         var defaultName = dirName.ToLowerInvariant().Replace(" ", "-");
@@ -119,7 +120,7 @@ public class InitCommand : ICommand
         var main = CommandHelper.ReadLine("入口文件", "src/main.old8") ?? "src/main.old8";
         var old8LangVersion = CommandHelper.ReadLine("Old8Lang 版本", "^1.0.0") ?? "^1.0.0";
 
-        Console.WriteLine();
+        ExecutionOutput.WriteLine();
 
         return ProjectConfigFactory.CreateApplicationConfig(
             projectName: name,

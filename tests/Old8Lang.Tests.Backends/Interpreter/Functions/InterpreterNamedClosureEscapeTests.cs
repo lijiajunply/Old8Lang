@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Interpreter.Functions;
+namespace Old8Lang.Tests.Backends.Interpreter.Functions;
 
 /// <summary>
 /// 解释器嵌套具名函数逃逸后保留外层捕获环境（批次 14）。
@@ -11,14 +11,13 @@ namespace Old8Lang.Tests.Interpreter.Functions;
 /// 内层具名函数作为返回值逃逸后，经委托调用仍应读写外层函数局部变量，
 /// 与 lambda 捕获以及 IL / 虚拟机行为一致。
 /// </remarks>
-[Collection("Sequential")]
 public class InterpreterNamedClosureEscapeTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -26,7 +25,7 @@ public class InterpreterNamedClosureEscapeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

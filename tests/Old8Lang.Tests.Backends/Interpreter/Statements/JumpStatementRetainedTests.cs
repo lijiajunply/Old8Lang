@@ -2,12 +2,11 @@ using Old8Lang.AST.Expression;
 using Old8Lang.Interpreter;
 using Old8Lang.AST.Expression.Value;
 
-namespace Old8Lang.Tests.Interpreter.Statements;
+namespace Old8Lang.Tests.Backends.Interpreter.Statements;
 
 /// <summary>
 /// try/catch 中的 break/continue 保留：IL 会丢失循环计数更新，属已知跨模式差异（changes/Todo.md）。
 /// </summary>
-[Collection("Sequential")]
 public class JumpStatementRetainedTests
 {
     [Fact]

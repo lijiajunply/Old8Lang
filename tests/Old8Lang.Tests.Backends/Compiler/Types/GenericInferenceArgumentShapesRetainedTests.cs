@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Types;
+namespace Old8Lang.Tests.Backends.Compiler.Types;
 
 /// <summary>
 /// 解释器泛型类型推断覆盖容器实参与表达式实参（Todo 1637）。
@@ -16,7 +16,6 @@ namespace Old8Lang.Tests.Compiler.Types;
 /// <c>changes/Todo.md</c>「VM 无法从变量实参推断泛型类型参数」条目下待办，
 /// 因此这些形态只收敛解释器与 IL；带注解的容器实参三模式一致。
 /// </remarks>
-[Collection("Sequential")]
 public class GenericInferenceArgumentShapesRetainedTests
 {
     private const string AnnotatedContainerCode = """
@@ -72,16 +71,16 @@ public class GenericInferenceArgumentShapesRetainedTests
 
     private static string Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

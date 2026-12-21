@@ -1,7 +1,7 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.VirtualMachine;
+namespace Old8Lang.Tests.Backends.VirtualMachine;
 
 /// <summary>
 /// 字节码编译辅助类

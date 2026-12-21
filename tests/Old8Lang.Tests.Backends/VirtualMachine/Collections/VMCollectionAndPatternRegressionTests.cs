@@ -2,12 +2,11 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Collections;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Collections;
 
 /// <summary>
 /// VM 范围模式与集合聚合/选择器参数的回归测试。
 /// </summary>
-[Collection("Sequential")]
 public class VMCollectionAndPatternRegressionTests
 {
     private static string ExecuteVMCode(string code)
@@ -17,9 +16,9 @@ public class VMCollectionAndPatternRegressionTests
         var compiler = new BytecodeCompiler();
         var bytecodeFile = compiler.Compile(ast);
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var stringWriter = new StringWriter();
-        Console.SetOut(stringWriter);
+        TestOutput.SetOut(stringWriter);
 
         try
         {
@@ -29,7 +28,7 @@ public class VMCollectionAndPatternRegressionTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

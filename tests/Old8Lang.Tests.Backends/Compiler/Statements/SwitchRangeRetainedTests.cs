@@ -1,11 +1,10 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Statements;
+namespace Old8Lang.Tests.Backends.Compiler.Statements;
 
 /// <summary>
 /// switch case 范围字面量：-f/-il 与 -vm 均命中 1（VM 侧回归见 VMCollectionAndPatternRegressionTests）。
 /// </summary>
-[Collection("Sequential")]
 public class SwitchRangeRetainedTests
 {
     [Fact]

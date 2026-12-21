@@ -1,6 +1,6 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Async;
+namespace Old8Lang.Tests.Backends.Compiler.Async;
 
 /// <summary>
 /// IL 模式下的异步编程功能测试 - spawn 关键字
@@ -45,9 +45,9 @@ public class SpawnTests
 
         static string Capture(Action run)
         {
-            var original = Console.Out;
+            var original = TestOutput.Out;
             using var writer = new StringWriter();
-            Console.SetOut(writer);
+            TestOutput.SetOut(writer);
             try
             {
                 run();
@@ -60,7 +60,7 @@ public class SpawnTests
             }
             finally
             {
-                Console.SetOut(original);
+                TestOutput.SetOut(original);
             }
         }
 

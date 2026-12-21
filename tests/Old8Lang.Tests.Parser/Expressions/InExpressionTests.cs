@@ -1,13 +1,12 @@
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Expression;
+namespace Old8Lang.Tests.Parser.Expressions;
 
 /// <summary>
 /// In表达式解析测试
 /// 测试in表达式的解析和功能，以及与for-in循环的区分
 /// </summary>
-[Collection("Sequential")]
 public class InExpressionTests
 {
     #region 基本in表达式解析

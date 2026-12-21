@@ -1,6 +1,6 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Functions;
+namespace Old8Lang.Tests.Backends.Compiler.Functions;
 
 public class StringLengthRegressionTests
 {

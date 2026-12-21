@@ -3,12 +3,11 @@ using System.Text;
 using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
 
-namespace Old8Lang.Tests.Error;
+namespace Old8Lang.Tests.Runtime.Diagnostics;
 
 /// <summary>
 /// S7 诊断输出：Format 段落次序与源码片段、帧/链/字节预算，ToDict 白名单与节点预算。
 /// </summary>
-[Collection("Sequential")]
 public class ErrorDiagnosticsS7Tests
 {
     private static LangErrorBody Body(string type, string message, string? code = null) =>

@@ -2,12 +2,11 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// 复审修复回归：字典 GetOrAdd 的 null 键在 IL/VM 都先于工厂调用报错，保持副作用顺序一致。
 /// </summary>
-[Collection("Sequential")]
 public class ReviewFixRegressionTests
 {
     [Fact]
@@ -36,9 +35,9 @@ public class ReviewFixRegressionTests
 
     private static string RunInterpreter(string code)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             var interpreter = new LangInterpreter();
@@ -47,15 +46,15 @@ public class ReviewFixRegressionTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 
     private static string RunIl(string code)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             var interpreter = new LangInterpreter();
@@ -66,15 +65,15 @@ public class ReviewFixRegressionTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 
     private static string RunVm(string code)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             var interpreter = new LangInterpreter();
@@ -84,7 +83,7 @@ public class ReviewFixRegressionTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 }

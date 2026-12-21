@@ -2,23 +2,22 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// Todo 治理批次 9 的 IL 回归用例：void 返回的实例方法/全局函数结果被捕获、
 /// 字符串 Assert.Equal、多参 Error 拼接。
 /// </summary>
-[Collection("Sequential")]
 public class IlVoidReturnRegressionTests
 {
     private static (string Out, string Err) CaptureOutputs(Action action)
     {
-        var originalOut = Console.Out;
-        var originalError = Console.Error;
+        var originalOut = TestOutput.Out;
+        var originalError = TestOutput.Error;
         using var outWriter = new StringWriter();
         using var errorWriter = new StringWriter();
-        Console.SetOut(outWriter);
-        Console.SetError(errorWriter);
+        TestOutput.SetOut(outWriter);
+        TestOutput.SetError(errorWriter);
 
         try
         {
@@ -27,8 +26,8 @@ public class IlVoidReturnRegressionTests
         }
         finally
         {
-            Console.SetOut(originalOut);
-            Console.SetError(originalError);
+            TestOutput.SetOut(originalOut);
+            TestOutput.SetError(originalError);
         }
     }
 

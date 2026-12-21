@@ -1,11 +1,10 @@
 using Old8Lang.LangParser;
 
-namespace Old8Lang.Tests.Parser.Basic;
+namespace Old8Lang.Tests.Parser.Lexing;
 
 /// <summary>
 /// 预编译指令解析测试
 /// </summary>
-[Collection("Sequential")]
 public class PreprocessorTests
 {
     [Fact]

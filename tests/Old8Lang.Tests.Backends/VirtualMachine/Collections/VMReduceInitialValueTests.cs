@@ -1,6 +1,6 @@
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Collections;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Collections;
 
 /// <summary>
 /// VM 的 <c>Reduce(reducer, initial)</c> 带初值重载必须以初值起算，空集合直接返回初值。

@@ -2,7 +2,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Async;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Async;
 
 /// <summary>
 /// 虚拟机下的 Task 静态 API 测试
@@ -12,16 +12,15 @@ namespace Old8Lang.Tests.VirtualMachine.Async;
 /// 虚拟机改为在编译期把 <c>Task.方法(...)</c> 改写成带限定名的原生调用，运行期由
 /// <c>VirtualMachine</c> 分发。这些用例锁住该机制的行为。
 /// </remarks>
-[Collection("Sequential")]
 public class VMTaskStaticApiTests
 {
     private static BytecodeFile Compile(string code) => CompileHelper.CompileToBytecode(code);
 
     private static string ExecuteVMCode(string code)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var stringWriter = new StringWriter();
-        Console.SetOut(stringWriter);
+        TestOutput.SetOut(stringWriter);
 
         try
         {
@@ -30,7 +29,7 @@ public class VMTaskStaticApiTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

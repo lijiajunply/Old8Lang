@@ -16,7 +16,7 @@ using Old8Lang.Tests.Shared.IO;
 using Xunit;
 using SysEnvironment = System.Environment;
 
-namespace Old8Lang.Tests.Conformance.EnvironmentTier;
+namespace Old8Lang.Tests.Conformance.Environment;
 
 /// <summary>
 /// 环境档契约：只在 tests/Tools/run_tests.py --profile environment --environment ... 下运行，

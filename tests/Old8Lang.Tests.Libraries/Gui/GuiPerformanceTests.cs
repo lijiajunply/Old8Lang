@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using Old8Lang.GuiLib;
 
-namespace Old8Lang.Tests.Libraries;
+namespace Old8Lang.Tests.Libraries.Gui;
 
 [Trait("Category", "Performance")]
 public class GuiPerformanceTests

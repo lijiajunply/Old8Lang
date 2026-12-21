@@ -1,6 +1,6 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Expressions;
+namespace Old8Lang.Tests.Backends.Compiler.Expressions;
 
 /// <summary>
 /// 接收者为原生 CLR string 的实例方法（IL 模式）。

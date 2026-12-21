@@ -1,7 +1,7 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Decorators;
+namespace Old8Lang.Tests.Backends.Compiler.Decorators;
 
 /// <summary>
 /// 装饰后函数作为实参的三模式回归测试。
@@ -14,7 +14,6 @@ namespace Old8Lang.Tests.Compiler.Decorators;
 /// 转发委托按名查找时抛 <c>NAME_ERROR</c>。本测试固定「异步装饰器已应用在前、
 /// 同步装饰函数在其后声明并作为实参」这一顺序。
 /// </remarks>
-[Collection("Sequential")]
 public class DecoratedFunctionAsArgumentCrossModeTests
 {
     [Fact]

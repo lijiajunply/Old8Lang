@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using Old8Lang.DatabaseLib;
 
-namespace Old8Lang.Tests.Libraries;
+namespace Old8Lang.Tests.Libraries.Database;
 
 /// <summary>
 /// 内存数据库单元测试

@@ -1,7 +1,7 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Classes;
+namespace Old8Lang.Tests.Backends.Compiler.Classes;
 
 /// <summary>
 /// 接口运行时检查（<c>is</c> / <c>as</c>）的三模式回归用例。
@@ -13,16 +13,15 @@ namespace Old8Lang.Tests.Compiler.Classes;
 /// 这里锁定三模式逐行一致的语义：接口实现判定为 true、<c>as</c> 命中返回实例、
 /// 未命中返回 null（含父类实现接口的多级场景）。
 /// </remarks>
-[Collection("Sequential")]
 public class InterfaceRuntimeCheckRetainedTests
 {
     private const string CompileInfoLine = "[编译信息] 编译成功";
 
     private static string CaptureOutput(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -30,7 +29,7 @@ public class InterfaceRuntimeCheckRetainedTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

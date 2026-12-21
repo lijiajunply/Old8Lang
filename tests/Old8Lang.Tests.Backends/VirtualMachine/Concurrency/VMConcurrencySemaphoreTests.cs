@@ -3,13 +3,12 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Concurrency;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Concurrency;
 
 /// <summary>
 /// 虚拟机 Semaphore 并发原语测试
 /// 测试 Semaphore 的创建、获取、释放和释放功能
 /// </summary>
-[Collection("Sequential")]
 public class VMConcurrencySemaphoreTests
 {
     /// <summary>
@@ -33,9 +32,9 @@ public class VMConcurrencySemaphoreTests
         var compiler = new BytecodeCompiler();
         var bytecodeFile = compiler.Compile(ast);
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var stringWriter = new StringWriter();
-        Console.SetOut(stringWriter);
+        TestOutput.SetOut(stringWriter);
 
         try
         {
@@ -45,7 +44,7 @@ public class VMConcurrencySemaphoreTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

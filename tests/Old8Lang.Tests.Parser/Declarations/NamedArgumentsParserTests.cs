@@ -1,12 +1,11 @@
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Functions;
+namespace Old8Lang.Tests.Parser.Declarations;
 
 /// <summary>
 /// 命名参数语法解析测试
 /// </summary>
-[Collection("Sequential")]
 public class NamedArgumentsParserTests
 {
     #region 基础语法解析测试

@@ -3,7 +3,7 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// R3 探针回归：全局函数非法实参与 lock 包装器成员的三模式口径。
@@ -11,7 +11,6 @@ namespace Old8Lang.Tests.Compiler;
 /// - Lock(...) 未列出的成员转发给内部值，与解释器 ToStr 等成员集合一致
 /// - Len / Sleep / GetType 等探针函数在三种模式下结论一致
 /// </summary>
-[Collection("Sequential")]
 public class GlobalFunctionArgumentContractCrossModeTests
 {
     private static void RunAllThreeModes(string code)

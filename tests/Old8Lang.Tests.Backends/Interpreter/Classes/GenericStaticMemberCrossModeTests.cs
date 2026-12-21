@@ -2,13 +2,12 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Interpreter.Classes;
+namespace Old8Lang.Tests.Backends.Interpreter.Classes;
 
 /// <summary>
 /// 泛型类体内用 Counter&lt;T&gt;.count 形式访问静态成员的跨模式测试。
 /// 缺陷背景：解释器在静态/实例方法体里把 T 当成未知类型，IL/VM 按类原名共享静态存储。
 /// </summary>
-[Collection("Sequential")]
 public class GenericStaticMemberCrossModeTests
 {
     private const string InstanceMethodCode = """
@@ -38,9 +37,9 @@ public class GenericStaticMemberCrossModeTests
 
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -48,7 +47,7 @@ public class GenericStaticMemberCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

@@ -1,7 +1,7 @@
 using Old8Lang.Compiler.Helpers;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Async;
+namespace Old8Lang.Tests.Backends.Compiler.Async;
 
 public class IlAsyncGeneratorStreamTests
 {

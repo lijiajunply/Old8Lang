@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// 字符串 for-in 的循环元素在三模式下都是语言 Char 值：
@@ -13,7 +13,6 @@ namespace Old8Lang.Tests.Compiler;
 /// 导致 <c>c &gt;= 'b'</c> 恒为 true、<c>c == 'a'</c> 恒为 false。现在循环元素保持原生 char
 /// （语言 Char 值），动态来源也不再改写。
 /// </remarks>
-[Collection("Sequential")]
 public class StringIterationCharSemanticsCrossModeTests
 {
     [Fact]
@@ -147,9 +146,9 @@ public class StringIterationCharSemanticsCrossModeTests
 
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -157,7 +156,7 @@ public class StringIterationCharSemanticsCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 }

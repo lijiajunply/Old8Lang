@@ -3,12 +3,11 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Classes;
+namespace Old8Lang.Tests.Backends.Interpreter.Classes;
 
 /// <summary>
 /// Super 表达式测试 - 覆盖 super 调用父类方法、访问父类字段、父类构造调用、多层链式调用与错误处理
 /// </summary>
-[Collection("Sequential")]
 public class SuperExpressionTests
 {
     [Fact]
@@ -274,8 +273,8 @@ class B extends A {
 b <- B()
 ";
         var writer = new StringWriter();
-        var original = Console.Out;
-        Console.SetOut(writer);
+        var original = TestOutput.Out;
+        TestOutput.SetOut(writer);
         try
         {
             var interpreter = new LangInterpreter();
@@ -283,7 +282,7 @@ b <- B()
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         Assert.Equal($"caught:METHOD_NOT_FOUND_ERROR{Environment.NewLine}", writer.ToString());

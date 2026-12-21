@@ -5,7 +5,6 @@ namespace Old8Lang.Tests.Backends.Errors;
 /// <summary>
 /// S9 手工 AggregateError：解释、IL、VM 下的构造、Errors/Count、捕获层次、Flatten 与失败边界。
 /// </summary>
-[Collection("Sequential")]
 public class AggregateErrorCrossModeTests
 {
     private sealed record RunResult(string Output, Exception? Error);
@@ -20,9 +19,9 @@ public class AggregateErrorCrossModeTests
 
     private static RunResult Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         Exception? error = null;
         try
         {
@@ -34,7 +33,7 @@ public class AggregateErrorCrossModeTests
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return new RunResult(Normalize(writer.ToString()), error);

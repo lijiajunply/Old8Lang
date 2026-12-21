@@ -1,14 +1,13 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Tests.Interpreter.Modules.Core;
+using Old8Lang.Tests.Backends.Interpreter.Modules.Core;
 using Xunit.Abstractions;
 
-namespace Old8Lang.Tests.Interpreter.Modules.Integration;
+namespace Old8Lang.Tests.Backends.Interpreter.Modules.Integration;
 
 /// <summary>
 /// 真实使用场景集成测试
 /// </summary>
-[Collection("Sequential")]
 public class RealWorldUsageTests(ITestOutputHelper output) : ModuleImportTestBase(output)
 {
     [Fact]

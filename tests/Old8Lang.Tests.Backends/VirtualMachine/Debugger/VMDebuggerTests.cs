@@ -1,8 +1,8 @@
 using Old8Lang.Bytecode.Debugger;
 using VmMachine = Old8Lang.Bytecode.VM.VirtualMachine;
-using Old8Lang.Tests.VirtualMachine;
+using Old8Lang.Tests.Backends.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Debugger;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Debugger;
 
 /// <summary>
 /// VMDebugger 的命中次数条件与 logpoint 行为（不依赖 DAP 协议）。

@@ -2,21 +2,20 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Classes;
+namespace Old8Lang.Tests.Backends.Compiler.Classes;
 
 /// <summary>
 /// 批次 45 回归：类方法体内的裸名静态字段沿父类链解析，写入落在声明该字段的类级存储
 /// （共享同一份静态存储，不复制字段）；限定名 <c>派生类.父类静态字段</c> 同样可用。
 /// 三种执行模式输出一致。
 /// </summary>
-[Collection("Sequential")]
 public class InheritedStaticFieldCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -24,7 +23,7 @@ public class InheritedStaticFieldCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

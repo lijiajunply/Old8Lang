@@ -1,14 +1,13 @@
 using Old8Lang.Error;
-using Old8Lang.Tests.Interpreter.Modules.Core;
+using Old8Lang.Tests.Backends.Interpreter.Modules.Core;
 using Xunit.Abstractions;
 
-namespace Old8Lang.Tests.Interpreter.Modules.Extern;
+namespace Old8Lang.Tests.Backends.Interpreter.Modules.Extern;
 
 /// <summary>
 /// Extern 功能边界和错误测试
 /// 测试各种边界条件、错误处理和异常情况
 /// </summary>
-[Collection("Sequential")]
 public class ExternBoundaryAndErrorTests(ITestOutputHelper output) : ModuleImportTestBase(output)
 {
     #region 文件路径边界测试

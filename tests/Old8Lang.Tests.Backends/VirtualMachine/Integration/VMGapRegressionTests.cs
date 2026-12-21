@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.VirtualMachine.Integration;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Integration;
 
 /// <summary>
 /// 虚拟机模式缺口修复的回归用例。
@@ -15,7 +15,6 @@ namespace Old8Lang.Tests.VirtualMachine.Integration;
 /// 运行期错误源码位置与除零错误、<c>TaskCompletionSource</c> / <c>CancellationTokenSource</c>。
 /// 实测报告见 <c>Reports/2026-10-10-23-20-虚拟机模式缺口修复测试.md</c>。
 /// </remarks>
-[Collection("Sequential")]
 public class VMGapRegressionTests
 {
     private static string ExecuteVm(string code)
@@ -26,9 +25,9 @@ public class VMGapRegressionTests
         // GetType("Dog") 才能解析到 VM 类（否则只能依赖测试进程里的全局注册表残留）。
         var bytecodeFile = new BytecodeCompiler { Interpreter = interpreter }.Compile(ast);
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             new Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
@@ -36,7 +35,7 @@ public class VMGapRegressionTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

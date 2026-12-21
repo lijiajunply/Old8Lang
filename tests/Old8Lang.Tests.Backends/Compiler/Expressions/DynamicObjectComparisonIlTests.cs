@@ -1,6 +1,6 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Expressions;
+namespace Old8Lang.Tests.Backends.Compiler.Expressions;
 
 /// <summary>
 /// IL 模式：两个静态类型为 object 的值做大小比较。

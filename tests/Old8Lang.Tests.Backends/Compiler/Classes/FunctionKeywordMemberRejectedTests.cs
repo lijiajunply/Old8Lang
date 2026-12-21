@@ -2,13 +2,12 @@ using Old8Lang.Bytecode;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Classes;
+namespace Old8Lang.Tests.Backends.Compiler.Classes;
 
 /// <summary>
 /// Todo 1975：类成员用 `function` 关键字时，解析期直接拒绝。此前带修饰符的
 /// `function` 被当成字段、真正的方法名退化为实例方法，三模式表现各不相同。
 /// </summary>
-[Collection("Sequential")]
 public class FunctionKeywordMemberRejectedTests
 {
     [Theory]

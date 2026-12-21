@@ -1,6 +1,6 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Expressions;
+namespace Old8Lang.Tests.Backends.Compiler.Expressions;
 
 /// <summary>
 /// P5 特征测试：IL 模式比较运算符在各类静态类型上的可观察行为。

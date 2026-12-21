@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 namespace Old8Lang.App.Commands;
 
 /// <summary>
@@ -11,7 +12,7 @@ public class HelpCommand : ICommand
 
     public int Execute(string[] args)
     {
-        Console.WriteLine(BasicInfo.Help);
+        ExecutionOutput.WriteLine(BasicInfo.Help);
         return 0;
     }
 }

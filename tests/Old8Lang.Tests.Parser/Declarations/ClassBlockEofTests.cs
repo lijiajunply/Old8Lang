@@ -1,7 +1,7 @@
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Classes;
+namespace Old8Lang.Tests.Parser.Declarations;
 
 /// <summary>
 /// 类体在文件结束处被截断时的解析行为。
@@ -11,7 +11,6 @@ namespace Old8Lang.Tests.Parser.Classes;
 /// 但词法的 EOF 位置不会前进，`class A {` 这类截断文件会让解析器死循环
 /// （`-s` 也会挂住，只能杀进程）。现在直接报语法错误。
 /// </remarks>
-[Collection("Sequential")]
 public class ClassBlockEofTests
 {
     [Fact]

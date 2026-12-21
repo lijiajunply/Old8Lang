@@ -6,7 +6,6 @@ namespace Old8Lang.Tests.Backends.Errors;
 /// <summary>
 /// S1 共享错误能力：标准错误构造、基础成员、Data、HttpError.StatusCode 与 Exception.Wrap。
 /// </summary>
-[Collection("Sequential")]
 public partial class ErrorFoundationCrossModeTests
 {
     private sealed record RunResult(string Output, Exception? Error);
@@ -21,9 +20,9 @@ public partial class ErrorFoundationCrossModeTests
 
     private static RunResult Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         Exception? error = null;
         try
         {
@@ -35,7 +34,7 @@ public partial class ErrorFoundationCrossModeTests
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return new RunResult(Normalize(writer.ToString()), error);

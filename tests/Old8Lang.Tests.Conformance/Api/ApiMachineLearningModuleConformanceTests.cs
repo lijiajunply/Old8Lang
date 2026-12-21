@@ -1,4 +1,4 @@
-using Old8Lang.Tests.TestInfrastructure;
+using Old8Lang.Tests.Conformance.Infrastructure;
 
 namespace Old8Lang.Tests.Conformance.Api;
 
@@ -6,7 +6,6 @@ namespace Old8Lang.Tests.Conformance.Api;
 /// MachineLearning 模块方法（API-MOD-260..272）公共行为契约。上下文初始化、CSV 加载、数据拆分、
 /// 训练→评估→保存→加载完整链均可由语言侧执行；训练产物是不透明 MlModelHandle。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P3Api")]
 public class ApiMachineLearningModuleConformanceTests

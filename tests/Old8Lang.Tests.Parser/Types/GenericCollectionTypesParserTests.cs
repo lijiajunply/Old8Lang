@@ -6,7 +6,6 @@ namespace Old8Lang.Tests.Parser.Types;
 /// 泛型集合类型解析测试
 /// 测试 list<T>, array<T>, dict<K,V> 的语法解析
 /// </summary>
-[Collection("Sequential")]
 public class GenericCollectionTypesParserTests
 {
     #region 基本泛型列表解析

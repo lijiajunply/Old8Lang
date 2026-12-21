@@ -1,6 +1,6 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Async;
+namespace Old8Lang.Tests.Backends.Compiler.Async;
 
 /// <summary>
 /// IL 模式异步状态机的 await 位置覆盖：

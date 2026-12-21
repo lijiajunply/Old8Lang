@@ -2,13 +2,12 @@ using Old8Lang.Bytecode;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// finally 完成状态语义（G8/T19/T20）：finally 内 return/break/continue 在正常完成时生效；
 /// 异常展开期间只结束 finally 体，不覆盖正在传播的异常。三种模式一致。
 /// </summary>
-[Collection("Sequential")]
 public class FinallyCompletionSemanticsTests
 {
     private static void RunAllThreeModes(string code)

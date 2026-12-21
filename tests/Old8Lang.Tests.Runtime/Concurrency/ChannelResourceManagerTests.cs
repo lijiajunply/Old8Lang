@@ -3,12 +3,11 @@ using Old8Lang.Concurrency;
 // 本组用例用带超时的阻塞等待观察「发送/接收被阻塞」，属于测试手段而非生产异步路径。
 #pragma warning disable VSTHRD002, xUnit1031
 
-namespace Old8Lang.Tests.Concurrency;
+namespace Old8Lang.Tests.Runtime.Concurrency;
 
 /// <summary>
 /// ResourceManager Channel 的释放唤醒与阻塞发送语义回归测试。
 /// </summary>
-[Collection("Sequential")]
 public class ChannelResourceManagerTests
 {
     [Fact]

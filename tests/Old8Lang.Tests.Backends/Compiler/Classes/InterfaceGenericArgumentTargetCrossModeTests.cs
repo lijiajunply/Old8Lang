@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Classes;
+namespace Old8Lang.Tests.Backends.Compiler.Classes;
 
 /// <summary>
 /// <c>is</c>/<c>as</c> 右操作数带泛型实参（<c>Container&lt;int&gt;</c>）的三模式契约。
@@ -14,7 +14,6 @@ namespace Old8Lang.Tests.Compiler.Classes;
 /// <c>GenericInstanceExpression</c> 右操作数直接抛未处理异常。
 /// 非接口的泛型实参目标（<c>Box&lt;int&gt;</c>）不参与判定：<c>is</c> 为 false、<c>as</c> 为 null。
 /// </remarks>
-[Collection("Sequential")]
 public class InterfaceGenericArgumentTargetCrossModeTests
 {
     private const string CompileInfoLine = "[编译信息] 编译成功";
@@ -35,9 +34,9 @@ public class InterfaceGenericArgumentTargetCrossModeTests
 
     private static string Run(string code, string workspace, string mode)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             var entry = Path.Combine(workspace, "main.old8");
@@ -60,7 +59,7 @@ public class InterfaceGenericArgumentTargetCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

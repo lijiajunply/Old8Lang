@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using Old8Lang.App.Services;
 using Old8Lang.ProjectManagement.Templates;
 
@@ -52,7 +53,7 @@ public sealed class NewCommand : ICommand
         {
             if (args.Length == 0 || IsHelpToken(args[0]))
             {
-                Console.WriteLine(Help);
+                ExecutionOutput.WriteLine(Help);
                 return 0;
             }
 
@@ -85,7 +86,7 @@ public sealed class NewCommand : ICommand
     {
         if (args.Length == 0)
         {
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine(Help);
             return 0;
         }
 
@@ -105,7 +106,7 @@ public sealed class NewCommand : ICommand
     {
         if (args.Any(IsHelpToken))
         {
-            Console.WriteLine("用法: old8lang new list [--json]\n列出所有内置与已安装的项目模板（离线，按短名排序）。");
+            ExecutionOutput.WriteLine("用法: old8lang new list [--json]\n列出所有内置与已安装的项目模板（离线，按短名排序）。");
             return 0;
         }
 
@@ -152,7 +153,7 @@ public sealed class NewCommand : ICommand
                 warnings = catalog.Warnings
             };
 
-            Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(payload, new System.Text.Json.JsonSerializerOptions
+            ExecutionOutput.WriteLine(System.Text.Json.JsonSerializer.Serialize(payload, new System.Text.Json.JsonSerializerOptions
             {
                 WriteIndented = true
             }));
@@ -161,14 +162,14 @@ public sealed class NewCommand : ICommand
 
         PrintCatalogWarnings(catalog);
 
-        Console.WriteLine("可用项目模板:");
-        Console.WriteLine();
-        Console.WriteLine($"{"短名",-18} {"来源",-6} {"版本",-10} {"包 ID",-30} 描述");
-        Console.WriteLine(new string('-', 90));
+        ExecutionOutput.WriteLine("可用项目模板:");
+        ExecutionOutput.WriteLine();
+        ExecutionOutput.WriteLine($"{"短名",-18} {"来源",-6} {"版本",-10} {"包 ID",-30} 描述");
+        ExecutionOutput.WriteLine(new string('-', 90));
 
         foreach (var entry in catalog.Entries)
         {
-            Console.WriteLine(
+            ExecutionOutput.WriteLine(
                 $"{entry.Descriptor.ShortName,-18} {entry.SourceDisplayName,-6} {entry.Version,-10} {entry.PackageId,-30} {entry.Descriptor.Description}");
         }
 
@@ -179,7 +180,7 @@ public sealed class NewCommand : ICommand
     {
         if (args.Length == 0 || args.Any(IsHelpToken))
         {
-            Console.WriteLine("""
+            ExecutionOutput.WriteLine("""
                 用法: old8lang new install <本地模板目录或包ID[@精确版本]> [选项]
                 将本地模板目录（按快照）或远程受信任模板包安装到用户模板仓库。
 
@@ -300,7 +301,7 @@ public sealed class NewCommand : ICommand
             CommandHelper.PrintSuccess($"已安装模板包 '{result.PackageId}@{result.Version}'。");
         }
 
-        Console.WriteLine($"  包含模板: {string.Join(", ", result.ShortNames)}");
+        ExecutionOutput.WriteLine($"  包含模板: {string.Join(", ", result.ShortNames)}");
         return 0;
     }
 
@@ -308,7 +309,7 @@ public sealed class NewCommand : ICommand
     {
         if (args.Length == 0 || args.Any(IsHelpToken))
         {
-            Console.WriteLine("用法: old8lang new uninstall <包ID>\n卸载已安装的用户模板包（内置模板不可卸载）。");
+            ExecutionOutput.WriteLine("用法: old8lang new uninstall <包ID>\n卸载已安装的用户模板包（内置模板不可卸载）。");
             return args.Length == 0 ? 1 : 0;
         }
 
@@ -327,7 +328,7 @@ public sealed class NewCommand : ICommand
     {
         if (args.Any(IsHelpToken))
         {
-            Console.WriteLine("""
+            ExecutionOutput.WriteLine("""
                 用法: old8lang new update [包ID] [选项]
                 从原始远程源更新已安装的模板包；省略包 ID 时逐包独立更新并汇总结果。
                 本地源模板包请重新执行 'old8lang new install <目录>'。
@@ -453,39 +454,39 @@ public sealed class NewCommand : ICommand
         var writeResult = TemplateWriter.Write(plan);
 
         CommandHelper.PrintSuccess($"已使用模板 '{entry.Descriptor.ShortName}' 创建项目 '{plan.ProjectName}'！");
-        Console.WriteLine($"  目标目录: {writeResult.TargetDirectory}");
+        ExecutionOutput.WriteLine($"  目标目录: {writeResult.TargetDirectory}");
 
         var enabledParams = plan.ResolvedParameters
             .Select(kv => $"{kv.Key}={kv.Value}")
             .ToList();
         if (enabledParams.Count > 0)
         {
-            Console.WriteLine($"  模板参数: {string.Join(", ", enabledParams)}");
+            ExecutionOutput.WriteLine($"  模板参数: {string.Join(", ", enabledParams)}");
         }
 
-        Console.WriteLine();
-        Console.WriteLine("下一步:");
+        ExecutionOutput.WriteLine();
+        ExecutionOutput.WriteLine("下一步:");
         var currentFull = Path.GetFullPath(Directory.GetCurrentDirectory());
         if (!string.Equals(currentFull, writeResult.TargetDirectory, StringComparison.Ordinal))
         {
             var relDir = Path.GetRelativePath(currentFull, writeResult.TargetDirectory);
             var cdTarget = relDir.Contains(' ') ? $"\"{relDir}\"" : relDir;
-            Console.WriteLine($"  cd {cdTarget}");
+            ExecutionOutput.WriteLine($"  cd {cdTarget}");
         }
 
         if (plan.ScriptNames.Contains("test"))
         {
-            Console.WriteLine("  old8lang run test");
+            ExecutionOutput.WriteLine("  old8lang run test");
         }
 
         if (plan.ScriptNames.Contains("build"))
         {
-            Console.WriteLine("  old8lang run build");
+            ExecutionOutput.WriteLine("  old8lang run build");
         }
 
         if (plan.ScriptNames.Contains("start"))
         {
-            Console.WriteLine("  old8lang run start");
+            ExecutionOutput.WriteLine("  old8lang run start");
         }
 
         return 0;
@@ -623,26 +624,26 @@ public sealed class NewCommand : ICommand
     private static void PrintTemplateHelp(TemplateEntry entry)
     {
         var d = entry.Descriptor;
-        Console.WriteLine($"{d.Name} ({d.ShortName})");
-        Console.WriteLine($"  描述: {d.Description}");
-        Console.WriteLine($"  来源: {entry.SourceDisplayName} ({entry.PackageId}@{entry.Version})");
+        ExecutionOutput.WriteLine($"{d.Name} ({d.ShortName})");
+        ExecutionOutput.WriteLine($"  描述: {d.Description}");
+        ExecutionOutput.WriteLine($"  来源: {entry.SourceDisplayName} ({entry.PackageId}@{entry.Version})");
         if (!string.IsNullOrWhiteSpace(d.RuntimeRequirement))
         {
-            Console.WriteLine($"  运行要求: {d.RuntimeRequirement}");
+            ExecutionOutput.WriteLine($"  运行要求: {d.RuntimeRequirement}");
         }
 
-        Console.WriteLine();
-        Console.WriteLine($"用法: old8lang new {d.ShortName} [-n <名称>] [-o <目录>] [模板参数...]");
-        Console.WriteLine();
-        Console.WriteLine("公共选项:");
-        Console.WriteLine("  -n, --name <名称>       项目名称（默认从目标目录推导）");
-        Console.WriteLine("  -o, --output <目录>     输出目录（默认当前目录或 ./<名称>）");
-        Console.WriteLine("  -h, --help              显示此帮助");
+        ExecutionOutput.WriteLine();
+        ExecutionOutput.WriteLine($"用法: old8lang new {d.ShortName} [-n <名称>] [-o <目录>] [模板参数...]");
+        ExecutionOutput.WriteLine();
+        ExecutionOutput.WriteLine("公共选项:");
+        ExecutionOutput.WriteLine("  -n, --name <名称>       项目名称（默认从目标目录推导）");
+        ExecutionOutput.WriteLine("  -o, --output <目录>     输出目录（默认当前目录或 ./<名称>）");
+        ExecutionOutput.WriteLine("  -h, --help              显示此帮助");
 
         if (d.Parameters.Count > 0)
         {
-            Console.WriteLine();
-            Console.WriteLine("模板参数:");
+            ExecutionOutput.WriteLine();
+            ExecutionOutput.WriteLine("模板参数:");
             foreach (var param in d.Parameters.Values)
             {
                 var rangeHint = param.Type switch
@@ -659,16 +660,16 @@ public sealed class NewCommand : ICommand
                 var flag = param.Type == TemplateParameterType.Bool
                     ? $"--{param.Name}"
                     : $"--{param.Name} <{param.Type.ToString().ToLowerInvariant()}>";
-                Console.WriteLine($"  {flag,-24} {param.Description}{rangeHint}");
+                ExecutionOutput.WriteLine($"  {flag,-24} {param.Description}{rangeHint}");
             }
         }
 
-        Console.WriteLine();
-        Console.WriteLine("示例:");
-        Console.WriteLine($"  old8lang new {d.ShortName} -n MyApp");
+        ExecutionOutput.WriteLine();
+        ExecutionOutput.WriteLine("示例:");
+        ExecutionOutput.WriteLine($"  old8lang new {d.ShortName} -n MyApp");
         if (d.Parameters.ContainsKey("tests"))
         {
-            Console.WriteLine($"  old8lang new {d.ShortName} -n MyApp --tests");
+            ExecutionOutput.WriteLine($"  old8lang new {d.ShortName} -n MyApp --tests");
         }
     }
 

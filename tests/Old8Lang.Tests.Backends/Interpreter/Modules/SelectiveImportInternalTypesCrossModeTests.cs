@@ -1,7 +1,7 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Modules;
+namespace Old8Lang.Tests.Backends.Interpreter.Modules;
 
 /// <summary>
 /// 选择性导入后模块内部依赖（内部类、原生返回值）仍可用的跨模式契约。
@@ -12,7 +12,6 @@ namespace Old8Lang.Tests.Interpreter.Modules;
 /// 原生函数返回的 .NET 实例已是一个完整对象，解释器不得再按实参重新构造一次
 /// （否则会以返回值的运行时类型去找构造函数并报 ARGUMENT_ERROR）。
 /// </remarks>
-[Collection("Sequential")]
 public class SelectiveImportInternalTypesCrossModeTests
 {
     private const string HelperModule = """
@@ -54,16 +53,16 @@ public class SelectiveImportInternalTypesCrossModeTests
 
     private static string Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

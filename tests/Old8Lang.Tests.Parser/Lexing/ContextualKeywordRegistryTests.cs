@@ -4,7 +4,6 @@ using Old8Lang.LangParser;
 
 namespace Old8Lang.Tests.Parser.Lexing;
 
-[Collection("Sequential")]
 public class ContextualKeywordRegistryTests
 {
     [Theory]

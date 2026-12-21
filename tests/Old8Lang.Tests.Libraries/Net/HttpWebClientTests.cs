@@ -2,8 +2,9 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 
-namespace Old8Lang.Tests.Libraries;
+namespace Old8Lang.Tests.Libraries.Net;
 
+[Trait("Category", "PerformanceSmoke")]
 public class HttpWebClientTests
 {
     private sealed record RecordedRequest(string Method, string Target, Dictionary<string, string> Headers, string Body);

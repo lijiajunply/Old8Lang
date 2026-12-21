@@ -1,6 +1,6 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Functions;
+namespace Old8Lang.Tests.Backends.Compiler.Functions;
 
 [CollectionDefinition("Console output isolation", DisableParallelization = true)]
 public class ConsoleOutputCollection { }
@@ -26,16 +26,16 @@ public class PrintFormattingTests
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
         var action = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
-        var previous = Console.Out;
+        var previous = TestOutput.Out;
         using var output = new StringWriter();
         try
         {
-            Console.SetOut(output);
+            TestOutput.SetOut(output);
             action();
         }
         finally
         {
-            Console.SetOut(previous);
+            TestOutput.SetOut(previous);
         }
 
         Assert.Equal(string.Join(Environment.NewLine,

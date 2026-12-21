@@ -1,6 +1,6 @@
 using Old8Lang.SerializationLib;
 
-namespace Old8Lang.Tests.Libraries;
+namespace Old8Lang.Tests.Libraries.Serialization;
 
 /// <summary>
 /// 序列化工厂和扩展方法测试

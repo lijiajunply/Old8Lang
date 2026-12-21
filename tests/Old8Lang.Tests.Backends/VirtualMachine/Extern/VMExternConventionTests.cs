@@ -3,7 +3,7 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Extern;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Extern;
 
 /// <summary>
 /// 虚拟机 extern（原生库导入）测试
@@ -17,7 +17,6 @@ namespace Old8Lang.Tests.VirtualMachine.Extern;
 /// 因此这里全部写成跨平台用例，不用「非 Windows 就提前 return」那种会让用例
 /// 在 macOS/Linux 上静默通过、从而制造覆盖率假象的写法。
 /// </remarks>
-[Collection("Sequential")]
 public class VMExternConventionTests
 {
     /// <summary>
@@ -46,9 +45,9 @@ public class VMExternConventionTests
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
 
         try
         {
@@ -57,7 +56,7 @@ public class VMExternConventionTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

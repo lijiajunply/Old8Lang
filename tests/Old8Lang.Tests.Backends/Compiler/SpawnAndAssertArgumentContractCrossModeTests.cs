@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// Todo 773 收口回归：<c>Spawn</c> 非函数实参与 <c>Assert</c> 断言失败的三模式口径。
@@ -11,7 +11,6 @@ namespace Old8Lang.Tests.Compiler;
 /// - <c>Assert(false, "x")</c> 是断言失败路径（<c>Assert(actual, expected)</c> 比较不相等），
 ///   三种模式都抛可捕获的 ASSERTION_ERROR。
 /// </summary>
-[Collection("Sequential")]
 public class SpawnAndAssertArgumentContractCrossModeTests
 {
     private static void RunAllThreeModes(string code)

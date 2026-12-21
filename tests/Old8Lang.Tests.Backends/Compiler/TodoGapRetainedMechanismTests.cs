@@ -1,12 +1,11 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// Todo 确定性缺口中依赖后端机制的保留用例：无托管 NRE 的负向断言与持久化 DLL 加载。
 /// </summary>
-[Collection("Sequential")]
 public class TodoGapRetainedMechanismTests
 {
     private static Exception Unwrap(Exception exception)

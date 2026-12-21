@@ -3,7 +3,7 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Classes;
+namespace Old8Lang.Tests.Backends.Compiler.Classes;
 
 /// <summary>
 /// 批次 47 回归：父类声明写在本类之后（前向类声明）。
@@ -13,14 +13,13 @@ namespace Old8Lang.Tests.Compiler.Classes;
 /// <item>互相继承（A extends B、B extends A）在 IL 给出可捕获的 TYPE_ERROR，不递归导致栈溢出。</item>
 /// </list>
 /// </summary>
-[Collection("Sequential")]
 public class ForwardClassDeclarationCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -28,7 +27,7 @@ public class ForwardClassDeclarationCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

@@ -1,11 +1,10 @@
-using Old8Lang.Tests.TestInfrastructure;
+using Old8Lang.Tests.Conformance.Infrastructure;
 
-namespace Old8Lang.Tests.Conformance.Syntax;
+namespace Old8Lang.Tests.Conformance.Language.PatternsQuery;
 
 /// <summary>
 /// switch 表达式（与 match 等价）三模式行为契约测试。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P2Syntax")]
 public class SwitchExpressionConformanceTests

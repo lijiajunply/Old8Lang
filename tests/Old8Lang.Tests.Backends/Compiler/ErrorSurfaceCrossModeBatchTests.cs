@@ -3,7 +3,7 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// 批次 21 的三处跨模式错误表面回归：
@@ -11,7 +11,6 @@ namespace Old8Lang.Tests.Compiler;
 /// 2. 锁定变量未知成员的类型名统一为语言层名称，IL 给出真实源码位置；
 /// 3. 普通类实例缺失方法调用统一为 METHOD_NOT_FOUND_ERROR。
 /// </summary>
-[Collection("Sequential")]
 public class ErrorSurfaceCrossModeBatchTests
 {
     private const string ModeInterpreter = "interpreter";
@@ -167,15 +166,15 @@ public class ErrorSurfaceCrossModeBatchTests
         foreach (var mode in Modes)
         {
             var writer = new StringWriter();
-            var original = Console.Out;
-            Console.SetOut(writer);
+            var original = TestOutput.Out;
+            TestOutput.SetOut(writer);
             try
             {
                 Execute(code, mode);
             }
             finally
             {
-                Console.SetOut(original);
+                TestOutput.SetOut(original);
             }
 
             // IL 编译会向标准输出写编译提示，只校验程序自身的输出段。
@@ -221,15 +220,15 @@ public class ErrorSurfaceCrossModeBatchTests
         foreach (var mode in Modes)
         {
             var writer = new StringWriter();
-            var original = Console.Out;
-            Console.SetOut(writer);
+            var original = TestOutput.Out;
+            TestOutput.SetOut(writer);
             try
             {
                 Execute(code, mode);
             }
             finally
             {
-                Console.SetOut(original);
+                TestOutput.SetOut(original);
             }
 
             // IL 编译会向标准输出写编译提示，只校验程序自身的输出段。

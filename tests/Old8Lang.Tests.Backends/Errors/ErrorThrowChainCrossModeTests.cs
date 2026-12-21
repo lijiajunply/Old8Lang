@@ -6,7 +6,6 @@ namespace Old8Lang.Tests.Backends.Errors;
 /// <summary>
 /// S3 重抛与异常链：裸重抛、显式重抛、原因/上下文、求值顺序、跨任务/生成器恢复和清理。
 /// </summary>
-[Collection("Sequential")]
 public class ErrorThrowChainCrossModeTests
 {
     private sealed record RunResult(string Output, Exception? Error);
@@ -21,9 +20,9 @@ public class ErrorThrowChainCrossModeTests
 
     private static RunResult Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         Exception? error = null;
         try
         {
@@ -35,7 +34,7 @@ public class ErrorThrowChainCrossModeTests
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return new RunResult(Normalize(writer.ToString()), error);

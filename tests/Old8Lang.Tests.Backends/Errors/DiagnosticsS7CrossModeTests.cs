@@ -6,7 +6,6 @@ namespace Old8Lang.Tests.Backends.Errors;
 /// S7 诊断跨模式：格式化/字典摘要一致性、重抛前后帧与 RequestId 稳定、帧字段形状。
 /// 帧数量受 S5 捕获门控约束（VM 跨函数传播不采集帧，同函数直接抛出只记录当前帧），此处锁定跨模式一致的部分。
 /// </summary>
-[Collection("Sequential")]
 public class DiagnosticsS7CrossModeTests
 {
     private sealed record RunResult(string Output, Exception? Error);
@@ -21,9 +20,9 @@ public class DiagnosticsS7CrossModeTests
 
     private static RunResult Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         Exception? error = null;
         try
         {
@@ -35,7 +34,7 @@ public class DiagnosticsS7CrossModeTests
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return new RunResult(Normalize(writer.ToString()), error);

@@ -2,12 +2,11 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Modules;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Modules;
 
 /// <summary>
 /// 虚拟机模块导入测试
 /// </summary>
-[Collection("Sequential")]
 public class VMImportTests
 {
     private string ExecuteVMCode(string code, string? baseDirectory = null)
@@ -20,12 +19,12 @@ public class VMImportTests
             var compiler = new BytecodeCompiler();
             var bytecodeFile = compiler.Compile(ast);
 
-            var originalOut = Console.Out;
-            var originalErr = Console.Error;
+            var originalOut = TestOutput.Out;
+            var originalErr = TestOutput.Error;
             using var stringWriter = new StringWriter();
             using var errorWriter = new StringWriter();
-            Console.SetOut(stringWriter);
-            Console.SetError(errorWriter);
+            TestOutput.SetOut(stringWriter);
+            TestOutput.SetError(errorWriter);
 
             try
             {
@@ -35,8 +34,8 @@ public class VMImportTests
                 var stdOutput = stringWriter.ToString().Trim();
 
                 // 恢复控制台输出以便调试
-                Console.SetOut(originalOut);
-                Console.SetError(originalErr);
+                TestOutput.SetOut(originalOut);
+                TestOutput.SetError(originalErr);
 
                 if (!string.IsNullOrEmpty(errorOutput))
                 {
@@ -46,8 +45,8 @@ public class VMImportTests
             }
             finally
             {
-                Console.SetOut(originalOut);
-                Console.SetError(originalErr);
+                TestOutput.SetOut(originalOut);
+                TestOutput.SetError(originalErr);
             }
         }
         catch (System.Exception ex)
@@ -99,9 +98,9 @@ public class VMImportTests
             var ast = new LangInterpreter().Build(File.ReadAllText(mainPath));
             var bytecodeFile = new BytecodeCompiler().Compile(ast, mainPath);
 
-            var originalOut = Console.Out;
+            var originalOut = TestOutput.Out;
             using var writer = new StringWriter();
-            Console.SetOut(writer);
+            TestOutput.SetOut(writer);
             try
             {
                 new VM(bytecodeFile, baseDirectory.FullName).Execute();
@@ -109,7 +108,7 @@ public class VMImportTests
             }
             finally
             {
-                Console.SetOut(originalOut);
+                TestOutput.SetOut(originalOut);
             }
         }
         finally

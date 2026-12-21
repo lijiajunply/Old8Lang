@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using Old8Lang.ProjectManagement;
 
 namespace Old8Lang.App.Commands;
@@ -34,8 +35,8 @@ internal sealed class ProjectEnvironmentScope : IDisposable
         var envManager = new EnvironmentManager(projectConfig, environment, projectRoot);
         if (printProjectInfo)
         {
-            Console.WriteLine($"[项目模式] 环境: {envManager.CurrentEnvironment}");
-            Console.WriteLine($"[项目模式] 运行时: {envManager.GetRuntimeMode()}");
+            ExecutionOutput.WriteLine($"[项目模式] 环境: {envManager.CurrentEnvironment}");
+            ExecutionOutput.WriteLine($"[项目模式] 运行时: {envManager.GetRuntimeMode()}");
         }
 
         foreach (var (key, value) in envManager.GetAllVariables())

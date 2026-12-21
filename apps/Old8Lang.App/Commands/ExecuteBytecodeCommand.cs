@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using System.Diagnostics;
 using Old8Lang.Bytecode;
 using Old8Lang.Bytecode.VM;
@@ -26,8 +27,8 @@ public class ExecuteBytecodeCommand : ICommand
     {
         if (args.Length < 1)
         {
-            Console.WriteLine("错误: 缺少文件参数");
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine("错误: 缺少文件参数");
+            ExecutionOutput.WriteLine(Help);
             return 1;
         }
 
@@ -47,13 +48,13 @@ public class ExecuteBytecodeCommand : ICommand
         var ext = Path.GetExtension(fileName).ToLower();
         if (ext != ".o8c")
         {
-            Console.WriteLine($"警告: 文件扩展名应为 .o8c，当前为: {ext}");
+            ExecutionOutput.WriteLine($"警告: 文件扩展名应为 .o8c，当前为: {ext}");
         }
 
         // 检查文件是否存在
         if (!File.Exists(fileName))
         {
-            Console.WriteLine($"错误: 文件不存在: {fileName}");
+            ExecutionOutput.WriteLine($"错误: 文件不存在: {fileName}");
             return 1;
         }
 
@@ -67,11 +68,11 @@ public class ExecuteBytecodeCommand : ICommand
             stopwatch.Stop();
             var loadTime = stopwatch.Elapsed.TotalMilliseconds;
 
-            Console.WriteLine($"已加载字节码文件: {fileName}");
-            Console.WriteLine($"  函数数量: {bytecodeFile.Functions.Count}");
-            Console.WriteLine($"  常量池大小: {bytecodeFile.ConstantPool.Count}");
-            Console.WriteLine($"  全局变量数量: {bytecodeFile.GlobalVariables.Count}");
-            Console.WriteLine();
+            ExecutionOutput.WriteLine($"已加载字节码文件: {fileName}");
+            ExecutionOutput.WriteLine($"  函数数量: {bytecodeFile.Functions.Count}");
+            ExecutionOutput.WriteLine($"  常量池大小: {bytecodeFile.ConstantPool.Count}");
+            ExecutionOutput.WriteLine($"  全局变量数量: {bytecodeFile.GlobalVariables.Count}");
+            ExecutionOutput.WriteLine();
 
             // 执行字节码
             stopwatch.Restart();
@@ -85,21 +86,21 @@ public class ExecuteBytecodeCommand : ICommand
             var executionTime = stopwatch.Elapsed.TotalMilliseconds;
 
             // 输出时间统计
-            Console.WriteLine("\n------------------");
-            Console.WriteLine($"Load Time : {loadTime}ms");
-            Console.WriteLine($"Execution Time : {executionTime}ms");
-            Console.WriteLine($"Total : {loadTime + executionTime}ms");
+            ExecutionOutput.WriteLine("\n------------------");
+            ExecutionOutput.WriteLine($"Load Time : {loadTime}ms");
+            ExecutionOutput.WriteLine($"Execution Time : {executionTime}ms");
+            ExecutionOutput.WriteLine($"Total : {loadTime + executionTime}ms");
 
             return 0;
         }
         catch (Exception e)
         {
             Console.ForegroundColor = ConsoleColor.Red;
-            Console.WriteLine($"执行错误: {e.Message}");
+            ExecutionOutput.WriteLine($"执行错误: {e.Message}");
             if (debugMode || IsDebugBuild)
             {
-                Console.WriteLine($"错误类型: {e.GetType().Name}");
-                Console.WriteLine($"堆栈跟踪: {e.StackTrace}");
+                ExecutionOutput.WriteLine($"错误类型: {e.GetType().Name}");
+                ExecutionOutput.WriteLine($"堆栈跟踪: {e.StackTrace}");
             }
             Console.ResetColor();
             return 1;

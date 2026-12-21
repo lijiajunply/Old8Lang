@@ -5,6 +5,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime;
 
 namespace Old8Lang.GlobalFunctions.Implementations;
 
@@ -54,7 +55,7 @@ public sealed class PrintLineFunction : BaseGlobalFunction
     {
         if (arguments.Length == 0)
         {
-            Console.WriteLine();
+            ExecutionOutput.WriteLine();
             return null;
         }
 
@@ -65,7 +66,7 @@ public sealed class PrintLineFunction : BaseGlobalFunction
             value += ToString(arguments[i]);
         }
 
-        Console.WriteLine(value);
+        ExecutionOutput.WriteLine(value);
         return null;
     }
 

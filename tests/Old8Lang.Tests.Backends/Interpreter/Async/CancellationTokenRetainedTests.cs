@@ -2,12 +2,12 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Async;
+namespace Old8Lang.Tests.Backends.Interpreter.Async;
 
 /// <summary>
 /// CancellationToken 测试 - 测试异步任务取消功能
 /// </summary>
-[Collection("Sequential")]
+[Trait("Category", "PerformanceSmoke")]
 public class CancellationTokenRetainedTests
 {
     #region CancellationToken 基础用法

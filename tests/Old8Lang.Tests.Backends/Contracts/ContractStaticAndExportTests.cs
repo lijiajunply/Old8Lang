@@ -6,7 +6,6 @@ using Old8Lang.TypeSystem;
 
 namespace Old8Lang.Tests.Backends.Contracts;
 
-[Collection("Sequential")]
 public class ContractStaticAndExportTests
 {
     private const string FloorAtSource = """

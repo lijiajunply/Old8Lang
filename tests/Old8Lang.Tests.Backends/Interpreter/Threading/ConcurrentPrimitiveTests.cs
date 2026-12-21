@@ -3,12 +3,11 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Threading;
+namespace Old8Lang.Tests.Backends.Interpreter.Threading;
 
 /// <summary>
 /// 并发原语测试 - 覆盖 Mutex、Semaphore、AtomicInt、Channel、ReadWriteLock、CountDownLatch、CyclicBarrier
 /// </summary>
-[Collection("Sequential")]
 public class ConcurrentPrimitiveTests
 {
     #region Mutex 测试

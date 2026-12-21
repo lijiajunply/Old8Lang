@@ -1,12 +1,11 @@
-using Old8Lang.Tests.Interpreter.Modules.Core;
+using Old8Lang.Tests.Backends.Interpreter.Modules.Core;
 using Xunit.Abstractions;
 
-namespace Old8Lang.Tests.Interpreter.Modules.Namespace;
+namespace Old8Lang.Tests.Backends.Interpreter.Modules.Namespace;
 
 /// <summary>
 /// 模块命名空间测试 - 覆盖命名空间隔离、跨模块符号访问与符号冲突处理
 /// </summary>
-[Collection("Sequential")]
 public class ModuleNamespaceTests(ITestOutputHelper output) : ModuleImportTestBase(output)
 {
     [Fact]

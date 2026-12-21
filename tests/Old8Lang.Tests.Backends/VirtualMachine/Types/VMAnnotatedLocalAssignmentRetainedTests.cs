@@ -2,12 +2,11 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Types;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Types;
 
 /// <summary>
 /// 虚拟机函数内注解局部变量的后续赋值守卫（与解释器对齐）。
 /// </summary>
-[Collection("Sequential")]
 public class VMAnnotatedLocalAssignmentRetainedTests
 {
     private static void RunVm(string code)

@@ -2,12 +2,11 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.EdgeCases;
+namespace Old8Lang.Tests.Conformance.Language.ExceptionsResources;
 
 /// <summary>
 /// Using 语句边界测试和错误测试
 /// </summary>
-[Collection("Sequential")]
 public class UsingStatementEdgeCasesTests
 {
     #region 边界条件测试

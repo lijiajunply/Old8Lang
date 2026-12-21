@@ -14,7 +14,6 @@ namespace Old8Lang.Tests.Integration.Dsl;
 /// 适配插件不引用 Sonqelra 源码；测试把适配插件与 Sonqelra DLL 组装成包目录，
 /// 由宿主包目录探针在运行时解析依赖，覆盖真实分发形态。
 /// </remarks>
-[Collection("Sequential")]
 [Trait("Category", "EnvironmentRequired")]
 public class SonqelraDslIntegrationTests
 {

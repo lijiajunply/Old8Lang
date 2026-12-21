@@ -1,7 +1,7 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Modules;
+namespace Old8Lang.Tests.Backends.Compiler.Modules;
 
 /// <summary>
 /// 模块别名成员访问按「该模块自己的导出」解析同名函数（批次 47 m4，Todo 1585）。
@@ -16,7 +16,6 @@ namespace Old8Lang.Tests.Compiler.Modules;
 /// <item>「裸名后导入覆盖」的既有契约不变：别名访问不受覆盖影响。</item>
 /// </list>
 /// </remarks>
-[Collection("Sequential")]
 public class ModuleAliasSameNameFunctionCrossModeTests
 {
     private const string FunctionModuleA = """
@@ -45,16 +44,16 @@ public class ModuleAliasSameNameFunctionCrossModeTests
 
     private static string Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

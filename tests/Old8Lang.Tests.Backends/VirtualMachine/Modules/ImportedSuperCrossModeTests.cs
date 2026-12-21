@@ -3,7 +3,7 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Modules;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Modules;
 
 /// <summary>
 /// VM 跨模块继承调用 super 的回归（V1）：父类方法要按声明类所在模块解析父链、常量池与函数。
@@ -18,7 +18,6 @@ namespace Old8Lang.Tests.VirtualMachine.Modules;
 /// <item>缺方法 / 参数错误 / 无父类分别报 METHOD_NOT_FOUND_ERROR / ARGUMENT_ERROR / INVALID_OPERATION_ERROR。</item>
 /// </list>
 /// </remarks>
-[Collection("Sequential")]
 public class ImportedSuperCrossModeTests
 {
     private const string BaseModule = """
@@ -31,16 +30,16 @@ public class ImportedSuperCrossModeTests
 
     private static string Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

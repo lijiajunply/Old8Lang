@@ -2,12 +2,11 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Threading;
+namespace Old8Lang.Tests.Backends.Interpreter.Threading;
 
 /// <summary>
 /// 线程同步测试 - 覆盖多线程共享资源访问、锁与临界区、同步顺序与竞态防护
 /// </summary>
-[Collection("Sequential")]
 public class ThreadSynchronizationTests
 {
     #region LockedVariableLangValue 同步操作测试

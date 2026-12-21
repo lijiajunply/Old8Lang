@@ -8,14 +8,13 @@ namespace Old8Lang.Tests.Backends.Compiler.Closures;
 /// <summary>
 /// T23：if/for/catch 嵌套块内创建的闭包与外部局部共享写入，遮蔽与独立调用不串值。
 /// </summary>
-[Collection("Sequential")]
 public class NestedBlockCaptureCrossModeTests
 {
     private static string CaptureOutput(string code, string mode)
     {
         var writer = new StringWriter();
-        var original = Console.Out;
-        Console.SetOut(writer);
+        var original = TestOutput.Out;
+        TestOutput.SetOut(writer);
         try
         {
             switch (mode)
@@ -42,7 +41,7 @@ public class NestedBlockCaptureCrossModeTests
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         var output = writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

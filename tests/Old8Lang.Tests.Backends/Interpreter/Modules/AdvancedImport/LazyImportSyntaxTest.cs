@@ -3,7 +3,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
 using Xunit.Abstractions;
 
-namespace Old8Lang.Tests.Interpreter.Modules.AdvancedImport;
+namespace Old8Lang.Tests.Backends.Interpreter.Modules.AdvancedImport;
 
 /// <summary>
 /// 懒导入语法测试

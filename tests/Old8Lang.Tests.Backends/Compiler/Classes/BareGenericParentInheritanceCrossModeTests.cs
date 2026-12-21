@@ -3,7 +3,7 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Classes;
+namespace Old8Lang.Tests.Backends.Compiler.Classes;
 
 /// <summary>
 /// 批次 45 回归：非泛型子类继承裸泛型父类（<c>class IntBox extends Box</c>）。
@@ -14,14 +14,13 @@ namespace Old8Lang.Tests.Compiler.Classes;
 /// <item>父类类型参数约束不接受 object 时三模式统一 TYPE_ERROR。</item>
 /// </list>
 /// </summary>
-[Collection("Sequential")]
 public class BareGenericParentInheritanceCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -29,7 +28,7 @@ public class BareGenericParentInheritanceCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

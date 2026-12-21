@@ -1,6 +1,6 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Modules;
+namespace Old8Lang.Tests.Backends.Compiler.Modules;
 
 public class StandardLibraryImportRegressionTests
 {

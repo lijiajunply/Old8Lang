@@ -4,7 +4,7 @@ using Old8Lang.Interpreter;
 using Xunit;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Async;
+namespace Old8Lang.Tests.Backends.Async;
 
 /// <summary>
 /// 批次 46：Task 静态类跨模式契约补齐。
@@ -19,7 +19,6 @@ namespace Old8Lang.Tests.Async;
 /// METHOD_NOT_FOUND_ERROR。</item>
 /// </list>
 /// </summary>
-[Collection("Sequential")]
 public class TaskFactoryValueCrossModeTests
 {
     private const string ModeInterpreter = "interpreter";
@@ -76,15 +75,15 @@ public class TaskFactoryValueCrossModeTests
     private static string CaptureOutput(string code, string mode)
     {
         var writer = new StringWriter();
-        var original = Console.Out;
-        Console.SetOut(writer);
+        var original = TestOutput.Out;
+        TestOutput.SetOut(writer);
         try
         {
             Execute(code, mode);
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString();

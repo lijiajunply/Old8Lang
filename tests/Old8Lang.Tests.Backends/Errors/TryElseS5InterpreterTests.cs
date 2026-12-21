@@ -6,7 +6,6 @@ namespace Old8Lang.Tests.Backends.Errors;
 /// <summary>
 /// S5 成功分支：解释器的顺序、清理、早退、传播、确定赋值与生成器恢复。
 /// </summary>
-[Collection("Sequential")]
 public partial class TryElseS5InterpreterTests
 {
     private sealed record RunResult(string Output, Exception? Error);
@@ -21,9 +20,9 @@ public partial class TryElseS5InterpreterTests
 
     private static RunResult Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         Exception? error = null;
         try
         {
@@ -35,7 +34,7 @@ public partial class TryElseS5InterpreterTests
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return new RunResult(Normalize(writer.ToString()), error);

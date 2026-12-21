@@ -1,4 +1,4 @@
-namespace Old8Lang.Tests.TestInfrastructure;
+namespace Old8Lang.Tests.Conformance.Infrastructure;
 
 /// <summary>
 /// 契约用例统一运行器：执行配置校验、环境探测、三模式运行、独立预期评估与跨模式差分比较。
@@ -662,7 +662,7 @@ public static class ConformanceAssert
     /// 严格档：已知缺陷与“缺陷已修复”均视为失败，供 CI 收口使用。默认档只记录状态。
     /// </summary>
     public static bool StrictMode =>
-        Environment.GetEnvironmentVariable("O8_CONFORMANCE_STRICT") == "1";
+        System.Environment.GetEnvironmentVariable("O8_CONFORMANCE_STRICT") == "1";
 
     public static void Pass(ConformanceReport report)
     {

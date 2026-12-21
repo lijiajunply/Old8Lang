@@ -7,7 +7,7 @@ using Old8Lang.ModuleSystem.StandardLibrary;
 using Old8Lang.Modules.Abstractions;
 using Old8LangLib;
 
-namespace Old8Lang.Tests.Architecture;
+namespace Old8Lang.Tests.Integration.Architecture;
 
 /// <summary>
 /// 验证宿主模块目录的显式注册与隔离：宿主创建的执行实例只看见自己的目录，

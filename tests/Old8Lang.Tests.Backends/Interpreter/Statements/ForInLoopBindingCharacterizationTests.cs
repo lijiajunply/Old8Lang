@@ -1,6 +1,6 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Statements;
+namespace Old8Lang.Tests.Backends.Interpreter.Statements;
 
 /// <summary>
 /// P4 特征测试：解释器 for-in / async for-in 的循环变量绑定与每轮作用域。
@@ -8,14 +8,13 @@ namespace Old8Lang.Tests.Interpreter.Statements;
 /// 元组解构、非元组多标识符回落首个标识符、标准路径的按轮作用域（SetLocal）
 /// 与 async for-in 的外层同名变量更新（Set）。
 /// </summary>
-[Collection("Sequential")]
 public class ForInLoopBindingCharacterizationTests
 {
     private static string Run(string code)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             var interpreter = new LangInterpreter();
@@ -24,7 +23,7 @@ public class ForInLoopBindingCharacterizationTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

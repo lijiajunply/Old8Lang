@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using Old8Lang.App.Services;
 using Old8Lang.ProjectManagement;
 
@@ -27,7 +28,7 @@ public class ListCommand : ICommand
     {
         if (args.Contains("-h") || args.Contains("--help"))
         {
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine(Help);
             return 0;
         }
 
@@ -44,10 +45,10 @@ public class ListCommand : ICommand
                 return 0;
             }
 
-            Console.WriteLine($"全局已安装的包 ({globalService.PackagesDir}):");
+            ExecutionOutput.WriteLine($"全局已安装的包 ({globalService.PackagesDir}):");
             foreach (var pkg in globalInstalled)
             {
-                Console.WriteLine($"  - {pkg.Id}@{pkg.Version}");
+                ExecutionOutput.WriteLine($"  - {pkg.Id}@{pkg.Version}");
             }
             return 0;
         }
@@ -68,10 +69,10 @@ public class ListCommand : ICommand
 
         using var service = new PackageService(projectRoot, config);
 
-        Console.WriteLine();
-        Console.WriteLine($"{config.ProjectName}@{config.Version} {projectRoot}");
-        Console.WriteLine($"包仓库: {service.RegistryUrl}");
-        Console.WriteLine();
+        ExecutionOutput.WriteLine();
+        ExecutionOutput.WriteLine($"{config.ProjectName}@{config.Version} {projectRoot}");
+        ExecutionOutput.WriteLine($"包仓库: {service.RegistryUrl}");
+        ExecutionOutput.WriteLine();
 
         var installedPackages = service.GetInstalledPackagesAsync().GetAwaiter().GetResult().ToList();
 
@@ -83,19 +84,19 @@ public class ListCommand : ICommand
             }
             else
             {
-                Console.WriteLine($"全部已安装包 ({service.PackagesDir}):");
+                ExecutionOutput.WriteLine($"全部已安装包 ({service.PackagesDir}):");
                 foreach (var pkg in installedPackages)
                 {
-                    Console.WriteLine($"  ├── {pkg.Id}@{pkg.Version}");
+                    ExecutionOutput.WriteLine($"  ├── {pkg.Id}@{pkg.Version}");
                 }
-                Console.WriteLine();
+                ExecutionOutput.WriteLine();
             }
         }
 
         var prodDeps = config.References.Where(r => !r.IsDevDependency).ToList();
         if (prodDeps.Count > 0)
         {
-            Console.WriteLine("依赖 (dependencies):");
+            ExecutionOutput.WriteLine("依赖 (dependencies):");
             foreach (var dep in prodDeps)
             {
                 var installed = installedPackages.FirstOrDefault(p =>
@@ -103,23 +104,23 @@ public class ListCommand : ICommand
                 if (installed != null)
                 {
                     Console.ForegroundColor = ConsoleColor.Green;
-                    Console.WriteLine($"├── {dep.PackageId}@{installed.Version} (要求: {dep.Version})");
+                    ExecutionOutput.WriteLine($"├── {dep.PackageId}@{installed.Version} (要求: {dep.Version})");
                     Console.ResetColor();
                 }
                 else
                 {
                     Console.ForegroundColor = ConsoleColor.Red;
-                    Console.WriteLine($"├── {dep.PackageId}@{dep.Version} (未安装)");
+                    ExecutionOutput.WriteLine($"├── {dep.PackageId}@{dep.Version} (未安装)");
                     Console.ResetColor();
                 }
             }
-            Console.WriteLine();
+            ExecutionOutput.WriteLine();
         }
 
         var devDeps = config.References.Where(r => r.IsDevDependency).ToList();
         if (devDeps.Count > 0)
         {
-            Console.WriteLine("开发依赖 (devDependencies):");
+            ExecutionOutput.WriteLine("开发依赖 (devDependencies):");
             foreach (var dep in devDeps)
             {
                 var installed = installedPackages.FirstOrDefault(p =>
@@ -127,17 +128,17 @@ public class ListCommand : ICommand
                 if (installed != null)
                 {
                     Console.ForegroundColor = ConsoleColor.Green;
-                    Console.WriteLine($"├── {dep.PackageId}@{installed.Version} (要求: {dep.Version})");
+                    ExecutionOutput.WriteLine($"├── {dep.PackageId}@{installed.Version} (要求: {dep.Version})");
                     Console.ResetColor();
                 }
                 else
                 {
                     Console.ForegroundColor = ConsoleColor.Red;
-                    Console.WriteLine($"├── {dep.PackageId}@{dep.Version} (未安装)");
+                    ExecutionOutput.WriteLine($"├── {dep.PackageId}@{dep.Version} (未安装)");
                     Console.ResetColor();
                 }
             }
-            Console.WriteLine();
+            ExecutionOutput.WriteLine();
         }
 
         if (prodDeps.Count == 0 && devDeps.Count == 0 && !showAll)
@@ -146,7 +147,7 @@ public class ListCommand : ICommand
         }
 
         var langInfo = Apis.ReadJson();
-        Console.WriteLine($"Old8Lang: {langInfo.Var}");
+        ExecutionOutput.WriteLine($"Old8Lang: {langInfo.Var}");
 
         return 0;
     }

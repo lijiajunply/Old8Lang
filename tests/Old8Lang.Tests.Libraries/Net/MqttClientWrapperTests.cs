@@ -4,7 +4,7 @@ using MQTTnet.Client;
 using MQTTnet.Packets;
 using Old8Lang.NetLib;
 
-namespace Old8Lang.Tests.Libraries;
+namespace Old8Lang.Tests.Libraries.Net;
 
 public class MqttClientWrapperTests
 {

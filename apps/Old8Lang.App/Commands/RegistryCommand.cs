@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using Old8Lang.App.Services;
 using Old8Lang.ProjectManagement;
 
@@ -36,7 +37,7 @@ public class RegistryCommand : ICommand
     {
         if (args.Length == 0 || args.Contains("-h") || args.Contains("--help"))
         {
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine(Help);
             return 0;
         }
 
@@ -63,23 +64,23 @@ public class RegistryCommand : ICommand
         var effectiveRegistry = GlobalPackageConfig.ResolveRegistryUrl(projectConfig: projectConfig);
         var effectiveApiKey = GlobalPackageConfig.ResolveApiKey();
 
-        Console.WriteLine($"当前生效仓库: {effectiveRegistry}");
-        Console.WriteLine($"官方默认仓库: {GlobalPackageConfig.DefaultRegistryUrl}");
-        Console.WriteLine($"全局配置文件: {GlobalPackageConfig.GetDefaultConfigPath()}");
-        Console.WriteLine($"全局配置仓库: {globalConfig.Registry ?? "(未设置)"}");
+        ExecutionOutput.WriteLine($"当前生效仓库: {effectiveRegistry}");
+        ExecutionOutput.WriteLine($"官方默认仓库: {GlobalPackageConfig.DefaultRegistryUrl}");
+        ExecutionOutput.WriteLine($"全局配置文件: {GlobalPackageConfig.GetDefaultConfigPath()}");
+        ExecutionOutput.WriteLine($"全局配置仓库: {globalConfig.Registry ?? "(未设置)"}");
 
         var envRegistry = Environment.GetEnvironmentVariable(GlobalPackageConfig.RegistryEnvVar);
         if (!string.IsNullOrWhiteSpace(envRegistry))
         {
-            Console.WriteLine($"环境变量 ({GlobalPackageConfig.RegistryEnvVar}): {envRegistry}");
+            ExecutionOutput.WriteLine($"环境变量 ({GlobalPackageConfig.RegistryEnvVar}): {envRegistry}");
         }
 
         if (projectConfig != null)
         {
-            Console.WriteLine($"项目配置仓库: {projectConfig.GetEffectiveRegistryUrl() ?? "(未设置)"}");
+            ExecutionOutput.WriteLine($"项目配置仓库: {projectConfig.GetEffectiveRegistryUrl() ?? "(未设置)"}");
         }
 
-        Console.WriteLine($"API Key 状态: {(string.IsNullOrEmpty(effectiveApiKey) ? "未配置" : "已配置")}");
+        ExecutionOutput.WriteLine($"API Key 状态: {(string.IsNullOrEmpty(effectiveApiKey) ? "未配置" : "已配置")}");
         return 0;
     }
 
@@ -91,7 +92,7 @@ public class RegistryCommand : ICommand
         if (string.IsNullOrWhiteSpace(url))
         {
             CommandHelper.PrintError("错误: 请提供远程 Old8Lang.PackageManager.Server 地址");
-            Console.WriteLine("示例: old8lang registry set http://localhost:5000");
+            ExecutionOutput.WriteLine("示例: old8lang registry set http://localhost:5000");
             return 1;
         }
 
@@ -173,7 +174,8 @@ public class RegistryCommand : ICommand
         var projectConfig = ProjectConfig.LoadFromDirectory(projectRoot);
 
         using var service = new PackageService(projectRoot, projectConfig, urlOverride);
-        Console.WriteLine($"正在测试连接: {service.RegistryUrl}/v3/index.json ...");
+
+        ExecutionOutput.WriteLine($"正在测试连接: {service.RegistryUrl}/v3/index.json ...");
 
         var ok = service.TestRegistryConnectionAsync().GetAwaiter().GetResult();
         if (ok)
@@ -192,7 +194,7 @@ public class RegistryCommand : ICommand
         if (string.IsNullOrWhiteSpace(apiKey))
         {
             CommandHelper.PrintError("错误: 请提供 API Key");
-            Console.WriteLine("用法: old8lang registry set-key <密钥>");
+            ExecutionOutput.WriteLine("用法: old8lang registry set-key <密钥>");
             return 1;
         }
 
@@ -215,7 +217,7 @@ public class RegistryCommand : ICommand
     private static int UnknownSubCommand(string subCommand)
     {
         CommandHelper.PrintError($"错误: 未知子命令 '{subCommand}'");
-        Console.WriteLine("使用 'old8lang registry -h' 查看帮助");
+        ExecutionOutput.WriteLine("使用 'old8lang registry -h' 查看帮助");
         return 1;
     }
 }

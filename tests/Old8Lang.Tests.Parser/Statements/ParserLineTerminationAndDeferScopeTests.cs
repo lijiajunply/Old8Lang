@@ -5,14 +5,13 @@ using Old8Lang.Error;
 using Old8Lang.LangParser;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Statement;
+namespace Old8Lang.Tests.Parser.Statements;
 
 /// <summary>
 /// 行终止与作用域相关的解析契约：
 /// 1. 换行开头的 '[' 是新语句（数组字面量/数组解构），不是上一行的索引访问；
 /// 2. defer 只能出现在函数/方法/lambda 的函数体内。
 /// </summary>
-[Collection("Sequential")]
 public class ParserLineTerminationAndDeferScopeTests
 {
     #region 换行开头的 '['

@@ -9,7 +9,6 @@ namespace Old8Lang.Tests.Parser.Expressions;
 /// <summary>
 /// switch 表达式解析测试：覆盖赋值、返回、实参、嵌套、括号表达式语句、旧块语句兼容与混写报错定位。
 /// </summary>
-[Collection("Sequential")]
 public class SwitchExpressionParserTests
 {
     private static BlockStatement Parse(string code)

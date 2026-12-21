@@ -1,11 +1,10 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Unit;
+namespace Old8Lang.Tests.Backends.Compiler.Unit;
 
 /// <summary>
 /// IL生成模块单元测试
 /// </summary>
-[Collection("Sequential")]
 public class IlGenerationTests
 {
     /// <summary>

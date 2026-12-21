@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 namespace Old8Lang.AST.Expression.StaticValues;
 
 /// <summary>
@@ -290,12 +291,12 @@ public static class MockLib
     public static void PrintCalls(MockObject mock, string methodName)
     {
         var calls = mock.GetCalls(methodName);
-        Console.WriteLine($"\n方法 '{methodName}' 的调用记录 (共 {calls.Count} 次):");
+        ExecutionOutput.WriteLine($"\n方法 '{methodName}' 的调用记录 (共 {calls.Count} 次):");
 
         for (int i = 0; i < calls.Count; i++)
         {
             var args = string.Join(", ", calls[i].Select(a => a?.ToString() ?? "null"));
-            Console.WriteLine($"  [{i + 1}] ({args})");
+            ExecutionOutput.WriteLine($"  [{i + 1}] ({args})");
         }
     }
 

@@ -1,7 +1,7 @@
 using System.Collections;
 using System.Reflection;
 using System.Text.Json;
-using Old8Lang.Tests.TestInfrastructure;
+using Old8Lang.Tests.Conformance.Infrastructure;
 
 namespace Old8Lang.Tests.Conformance;
 
@@ -9,7 +9,6 @@ namespace Old8Lang.Tests.Conformance;
 /// 把已编译套件中的逻辑用例落盘为本轮计划清单，并校验场景清单没有陈旧或悬空映射。
 /// 仅统计引用了语法/API 清单条目的用例；P1/P4 等自造 FeatureId 的用例不进入覆盖分母。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P5Gate")]
 public class ScenarioInventoryTests
@@ -182,7 +181,7 @@ public class ScenarioInventoryTests
 
     private static void WriteInventory(ScenarioInventory inventory)
     {
-        var configured = Environment.GetEnvironmentVariable("O8_CONFORMANCE_INVENTORY_FILE");
+        var configured = System.Environment.GetEnvironmentVariable("O8_CONFORMANCE_INVENTORY_FILE");
         var path = string.IsNullOrWhiteSpace(configured)
             ? Path.Combine(LocateRepoRoot(), "TestResults", "conformance-inventory.json")
             : Path.GetFullPath(configured.Trim());

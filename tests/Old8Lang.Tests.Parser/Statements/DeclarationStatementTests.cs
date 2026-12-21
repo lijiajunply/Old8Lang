@@ -1,12 +1,11 @@
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Statement;
+namespace Old8Lang.Tests.Parser.Statements;
 
 /// <summary>
 /// 声明语句测试，测试各种声明语句（函数、类、标识符等）和其他语法的错误
 /// </summary>
-[Collection("Sequential")]
 public class DeclarationStatementTests
 {
     /// <summary>

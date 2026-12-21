@@ -9,7 +9,7 @@ using Old8Lang.Compiler.Verification;
 using Old8Lang.Interpreter;
 using Xunit.Abstractions;
 
-namespace Old8Lang.Tests.Compiler.Async;
+namespace Old8Lang.Tests.Backends.Compiler.Async;
 
 /// <summary>
 /// B2：await 受控交错矩阵与失败探针。
@@ -755,11 +755,11 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
                 var instanceId = Interlocked.Increment(ref _instanceCounter);
 
                 var writer = new StringWriter();
-                var originalOut = Console.Out;
+                var originalOut = TestOutput.Out;
                 string? output = null;
                 try
                 {
-                    Console.SetOut(writer);
+                    TestOutput.SetOut(writer);
                     var task = Assert.IsAssignableFrom<Task<object>>(
                         branch.Invoke(null, [useFast, fast.Task, slow.Task]));
                     Assert.False(task.IsCompleted);
@@ -770,7 +770,7 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
                 }
                 finally
                 {
-                    Console.SetOut(originalOut);
+                    TestOutput.SetOut(originalOut);
                 }
 
                 Assert.False(string.IsNullOrEmpty(output));

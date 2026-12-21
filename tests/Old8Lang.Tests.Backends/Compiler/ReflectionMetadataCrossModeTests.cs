@@ -2,13 +2,12 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// 反射元数据跨模式一致性回归（changes/Todo.md 1752/1757/1768）：
 /// 函数对象、全局函数 parameters、继承字段在解释器/IL/VM 输出逐字一致。
 /// </summary>
-[Collection("Sequential")]
 public class ReflectionMetadataCrossModeTests
 {
     private static string RunInterpreter(string code)
@@ -16,9 +15,9 @@ public class ReflectionMetadataCrossModeTests
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             ast.Run(interpreter.Manager);
@@ -26,7 +25,7 @@ public class ReflectionMetadataCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 
@@ -35,9 +34,9 @@ public class ReflectionMetadataCrossModeTests
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter)();
@@ -50,7 +49,7 @@ public class ReflectionMetadataCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 
@@ -58,9 +57,9 @@ public class ReflectionMetadataCrossModeTests
     {
         var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             new VM(bytecode).Execute();
@@ -68,7 +67,7 @@ public class ReflectionMetadataCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

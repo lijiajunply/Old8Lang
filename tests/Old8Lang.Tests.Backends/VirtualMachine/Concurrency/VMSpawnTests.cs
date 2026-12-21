@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Concurrency;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Concurrency;
 
 /// <summary>
 /// 虚拟机 spawn（创建线程）生命周期测试
@@ -11,7 +11,6 @@ namespace Old8Lang.Tests.VirtualMachine.Concurrency;
 /// `spawn` 只创建线程，不启动；必须调用 `Start()` 线程才会执行，之后用 `Join()` 等待结束
 /// 并取回线程函数的返回值。语法文档 §5.10 已按此说明。
 /// </remarks>
-[Collection("Sequential")]
 public class VMSpawnTests
 {
     private static readonly string[] IgnorableOutput = ["Time", "Total", "Parser Build", "Bytecode", "VM Exec"];
@@ -21,9 +20,9 @@ public class VMSpawnTests
         var interpreter = new LangInterpreter();
         var bytecodeFile = new BytecodeCompiler().Compile(interpreter.Build(code));
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
 
         try
         {
@@ -36,7 +35,7 @@ public class VMSpawnTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

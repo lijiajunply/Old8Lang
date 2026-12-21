@@ -3,12 +3,11 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Statements;
+namespace Old8Lang.Tests.Backends.Interpreter.Statements;
 
 /// <summary>
 /// 枚举跨模式差异保留：as string 名称转换、常量表达式标志位、元数据属性、跨枚举比较与缺失成员报错只在解释模式有正确行为。
 /// </summary>
-[Collection("Sequential")]
 public class EnumRetainedTests
 {
     /// <summary>

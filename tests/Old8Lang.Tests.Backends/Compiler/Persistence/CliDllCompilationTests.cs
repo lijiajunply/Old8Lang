@@ -4,7 +4,7 @@ using Old8Lang.Compiler.Persistence;
 using Old8Lang.Interpreter;
 using Old8Lang.Tests.Shared.Processes;
 
-namespace Old8Lang.Tests.Compiler.Persistence;
+namespace Old8Lang.Tests.Backends.Compiler.Persistence;
 
 /// <summary>
 /// IL 持久化 CLI DLL 编译端到端测试：

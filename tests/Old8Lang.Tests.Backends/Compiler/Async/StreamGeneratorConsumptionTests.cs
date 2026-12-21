@@ -2,14 +2,13 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Async;
+namespace Old8Lang.Tests.Backends.Compiler.Async;
 
 /// <summary>
 /// T232/T233：异步生成器（<c>-&gt; stream</c> 与 <c>async { ... }</c> 绑定）被普通
 /// <c>for-in</c> / <c>async for-in</c> 消费时的跨模式契约：求和结果、break 与异常路径的
 /// <c>finally</c> 只执行一次，以及生成器对捕获变量的写回。
 /// </summary>
-[Collection("Sequential")]
 public class StreamGeneratorConsumptionTests
 {
     private static void RunAllThreeModes(string code)

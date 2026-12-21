@@ -3,13 +3,12 @@ using Old8Lang.AST.Expression.Generators;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Runtime;
+namespace Old8Lang.Tests.Backends.Interpreter;
 
 /// <summary>
 /// R2-7 回归：解释器异步生成器在 Reset/Dispose 时必须释放跨 yield 缓存的内部枚举器，
 /// 取消并等待 ParallelMap 的在途回调，而不是让它们在后台继续执行。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Performance")]
 public class AsyncGeneratorResetTests
 {

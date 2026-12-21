@@ -3,7 +3,7 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Classes;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Classes;
 
 /// <summary>
 /// 批次 47 回归：类声明前向引用（子类写在父类之前）在三模式下一致。
@@ -15,14 +15,13 @@ namespace Old8Lang.Tests.VirtualMachine.Classes;
 /// 普通父类、泛型父类（含「非泛型子类继承写在后面的泛型父类」）、三级父链都要覆盖。
 /// 互相继承（A extends B / B extends A）在 VM 报可捕获的语言错误，不能挂死。
 /// </remarks>
-[Collection("Sequential")]
 public class ForwardClassDeclarationCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -30,7 +29,7 @@ public class ForwardClassDeclarationCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

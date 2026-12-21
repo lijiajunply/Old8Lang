@@ -1,11 +1,10 @@
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Interfaces;
+namespace Old8Lang.Tests.Parser.Declarations;
 
 /// <summary>
 /// 接口与抽象类交互测试
 /// </summary>
-[Collection("Sequential")]
 public class InterfaceAbstractClassInteractionTests
 {
     #region 接口与抽象类组合使用

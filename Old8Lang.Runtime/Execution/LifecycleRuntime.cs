@@ -24,7 +24,7 @@ public static class LifecycleRuntime
     /// <summary>把清理阶段捕获到的异常打印到 stderr（不传播）。</summary>
     public static void ReportDeferFailure(Exception exception)
     {
-        Console.Error.WriteLine(DeferExceptionPrefix + exception.Message);
+        Old8Lang.Runtime.ExecutionOutput.ErrorWriteLine(DeferExceptionPrefix + exception.Message);
     }
 
     /// <summary>

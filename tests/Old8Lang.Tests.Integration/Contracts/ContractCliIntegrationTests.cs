@@ -3,7 +3,6 @@ using Old8Lang.App.Commands;
 
 namespace Old8Lang.Tests.Integration.Contracts;
 
-[Collection("Sequential")]
 public class ContractCliIntegrationTests : IDisposable
 {
     private readonly string _directory;
@@ -28,9 +27,9 @@ public class ContractCliIntegrationTests : IDisposable
 
     private static (int ExitCode, string Output) RunCommand(ICommand command, params string[] args)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             var exitCode = command.Execute(args);
@@ -38,7 +37,7 @@ public class ContractCliIntegrationTests : IDisposable
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

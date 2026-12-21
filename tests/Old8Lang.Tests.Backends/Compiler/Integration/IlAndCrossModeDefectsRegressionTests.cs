@@ -3,7 +3,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Integration;
+namespace Old8Lang.Tests.Backends.Compiler.Integration;
 
 /// <summary>
 /// 2026-11-28 IL 与跨模式缺陷修复回归测试：
@@ -12,7 +12,6 @@ namespace Old8Lang.Tests.Compiler.Integration;
 /// - IL 值类型变量在 catch 中赋异常时保留成功分支值
 /// - 三模式线程异常口径统一
 /// </summary>
-[Collection("Sequential")]
 public class IlAndCrossModeDefectsRegressionTests
 {
     [Fact]

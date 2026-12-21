@@ -2,14 +2,13 @@ using Old8Lang.Bytecode;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Language;
+namespace Old8Lang.Tests.Conformance.Language.Concurrency;
 
 /// <summary>
 /// lock() 的绑定级锁定契约（T10）：被锁绑定不可删除且三种模式一致；
 /// 标记按绑定保存，参数遮蔽独立；块作用域退出释放标记（解释器）；
 /// 包装器的读写能力按模式验证。
 /// </summary>
-[Collection("Sequential")]
 public class LockBindingTests
 {
     private static void RunAllThreeModes(string code)

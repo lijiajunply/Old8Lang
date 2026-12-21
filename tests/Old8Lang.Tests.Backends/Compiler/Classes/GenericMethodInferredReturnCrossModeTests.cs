@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Classes;
+namespace Old8Lang.Tests.Backends.Compiler.Classes;
 
 /// <summary>
 /// 泛型方法/泛型函数缺少返回类型注解时的跨模式回归。
@@ -10,14 +10,13 @@ namespace Old8Lang.Tests.Compiler.Classes;
 /// 方法体内 return 的值被丢弃，IL 调用点还把结果当成无返回值表达式拒绝，
 /// 而解释器与虚拟机正常返回值。
 /// </summary>
-[Collection("Sequential")]
 public class GenericMethodInferredReturnCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -25,7 +24,7 @@ public class GenericMethodInferredReturnCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

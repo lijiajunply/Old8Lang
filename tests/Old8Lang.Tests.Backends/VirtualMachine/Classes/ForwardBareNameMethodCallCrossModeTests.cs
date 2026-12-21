@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Classes;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Classes;
 
 /// <summary>
 /// 批次 49 回归：类/mixin 方法体内对后声明方法做裸名前向调用，三模式一致。
@@ -15,14 +15,13 @@ namespace Old8Lang.Tests.VirtualMachine.Classes;
 /// 先登记方法签名再编译方法体，并让裸名解析沿 mixin 自身与父 mixin 的方法表查找，
 /// 实例方法按 <c>this</c> 接收者分派。位置实参、命名实参、语句形式都要覆盖。
 /// </remarks>
-[Collection("Sequential")]
 public class ForwardBareNameMethodCallCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -30,7 +29,7 @@ public class ForwardBareNameMethodCallCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

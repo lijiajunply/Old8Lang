@@ -3,7 +3,7 @@ using Old8Lang.AST.Statement;
 using Old8Lang.Interpreter;
 using Old8Lang.Syntax;
 
-namespace Old8Lang.Tests.Architecture;
+namespace Old8Lang.Tests.Integration.Architecture;
 
 /// <summary>
 /// 块语句迁移到语法程序集后的分类与边界测试。

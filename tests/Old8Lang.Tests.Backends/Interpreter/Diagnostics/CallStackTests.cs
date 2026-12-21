@@ -1,6 +1,6 @@
 using Old8Lang.Debugger;
 
-namespace Old8Lang.Tests.Diagnostics;
+namespace Old8Lang.Tests.Backends.Interpreter.Diagnostics;
 
 /// <summary>
 /// 调用栈测试

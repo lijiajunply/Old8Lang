@@ -1,13 +1,12 @@
 using Old8Lang.InstanceMethods.Implementations.Dictionary;
 using Old8Lang.InstanceMethods.Implementations.List;
 
-namespace Old8Lang.Tests.Concurrency;
+namespace Old8Lang.Tests.Runtime.Concurrency;
 
 /// <summary>
 /// 原生 List/Dictionary 写入（Add/Clear/RemoveAt/Insert/Remove/Pop/字典写入的 VM 分支）
 /// 在并发下的完整性回归。
 /// </summary>
-[Collection("Sequential")]
 public class NativeCollectionWriteTests
 {
     [Trait("Category", "PerformanceSmoke")]

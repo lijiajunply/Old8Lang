@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using Old8Lang.Tests.Shared.Processes;
 
-namespace Old8Lang.Tests.ProjectManagement;
+namespace Old8Lang.Tests.Integration.ProjectSystem;
 
 /// <summary>
 /// 验证 old8lang init 生成的脚本模板与 run &lt;script&gt; 前缀兼容及参数透传。

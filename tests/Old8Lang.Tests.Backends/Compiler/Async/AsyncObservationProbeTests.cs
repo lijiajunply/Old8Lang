@@ -5,13 +5,12 @@ using Old8Lang.Compiler.Persistence;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Async;
+namespace Old8Lang.Tests.Backends.Compiler.Async;
 
 /// <summary>
 /// T02/T03 持续观察探针：IL 异步状态机保存局部类实例后在 await 期间重绑定全局，
 /// 以及同步 lambda 内调用含 await 的异步函数，均不得静默跳过或抛 MoveNext NRE。
 /// </summary>
-[Collection("Sequential")]
 public class AsyncObservationProbeTests
 {
     private const string T02RebindCode = """
@@ -115,15 +114,15 @@ public class AsyncObservationProbeTests
     private static string Capture(Action action)
     {
         var writer = new StringWriter();
-        var original = Console.Out;
-        Console.SetOut(writer);
+        var original = TestOutput.Out;
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         var output = writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

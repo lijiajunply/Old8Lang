@@ -4,7 +4,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Collections;
+namespace Old8Lang.Tests.Backends.Interpreter.Collections;
 
 public class NegativeIndexErrorTests
 {

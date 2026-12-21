@@ -13,7 +13,7 @@ using Old8Lang.Interpreter;
 using Old8Lang.ModuleSystem.Loading;
 using Moq;
 
-namespace Old8Lang.Tests.Runtime;
+namespace Old8Lang.Tests.Runtime.Values;
 
 public class InitializationContractTests
 {

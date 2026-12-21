@@ -2,21 +2,20 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Classes;
+namespace Old8Lang.Tests.Backends.Compiler.Classes;
 
 /// <summary>
 /// Todo 1581 收口回归：多级继承中同名实例字段按「名字共享一份存储」，
 /// 父类方法读取字段时看到的是最派生类写入的值；类方法体内的裸方法调用
 /// 在三种模式都按隐式 <c>this.method()</c> 分派（Todo 1598 补齐 IL）。
 /// </summary>
-[Collection("Sequential")]
 public class InheritedFieldRedeclarationCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -24,7 +23,7 @@ public class InheritedFieldRedeclarationCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

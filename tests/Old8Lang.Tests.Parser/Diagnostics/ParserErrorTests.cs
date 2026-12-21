@@ -6,7 +6,6 @@ namespace Old8Lang.Tests.Parser.Diagnostics;
 /// <summary>
 /// 解析器错误测试 - 覆盖不完整语句、非法表达式、错误信息准确性与后续解析恢复
 /// </summary>
-[Collection("Sequential")]
 public class ParserErrorTests
 {
     [Theory]

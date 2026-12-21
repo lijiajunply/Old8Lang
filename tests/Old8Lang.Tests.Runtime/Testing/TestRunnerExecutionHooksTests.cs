@@ -2,7 +2,6 @@ using Old8Lang.AST.Expression.StaticValues;
 
 namespace Old8Lang.Tests.Runtime.Testing;
 
-[Collection("Sequential")]
 public class TestRunnerExecutionHooksTests
 {
     [Fact]

@@ -1,8 +1,8 @@
 using Old8Lang.Error;
-using Old8Lang.Tests.Interpreter.Modules.Core;
+using Old8Lang.Tests.Backends.Interpreter.Modules.Core;
 using Xunit.Abstractions;
 
-namespace Old8Lang.Tests.Interpreter.Modules.Extern;
+namespace Old8Lang.Tests.Backends.Interpreter.Modules.Extern;
 
 /// <summary>
 /// 供 ManagedDllExternTests 通过 dotnetdll: 导入的托管测试目标类
@@ -18,7 +18,6 @@ public static class ManagedDllExternTestHelper
 /// .NET 托管 DLL Extern 功能测试（解释模式）
 /// 覆盖 C#: / cs: / csharp: / dotnetdll: 前缀、方法块、单方法、别名、命名参数与错误处理
 /// </summary>
-[Collection("Sequential")]
 public class ManagedDllExternRetainedTests(ITestOutputHelper output) : ModuleImportTestBase(output)
 {
 

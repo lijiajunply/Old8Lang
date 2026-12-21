@@ -1,12 +1,11 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.VirtualMachine.Integration;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Integration;
 
 /// <summary>
 /// 闭包捕获与嵌套函数作用域的虚拟机回归用例。
 /// </summary>
-[Collection("Sequential")]
 public class VMClosureScopeRegressionTests
 {
     private static string ExecuteVm(string code)
@@ -15,9 +14,9 @@ public class VMClosureScopeRegressionTests
         var ast = interpreter.Build(code);
         var bytecodeFile = new BytecodeCompiler().Compile(ast);
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             new Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
@@ -25,7 +24,7 @@ public class VMClosureScopeRegressionTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

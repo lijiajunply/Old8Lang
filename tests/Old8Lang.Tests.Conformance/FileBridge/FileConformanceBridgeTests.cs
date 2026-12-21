@@ -1,6 +1,7 @@
 using System.Text.Json;
+using Old8Lang.Tests.Shared.IO;
 using System.Text.RegularExpressions;
-using Old8Lang.Tests.TestInfrastructure;
+using Old8Lang.Tests.Conformance.Infrastructure;
 
 namespace Old8Lang.Tests.Conformance.FileBridge;
 
@@ -8,12 +9,11 @@ namespace Old8Lang.Tests.Conformance.FileBridge;
 /// 共享文件契约桥接：读取 TestFiles/Conformance/manifest.json，转换为 ConformanceCase 走三模式，
 /// 并用同一份期望对真实 CLI 结果做验收。清单同时保证辅助资源不会被当作入口执行。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P4Files")]
 public class FileConformanceBridgeTests
 {
-    private static readonly string SuiteRoot = Path.Combine(AppContext.BaseDirectory, "TestFiles", "Conformance");
+    private static readonly string SuiteRoot = ResourceLocator.ResolveTestFile("Conformance");
     private static readonly FileManifestDocument Manifest = FileManifestDocument.Load(SuiteRoot);
     private static readonly ConformanceRunner FileRunner = new(catalog: null);
 
@@ -105,12 +105,12 @@ public class FileConformanceBridgeTests
     }
 
     /// <summary>
-    /// 文件桥接只从测试输出目录按清单路径读取，不依赖进程当前工作目录。
+    /// 文件桥接经 ResourceLocator 从仓库工作树 TestFiles 读取清单，不依赖输出目录复制。
     /// </summary>
     [Fact]
-    public void Manifest_IsLocatedUnderTestOutputDirectory()
+    public void Manifest_IsLocatedUnderRepositoryTestFiles()
     {
-        Assert.StartsWith(AppContext.BaseDirectory, SuiteRoot, StringComparison.Ordinal);
+        Assert.StartsWith(Path.GetFullPath(ResourceLocator.TestFilesRoot), SuiteRoot, StringComparison.Ordinal);
         Assert.True(File.Exists(Path.Combine(SuiteRoot, "manifest.json")));
     }
 

@@ -9,7 +9,6 @@ namespace Old8Lang.Tests.Parser.Lexing;
 /// <summary>
 /// T32：数字分隔符 _ 仅允许位于两个数字之间（整数、小数、指数）。
 /// </summary>
-[Collection("Sequential")]
 public class NumericSeparatorLexingTests
 {
     [Theory]

@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// 值的 <c>.GetType()</c> 跨模式语义回归（changes/Todo.md）：
@@ -10,7 +10,6 @@ namespace Old8Lang.Tests.Compiler;
 /// （<c>Int</c> / <c>String</c> / <c>Bool</c> / <c>Double</c> / <c>Char</c> / <c>List</c> /
 /// <c>Dictionary</c> / 用户类名），解释器/IL/VM 输出逐字一致。
 /// </summary>
-[Collection("Sequential")]
 public class GetTypeNameCrossModeTests
 {
     private static string RunInterpreter(string code)
@@ -18,9 +17,9 @@ public class GetTypeNameCrossModeTests
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             ast.Run(interpreter.Manager);
@@ -28,7 +27,7 @@ public class GetTypeNameCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 
@@ -37,9 +36,9 @@ public class GetTypeNameCrossModeTests
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter)();
@@ -52,7 +51,7 @@ public class GetTypeNameCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 
@@ -60,9 +59,9 @@ public class GetTypeNameCrossModeTests
     {
         var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             new VM(bytecode).Execute();
@@ -70,7 +69,7 @@ public class GetTypeNameCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

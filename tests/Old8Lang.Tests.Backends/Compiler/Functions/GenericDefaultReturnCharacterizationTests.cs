@@ -3,13 +3,12 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Hosting;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Functions;
+namespace Old8Lang.Tests.Backends.Compiler.Functions;
 
 /// <summary>
 /// 泛型函数特化的默认返回值特征测试：函数体最后一条不是 return 时，
 /// IL 特化按返回类型发射默认值（int→0、string→null、其他值类型→Initobj）。
 /// </summary>
-[Collection("Sequential")]
 public class GenericDefaultReturnCharacterizationTests
 {
     private static LangValueType RunIl(string code, string globalName)

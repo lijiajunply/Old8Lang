@@ -5,9 +5,8 @@ using Old8Lang.Error;
 using Old8Lang.LangParser;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Statement;
+namespace Old8Lang.Tests.Parser.Statements;
 
-[Collection("Sequential")]
 public class ThrowExpressionS6Tests
 {
     [Fact]

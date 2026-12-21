@@ -3,13 +3,12 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Classes;
+namespace Old8Lang.Tests.Backends.Compiler.Classes;
 
 /// <summary>
 /// 内置实例方法按语言声明形参数量绑定：多余实参在三种模式下都拒绝
 /// （IL 编译期、解释器/VM 运行期），不再回落到 CLR 同名重载。
 /// </summary>
-[Collection("Sequential")]
 public class BuiltinInstanceMethodArityCrossModeTests
 {
     [Fact]
@@ -97,9 +96,9 @@ public class BuiltinInstanceMethodArityCrossModeTests
 
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -107,7 +106,7 @@ public class BuiltinInstanceMethodArityCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 }

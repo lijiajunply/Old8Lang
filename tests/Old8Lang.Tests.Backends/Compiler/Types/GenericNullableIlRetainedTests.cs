@@ -1,6 +1,6 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Types;
+namespace Old8Lang.Tests.Backends.Compiler.Types;
 
 /// <summary>
 /// IL 模式下泛型可空参数（<c>T?</c>）与泛型特化的实参转换。

@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Extern;
+namespace Old8Lang.Tests.Backends.Compiler.Extern;
 
 /// <summary>
 /// 原生 extern 符号解析时点与错误码的三模式契约（Todo「原生 extern 符号解析时点不一」收口）。
@@ -12,7 +12,6 @@ namespace Old8Lang.Tests.Compiler.Extern;
 /// <c>METHOD_NOT_FOUND_ERROR</c>，缺库 / 库格式错误统一抛可捕获的 <c>IO_ERROR</c>。
 /// 因此「只声明不调用」在三种模式下都不报错。
 /// </remarks>
-[Collection("Sequential")]
 public class ExternBindingContractTests
 {
     private static readonly string NativeLibraryName = OperatingSystem.IsWindows()

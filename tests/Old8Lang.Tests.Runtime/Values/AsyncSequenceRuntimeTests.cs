@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Threading.Channels;
 using Old8Lang.Runtime;
 
-namespace Old8Lang.Tests.Runtime;
+namespace Old8Lang.Tests.Runtime.Values;
 
 /// <summary>
 /// P5 异步有界数据流的核心契约测试：并发上限、容量预算、排序、故障优先、
@@ -11,7 +11,6 @@ namespace Old8Lang.Tests.Runtime;
 /// 粗粒度窗口与 5s 超时用于确认「没有额外工作启动」，属关键场景粗阈值用例。
 /// </summary>
 [Trait("Category", "PerformanceSmoke")]
-[Collection("Sequential")]
 public class AsyncSequenceRuntimeTests
 {
     private static async IAsyncEnumerable<object?> ItemsAsync(

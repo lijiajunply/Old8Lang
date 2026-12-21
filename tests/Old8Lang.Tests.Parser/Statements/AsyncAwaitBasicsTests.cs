@@ -1,12 +1,11 @@
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Async;
+namespace Old8Lang.Tests.Parser.Statements;
 
 /// <summary>
 /// 异步编程基础语法测试
 /// </summary>
-[Collection("Sequential")]
 public class AsyncAwaitBasicsTests
 {
     #region async/await 基础语法

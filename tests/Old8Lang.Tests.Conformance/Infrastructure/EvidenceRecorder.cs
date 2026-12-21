@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Old8Lang.Tests.TestInfrastructure;
+namespace Old8Lang.Tests.Conformance.Infrastructure;
 
 /// <summary>
 /// 把每个 CaseId × Mode 的判定结果追加到本轮 JSONL 证据文件。
@@ -21,7 +21,7 @@ public static class EvidenceRecorder
 
     private static readonly Lazy<string> RunIdLazy = new(() =>
     {
-        var configured = Environment.GetEnvironmentVariable("O8_CONFORMANCE_RUN_ID");
+        var configured = System.Environment.GetEnvironmentVariable("O8_CONFORMANCE_RUN_ID");
         return string.IsNullOrWhiteSpace(configured)
             ? $"{DateTime.UtcNow:yyyyMMddTHHmmssZ}-{Guid.NewGuid().ToString("N")[..8]}"
             : configured.Trim();
@@ -123,7 +123,7 @@ public static class EvidenceRecorder
 
     private static string ResolveOutputPath()
     {
-        var configured = Environment.GetEnvironmentVariable("O8_CONFORMANCE_EVIDENCE_FILE");
+        var configured = System.Environment.GetEnvironmentVariable("O8_CONFORMANCE_EVIDENCE_FILE");
         var repoRoot = LocateRepoRoot();
 
         if (!string.IsNullOrWhiteSpace(configured))

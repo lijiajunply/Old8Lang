@@ -10,7 +10,6 @@ namespace Old8Lang.Tests.Integration.Dsl;
 /// 使用已构建的 <c>Old8Lang.App.dll</c> 启动新进程；插件包目录由临时项目提供，
 /// 覆盖 o8package.json 显式启用、References 版本解析与全新进程装配。
 /// </remarks>
-[Collection("Sequential")]
 public class DslCliIntegrationTests
 {
     private const string EchoEntryType = "Old8Lang.Tests.Shared.Dsl.EchoDslPluginFactory";

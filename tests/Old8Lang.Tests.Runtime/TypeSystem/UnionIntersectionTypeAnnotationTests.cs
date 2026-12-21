@@ -1,12 +1,11 @@
 using Old8Lang.Interpreter;
 using Old8Lang.TypeSystem;
 
-namespace Old8Lang.Tests.TypeSystem;
+namespace Old8Lang.Tests.Runtime.TypeSystem;
 
 /// <summary>
 /// 联合类型和交叉类型的类型系统测试
 /// </summary>
-[Collection("Sequential")]
 public class UnionIntersectionTypeAnnotationTests
 {
     #region 联合类型解析测试

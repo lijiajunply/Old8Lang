@@ -9,7 +9,7 @@ using Old8Lang.ModuleSystem.StandardLibrary;
 using Old8Lang.TypeSystem;
 using Xunit.Abstractions;
 
-namespace Old8Lang.Tests.Performance;
+namespace Old8Lang.Tests.Conformance.Combinatorial.Directed;
 
 /// <summary>
 /// P6 证据测量：冷/热启动拆分、进程级 GC 分配字节、释放后存活、吞吐/延迟与编译耗时。
@@ -17,7 +17,6 @@ namespace Old8Lang.Tests.Performance;
 /// 分配计数使用 <see cref="GC.GetTotalAllocatedBytes(bool)"/>（进程级、跨线程），
 /// 不使用 <see cref="GC.GetAllocatedBytesForCurrentThread"/> 冒充异步分配。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Performance")]
 public class LazyPipelineEvidenceTests
 {

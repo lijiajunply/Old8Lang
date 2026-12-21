@@ -1,4 +1,4 @@
-using Old8Lang.Tests.TestInfrastructure;
+using Old8Lang.Tests.Conformance.Infrastructure;
 
 namespace Old8Lang.Tests.Conformance.Combinatorial;
 
@@ -6,7 +6,6 @@ namespace Old8Lang.Tests.Conformance.Combinatorial;
 /// P4 高风险交互：闭包写回 × 循环捕获、return/break × try-finally。
 /// 每个交互固定一份内联源码与精确 stdout；已知缺陷保留正确预期并由 KnownDefectLink 标记。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P4HighRisk")]
 public class HighRiskInteractionConformanceTests

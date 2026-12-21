@@ -5,6 +5,7 @@ namespace Old8Lang.Tests.LanguageServer.Services;
 /// <summary>
 /// WorkspaceIndex 跨文件索引测试
 /// </summary>
+[Trait("Category", "PerformanceSmoke")]
 public class WorkspaceIndexTests : IDisposable
 {
     private readonly string _root;

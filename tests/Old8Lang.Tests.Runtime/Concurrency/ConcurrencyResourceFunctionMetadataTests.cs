@@ -2,12 +2,11 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.GlobalFunctions.Implementations.Concurrency;
 
-namespace Old8Lang.Tests.Concurrency;
+namespace Old8Lang.Tests.Runtime.Concurrency;
 
 /// <summary>
 /// 并发资源全局函数的注册契约：名称、参数名、数量与声明返回类型。
 /// </summary>
-[Collection("Sequential")]
 public class ConcurrencyResourceFunctionMetadataTests
 {
     public static TheoryData<BaseGlobalFunction, string, string[], int, int, Type, bool> Functions => new()

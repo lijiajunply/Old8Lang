@@ -2,7 +2,6 @@ using Old8Lang.Error;
 
 namespace Old8Lang.Tests.Backends.Contracts;
 
-[Collection("Sequential")]
 public class ContractCrossModeTests
 {
     [Fact]

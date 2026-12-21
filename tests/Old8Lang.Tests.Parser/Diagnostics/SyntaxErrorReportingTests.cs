@@ -6,7 +6,6 @@ namespace Old8Lang.Tests.Parser.Diagnostics;
 /// <summary>
 /// 语法错误的报告质量 - 消息、位置与修复建议
 /// </summary>
-[Collection("Sequential")]
 public class SyntaxErrorReportingTests
 {
     [Fact]

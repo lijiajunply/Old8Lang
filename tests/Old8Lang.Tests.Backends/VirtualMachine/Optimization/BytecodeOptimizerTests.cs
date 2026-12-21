@@ -2,9 +2,8 @@ using Old8Lang.Bytecode;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.VirtualMachine.Optimization;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Optimization;
 
-[Collection("Sequential")]
 public class BytecodeOptimizerTests
 {
     private static BytecodeFile CompileCode(string code, bool enableOptimization = true)

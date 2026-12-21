@@ -3,7 +3,7 @@ using Old8Lang.Compiler.Verification;
 using Old8Lang.Interpreter;
 using Xunit;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// M3：IL 模式源码位置还原与反汇编（--disasm）的回归测试。

@@ -4,13 +4,12 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Interpreter.Exceptions;
+namespace Old8Lang.Tests.Backends.Interpreter.Exceptions;
 
 /// <summary>
 /// 批次 22：属性缺失错误的类型名必须使用语言层类型名（与 <c>typeof()</c> 一致），
 /// 不能泄漏 <c>StringLangValue</c> 之类的内部类型名，且三种后端给出同一个类型名。
 /// </summary>
-[Collection("Sequential")]
 public class AttributeErrorTypeNameTests
 {
     // VM 在进程内把消息重排为不带引号的形态，这里只抽取类型名本身。

@@ -4,13 +4,12 @@ using Old8Lang.AST.Statement;
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Statement;
+namespace Old8Lang.Tests.Parser.Statements;
 
 /// <summary>
 /// 枚举声明语句测试
 /// 测试枚举定义的语法解析，包括正确语法、边界情况和错误处理
 /// </summary>
-[Collection("Sequential")]
 public class EnumDeclarationTests
 {
     #region 正确语法测试

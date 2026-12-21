@@ -9,7 +9,6 @@ namespace Old8Lang.Tests.Parser.Statements;
 /// for-in 与 async for-in 共享标识符列表解析时的特征测试。
 /// 固定单/多标识符绑定、位置与错误消息，供实现收敛前后对照。
 /// </summary>
-[Collection("Sequential")]
 public class ForInIdentifierListCharacterizationTests
 {
     private static T LoopOf<T>(BlockStatement program) where T : OldStatement =>

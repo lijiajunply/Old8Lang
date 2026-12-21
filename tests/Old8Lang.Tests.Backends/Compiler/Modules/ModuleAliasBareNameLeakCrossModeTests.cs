@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Modules;
+namespace Old8Lang.Tests.Backends.Compiler.Modules;
 
 /// <summary>
 /// 别名导入与选择性导入不提升未绑定裸名的跨模式契约（批次 51/52 探针顺带发现的缺陷）。
@@ -15,7 +15,6 @@ namespace Old8Lang.Tests.Compiler.Modules;
 /// 缺陷背景：IL 内联模块后无条件把隔离槽位复制成导入方裸名局部变量并传播槽位映射，
 /// 别名导入与选择性导入因此泄漏裸名。
 /// </remarks>
-[Collection("Sequential")]
 public class ModuleAliasBareNameLeakCrossModeTests
 {
     private const string Module = """
@@ -37,16 +36,16 @@ public class ModuleAliasBareNameLeakCrossModeTests
 
     private static string Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

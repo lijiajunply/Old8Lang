@@ -1,6 +1,6 @@
 using Old8Lang.Tests.Shared.Processes;
 
-namespace Old8Lang.Tests.Compiler.Modules;
+namespace Old8Lang.Tests.Backends.Compiler.Modules;
 
 /// <summary>
 /// 入口文件相对导入的解析基准跨模式契约（Todo 2461）。
@@ -17,7 +17,6 @@ namespace Old8Lang.Tests.Compiler.Modules;
 /// 模块只导出函数：模块级变量跨模块读取属于 IL 的另一条待修契约（批次 49），
 /// 不在这里混用，避免本组用例同时受无关缺陷影响。
 /// </remarks>
-[Collection("Sequential")]
 public class EntryRelativeImportCrossModeTests
 {
     private const string ModeInterpreter = "-f";

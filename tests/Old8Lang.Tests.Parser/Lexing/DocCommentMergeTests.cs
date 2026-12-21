@@ -6,7 +6,6 @@ namespace Old8Lang.Tests.Parser.Lexing;
 /// <summary>
 /// 固定文档注释插入 Token 流的绑定顺序，供 4b 合并优化对照。
 /// </summary>
-[Collection("Sequential")]
 public class DocCommentMergeTests
 {
     [Fact]

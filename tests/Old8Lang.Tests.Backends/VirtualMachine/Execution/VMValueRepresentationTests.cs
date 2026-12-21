@@ -4,12 +4,11 @@ using Old8Lang.Bytecode.Metadata;
 using Xunit.Abstractions;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Execution;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Execution;
 
 /// <summary>
 /// 类型化值表示（<see cref="VmValue"/>）、类型化栈、局部/全局槽位与闭包共享单元语义及零分配回归测试。
 /// </summary>
-[Collection("Sequential")]
 public class VMValueRepresentationTests(ITestOutputHelper output)
 {
     [Fact]

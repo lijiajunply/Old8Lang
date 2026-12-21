@@ -1,13 +1,12 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Language;
+namespace Old8Lang.Tests.Conformance.Language.Collections;
 
 /// <summary>
 /// T08 回归：对象解构赋值在解释器 / IL / 虚拟机三模式行为一致，
 /// 覆盖字段读取、弃元、缺失键、非对象右侧、部分赋值、右侧单次求值与类字段目标。
 /// </summary>
-[Collection("Sequential")]
 public class ObjectDestructuringTests
 {
     private static void RunAllThreeModes(string code)

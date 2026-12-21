@@ -1,15 +1,14 @@
 using System.Runtime.InteropServices;
 using Old8Lang.Error;
-using Old8Lang.Tests.Interpreter.Modules.Core;
+using Old8Lang.Tests.Backends.Interpreter.Modules.Core;
 using Xunit.Abstractions;
 
-namespace Old8Lang.Tests.Interpreter.Modules.Extern;
+namespace Old8Lang.Tests.Backends.Interpreter.Modules.Extern;
 
 /// <summary>
 /// Native DLL Extern 功能测试（解释模式）
 /// 测试 C/C++ P/Invoke 功能
 /// </summary>
-[Collection("Sequential")]
 public class NativeDllExternTests(ITestOutputHelper output) : ModuleImportTestBase(output)
 {
     #region Windows 平台测试

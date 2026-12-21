@@ -5,7 +5,7 @@ using Old8Lang.Concurrency;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Concurrency;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Concurrency;
 
 /// <summary>
 /// VM 线程生命周期、组合方法兼容性与 GC 自动回收回归测试
@@ -291,7 +291,7 @@ public class VMThreadLifecycleAndReclamationTests
     }
 
     [Fact]
-    [Trait("Category", "PerformanceSmoke")]
+    [Trait("Category", "Performance")]
     public void Spawn_RepeatedJoinWithoutDispose_DoesNotLeakManagedHeap()
     {
         const string code = """

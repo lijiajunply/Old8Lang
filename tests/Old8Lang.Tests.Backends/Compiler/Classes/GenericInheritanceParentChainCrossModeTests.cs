@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Classes;
+namespace Old8Lang.Tests.Backends.Compiler.Classes;
 
 /// <summary>
 /// 批次 42 回归：泛型子类特化的父链元数据。
@@ -11,14 +11,13 @@ namespace Old8Lang.Tests.Compiler.Classes;
 /// 方法查找都沿 BaseClassName 上溯）。这里按三模式对齐：
 /// 泛型子类继承非泛型父类、覆盖父类方法、以及泛型子类继承泛型父类。
 /// </summary>
-[Collection("Sequential")]
 public class GenericInheritanceParentChainCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -26,7 +25,7 @@ public class GenericInheritanceParentChainCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

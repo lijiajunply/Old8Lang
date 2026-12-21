@@ -10,7 +10,6 @@ namespace Old8Lang.Tests.Integration.Dsl;
 /// 成功加载路径由 <see cref="DslCliIntegrationTests"/> 在全新 CLI 进程中覆盖，
 /// 那里不存在测试宿主已加载同名程序集的问题。
 /// </remarks>
-[Collection("Sequential")]
 public class DslPluginLoaderTests
 {
     private static void CreatePackage(string root, string packageId, string version)

@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using Old8Lang.App.Services;
 
 namespace Old8Lang.App.Commands;
@@ -32,7 +33,7 @@ public class UnpackCommand : ICommand
         // 解析参数
         if (args.Contains("-h") || args.Contains("--help"))
         {
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine(Help);
             return 0;
         }
 
@@ -41,7 +42,7 @@ public class UnpackCommand : ICommand
         if (string.IsNullOrEmpty(packagePath))
         {
             CommandHelper.PrintError("错误: 缺少包文件路径参数");
-            Console.WriteLine("使用 old8lang unpack -h 查看帮助");
+            ExecutionOutput.WriteLine("使用 old8lang unpack -h 查看帮助");
             return 1;
         }
 
@@ -70,7 +71,7 @@ public class UnpackCommand : ICommand
             if (!force)
             {
                 CommandHelper.PrintError($"错误: 目标目录已存在: {outputPath}");
-                Console.WriteLine("使用 -f 或 --force 选项强制覆盖");
+                ExecutionOutput.WriteLine("使用 -f 或 --force 选项强制覆盖");
                 return 1;
             }
 
@@ -89,15 +90,15 @@ public class UnpackCommand : ICommand
             var package = service.ReadPackageMetadataAsync(outputPath).GetAwaiter().GetResult();
 
             CommandHelper.PrintSuccess("\n✓ 解包完成!");
-            Console.WriteLine($"输出目录: {outputPath}");
+            ExecutionOutput.WriteLine($"输出目录: {outputPath}");
 
             if (package != null)
             {
-                Console.WriteLine($"\n包信息:");
-                Console.WriteLine($"  名称: {package.Id}");
-                Console.WriteLine($"  版本: {package.Version}");
-                Console.WriteLine($"  作者: {package.Author}");
-                Console.WriteLine($"  描述: {package.Description}");
+                ExecutionOutput.WriteLine($"\n包信息:");
+                ExecutionOutput.WriteLine($"  名称: {package.Id}");
+                ExecutionOutput.WriteLine($"  版本: {package.Version}");
+                ExecutionOutput.WriteLine($"  作者: {package.Author}");
+                ExecutionOutput.WriteLine($"  描述: {package.Description}");
             }
 
             return 0;
@@ -106,7 +107,7 @@ public class UnpackCommand : ICommand
         {
             CommandHelper.PrintError($"解包失败: {ex.Message}");
 #if DEBUG
-            Console.WriteLine($"堆栈跟踪: {ex.StackTrace}");
+            ExecutionOutput.WriteLine($"堆栈跟踪: {ex.StackTrace}");
 #endif
             return 1;
         }

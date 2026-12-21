@@ -9,15 +9,7 @@ public static class ResourceLocator
 
     public static string RepositoryRoot => RepositoryRootPath.Value;
 
-    public static string TestFilesRoot
-    {
-        get
-        {
-            var copied = Path.Combine(AppContext.BaseDirectory, "TestFiles");
-            if (Directory.Exists(copied)) return copied;
-            return Path.Combine(RepositoryRoot, "tests", "TestFiles");
-        }
-    }
+    public static string TestFilesRoot => Path.Combine(RepositoryRoot, "tests", "TestFiles");
 
     public static string ResolveTestFile(string relativePath)
     {

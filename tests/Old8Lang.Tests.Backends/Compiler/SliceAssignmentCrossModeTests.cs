@@ -3,13 +3,12 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// 切片赋值/删除的跨模式契约：列表可替换、插入、删除与省略边界，数组只允许等长替换，
 /// 字符串不可写，步长必须为 1。
 /// </summary>
-[Collection("Sequential")]
 public class SliceAssignmentCrossModeTests
 {
     private static void RunAllThreeModes(string code)

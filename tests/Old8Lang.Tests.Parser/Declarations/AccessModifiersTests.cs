@@ -1,12 +1,11 @@
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Classes;
+namespace Old8Lang.Tests.Parser.Declarations;
 
 /// <summary>
 /// 访问修饰符测试
 /// </summary>
-[Collection("Sequential")]
 public class AccessModifiersTests
 {
     #region 访问修饰符正确语法

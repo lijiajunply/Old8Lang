@@ -2,14 +2,13 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// 标准库模块桥接的原生方法在参数非法时，三种后端都必须抛出可被语言 try/catch 捕获的
 /// 语言错误（带 ErrorCode），不能把 .NET 异常（ArgumentNullException / FormatException /
 /// InvalidOperationException 等）原样泄漏给语言层。
 /// </summary>
-[Collection("Sequential")]
 public class NativeModuleHostExceptionTests
 {
     private static void RunAllThreeModes(string code)

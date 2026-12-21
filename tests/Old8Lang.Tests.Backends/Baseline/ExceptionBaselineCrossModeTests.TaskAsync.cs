@@ -1,4 +1,4 @@
-namespace Old8Lang.Tests.Baseline;
+namespace Old8Lang.Tests.Backends.Baseline;
 
 public partial class ExceptionBaselineCrossModeTests
 {

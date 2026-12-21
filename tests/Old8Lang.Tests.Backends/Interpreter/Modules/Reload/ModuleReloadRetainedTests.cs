@@ -3,15 +3,14 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
 using Old8Lang.ModuleSystem.Core;
 using Old8Lang.ModuleSystem.Loading;
-using Old8Lang.Tests.Interpreter.Modules.Core;
+using Old8Lang.Tests.Backends.Interpreter.Modules.Core;
 using Xunit.Abstractions;
 
-namespace Old8Lang.Tests.Interpreter.Modules.Reload;
+namespace Old8Lang.Tests.Backends.Interpreter.Modules.Reload;
 
 /// <summary>
 /// 模块重载与缓存管理测试 - 覆盖模块缓存管理、热重载、依赖更新与单次运行重复导入去重
 /// </summary>
-[Collection("Sequential")]
 public class ModuleReloadRetainedTests(ITestOutputHelper output) : ModuleImportTestBase(output)
 {
     [Fact]

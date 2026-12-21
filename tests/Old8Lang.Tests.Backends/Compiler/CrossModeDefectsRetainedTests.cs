@@ -5,7 +5,7 @@ using Old8Lang.Execution;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// 跨模式缺陷回归中只能按后端机制验证的保留片段：

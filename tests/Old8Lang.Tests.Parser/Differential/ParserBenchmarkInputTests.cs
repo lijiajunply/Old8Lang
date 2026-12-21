@@ -8,7 +8,6 @@ namespace Old8Lang.Tests.Parser.Differential;
 /// 固定 Parser 基准输入：哈希、行数与全流程可解析性。
 /// 分类输入覆盖调用、声明、赋值、深层表达式、注释密集与长链，按规模递增。
 /// </summary>
-[Collection("Sequential")]
 public class ParserBenchmarkInputTests
 {
     private const string InputsFormat = "parser-benchmark-inputs v1";

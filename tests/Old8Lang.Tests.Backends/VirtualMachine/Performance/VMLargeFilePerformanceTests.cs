@@ -2,9 +2,8 @@ using System.Diagnostics;
 using System.Text;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Performance;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Performance;
 
-[Collection("Sequential")]
 [Trait("Category", "Performance")]
 public class VMLargeFilePerformanceTests
 {

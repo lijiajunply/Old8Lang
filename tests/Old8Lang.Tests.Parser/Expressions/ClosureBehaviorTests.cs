@@ -1,12 +1,11 @@
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Lambda;
+namespace Old8Lang.Tests.Parser.Expressions;
 
 /// <summary>
 /// Lambda闭包行为测试
 /// </summary>
-[Collection("Sequential")]
 public class ClosureBehaviorTests
 {
     #region 闭包基本行为

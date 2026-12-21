@@ -1,4 +1,4 @@
-namespace Old8Lang.Tests.TestInfrastructure;
+namespace Old8Lang.Tests.Conformance.Infrastructure;
 
 /// <summary>
 /// 由模式预期推导出必须完成的断言 ID 集合。计划（inventory）与证据（JSONL）共用同一实现，

@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Expressions;
+namespace Old8Lang.Tests.Backends.Compiler.Expressions;
 
 /// <summary>
 /// 无类型标注的整数乘法溢出语义的三模式回归。
@@ -27,7 +27,7 @@ public class IntegerMultiplicationOverflowCrossModeTests
             interpreter.Build(code).Run(interpreter.Manager);
         });
 
-        // 编译信息由编译器直接写到 Console.Out，放在捕获区间之外，只比较执行阶段的输出。
+        // 编译信息由编译器直接写到 TestOutput.Out，放在捕获区间之外，只比较执行阶段的输出。
         var ilInterpreter = new LangInterpreter();
         var ilEntry = Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter);
         var ilOutput = CaptureOutput(ilEntry);
@@ -42,16 +42,16 @@ public class IntegerMultiplicationOverflowCrossModeTests
 
     private static string CaptureOutput(Action action)
     {
-        var previous = Console.Out;
+        var previous = TestOutput.Out;
         using var output = new StringWriter();
         try
         {
-            Console.SetOut(output);
+            TestOutput.SetOut(output);
             action();
         }
         finally
         {
-            Console.SetOut(previous);
+            TestOutput.SetOut(previous);
         }
 
         return output.ToString().ReplaceLineEndings("\n");

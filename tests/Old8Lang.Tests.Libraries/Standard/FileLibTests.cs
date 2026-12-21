@@ -1,6 +1,6 @@
 using Old8LangLib;
 
-namespace Old8Lang.Tests.Libraries;
+namespace Old8Lang.Tests.Libraries.Standard;
 
 /// <summary>
 /// 文件操作库测试

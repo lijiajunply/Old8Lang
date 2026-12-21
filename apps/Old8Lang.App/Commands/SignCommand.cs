@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using Old8Lang.App.Services;
 
 namespace Old8Lang.App.Commands;
@@ -41,7 +42,7 @@ public class SignCommand : ICommand
         // 解析参数
         if (args.Contains("-h") || args.Contains("--help"))
         {
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine(Help);
             return 0;
         }
 
@@ -50,7 +51,7 @@ public class SignCommand : ICommand
         if (string.IsNullOrEmpty(packagePath))
         {
             CommandHelper.PrintError("错误: 缺少包文件路径参数");
-            Console.WriteLine("使用 old8lang sign -h 查看帮助");
+            ExecutionOutput.WriteLine("使用 old8lang sign -h 查看帮助");
             return 1;
         }
 
@@ -82,13 +83,13 @@ public class SignCommand : ICommand
 
             // 显示证书信息
             CommandHelper.PrintInfo("\n证书信息:");
-            Console.WriteLine(service.GetCertificateInfo(certificate));
+            ExecutionOutput.WriteLine(service.GetCertificateInfo(certificate));
 
             // 检查证书是否过期
             if (certificate.NotAfter < DateTime.UtcNow)
             {
                 CommandHelper.PrintWarning("\n⚠ 警告: 证书已过期！");
-                Console.Write("是否继续签名？(y/N): ");
+                ExecutionOutput.Write("是否继续签名？(y/N): ");
                 var response = Console.ReadLine()?.Trim().ToLower();
                 if (response != "y" && response != "yes")
                 {
@@ -107,13 +108,13 @@ public class SignCommand : ICommand
 
             // 显示结果
             CommandHelper.PrintSuccess("\n✓ 签名完成!");
-            Console.WriteLine($"签名文件: {signaturePath}");
-            Console.WriteLine($"\n签名信息:");
-            Console.WriteLine($"  算法: {signature.Algorithm}");
-            Console.WriteLine($"  签名者: {signature.Signer.Name}");
-            Console.WriteLine($"  邮箱: {signature.Signer.Email}");
-            Console.WriteLine($"  签名时间: {signature.Timestamp:yyyy-MM-dd HH:mm:ss} UTC");
-            Console.WriteLine($"  证书指纹: {signature.Signer.CertificateThumbprint}");
+            ExecutionOutput.WriteLine($"签名文件: {signaturePath}");
+            ExecutionOutput.WriteLine($"\n签名信息:");
+            ExecutionOutput.WriteLine($"  算法: {signature.Algorithm}");
+            ExecutionOutput.WriteLine($"  签名者: {signature.Signer.Name}");
+            ExecutionOutput.WriteLine($"  邮箱: {signature.Signer.Email}");
+            ExecutionOutput.WriteLine($"  签名时间: {signature.Timestamp:yyyy-MM-dd HH:mm:ss} UTC");
+            ExecutionOutput.WriteLine($"  证书指纹: {signature.Signer.CertificateThumbprint}");
 
             return 0;
         }
@@ -121,7 +122,7 @@ public class SignCommand : ICommand
         {
             CommandHelper.PrintError($"签名失败: {ex.Message}");
 #if DEBUG
-            Console.WriteLine($"堆栈跟踪: {ex.StackTrace}");
+            ExecutionOutput.WriteLine($"堆栈跟踪: {ex.StackTrace}");
 #endif
             return 1;
         }
@@ -144,18 +145,18 @@ public class SignCommand : ICommand
             var certificate = service.GenerateSelfSignedCertificate(certName, certEmail, 5);
 
             // 询问是否保存证书
-            Console.Write("\n是否保存生成的证书？(Y/n): ");
+            ExecutionOutput.Write("\n是否保存生成的证书？(Y/n): ");
             var response = Console.ReadLine()?.Trim().ToLower();
             if (response != "n" && response != "no")
             {
-                Console.Write("保存路径（默认 publisher.pfx）: ");
+                ExecutionOutput.Write("保存路径（默认 publisher.pfx）: ");
                 var savePath = Console.ReadLine()?.Trim();
                 if (string.IsNullOrEmpty(savePath))
                 {
                     savePath = "publisher.pfx";
                 }
 
-                Console.Write("证书密码（按回车跳过）: ");
+                ExecutionOutput.Write("证书密码（按回车跳过）: ");
                 var password = CommandHelper.ReadPassword();
 
                 service.ExportCertificateAsync(certificate, savePath, password).GetAwaiter().GetResult();
@@ -179,7 +180,7 @@ public class SignCommand : ICommand
             // 如果没有提供密码，询问用户
             if (string.IsNullOrEmpty(password) && certPath.EndsWith(".pfx", StringComparison.OrdinalIgnoreCase))
             {
-                Console.Write("请输入证书密码（按回车跳过）: ");
+                ExecutionOutput.Write("请输入证书密码（按回车跳过）: ");
                 password = CommandHelper.ReadPassword();
             }
 
@@ -189,7 +190,7 @@ public class SignCommand : ICommand
 
         // 没有指定证书
         CommandHelper.PrintError("错误: 必须指定证书文件（-c）或使用自动生成（--auto-cert）");
-        Console.WriteLine("使用 old8lang sign -h 查看帮助");
+        ExecutionOutput.WriteLine("使用 old8lang sign -h 查看帮助");
         return null;
     }
 

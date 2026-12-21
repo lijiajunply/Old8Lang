@@ -3,7 +3,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
 using Xunit.Abstractions;
 
-namespace Old8Lang.Tests.Interpreter.Modules.Core;
+namespace Old8Lang.Tests.Backends.Interpreter.Modules.Core;
 
 /// <summary>
 /// 模块导入测试的基础类，提供通用的测试功能
@@ -35,31 +35,8 @@ public abstract class ModuleImportTestBase(ITestOutputHelper output) : IDisposab
     /// <summary>
     /// 获取测试文件目录的绝对路径
     /// </summary>
-    private static string GetTestFilesDirectory()
-    {
-        // 获取当前程序集的位置
-        var assemblyLocation = System.Reflection.Assembly.GetExecutingAssembly().Location;
-        var assemblyDirectory = Path.GetDirectoryName(assemblyLocation);
-
-        var copied = Path.Combine(AppContext.BaseDirectory, "TestFiles", "Libraries", "OldLib");
-        if (Directory.Exists(copied))
-        {
-            return copied;
-        }
-
-        var currentDir = new DirectoryInfo(assemblyDirectory!);
-        while (currentDir != null)
-        {
-            var candidate = Path.Combine(currentDir.FullName, "tests", "TestFiles", "Libraries", "OldLib");
-            if (Directory.Exists(candidate))
-            {
-                return candidate;
-            }
-            currentDir = currentDir.Parent;
-        }
-
-        throw new DirectoryNotFoundException($"无法找到 OldLib 目录。程序集位置: {assemblyLocation}");
-    }
+    private static string GetTestFilesDirectory() =>
+        Old8Lang.Tests.Shared.IO.ResourceLocator.ResolveTestFile("Libraries/OldLib");
 
     /// <summary>
     /// 创建解释器实例

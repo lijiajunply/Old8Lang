@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Performance;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Performance;
 
 /// <summary>
 /// T18 深递归用例的受控执行体：在显式栈容量的专用线程上运行 deep(120)。
@@ -14,7 +14,6 @@ namespace Old8Lang.Tests.VirtualMachine.Performance;
 ///    还会把本用例放到独立子进程执行，父测试只断言子进程退出码，避免宿主崩溃。
 /// 本隔离只修测试执行边界，不代表 VM 引擎已降低每语言调用的栈开销。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Performance")]
 public class VmDeepRecursionChildTests
 {

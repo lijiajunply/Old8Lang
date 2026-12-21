@@ -320,8 +320,8 @@ def main() -> int:
             **os.environ,
             "O8_TEST_RUN_ID": run_id,
             "O8_CONFORMANCE_RUN_ID": run_id,
-            "O8_CONFORMANCE_EVIDENCE_FILE": str((run_root / "evidence").relative_to(REPO)),
-            "O8_CONFORMANCE_INVENTORY_FILE": str((run_root / "inventory.json").relative_to(REPO)),
+            "O8_CONFORMANCE_EVIDENCE_FILE": str(run_root / "evidence"),
+            "O8_CONFORMANCE_INVENTORY_FILE": str(run_root / "inventory.json"),
         }
         if env_plan is not None:
             pydll = (env_plan.get("resources") or {}).get("pythonPydll")

@@ -1,28 +1,27 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Modules;
+namespace Old8Lang.Tests.Backends.Compiler.Modules;
 
 /// <summary>
 /// Vector 模块的原生类静态成员 / 构造 / 实例方法在解释、IL、VM 三种模式下的一致性回归：
 /// 模块链与别名链的静态成员解析、选择性导入的静态工厂、多余实参与非法实参的语言级错误，
 /// 以及 <c>params double[]</c> 构造（VectorN）与 <c>Normalize</c> 的可用性。
 /// </summary>
-[Collection("Sequential")]
 public class VectorNativeStaticCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

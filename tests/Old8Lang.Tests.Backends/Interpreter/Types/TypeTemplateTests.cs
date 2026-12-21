@@ -4,12 +4,11 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Types;
+namespace Old8Lang.Tests.Backends.Interpreter.Types;
 
 /// <summary>
 /// TypeTemplate 与泛型系统测试 - 覆盖泛型类型参数、new()/class/struct/接口/基类/类型参数约束、类型参数推断与嵌套泛型类型
 /// </summary>
-[Collection("Sequential")]
 public class TypeTemplateTests
 {
     #region TypeTemplate 元数据与泛型类型参数

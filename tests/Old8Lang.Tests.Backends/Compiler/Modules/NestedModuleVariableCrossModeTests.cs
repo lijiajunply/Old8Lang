@@ -1,7 +1,7 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Modules;
+namespace Old8Lang.Tests.Backends.Compiler.Modules;
 
 /// <summary>
 /// 嵌套导入链上模块函数读取下层模块变量的跨模式契约（批次 49 m1，Todo 批次 48 探针遗留）。
@@ -18,7 +18,6 @@ namespace Old8Lang.Tests.Compiler.Modules;
 /// IL 把模块体内联进导入方方法：B 的变量落在 B 自己的隔离全局槽位上，A 的函数体编译进
 /// 独立 <c>DynamicMethod</c>，看不到内联时建立的裸名局部槽，此前报「变量 'base' 未声明」。
 /// </remarks>
-[Collection("Sequential")]
 public class NestedModuleVariableCrossModeTests
 {
     /// <summary>最底层模块：模块级变量 + 读它的函数。</summary>
@@ -58,16 +57,16 @@ public class NestedModuleVariableCrossModeTests
 
     private static string Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

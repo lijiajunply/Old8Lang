@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 
-namespace Old8Lang.Tests.VirtualMachine.BytecodeSerialization;
+namespace Old8Lang.Tests.Backends.VirtualMachine.BytecodeSerialization;
 
 /// <summary>
 /// 字节码文件持久化测试

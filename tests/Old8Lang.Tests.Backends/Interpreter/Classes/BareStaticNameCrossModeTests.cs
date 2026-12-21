@@ -2,21 +2,20 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Interpreter.Classes;
+namespace Old8Lang.Tests.Backends.Interpreter.Classes;
 
 /// <summary>
 /// 类体内裸静态方法名的跨模式测试（Todo 2048）。
 /// 缺陷背景：VM 的裸名调用只查函数与类构造，不回落当前类静态方法表，
 /// 实例方法体内写 <c>f()</c> 报 NAME_ERROR，而 <c>-f</c>/<c>-il</c> 输出正常。
 /// </summary>
-[Collection("Sequential")]
 public class BareStaticNameCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -24,7 +23,7 @@ public class BareStaticNameCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

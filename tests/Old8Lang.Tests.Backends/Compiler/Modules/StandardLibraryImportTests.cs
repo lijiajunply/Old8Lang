@@ -1,11 +1,10 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Modules;
+namespace Old8Lang.Tests.Backends.Compiler.Modules;
 
 /// <summary>
 /// IL 模式下标准库模块导入、别名、函数体内调用与并发原语组合端到端测试。
 /// </summary>
-[Collection("Sequential")]
 public class StandardLibraryImportTests
 {
     [Fact]

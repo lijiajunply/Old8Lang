@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -8,7 +9,7 @@ namespace Old8Lang.App.Commands;
 
 /// <summary>
 /// Debug Adapter Protocol (DAP) 服务端命令：默认通过标准输入/输出提供与 VS Code 兼容的 VM 调试协议，
-/// 也可用 <c>--listen</c> 以 TCP 方式远程附加。调试期间把 Console.Out/Console.Error 重定向为
+/// 也可用 <c>--listen</c> 以 TCP 方式远程附加。调试期间把 ExecutionOutput.Out/ExecutionOutput.Error 重定向为
 /// DAP output 事件，避免普通打印破坏协议帧。
 /// </summary>
 public sealed class DapCommand : ICommand
@@ -31,7 +32,7 @@ public sealed class DapCommand : ICommand
 
         if (listen is not null && string.IsNullOrWhiteSpace(listen))
         {
-            Console.Error.WriteLine("[Old8Lang DAP] --listen 需要 [host:]port 参数。");
+            ExecutionOutput.ErrorWriteLine("[Old8Lang DAP] --listen 需要 [host:]port 参数。");
             return 1;
         }
 
@@ -57,13 +58,13 @@ public sealed class DapCommand : ICommand
         var (address, port) = ParseListen(listen);
         if (port is <= 0 or > 65535)
         {
-            Console.Error.WriteLine($"[Old8Lang DAP] 无效端口: {listen}");
+            ExecutionOutput.ErrorWriteLine($"[Old8Lang DAP] 无效端口: {listen}");
             return 1;
         }
 
         if (!IPAddress.IsLoopback(address) && string.IsNullOrWhiteSpace(authToken))
         {
-            Console.Error.WriteLine(
+            ExecutionOutput.ErrorWriteLine(
                 "[Old8Lang DAP] 安全限制：绑定非回环地址时必须使用 --auth-token 指定访问令牌。");
             return 1;
         }
@@ -75,15 +76,15 @@ public sealed class DapCommand : ICommand
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"[Old8Lang DAP] 无法监听 {listen}: {ex.Message}");
+            ExecutionOutput.ErrorWriteLine($"[Old8Lang DAP] 无法监听 {listen}: {ex.Message}");
             return 1;
         }
 
         var endpoint = listener.LocalEndpoint;
-        Console.Error.WriteLine($"[Old8Lang DAP] 等待调试客户端连接: {endpoint}");
+        ExecutionOutput.ErrorWriteLine($"[Old8Lang DAP] 等待调试客户端连接: {endpoint}");
         if (waitForAttach)
         {
-            Console.Error.WriteLine("[Old8Lang DAP] --wait-for-attach 已启用：会话结束后继续监听。");
+            ExecutionOutput.ErrorWriteLine("[Old8Lang DAP] --wait-for-attach 已启用：会话结束后继续监听。");
         }
 
         while (true)
@@ -95,7 +96,7 @@ public sealed class DapCommand : ICommand
             }
             catch (SocketException ex)
             {
-                Console.Error.WriteLine($"[Old8Lang DAP] 接受连接失败: {ex.Message}");
+                ExecutionOutput.ErrorWriteLine($"[Old8Lang DAP] 接受连接失败: {ex.Message}");
                 break;
             }
 
@@ -117,7 +118,7 @@ public sealed class DapCommand : ICommand
                 break;
             }
 
-            Console.Error.WriteLine($"[Old8Lang DAP] 会话结束，继续等待下一个连接: {endpoint}");
+            ExecutionOutput.ErrorWriteLine($"[Old8Lang DAP] 会话结束，继续等待下一个连接: {endpoint}");
         }
 
         listener.Stop();
@@ -126,8 +127,8 @@ public sealed class DapCommand : ICommand
 
     private static int Serve(VmDapServer server, bool redirectConsole)
     {
-        var originalOut = Console.Out;
-        var originalErr = Console.Error;
+        var originalOut = ExecutionOutput.Out;
+        var originalErr = ExecutionOutput.Error;
 
         using var stdoutWriter = new DapOutputTextWriter(text => server.SendOutputEvent("stdout", text));
         using var stderrWriter = new DapOutputTextWriter(text => server.SendOutputEvent("stderr", text));

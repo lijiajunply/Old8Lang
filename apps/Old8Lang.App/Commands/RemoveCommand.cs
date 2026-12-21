@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using Old8Lang.App.Services;
 using Old8Lang.ProjectManagement;
 
@@ -31,14 +32,14 @@ public class RemoveCommand : ICommand
     {
         if (args.Contains("-h") || args.Contains("--help"))
         {
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine(Help);
             return 0;
         }
 
         if (args.Length == 0)
         {
             CommandHelper.PrintError("错误: 缺少包名参数");
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine(Help);
             return 1;
         }
 
@@ -49,7 +50,7 @@ public class RemoveCommand : ICommand
         if (string.IsNullOrEmpty(packageName))
         {
             CommandHelper.PrintError("错误: 缺少包名参数");
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine(Help);
             return 1;
         }
 
@@ -91,6 +92,7 @@ public class RemoveCommand : ICommand
         config.SaveToDirectory(projectRoot);
 
         using var service = new PackageService(projectRoot, config);
+
         var removedCount = service.UninstallAllVersionsAsync(packageName).GetAwaiter().GetResult();
         if (removedCount > 0)
         {

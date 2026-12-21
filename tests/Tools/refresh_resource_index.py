@@ -58,7 +58,34 @@ def last_line(path: Path) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true", help="只校验不写入")
+    parser.add_argument("--verify-referenced", action="store_true", help="校验 Backends 语料均为被引用的 Fixtures")
     args = parser.parse_args()
+
+    if args.verify_referenced:
+        backends = TESTFILES / "Backends"
+        if not backends.exists():
+            print("TestFiles/Backends 不存在：僵尸语料为 0。")
+            return 0
+        source_texts = []
+        for source in list((REPO / "tests").rglob("*.cs")):
+            if any(part in {"bin", "obj", "artifacts"} for part in source.parts):
+                continue
+            source_texts.append(source.read_text(encoding="utf-8", errors="ignore"))
+        problems = []
+        for old8 in sorted(backends.rglob("*.old8")):
+            relative = old8.relative_to(REPO).as_posix()
+            if "Fixtures" not in old8.parts:
+                problems.append(f"Backends 非 Fixtures 语料: {relative}")
+                continue
+            if not any(old8.name in text or relative in text for text in source_texts):
+                problems.append(f"未被测试引用的僵尸语料: {relative}")
+        if problems:
+            print("Backends 语料引用校验失败：")
+            for problem in problems:
+                print(f"- {problem}")
+            return 2
+        print(f"Backends 语料引用校验通过：{len(list(backends.rglob('*.old8')))} 个 Fixtures 文件均被引用。")
+        return 0
 
     previous = {}
     if INDEX.exists():

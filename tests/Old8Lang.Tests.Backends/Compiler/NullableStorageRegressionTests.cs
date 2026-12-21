@@ -1,13 +1,12 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// G1 回归：可空值类型用 object 承载（null 与装箱值），以及 IL 变量绑定身份/槽位保守合并。
 /// 对应 Todo 确定性缺口 T01 / T02 / T05。
 /// </summary>
-[Collection("Sequential")]
 public class NullableStorageRegressionTests
 {
     private static void RunAllThreeModes(string code, string fileName)

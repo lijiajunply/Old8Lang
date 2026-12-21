@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 
-namespace Old8Lang.Tests.Interpreter.Modules.Core;
+namespace Old8Lang.Tests.Backends.Interpreter.Modules.Core;
 
 /// <summary>
 /// 进程内本地 HTTP 回环测试桩，用于替代外网依赖（如 jsonplaceholder.typicode.com），

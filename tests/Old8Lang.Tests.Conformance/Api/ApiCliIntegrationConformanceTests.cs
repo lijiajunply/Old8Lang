@@ -1,4 +1,4 @@
-using Old8Lang.Tests.TestInfrastructure;
+using Old8Lang.Tests.Conformance.Infrastructure;
 
 namespace Old8Lang.Tests.Conformance.Api;
 
@@ -7,7 +7,6 @@ namespace Old8Lang.Tests.Conformance.Api;
 /// 命令行参数、字节码构建、调试/性能工具与项目包管理不属于三模式语言调用，
 /// 由 Docs/CLI_GUIDE.md 与现有 CLI 集成测试负责，纳入清单但不要求三模式执行。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P3Api")]
 public class ApiCliIntegrationConformanceTests

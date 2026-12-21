@@ -1,12 +1,11 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Modules;
+namespace Old8Lang.Tests.Backends.Compiler.Modules;
 
 /// <summary>
 /// 循环导入在 IL/VM 编译与执行期必须报 IMPORT_ERROR，而不是沿模块链递归到进程栈溢出。
 /// </summary>
-[Collection("Sequential")]
 public class CircularImportRetainedTests : IDisposable
 {
     private readonly string _directory;

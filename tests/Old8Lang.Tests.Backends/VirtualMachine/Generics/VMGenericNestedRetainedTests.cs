@@ -1,6 +1,6 @@
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Generics;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Generics;
 
 /// <summary>
 /// 虚拟机嵌套泛型测试

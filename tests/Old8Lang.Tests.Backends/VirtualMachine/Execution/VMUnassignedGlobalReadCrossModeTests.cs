@@ -2,7 +2,7 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Execution;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Execution;
 
 /// <summary>
 /// 批次 50 项 1 回归：顶层全局变量「先读后赋值」不得在 VM 中退化成 <c>null</c>。
@@ -14,7 +14,6 @@ namespace Old8Lang.Tests.VirtualMachine.Execution;
 /// 缺陷背景：VM 构造时按 <c>BytecodeFile.GlobalVariables</c> 预建 null 槽位，
 /// 把「从未赋值」伪装成合法 <c>null</c>；修复后槽位只在首次写入时创建。
 /// </remarks>
-[Collection("Sequential")]
 public class VMUnassignedGlobalReadCrossModeTests
 {
     private const string ReadBeforeAssignCode = """
@@ -24,9 +23,9 @@ public class VMUnassignedGlobalReadCrossModeTests
 
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -34,7 +33,7 @@ public class VMUnassignedGlobalReadCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

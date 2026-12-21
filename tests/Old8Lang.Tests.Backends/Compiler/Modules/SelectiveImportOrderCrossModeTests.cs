@@ -1,7 +1,7 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Modules;
+namespace Old8Lang.Tests.Backends.Compiler.Modules;
 
 /// <summary>
 /// 文件模块同名符号导入的跨模式契约（Todo：模块命名空间隔离与提升顺序）。
@@ -15,7 +15,6 @@ namespace Old8Lang.Tests.Compiler.Modules;
 /// 命名空间别名成员访问（<c>a.greet()</c>）在 IL 已按别名的模块导出快照解析，
 /// 不同模块的同名函数/变量互不串扰，见 <see cref="ModuleImportScopeCrossModeTests"/>。
 /// </remarks>
-[Collection("Sequential")]
 public class SelectiveImportOrderCrossModeTests
 {
     private const string ModuleA = """
@@ -45,16 +44,16 @@ public class SelectiveImportOrderCrossModeTests
 
     private static string Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

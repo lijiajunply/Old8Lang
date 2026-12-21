@@ -3,7 +3,7 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Interpreter.Functions;
+namespace Old8Lang.Tests.Backends.Interpreter.Functions;
 
 /// <summary>
 /// 具名函数按词法作用域执行的跨模式测试。
@@ -12,14 +12,13 @@ namespace Old8Lang.Tests.Interpreter.Functions;
 /// 与 IL（编译期未声明）和 VM（运行期 NAME_ERROR）不一致。
 /// 修复后函数体只看到自身参数/局部、定义处可捕获的闭包变量与全局变量。
 /// </summary>
-[Collection("Sequential")]
 public class LexicalScopeCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -27,7 +26,7 @@ public class LexicalScopeCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

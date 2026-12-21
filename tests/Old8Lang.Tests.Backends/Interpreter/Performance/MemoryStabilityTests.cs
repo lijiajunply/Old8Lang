@@ -1,7 +1,7 @@
 using Old8Lang.Interpreter;
 using Old8Lang.Profiler;
 
-namespace Old8Lang.Tests.Interpreter.Performance;
+namespace Old8Lang.Tests.Backends.Interpreter.Performance;
 
 /// <summary>
 /// 内存稳定性测试

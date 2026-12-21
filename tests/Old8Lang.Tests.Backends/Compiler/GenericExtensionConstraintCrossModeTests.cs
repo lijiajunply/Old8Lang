@@ -5,7 +5,7 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// 带约束的泛型扩展方法的三模式契约：
@@ -19,7 +19,6 @@ namespace Old8Lang.Tests.Compiler;
 /// 用例依赖全局实例方法表在不同模式间的可观察状态（这正是缺陷所在），
 /// 因此与扩展方法解释器用例一起放进 Sequential 集合，避免并行注册互相干扰。
 /// </remarks>
-[Collection("Sequential")]
 public class GenericExtensionConstraintCrossModeTests
 {
     /// <summary>约束满足：struct 约束 + int 列表。</summary>

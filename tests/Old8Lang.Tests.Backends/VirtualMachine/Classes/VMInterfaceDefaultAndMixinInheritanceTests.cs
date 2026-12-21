@@ -1,7 +1,7 @@
 using Old8Lang.Bytecode;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Classes;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Classes;
 
 /// <summary>
 /// 虚拟机模式：接口默认方法回退与 Mixin（含父 Mixin）成员合并的回归测试。
@@ -11,7 +11,6 @@ namespace Old8Lang.Tests.VirtualMachine.Classes;
 /// 1. `class C implements I {}` 未显式实现 `I` 的默认方法时，VM 报 METHOD_NOT_FOUND_ERROR；
 /// 2. `mixin B extends A` 的父 Mixin 字段与方法没有进入类实例，VM 报 FIELD_NOT_DECLARED/METHOD_NOT_FOUND。
 /// </remarks>
-[Collection("Sequential")]
 public class VMInterfaceDefaultAndMixinInheritanceTests
 {
     private static VM ExecuteVMCode(string code)
@@ -261,16 +260,16 @@ public class VMInterfaceDefaultAndMixinInheritanceTests
             original.SaveToFile(path);
             var loaded = BytecodeFile.LoadFromFile(path);
 
-            var originalOut = Console.Out;
+            var originalOut = TestOutput.Out;
             using var stringWriter = new StringWriter();
-            Console.SetOut(stringWriter);
+            TestOutput.SetOut(stringWriter);
             try
             {
                 new VM(loaded).Execute();
             }
             finally
             {
-                Console.SetOut(originalOut);
+                TestOutput.SetOut(originalOut);
             }
 
             Assert.Equal("default", stringWriter.ToString().Trim());

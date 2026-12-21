@@ -1,7 +1,7 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Modules;
+namespace Old8Lang.Tests.Backends.Compiler.Modules;
 
 /// <summary>标准库 import 在解释 / IL / VM 三种模式下的行为一致性回归。</summary>
 public class StandardLibraryCrossModeImportRetainedTests

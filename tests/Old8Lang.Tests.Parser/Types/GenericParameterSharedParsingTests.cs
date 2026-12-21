@@ -11,7 +11,6 @@ namespace Old8Lang.Tests.Parser.Types;
 /// 覆盖多参数、嵌套泛型、可空标记、约束合并、缺冒号与未知参数，
 /// 固定 AST 结构、错误消息与错误位置，供解析实现收敛前后对照。
 /// </summary>
-[Collection("Sequential")]
 public class GenericParameterSharedParsingTests
 {
     private static GenericParameter[] ParametersOf(OldStatement statement)

@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using Old8Lang.App.Testing;
 using Old8Lang.Interpreter;
 using Old8Lang.LangParser;
@@ -22,32 +23,32 @@ public class FromFileCommand : ICommand
     {
         if (args.Length < 1)
         {
-            Console.WriteLine("错误: 缺少文件参数");
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine("错误: 缺少文件参数");
+            ExecutionOutput.WriteLine(Help);
             return 1;
         }
 
         var typeCheckOption = TypeCheckCli.Parse(args);
         if (typeCheckOption.MissingValue)
         {
-            Console.WriteLine("错误: --type-check 缺少取值");
+            ExecutionOutput.WriteLine("错误: --type-check 缺少取值");
             return 1;
         }
         args = typeCheckOption.RemainingArgs;
         if (typeCheckOption.MissingTargetValue)
         {
-            Console.WriteLine("错误: --target 缺少取值，可选值: f / il / vm");
+            ExecutionOutput.WriteLine("错误: --target 缺少取值，可选值: f / il / vm");
             return 1;
         }
         if (typeCheckOption.InvalidTargetValue)
         {
-            Console.WriteLine("错误: --target 取值无效，可选值: f / il / vm");
+            ExecutionOutput.WriteLine("错误: --target 取值无效，可选值: f / il / vm");
             return 1;
         }
         if (args.Length < 1)
         {
-            Console.WriteLine("错误: 缺少文件参数");
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine("错误: 缺少文件参数");
+            ExecutionOutput.WriteLine(Help);
             return 1;
         }
 
@@ -117,7 +118,7 @@ public class FromFileCommand : ICommand
                 preprocessorSymbols: preprocessorSymbols);
             if (TypeCheckCli.ShouldReportDiagnostics(semantic, typeCheckOption.HasExplicitOverride))
             {
-                TypeCheckCli.WriteDiagnostics(semantic, Console.Out, fileName);
+                TypeCheckCli.WriteDiagnostics(semantic, ExecutionOutput.Out, fileName);
             }
             if (TypeCheckCli.ShouldBlockBeforeExecution(semantic))
             {
@@ -145,11 +146,11 @@ public class FromFileCommand : ICommand
                         _ => reporter.GenerateTextReport(metrics)
                     };
                     reporter.SaveReport(report, perfOutputFile);
-                    Console.WriteLine($"性能报告已保存到: {perfOutputFile}");
+                    ExecutionOutput.WriteLine($"性能报告已保存到: {perfOutputFile}");
                 }
                 else
                 {
-                    Console.WriteLine(reporter.GenerateTextReport(metrics));
+                    ExecutionOutput.WriteLine(reporter.GenerateTextReport(metrics));
                 }
             }
 
@@ -169,7 +170,7 @@ public class FromFileCommand : ICommand
             _ = e;
             throw;
 #else
-            Console.WriteLine(e.Message);
+            ExecutionOutput.WriteLine(e.Message);
             return 1;
 #endif
         }

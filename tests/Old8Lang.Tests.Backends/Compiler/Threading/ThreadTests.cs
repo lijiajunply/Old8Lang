@@ -2,12 +2,12 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Threading;
+namespace Old8Lang.Tests.Backends.Compiler.Threading;
 
 /// <summary>
 /// 线程基础测试 - 测试 Thread 类基础功能
 /// </summary>
-[Collection("Sequential")]
+[Trait("Category", "PerformanceSmoke")]
 public class ThreadTests
 {
     #region Thread.Sleep 测试

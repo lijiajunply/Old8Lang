@@ -1,12 +1,11 @@
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Functions;
+namespace Old8Lang.Tests.Backends.Compiler.Functions;
 
 /// <summary>
 /// 命名参数错误和边界测试
 /// </summary>
-[Collection("Sequential")]
 public class NamedArgumentsErrorTests
 {
     #region 参数名错误测试

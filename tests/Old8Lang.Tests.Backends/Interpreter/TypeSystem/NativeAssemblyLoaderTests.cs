@@ -6,13 +6,12 @@ using Old8Lang.Execution;
 using Old8Lang.Interpreter;
 using Old8Lang.Modules.Official;
 
-namespace Old8Lang.Tests.Interpreter.TypeSystem;
+namespace Old8Lang.Tests.Backends.Interpreter.TypeSystem;
 
 /// <summary>
 /// T16：解释器加载原生类时复用默认加载上下文中的宿主程序集，
 /// 保持 WebApiServer 的宿主类型身份与既有路由行为；不同身份的副本必须明确冲突。
 /// </summary>
-[Collection("Sequential")]
 public class NativeAssemblyLoaderTests
 {
     private static T As<T>(object? value) => Assert.IsType<T>(value);

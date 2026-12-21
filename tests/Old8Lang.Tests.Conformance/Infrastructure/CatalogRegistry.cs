@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Old8Lang.Tests.TestInfrastructure;
+namespace Old8Lang.Tests.Conformance.Infrastructure;
 
 /// <summary>
 /// 读取并校验 Conformance/Catalog 下的语法与 API 清单，防止悬空映射或空清单。

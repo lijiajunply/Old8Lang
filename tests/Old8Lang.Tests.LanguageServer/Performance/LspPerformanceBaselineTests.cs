@@ -42,7 +42,7 @@ public class LspPerformanceBaselineTests(ITestOutputHelper output)
     }
 
     [Fact]
-    [Trait("Category", "PerformanceSmoke")]
+    [Trait("Category", "Performance")]
     public void LargeFile2000Lines_ParseAndTokenIndexLookup_MeetsSmokeBudget()
     {
         var code = GenerateLargeOld8Document(2000);
@@ -90,7 +90,7 @@ public class LspPerformanceBaselineTests(ITestOutputHelper output)
     }
 
     [Fact]
-    [Trait("Category", "PerformanceSmoke")]
+    [Trait("Category", "Performance")]
     public async Task RealtimeDiagnosticBurst_NonBlockingScheduleAndCoalesce_MeetsSmokeBudget()
     {
         var baseCode = GenerateLargeOld8Document(1000);
@@ -137,7 +137,7 @@ public class LspPerformanceBaselineTests(ITestOutputHelper output)
     }
 
     [Fact]
-    [Trait("Category", "PerformanceSmoke")]
+    [Trait("Category", "Performance")]
     public void InstalledPackageIndex_CachesRepeatedLookups_MeetsSmokeBudget()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), $"old8-pkg-perf-{Guid.NewGuid():N}");

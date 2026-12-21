@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Modules;
+namespace Old8Lang.Tests.Backends.Compiler.Modules;
 
 /// <summary>
 /// IL 类方法内调用模块别名成员的跨模式契约（Todo：类方法体内调用 <c>别名.成员()</c>）。
@@ -18,7 +18,6 @@ namespace Old8Lang.Tests.Compiler.Modules;
 /// <item>静态方法调用模块别名函数、实例方法读取模块别名变量、泛型类声明在 import 前都能按别名解析。</item>
 /// </list>
 /// </remarks>
-[Collection("Sequential")]
 public class ClassMethodModuleAliasCrossModeTests
 {
     private const string BumpModule = """
@@ -43,16 +42,16 @@ public class ClassMethodModuleAliasCrossModeTests
 
     private static string Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

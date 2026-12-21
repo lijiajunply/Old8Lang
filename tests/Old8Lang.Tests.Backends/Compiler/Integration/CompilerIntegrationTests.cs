@@ -1,13 +1,12 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Integration;
+namespace Old8Lang.Tests.Backends.Compiler.Integration;
 
 /// <summary>
 /// 编译器集成测试 - 验证编译器的 IL 生成功能
 /// 测试从源代码到 IL 代码生成的完整管道
 /// 注意:IL 模式主要测试 IL 生成过程不抛出异常,而不是执行结果
 /// </summary>
-[Collection("Sequential")]
 public class CompilerIntegrationTests
 {
     #region IL 生成基础测试 (4 个)

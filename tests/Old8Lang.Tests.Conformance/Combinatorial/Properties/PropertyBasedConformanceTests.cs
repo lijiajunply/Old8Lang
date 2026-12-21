@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Old8Lang.Tests.Shared.IO;
-using Old8Lang.Tests.TestInfrastructure;
+using Old8Lang.Tests.Conformance.Infrastructure;
 
 namespace Old8Lang.Tests.Conformance.Combinatorial.Properties;
 
@@ -10,7 +10,6 @@ namespace Old8Lang.Tests.Conformance.Combinatorial.Properties;
 /// 固定种子有界性质测试：每个用例带独立预期或明确语义性质，失败时按坐标二分缩小并落盘复现证据。
 /// 生成维度、约束、种子与缩小策略登记在 tests/Catalog/properties-plan.json。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P6Properties")]
 public class PropertyBasedConformanceTests

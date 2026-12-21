@@ -1,12 +1,11 @@
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.ExceptionHandling;
+namespace Old8Lang.Tests.Parser.Statements;
 
 /// <summary>
 /// 基础异常处理语法测试
 /// </summary>
-[Collection("Sequential")]
 public class BasicExceptionHandlingTests
 {
     #region 基础 try-catch 语法

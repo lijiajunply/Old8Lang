@@ -1,4 +1,4 @@
-using Old8Lang.Tests.TestInfrastructure;
+using Old8Lang.Tests.Conformance.Infrastructure;
 
 namespace Old8Lang.Tests.Conformance.Api;
 
@@ -7,7 +7,6 @@ namespace Old8Lang.Tests.Conformance.Api;
 /// 这些入口的能力集中在构造、Task/事件回调与网络 I/O 上，需要回环服务与 .NET 委托实参；
 /// 按 Docs/API_REFERENCE.md §4.11 的结论，Old8Lang 侧直接可用性受限，不伪造三模式契约。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P3Api")]
 public class ApiNetModuleConformanceTests

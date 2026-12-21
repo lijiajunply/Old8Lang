@@ -3,12 +3,11 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Statement;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Lambda;
+namespace Old8Lang.Tests.Parser.Expressions;
 
 /// <summary>
 /// Lambda表达式类型推断测试
 /// </summary>
-[Collection("Sequential")]
 public class LambdaTypeInferenceTests
 {
     #region Lambda类型推断正确语法

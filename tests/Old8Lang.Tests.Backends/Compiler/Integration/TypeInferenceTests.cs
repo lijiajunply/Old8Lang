@@ -1,7 +1,7 @@
 using Old8Lang.Interpreter;
 using Old8Lang.TypeSystem;
 
-namespace Old8Lang.Tests.Compiler.Integration;
+namespace Old8Lang.Tests.Backends.Compiler.Integration;
 
 /// <summary>
 /// 类型推断系统集成测试
@@ -193,8 +193,8 @@ public class TypeInferenceTests
 
             // 捕获控制台输出
             using var consoleOutput = new StringWriter();
-            var originalConsole = Console.Out;
-            Console.SetOut(consoleOutput);
+            var originalConsole = TestOutput.Out;
+            TestOutput.SetOut(consoleOutput);
 
             try
             {
@@ -210,7 +210,7 @@ public class TypeInferenceTests
             }
             finally
             {
-                Console.SetOut(originalConsole);
+                TestOutput.SetOut(originalConsole);
             }
         }
         finally

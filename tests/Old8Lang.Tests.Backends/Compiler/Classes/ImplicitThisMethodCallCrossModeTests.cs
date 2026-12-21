@@ -2,20 +2,19 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Classes;
+namespace Old8Lang.Tests.Backends.Compiler.Classes;
 
 /// <summary>
 /// Todo 1598 收口回归：类方法体内的裸实例方法调用按「局部绑定 → 本类/父类实例方法 → 全局函数」
 /// 解析，三种模式行为一致；IL 复用 <c>this.method()</c> 的发射路径。
 /// </summary>
-[Collection("Sequential")]
 public class ImplicitThisMethodCallCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -23,7 +22,7 @@ public class ImplicitThisMethodCallCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

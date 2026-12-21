@@ -9,14 +9,13 @@ namespace Old8Lang.Tests.Backends.Compiler;
 /// <summary>
 /// T32：数字分隔符在三种执行模式下的词法/字面量一致性。
 /// </summary>
-[Collection("Sequential")]
 public class NumericSeparatorCrossModeTests
 {
     private static string CaptureOutput(string code, string mode)
     {
         var writer = new StringWriter();
-        var original = Console.Out;
-        Console.SetOut(writer);
+        var original = TestOutput.Out;
+        TestOutput.SetOut(writer);
         try
         {
             switch (mode)
@@ -43,7 +42,7 @@ public class NumericSeparatorCrossModeTests
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         var output = writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

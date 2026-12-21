@@ -1,6 +1,6 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Exceptions;
+namespace Old8Lang.Tests.Backends.Compiler.Exceptions;
 
 /// <summary>
 /// IL 模式抛出的原始值保真：数组/列表/字典/复杂对象按原值传递并被 catch 原样取回，

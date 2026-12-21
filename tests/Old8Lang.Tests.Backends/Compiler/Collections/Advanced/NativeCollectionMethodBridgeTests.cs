@@ -1,12 +1,11 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Collections.Advanced;
+namespace Old8Lang.Tests.Backends.Compiler.Collections.Advanced;
 
 /// <summary>
 /// IL 模式下原生集合接收者通过运行期桥接调用解释器实例实现的测试。
 /// 覆盖未实现 <c>IIlNativeValueInstanceMethod</c> 的 List / Dictionary / Array 剩余方法。
 /// </summary>
-[Collection("Sequential")]
 public class NativeCollectionMethodBridgeTests
 {
     private static void RunInIlMode(string code)

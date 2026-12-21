@@ -3,12 +3,11 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
 using Xunit.Abstractions;
 
-namespace Old8Lang.Tests.Compiler.Modules.AdvancedImport;
+namespace Old8Lang.Tests.Backends.Compiler.Modules.AdvancedImport;
 
 /// <summary>
 /// 懒导入语法测试
 /// </summary>
-[Collection("Sequential")]
 public class LazyImportSyntaxTestRetainedTests(ITestOutputHelper output)
 {
 

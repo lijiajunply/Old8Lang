@@ -1,7 +1,7 @@
 using Old8Lang.Compiler;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Classes;
+namespace Old8Lang.Tests.Backends.Compiler.Classes;
 
 /// <summary>
 /// 字段-only mixin 的字段初始化编译进独立方法：它引用的顶层变量必须进入全局槽位，

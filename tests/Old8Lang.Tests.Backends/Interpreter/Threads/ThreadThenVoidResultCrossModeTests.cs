@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Interpreter.Threads;
+namespace Old8Lang.Tests.Backends.Interpreter.Threads;
 
 /// <summary>
 /// <c>Thread.Then</c> 的 continuation 返回 void 线程时的结果传播回归。
@@ -11,7 +11,6 @@ namespace Old8Lang.Tests.Interpreter.Threads;
 /// <c>spawn(void函数)</c> 时 <c>Join</c> 直接报错；修复后结果保留为 void，
 /// 三模式 <c>Join</c> 得到的都是 VoidLangValue（类型 <c>Value</c>、文本为空）。
 /// </summary>
-[Collection("Sequential")]
 public class ThreadThenVoidResultCrossModeTests
 {
     private const string VoidContinuationCode = """
@@ -47,9 +46,9 @@ public class ThreadThenVoidResultCrossModeTests
 
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -57,7 +56,7 @@ public class ThreadThenVoidResultCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

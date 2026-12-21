@@ -5,7 +5,6 @@ using Old8Lang.LangParser;
 
 namespace Old8Lang.Tests.Parser.Statements;
 
-[Collection("Sequential")]
 public class ContractSyntaxTests
 {
     private static BlockStatement Parse(string code)

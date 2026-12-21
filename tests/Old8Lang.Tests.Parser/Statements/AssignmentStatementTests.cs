@@ -1,12 +1,11 @@
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Statement;
+namespace Old8Lang.Tests.Parser.Statements;
 
 /// <summary>
 /// 赋值语句测试，测试各种赋值语句的语法错误
 /// </summary>
-[Collection("Sequential")]
 public class AssignmentStatementTests
 {
     [Theory]

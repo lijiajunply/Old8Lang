@@ -1,11 +1,10 @@
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Classes;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Classes;
 
 /// <summary>
 /// 虚拟机模式 Super 表达式测试
 /// </summary>
-[Collection("Sequential")]
 public class VMSuperExpressionTests
 {
     [Fact]

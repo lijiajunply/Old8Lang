@@ -3,13 +3,12 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Concurrency;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Concurrency;
 
 /// <summary>
 /// 虚拟机 Channel 并发原语测试
 /// 测试 Channel 的创建、发送、接收、关闭和释放功能
 /// </summary>
-[Collection("Sequential")]
 public class VMConcurrencyChannelTests
 {
     /// <summary>
@@ -33,9 +32,9 @@ public class VMConcurrencyChannelTests
         var compiler = new BytecodeCompiler();
         var bytecodeFile = compiler.Compile(ast);
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var stringWriter = new StringWriter();
-        Console.SetOut(stringWriter);
+        TestOutput.SetOut(stringWriter);
 
         try
         {
@@ -45,7 +44,7 @@ public class VMConcurrencyChannelTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

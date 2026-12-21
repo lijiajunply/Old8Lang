@@ -3,12 +3,11 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// 集合语义的跨模式契约：混合类型拼接的错误、集合相等性与双参数比较器排序。
 /// </summary>
-[Collection("Sequential")]
 public class CollectionSemanticsCrossModeTests
 {
     private static void RunAllThreeModes(string code)

@@ -3,17 +3,16 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
-using Old8Lang.Tests.Interpreter.Modules.Core;
+using Old8Lang.Tests.Backends.Interpreter.Modules.Core;
 using Xunit.Abstractions;
 
-namespace Old8Lang.Tests.Interpreter.Expressions;
+namespace Old8Lang.Tests.Backends.Interpreter.Expressions;
 
 /// <summary>
 /// 常量表达式与 ConstantLangValue 解释模式测试
 /// 说明：经源码核实，解释器无独立 AST 常量折叠优化遍；ConstantLangValue 用于模块通配符导出常量包装。
 /// 本测试覆盖常量声明不可变性、常量表达式求值与传播，以及 ConstantLangValue 的实际运行时行为。
 /// </summary>
-[Collection("Sequential")]
 public class ConstantFoldingRetainedTests(ITestOutputHelper output) : ModuleImportTestBase(output)
 {
 

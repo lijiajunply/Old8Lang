@@ -1,8 +1,8 @@
 using Old8Lang.Bytecode.Debugger;
-using Old8Lang.Tests.VirtualMachine;
+using Old8Lang.Tests.Backends.VirtualMachine;
 using VmMachine = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Debugger;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Debugger;
 
 /// <summary>
 /// 调试器变量读取回归：剩余解构目标与结构模式绑定必须能在暂停帧里按源码名读取。

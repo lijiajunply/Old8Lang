@@ -6,7 +6,6 @@ namespace Old8Lang.Tests.Backends.Errors;
 /// <summary>
 /// S8 参数检查：ArgumentError 四个静态方法在解释、IL、VM 下的分派、边界值与调用点定位。
 /// </summary>
-[Collection("Sequential")]
 public class ArgumentGuardCrossModeTests
 {
     private sealed record RunResult(string Output, Exception? Error);
@@ -21,9 +20,9 @@ public class ArgumentGuardCrossModeTests
 
     private static RunResult Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         Exception? error = null;
         try
         {
@@ -35,7 +34,7 @@ public class ArgumentGuardCrossModeTests
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return new RunResult(Normalize(writer.ToString()), error);

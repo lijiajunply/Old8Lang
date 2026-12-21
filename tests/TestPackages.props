@@ -16,5 +16,6 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="Old8Lang.Tests.Shared.IO" />
   </ItemGroup>
 </Project>

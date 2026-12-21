@@ -3,13 +3,12 @@ using Old8Lang.Error;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 
-namespace Old8Lang.Tests.EdgeCases;
+namespace Old8Lang.Tests.Conformance.Language.Types;
 
 /// <summary>
 /// 泛型集合类型边界和错误测试
 /// 测试极限情况、边界条件和错误处理
 /// </summary>
-[Collection("Sequential")]
 public class GenericCollectionTypesEdgeCaseTests
 {
     #region 空集合测试

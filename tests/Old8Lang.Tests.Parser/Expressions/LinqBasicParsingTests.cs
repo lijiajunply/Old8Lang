@@ -3,12 +3,11 @@ using Old8Lang.AST.Expression.Linq;
 using Old8Lang.AST.Statement;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Linq;
+namespace Old8Lang.Tests.Parser.Expressions;
 
 /// <summary>
 /// LINQ 基础语法解析测试
 /// </summary>
-[Collection("Sequential")]
 public class LinqBasicParsingTests
 {
     [Fact]

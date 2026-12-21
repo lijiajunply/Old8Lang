@@ -2,9 +2,8 @@ using Old8Lang.AST.Statement;
 using Old8Lang.Error;
 using Old8Lang.LangParser;
 
-namespace Old8Lang.Tests.Parser;
+namespace Old8Lang.Tests.Parser.Statements;
 
-[Collection("Sequential")]
 public class UnionDeclarationTests
 {
     private static BlockStatement Parse(string code)

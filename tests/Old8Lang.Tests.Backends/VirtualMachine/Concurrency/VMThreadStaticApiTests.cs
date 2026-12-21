@@ -1,7 +1,7 @@
 using Old8Lang.Bytecode;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Concurrency;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Concurrency;
 
 /// <summary>
 /// 虚拟机下的 Thread 静态类测试
@@ -12,7 +12,6 @@ namespace Old8Lang.Tests.VirtualMachine.Concurrency;
 /// 围绕解释器的 <c>ThreadLangValue</c> 构造，与虚拟机的 <c>VMThreadLangValue</c> 不同构，
 /// 遇到时会报 <c>VmUnsupportedError</c>（见 <c>VMUnsupportedFeatureTests</c>）。
 /// </remarks>
-[Collection("Sequential")]
 public class VMThreadStaticApiTests
 {
     private static BytecodeFile Compile(string code) => CompileHelper.CompileToBytecode(code);

@@ -3,13 +3,12 @@ using Old8Lang.Compiler;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// WebAPI 路由回调的 IL 绑定边界：已绑定委托在多次调用与异常后保持闭包捕获状态，
 /// 回调执行不得破坏宿主线程上的编译会话上下文。
 /// </summary>
-[Collection("Sequential")]
 public class WebApiIlContextTests
 {
     private const string Script = """

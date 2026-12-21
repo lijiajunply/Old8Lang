@@ -4,12 +4,11 @@ using Old8Lang.AST.Statement;
 using Old8Lang.Tests.Parser.Infrastructure;
 using Old8Lang.Error;
 
-namespace Old8Lang.Tests.Parser.Expression;
+namespace Old8Lang.Tests.Parser.Expressions;
 
 /// <summary>
 /// PrimaryParser 单元测试 - 测试各种字面量和基础表达式解析
 /// </summary>
-[Collection("Sequential")]
 public class PrimaryParserTests
 {
     #region 数字字面量测试

@@ -1,7 +1,7 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Performance;
+namespace Old8Lang.Tests.Backends.Interpreter.Performance;
 
 /// <summary>
 /// 变量缓存性能测试

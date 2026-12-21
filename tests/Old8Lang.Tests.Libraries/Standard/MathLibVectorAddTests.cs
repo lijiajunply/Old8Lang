@@ -1,6 +1,6 @@
 using Old8LangLib;
 
-namespace Old8Lang.Tests.Libraries;
+namespace Old8Lang.Tests.Libraries.Standard;
 
 /// <summary>
 /// Math.VectorAdd 的语言集合实参转换（Todo 631 回归）。

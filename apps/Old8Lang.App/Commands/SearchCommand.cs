@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using Old8Lang.App.Services;
 using Old8Lang.ProjectManagement;
 
@@ -33,7 +34,7 @@ public class SearchCommand : ICommand
     {
         if (args.Contains("-h") || args.Contains("--help"))
         {
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine(Help);
             return 0;
         }
 
@@ -48,7 +49,8 @@ public class SearchCommand : ICommand
         try
         {
             using var service = new PackageService(projectRoot, config, registryOverride, apiKeyOverride);
-            Console.WriteLine($"正在搜索 '{query}' (仓库: {service.RegistryUrl})...\n");
+
+            ExecutionOutput.WriteLine($"正在搜索 '{query}' (仓库: {service.RegistryUrl})...\n");
 
             var results = service.SearchPackagesAsync(query, includePrerelease).GetAwaiter().GetResult().ToList();
             if (results.Count == 0)
@@ -57,25 +59,25 @@ public class SearchCommand : ICommand
                 return 0;
             }
 
-            Console.WriteLine($"找到 {results.Count} 个包:\n");
+            ExecutionOutput.WriteLine($"找到 {results.Count} 个包:\n");
             foreach (var pkg in results)
             {
                 Console.ForegroundColor = ConsoleColor.Green;
-                Console.Write($"{pkg.Id}");
+                ExecutionOutput.Write($"{pkg.Id}");
                 Console.ResetColor();
-                Console.WriteLine($" @{pkg.Version}");
+                ExecutionOutput.WriteLine($" @{pkg.Version}");
 
                 if (!string.IsNullOrWhiteSpace(pkg.Description))
                 {
-                    Console.WriteLine($"  {pkg.Description}");
+                    ExecutionOutput.WriteLine($"  {pkg.Description}");
                 }
 
                 if (!string.IsNullOrWhiteSpace(pkg.Author))
                 {
-                    Console.WriteLine($"  作者: {pkg.Author}");
+                    ExecutionOutput.WriteLine($"  作者: {pkg.Author}");
                 }
 
-                Console.WriteLine();
+                ExecutionOutput.WriteLine();
             }
 
             return 0;

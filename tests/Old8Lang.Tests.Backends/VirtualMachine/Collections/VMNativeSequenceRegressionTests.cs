@@ -1,4 +1,4 @@
-namespace Old8Lang.Tests.VirtualMachine.Collections;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Collections;
 
 using Old8Lang.Error;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;

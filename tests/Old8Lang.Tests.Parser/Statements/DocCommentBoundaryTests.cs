@@ -7,7 +7,6 @@ namespace Old8Lang.Tests.Parser.Statements;
 /// <summary>
 /// 文档注释边界：注释行号与下一声明归属不受前置注释、空语句影响。
 /// </summary>
-[Collection("Sequential")]
 public class DocCommentBoundaryTests
 {
     [Fact]

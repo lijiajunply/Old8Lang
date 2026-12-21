@@ -2,7 +2,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Functions;
+namespace Old8Lang.Tests.Backends.Compiler.Functions;
 
 /// <summary>
 /// IL 模式下顶层直线代码创建 lambda 后，被共享捕获的变量改写成新类型（int → double）的回归测试。

@@ -1,13 +1,12 @@
 using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
 
-namespace Old8Lang.Tests.Error;
+namespace Old8Lang.Tests.Runtime.Diagnostics;
 
 /// <summary>
 /// S8 参数检查：宿主值、NaN/无穷、诊断文本与调用点定位。语言侧三模式对照见
 /// <c>Old8Lang.Tests.Backends.Errors.ArgumentGuardCrossModeTests</c>。
 /// </summary>
-[Collection("Sequential")]
 public class ArgumentGuardS8Tests
 {
     private static SourcePosition Pos => new(7, 3, "guard.old8");

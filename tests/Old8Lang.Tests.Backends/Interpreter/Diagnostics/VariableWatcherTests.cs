@@ -3,7 +3,7 @@ using Old8Lang.Interpreter;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 
-namespace Old8Lang.Tests.Diagnostics;
+namespace Old8Lang.Tests.Backends.Interpreter.Diagnostics;
 
 /// <summary>
 /// 变量监视器测试

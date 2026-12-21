@@ -9,7 +9,6 @@ namespace Old8Lang.Tests.Backends.Interpreter.Classes;
 /// 验证同一份冒号继承 ClassInit AST 在多个独立宿主/上下文中复用时，
 /// 按各自作用域的符号种类独立绑定，不污染共享 AST 或跨宿主缓存。
 /// </summary>
-[Collection("Sequential")]
 public class ColonInheritanceContextIsolationTests
 {
     [Fact]

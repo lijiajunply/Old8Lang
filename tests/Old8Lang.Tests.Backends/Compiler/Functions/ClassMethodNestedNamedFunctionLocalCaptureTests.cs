@@ -4,7 +4,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Hosting;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Functions;
+namespace Old8Lang.Tests.Backends.Compiler.Functions;
 
 /// <summary>
 /// 类方法体内声明的嵌套具名函数词法捕获「方法局部变量」。
@@ -16,7 +16,6 @@ namespace Old8Lang.Tests.Compiler.Functions;
 /// 在 IL 模式报「变量 'y' 未声明」；解释器/虚拟机与同位置的 lambda 形态均正常。
 /// 用例同时覆盖三模式一致、读取/写回/多闭包共享/声明先于赋值，以及 lambda 形态不回归。
 /// </summary>
-[Collection("Sequential")]
 public class ClassMethodNestedNamedFunctionLocalCaptureTests
 {
     private static int RunInterpreterInt(string code)

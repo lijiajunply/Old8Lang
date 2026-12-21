@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using Old8Lang.App.Services;
 using Old8Lang.ProjectManagement;
 
@@ -34,7 +35,7 @@ public class RestoreCommand : ICommand
     {
         if (args.Contains("-h") || args.Contains("--help"))
         {
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine(Help);
             return 0;
         }
 
@@ -59,9 +60,9 @@ public class RestoreCommand : ICommand
 
         using var packageService = new PackageService(projectRoot, config, registryOverride, apiKeyOverride);
 
-        Console.WriteLine($"正在恢复 {config.ProjectName}@{config.Version} 的依赖...");
-        Console.WriteLine($"包仓库: {packageService.RegistryUrl}");
-        Console.WriteLine();
+        ExecutionOutput.WriteLine($"正在恢复 {config.ProjectName}@{config.Version} 的依赖...");
+        ExecutionOutput.WriteLine($"包仓库: {packageService.RegistryUrl}");
+        ExecutionOutput.WriteLine();
 
         var totalDeps = productionOnly
             ? config.References.Count(r => !r.IsDevDependency)
@@ -73,12 +74,12 @@ public class RestoreCommand : ICommand
             return 0;
         }
 
-        Console.WriteLine($"将恢复 {totalDeps} 个依赖包...\n");
+        ExecutionOutput.WriteLine($"将恢复 {totalDeps} 个依赖包...\n");
 
         var result = packageService.RestorePackagesAsync(config, productionOnly).GetAwaiter().GetResult();
 
-        Console.WriteLine();
-        Console.WriteLine("========================================");
+        ExecutionOutput.WriteLine();
+        ExecutionOutput.WriteLine("========================================");
 
         if (result.Success)
         {
@@ -103,15 +104,15 @@ public class RestoreCommand : ICommand
             CommandHelper.PrintError($"失败: {result.FailedCount} 个包");
             if (result.FailedPackages.Count > 0)
             {
-                Console.WriteLine("\n失败的包:");
+                ExecutionOutput.WriteLine("\n失败的包:");
                 foreach (var pkg in result.FailedPackages)
                 {
-                    Console.WriteLine($"  - {pkg}");
+                    ExecutionOutput.WriteLine($"  - {pkg}");
                 }
             }
         }
 
-        Console.WriteLine("========================================");
+        ExecutionOutput.WriteLine("========================================");
 
         return result.Success ? 0 : 1;
     }

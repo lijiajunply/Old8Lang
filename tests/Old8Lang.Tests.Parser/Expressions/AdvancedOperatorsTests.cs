@@ -3,12 +3,11 @@ using Old8Lang.AST.Statement;
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Expression;
+namespace Old8Lang.Tests.Parser.Expressions;
 
 /// <summary>
 /// 高级运算符解析测试 - 幂运算、点运算符、成员访问
 /// </summary>
-[Collection("Sequential")]
 public class AdvancedOperatorsTests
 {
     #region 幂运算测试 (^)

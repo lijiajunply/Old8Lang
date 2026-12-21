@@ -1,5 +1,6 @@
 using System.Text.Json;
-using Old8Lang.Tests.TestInfrastructure;
+using Old8Lang.Tests.Shared.IO;
+using Old8Lang.Tests.Conformance.Infrastructure;
 
 namespace Old8Lang.Tests.Conformance.FileBridge;
 
@@ -7,12 +8,11 @@ namespace Old8Lang.Tests.Conformance.FileBridge;
 /// R-STAGE：Python CLI runner 与 C# 文件桥接共用同一份阶段契约向量。
 /// 任一端出现 Unknown、阶段错位或代码/类型/行号不一致都必须失败。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P4Files")]
 public class StageContractTests
 {
-    private static readonly string SuiteRoot = Path.Combine(AppContext.BaseDirectory, "TestFiles", "Conformance");
+    private static readonly string SuiteRoot = ResourceLocator.ResolveTestFile("Conformance");
     private static readonly string[] ContractStages = ["Parse", "Compile", "Execute"];
 
     [Fact]

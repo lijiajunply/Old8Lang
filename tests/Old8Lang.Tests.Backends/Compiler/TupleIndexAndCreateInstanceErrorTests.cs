@@ -3,13 +3,12 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// 元组越界与 CreateInstance 构造参数校验的跨模式错误契约回归：
 /// 两种场景都必须是运行期可捕获的语言错误，且三种模式错误码一致。
 /// </summary>
-[Collection("Sequential")]
 public class TupleIndexAndCreateInstanceErrorTests
 {
     private static Exception Unwrap(Exception exception)

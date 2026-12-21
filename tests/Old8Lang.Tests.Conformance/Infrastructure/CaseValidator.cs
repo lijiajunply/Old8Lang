@@ -1,4 +1,4 @@
-namespace Old8Lang.Tests.TestInfrastructure;
+namespace Old8Lang.Tests.Conformance.Infrastructure;
 
 /// <summary>
 /// 校验 ConformanceCase 配置合法性，在执行前拦截空预期、悬空映射、无文档锚点的差异覆写等配置缺陷。

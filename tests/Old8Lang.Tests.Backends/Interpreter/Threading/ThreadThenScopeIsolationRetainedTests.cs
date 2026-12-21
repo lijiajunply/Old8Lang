@@ -1,12 +1,11 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Threading;
+namespace Old8Lang.Tests.Backends.Interpreter.Threading;
 
 /// <summary>
 /// Thread.Then 的 continuation 必须使用独立管理器：与主线程函数调用交错时，
 /// 共享作用域栈会被错误弹栈，导致主线程局部变量丢失。
 /// </summary>
-[Collection("Sequential")]
 public class ThreadThenScopeIsolationRetainedTests
 {
     [Fact]

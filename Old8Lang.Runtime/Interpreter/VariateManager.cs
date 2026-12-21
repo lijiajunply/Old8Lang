@@ -82,6 +82,13 @@ public class VariateManager
     /// </remarks>
     public StandardLibraryCatalog StandardLibraries { get; set; } = StandardLibraryCatalog.Empty;
 
+    /// <summary>实例级输出流；未显式设置时回退到当前异步执行上下文的 ExecutionOutput。</summary>
+    public TextWriter Output
+    {
+        get => Old8Lang.Runtime.ExecutionOutput.Out;
+        set => Old8Lang.Runtime.ExecutionOutput.SetOut(value);
+    }
+
     /// <summary>
     /// 当前会话的扩展方法作用域。克隆作用域与模块执行管理器按引用共享，
     /// 使同一脚本/模块导入链内的 <c>extension</c> 声明只对该会话可见。
@@ -1042,8 +1049,8 @@ public class VariateManager
             {
                 // defer中的异常被捕获并打印，但继续执行后续defer
                 // 这符合Go语言defer的语义
-                Console.Error.WriteLine($"Defer执行异常: {ex.Message}");
-                Console.Error.WriteLine($"堆栈: {ex.StackTrace}");
+                Old8Lang.Runtime.ExecutionOutput.ErrorWriteLine($"Defer执行异常: {ex.Message}");
+                Old8Lang.Runtime.ExecutionOutput.ErrorWriteLine($"堆栈: {ex.StackTrace}");
             }
         }
     }

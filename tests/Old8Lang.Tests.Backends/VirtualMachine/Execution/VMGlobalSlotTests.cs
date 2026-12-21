@@ -1,7 +1,7 @@
 using Old8Lang.Bytecode;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Execution;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Execution;
 
 /// <summary>
 /// 全局变量槽位（GlobalSlot）相关语义测试。
@@ -11,7 +11,6 @@ namespace Old8Lang.Tests.VirtualMachine.Execution;
 /// 这些用例覆盖缓存最容易出错的三类场景：
 /// 同一份字节码被多个虚拟机实例复用、函数读写全局变量、闭包捕获同名变量。
 /// </remarks>
-[Collection("Sequential")]
 public class VMGlobalSlotTests
 {
     private static BytecodeFile Compile(string code) => CompileHelper.CompileToBytecode(code);

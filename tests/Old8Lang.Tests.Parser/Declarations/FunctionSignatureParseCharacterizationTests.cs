@@ -9,7 +9,6 @@ namespace Old8Lang.Tests.Parser.Declarations;
 /// func 与 async func 声明共用签名解析时的特征测试。
 /// 固定函数名、泛型参数、冒号/箭头返回类型、形参校验与弃元错误，供实现收敛前后对照。
 /// </summary>
-[Collection("Sequential")]
 public class FunctionSignatureParseCharacterizationTests
 {
     private static IEnumerable<OldStatement> TopLevel(BlockStatement program) =>

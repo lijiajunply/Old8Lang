@@ -1,7 +1,7 @@
 using System.Text;
 using Old8Lang.ProjectManagement.Templates;
 
-namespace Old8Lang.Tests.ProjectManagement;
+namespace Old8Lang.Tests.Integration.ProjectSystem;
 
 /// <summary>
 /// G2：模板清单校验、规划渲染与事务写入测试

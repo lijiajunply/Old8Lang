@@ -2,13 +2,12 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// 两处语法边界的三模式契约：<c>() -&gt; void</c> 空 lambda（裸 void 归一为 void 字面量）
 /// 与字面量接收者方法调用（<c>42.ToStr()</c>）在解释器 / IL / 虚拟机下一致。
 /// </summary>
-[Collection("Sequential")]
 public class VoidLiteralAndLiteralReceiverCrossModeTests
 {
     private static void RunAllThreeModes(string code)

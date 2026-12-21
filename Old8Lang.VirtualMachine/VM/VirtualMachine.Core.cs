@@ -112,6 +112,9 @@ public partial class VirtualMachine : IVirtualMachine
     /// </summary>
     public DslPluginDirectory DslPlugins => _dslPlugins;
 
+    /// <summary>实例级输出流；设置后在 Execute/ExecuteFunction 期间绑定到 ExecutionOutput。</summary>
+    public TextWriter? Output { get; set; }
+
     /// <remarks>
     /// 未提供模块目录时使用进程默认目录，这是 CLI 与既有测试的兼容路径；
     /// 嵌入式宿主应通过宿主组合根创建虚拟机，或显式传入目录。
@@ -378,6 +381,7 @@ public partial class VirtualMachine : IVirtualMachine
     /// </summary>
     public void Execute()
     {
+        using var outputScope = Output is null ? null : Old8Lang.Runtime.ExecutionOutput.PushOut(Output);
         // 模块初始化会创建临时 VirtualMachine 并在外层 VM 调用栈内执行，
         // 因此只需保存并恢复前一个上下文，不能在这里把外层 VM 清成 null。
         var previousVM = VMContext.CurrentVM;

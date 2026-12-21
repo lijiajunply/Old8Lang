@@ -1,13 +1,12 @@
 using Old8Lang.Error;
-using Old8Lang.Tests.Interpreter.Modules.Core;
+using Old8Lang.Tests.Backends.Interpreter.Modules.Core;
 using Xunit.Abstractions;
 
-namespace Old8Lang.Tests.Interpreter.Modules.Extern;
+namespace Old8Lang.Tests.Backends.Interpreter.Modules.Extern;
 
 /// <summary>
 /// JavaScript Extern 功能测试（解释模式）
 /// </summary>
-[Collection("Sequential")]
 public class JavaScriptExternTests(ITestOutputHelper output) : ModuleImportTestBase(output)
 {
     #region 基本函数调用

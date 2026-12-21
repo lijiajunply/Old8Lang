@@ -1,13 +1,12 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.VirtualMachine.Integration;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Integration;
 
 /// <summary>
 /// 虚拟机集成测试
 /// 测试虚拟机执行复杂程序和端到端功能的正确性
 /// </summary>
-[Collection("Sequential")]
 public class VMIntegrationTests
 {
     /// <summary>
@@ -23,9 +22,9 @@ public class VMIntegrationTests
         var bytecodeFile = compiler.Compile(ast);
 
         // 捕获控制台输出
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var stringWriter = new StringWriter();
-        Console.SetOut(stringWriter);
+        TestOutput.SetOut(stringWriter);
 
         try
         {
@@ -37,7 +36,7 @@ public class VMIntegrationTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

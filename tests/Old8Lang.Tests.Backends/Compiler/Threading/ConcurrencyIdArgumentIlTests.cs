@@ -1,6 +1,6 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Threading;
+namespace Old8Lang.Tests.Backends.Compiler.Threading;
 
 /// <summary>
 /// IL 模式下把集合里的资源 ID 传给并发全局函数。

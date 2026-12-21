@@ -1,9 +1,8 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 
-namespace Old8Lang.Tests.TypeSystem;
+namespace Old8Lang.Tests.Backends.Interpreter.TypeSystem;
 
-[Collection("Sequential")]
 public class NativeAnyCallMethodTests
 {
     [Fact]

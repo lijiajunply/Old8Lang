@@ -1,7 +1,7 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.VirtualMachine.Modules;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Modules;
 
 public class VMStandardLibraryImportTests
 {

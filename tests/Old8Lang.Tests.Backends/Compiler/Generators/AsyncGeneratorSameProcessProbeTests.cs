@@ -1,7 +1,7 @@
 using System.Text;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Generators;
+namespace Old8Lang.Tests.Backends.Compiler.Generators;
 
 /// <summary>
 /// 同进程连续编译探针：历史上 IL 异步生成器在 xUnit 同进程连续编译两段程序时
@@ -9,7 +9,6 @@ namespace Old8Lang.Tests.Compiler.Generators;
 /// 「先编译执行一段简单 IL 程序，再编译执行 async for + yield 转发管线」及其逆序，
 /// 记录每次 yield/恢复与结束，并断言完整序列、数量与总和。
 /// </summary>
-[Collection("Sequential")]
 public class AsyncGeneratorSameProcessProbeTests
 {
     private const string FirstProgram = """
@@ -68,9 +67,9 @@ public class AsyncGeneratorSameProcessProbeTests
 
     private static string CaptureOutput(Action execute)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             execute();
@@ -81,7 +80,7 @@ public class AsyncGeneratorSameProcessProbeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

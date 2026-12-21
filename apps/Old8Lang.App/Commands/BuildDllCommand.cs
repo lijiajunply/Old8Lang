@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using System.Diagnostics;
 using Old8Lang.Compiler.Persistence;
 using Old8Lang.Interpreter;
@@ -37,21 +38,21 @@ public class BuildDllCommand : ICommand
     {
         if (args.Length < 1 || args[0] is "-h" or "--help")
         {
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine(Help);
             return args.Length < 1 ? 1 : 0;
         }
 
         var inputFile = args[0];
         if (!File.Exists(inputFile))
         {
-            Console.WriteLine($"错误: 输入文件不存在: {inputFile}");
+            ExecutionOutput.WriteLine($"错误: 输入文件不存在: {inputFile}");
             return 1;
         }
 
         var ext = Path.GetExtension(inputFile).ToLowerInvariant();
         if (ext is not ".old8" and not ".ol")
         {
-            Console.WriteLine($"错误: 不支持的文件扩展名 '{ext}'，仅支持 .old8 和 .ol 文件");
+            ExecutionOutput.WriteLine($"错误: 不支持的文件扩展名 '{ext}'，仅支持 .old8 和 .ol 文件");
             return 1;
         }
 
@@ -73,7 +74,7 @@ public class BuildDllCommand : ICommand
                 case "--output":
                     if (i + 1 >= args.Length)
                     {
-                        Console.WriteLine("错误: -o/--output 缺少路径参数");
+                        ExecutionOutput.WriteLine("错误: -o/--output 缺少路径参数");
                         return 1;
                     }
                     outputPath = args[++i];
@@ -82,7 +83,7 @@ public class BuildDllCommand : ICommand
                 case "--name":
                     if (i + 1 >= args.Length)
                     {
-                        Console.WriteLine("错误: --name 缺少程序集名称参数");
+                        ExecutionOutput.WriteLine("错误: --name 缺少程序集名称参数");
                         return 1;
                     }
                     assemblyName = args[++i];
@@ -91,7 +92,7 @@ public class BuildDllCommand : ICommand
                 case "--type":
                     if (i + 1 >= args.Length)
                     {
-                        Console.WriteLine("错误: --type 缺少参数（exe 或 lib）");
+                        ExecutionOutput.WriteLine("错误: --type 缺少参数（exe 或 lib）");
                         return 1;
                     }
                     var typeArg = args[++i].ToLowerInvariant();
@@ -106,7 +107,7 @@ public class BuildDllCommand : ICommand
                 case "--namespace":
                     if (i + 1 >= args.Length)
                     {
-                        Console.WriteLine("错误: --namespace 缺少命名空间参数");
+                        ExecutionOutput.WriteLine("错误: --namespace 缺少命名空间参数");
                         return 1;
                     }
                     ns = args[++i];
@@ -115,7 +116,7 @@ public class BuildDllCommand : ICommand
                 case "--entry-class":
                     if (i + 1 >= args.Length)
                     {
-                        Console.WriteLine("错误: --entry-class 缺少类名参数");
+                        ExecutionOutput.WriteLine("错误: --entry-class 缺少类名参数");
                         return 1;
                     }
                     entryClass = args[++i];
@@ -141,8 +142,8 @@ public class BuildDllCommand : ICommand
                     break;
 
                 default:
-                    Console.WriteLine($"错误: 未知选项 '{args[i]}'");
-                    Console.WriteLine(Help);
+                    ExecutionOutput.WriteLine($"错误: 未知选项 '{args[i]}'");
+                    ExecutionOutput.WriteLine(Help);
                     return 1;
             }
         }
@@ -168,7 +169,7 @@ public class BuildDllCommand : ICommand
             }
             catch (Exception e)
             {
-                Console.WriteLine($"错误: DSL 插件配置无效: {e.Message}");
+                ExecutionOutput.WriteLine($"错误: DSL 插件配置无效: {e.Message}");
                 return 1;
             }
         }
@@ -195,33 +196,33 @@ public class BuildDllCommand : ICommand
 
         if (!result.Success)
         {
-            Console.WriteLine($"编译 CLI DLL 失败: {result.ErrorMessage}");
+            ExecutionOutput.WriteLine($"编译 CLI DLL 失败: {result.ErrorMessage}");
             return 1;
         }
 
-        Console.WriteLine($"✅ CLI DLL 编译成功 ({sw.Elapsed.TotalMilliseconds:F1} ms)");
-        Console.WriteLine($"   输出程序集: {result.DllPath}");
-        Console.WriteLine($"   入口类型:   {result.EntryTypeFullName}");
-        Console.WriteLine($"   输出模式:   {(outputKind == DllOutputKind.ConsoleApplication ? "ConsoleApplication (exe)" : "ClassLibrary (lib)")}");
+        ExecutionOutput.WriteLine($"✅ CLI DLL 编译成功 ({sw.Elapsed.TotalMilliseconds:F1} ms)");
+        ExecutionOutput.WriteLine($"   输出程序集: {result.DllPath}");
+        ExecutionOutput.WriteLine($"   入口类型:   {result.EntryTypeFullName}");
+        ExecutionOutput.WriteLine($"   输出模式:   {(outputKind == DllOutputKind.ConsoleApplication ? "ConsoleApplication (exe)" : "ClassLibrary (lib)")}");
         if (result.RuntimeConfigPath is not null)
         {
-            Console.WriteLine($"   运行配置:   {result.RuntimeConfigPath}");
+            ExecutionOutput.WriteLine($"   运行配置:   {result.RuntimeConfigPath}");
         }
         if (result.DepsJsonPath is not null)
         {
-            Console.WriteLine($"   依赖清单:   {result.DepsJsonPath}");
+            ExecutionOutput.WriteLine($"   依赖清单:   {result.DepsJsonPath}");
         }
         if (result.ExportedFunctions.Count > 0)
         {
-            Console.WriteLine($"   导出函数:   {string.Join(", ", result.ExportedFunctions)}");
+            ExecutionOutput.WriteLine($"   导出函数:   {string.Join(", ", result.ExportedFunctions)}");
         }
         if (result.ExportedClasses.Count > 0)
         {
-            Console.WriteLine($"   导出类:     {string.Join(", ", result.ExportedClasses)}");
+            ExecutionOutput.WriteLine($"   导出类:     {string.Join(", ", result.ExportedClasses)}");
         }
         if (outputKind == DllOutputKind.ConsoleApplication)
         {
-            Console.WriteLine($"   运行方式:   dotnet \"{result.DllPath}\"");
+            ExecutionOutput.WriteLine($"   运行方式:   dotnet \"{result.DllPath}\"");
         }
 
         return 0;

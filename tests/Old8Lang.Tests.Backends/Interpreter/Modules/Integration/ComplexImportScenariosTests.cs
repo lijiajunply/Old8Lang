@@ -1,8 +1,8 @@
 using Old8Lang.AST.Expression;
-using Old8Lang.Tests.Interpreter.Modules.Core;
+using Old8Lang.Tests.Backends.Interpreter.Modules.Core;
 using Xunit.Abstractions;
 
-namespace Old8Lang.Tests.Interpreter.Modules.Integration;
+namespace Old8Lang.Tests.Backends.Interpreter.Modules.Integration;
 
 /// <summary>
 /// 复杂导入场景测试

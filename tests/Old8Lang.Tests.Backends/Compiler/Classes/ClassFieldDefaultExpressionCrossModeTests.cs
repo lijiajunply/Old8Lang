@@ -2,27 +2,26 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Classes;
+namespace Old8Lang.Tests.Backends.Compiler.Classes;
 
 /// <summary>
 /// 类字段默认值为非常量表达式时的三模式一致性回归：
 /// 引用顶层变量、算术表达式在虚拟机中不能在编译期求值，必须在实例创建时按运行期作用域求值。
 /// </summary>
-[Collection("Sequential")]
 public class ClassFieldDefaultExpressionCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

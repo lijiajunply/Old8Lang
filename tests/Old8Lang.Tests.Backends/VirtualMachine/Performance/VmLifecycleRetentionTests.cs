@@ -5,7 +5,7 @@ using Old8Lang.Hosting;
 using Old8Lang.Modules.Official;
 using VmEngine = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Performance;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Performance;
 
 /// <summary>
 /// 阶段 1 独立生命周期与引用清理回归测试：

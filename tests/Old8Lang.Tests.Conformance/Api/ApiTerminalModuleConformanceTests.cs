@@ -1,4 +1,4 @@
-using Old8Lang.Tests.TestInfrastructure;
+using Old8Lang.Tests.Conformance.Infrastructure;
 
 namespace Old8Lang.Tests.Conformance.Api;
 
@@ -6,7 +6,6 @@ namespace Old8Lang.Tests.Conformance.Api;
 /// Terminal 模块方法（API-MOD-034..038）公共行为契约。标题、单字符读取与蜂鸣在重定向环境下可验证；
 /// 按键读取要求真实交互控制台，Windows 专用蜂鸣单列未执行。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P3Api")]
 public class ApiTerminalModuleConformanceTests

@@ -7,7 +7,7 @@ using Old8Lang.PackageManager.Core.Services;
 using Old8Lang.ProjectManagement;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.ProjectManagement;
+namespace Old8Lang.Tests.Integration.ProjectSystem;
 
 /// <summary>
 /// 验证统一远程包管理器相关的核心契约：

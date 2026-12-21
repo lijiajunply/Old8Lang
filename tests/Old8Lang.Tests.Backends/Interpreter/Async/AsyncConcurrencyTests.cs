@@ -2,12 +2,12 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Async;
+namespace Old8Lang.Tests.Backends.Interpreter.Async;
 
 /// <summary>
 /// 异步并发测试 - 测试多个异步任务并发执行
 /// </summary>
-[Collection("Sequential")]
+[Trait("Category", "PerformanceSmoke")]
 public class AsyncConcurrencyTests
 {
     #region 多任务并发执行

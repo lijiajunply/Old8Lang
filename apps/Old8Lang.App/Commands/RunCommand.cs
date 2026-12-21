@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using Old8Lang.ProjectManagement;
 
 namespace Old8Lang.App.Commands;
@@ -32,7 +33,7 @@ public class RunCommand : ICommand
         // 检查帮助参数
         if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h"))
         {
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine(Help);
             return 0;
         }
 
@@ -45,8 +46,8 @@ public class RunCommand : ICommand
 
             if (args.Length == 0)
             {
-                Console.WriteLine("错误: 缺少参数");
-                Console.WriteLine(Help);
+                ExecutionOutput.WriteLine("错误: 缺少参数");
+                ExecutionOutput.WriteLine(Help);
                 return 1;
             }
 
@@ -75,7 +76,7 @@ public class RunCommand : ICommand
 #else
         catch (Exception e)
         {
-            Console.WriteLine($"运行错误: {e.Message}");
+            ExecutionOutput.WriteLine($"运行错误: {e.Message}");
             return 1;
         }
 #endif
@@ -89,7 +90,7 @@ public class RunCommand : ICommand
         var config = ProjectConfig.LoadFromDirectory(projectRoot);
         if (config == null)
         {
-            Console.WriteLine("错误: 无法加载项目配置");
+            ExecutionOutput.WriteLine("错误: 无法加载项目配置");
             return 1;
         }
 
@@ -106,14 +107,14 @@ public class RunCommand : ICommand
         // 检查是否有该脚本
         if (!config.Scripts.TryGetValue(scriptName, out var scriptCommand))
         {
-            Console.WriteLine($"错误: 脚本 '{scriptName}' 未在项目配置中定义");
-            Console.WriteLine($"可用脚本: {string.Join(", ", config.Scripts.Keys)}");
+            ExecutionOutput.WriteLine($"错误: 脚本 '{scriptName}' 未在项目配置中定义");
+            ExecutionOutput.WriteLine($"可用脚本: {string.Join(", ", config.Scripts.Keys)}");
             return 1;
         }
 
         // 执行脚本命令
-        Console.WriteLine($"运行脚本: {scriptName}");
-        Console.WriteLine($"命令: {scriptCommand}");
+        ExecutionOutput.WriteLine($"运行脚本: {scriptName}");
+        ExecutionOutput.WriteLine($"命令: {scriptCommand}");
         
         // 解析脚本命令参数
         var scriptArgs = ParseScriptCommand(scriptCommand, args.Skip(1).ToArray());
@@ -126,7 +127,7 @@ public class RunCommand : ICommand
 
         if (scriptArgs.Length == 0)
         {
-            Console.WriteLine($"错误: 脚本 '{scriptName}' 的命令内容为空");
+            ExecutionOutput.WriteLine($"错误: 脚本 '{scriptName}' 的命令内容为空");
             return 1;
         }
 
@@ -148,7 +149,7 @@ public class RunCommand : ICommand
 
         if (command == null)
         {
-            Console.WriteLine($"错误: 脚本中的命令 '{commandName}' 未找到或不支持");
+            ExecutionOutput.WriteLine($"错误: 脚本中的命令 '{commandName}' 未找到或不支持");
             return 1;
         }
 
@@ -210,15 +211,15 @@ public class RunCommand : ICommand
         }
         else
         {
-            Console.WriteLine("错误: 缺少文件参数");
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine("错误: 缺少文件参数");
+            ExecutionOutput.WriteLine(Help);
             return 1;
         }
 
         // 验证文件是否存在
         if (!File.Exists(filePath))
         {
-            Console.WriteLine($"错误: 文件 '{filePath}' 不存在");
+            ExecutionOutput.WriteLine($"错误: 文件 '{filePath}' 不存在");
             return 1;
         }
 
@@ -226,7 +227,7 @@ public class RunCommand : ICommand
         var ext = Path.GetExtension(filePath).ToLower();
         if (ext != ".old8" && ext != ".ol")
         {
-            Console.WriteLine($"错误: 不支持的文件扩展名 '{ext}'，仅支持 .old8 和 .ol 文件");
+            ExecutionOutput.WriteLine($"错误: 不支持的文件扩展名 '{ext}'，仅支持 .old8 和 .ol 文件");
             return 1;
         }
 
@@ -242,7 +243,7 @@ public class RunCommand : ICommand
 
         if (command == null)
         {
-            Console.WriteLine($"错误: 不支持的模式 '{mode}'");
+            ExecutionOutput.WriteLine($"错误: 不支持的模式 '{mode}'");
             return 1;
         }
 

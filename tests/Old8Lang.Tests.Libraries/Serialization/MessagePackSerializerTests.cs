@@ -1,6 +1,6 @@
 using Old8Lang.SerializationLib;
 
-namespace Old8Lang.Tests.Libraries;
+namespace Old8Lang.Tests.Libraries.Serialization;
 
 /// <summary>
 /// MessagePack 序列化测试

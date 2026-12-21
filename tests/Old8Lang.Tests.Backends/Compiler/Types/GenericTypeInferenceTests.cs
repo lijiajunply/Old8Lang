@@ -1,6 +1,6 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Types;
+namespace Old8Lang.Tests.Backends.Compiler.Types;
 
 /// <summary>
 /// IL 模式下的类型系统测试 - 泛型类型推断

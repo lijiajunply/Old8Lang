@@ -1,6 +1,6 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Collections;
+namespace Old8Lang.Tests.Backends.Compiler.Collections;
 
 public class GenericListExtensionRegressionTests
 {

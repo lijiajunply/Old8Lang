@@ -3,12 +3,11 @@ using Old8Lang.AST.Statement;
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Expression;
+namespace Old8Lang.Tests.Parser.Expressions;
 
 /// <summary>
 /// ExpressionParser 单元测试 - 测试各种运算符优先级和结合性
 /// </summary>
-[Collection("Sequential")]
 public class ExpressionParserTests
 {
     #region 运算符优先级测试

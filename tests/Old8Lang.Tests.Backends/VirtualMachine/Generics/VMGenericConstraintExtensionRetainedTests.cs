@@ -1,6 +1,6 @@
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Generics;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Generics;
 
 /// <summary>
 /// 虚拟机模式泛型约束扩展测试

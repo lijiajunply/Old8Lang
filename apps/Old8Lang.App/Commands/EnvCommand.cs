@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using Old8Lang.ProjectManagement;
 
 namespace Old8Lang.App.Commands;
@@ -33,8 +34,8 @@ public class EnvCommand : ICommand
     {
         if (args.Length < 1)
         {
-            Console.WriteLine("错误: 缺少子命令");
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine("错误: 缺少子命令");
+            ExecutionOutput.WriteLine(Help);
             return 1;
         }
 
@@ -54,7 +55,7 @@ public class EnvCommand : ICommand
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"错误: {ex.Message}");
+            ExecutionOutput.WriteLine($"错误: {ex.Message}");
             return 1;
         }
     }
@@ -65,23 +66,23 @@ public class EnvCommand : ICommand
 
         if (projectRoot == null)
         {
-            Console.WriteLine("错误: 未找到项目根目录（需要 o8package.json 文件）");
-            Console.WriteLine("提示: 使用 'old8lang init <项目名>' 创建新项目");
+            ExecutionOutput.WriteLine("错误: 未找到项目根目录（需要 o8package.json 文件）");
+            ExecutionOutput.WriteLine("提示: 使用 'old8lang init <项目名>' 创建新项目");
             return 1;
         }
 
-        Console.WriteLine($"在项目根目录创建环境配置文件: {projectRoot}");
+        ExecutionOutput.WriteLine($"在项目根目录创建环境配置文件: {projectRoot}");
 
         // 创建示例环境文件
         EnvironmentManager.CreateExampleEnvFiles(projectRoot);
 
-        Console.WriteLine("✓ 已创建以下文件:");
-        Console.WriteLine("  - .old8env (通用环境变量)");
-        Console.WriteLine("  - .old8env.development (开发环境)");
-        Console.WriteLine("  - .old8env.production (生产环境)");
-        Console.WriteLine("  - .gitignore (环境文件忽略规则)");
-        Console.WriteLine();
-        Console.WriteLine("提示: 编辑这些文件以配置您的环境变量");
+        ExecutionOutput.WriteLine("✓ 已创建以下文件:");
+        ExecutionOutput.WriteLine("  - .old8env (通用环境变量)");
+        ExecutionOutput.WriteLine("  - .old8env.development (开发环境)");
+        ExecutionOutput.WriteLine("  - .old8env.production (生产环境)");
+        ExecutionOutput.WriteLine("  - .gitignore (环境文件忽略规则)");
+        ExecutionOutput.WriteLine();
+        ExecutionOutput.WriteLine("提示: 编辑这些文件以配置您的环境变量");
 
         return 0;
     }
@@ -92,28 +93,28 @@ public class EnvCommand : ICommand
 
         if (projectRoot == null)
         {
-            Console.WriteLine("错误: 未找到项目根目录（需要 o8package.json 文件）");
+            ExecutionOutput.WriteLine("错误: 未找到项目根目录（需要 o8package.json 文件）");
             return 1;
         }
 
         var projectConfig = ProjectConfig.LoadFromDirectory(projectRoot);
         if (projectConfig == null)
         {
-            Console.WriteLine("错误: 无法加载项目配置");
+            ExecutionOutput.WriteLine("错误: 无法加载项目配置");
             return 1;
         }
 
         var envManager = new EnvironmentManager(projectConfig);
 
-        Console.WriteLine("可用环境:");
-        Console.WriteLine();
+        ExecutionOutput.WriteLine("可用环境:");
+        ExecutionOutput.WriteLine();
 
         if (projectConfig.Old8Lang.Environments.Count == 0)
         {
-            Console.WriteLine("  (未配置环境)");
-            Console.WriteLine();
-            Console.WriteLine("提示: 在 o8package.json 中添加环境配置:");
-            Console.WriteLine(@"  ""old8lang"": {
+            ExecutionOutput.WriteLine("  (未配置环境)");
+            ExecutionOutput.WriteLine();
+            ExecutionOutput.WriteLine("提示: 在 o8package.json 中添加环境配置:");
+            ExecutionOutput.WriteLine(@"  ""old8lang"": {
     ""environments"": {
       ""development"": {
         ""debug"": true,
@@ -133,20 +134,20 @@ public class EnvCommand : ICommand
                 var isCurrent = envName.Equals(envManager.CurrentEnvironment, StringComparison.OrdinalIgnoreCase);
                 var marker = isCurrent ? "* " : "  ";
 
-                Console.WriteLine($"{marker}{envName}");
-                Console.WriteLine($"    运行时: {envConfig.Runtime ?? projectConfig.Old8Lang.Runtime}");
-                Console.WriteLine($"    调试: {envConfig.Debug}");
-                Console.WriteLine($"    日志级别: {envConfig.LogLevel}");
+                ExecutionOutput.WriteLine($"{marker}{envName}");
+                ExecutionOutput.WriteLine($"    运行时: {envConfig.Runtime ?? projectConfig.Old8Lang.Runtime}");
+                ExecutionOutput.WriteLine($"    调试: {envConfig.Debug}");
+                ExecutionOutput.WriteLine($"    日志级别: {envConfig.LogLevel}");
 
                 if (envConfig.EnvironmentVariables.Count > 0)
                 {
-                    Console.WriteLine($"    环境变量: {envConfig.EnvironmentVariables.Count} 个");
+                    ExecutionOutput.WriteLine($"    环境变量: {envConfig.EnvironmentVariables.Count} 个");
                 }
 
-                Console.WriteLine();
+                ExecutionOutput.WriteLine();
             }
 
-            Console.WriteLine($"当前环境: {envManager.CurrentEnvironment}");
+            ExecutionOutput.WriteLine($"当前环境: {envManager.CurrentEnvironment}");
         }
 
         return 0;
@@ -158,40 +159,40 @@ public class EnvCommand : ICommand
 
         if (projectRoot == null)
         {
-            Console.WriteLine("错误: 未找到项目根目录（需要 o8package.json 文件）");
+            ExecutionOutput.WriteLine("错误: 未找到项目根目录（需要 o8package.json 文件）");
             return 1;
         }
 
         var projectConfig = ProjectConfig.LoadFromDirectory(projectRoot);
         if (projectConfig == null)
         {
-            Console.WriteLine("错误: 无法加载项目配置");
+            ExecutionOutput.WriteLine("错误: 无法加载项目配置");
             return 1;
         }
 
         var environment = args.Length > 0 ? args[0] : null;
         var envManager = new EnvironmentManager(projectConfig, environment);
 
-        Console.WriteLine($"环境: {envManager.CurrentEnvironment}");
-        Console.WriteLine($"运行时模式: {envManager.GetRuntimeMode()}");
-        Console.WriteLine($"调试模式: {envManager.GetDebugMode()}");
-        Console.WriteLine($"日志级别: {envManager.GetLogLevel()}");
-        Console.WriteLine();
+        ExecutionOutput.WriteLine($"环境: {envManager.CurrentEnvironment}");
+        ExecutionOutput.WriteLine($"运行时模式: {envManager.GetRuntimeMode()}");
+        ExecutionOutput.WriteLine($"调试模式: {envManager.GetDebugMode()}");
+        ExecutionOutput.WriteLine($"日志级别: {envManager.GetLogLevel()}");
+        ExecutionOutput.WriteLine();
 
         var variables = envManager.GetAllVariables();
         if (variables.Count > 0)
         {
-            Console.WriteLine("环境变量:");
+            ExecutionOutput.WriteLine("环境变量:");
             foreach (var (key, value) in variables.OrderBy(kv => kv.Key))
             {
                 // 隐藏敏感信息
                 var displayValue = IsSensitiveKey(key) ? "********" : value;
-                Console.WriteLine($"  {key}={displayValue}");
+                ExecutionOutput.WriteLine($"  {key}={displayValue}");
             }
         }
         else
         {
-            Console.WriteLine("(未配置环境变量)");
+            ExecutionOutput.WriteLine("(未配置环境变量)");
         }
 
         return 0;
@@ -201,8 +202,8 @@ public class EnvCommand : ICommand
     {
         if (args.Length < 2)
         {
-            Console.WriteLine("错误: 需要提供变量名和值");
-            Console.WriteLine("使用: old8lang env set <key> <value>");
+            ExecutionOutput.WriteLine("错误: 需要提供变量名和值");
+            ExecutionOutput.WriteLine("使用: old8lang env set <key> <value>");
             return 1;
         }
 
@@ -213,7 +214,7 @@ public class EnvCommand : ICommand
 
         if (projectRoot == null)
         {
-            Console.WriteLine("错误: 未找到项目根目录（需要 o8package.json 文件）");
+            ExecutionOutput.WriteLine("错误: 未找到项目根目录（需要 o8package.json 文件）");
             return 1;
         }
 
@@ -240,8 +241,8 @@ public class EnvCommand : ICommand
 
         File.WriteAllLines(envFilePath, lines);
 
-        Console.WriteLine($"✓ 已设置环境变量: {key}={value}");
-        Console.WriteLine($"  保存到: {envFilePath}");
+        ExecutionOutput.WriteLine($"✓ 已设置环境变量: {key}={value}");
+        ExecutionOutput.WriteLine($"  保存到: {envFilePath}");
 
         return 0;
     }
@@ -250,8 +251,8 @@ public class EnvCommand : ICommand
     {
         if (args.Length < 1)
         {
-            Console.WriteLine("错误: 需要提供变量名");
-            Console.WriteLine("使用: old8lang env get <key>");
+            ExecutionOutput.WriteLine("错误: 需要提供变量名");
+            ExecutionOutput.WriteLine("使用: old8lang env get <key>");
             return 1;
         }
 
@@ -261,14 +262,14 @@ public class EnvCommand : ICommand
 
         if (projectRoot == null)
         {
-            Console.WriteLine("错误: 未找到项目根目录（需要 o8package.json 文件）");
+            ExecutionOutput.WriteLine("错误: 未找到项目根目录（需要 o8package.json 文件）");
             return 1;
         }
 
         var projectConfig = ProjectConfig.LoadFromDirectory(projectRoot);
         if (projectConfig == null)
         {
-            Console.WriteLine("错误: 无法加载项目配置");
+            ExecutionOutput.WriteLine("错误: 无法加载项目配置");
             return 1;
         }
 
@@ -277,12 +278,12 @@ public class EnvCommand : ICommand
 
         if (value != null)
         {
-            Console.WriteLine(value);
+            ExecutionOutput.WriteLine(value);
             return 0;
         }
         else
         {
-            Console.WriteLine($"错误: 环境变量 '{key}' 未定义");
+            ExecutionOutput.WriteLine($"错误: 环境变量 '{key}' 未定义");
             return 1;
         }
     }

@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Old8Lang.Tests.Shared.IO;
-using Old8Lang.Tests.TestInfrastructure;
+using Old8Lang.Tests.Conformance.Infrastructure;
 
 namespace Old8Lang.Tests.Conformance.Api;
 
@@ -8,7 +8,6 @@ namespace Old8Lang.Tests.Conformance.Api;
 /// Vector 模块的 Vector2/Vector3/Vector4/VectorN 公共实例行为契约（API-MOD-150..213）。
 /// 目录为按名称并集生成的产物：不存在的成员单列声明。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P3Api")]
 public class ApiVectorModuleConformanceTests

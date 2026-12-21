@@ -1,12 +1,11 @@
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser;
+namespace Old8Lang.Tests.Parser.Statements;
 
 /// <summary>
 /// 表达式语句测试 - 验证单独表达式被正确禁止
 /// </summary>
-[Collection("Sequential")]
 public class ExpressionStatementTests
 {
     /// <summary>

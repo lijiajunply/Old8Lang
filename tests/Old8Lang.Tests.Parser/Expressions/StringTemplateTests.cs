@@ -1,12 +1,11 @@
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Advanced;
+namespace Old8Lang.Tests.Parser.Expressions;
 
 /// <summary>
 /// 字符串模板错误测试
 /// </summary>
-[Collection("Sequential")]
 public class StringTemplateTests
 {
     #region 字符串模板错误

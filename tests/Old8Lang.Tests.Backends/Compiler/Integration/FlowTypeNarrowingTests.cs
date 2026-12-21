@@ -1,7 +1,7 @@
 using Old8Lang.Interpreter;
 using Old8Lang.TypeSystem;
 
-namespace Old8Lang.Tests.Compiler.Integration;
+namespace Old8Lang.Tests.Backends.Compiler.Integration;
 
 /// <summary>
 /// IL 模式下流敏感类型窄化的集成测试（<c>x is T</c> 分支内按 T 读取）。
@@ -13,13 +13,13 @@ public class FlowTypeNarrowingTests
     {
         var interpreter = new LangInterpreter();
         var originalConfig = TypeInferenceConfig.Instance.EnableTypeInference;
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
 
         try
         {
             TypeInferenceConfig.Instance.EnableTypeInference = true;
             using var writer = new StringWriter();
-            Console.SetOut(writer);
+            TestOutput.SetOut(writer);
 
             var ast = interpreter.Build(code);
             var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
@@ -29,7 +29,7 @@ public class FlowTypeNarrowingTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
             TypeInferenceConfig.Instance.EnableTypeInference = originalConfig;
         }
     }

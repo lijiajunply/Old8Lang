@@ -1,7 +1,7 @@
 using Old8Lang.AST.Statement;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Classes;
+namespace Old8Lang.Tests.Parser.Declarations;
 
 /// <summary>
 /// 省略 func 关键字与 -&gt; 返回类型注解组合的解析测试
@@ -12,7 +12,6 @@ namespace Old8Lang.Tests.Parser.Classes;
 /// 于是 "public greet() -&gt; string { ... }" 会报 SYNTAX_ERROR: 无法识别的主表达式类型 'Arrow'。
 /// 这里覆盖四种写法的全部组合。
 /// </remarks>
-[Collection("Sequential")]
 public class FuncLessMethodReturnTypeTests
 {
     private static void AssertParses(string code)

@@ -1,6 +1,6 @@
 using Old8Lang.TypeSystem;
 
-namespace Old8Lang.Tests.TypeSystem;
+namespace Old8Lang.Tests.Runtime.TypeSystem;
 
 /// <summary>
 /// 逻辑类型（联合、可空、void、any）与 CLR 类型下沉的单元测试。

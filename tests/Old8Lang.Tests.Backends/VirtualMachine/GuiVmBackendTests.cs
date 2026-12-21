@@ -9,7 +9,6 @@ using Old8Lang.Runtime;
 
 namespace Old8Lang.Tests.Backends.VirtualMachine;
 
-[Collection("Sequential")]
 public class GuiVmBackendTests
 {
     private static Old8Host CreatePermissiveVmHost(IGuiDesktop? desktop)

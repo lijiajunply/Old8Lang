@@ -1,7 +1,7 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Modules;
+namespace Old8Lang.Tests.Backends.Interpreter.Modules;
 
 /// <summary>
 /// 选择性导入导出的模块函数共享模块顶层变量存储的跨模式契约（批次 44 §3.1）。
@@ -11,7 +11,6 @@ namespace Old8Lang.Tests.Interpreter.Modules;
 /// 一个函数写回的顶层变量在后续调用中被其它导出函数读到。
 /// 模块内部按裸名调用其它模块函数时也必须落在同一份环境上。
 /// </remarks>
-[Collection("Sequential")]
 public class SelectiveImportModuleStateCrossModeTests
 {
     private const string CounterModule = """
@@ -54,16 +53,16 @@ public class SelectiveImportModuleStateCrossModeTests
 
     private static string Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

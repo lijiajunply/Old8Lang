@@ -1,11 +1,10 @@
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Statement;
+namespace Old8Lang.Tests.Parser.Statements;
 
 /// <summary>
 /// 分号语句分隔符测试
 /// </summary>
-[Collection("Sequential")]
 public class SemicolonTests
 {
     /// <summary>

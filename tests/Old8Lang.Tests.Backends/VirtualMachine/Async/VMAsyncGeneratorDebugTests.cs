@@ -2,12 +2,11 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using Xunit.Abstractions;
 
-namespace Old8Lang.Tests.VirtualMachine.Async;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Async;
 
 /// <summary>
 /// 调试异步生成器问题
 /// </summary>
-[Collection("Sequential")]
 public class VMAsyncGeneratorDebugTests(ITestOutputHelper output)
 {
     [Fact]

@@ -2,13 +2,12 @@ using Old8Lang.AST.Expression;
 using Old8Lang.Interpreter;
 using Old8Lang.AST.Expression.Value;
 
-namespace Old8Lang.Tests.Interpreter.Classes;
+namespace Old8Lang.Tests.Backends.Interpreter.Classes;
 
 /// <summary>
 /// 泛型类测试
 /// 测试泛型类的基本功能，包括实例化、方法调用、字段访问等
 /// </summary>
-[Collection("Sequential")]
 public class GenericClassRetainedTests
 {
     [Fact]

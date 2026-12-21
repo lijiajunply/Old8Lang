@@ -1,6 +1,6 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Exceptions;
+namespace Old8Lang.Tests.Backends.Compiler.Exceptions;
 
 /// <summary>
 /// IL 模式错误值表面：裸 catch 绑定隐含名 exception；1/0 暴露 .Message（裸文本）、

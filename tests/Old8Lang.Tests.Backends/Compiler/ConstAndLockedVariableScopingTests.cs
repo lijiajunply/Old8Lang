@@ -3,7 +3,7 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// `const` 绑定作用域与 LockedVariable 成员分派的跨模式契约：
@@ -34,11 +34,11 @@ public class ConstAndLockedVariableScopingTests
         foreach (var mode in Modes)
         {
             Exception? captured = null;
-            var previous = Console.Out;
+            var previous = TestOutput.Out;
             using var output = new StringWriter();
             try
             {
-                Console.SetOut(output);
+                TestOutput.SetOut(output);
                 Execute(code, mode);
             }
             catch (Exception exception)
@@ -47,7 +47,7 @@ public class ConstAndLockedVariableScopingTests
             }
             finally
             {
-                Console.SetOut(previous);
+                TestOutput.SetOut(previous);
             }
 
             Assert.NotNull(captured);
@@ -60,16 +60,16 @@ public class ConstAndLockedVariableScopingTests
 
     private static string RunCaptured(string code, string mode)
     {
-        var previous = Console.Out;
+        var previous = TestOutput.Out;
         using var output = new StringWriter();
         try
         {
-            Console.SetOut(output);
+            TestOutput.SetOut(output);
             Execute(code, mode);
         }
         finally
         {
-            Console.SetOut(previous);
+            TestOutput.SetOut(previous);
         }
 
         return string.Join('\n', output.ToString()

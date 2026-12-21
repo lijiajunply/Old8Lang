@@ -1,12 +1,11 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.VirtualMachine.Statements;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Statements;
 
 /// <summary>
 /// using 内 defer 顺序保留：VM 在外层 catch 之前执行 defer，-f/-il 先执行 catch，属已知跨模式差异（changes/Todo.md）。
 /// </summary>
-[Collection("Sequential")]
 public class VMUsingRetainedTests
 {
     /// <summary>
@@ -22,9 +21,9 @@ public class VMUsingRetainedTests
         var bytecodeFile = compiler.Compile(ast);
 
         // 捕获控制台输出
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var stringWriter = new StringWriter();
-        Console.SetOut(stringWriter);
+        TestOutput.SetOut(stringWriter);
 
         try
         {
@@ -36,7 +35,7 @@ public class VMUsingRetainedTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

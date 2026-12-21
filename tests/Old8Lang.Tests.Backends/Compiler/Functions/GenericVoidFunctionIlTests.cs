@@ -1,14 +1,13 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Functions;
+namespace Old8Lang.Tests.Backends.Compiler.Functions;
 
 /// <summary>
 /// 无返回类型注解（或注解为 void）的泛型函数在 IL 模式下的调用点。
 /// 回归：类型推断按 <c>void</c> 报特化方法的返回类型，而发射端在 void 调用点补压
 /// <c>VoidLangValue</c>，语句丢弃于是漏掉 <c>pop</c>，求值栈残留一个值（IL001）。
 /// </summary>
-[Collection("Sequential")]
 public class GenericVoidFunctionIlTests
 {
     private const string Code = """
@@ -53,16 +52,16 @@ public class GenericVoidFunctionIlTests
 
     private static string Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

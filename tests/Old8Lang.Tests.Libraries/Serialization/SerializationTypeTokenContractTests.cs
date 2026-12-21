@@ -1,6 +1,6 @@
 using Old8Lang.SerializationLib;
 
-namespace Old8Lang.Tests.Libraries;
+namespace Old8Lang.Tests.Libraries.Serialization;
 
 /// <summary>
 /// Serialization 模块绑定契约：反序列化的类型实参只接受宿主 System.Type。

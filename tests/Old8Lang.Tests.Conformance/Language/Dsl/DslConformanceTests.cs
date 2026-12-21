@@ -1,6 +1,6 @@
-using Old8Lang.Tests.TestInfrastructure;
+using Old8Lang.Tests.Conformance.Infrastructure;
 
-namespace Old8Lang.Tests.Conformance.Syntax;
+namespace Old8Lang.Tests.Conformance.Language.Dsl;
 
 /// <summary>
 /// 原文嵌入 DSL 块（SYN-MOD-007）的三模式公共行为契约。
@@ -8,7 +8,6 @@ namespace Old8Lang.Tests.Conformance.Syntax;
 /// <remarks>
 /// 测试宿主由 <see cref="IsolatedHostFactory"/> 装配：echo/stats/diag 三个插件与 TestDsl 导出模块。
 /// </remarks>
-[Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P2Syntax")]
 public class DslConformanceTests

@@ -3,12 +3,11 @@ using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.Interpreter;
 using Old8Lang.AST.Expression.Value;
 
-namespace Old8Lang.Tests.Interpreter.Classes;
+namespace Old8Lang.Tests.Backends.Interpreter.Classes;
 
 /// <summary>
 /// Mixin解释模式测试
 /// </summary>
-[Collection("Sequential")]
 public class MixinRetainedTests
 {
 

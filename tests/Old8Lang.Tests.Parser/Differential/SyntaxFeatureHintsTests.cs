@@ -8,7 +8,6 @@ namespace Old8Lang.Tests.Parser.Differential;
 /// 解析器语法特征预扫描的回归：编译前分析（del/const、lock、函数引用）依赖这些提示做保守跳过，
 /// 漏报会改变编译结果，因此每种可能影响分析的写法都要覆盖。
 /// </summary>
-[Collection("Sequential")]
 public class SyntaxFeatureHintsTests
 {
     private static SyntaxFeatureHints ParseHints(string code)

@@ -3,7 +3,7 @@ using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Implementations;
 using Old8Lang.Runtime;
 
-namespace Old8Lang.Tests.Runtime;
+namespace Old8Lang.Tests.Runtime.Values;
 
 public class CapacityListRuntimeTests
 {

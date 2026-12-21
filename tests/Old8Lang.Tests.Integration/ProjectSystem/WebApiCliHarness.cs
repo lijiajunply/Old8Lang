@@ -7,8 +7,9 @@ using Old8Lang.ProjectManagement.Templates;
 using Old8Lang.Tests.Shared.Processes;
 using CliProcessResult = Old8Lang.Tests.Shared.Processes.ProcessResult;
 
-namespace Old8Lang.Tests.ProjectManagement;
+namespace Old8Lang.Tests.Integration.ProjectSystem;
 
+[Trait("Category", "PerformanceSmoke")]
 internal sealed class PortConflictException(string message) : Exception(message);
 
 internal sealed class ServerStartException(string message) : Exception(message);

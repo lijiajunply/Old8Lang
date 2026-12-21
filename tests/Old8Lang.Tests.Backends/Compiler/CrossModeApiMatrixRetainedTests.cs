@@ -2,12 +2,11 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// 跨模式 API 矩阵中依赖临时文件或宿主环境的机制用例，无法收敛为共享 stdout 契约。
 /// </summary>
-[Collection("Sequential")]
 public class CrossModeApiMatrixRetainedTests
 {
     private static void RunAllThreeModes(string code)

@@ -3,21 +3,20 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// 解析期行终止与作用域契约的跨模式回归：
 /// 1. 换行开头的 '[' 开启新语句，上一行表达式必须终止，同一行的索引访问保持可用；
 /// 2. 顶层 defer 在三模式解析期被拒绝，函数体内的 defer 仍正常执行。
 /// </summary>
-[Collection("Sequential")]
 public class ParserLineAndScopeContractTests
 {
     private static string CaptureOutput(Action execute)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             execute();
@@ -25,7 +24,7 @@ public class ParserLineAndScopeContractTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

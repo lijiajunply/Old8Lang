@@ -2,13 +2,12 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Types;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Types;
 
 /// <summary>
 /// 虚拟机静态成员测试
 /// 测试静态字段、静态方法和静态构造函数
 /// </summary>
-[Collection("Sequential")]
 public class VMStaticMemberRetainedTests
 {
 

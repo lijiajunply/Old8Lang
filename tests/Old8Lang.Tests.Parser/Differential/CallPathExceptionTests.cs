@@ -11,7 +11,6 @@ namespace Old8Lang.Tests.Parser.Differential;
 /// FirstChanceException 会把同一异常的 rethrow 也计入事件，这里按对象去重统计真实抛出次数。
 /// 计数状态全部为局部变量，并按线程过滤，避免并行测试与静态状态的干扰。
 /// </summary>
-[Collection("Sequential")]
 public class CallPathExceptionTests
 {
     [Theory]

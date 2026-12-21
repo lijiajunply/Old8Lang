@@ -3,13 +3,12 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Concurrency;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Concurrency;
 
 /// <summary>
 /// 虚拟机 ReadWriteLock 并发原语测试
 /// 测试 ReadWriteLock 的创建、读锁、写锁和释放功能
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Performance")]
 public class VMConcurrencyReadWriteLockTests
 {
@@ -34,9 +33,9 @@ public class VMConcurrencyReadWriteLockTests
         var compiler = new BytecodeCompiler();
         var bytecodeFile = compiler.Compile(ast);
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var stringWriter = new StringWriter();
-        Console.SetOut(stringWriter);
+        TestOutput.SetOut(stringWriter);
 
         try
         {
@@ -46,7 +45,7 @@ public class VMConcurrencyReadWriteLockTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

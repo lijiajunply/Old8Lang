@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Modules;
+namespace Old8Lang.Tests.Backends.Compiler.Modules;
 
 /// <summary>
 /// Math.VectorAdd 接受语言二维列表实参的三模式回归（Todo 631）。
@@ -10,21 +10,20 @@ namespace Old8Lang.Tests.Compiler.Modules;
 /// InvalidCastException，语言 try/catch 无法捕获；现在正常二维列表可求和，
 /// 维度不符 / 非数值 / 非列表实参都以语言参数错误被捕获。
 /// </summary>
-[Collection("Sequential")]
 public class MathVectorAddListArgumentTests
 {
     private static string Capture(Action action)
     {
-        var previous = Console.Out;
+        var previous = TestOutput.Out;
         using var writer = new StringWriter();
         try
         {
-            Console.SetOut(writer);
+            TestOutput.SetOut(writer);
             action();
         }
         finally
         {
-            Console.SetOut(previous);
+            TestOutput.SetOut(previous);
         }
 
         return writer.ToString();

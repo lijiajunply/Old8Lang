@@ -1,7 +1,7 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Modules;
+namespace Old8Lang.Tests.Backends.Compiler.Modules;
 
 /// <summary>
 /// 多个导入模块各自暴露同名顶层变量的跨模式契约（批次 51，Todo 条目 2466）。
@@ -11,7 +11,6 @@ namespace Old8Lang.Tests.Compiler.Modules;
 /// 后导入模块的同名变量覆盖导入方的裸名绑定，但先导入模块的函数仍读自己的值。
 /// 模块只有顶层变量（没有函数）时，导入方的函数也必须能读到该变量。
 /// </remarks>
-[Collection("Sequential")]
 public class MultipleImportedModuleVariablesCrossModeTests
 {
     private const string ModuleA = """
@@ -32,16 +31,16 @@ public class MultipleImportedModuleVariablesCrossModeTests
 
     private static string Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

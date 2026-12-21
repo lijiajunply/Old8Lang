@@ -1,13 +1,12 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Language;
+namespace Old8Lang.Tests.Conformance.Language.Collections;
 
 /// <summary>
 /// T14 回归：IL 模式的列表推导式与解释器 / 虚拟机一致，立即求值并收集为列表，
 /// 覆盖投影、筛选、嵌套 for、外层变量捕获、副作用时序、投影异常与内联使用。
 /// </summary>
-[Collection("Sequential")]
 public class ListComprehensionEagerTests
 {
     private static void RunAllThreeModes(string code)

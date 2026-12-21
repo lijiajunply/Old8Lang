@@ -2,7 +2,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Async;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Async;
 
 /// <summary>
 /// VM CallAsync 指令操作数兼容性测试

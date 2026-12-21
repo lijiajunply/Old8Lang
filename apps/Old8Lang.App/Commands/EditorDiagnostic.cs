@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using Old8Lang.Error;
 
 namespace Old8Lang.App.Commands;
@@ -31,6 +32,6 @@ internal static class EditorDiagnostic
             file = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(entry))!, file);
         if (!File.Exists(file) || file.Contains('\n') || file.Contains('\r')) return;
         var location = new SourcePosition(position.Line, position.Column, Path.GetFullPath(file));
-        Console.Error.WriteLine($"[Old8Lang] {location}: {message.Split('\n', '\r')[0]}");
+        ExecutionOutput.ErrorWriteLine($"[Old8Lang] {location}: {message.Split('\n', '\r')[0]}");
     }
 }

@@ -7,7 +7,6 @@ namespace Old8Lang.Tests.Parser.Declarations;
 /// <summary>
 /// 冒号继承列表解析测试：覆盖单/多项、泛型逗号、where 冒号边界、修饰符、非法写法与混写拒绝。
 /// </summary>
-[Collection("Sequential")]
 public class ColonInheritanceParserTests
 {
     private static BlockStatement Parse(string code)

@@ -1,12 +1,11 @@
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Collections;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Collections;
 
 /// <summary>
 /// 虚拟机字典测试
 /// </summary>
-[Collection("Sequential")]
 public class VMDictionaryTests
 {
     [Fact]
@@ -107,9 +106,9 @@ public class VMDictionaryTests
         var ast = interpreter.Build(code);
         var bytecodeFile = new Bytecode.BytecodeCompiler().Compile(ast);
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
 
         try
         {
@@ -118,7 +117,7 @@ public class VMDictionaryTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 
@@ -130,9 +129,9 @@ public class VMDictionaryTests
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
 
         try
         {
@@ -141,7 +140,7 @@ public class VMDictionaryTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

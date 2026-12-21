@@ -1,11 +1,10 @@
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Interfaces;
+namespace Old8Lang.Tests.Parser.Declarations;
 
 /// <summary>
 /// 接口基础语法测试
 /// </summary>
-[Collection("Sequential")]
 public class InterfaceBasicsTests
 {
     #region 接口基础语法

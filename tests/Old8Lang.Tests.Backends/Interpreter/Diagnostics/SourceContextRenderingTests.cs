@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Error;
+namespace Old8Lang.Tests.Backends.Interpreter.Diagnostics;
 
 /// <summary>
 /// 错误信息中源代码上下文的行号标注与脱字符位置测试
@@ -13,7 +13,6 @@ namespace Old8Lang.Tests.Error;
 /// 行号标注与脱字符会整体错位。另外上下文切分使用了 RemoveEmptyEntries，
 /// 源码里的空行会被丢弃，使上下文下标与真实行号彻底错位。
 /// </remarks>
-[Collection("Sequential")]
 public class SourceContextRenderingTests
 {
     private static readonly Regex AnsiPattern = new(@"\x1b\[[0-9;]*m", RegexOptions.Compiled);

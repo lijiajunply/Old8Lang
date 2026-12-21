@@ -2,13 +2,12 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// 值语义的跨模式契约：同一段代码在解释 / IL / VM 三种模式下必须产生逐字相同的标准输出。
 /// 覆盖两处曾经分叉的集合值语义：字典字面量重复键、JSON 对象的集合形状。
 /// </summary>
-[Collection("Sequential")]
 public class CrossModeCollectionValueSemanticsTests
 {
     /// <summary>
@@ -16,9 +15,9 @@ public class CrossModeCollectionValueSemanticsTests
     /// </summary>
     private static string RunAllThreeModes(string code)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
 
         try
         {
@@ -54,7 +53,7 @@ public class CrossModeCollectionValueSemanticsTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

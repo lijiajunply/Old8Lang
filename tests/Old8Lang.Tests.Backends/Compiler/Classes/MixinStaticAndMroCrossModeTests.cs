@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Classes;
+namespace Old8Lang.Tests.Backends.Compiler.Classes;
 
 /// <summary>
 /// Mixin 静态成员与 MRO 的跨模式测试。
@@ -14,14 +14,13 @@ namespace Old8Lang.Tests.Compiler.Classes;
 /// 3. 父 mixin 的实例方法与静态字段仍可通过限定名访问。
 /// 静态字段按类名限定（<c>Counter.count</c>）访问：这是三种模式一致共享同一份存储的唯一形式。
 /// </remarks>
-[Collection("Sequential")]
 public class MixinStaticAndMroCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -29,7 +28,7 @@ public class MixinStaticAndMroCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

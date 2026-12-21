@@ -1,7 +1,7 @@
 using Old8Lang.Interpreter;
 using Old8Lang.Profiler;
 
-namespace Old8Lang.Tests.Interpreter.Performance;
+namespace Old8Lang.Tests.Backends.Interpreter.Performance;
 
 /// <summary>
 /// CLI 性能监控集成测试

@@ -14,6 +14,7 @@ namespace Old8Lang.Tests.LanguageServer.Services;
 /// 实时诊断防抖与后台调度测试：验证连续编辑合并、陈旧任务取消、
 /// 按需解析最新文本、保存立即刷新与关闭清理诊断。
 /// </summary>
+[Trait("Category", "PerformanceSmoke")]
 public class DiagnosticsSchedulerTests
 {
     [Fact]

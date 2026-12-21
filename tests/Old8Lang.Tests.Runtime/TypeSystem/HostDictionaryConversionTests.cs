@@ -1,14 +1,13 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 
-namespace Old8Lang.Tests.TypeSystem;
+namespace Old8Lang.Tests.Runtime.TypeSystem;
 
 /// <summary>
 /// 宿主对象 → 语言字典的转换回归（批次 42 Dapper）。
 /// Dapper 的行对象只显式实现泛型 <see cref="IDictionary{TKey,TValue}"/> / <see cref="IReadOnlyDictionary{TKey,TValue}"/>，
 /// 不实现非泛型 <see cref="System.Collections.IDictionary"/>，转换必须走泛型枚举而不是强转非泛型接口。
 /// </summary>
-[Collection("Sequential")]
 public class HostDictionaryConversionTests
 {
     /// <summary>

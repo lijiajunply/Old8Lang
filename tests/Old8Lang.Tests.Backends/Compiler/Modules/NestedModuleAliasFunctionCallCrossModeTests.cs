@@ -1,7 +1,7 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Modules;
+namespace Old8Lang.Tests.Backends.Compiler.Modules;
 
 /// <summary>
 /// 被内联模块的函数体里通过别名调用下层模块函数的跨模式契约（批次 51）。
@@ -18,7 +18,6 @@ namespace Old8Lang.Tests.Compiler.Modules;
 /// <c>c.inner()</c> 发射原生返回值却按 <c>object</c> 推断，<c>return</c> 转换处对未装箱的
 /// <c>int</c> 生成 <c>object</c> 形参调用，运行期报 invalid program。
 /// </remarks>
-[Collection("Sequential")]
 public class NestedModuleAliasFunctionCallCrossModeTests
 {
     private const string InnerModule = """
@@ -43,16 +42,16 @@ public class NestedModuleAliasFunctionCallCrossModeTests
 
     private static string Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

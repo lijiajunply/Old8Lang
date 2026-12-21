@@ -1,7 +1,7 @@
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Functions;
+namespace Old8Lang.Tests.Parser.Declarations;
 
 /// <summary>
 /// 函数形参列表在解析期的统一校验：重复形参名与 params 参数规则。

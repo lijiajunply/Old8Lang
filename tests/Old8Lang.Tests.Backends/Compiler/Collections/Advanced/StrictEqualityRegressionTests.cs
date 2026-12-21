@@ -1,7 +1,7 @@
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.InstanceMethods.Core;
 
-namespace Old8Lang.Tests.Compiler.Collections.Advanced;
+namespace Old8Lang.Tests.Backends.Compiler.Collections.Advanced;
 
 public class StrictEqualityRegressionTests
 {

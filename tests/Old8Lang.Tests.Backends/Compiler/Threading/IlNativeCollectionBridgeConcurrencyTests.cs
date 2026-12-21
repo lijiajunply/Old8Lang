@@ -1,11 +1,10 @@
 using Old8Lang.InstanceMethods.Core;
 
-namespace Old8Lang.Tests.Concurrency;
+namespace Old8Lang.Tests.Backends.Compiler.Threading;
 
 /// <summary>
 /// IL 桥接慢路径（快照 → 执行 → 整表 SyncBack）在并发调用下不丢写。
 /// </summary>
-[Collection("Sequential")]
 public class IlNativeCollectionBridgeConcurrencyTests
 {
     [Trait("Category", "PerformanceSmoke")]

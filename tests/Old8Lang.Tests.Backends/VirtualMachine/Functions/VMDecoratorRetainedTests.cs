@@ -1,7 +1,7 @@
 using Old8Lang.Error;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Functions;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Functions;
 
 /// <summary>
 /// 虚拟机函数装饰器测试

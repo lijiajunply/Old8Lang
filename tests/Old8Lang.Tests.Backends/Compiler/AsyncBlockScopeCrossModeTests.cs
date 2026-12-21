@@ -3,7 +3,7 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// 异步函数体内块作用域的跨模式回归（批次 50）。
@@ -11,14 +11,13 @@ namespace Old8Lang.Tests.Compiler;
 /// <c>if</c> 分支里的 <c>result &lt;- ...</c> 在分支结束后仍可读，与 <c>-f</c>/<c>-vm</c>
 /// 的块作用域（分支后 NAME_ERROR）以及同步函数 IL 的编译期拒绝都不一致。
 /// </summary>
-[Collection("Sequential")]
 public class AsyncBlockScopeCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -26,7 +25,7 @@ public class AsyncBlockScopeCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

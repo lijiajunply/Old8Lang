@@ -1,12 +1,11 @@
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Lambda;
+namespace Old8Lang.Tests.Parser.Expressions;
 
 /// <summary>
 /// Lambda表达式变量捕获测试
 /// </summary>
-[Collection("Sequential")]
 public class LambdaCapturingTests
 {
     #region Lambda变量捕获正确语法

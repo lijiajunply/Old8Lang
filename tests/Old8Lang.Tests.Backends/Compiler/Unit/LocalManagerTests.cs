@@ -4,9 +4,8 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.TypeSystem;
 
-namespace Old8Lang.Tests.Compiler.Unit;
+namespace Old8Lang.Tests.Backends.Compiler.Unit;
 
-[Collection("Sequential")]
 public class LocalManagerTests
 {
     [Fact]

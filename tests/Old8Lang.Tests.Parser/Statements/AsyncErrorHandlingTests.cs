@@ -1,12 +1,11 @@
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Async;
+namespace Old8Lang.Tests.Parser.Statements;
 
 /// <summary>
 /// 异步编程错误处理测试
 /// </summary>
-[Collection("Sequential")]
 public class AsyncErrorHandlingTests
 {
     #region async/await try-catch

@@ -1,13 +1,12 @@
 using Old8Lang.AST.Expression;
-using Old8Lang.Tests.Interpreter.Modules.Core;
+using Old8Lang.Tests.Backends.Interpreter.Modules.Core;
 using Xunit.Abstractions;
 
-namespace Old8Lang.Tests.Interpreter.Modules.AdvancedImport;
+namespace Old8Lang.Tests.Backends.Interpreter.Modules.AdvancedImport;
 
 /// <summary>
 /// 动态导入功能测试
 /// </summary>
-[Collection("Sequential")]
 public class DynamicImportTests(ITestOutputHelper output) : ModuleImportTestBase(output)
 {
     [Fact]

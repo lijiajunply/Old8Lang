@@ -5,7 +5,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Old8Lang.Tests.Shared.Processes;
 
-namespace Old8Lang.Tests.Compiler.Modules.Extern;
+namespace Old8Lang.Tests.Backends.Compiler.Modules.Extern;
 
 /// <summary>
 /// 验证 CLI 使用 Python extern 后能够完成进程收尾。
@@ -250,7 +250,7 @@ public class PythonProcessExitTests
     public async Task PythonExternCli_ExitsAfterExecution()
     {
         var repositoryRoot = FindRepositoryRoot();
-        var scriptPath = Path.Combine(repositoryRoot, "tests", "TestFiles", "Backends", "Interpreter", "test_python_simple.old8");
+        var scriptPath = Path.Combine(repositoryRoot, "tests", "TestFiles", "Backends", "Fixtures", "Interpreter", "test_python_simple.old8");
         var appDll = BuildArtifactLocator.FindAppAssembly();
         var python = ResolveCompatiblePython();
 

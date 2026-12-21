@@ -2,12 +2,11 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Statements;
+namespace Old8Lang.Tests.Backends.Interpreter.Statements;
 
 /// <summary>
 /// 循环内 defer 保留：IL 会丢失循环中的 defer，属已知跨模式差异（changes/Todo.md）。
 /// </summary>
-[Collection("Sequential")]
 public class DeferStatementRetainedTests
 {
     /// <summary>

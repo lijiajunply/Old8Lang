@@ -1,13 +1,12 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Language;
+namespace Old8Lang.Tests.Conformance.Language.AsyncGenerators;
 
 /// <summary>
 /// T13 回归：await 无返回值异步函数产生 void，与语言 null 区分；
 /// `??` 对 void 结果不触发右侧，显式 `return null` 仍按语言 null 处理。
 /// </summary>
-[Collection("Sequential")]
 public class AsyncVoidAwaitTests
 {
     private static void RunAllThreeModes(string code)

@@ -1,12 +1,11 @@
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Linq;
+namespace Old8Lang.Tests.Backends.Interpreter.Linq;
 
 /// <summary>
 /// LINQ 错误处理测试
 /// </summary>
-[Collection("Sequential")]
 public class LinqErrorTests
 {
     [Fact]

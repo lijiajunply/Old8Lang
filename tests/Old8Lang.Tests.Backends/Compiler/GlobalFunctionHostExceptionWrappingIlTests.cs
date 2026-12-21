@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// IL 全局函数宿主异常边界的回归：并发原语在 IL 模式里直接调用宿主 API，
@@ -10,14 +10,13 @@ namespace Old8Lang.Tests.Compiler;
 /// （<c>Channel ID 1 不存在</c>）。现在与解释器/虚拟机一致，包成可捕获的
 /// <c>INVALID_OPERATION_ERROR</c>，消息前缀为「调用全局函数 {名} 时发生错误: 」。
 /// </summary>
-[Collection("Sequential")]
 public class GlobalFunctionHostExceptionWrappingIlTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -25,7 +24,7 @@ public class GlobalFunctionHostExceptionWrappingIlTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

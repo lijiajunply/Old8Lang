@@ -1,12 +1,11 @@
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Statement;
+namespace Old8Lang.Tests.Parser.Statements;
 
 /// <summary>
 /// 控制流语句测试，测试各种控制流语句（if/elif/for/while/switch等）的语法错误
 /// </summary>
-[Collection("Sequential")]
 public class ControlFlowStatementTests
 {
     /// <summary>

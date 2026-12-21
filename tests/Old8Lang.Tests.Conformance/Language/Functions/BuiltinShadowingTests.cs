@@ -1,13 +1,12 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Language;
+namespace Old8Lang.Tests.Conformance.Language.Functions;
 
 /// <summary>
 /// T16 回归：词法用户绑定优先于同名内置函数；
 /// 未遮蔽的内置与类型注解中的内置类型名解析独立。
 /// </summary>
-[Collection("Sequential")]
 public class BuiltinShadowingTests
 {
     private static void RunAllThreeModes(string code)

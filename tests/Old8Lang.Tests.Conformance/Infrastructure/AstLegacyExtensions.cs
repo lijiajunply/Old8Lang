@@ -5,7 +5,7 @@ using Old8Lang.AST.Visitor;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests;
+namespace Old8Lang.Tests.Conformance.Infrastructure;
 
 /// <summary>旧节点执行 API 的测试侧适配；运行时与库代码不再提供这些入口。</summary>
 public static class AstLegacyExtensions

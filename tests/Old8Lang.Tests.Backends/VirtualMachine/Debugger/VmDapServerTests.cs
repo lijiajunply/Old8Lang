@@ -7,7 +7,7 @@ using Old8Lang.Bytecode.Debugger;
 using Old8Lang.Hosting;
 using Old8Lang.Modules.Official;
 
-namespace Old8Lang.Tests.VirtualMachine.Debugger;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Debugger;
 
 /// <summary>
 /// VmDapServer 协议级单元测试：基于内存双向 Pipe 验证完整 DAP 会话生命周期，

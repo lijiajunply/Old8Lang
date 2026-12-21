@@ -1,12 +1,11 @@
 using Old8Lang.Interpreter;
 using Old8Lang.LangParser;
 
-namespace Old8Lang.Tests.Interpreter.Integration;
+namespace Old8Lang.Tests.Backends.Interpreter.Integration;
 
 /// <summary>
 /// 解释器模式预编译指令测试
 /// </summary>
-[Collection("Sequential")]
 public class PreprocessorInterpreterTests
 {
     [Fact]

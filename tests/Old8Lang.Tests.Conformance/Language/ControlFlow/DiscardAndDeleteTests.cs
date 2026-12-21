@@ -10,13 +10,12 @@ using Old8Lang.Compiler.Verification;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Language;
+namespace Old8Lang.Tests.Conformance.Language.ControlFlow;
 
 /// <summary>
 /// 弃元（`_`）与变量删除（`del`）的跨模式回归：解释器 / IL / 虚拟机行为一致，
 /// 以及 VM 字节码的删除指令结构断言与序列化往返。
 /// </summary>
-[Collection("Sequential")]
 public class DiscardAndDeleteTests
 {
     private static void RunAllThreeModes(string code)

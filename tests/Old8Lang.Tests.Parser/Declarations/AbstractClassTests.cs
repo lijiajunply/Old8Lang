@@ -1,11 +1,10 @@
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Interfaces;
+namespace Old8Lang.Tests.Parser.Declarations;
 
 /// <summary>
 /// 抽象类语法测试
 /// </summary>
-[Collection("Sequential")]
 public class AbstractClassTests
 {
     #region 抽象类基础语法

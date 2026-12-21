@@ -4,9 +4,8 @@ using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 using Xunit;
 
-namespace Old8Lang.Tests.Parser.Expression;
+namespace Old8Lang.Tests.Parser.Expressions;
 
-[Collection("Sequential")]
 public class NameOfExpressionTests
 {
     [Theory]

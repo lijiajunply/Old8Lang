@@ -1,12 +1,11 @@
 using Old8Lang.AST.Statement;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser;
+namespace Old8Lang.Tests.Parser.Statements;
 
 /// <summary>
 /// 结构化文档注释解析测试
 /// </summary>
-[Collection("Sequential")]
 public class StructuredDocCommentTests
 {
     /// <summary>

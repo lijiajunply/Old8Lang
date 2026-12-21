@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using Old8Lang.ProjectManagement;
 
 namespace Old8Lang.App.Commands;
@@ -34,7 +35,7 @@ public static class CommandHelper
     public static void PrintSuccess(string message)
     {
         Console.ForegroundColor = ConsoleColor.Green;
-        Console.WriteLine($"✓ {message}");
+        ExecutionOutput.WriteLine($"✓ {message}");
         Console.ResetColor();
     }
 
@@ -44,7 +45,7 @@ public static class CommandHelper
     public static void PrintError(string message)
     {
         Console.ForegroundColor = ConsoleColor.Red;
-        Console.WriteLine($"✗ {message}");
+        ExecutionOutput.WriteLine($"✗ {message}");
         Console.ResetColor();
     }
 
@@ -54,7 +55,7 @@ public static class CommandHelper
     public static void PrintWarning(string message)
     {
         Console.ForegroundColor = ConsoleColor.Yellow;
-        Console.WriteLine($"⚠ {message}");
+        ExecutionOutput.WriteLine($"⚠ {message}");
         Console.ResetColor();
     }
 
@@ -64,7 +65,7 @@ public static class CommandHelper
     public static void PrintInfo(string message)
     {
         Console.ForegroundColor = ConsoleColor.Cyan;
-        Console.WriteLine($"ℹ {message}");
+        ExecutionOutput.WriteLine($"ℹ {message}");
         Console.ResetColor();
     }
 
@@ -75,11 +76,11 @@ public static class CommandHelper
     {
         if (defaultValue != null)
         {
-            Console.Write($"{prompt} ({defaultValue}): ");
+            ExecutionOutput.Write($"{prompt} ({defaultValue}): ");
         }
         else
         {
-            Console.Write($"{prompt}: ");
+            ExecutionOutput.Write($"{prompt}: ");
         }
 
         var input = Console.ReadLine();
@@ -92,7 +93,7 @@ public static class CommandHelper
     public static bool ReadYesNo(string prompt, bool defaultValue = true)
     {
         var defaultStr = defaultValue ? "Y/n" : "y/N";
-        Console.Write($"{prompt} ({defaultStr}): ");
+        ExecutionOutput.Write($"{prompt} ({defaultStr}): ");
 
         var input = Console.ReadLine()?.Trim().ToLower();
 
@@ -149,16 +150,16 @@ public static class CommandHelper
             if (key.Key == ConsoleKey.Backspace && password.Length > 0)
             {
                 password = password[..^1];
-                Console.Write("\b \b");
+                ExecutionOutput.Write("\b \b");
             }
             else if (!char.IsControl(key.KeyChar))
             {
                 password += key.KeyChar;
-                Console.Write("*");
+                ExecutionOutput.Write("*");
             }
         } while (key.Key != ConsoleKey.Enter);
 
-        Console.WriteLine();
+        ExecutionOutput.WriteLine();
         return string.IsNullOrEmpty(password) ? null : password;
     }
 }

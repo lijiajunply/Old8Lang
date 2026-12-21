@@ -4,12 +4,11 @@ using Old8Lang.AST.Statement;
 using Old8Lang.Error;
 using Old8Lang.LangParser;
 
-namespace Old8Lang.Tests.Parser;
+namespace Old8Lang.Tests.Parser.Statements;
 
 /// <summary>
 /// 集合展开 ...items、剩余解构 [head, ..tail] 与结构模式在解析期的接受/拒绝契约。
 /// </summary>
-[Collection("Sequential")]
 public class SpreadRestAndStructuralPatternSyntaxTests
 {
     private static BlockStatement Parse(string code)

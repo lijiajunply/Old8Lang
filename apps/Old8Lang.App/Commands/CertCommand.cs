@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using Old8Lang.App.Services;
 
 namespace Old8Lang.App.Commands;
@@ -54,7 +55,7 @@ export 子命令选项:
         // 解析参数
         if (args.Length == 0 || args.Contains("-h") || args.Contains("--help"))
         {
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine(Help);
             return 0;
         }
 
@@ -95,7 +96,7 @@ export 子命令选项:
             // 如果没有提供密码，询问用户
             if (string.IsNullOrEmpty(password) && outputPath.EndsWith(".pfx", StringComparison.OrdinalIgnoreCase))
             {
-                Console.Write("请输入证书密码（按回车跳过）: ");
+                ExecutionOutput.Write("请输入证书密码（按回车跳过）: ");
                 password = CommandHelper.ReadPassword();
             }
 
@@ -108,9 +109,9 @@ export 子命令选项:
             service.ExportCertificateAsync(certificate, outputPath, password).GetAwaiter().GetResult();
 
             CommandHelper.PrintSuccess("\n✓ 证书生成成功!");
-            Console.WriteLine($"证书文件: {Path.GetFullPath(outputPath)}");
-            Console.WriteLine("\n证书信息:");
-            Console.WriteLine(service.GetCertificateInfo(certificate));
+            ExecutionOutput.WriteLine($"证书文件: {Path.GetFullPath(outputPath)}");
+            ExecutionOutput.WriteLine("\n证书信息:");
+            ExecutionOutput.WriteLine(service.GetCertificateInfo(certificate));
 
             return 0;
         }
@@ -118,7 +119,7 @@ export 子命令选项:
         {
             CommandHelper.PrintError($"生成证书失败: {ex.Message}");
 #if DEBUG
-            Console.WriteLine($"堆栈跟踪: {ex.StackTrace}");
+            ExecutionOutput.WriteLine($"堆栈跟踪: {ex.StackTrace}");
 #endif
             return 1;
         }
@@ -146,7 +147,7 @@ export 子命令选项:
             // 如果没有提供密码且是 .pfx 文件，询问用户
             if (string.IsNullOrEmpty(password) && certPath.EndsWith(".pfx", StringComparison.OrdinalIgnoreCase))
             {
-                Console.Write("请输入证书密码（按回车跳过）: ");
+                ExecutionOutput.Write("请输入证书密码（按回车跳过）: ");
                 password = CommandHelper.ReadPassword();
             }
 
@@ -155,7 +156,7 @@ export 子命令选项:
             CommandHelper.PrintInfo($"正在读取证书: {certPath}");
             var certificate = service.LoadCertificateAsync(certPath, password).GetAwaiter().GetResult();
 
-            Console.WriteLine("\n" + service.GetCertificateInfo(certificate));
+            ExecutionOutput.WriteLine("\n" + service.GetCertificateInfo(certificate));
 
             return 0;
         }
@@ -163,7 +164,7 @@ export 子命令选项:
         {
             CommandHelper.PrintError($"读取证书失败: {ex.Message}");
 #if DEBUG
-            Console.WriteLine($"堆栈跟踪: {ex.StackTrace}");
+            ExecutionOutput.WriteLine($"堆栈跟踪: {ex.StackTrace}");
 #endif
             return 1;
         }
@@ -199,13 +200,13 @@ export 子命令选项:
             // 如果没有提供密码且是 .pfx 文件，询问用户
             if (string.IsNullOrEmpty(password) && certPath.EndsWith(".pfx", StringComparison.OrdinalIgnoreCase))
             {
-                Console.Write("请输入输入证书密码（按回车跳过）: ");
+                ExecutionOutput.Write("请输入输入证书密码（按回车跳过）: ");
                 password = CommandHelper.ReadPassword();
             }
 
             if (string.IsNullOrEmpty(outPassword) && outputPath.EndsWith(".pfx", StringComparison.OrdinalIgnoreCase))
             {
-                Console.Write("请输入输出证书密码（按回车跳过）: ");
+                ExecutionOutput.Write("请输入输出证书密码（按回车跳过）: ");
                 outPassword = CommandHelper.ReadPassword();
             }
 
@@ -218,7 +219,7 @@ export 子命令选项:
             service.ExportCertificateAsync(certificate, outputPath, outPassword).GetAwaiter().GetResult();
 
             CommandHelper.PrintSuccess("\n✓ 证书导出成功!");
-            Console.WriteLine($"输出文件: {Path.GetFullPath(outputPath)}");
+            ExecutionOutput.WriteLine($"输出文件: {Path.GetFullPath(outputPath)}");
 
             return 0;
         }
@@ -226,7 +227,7 @@ export 子命令选项:
         {
             CommandHelper.PrintError($"导出证书失败: {ex.Message}");
 #if DEBUG
-            Console.WriteLine($"堆栈跟踪: {ex.StackTrace}");
+            ExecutionOutput.WriteLine($"堆栈跟踪: {ex.StackTrace}");
 #endif
             return 1;
         }
@@ -235,7 +236,7 @@ export 子命令选项:
     private int HandleUnknownSubCommand(string subCommand)
     {
         CommandHelper.PrintError($"错误: 未知子命令 '{subCommand}'");
-        Console.WriteLine("使用 old8lang cert -h 查看帮助");
+        ExecutionOutput.WriteLine("使用 old8lang cert -h 查看帮助");
         return 1;
     }
 }

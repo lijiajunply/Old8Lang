@@ -3,19 +3,18 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// 命名实参/默认值/params 与列表字符串下标赋值的跨模式契约。
 /// </summary>
-[Collection("Sequential")]
 public class NamedArgumentsAndListIndexCrossModeTests
 {
     private static string RunAllThreeModes(string code)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
 
         try
         {
@@ -41,7 +40,7 @@ public class NamedArgumentsAndListIndexCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

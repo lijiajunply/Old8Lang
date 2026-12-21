@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using Old8Lang.App.Services;
 using Old8Lang.Profiler;
 
@@ -25,8 +26,8 @@ public class ProfileCommand : ICommand
     {
         if (args.Length == 0)
         {
-            Console.WriteLine("错误: 缺少子命令");
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine("错误: 缺少子命令");
+            ExecutionOutput.WriteLine(Help);
             return 1;
         }
 
@@ -45,14 +46,14 @@ public class ProfileCommand : ICommand
     {
         if (args.Length < 1)
         {
-            Console.WriteLine("错误: 请指定要分析的文件");
+            ExecutionOutput.WriteLine("错误: 请指定要分析的文件");
             return 1;
         }
 
         var filePath = args[0];
         if (!File.Exists(filePath))
         {
-            Console.WriteLine($"错误: 文件不存在: {filePath}");
+            ExecutionOutput.WriteLine($"错误: 文件不存在: {filePath}");
             return 1;
         }
 
@@ -61,17 +62,17 @@ public class ProfileCommand : ICommand
             var sessionName = args.Length > 1 ? args[1] : "";
             var sessionId = Profiler.StartProfiling(sessionName, filePath, "解释模式");
 
-            Console.WriteLine("性能分析已开始");
-            Console.WriteLine($"会话ID: {sessionId}");
-            Console.WriteLine($"源文件: {filePath}");
-            Console.WriteLine($"会话名称: {sessionName}");
-            Console.WriteLine("运行 'profile stop' 停止分析");
+            ExecutionOutput.WriteLine("性能分析已开始");
+            ExecutionOutput.WriteLine($"会话ID: {sessionId}");
+            ExecutionOutput.WriteLine($"源文件: {filePath}");
+            ExecutionOutput.WriteLine($"会话名称: {sessionName}");
+            ExecutionOutput.WriteLine("运行 'profile stop' 停止分析");
 
             return 0;
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"启动性能分析失败: {ex.Message}");
+            ExecutionOutput.WriteLine($"启动性能分析失败: {ex.Message}");
             return 1;
         }
     }
@@ -90,24 +91,24 @@ public class ProfileCommand : ICommand
             var summary = Profiler.StopProfiling();
             if (summary == null)
             {
-                Console.WriteLine("没有正在进行的性能分析会话");
+                ExecutionOutput.WriteLine("没有正在进行的性能分析会话");
                 return 1;
             }
 
-            Console.WriteLine("性能分析已完成");
-            Console.WriteLine($"会话时长: {summary.Session.DurationMs:F2}ms");
+            ExecutionOutput.WriteLine("性能分析已完成");
+            ExecutionOutput.WriteLine($"会话时长: {summary.Session.DurationMs:F2}ms");
 
             var totalCalls = summary.Session.FunctionStats.Values.Sum(f => f.CallCount);
-            Console.WriteLine($"函数调用总数: {totalCalls:N0}");
-            Console.WriteLine($"性能分数: {summary.FormattedScore}");
+            ExecutionOutput.WriteLine($"函数调用总数: {totalCalls:N0}");
+            ExecutionOutput.WriteLine($"性能分数: {summary.FormattedScore}");
 
             if (summary.Bottlenecks.Count > 0)
             {
-                Console.WriteLine($"发现瓶颈: {summary.Bottlenecks.Count} 个");
+                ExecutionOutput.WriteLine($"发现瓶颈: {summary.Bottlenecks.Count} 个");
             }
             else
             {
-                Console.WriteLine("未发现明显性能瓶颈!");
+                ExecutionOutput.WriteLine("未发现明显性能瓶颈!");
             }
 
             if (report is not null)
@@ -119,7 +120,7 @@ public class ProfileCommand : ICommand
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"停止性能分析失败: {ex.Message}");
+            ExecutionOutput.WriteLine($"停止性能分析失败: {ex.Message}");
             return 1;
         }
     }
@@ -130,29 +131,29 @@ public class ProfileCommand : ICommand
         {
             var status = Profiler.GetSessionStatus();
 
-            Console.WriteLine("性能分析状态:");
+            ExecutionOutput.WriteLine("性能分析状态:");
 
             var isProfiling = (bool)status["isProfiling"];
-            Console.WriteLine($"  正在分析: {isProfiling}");
+            ExecutionOutput.WriteLine($"  正在分析: {isProfiling}");
 
             var hasSession = (bool)status["hasSession"];
             if (hasSession)
             {
-                Console.WriteLine($"  会话ID: {status["sessionId"]}");
-                Console.WriteLine($"  会话名称: {status["sessionName"]}");
-                Console.WriteLine($"  执行时长: {status["durationMs"]:F2}ms");
-                Console.WriteLine($"  函数数量: {status["functionCount"]}");
+                ExecutionOutput.WriteLine($"  会话ID: {status["sessionId"]}");
+                ExecutionOutput.WriteLine($"  会话名称: {status["sessionName"]}");
+                ExecutionOutput.WriteLine($"  执行时长: {status["durationMs"]:F2}ms");
+                ExecutionOutput.WriteLine($"  函数数量: {status["functionCount"]}");
             }
             else
             {
-                Console.WriteLine("  当前没有活跃的分析会话");
+                ExecutionOutput.WriteLine("  当前没有活跃的分析会话");
             }
 
             return 0;
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"获取状态失败: {ex.Message}");
+            ExecutionOutput.WriteLine($"获取状态失败: {ex.Message}");
             return 1;
         }
     }
@@ -162,20 +163,20 @@ public class ProfileCommand : ICommand
         try
         {
             Profiler.ClearSession();
-            Console.WriteLine("性能分析会话已清除");
+            ExecutionOutput.WriteLine("性能分析会话已清除");
             return 0;
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"清除会话失败: {ex.Message}");
+            ExecutionOutput.WriteLine($"清除会话失败: {ex.Message}");
             return 1;
         }
     }
 
     private static int InvalidSubCommand(string subCommand)
     {
-        Console.WriteLine($"错误: 未知子命令 '{subCommand}'");
-        Console.WriteLine("用法: profile <子命令> [参数]\n" +
+        ExecutionOutput.WriteLine($"错误: 未知子命令 '{subCommand}'");
+        ExecutionOutput.WriteLine("用法: profile <子命令> [参数]\n" +
                           "子命令:\n" +
                           "  start <文件> [名称]  - 开始性能分析\n" +
                           "  stop [--perf] [--perf-output 文件] - 停止性能分析并输出报告\n" +

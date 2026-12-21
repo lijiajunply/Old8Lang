@@ -3,7 +3,7 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Interpreter.Classes;
+namespace Old8Lang.Tests.Backends.Interpreter.Classes;
 
 /// <summary>
 /// 循环继承检测的回归测试。
@@ -11,14 +11,13 @@ namespace Old8Lang.Tests.Interpreter.Classes;
 /// <c>class A extends B</c> 与 <c>class B extends A</c> 互继承会栈溢出，进程直接崩溃。
 /// 修复后解释模式在语言层抛可捕获的 TYPE_ERROR，合法前向/多级/接口继承不受影响。
 /// </summary>
-[Collection("Sequential")]
 public class CyclicInheritanceCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -26,7 +25,7 @@ public class CyclicInheritanceCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Old8Lang.Tests.TestInfrastructure;
+namespace Old8Lang.Tests.Conformance.Infrastructure;
 
 /// <summary>
 /// CLI 阶段判定：与 TestFiles/Conformance/run_conformance_tests.py 的 detect_stage 保持同一套标记。

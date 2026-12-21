@@ -3,12 +3,11 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Expressions;
+namespace Old8Lang.Tests.Backends.Interpreter.Expressions;
 
 /// <summary>
 /// 循环引用与递归深度测试 - 覆盖数据结构循环引用、函数递归深度限制与类实例循环引用
 /// </summary>
-[Collection("Sequential")]
 public class CircularReferenceTests
 {
     #region 数据结构循环引用

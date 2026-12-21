@@ -1,7 +1,7 @@
 using Old8Lang.Debugger;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Diagnostics;
+namespace Old8Lang.Tests.Backends.Interpreter.Diagnostics;
 
 /// <summary>
 /// 断点管理器测试

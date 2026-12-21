@@ -3,7 +3,7 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Classes;
+namespace Old8Lang.Tests.Backends.Compiler.Classes;
 
 /// <summary>
 /// 批次 44 回归：泛型父类继承的初值、继承来的构造函数与解析期契约。
@@ -14,14 +14,13 @@ namespace Old8Lang.Tests.Compiler.Classes;
 /// <item>非泛型类直接继承泛型特化 <c>extends Box&lt;int&gt;</c> 解析期拒绝。</item>
 /// </list>
 /// </summary>
-[Collection("Sequential")]
 public class GenericInheritanceFieldAndInitCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -29,7 +28,7 @@ public class GenericInheritanceFieldAndInitCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

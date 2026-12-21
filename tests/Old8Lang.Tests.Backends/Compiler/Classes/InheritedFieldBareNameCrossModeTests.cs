@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Classes;
+namespace Old8Lang.Tests.Backends.Compiler.Classes;
 
 /// <summary>
 /// 批次 43 回归：类方法体内的裸名字段读写沿父类链解析。
@@ -10,14 +10,13 @@ namespace Old8Lang.Tests.Compiler.Classes;
 /// 在编译期被当成未定义名称（<c>NAME_ERROR</c>）；运行期 <c>GetField</c>/<c>SetField</c>
 /// 本身能沿 <c>BaseClassName</c> 找到字段。这里按三模式对齐读、写与多级继承。
 /// </summary>
-[Collection("Sequential")]
 public class InheritedFieldBareNameCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -25,7 +24,7 @@ public class InheritedFieldBareNameCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

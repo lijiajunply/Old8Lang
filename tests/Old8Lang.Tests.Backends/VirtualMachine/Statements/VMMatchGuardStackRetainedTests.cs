@@ -1,12 +1,11 @@
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Statements;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Statements;
 
 /// <summary>
 /// 类型模式守卫在类型不匹配时必须给外层判定补 false，不能让 JumpIfTrue 读空栈。
 /// </summary>
-[Collection("Sequential")]
 public class VMMatchGuardStackRetainedTests
 {
     [Fact]

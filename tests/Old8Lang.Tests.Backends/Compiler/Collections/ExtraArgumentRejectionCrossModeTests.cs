@@ -3,13 +3,12 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Collections;
+namespace Old8Lang.Tests.Backends.Compiler.Collections;
 
 /// <summary>
 /// Todo 863：字典 <c>Keys/Values</c> 与内建值方法的多余实参，
 /// 解释器不再静默忽略；三种模式都拒绝（IL 在编译期、解释器/VM 在运行期）。
 /// </summary>
-[Collection("Sequential")]
 public class ExtraArgumentRejectionCrossModeTests
 {
     [Fact]
@@ -59,9 +58,9 @@ public class ExtraArgumentRejectionCrossModeTests
 
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -69,7 +68,7 @@ public class ExtraArgumentRejectionCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

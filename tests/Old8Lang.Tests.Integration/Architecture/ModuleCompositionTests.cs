@@ -7,7 +7,7 @@ using Old8Lang.ProjectManagement;
 using Old8Lang.ModuleSystem.StandardLibrary;
 using Old8Lang.Modules.Official;
 
-namespace Old8Lang.Tests.Architecture;
+namespace Old8Lang.Tests.Integration.Architecture;
 
 /// <summary>
 /// 验证核心与官方扩展模块之间的依赖边界。

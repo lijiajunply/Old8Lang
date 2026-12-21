@@ -1,12 +1,11 @@
 using Old8Lang.Interpreter;
 using Old8Lang.LangParser;
 
-namespace Old8Lang.Tests.EdgeCases;
+namespace Old8Lang.Tests.Conformance.Language.Lexical;
 
 /// <summary>
 /// 预编译指令边界情况测试
 /// </summary>
-[Collection("Sequential")]
 public class PreprocessorEdgeCasesTests
 {
     [Fact]

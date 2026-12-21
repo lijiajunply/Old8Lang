@@ -1,19 +1,18 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// 类型化 catch（<c>catch (ZeroDivisionError e)</c>）的三模式回归：
 /// 语言错误按自身类型名与继承链匹配，非语言异常只命中通用 <c>Exception</c>。
 /// </summary>
-[Collection("Sequential")]
 public class TypedCatchCrossModeTests
 {
     private static string Capture(Action run)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             run();
@@ -26,7 +25,7 @@ public class TypedCatchCrossModeTests
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
     }
 

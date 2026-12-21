@@ -7,7 +7,6 @@ namespace Old8Lang.Tests.Backends.Errors;
 /// S5 成功分支：解释、IL、VM 的正常/已处理/未处理路径、早退清理、else 自身抛错、
 /// 确定赋值可见性与异步恢复。
 /// </summary>
-[Collection("Sequential")]
 public partial class TryElseS5CrossModeTests
 {
     private sealed record RunResult(string Output, Exception? Error);
@@ -22,9 +21,9 @@ public partial class TryElseS5CrossModeTests
 
     private static RunResult Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         Exception? error = null;
         try
         {
@@ -36,7 +35,7 @@ public partial class TryElseS5CrossModeTests
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return new RunResult(Normalize(writer.ToString()), error);

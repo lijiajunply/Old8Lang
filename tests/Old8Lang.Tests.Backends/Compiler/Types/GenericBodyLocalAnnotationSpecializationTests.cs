@@ -1,13 +1,12 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Types;
+namespace Old8Lang.Tests.Backends.Compiler.Types;
 
 /// <summary>
 /// 泛型函数体内局部变量注解 <c>T</c> 的特化：解释器与 VM 必须像 IL 一样把注解里的
 /// 类型参数换成实际类型后再校验赋值（Todo 1642）。
 /// </summary>
-[Collection("Sequential")]
 public class GenericBodyLocalAnnotationSpecializationTests
 {
     private const string ExplicitCode = """
@@ -72,16 +71,16 @@ public class GenericBodyLocalAnnotationSpecializationTests
 
     private static string Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

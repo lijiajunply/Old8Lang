@@ -2,12 +2,11 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Statements;
+namespace Old8Lang.Tests.Backends.Interpreter.Statements;
 
 /// <summary>
 /// using 用户类 dispose 保留：IL 从不调用用户类 dispose（-f/-vm false vs -il true），记录在 changes/Todo.md。
 /// </summary>
-[Collection("Sequential")]
 public class UsingStatementRetainedTests
 {
     /// <summary>

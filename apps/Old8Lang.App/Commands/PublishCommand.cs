@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using Old8Lang.App.Services;
 using Old8Lang.PackageManager.Core.Interfaces;
 using Old8Lang.PackageManager.Core.Models;
@@ -55,7 +56,7 @@ public class PublishCommand : ICommand
     {
         if (args.Contains("-h") || args.Contains("--help"))
         {
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine(Help);
             return 0;
         }
 
@@ -131,9 +132,9 @@ public class PublishCommand : ICommand
                 packageTags = projectConfig.Tags ?? [];
             }
 
-            Console.WriteLine("========================================");
-            Console.WriteLine(isTemplatePackage ? "  Old8Lang 模板包发布" : "  Old8Lang 包发布");
-            Console.WriteLine("========================================\n");
+            ExecutionOutput.WriteLine("========================================");
+            ExecutionOutput.WriteLine(isTemplatePackage ? "  Old8Lang 模板包发布" : "  Old8Lang 包发布");
+            ExecutionOutput.WriteLine("========================================\n");
 
             CommandHelper.PrintInfo($"包根目录: {packageRoot}");
 
@@ -141,13 +142,13 @@ public class PublishCommand : ICommand
             CommandHelper.PrintInfo($"\n[步骤 1/{totalSteps}] 读取包配置...");
             using var service = new PackageService(packageRoot, projectConfig, registryOverride, apiKeyOverride);
 
-            Console.WriteLine($"  包名称: {packageId}");
-            Console.WriteLine($"  包版本: {packageVersion}");
-            Console.WriteLine($"  包类型: {(isTemplatePackage ? PackageTypes.Template : PackageTypes.Library)}");
-            Console.WriteLine($"  作者: {packageAuthor}");
+            ExecutionOutput.WriteLine($"  包名称: {packageId}");
+            ExecutionOutput.WriteLine($"  包版本: {packageVersion}");
+            ExecutionOutput.WriteLine($"  包类型: {(isTemplatePackage ? PackageTypes.Template : PackageTypes.Library)}");
+            ExecutionOutput.WriteLine($"  作者: {packageAuthor}");
             if (!localOnly)
             {
-                Console.WriteLine($"  目标仓库: {service.RegistryUrl}");
+                ExecutionOutput.WriteLine($"  目标仓库: {service.RegistryUrl}");
             }
             CommandHelper.PrintSuccess("✓ 配置读取完成");
 
@@ -177,7 +178,7 @@ public class PublishCommand : ICommand
             {
                 Directory.CreateDirectory(fullOutputDir);
             }
-            Console.WriteLine($"  输出目录: {fullOutputDir}");
+            ExecutionOutput.WriteLine($"  输出目录: {fullOutputDir}");
             CommandHelper.PrintSuccess("✓ 输出目录准备完成");
 
             // 4. 打包
@@ -189,7 +190,7 @@ public class PublishCommand : ICommand
             {
                 if (!force)
                 {
-                    Console.Write($"  包文件已存在: {packageFileName}\n  是否覆盖？(y/N): ");
+                    ExecutionOutput.Write($"  包文件已存在: {packageFileName}\n  是否覆盖？(y/N): ");
                     var response = Console.ReadLine()?.Trim().ToLower();
                     if (response != "y" && response != "yes")
                     {
@@ -202,8 +203,8 @@ public class PublishCommand : ICommand
 
             service.PackAsync(packageRoot, packagePath).GetAwaiter().GetResult();
             var packageInfo = new FileInfo(packagePath);
-            Console.WriteLine($"  包文件: {packageFileName}");
-            Console.WriteLine($"  文件大小: {FormatFileSize(packageInfo.Length)}");
+            ExecutionOutput.WriteLine($"  包文件: {packageFileName}");
+            ExecutionOutput.WriteLine($"  文件大小: {FormatFileSize(packageInfo.Length)}");
             CommandHelper.PrintSuccess("✓ 打包完成");
 
             // 5. 签名
@@ -235,7 +236,7 @@ public class PublishCommand : ICommand
                 if (certificate.NotAfter < DateTime.UtcNow)
                 {
                     CommandHelper.PrintWarning("⚠ 警告: 证书已过期！");
-                    Console.Write("是否继续签名？(y/N): ");
+                    ExecutionOutput.Write("是否继续签名？(y/N): ");
                     var response = Console.ReadLine()?.Trim().ToLower();
                     if (response != "y" && response != "yes")
                     {
@@ -248,9 +249,9 @@ public class PublishCommand : ICommand
                 signaturePath = packagePath + ".sig";
                 service.WriteSignatureAsync(signature, signaturePath).GetAwaiter().GetResult();
 
-                Console.WriteLine($"  签名者: {signature.Signer.Name}");
-                Console.WriteLine($"  签名时间: {signature.Timestamp:yyyy-MM-dd HH:mm:ss} UTC");
-                Console.WriteLine($"  签名文件: {Path.GetFileName(signaturePath)}");
+                ExecutionOutput.WriteLine($"  签名者: {signature.Signer.Name}");
+                ExecutionOutput.WriteLine($"  签名时间: {signature.Timestamp:yyyy-MM-dd HH:mm:ss} UTC");
+                ExecutionOutput.WriteLine($"  签名文件: {Path.GetFileName(signaturePath)}");
                 CommandHelper.PrintSuccess("✓ 签名完成");
             }
 
@@ -282,30 +283,30 @@ public class PublishCommand : ICommand
                     return 1;
                 }
 
-                Console.WriteLine($"  已发布包: {publishResult.PackageId}@{publishResult.Version}");
+                ExecutionOutput.WriteLine($"  已发布包: {publishResult.PackageId}@{publishResult.Version}");
                 if (!string.IsNullOrEmpty(publishResult.Checksum))
                 {
-                    Console.WriteLine($"  服务端校验和: {publishResult.Checksum}");
+                    ExecutionOutput.WriteLine($"  服务端校验和: {publishResult.Checksum}");
                 }
                 CommandHelper.PrintSuccess("✓ 上传发布完成");
             }
 
-            Console.WriteLine("\n========================================");
-            Console.WriteLine(localOnly ? "  本地打包完成！" : "  发布完成！");
-            Console.WriteLine("========================================\n");
-            Console.WriteLine("产物文件:");
-            Console.WriteLine($"  📦 {packagePath}");
+            ExecutionOutput.WriteLine("\n========================================");
+            ExecutionOutput.WriteLine(localOnly ? "  本地打包完成！" : "  发布完成！");
+            ExecutionOutput.WriteLine("========================================\n");
+            ExecutionOutput.WriteLine("产物文件:");
+            ExecutionOutput.WriteLine($"  📦 {packagePath}");
             if (signaturePath != null)
             {
-                Console.WriteLine($"  ✍️  {signaturePath}");
+                ExecutionOutput.WriteLine($"  ✍️  {signaturePath}");
             }
 
             if (!localOnly)
             {
-                Console.WriteLine(isTemplatePackage
+                ExecutionOutput.WriteLine(isTemplatePackage
                     ? $"\n开发者现在可以通过以下命令安装模板包:"
                     : $"\n其他项目现在可以通过以下命令安装:");
-                Console.WriteLine(isTemplatePackage
+                ExecutionOutput.WriteLine(isTemplatePackage
                     ? $"  old8lang new install {packageId}@{packageVersion}"
                     : $"  old8lang install {packageId}@{packageVersion}");
             }
@@ -316,7 +317,7 @@ public class PublishCommand : ICommand
         {
             CommandHelper.PrintError($"\n发布失败: {ex.Message}");
 #if DEBUG
-            Console.WriteLine($"堆栈跟踪: {ex.StackTrace}");
+            ExecutionOutput.WriteLine($"堆栈跟踪: {ex.StackTrace}");
 #endif
             return 1;
         }
@@ -340,22 +341,22 @@ public class PublishCommand : ICommand
             var email = certEmail;
 
             var certificate = service.GenerateSelfSignedCertificate(name, email, 5);
-            Console.WriteLine($"  证书主题: {name}");
+            ExecutionOutput.WriteLine($"  证书主题: {name}");
             CommandHelper.PrintSuccess("  ✓ 证书生成完成");
 
-            Console.Write("\n  是否保存生成的证书以供将来使用？(Y/n): ");
+            ExecutionOutput.Write("\n  是否保存生成的证书以供将来使用？(Y/n): ");
             var response = Console.ReadLine()?.Trim().ToLower();
             if (response != "n" && response != "no")
             {
                 var defaultPath = $"{packageId}.publisher.pfx";
-                Console.Write($"  保存路径（默认 {defaultPath}）: ");
+                ExecutionOutput.Write($"  保存路径（默认 {defaultPath}）: ");
                 var savePath = Console.ReadLine()?.Trim();
                 if (string.IsNullOrEmpty(savePath))
                 {
                     savePath = defaultPath;
                 }
 
-                Console.Write("  证书密码（按回车跳过）: ");
+                ExecutionOutput.Write("  证书密码（按回车跳过）: ");
                 var savePassword = CommandHelper.ReadPassword();
 
                 service.ExportCertificateAsync(certificate, savePath, savePassword).GetAwaiter().GetResult();
@@ -376,20 +377,20 @@ public class PublishCommand : ICommand
 
             if (string.IsNullOrEmpty(password) && certPath.EndsWith(".pfx", StringComparison.OrdinalIgnoreCase))
             {
-                Console.Write("  请输入证书密码（按回车跳过）: ");
+                ExecutionOutput.Write("  请输入证书密码（按回车跳过）: ");
                 password = CommandHelper.ReadPassword();
             }
 
             CommandHelper.PrintInfo($"  正在加载证书: {certPath}");
             var certificate = service.LoadCertificateAsync(certPath, password).GetAwaiter().GetResult();
-            Console.WriteLine($"  证书主题: {certificate.Subject}");
+            ExecutionOutput.WriteLine($"  证书主题: {certificate.Subject}");
             CommandHelper.PrintSuccess("  ✓ 证书加载完成");
             return certificate;
         }
 
         CommandHelper.PrintError("  ✗ 错误: 必须指定证书文件（-c）或使用自动生成（--auto-cert）");
         CommandHelper.PrintInfo("  或者使用 --no-sign 跳过签名（不推荐）");
-        Console.WriteLine("\n  使用 old8lang publish -h 查看帮助");
+        ExecutionOutput.WriteLine("\n  使用 old8lang publish -h 查看帮助");
         return null;
     }
 

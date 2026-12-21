@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Modules;
+namespace Old8Lang.Tests.Backends.Compiler.Modules;
 
 /// <summary>
 /// 文件模块导入的符号作用域跨模式契约（Todo：模块导入后全局变量作用域不一致）。
@@ -21,7 +21,6 @@ namespace Old8Lang.Tests.Compiler.Modules;
 /// 不进入被内联的模块而编译失败；批次 41 已按模块补齐全局槽位，
 /// 覆盖见 <see cref="ModuleTopLevelVariableCrossModeTests"/>。本文件里的模块函数仍只使用形参。
 /// </remarks>
-[Collection("Sequential")]
 public class ModuleImportScopeCrossModeTests
 {
     private const string ScopeHelperModule = """
@@ -40,16 +39,16 @@ public class ModuleImportScopeCrossModeTests
 
     private static string Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

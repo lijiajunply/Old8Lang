@@ -5,12 +5,11 @@ using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.GlobalFunctions.Implementations.Concurrency;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Concurrency;
+namespace Old8Lang.Tests.Runtime.Concurrency;
 
 /// <summary>
 /// AtomicInt 全局函数族的特征测试：注册元数据、解释器与 VM 路径的现有行为。
 /// </summary>
-[Collection("Sequential")]
 public class AtomicIntGlobalFunctionTests
 {
     public static TheoryData<BaseGlobalFunction, string, string[], int, int, Type, bool> Functions => new()

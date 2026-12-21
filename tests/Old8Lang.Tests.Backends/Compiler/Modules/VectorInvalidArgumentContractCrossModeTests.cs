@@ -2,28 +2,27 @@ using Old8Lang.Bytecode;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Modules;
+namespace Old8Lang.Tests.Backends.Compiler.Modules;
 
 /// <summary>
 /// Vector 构造与静态工厂非法实参的跨模式契约（Todo 850）：
 /// 半参构造（Vector2/3/4）、空参/非数值构造（VectorN）、静态工厂缺参与越界（VectorN.Unit）
 /// 在解释、IL、VM 三种模式下都必须被语言 try/catch 捕获，且统一为 ARGUMENT_ERROR。
 /// </summary>
-[Collection("Sequential")]
 public class VectorInvalidArgumentContractCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

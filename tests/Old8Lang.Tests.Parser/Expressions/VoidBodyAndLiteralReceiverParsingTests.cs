@@ -4,13 +4,12 @@ using Old8Lang.LangParser;
 using Old8Lang.Syntax;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Expression;
+namespace Old8Lang.Tests.Parser.Expressions;
 
 /// <summary>
 /// 两处语法边界的解析契约：lambda / 函数体内的裸 <c>void</c> 归一为 void 字面量；
 /// 字面量接收者可直接接成员访问（<c>42.ToStr()</c>）。
 /// </summary>
-[Collection("Sequential")]
 public class VoidBodyAndLiteralReceiverParsingTests
 {
     private static SetStatement ParseSingleAssignment(string code)

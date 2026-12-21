@@ -2,7 +2,7 @@ using System.Diagnostics;
 using Old8Lang.Bytecode;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Performance;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Performance;
 
 /// <summary>
 /// 虚拟机静态类 API 的计时测试
@@ -14,7 +14,6 @@ namespace Old8Lang.Tests.VirtualMachine.Performance;
 ///
 /// 计时放在 C# 侧（Stopwatch）而不是语言侧：语言里没有跨模式可用的取时 API。
 /// </remarks>
-[Collection("Sequential")]
 [Trait("Category", "Performance")]
 public class VMStaticClassTimingTests
 {

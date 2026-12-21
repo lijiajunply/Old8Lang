@@ -1,12 +1,11 @@
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Functions;
+namespace Old8Lang.Tests.Parser.Declarations;
 
 /// <summary>
 /// 装饰器语法解析测试
 /// </summary>
-[Collection("Sequential")]
 public class DecoratorParserTests
 {
     #region 基础语法解析测试

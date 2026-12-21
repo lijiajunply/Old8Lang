@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using System.Diagnostics;
 using System.Text;
 using Old8Lang.Profiler;
@@ -93,6 +94,7 @@ internal static class PerformanceReportWriter
     {
         var gcInfo = GC.GetGCMemoryInfo();
         using var process = Process.GetCurrentProcess();
+
         var sb = new StringBuilder();
         sb.AppendLine("--- 运行时内存 ---");
         sb.AppendLine($"托管堆大小:   {GC.GetTotalMemory(forceFullCollection: false) / 1024.0 / 1024.0:F2} MB");
@@ -108,7 +110,7 @@ internal static class PerformanceReportWriter
     {
         if (string.IsNullOrWhiteSpace(outputFile))
         {
-            Console.WriteLine(content);
+            ExecutionOutput.WriteLine(content);
             return;
         }
 
@@ -119,6 +121,6 @@ internal static class PerformanceReportWriter
         }
 
         File.WriteAllText(outputFile, content, new UTF8Encoding(false));
-        Console.WriteLine($"性能报告已保存到: {Path.GetFullPath(outputFile)}");
+        ExecutionOutput.WriteLine($"性能报告已保存到: {Path.GetFullPath(outputFile)}");
     }
 }

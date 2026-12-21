@@ -3,7 +3,7 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Functions;
+namespace Old8Lang.Tests.Backends.Compiler.Functions;
 
 /// <summary>
 /// IL 重载选择按实参静态类型精确匹配的回归：
@@ -11,7 +11,6 @@ namespace Old8Lang.Tests.Compiler.Functions;
 /// int 实参仍命中 int 专用重载，int 实参可无损放宽到 double 专用重载。
 /// int/string 实参命中非泛型专用重载在三种模式下一致。
 /// </summary>
-[Collection("Sequential")]
 public class OverloadResolutionByArgumentTypeTests
 {
     private const string OverloadProgram = """

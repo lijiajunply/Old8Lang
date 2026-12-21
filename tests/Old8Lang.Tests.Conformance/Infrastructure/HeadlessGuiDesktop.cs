@@ -1,6 +1,6 @@
 using Old8Lang.GuiLib;
 
-namespace Old8Lang.Tests.TestInfrastructure;
+namespace Old8Lang.Tests.Conformance.Infrastructure;
 
 /// <summary>
 /// 无窗口 GUI 桌面替身：记录每帧视图，支持可配置的点击、输入与自定义步骤；

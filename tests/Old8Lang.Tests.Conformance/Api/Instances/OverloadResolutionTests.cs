@@ -6,7 +6,7 @@ using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 using System.Reflection.Emit;
 
-namespace Old8Lang.Tests.InstanceMethods;
+namespace Old8Lang.Tests.Conformance.Api.Instances;
 
 /// <summary>
 /// 实例方法重载解析测试

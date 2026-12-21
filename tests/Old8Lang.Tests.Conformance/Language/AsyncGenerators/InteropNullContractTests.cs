@@ -5,7 +5,7 @@ using Old8Lang.Interpreter;
 using Old8Lang.Hosting;
 using Old8Lang.Modules.Abstractions;
 
-namespace Old8Lang.Tests.Runtime;
+namespace Old8Lang.Tests.Conformance.Language.AsyncGenerators;
 
 public class InteropNullContractTests
 {

@@ -3,13 +3,12 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
 using Xunit.Abstractions;
 
-namespace Old8Lang.Tests.Compiler.Integration;
+namespace Old8Lang.Tests.Backends.Compiler.Integration;
 
 /// <summary>
 /// 端到端测试 - 验证完整的真实场景
 /// 模拟实际使用中的复杂业务逻辑和操作
 /// </summary>
-[Collection("Sequential")]
 public class EndToEndTests(ITestOutputHelper testOutputHelper)
 {
     #region 数学计算场景 (3 个)

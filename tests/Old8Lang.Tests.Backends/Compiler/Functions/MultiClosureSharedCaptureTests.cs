@@ -7,7 +7,7 @@ using Old8Lang.Compiler.Persistence;
 using Old8Lang.Hosting;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Functions;
+namespace Old8Lang.Tests.Backends.Compiler.Functions;
 
 /// <summary>
 /// 第五轮遗留闭包语义修复回归测试：
@@ -80,17 +80,17 @@ public class MultiClosureSharedCaptureTests
             {
                 var assembly = alc.LoadFromAssemblyPath(dllPath);
                 var output = new StringWriter();
-                var originalOutput = Console.Out;
+                var originalOutput = TestOutput.Out;
                 try
                 {
-                    Console.SetOut(output);
+                    TestOutput.SetOut(output);
                     assembly.EntryPoint!.Invoke(
                         null,
                         assembly.EntryPoint.GetParameters().Length == 0 ? null : [Array.Empty<string>()]);
                 }
                 finally
                 {
-                    Console.SetOut(originalOutput);
+                    TestOutput.SetOut(originalOutput);
                 }
 
                 Assert.Equal(expectedOutput, output.ToString().Trim());

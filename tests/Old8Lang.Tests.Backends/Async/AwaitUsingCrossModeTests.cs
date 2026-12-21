@@ -4,13 +4,12 @@ using Old8Lang.Interpreter;
 using Xunit;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Async;
+namespace Old8Lang.Tests.Backends.Async;
 
 /// <summary>
 /// 第四阶段 E3：按计划真实暂缓 <c>await using</c> 语法（不发布会依赖阻塞实现的形态），
 /// 并验证显式 <c>try/finally</c> + <c>await DisposeAsync()</c> 回退写法在三端一致。
 /// </summary>
-[Collection("Sequential")]
 public class AwaitUsingCrossModeTests
 {
     private const string ResourcePrelude = """
@@ -39,12 +38,12 @@ public class AwaitUsingCrossModeTests
 
     private static (string Stdout, string Stderr) Capture(Action action)
     {
-        var originalOut = Console.Out;
-        var originalError = Console.Error;
+        var originalOut = TestOutput.Out;
+        var originalError = TestOutput.Error;
         using var outWriter = new StringWriter();
         using var errorWriter = new StringWriter();
-        Console.SetOut(outWriter);
-        Console.SetError(errorWriter);
+        TestOutput.SetOut(outWriter);
+        TestOutput.SetError(errorWriter);
         try
         {
             action();
@@ -54,8 +53,8 @@ public class AwaitUsingCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
-            Console.SetError(originalError);
+            TestOutput.SetOut(originalOut);
+            TestOutput.SetError(originalError);
         }
     }
 

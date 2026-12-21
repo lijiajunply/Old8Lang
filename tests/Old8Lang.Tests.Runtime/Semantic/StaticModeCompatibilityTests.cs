@@ -2,13 +2,12 @@ using Old8Lang.ModuleSystem.StandardLibrary;
 using Old8Lang.Modules.Abstractions;
 using Old8Lang.Semantic;
 
-namespace Old8Lang.Tests.Semantic;
+namespace Old8Lang.Tests.Runtime.Semantic;
 
 /// <summary>
 /// 验证标准库模块的仅解释模式静态限制规则仍按元数据生效；
 /// 官方 Gui 模块已支持三模式，不再声明 StaticInterpreterOnly。
 /// </summary>
-[Collection("Sequential")]
 public class StaticModeCompatibilityTests
 {
     private const string RestrictedModuleName = "RestrictedTestModule";

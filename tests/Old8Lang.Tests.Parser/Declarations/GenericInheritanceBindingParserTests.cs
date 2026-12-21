@@ -8,7 +8,6 @@ namespace Old8Lang.Tests.Parser.Declarations;
 /// 非泛型类直接继承泛型父类特化（<c>extends Box&lt;int&gt;</c>）三后端无法一致落地，
 /// 解析期直接拒绝；泛型子类省略父类实参（<c>extends Box</c>）按位置绑定到子类类型参数。
 /// </summary>
-[Collection("Sequential")]
 public class GenericInheritanceBindingParserTests
 {
     [Fact]

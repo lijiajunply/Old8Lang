@@ -2,14 +2,13 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Classes;
+namespace Old8Lang.Tests.Backends.Compiler.Classes;
 
 /// <summary>
 /// 类域两个跨模式不一致的回归：
 /// 1. 类内同名方法重载在 VM 中按元数/实参类型选择，与解释器一致；
 /// 2. 嵌套类在 IL/VM 中可构造、可访问实例方法，两层嵌套同样成立。
 /// </summary>
-[Collection("Sequential")]
 public class OverloadDispatchAndNestedClassCrossModeTests
 {
     [Fact]
@@ -185,9 +184,9 @@ public class OverloadDispatchAndNestedClassCrossModeTests
 
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -195,7 +194,7 @@ public class OverloadDispatchAndNestedClassCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 }

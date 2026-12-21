@@ -2,7 +2,7 @@ using System.Diagnostics;
 using Old8Lang.Interpreter;
 using Old8Lang.Profiler;
 
-namespace Old8Lang.Tests.Interpreter.Performance;
+namespace Old8Lang.Tests.Backends.Interpreter.Performance;
 
 /// <summary>
 /// 递归调用性能测试

@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Closures;
+namespace Old8Lang.Tests.Backends.Compiler.Closures;
 
 /// <summary>
 /// 闭包捕获与 <c>is</c> 类型窄化交互的跨模式回归。
@@ -10,14 +10,13 @@ namespace Old8Lang.Tests.Compiler.Closures;
 /// 加载，没有按窄化类型补拆箱，对象引用被当成原生值参与算术，得到垃圾值；
 /// 解释器与虚拟机正常输出。
 /// </summary>
-[Collection("Sequential")]
 public class ClosureNarrowingCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -25,7 +24,7 @@ public class ClosureNarrowingCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

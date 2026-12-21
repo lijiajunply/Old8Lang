@@ -7,10 +7,6 @@
            Text="tests/RunSettings/default.runsettings 缺失。" />
   </Target>
 
-  <ItemGroup Condition="'$(IsTestProject)' == 'true'">
-    <None Include="$(MSBuildThisFileDirectory)TestFiles/**/*"
-          Link="TestFiles/%(RecursiveDir)%(Filename)%(Extension)"
-          CopyToOutputDirectory="PreserveNewest"
-          Visible="false" />
-  </ItemGroup>
+  <!-- 测试资源统一经 Old8Lang.Tests.Shared.IO.ResourceLocator 从工作树只读访问，不再复制到各项目输出目录。 -->
+
 </Project>

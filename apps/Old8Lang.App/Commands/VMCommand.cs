@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using System.Diagnostics;
 using Old8Lang.Bytecode;
 using Old8Lang.Bytecode.VM;
@@ -26,32 +27,32 @@ public class VMCommand : ICommand
     {
         if (args.Length < 1)
         {
-            Console.WriteLine("错误: 缺少文件参数");
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine("错误: 缺少文件参数");
+            ExecutionOutput.WriteLine(Help);
             return 1;
         }
 
         var typeCheckOption = TypeCheckCli.Parse(args);
         if (typeCheckOption.MissingValue)
         {
-            Console.WriteLine("错误: --type-check 缺少取值");
+            ExecutionOutput.WriteLine("错误: --type-check 缺少取值");
             return 1;
         }
         args = typeCheckOption.RemainingArgs;
         if (typeCheckOption.MissingTargetValue)
         {
-            Console.WriteLine("错误: --target 缺少取值，可选值: f / il / vm");
+            ExecutionOutput.WriteLine("错误: --target 缺少取值，可选值: f / il / vm");
             return 1;
         }
         if (typeCheckOption.InvalidTargetValue)
         {
-            Console.WriteLine("错误: --target 取值无效，可选值: f / il / vm");
+            ExecutionOutput.WriteLine("错误: --target 取值无效，可选值: f / il / vm");
             return 1;
         }
         if (args.Length < 1)
         {
-            Console.WriteLine("错误: 缺少文件参数");
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine("错误: 缺少文件参数");
+            ExecutionOutput.WriteLine(Help);
             return 1;
         }
 
@@ -130,7 +131,7 @@ public class VMCommand : ICommand
         var ext = Path.GetExtension(fileName).ToLower();
         if (ext != ".old8" && ext != ".ol")
         {
-            Console.WriteLine($"不支持的文件扩展名: {ext}，仅支持 .old8 和 .ol 文件");
+            ExecutionOutput.WriteLine($"不支持的文件扩展名: {ext}，仅支持 .old8 和 .ol 文件");
             return 1;
         }
 
@@ -150,7 +151,7 @@ public class VMCommand : ICommand
                 preprocessorSymbols: preprocessorSymbols);
             if (TypeCheckCli.ShouldReportDiagnostics(semantic, typeCheckOption.HasExplicitOverride))
             {
-                TypeCheckCli.WriteDiagnostics(semantic, Console.Out, fileName);
+                TypeCheckCli.WriteDiagnostics(semantic, ExecutionOutput.Out, fileName);
             }
             if (TypeCheckCli.ShouldBlockBeforeExecution(semantic))
             {
@@ -179,13 +180,13 @@ public class VMCommand : ICommand
                 EditorDiagnostic.Report(e, fileName);
 #if DEBUG
                 Console.ForegroundColor = ConsoleColor.Red;
-                Console.WriteLine($"字节码编译失败: {e.Message}");
-                Console.WriteLine($"错误类型: {e.GetType().Name}");
-                Console.WriteLine($"堆栈跟踪: {e.StackTrace}");
+                ExecutionOutput.WriteLine($"字节码编译失败: {e.Message}");
+                ExecutionOutput.WriteLine($"错误类型: {e.GetType().Name}");
+                ExecutionOutput.WriteLine($"堆栈跟踪: {e.StackTrace}");
                 Console.ResetColor();
 #else
                 Console.ForegroundColor = ConsoleColor.Red;
-                Console.WriteLine($"字节码编译失败: {e.Message}");
+                ExecutionOutput.WriteLine($"字节码编译失败: {e.Message}");
                 Console.ResetColor();
 #endif
                 return 1;
@@ -196,17 +197,17 @@ public class VMCommand : ICommand
             // 调试输出：显示编译后的类信息
             if (debugMode)
             {
-                Console.WriteLine("\n=== 编译后的类信息 ===");
+                ExecutionOutput.WriteLine("\n=== 编译后的类信息 ===");
                 foreach (var classMetadata in bytecodeFile.Classes)
                 {
-                    Console.WriteLine($"类: {classMetadata.Name}");
-                    Console.WriteLine($"  方法数量: {classMetadata.Methods.Count}");
+                    ExecutionOutput.WriteLine($"类: {classMetadata.Name}");
+                    ExecutionOutput.WriteLine($"  方法数量: {classMetadata.Methods.Count}");
                     foreach (var method in classMetadata.Methods)
                     {
-                        Console.WriteLine($"    - {method.Name} (静态: {method.IsStatic})");
+                        ExecutionOutput.WriteLine($"    - {method.Name} (静态: {method.IsStatic})");
                     }
                 }
-                Console.WriteLine("======================\n");
+                ExecutionOutput.WriteLine("======================\n");
             }
 
             // 执行字节码
@@ -220,11 +221,11 @@ public class VMCommand : ICommand
 
             if (disassemble)
             {
-                Console.WriteLine("\n=== 字节码反汇编 ===");
+                ExecutionOutput.WriteLine("\n=== 字节码反汇编 ===");
                 var disassembler = new Old8Lang.Bytecode.Debugger.Disassembler(
                     bytecodeFile.ConstantPool, bytecodeFile.DebugInfo, showOffsets: true, showDebugInfo: true);
-                Console.Write(disassembler.DisassembleProgram(bytecodeFile.Functions));
-                Console.WriteLine("====================\n");
+                ExecutionOutput.Write(disassembler.DisassembleProgram(bytecodeFile.Functions));
+                ExecutionOutput.WriteLine("====================\n");
             }
 
             if (profile)
@@ -243,13 +244,13 @@ public class VMCommand : ICommand
                 {
                     if (vm.AddBreakpointsAtLine(breakLine).Count == 0)
                     {
-                        Console.WriteLine($"[调试] 行 {breakLine} 没有对应的指令，断点未生效");
+                        ExecutionOutput.WriteLine($"[调试] 行 {breakLine} 没有对应的指令，断点未生效");
                     }
                 }
             }
             else if (breakLines.Count > 0)
             {
-                Console.WriteLine("提示: --break 需要同时传入 --debug-session 才会生效");
+                ExecutionOutput.WriteLine("提示: --break 需要同时传入 --debug-session 才会生效");
             }
 
             PerformanceMonitor? metricsMonitor = null;
@@ -265,7 +266,7 @@ public class VMCommand : ICommand
             }
             catch (VmDebugSession.AbortException)
             {
-                Console.WriteLine("[调试] 已退出调试会话");
+                ExecutionOutput.WriteLine("[调试] 已退出调试会话");
                 return 0;
             }
             finally
@@ -297,18 +298,18 @@ public class VMCommand : ICommand
                         report += "\n" + PerformanceReportWriter.BuildRuntimeMemorySection();
                     }
 
-                    Console.WriteLine("\n=== 性能分析报告 ===");
-                    Console.WriteLine(report);
-                    Console.WriteLine("====================");
+                    ExecutionOutput.WriteLine("\n=== 性能分析报告 ===");
+                    ExecutionOutput.WriteLine(report);
+                    ExecutionOutput.WriteLine("====================");
                 }
             }
 
             // 输出时间统计
-            Console.WriteLine("------------------");
-            Console.WriteLine($"Parser Build Time : {parseTime}ms");
-            Console.WriteLine($"Bytecode Compile Time : {compileTime}ms");
-            Console.WriteLine($"VM Execution Time : {executionTime}ms");
-            Console.WriteLine($"Total : {parseTime + compileTime + executionTime}ms");
+            ExecutionOutput.WriteLine("------------------");
+            ExecutionOutput.WriteLine($"Parser Build Time : {parseTime}ms");
+            ExecutionOutput.WriteLine($"Bytecode Compile Time : {compileTime}ms");
+            ExecutionOutput.WriteLine($"VM Execution Time : {executionTime}ms");
+            ExecutionOutput.WriteLine($"Total : {parseTime + compileTime + executionTime}ms");
 
             if (testSession?.ShouldExitNonZero == true)
             {
@@ -323,13 +324,13 @@ public class VMCommand : ICommand
             testSession?.MarkFailure(e.Message);
 #if DEBUG
             Console.ForegroundColor = ConsoleColor.Red;
-            Console.WriteLine($"虚拟机执行错误: {e.Message}");
-            Console.WriteLine($"错误类型: {e.GetType().Name}");
-            Console.WriteLine($"堆栈跟踪: {e.StackTrace}");
+            ExecutionOutput.WriteLine($"虚拟机执行错误: {e.Message}");
+            ExecutionOutput.WriteLine($"错误类型: {e.GetType().Name}");
+            ExecutionOutput.WriteLine($"堆栈跟踪: {e.StackTrace}");
             Console.ResetColor();
 #else
             Console.ForegroundColor = ConsoleColor.Red;
-            Console.WriteLine($"虚拟机执行错误: {e.Message}");
+            ExecutionOutput.WriteLine($"虚拟机执行错误: {e.Message}");
             Console.ResetColor();
 #endif
             return 1;

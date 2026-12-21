@@ -1,6 +1,6 @@
 using Old8Lang.Bytecode.Debugger;
 
-namespace Old8Lang.Tests.VirtualMachine.Debugger;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Debugger;
 
 public class PathMapperTests
 {

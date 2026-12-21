@@ -3,14 +3,13 @@ using Old8Lang.Interpreter;
 using Xunit;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Modules;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Modules;
 
 /// <summary>
 /// 导入类字典转实例的继承默认字段回归（Todo 1548）：
 /// 父类定义在另一个模块时，VM 的字典→类实例转换必须像解释器/IL 一样，
 /// 保留父类字段初值，并允许字典覆盖继承字段。
 /// </summary>
-[Collection("Sequential")]
 public class ImportedClassDefaultsCrossModeTests
 {
     private const string ModeInterpreter = "interpreter";
@@ -67,15 +66,15 @@ public class ImportedClassDefaultsCrossModeTests
     private static string CaptureOutput(string code, string workspace, string mode)
     {
         var writer = new StringWriter();
-        var original = Console.Out;
-        Console.SetOut(writer);
+        var original = TestOutput.Out;
+        TestOutput.SetOut(writer);
         try
         {
             Execute(code, workspace, mode);
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Trim();

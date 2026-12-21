@@ -57,7 +57,7 @@ public sealed class PrintFunction : BaseGlobalFunction
             value += ToString(arguments[i]);
         }
 
-        Console.Write(value);
+        ExecutionOutput.Write(value);
         return null;
     }
 
@@ -149,8 +149,8 @@ public sealed class InputFunction : BaseGlobalFunction
                 .GetMethod(nameof(InstanceMethods.Core.IlValueBridge.Wrap), [typeof(object)])!);
             ilGenerator.Emit(OpCodes.Callvirt, typeof(LangValueType)
                 .GetMethod(nameof(LangValueType.ToDisplayString), Type.EmptyTypes)!);
-            ilGenerator.Emit(OpCodes.Call, typeof(Console)
-                .GetMethod(nameof(Console.Write), [typeof(string)])!);
+            ilGenerator.Emit(OpCodes.Call, typeof(ExecutionOutput)
+                .GetMethod(nameof(ExecutionOutput.Write), [typeof(string)])!);
         }
 
         ilGenerator.Emit(OpCodes.Call, typeof(Console).GetMethod(nameof(Console.ReadLine), Type.EmptyTypes)!);
@@ -171,7 +171,7 @@ public sealed class InputFunction : BaseGlobalFunction
     {
         if (arguments.Length == 1)
         {
-            Console.Write(ToString(arguments[0]));
+            ExecutionOutput.Write(ToString(arguments[0]));
         }
 
         return Console.ReadLine() ?? "";
@@ -220,7 +220,7 @@ public sealed class ErrorFunction : BaseGlobalFunction
         // IL 模式使用 Console.Error.WriteLine
         if (parameters.Count == 0)
         {
-            var errorProp = GlobalMethodInfoCache.GetPropertyGetter(typeof(Console), "Error")!;
+            var errorProp = GlobalMethodInfoCache.GetPropertyGetter(typeof(ExecutionOutput), nameof(ExecutionOutput.Error))!;
             ilGenerator.Emit(OpCodes.Call, errorProp);
             var writeLineMethod = GlobalMethodInfoCache.GetMethod(typeof(TextWriter), "WriteLine", Type.EmptyTypes)!;
             ilGenerator.Emit(OpCodes.Callvirt, writeLineMethod);
@@ -256,7 +256,7 @@ public sealed class ErrorFunction : BaseGlobalFunction
         var messageLocal = ilGenerator.DeclareLocal(typeof(string));
         ilGenerator.Emit(OpCodes.Stloc, messageLocal);
 
-        var errorProperty = GlobalMethodInfoCache.GetPropertyGetter(typeof(Console), "Error")!;
+        var errorProperty = GlobalMethodInfoCache.GetPropertyGetter(typeof(ExecutionOutput), nameof(ExecutionOutput.Error))!;
         ilGenerator.Emit(OpCodes.Call, errorProperty);
         ilGenerator.Emit(OpCodes.Ldloc, messageLocal);
         var writeLineStringMethod = GlobalMethodInfoCache.GetMethod(typeof(TextWriter), "WriteLine", [typeof(string)])!;
@@ -287,7 +287,7 @@ public sealed class ErrorFunction : BaseGlobalFunction
     {
         if (arguments.Length == 0)
         {
-            Console.Error.WriteLine();
+            ExecutionOutput.ErrorWriteLine();
             return null;
         }
 
@@ -297,7 +297,7 @@ public sealed class ErrorFunction : BaseGlobalFunction
             value += ToString(arguments[i]);
         }
 
-        Console.Error.WriteLine(value);
+        ExecutionOutput.ErrorWriteLine(value);
         return null;
     }
 

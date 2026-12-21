@@ -1,4 +1,4 @@
-using Old8Lang.Tests.TestInfrastructure;
+using Old8Lang.Tests.Conformance.Infrastructure;
 
 namespace Old8Lang.Tests.Conformance.Api;
 
@@ -6,7 +6,6 @@ namespace Old8Lang.Tests.Conformance.Api;
 /// WebApiServer 入口（API-MOD-305..309）按分层单列为专项集成契约：
 /// 注册、监听与回调需要真实 HTTP 往返，由三模式集成/传输测试与共享文件契约覆盖。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P3Api")]
 public class ApiWebApiServerConformanceTests

@@ -13,7 +13,7 @@ using Old8Lang.Modules.Official;
 using Old8Lang.Tests.Shared.Processes;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.TestInfrastructure;
+namespace Old8Lang.Tests.Conformance.Infrastructure;
 
 /// <summary>
 /// 单模式执行适配器接口（真实后端与框架自测假适配器共用）。
@@ -43,6 +43,7 @@ public interface IEnvironmentProbe
 /// <summary>
 /// 默认环境依赖探测器。
 /// </summary>
+[Trait("Category", "PerformanceSmoke")]
 public sealed class DefaultEnvironmentProbe : IEnvironmentProbe
 {
     public static DefaultEnvironmentProbe Instance { get; } = new();
@@ -52,8 +53,8 @@ public sealed class DefaultEnvironmentProbe : IEnvironmentProbe
         "temp_filesystem" => true,
         "loopback_network" => true,
         "sqlite_memory" => true,
-        "python_runtime" => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("PYTHONNET_PYDLL")) &&
-                            File.Exists(Environment.GetEnvironmentVariable("PYTHONNET_PYDLL")),
+        "python_runtime" => !string.IsNullOrWhiteSpace(System.Environment.GetEnvironmentVariable("PYTHONNET_PYDLL")) &&
+                            File.Exists(System.Environment.GetEnvironmentVariable("PYTHONNET_PYDLL")),
         "js_runtime" => true,
         "native_c_abi" => OperatingSystem.IsMacOS() || OperatingSystem.IsLinux() || OperatingSystem.IsWindows(),
         "env_var" => true,
@@ -348,8 +349,8 @@ internal sealed class ConsoleCaptureScope : IDisposable
     public ConsoleCaptureScope(string? standardInput)
     {
         CaptureLock.Enter();
-        _originalOut = Console.Out;
-        _originalErr = Console.Error;
+        _originalOut = TestOutput.Out;
+        _originalErr = TestOutput.Error;
         _originalIn = Console.In;
         _originalCulture = CultureInfo.CurrentCulture;
         _originalUiCulture = CultureInfo.CurrentUICulture;
@@ -360,8 +361,8 @@ internal sealed class ConsoleCaptureScope : IDisposable
 
         OutRouter.BaseWriter = _originalOut;
         ErrRouter.BaseWriter = _originalErr;
-        Console.SetOut(OutRouter);
-        Console.SetError(ErrRouter);
+        TestOutput.SetOut(OutRouter);
+        TestOutput.SetError(ErrRouter);
         CurrentOut.Value = _outWriter;
         CurrentErr.Value = _errWriter;
         if (standardInput is not null)
@@ -405,8 +406,8 @@ internal sealed class ConsoleCaptureScope : IDisposable
             {
                 CurrentErr.Value = null;
             }
-            Console.SetOut(_originalOut);
-            Console.SetError(_originalErr);
+            TestOutput.SetOut(_originalOut);
+            TestOutput.SetError(_originalErr);
             Console.SetIn(_originalIn);
             OutRouter.BaseWriter = null;
             ErrRouter.BaseWriter = null;

@@ -1,13 +1,12 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.VirtualMachine.Extern;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Extern;
 
 /// <summary>
 /// 虚拟机 Extern 语句测试
 /// 测试虚拟机执行 extern 函数调用的正确性
 /// </summary>
-[Collection("Sequential")]
 public class VMExternTests
 {
     /// <summary>
@@ -23,9 +22,9 @@ public class VMExternTests
         var bytecodeFile = compiler.Compile(ast);
 
         // 捕获控制台输出
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var stringWriter = new StringWriter();
-        Console.SetOut(stringWriter);
+        TestOutput.SetOut(stringWriter);
 
         try
         {
@@ -37,7 +36,7 @@ public class VMExternTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

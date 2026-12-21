@@ -1,4 +1,4 @@
-using Old8Lang.Tests.TestInfrastructure;
+using Old8Lang.Tests.Conformance.Infrastructure;
 
 namespace Old8Lang.Tests.Conformance.Api;
 
@@ -6,7 +6,6 @@ namespace Old8Lang.Tests.Conformance.Api;
 /// Serialization 模块方法（API-MOD-273..283）公共行为契约：MessagePack 与 DeepClone 可用语言值直接验证；
 /// Protobuf 与反序列化入口是宿主专用，语言侧统一给出可捕获的 ARGUMENT_ERROR。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P3Api")]
 public class ApiSerializationModuleConformanceTests

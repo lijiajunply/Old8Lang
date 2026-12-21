@@ -44,11 +44,11 @@ public static class IlPrintHelper
         var output = string.Concat(values.Select(VMValueFormatter.ToDisplayString));
         if (newline)
         {
-            Console.WriteLine(output);
+            ExecutionOutput.WriteLine(output);
         }
         else
         {
-            Console.Write(output);
+            ExecutionOutput.Write(output);
         }
     }
 }

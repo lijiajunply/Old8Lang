@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using Old8Lang.ProjectManagement;
 using Old8Lang.Semantic;
 
@@ -23,7 +24,7 @@ public class CheckCommand : ICommand
             {
                 if (i + 1 >= args.Length || args[i + 1].StartsWith("--", StringComparison.Ordinal))
                 {
-                    Console.WriteLine("错误: --emit-contracts 缺少输出文件路径");
+                    ExecutionOutput.WriteLine("错误: --emit-contracts 缺少输出文件路径");
                     return 1;
                 }
 
@@ -36,7 +37,7 @@ public class CheckCommand : ICommand
                 emitContractsPath = arg["--emit-contracts=".Length..];
                 if (string.IsNullOrWhiteSpace(emitContractsPath))
                 {
-                    Console.WriteLine("错误: --emit-contracts 缺少输出文件路径");
+                    ExecutionOutput.WriteLine("错误: --emit-contracts 缺少输出文件路径");
                     return 1;
                 }
 
@@ -49,25 +50,25 @@ public class CheckCommand : ICommand
         var parsed = TypeCheckCli.Parse(remainingArgs.ToArray());
         if (parsed.MissingValue)
         {
-            Console.WriteLine($"错误: {TypeCheckCli.ArgumentName} 缺少取值，可选值: {string.Join(" / ", TypeCheckConfig.ValidValues)}");
+            ExecutionOutput.WriteLine($"错误: {TypeCheckCli.ArgumentName} 缺少取值，可选值: {string.Join(" / ", TypeCheckConfig.ValidValues)}");
             return 1;
         }
 
         if (parsed.MissingTargetValue)
         {
-            Console.WriteLine("错误: --target 缺少取值，可选值: f / il / vm");
+            ExecutionOutput.WriteLine("错误: --target 缺少取值，可选值: f / il / vm");
             return 1;
         }
         if (parsed.InvalidTargetValue)
         {
-            Console.WriteLine("错误: --target 取值无效，可选值: f / il / vm");
+            ExecutionOutput.WriteLine("错误: --target 取值无效，可选值: f / il / vm");
             return 1;
         }
 
         if (parsed.RemainingArgs.Length == 0)
         {
-            Console.WriteLine("错误: 缺少检查目标");
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine("错误: 缺少检查目标");
+            ExecutionOutput.WriteLine(Help);
             return 1;
         }
 
@@ -84,14 +85,14 @@ public class CheckCommand : ICommand
             }
             else
             {
-                Console.WriteLine($"错误: 未找到检查目标: {raw}");
+                ExecutionOutput.WriteLine($"错误: 未找到检查目标: {raw}");
                 return 1;
             }
         }
 
         if (targets.Count == 0)
         {
-            Console.WriteLine("错误: 未找到可检查的 .old8 或 .ol 文件");
+            ExecutionOutput.WriteLine("错误: 未找到可检查的 .old8 或 .ol 文件");
             return 1;
         }
 
@@ -106,7 +107,7 @@ public class CheckCommand : ICommand
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[Old8Lang] {file}(1:0): error O8-IO-001: 无法读取文件: {ex.Message}");
+                ExecutionOutput.WriteLine($"[Old8Lang] {file}(1:0): error O8-IO-001: 无法读取文件: {ex.Message}");
                 hasErrors = true;
                 continue;
             }
@@ -121,7 +122,7 @@ public class CheckCommand : ICommand
                 typeInferenceEnabled: true,
                 legacyNoTypeCheck: parsed.HasLegacyNoTypeCheck,
                 explicitTargetRequested: explicitTarget);
-            TypeCheckCli.WriteDiagnostics(result, Console.Out, file);
+            TypeCheckCli.WriteDiagnostics(result, ExecutionOutput.Out, file);
             if (result.HasErrors || result.TypeCheck.CliOverrideInvalid)
             {
                 hasErrors = true;
@@ -160,19 +161,19 @@ public class CheckCommand : ICommand
             {
                 var path = exportSources.Count == 1 ? exportSources[0].FilePath : string.Empty;
                 var displayPath = string.IsNullOrEmpty(path) ? "<contract>" : path;
-                Console.WriteLine(
+                ExecutionOutput.WriteLine(
                     $"[Old8Lang] {displayPath}({Math.Max(1, ex.Position.Line)}:{Math.Max(0, ex.Position.Column)}): error {StaticDiagnosticCodes.ContractDeclarationInvalid}: {ex.Message}");
                 return 1;
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[Old8Lang] 导出契约失败: {ex.Message}");
+                ExecutionOutput.WriteLine($"[Old8Lang] 导出契约失败: {ex.Message}");
                 return 1;
             }
 
             if (!TryWriteAllTextAtomically(emitContractsPath, json, out var writeError))
             {
-                Console.WriteLine($"错误: 无法写入契约导出文件 '{emitContractsPath}': {writeError}");
+                ExecutionOutput.WriteLine($"错误: 无法写入契约导出文件 '{emitContractsPath}': {writeError}");
                 return 1;
             }
         }

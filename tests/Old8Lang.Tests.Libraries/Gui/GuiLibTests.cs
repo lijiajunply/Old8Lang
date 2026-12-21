@@ -1,6 +1,6 @@
 using Old8Lang.GuiLib;
 
-namespace Old8Lang.Tests.Libraries;
+namespace Old8Lang.Tests.Libraries.Gui;
 
 public class GuiLibTests
 {

@@ -3,7 +3,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Error;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Types;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Types;
 
 /// <summary>
 /// 虚拟机下的 Assert 静态类测试
@@ -13,7 +13,6 @@ namespace Old8Lang.Tests.VirtualMachine.Types;
 /// 虚拟机改为在编译期改写成带限定名的原生调用，并把断言失败统一成
 /// <see cref="AssertionError"/>，同时修正了两处相等语义问题（见各用例注释）。
 /// </remarks>
-[Collection("Sequential")]
 public class VMStaticClassAssertTests
 {
     private static BytecodeFile Compile(string code) => CompileHelper.CompileToBytecode(code);

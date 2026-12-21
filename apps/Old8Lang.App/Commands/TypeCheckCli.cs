@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using Old8Lang.LangParser;
 using Old8Lang.Semantic;
 
@@ -128,7 +129,7 @@ public static class TypeCheckCli
 
     public static void WriteDiagnostics(StaticSemanticResult result, TextWriter? output = null, string? fallbackPath = null)
     {
-        var writer = output ?? Console.Out;
+        var writer = output ?? ExecutionOutput.Out;
         var selection = result.TypeCheck;
         var sourceText = selection.Source.Location ?? selection.Source.Description;
         writer.WriteLine($"[type-check] level={selection.LevelName}; source={selection.Source.Kind}: {selection.Source.Description}"

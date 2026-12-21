@@ -2,7 +2,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.DatabaseLib;
 
-namespace Old8Lang.Tests.Libraries;
+namespace Old8Lang.Tests.Libraries.Database;
 
 /// <summary>
 /// Database 模块绑定契约：语言字典命名参数、ORM 宿主专用入口的诊断、查询行到语言字典的转换。

@@ -8,6 +8,7 @@ using Old8Lang.Compiler.Verification;
 using Old8Lang.Error;
 using Old8Lang.Execution;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime;
 using Old8Lang.ModuleSystem.Resolution;
 using Old8Lang.TypeSystem;
 
@@ -84,7 +85,7 @@ public static class Compiler
     /// <summary>
     /// 当前日志级别，默认为 Info
     /// </summary>
-    public static LogLevel CurrentLogLevel { get; set; } = LogLevel.Info;
+    public static LogLevel CurrentLogLevel { get; set; } = LogLevel.Error;
 
     /// <summary>
     /// 获取或设置类型推断配置
@@ -132,9 +133,9 @@ public static class Compiler
         };
 
         if (level == LogLevel.Error)
-            Console.Error.WriteLine($"{levelPrefix} {message}");
+            ExecutionOutput.ErrorWriteLine($"{levelPrefix} {message}");
         else
-            Console.WriteLine($"{levelPrefix} {message}");
+            ExecutionOutput.WriteLine($"{levelPrefix} {message}");
     }
 
     /// <summary>
@@ -163,9 +164,9 @@ public static class Compiler
         string message = string.Format(format, args);
 
         if (level == LogLevel.Error)
-            Console.Error.WriteLine($"{levelPrefix} {message}");
+            ExecutionOutput.ErrorWriteLine($"{levelPrefix} {message}");
         else
-            Console.WriteLine($"{levelPrefix} {message}");
+            ExecutionOutput.WriteLine($"{levelPrefix} {message}");
     }
 
     /// <summary>
@@ -274,6 +275,41 @@ public static class Compiler
     public static Action Compile(BlockStatement statement, string path, ILangInterpreter i)
     {
         return Compile(statement, path, i, debugMap: null);
+    }
+
+    /// <summary>按实例级配置编译 AST（默认静默，不污染 stdout）。</summary>
+    public static Action Compile(BlockStatement statement, string path, ILangInterpreter i, CompilationOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        var previousDebug = DebugOutputEnabled;
+        var previousVerify = IlVerificationEnabled;
+        var previousLevel = CurrentLogLevel;
+        using var writerScope = options.DiagnosticWriter is null
+            ? null
+            : ExecutionOutput.PushOut(options.DiagnosticWriter);
+        using var errorScope = options.DiagnosticWriter is null
+            ? null
+            : ExecutionOutput.PushError(options.DiagnosticWriter);
+        try
+        {
+            DebugOutputEnabled = options.DebugOutput;
+            IlVerificationEnabled = options.VerifyIl;
+            CurrentLogLevel = options.LogLevel switch
+            {
+                CompilerLogLevel.Error => LogLevel.Error,
+                CompilerLogLevel.Warning => LogLevel.Warning,
+                CompilerLogLevel.Info => LogLevel.Info,
+                CompilerLogLevel.Debug => LogLevel.Debug,
+                _ => LogLevel.Error
+            };
+            return Compile(statement, path, i, debugMap: null);
+        }
+        finally
+        {
+            DebugOutputEnabled = previousDebug;
+            IlVerificationEnabled = previousVerify;
+            CurrentLogLevel = previousLevel;
+        }
     }
 
     /// <summary>

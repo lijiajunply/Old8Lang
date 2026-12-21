@@ -2,14 +2,13 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Async;
+namespace Old8Lang.Tests.Backends.Compiler.Async;
 
 /// <summary>
 /// 生成器提前退出清理的三模式契约：惰性推导式与 <c>async for</c> 的消费者
 /// 提前 break 时必须释放上游生成器，生成器的语言 <c>finally</c> 恰好执行一次；
 /// 正常消费完成或异常退出同样只执行一次。
 /// </summary>
-[Collection("Sequential")]
 public class GeneratorEarlyExitCleanupTests
 {
     private static void RunAllThreeModes(string code)

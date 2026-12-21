@@ -1,7 +1,7 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Modules;
+namespace Old8Lang.Tests.Backends.Compiler.Modules;
 
 /// <summary>
 /// 入口程序函数体读取导入模块的模块级变量的跨模式契约（批次 50，Todo 条目 2451）。
@@ -14,7 +14,6 @@ namespace Old8Lang.Tests.Compiler.Modules;
 /// （模块自己的函数仍读到原值）。</item>
 /// </list>
 /// </remarks>
-[Collection("Sequential")]
 public class EntryFunctionModuleVariableCrossModeTests
 {
     private const string Module = """
@@ -26,16 +25,16 @@ public class EntryFunctionModuleVariableCrossModeTests
 
     private static string Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

@@ -1,7 +1,7 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.InstanceMethods;
+namespace Old8Lang.Tests.Backends.Compiler.InstanceMethods;
 
 /// <summary>
 /// 值转换与断言消息的跨模式契约（Todo：IL 布尔 <c>.ToInt()</c> 返回垃圾值、断言消息引号格式不一）。
@@ -12,7 +12,6 @@ namespace Old8Lang.Tests.Compiler.InstanceMethods;
 /// 同口径：先包装语言值，helper 返回原生 <c>int</c>。
 /// 断言失败消息统一按语言显示口径渲染（字符串带引号），三模式文案一致。
 /// </remarks>
-[Collection("Sequential")]
 public class ValueConversionAndAssertMessageContractTests
 {
     private const string ToIntCode = """
@@ -39,16 +38,16 @@ public class ValueConversionAndAssertMessageContractTests
 
     private static string Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

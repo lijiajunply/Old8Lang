@@ -1,13 +1,12 @@
 using Old8Lang.Interpreter;
 using Old8Lang.Error;
 
-namespace Old8Lang.Tests.Compiler.Types;
+namespace Old8Lang.Tests.Backends.Compiler.Types;
 
 /// <summary>
 /// 泛型集合类型 IL 模式测试
 /// 测试 list&lt;T&gt;, array&lt;T&gt;, dict&lt;K,V&gt; 在 IL 模式下的类型检查和 IL 生成
 /// </summary>
-[Collection("Sequential")]
 public class GenericCollectionTypesCompilerRetainedTests
 {
     #region 基本泛型列表编译测试

@@ -3,14 +3,13 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode;
 using Old8Lang.Hosting;
 
-namespace Old8Lang.Tests.Compiler.Functions;
+namespace Old8Lang.Tests.Backends.Compiler.Functions;
 
 /// <summary>
 /// 递归的嵌套具名函数捕获外层局部变量（Todo 898）的 IL 回归测试：
 /// 自引用路径必须先登记自身委托槽位再收集捕获，否则「变量未声明」会在捕获分析阶段中断。
 /// 解释器的同名能力属于解释后端自有闭包实现，不在本组 IL 断言范围内。
 /// </summary>
-[Collection("Sequential")]
 public class NestedRecursiveClosureCaptureTests
 {
     private static int RunIlInt(string code)

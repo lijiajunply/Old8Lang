@@ -1,12 +1,11 @@
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Expression;
+namespace Old8Lang.Tests.Parser.Expressions;
 
 /// <summary>
 /// 复杂算术表达式测试
 /// </summary>
-[Collection("Sequential")]
 public class ComplexArithmeticExpressionsTests
 {
     #region 复杂算术表达式正确语法

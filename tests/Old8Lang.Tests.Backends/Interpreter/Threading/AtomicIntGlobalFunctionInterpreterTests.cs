@@ -4,12 +4,11 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.GlobalFunctions.Implementations.Concurrency;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Interpreter.Threading;
+namespace Old8Lang.Tests.Backends.Interpreter.Threading;
 
 /// <summary>
 /// AtomicInt 全局函数解释器路径的特征测试：求值、资源状态与异常。
 /// </summary>
-[Collection("Sequential")]
 public class AtomicIntGlobalFunctionInterpreterTests
 {
     static AtomicIntGlobalFunctionInterpreterTests()

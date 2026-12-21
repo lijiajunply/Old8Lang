@@ -6,7 +6,6 @@ namespace Old8Lang.Tests.Parser.Types;
 /// <summary>
 /// 联合类型和交叉类型解析测试
 /// </summary>
-[Collection("Sequential")]
 public class UnionIntersectionTypesParserTests
 {
     #region 基本联合类型解析

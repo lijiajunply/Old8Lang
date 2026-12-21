@@ -18,4 +18,8 @@
       </None>
     </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\Old8Lang.Core\Old8Lang.Core.csproj" />
+  </ItemGroup>
+
 </Project>

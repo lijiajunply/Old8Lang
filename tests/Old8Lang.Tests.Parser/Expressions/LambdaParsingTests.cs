@@ -1,12 +1,11 @@
 using Old8Lang.Error;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Advanced;
+namespace Old8Lang.Tests.Parser.Expressions;
 
 /// <summary>
 /// Lambda 表达式严格检查测试
 /// </summary>
-[Collection("Sequential")]
 public class LambdaParsingTests
 {
     /// <summary>

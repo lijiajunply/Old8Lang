@@ -10,7 +10,6 @@ namespace Old8Lang.Tests.Parser.Expressions;
 /// LINQ from/join 范围变量解析与主查询体/查询延续子句列表的特征测试。
 /// 固定类型注解、子句顺序、延续链与缺少终止子句的错误消息，供实现收敛前后对照。
 /// </summary>
-[Collection("Sequential")]
 public class LinqClauseSharingCharacterizationTests
 {
     private static LinqExpression ParseLinq(string code)

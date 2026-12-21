@@ -1,9 +1,9 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.ModuleObjects;
-using Old8Lang.Tests.Interpreter.Modules.Core;
+using Old8Lang.Tests.Backends.Interpreter.Modules.Core;
 using Xunit.Abstractions;
 
-namespace Old8Lang.Tests.Interpreter.Modules.StandardLibrary;
+namespace Old8Lang.Tests.Backends.Interpreter.Modules.StandardLibrary;
 
 /// <summary>
 /// NetLib 库测试 - 测试网络功能（HTTP、WebAPI等），使用本地回环桩消除外网依赖

@@ -1,12 +1,12 @@
-namespace Old8Lang.Tests.TestInfrastructure;
+namespace Old8Lang.Tests.Conformance.Infrastructure;
 
 /// <summary>
 /// 防止测试框架自身误判的自测套件（使用可控假适配器 + 少量真实三端故障注入）。
 /// 对照 spec.md §4.8 与 design.md §6 验证全部关键失败路径。
 /// </summary>
-[Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P1SelfTest")]
+[Trait("Category", "PerformanceSmoke")]
 public class ConformanceFrameworkSelfTests
 {
     private sealed class FakeBackendAdapter(ExecutionMode mode, Func<ConformanceCase, ModeExecutionResult> handler)
@@ -502,9 +502,9 @@ public class ConformanceFrameworkSelfTests
     [Fact]
     public void ConsoleCaptureScope_IgnoresParallelWritersOutsideScopeAndRestoresConsole()
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var outerSink = new StringWriter();
-        Console.SetOut(outerSink);
+        TestOutput.SetOut(outerSink);
         var started = new ManualResetEventSlim(false);
         var stop = new ManualResetEventSlim(false);
         var noiseThread = new Thread(() =>
@@ -529,12 +529,12 @@ public class ConformanceFrameworkSelfTests
             string captured;
             using (var scope = new ConsoleCaptureScope(null))
             {
-                Console.Write("PROGRAM");
+                Old8Lang.Runtime.ExecutionOutput.Write("PROGRAM");
                 Thread.Sleep(80);
                 captured = scope.GetStdout();
             }
 
-            Console.Write("AFTER");
+            Old8Lang.Runtime.ExecutionOutput.Write("AFTER");
             Assert.Contains("PROGRAM", captured);
             Assert.DoesNotContain("NOISE", captured);
             Assert.Contains("AFTER", outerSink.ToString());
@@ -544,7 +544,7 @@ public class ConformanceFrameworkSelfTests
         {
             stop.Set();
             noiseThread.Join(TimeSpan.FromSeconds(5));
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

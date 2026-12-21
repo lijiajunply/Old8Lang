@@ -7,7 +7,6 @@ namespace Old8Lang.Tests.Parser.Differential;
 /// 原版与候选版的逐文件差分保护。金标准由基线版本生成，任何 Token、AST、位置或诊断
 /// 的变化都必须在这里先失败；只有显式设置 O8_PARSER_GOLDEN_REGEN=1 才会重写金标准。
 /// </summary>
-[Collection("Sequential")]
 public class ParserDifferentialTests
 {
     private const string RegenEnvironmentVariable = "O8_PARSER_GOLDEN_REGEN";

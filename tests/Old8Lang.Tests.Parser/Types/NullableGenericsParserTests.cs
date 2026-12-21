@@ -6,7 +6,6 @@ namespace Old8Lang.Tests.Parser.Types;
 /// <summary>
 /// 可空泛型类型解析测试
 /// </summary>
-[Collection("Sequential")]
 public class NullableGenericsParserTests
 {
     #region 基本可空泛型类解析

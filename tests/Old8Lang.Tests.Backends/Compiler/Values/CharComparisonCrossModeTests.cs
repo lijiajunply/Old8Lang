@@ -1,13 +1,12 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Values;
+namespace Old8Lang.Tests.Backends.Compiler.Values;
 
 /// <summary>
 /// Char 的 &lt; / &gt; / &lt;= / &gt;= / == / != 在三种模式下按字符码比较，且与 CompareTo 结论一致。
 /// 回归 VM 比较分派缺少 Char 分支、对两个 Char 报 INVALID_OPERATION_ERROR 的缺陷。
 /// </summary>
-[Collection("Sequential")]
 public class CharComparisonCrossModeTests
 {
     private const string Code = """
@@ -72,16 +71,16 @@ public class CharComparisonCrossModeTests
 
     private static string Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

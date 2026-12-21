@@ -3,12 +3,11 @@ using Old8Lang.AST.Statement;
 using Old8Lang.Interpreter;
 using Old8Lang.Syntax;
 
-namespace Old8Lang.Tests.EdgeCases;
+namespace Old8Lang.Tests.Conformance.Language.ControlFlow;
 
 /// <summary>
 /// 边界情况测试，测试各种极端值和边界条件
 /// </summary>
-[Collection("Sequential")]
 public class EdgeCaseTests
 {
     #region 空值测试

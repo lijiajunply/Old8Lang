@@ -1,4 +1,4 @@
-namespace Old8Lang.Tests.Baseline;
+namespace Old8Lang.Tests.Backends.Baseline;
 
 /// <summary>
 /// Task.WhenAll 新契约与直接 await/WaitAll 三模式对照：单错、多错聚合、取消、回调与状态表示。

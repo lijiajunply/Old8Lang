@@ -1,11 +1,10 @@
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.VirtualMachine.Classes;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Classes;
 
 /// <summary>
 /// 扩展方法虚拟机模式测试
 /// </summary>
-[Collection("Sequential")]
 public class ExtensionMethodVMTests
 {
     /// <summary>

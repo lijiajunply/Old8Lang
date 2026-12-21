@@ -1,6 +1,6 @@
 using Old8LangLib;
 
-namespace Old8Lang.Tests.Libraries;
+namespace Old8Lang.Tests.Libraries.Standard;
 
 /// <summary>
 /// 向量库测试，验证各种维度向量的功能

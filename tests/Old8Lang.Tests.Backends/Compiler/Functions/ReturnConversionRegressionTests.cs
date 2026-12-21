@@ -2,7 +2,7 @@ using System.Reflection.Emit;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Functions;
+namespace Old8Lang.Tests.Backends.Compiler.Functions;
 
 [Collection("Console output isolation")]
 public class ReturnConversionRegressionTests
@@ -238,10 +238,10 @@ public class ReturnConversionRegressionTests
         ";
         var interpreter = new LangInterpreter();
         var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter);
-        var previous = Console.Out;
+        var previous = TestOutput.Out;
         using var output = new StringWriter();
-        try { Console.SetOut(output); action(); }
-        finally { Console.SetOut(previous); }
+        try { TestOutput.SetOut(output); action(); }
+        finally { TestOutput.SetOut(previous); }
         Assert.Equal($"finally{Environment.NewLine}42{Environment.NewLine}", output.ToString());
     }
 }

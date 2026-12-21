@@ -1,6 +1,5 @@
 namespace Old8Lang.Tests.Backends.Contracts;
 
-[Collection("Sequential")]
 public class TypeInvariantCrossModeTests
 {
     [Fact]

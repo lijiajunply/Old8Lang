@@ -2,11 +2,12 @@ using Old8Lang.Interpreter;
 using Old8Lang.AST.Expression;
 using Old8Lang.Error;
 
-namespace Old8Lang.Tests.Interpreter.Async;
+namespace Old8Lang.Tests.Backends.Interpreter.Async;
 
 /// <summary>
 /// 异步函数解释模式测试
 /// </summary>
+[Trait("Category", "PerformanceSmoke")]
 public class AsyncFunctionRetainedTests
 {
 

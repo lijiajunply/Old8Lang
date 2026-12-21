@@ -1,12 +1,11 @@
 using Old8Lang.LangParser;
 using Old8Lang.Error;
 
-namespace Old8Lang.Tests.Parser.ErrorCases;
+namespace Old8Lang.Tests.Parser.Diagnostics;
 
 /// <summary>
 /// 预编译指令错误处理测试
 /// </summary>
-[Collection("Sequential")]
 public class PreprocessorErrorTests
 {
     [Fact]

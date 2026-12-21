@@ -3,7 +3,7 @@ using System.Text;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.NetLib;
 
-namespace Old8Lang.Tests;
+namespace Old8Lang.Tests.Backends.Infrastructure;
 
 /// <summary>
 /// 从 Old8Lang 侧取回的 WebApiServer 实例中提取已绑定的路由委托，

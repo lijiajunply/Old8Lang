@@ -4,7 +4,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Hosting;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Functions;
+namespace Old8Lang.Tests.Backends.Compiler.Functions;
 
 /// <summary>
 /// 类方法体内声明的泛型嵌套具名函数（Todo 159）。
@@ -20,7 +20,6 @@ namespace Old8Lang.Tests.Compiler.Functions;
 /// <c>Callvirt Invoke</c>。用例覆盖隐式推断、显式类型实参、多实例化（int/string）
 /// 三模式一致。
 /// </summary>
-[Collection("Sequential")]
 public class NestedGenericNamedFunctionInClassMethodTests
 {
     private static int RunInterpreterInt(string code)

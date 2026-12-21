@@ -2,7 +2,7 @@ using System.Xml.Linq;
 using Old8Lang.Ide.Core;
 using Old8Lang.Ide.ViewModels;
 
-namespace Old8Lang.Tests.Architecture;
+namespace Old8Lang.Tests.Integration.Architecture;
 
 /// <summary>
 /// 固定阶段 2 开始前的项目引用图，以及阶段 1 partial 执行代码的归档位置。
@@ -198,7 +198,11 @@ public class ArchitectureProjectDependencyTests
                 "Old8Lang.Modules.Abstractions/Old8Lang.Modules.Abstractions.csproj",
                 "Old8Lang.Runtime/Old8Lang.Runtime.csproj"
             ],
-            ["libs/Old8LangLib/Old8LangLib.csproj"] = ["libs/Old8Lang.NetLib/Old8Lang.NetLib.csproj"],
+            ["libs/Old8LangLib/Old8LangLib.csproj"] =
+            [
+                "Old8Lang.Core/Old8Lang.Core.csproj",
+                "libs/Old8Lang.NetLib/Old8Lang.NetLib.csproj"
+            ],
             ["tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj"] =
             [
                 "Old8Lang.Compiler/Old8Lang.Compiler.csproj",

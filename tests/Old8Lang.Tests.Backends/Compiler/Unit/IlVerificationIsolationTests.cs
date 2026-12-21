@@ -1,4 +1,4 @@
-namespace Old8Lang.Tests.Compiler.Unit;
+namespace Old8Lang.Tests.Backends.Compiler.Unit;
 
 /// <summary>
 /// IL 验证开关按异步上下文隔离：一个测试/任务关掉验证，不能让并行的编译者跳过验证。

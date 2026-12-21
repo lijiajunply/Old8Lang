@@ -3,7 +3,7 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler;
+namespace Old8Lang.Tests.Backends.Compiler;
 
 /// <summary>
 /// 批次 20：集合解构失败必须原子（校验失败前不写任何目标）且 IL 中的错误可被语言
@@ -14,14 +14,13 @@ namespace Old8Lang.Tests.Compiler;
 /// <item>新增校验不影响成功路径的解包结果。</item>
 /// </list>
 /// </summary>
-[Collection("Sequential")]
 public class CrossModeDestructuringAtomicityTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -29,7 +28,7 @@ public class CrossModeDestructuringAtomicityTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

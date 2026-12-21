@@ -1,13 +1,12 @@
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.VirtualMachine.Reflection;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Reflection;
 
 /// <summary>
 /// 虚拟机模式反射系统测试
 /// 测试反射功能在虚拟机模式下的字节码编译和执行
 /// </summary>
-[Collection("Sequential")]
 public class VMReflectionRetainedTests
 {
     /// <summary>
@@ -23,9 +22,9 @@ public class VMReflectionRetainedTests
         var bytecodeFile = compiler.Compile(ast);
 
         // 捕获控制台输出
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var stringWriter = new StringWriter();
-        Console.SetOut(stringWriter);
+        TestOutput.SetOut(stringWriter);
 
         try
         {
@@ -37,7 +36,7 @@ public class VMReflectionRetainedTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
     #region InvokeMethod 测试

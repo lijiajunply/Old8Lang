@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Modules;
+namespace Old8Lang.Tests.Backends.Compiler.Modules;
 
 /// <summary>
 /// IL 选择性导入入口绑定与重赋值的跨模式契约（Todo：改名入口绑定、导入重赋值 NAME_ERROR）。
@@ -16,7 +16,6 @@ namespace Old8Lang.Tests.Compiler.Modules;
 /// <item>选择性导入的入口槽位在顶层或函数内被跨类型重赋值（int/string/null）时保持 object 承载，不因推断收窄抛 InvalidCastException，且模块存储隔离。</item>
 /// </list>
 /// </remarks>
-[Collection("Sequential")]
 public class SelectiveImportEntryBindingCrossModeTests
 {
     private const string Module = """
@@ -29,16 +28,16 @@ public class SelectiveImportEntryBindingCrossModeTests
 
     private static string Capture(Action action)
     {
-        var original = Console.Out;
+        var original = TestOutput.Out;
         var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
         }
         finally
         {
-            Console.SetOut(original);
+            TestOutput.SetOut(original);
         }
 
         return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');

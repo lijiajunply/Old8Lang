@@ -3,12 +3,11 @@ using Old8Lang.Tests.Parser.Infrastructure;
 using Old8Lang.LangParser;
 using Old8Lang.LangParser.ParserHelpers;
 
-namespace Old8Lang.Tests.Parser;
+namespace Old8Lang.Tests.Parser.Statements;
 
 /// <summary>
 /// 括号匹配测试，测试各种括号（圆括号、方括号、大括号）的匹配错误
 /// </summary>
-[Collection("Sequential")]
 public class BracketMatchingTests
 {
     [Theory]

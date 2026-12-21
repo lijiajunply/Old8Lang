@@ -6,9 +6,8 @@ using Old8Lang.Error;
 using Old8Lang.Syntax;
 using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Parser.Expression;
+namespace Old8Lang.Tests.Parser.Expressions;
 
-[Collection("Sequential")]
 public class StringTemplateAndRawStringParserTests
 {
     private static LangExpression ParseAssignedExpression(string code)

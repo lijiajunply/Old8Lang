@@ -2,9 +2,8 @@ using Old8Lang.Compiler;
 using Old8Lang.Compiler.Verification;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Optimization;
+namespace Old8Lang.Tests.Backends.Compiler.Optimization;
 
-[Collection("Sequential")]
 public class IlEnhancementsTests
 {
     private static void CompileAndRun(string code, IlDebugMap? debugMap = null)

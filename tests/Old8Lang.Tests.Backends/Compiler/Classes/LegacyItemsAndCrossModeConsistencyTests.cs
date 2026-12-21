@@ -3,7 +3,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Compiler.Verification;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Classes;
+namespace Old8Lang.Tests.Backends.Compiler.Classes;
 
 /// <summary>
 /// 遗留项清理回归测试：
@@ -11,7 +11,6 @@ namespace Old8Lang.Tests.Compiler.Classes;
 /// 2. 类字段集合初值三模式每实例独立；
 /// 3. <c>type(枚举值)</c> 与 <c>type()</c> 三模式语言类型名统一。
 /// </summary>
-[Collection("Sequential")]
 public class LegacyItemsAndCrossModeConsistencyTests
 {
     [Fact]

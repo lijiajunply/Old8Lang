@@ -1,6 +1,6 @@
 using Old8Lang.GlobalFunctions.Implementations;
 
-namespace Old8Lang.Tests.Runtime;
+namespace Old8Lang.Tests.Runtime.Values;
 
 public class JsonCompareEquivalenceTests
 {

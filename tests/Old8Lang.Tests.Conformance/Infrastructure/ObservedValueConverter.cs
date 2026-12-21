@@ -4,7 +4,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Execution;
 
-namespace Old8Lang.Tests.TestInfrastructure;
+namespace Old8Lang.Tests.Conformance.Infrastructure;
 
 /// <summary>
 /// 将解释器/IL 的 LangValueType 与 VM 的原生 CLR 对象归一化为类型化 <see cref="ObservedValue"/>。

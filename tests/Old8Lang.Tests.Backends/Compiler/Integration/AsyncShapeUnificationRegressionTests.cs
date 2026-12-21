@@ -2,14 +2,13 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Integration;
+namespace Old8Lang.Tests.Backends.Compiler.Integration;
 
 /// <summary>
 /// 批次19 异步形态统一回归：<c>await Task.WhenAny</c> 在三种模式下都取首个完成任务的
 /// 结果值（不是内层 Task），且嵌套异步异常被外层 try/catch 捕获后得到语言错误值，
 /// 其 <c>Message</c> 不含 ANSI/位置/调用栈，<c>ErrorCode</c> 可读。
 /// </summary>
-[Collection("Sequential")]
 public class AsyncShapeUnificationRegressionTests
 {
     private static void RunAllThreeModes(string code)

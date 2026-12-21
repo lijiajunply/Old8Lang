@@ -5,7 +5,7 @@ using Old8Lang.AST.Visitor;
 using Old8Lang.Interpreter;
 using Old8Lang.Syntax;
 
-namespace Old8Lang.Tests.Architecture;
+namespace Old8Lang.Tests.Integration.Architecture;
 
 public class ScalarLiteralExpressionTests
 {

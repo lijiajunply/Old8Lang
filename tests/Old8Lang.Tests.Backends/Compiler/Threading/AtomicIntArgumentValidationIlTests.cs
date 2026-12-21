@@ -1,6 +1,6 @@
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.Compiler.Threading;
+namespace Old8Lang.Tests.Backends.Compiler.Threading;
 
 /// <summary>
 /// IL 模式下并发整数实参的运行时校验：非整数实参不再生成无效 IL。
@@ -38,9 +38,9 @@ public class AtomicIntArgumentValidationIlTests
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
 
         Old8Lang.Compiler.Compiler.IlVerificationEnabled = false;
         try
@@ -50,7 +50,7 @@ public class AtomicIntArgumentValidationIlTests
         finally
         {
             Old8Lang.Compiler.Compiler.IlVerificationEnabled = true;
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
 
         return writer.ToString().Trim();

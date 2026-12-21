@@ -2,7 +2,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Compiler.Classes;
+namespace Old8Lang.Tests.Backends.Compiler.Classes;
 
 /// <summary>
 /// 接口运行时检查的补完用例：泛型类实例的 <c>is</c>/<c>as</c> 与模块导出接口。
@@ -15,7 +15,6 @@ namespace Old8Lang.Tests.Compiler.Classes;
 ///    认不出该名字是「已知类型」，会把原值当作转换结果返回。
 /// 这里锁定三模式逐行一致：命中为 true/实例，未命中为 false/null。
 /// </remarks>
-[Collection("Sequential")]
 public class InterfaceGenericAndModuleImportCrossModeTests
 {
     private const string CompileInfoLine = "[编译信息] 编译成功";
@@ -36,9 +35,9 @@ public class InterfaceGenericAndModuleImportCrossModeTests
 
     private static string Run(string code, string workspace, string mode)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             var entry = Path.Combine(workspace, "main.old8");
@@ -61,7 +60,7 @@ public class InterfaceGenericAndModuleImportCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 

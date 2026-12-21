@@ -9,7 +9,6 @@ namespace Old8Lang.Tests.Parser.Differential;
 /// <summary>
 /// 3B 的后缀边界：普通调用、声明、调用结果赋值与跨行块必须保持原有分流。
 /// </summary>
-[Collection("Sequential")]
 public class CallDeclarationBoundaryTests
 {
     private static IEnumerable<OldStatement> TopLevel(BlockStatement program) =>

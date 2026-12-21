@@ -4,7 +4,7 @@ using Old8Lang.Bytecode.Profiler;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
-namespace Old8Lang.Tests.VirtualMachine.Integration;
+namespace Old8Lang.Tests.Backends.VirtualMachine.Integration;
 
 /// <summary>
 /// P2（虚拟机模式残留）修复的回归用例。
@@ -24,9 +24,9 @@ public class VMP2RegressionTests
         var (vm, bytecodeFile) = Compile(code);
         _ = bytecodeFile;
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             vm.Execute();
@@ -34,7 +34,7 @@ public class VMP2RegressionTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 
@@ -297,16 +297,16 @@ public class VMP2RegressionTests
 
         vm.Profiler = new VMProfiler();
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             vm.Execute();
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
 
         var report = vm.Profiler.GenerateReport();
@@ -344,16 +344,16 @@ public class VMP2RegressionTests
             debugger.Continue();
         };
 
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             vm.Execute();
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
 
         // 只应在 `add` 里命中一次；没有按函数限定的话会在别的函数的同名 offset 上误命中

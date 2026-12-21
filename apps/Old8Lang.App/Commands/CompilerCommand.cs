@@ -1,3 +1,4 @@
+using Old8Lang.Runtime;
 using System.Diagnostics;
 using Old8Lang.Compiler;
 using Old8Lang.Compiler.Verification;
@@ -28,32 +29,32 @@ public class CompilerCommand : ICommand
     {
         if (args.Length < 1)
         {
-            Console.WriteLine("错误: 缺少文件参数");
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine("错误: 缺少文件参数");
+            ExecutionOutput.WriteLine(Help);
             return 1;
         }
 
         var typeCheckOption = TypeCheckCli.Parse(args);
         if (typeCheckOption.MissingValue)
         {
-            Console.WriteLine("错误: --type-check 缺少取值");
+            ExecutionOutput.WriteLine("错误: --type-check 缺少取值");
             return 1;
         }
         args = typeCheckOption.RemainingArgs;
         if (typeCheckOption.MissingTargetValue)
         {
-            Console.WriteLine("错误: --target 缺少取值，可选值: f / il / vm");
+            ExecutionOutput.WriteLine("错误: --target 缺少取值，可选值: f / il / vm");
             return 1;
         }
         if (typeCheckOption.InvalidTargetValue)
         {
-            Console.WriteLine("错误: --target 取值无效，可选值: f / il / vm");
+            ExecutionOutput.WriteLine("错误: --target 取值无效，可选值: f / il / vm");
             return 1;
         }
         if (args.Length < 1)
         {
-            Console.WriteLine("错误: 缺少文件参数");
-            Console.WriteLine(Help);
+            ExecutionOutput.WriteLine("错误: 缺少文件参数");
+            ExecutionOutput.WriteLine(Help);
             return 1;
         }
 
@@ -84,7 +85,7 @@ public class CompilerCommand : ICommand
         var ext = Path.GetExtension(fileName).ToLower();
         if (ext != ".old8" && ext != ".ol")
         {
-            Console.WriteLine($"不支持的文件扩展名: {ext}，仅支持 .old8 和 .ol 文件");
+            ExecutionOutput.WriteLine($"不支持的文件扩展名: {ext}，仅支持 .old8 和 .ol 文件");
             return 1;
         }
 
@@ -109,7 +110,7 @@ public class CompilerCommand : ICommand
                 preprocessorSymbols: preprocessorSymbols);
             if (TypeCheckCli.ShouldReportDiagnostics(semantic, typeCheckOption.HasExplicitOverride))
             {
-                TypeCheckCli.WriteDiagnostics(semantic, Console.Out, fileName);
+                TypeCheckCli.WriteDiagnostics(semantic, ExecutionOutput.Out, fileName);
             }
             if (TypeCheckCli.ShouldBlockBeforeExecution(semantic))
             {
@@ -146,7 +147,7 @@ public class CompilerCommand : ICommand
 
             if (disassemble && debugMap is not null)
             {
-                Console.WriteLine("=== IL 反汇编 ===");
+                ExecutionOutput.WriteLine("=== IL 反汇编 ===");
                 if (disasmAll || !string.IsNullOrEmpty(disasmFilter))
                 {
                     var methodsToPrint = new List<System.Reflection.MethodBase>();
@@ -170,17 +171,17 @@ public class CompilerCommand : ICommand
                         {
                             continue;
                         }
-                        Console.WriteLine(IlDisassembler.Disassemble(m, debugMap));
+                        ExecutionOutput.WriteLine(IlDisassembler.Disassemble(m, debugMap));
                         printed++;
                     }
 
-                    Console.WriteLine($"// 共反汇编 {printed} 个方法");
+                    ExecutionOutput.WriteLine($"// 共反汇编 {printed} 个方法");
                 }
                 else if (debugMap.Method is { } entryMethod)
                 {
-                    Console.WriteLine(IlDisassembler.Disassemble(entryMethod, debugMap));
+                    ExecutionOutput.WriteLine(IlDisassembler.Disassemble(entryMethod, debugMap));
                 }
-                Console.WriteLine("=== IL 反汇编结束 ===");
+                ExecutionOutput.WriteLine("=== IL 反汇编结束 ===");
             }
 
             // 测量执行时间
@@ -193,7 +194,7 @@ public class CompilerCommand : ICommand
             timeInfo += $"Process Run Time : {executionTime}ms\n";
             totalTime += executionTime;
             timeInfo += $"Total : {totalTime}ms";
-            Console.WriteLine(timeInfo);
+            ExecutionOutput.WriteLine(timeInfo);
 
             if (testSession?.ShouldExitNonZero == true)
             {
@@ -214,7 +215,7 @@ public class CompilerCommand : ICommand
         {
             EditorDiagnostic.Report(e, args[0]);
             testSession?.MarkFailure(e.Message);
-            Console.WriteLine(e.Message);
+            ExecutionOutput.WriteLine(e.Message);
             return 1;
         }
 #endif

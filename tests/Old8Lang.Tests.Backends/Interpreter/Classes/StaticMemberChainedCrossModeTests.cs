@@ -2,21 +2,20 @@ using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
-namespace Old8Lang.Tests.Interpreter.Classes;
+namespace Old8Lang.Tests.Backends.Interpreter.Classes;
 
 /// <summary>
 /// 静态方法链式调用与静态集合字段的跨模式测试（Todo 1542）。
 /// 缺陷背景：类体尚未创建时 IL 反射枚举方法抛 NotSupportedException；
 /// 解释器静态方法在隔离管理器执行，看不到调用者作用域的实参。
 /// </summary>
-[Collection("Sequential")]
 public class StaticMemberChainedCrossModeTests
 {
     private static string Capture(Action action)
     {
-        var originalOut = Console.Out;
+        var originalOut = TestOutput.Out;
         using var writer = new StringWriter();
-        Console.SetOut(writer);
+        TestOutput.SetOut(writer);
         try
         {
             action();
@@ -24,7 +23,7 @@ public class StaticMemberChainedCrossModeTests
         }
         finally
         {
-            Console.SetOut(originalOut);
+            TestOutput.SetOut(originalOut);
         }
     }
 
