@@ -1,40 +1,77 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "projects": [
     {
       "name": "Parser",
       "path": "tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj",
-      "isTest": true
+      "rootNamespace": "Old8Lang.Tests.Parser",
+      "isTest": true,
+      "allowedRootFiles": ["GlobalUsings.cs"],
+      "allowedTopDirectories": [
+        "Lexing", "Preprocessor", "Expressions", "Statements", "Declarations",
+        "Types", "Diagnostics", "Differential", "Infrastructure"
+      ]
     },
     {
       "name": "Conformance",
       "path": "tests/Old8Lang.Tests.Conformance/Old8Lang.Tests.Conformance.csproj",
-      "isTest": true
+      "rootNamespace": "Old8Lang.Tests.Conformance",
+      "isTest": true,
+      "allowedRootFiles": [
+        "AssemblyInfo.cs", "ConformanceHarness.cs", "GlobalUsings.cs", "ScenarioInventoryTests.cs"
+      ],
+      "allowedTopDirectories": [
+        "Language", "Api", "Combinatorial", "FileBridge", "Environment", "Infrastructure"
+      ]
     },
     {
       "name": "Runtime",
       "path": "tests/Old8Lang.Tests.Runtime/Old8Lang.Tests.Runtime.csproj",
-      "isTest": true
+      "rootNamespace": "Old8Lang.Tests.Runtime",
+      "isTest": true,
+      "allowedRootFiles": ["GlobalUsings.cs"],
+      "allowedTopDirectories": [
+        "Values", "TypeSystem", "Semantic", "Diagnostics", "Concurrency",
+        "Debugging", "Dsl", "Text", "Testing", "Infrastructure"
+      ]
     },
     {
       "name": "Backends",
       "path": "tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj",
-      "isTest": true
+      "rootNamespace": "Old8Lang.Tests.Backends",
+      "isTest": true,
+      "allowedRootFiles": ["GlobalUsings.cs"],
+      "allowedTopDirectories": ["Interpreter", "Compiler", "VirtualMachine", "Infrastructure"]
     },
     {
       "name": "Libraries",
       "path": "tests/Old8Lang.Tests.Libraries/Old8Lang.Tests.Libraries.csproj",
-      "isTest": true
+      "rootNamespace": "Old8Lang.Tests.Libraries",
+      "isTest": true,
+      "allowedRootFiles": ["GlobalUsings.cs"],
+      "allowedTopDirectories": [
+        "Standard", "Net", "Database", "Serialization", "MachineLearning", "Gui", "Dsl", "Infrastructure"
+      ]
     },
     {
       "name": "LanguageServer",
       "path": "tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj",
-      "isTest": true
+      "rootNamespace": "Old8Lang.Tests.LanguageServer",
+      "isTest": true,
+      "allowedRootFiles": ["GlobalUsings.cs"],
+      "allowedTopDirectories": [
+        "Completion", "Handlers", "Protocol", "Services", "Performance", "Integration", "Infrastructure"
+      ]
     },
     {
       "name": "Integration",
       "path": "tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj",
-      "isTest": true
+      "rootNamespace": "Old8Lang.Tests.Integration",
+      "isTest": true,
+      "allowedRootFiles": ["GlobalUsings.cs"],
+      "allowedTopDirectories": [
+        "Architecture", "Cli", "ProjectSystem", "Protocol", "Ide", "Gui", "Dsl", "Benchmarks", "Infrastructure"
+      ]
     },
     {
       "name": "Shared",
@@ -42,6 +79,7 @@
       "isTest": false
     }
   ],
+  "consoleSetOutAllowlist": [],
   "requiredPaths": [
     "Old8Lang.slnx",
     "tests/Directory.Build.props",
@@ -52,7 +90,6 @@
     "tests/RunSettings/environment.runsettings",
     "tests/RunSettings/performance.runsettings",
     "tests/RunSettings/extended.runsettings",
-    "tests/Catalog/migration-map.json",
     "tests/Catalog/known-defects.json",
     "tests/Catalog/test-projects.json",
     "tests/Catalog/environment-contracts.json",
