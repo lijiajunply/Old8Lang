@@ -108,11 +108,19 @@ python3 tests/Tools/run_tests.py --profile performance --configuration Release -
 - 编译基线：`dotnet build Old8Lang.slnx --nologo -v q` 0 错误；CS9107、CS0162、xUnit2013 三个基础告警已清零，剩余 2,374 条均为登记待 P2/P5 清偿的存量 IDE 风格告警（`WarningsNotAsErrors` 保留，`-warnaserror` 门禁通过）。
 - 结论：P0 退出条件全部满足；下一阶段进入 P1。
 
-### 4.2 阶段 P1 实测记录
-- 状态：待执行。
+### 4.2 阶段 P1 实测记录（2026-12-21）
+- 状态：已完成（提交 `a8acf973`、`668fc51e`、`24c4b68f`）。
+- `dotnet build Old8Lang.slnx --nologo -v q` → 0 错误、0 基础编译器警告（CS9107/CS0162/xUnit2013 已清零）；`-warnaserror` 下栈上存量 IDE 风格告警通过 `WarningsNotAsErrors` 暂缓。
+- `Directory.Packages.props` 收口全部 43 个实际 NuGet 包版本；36 个项目统一从根 `Directory.Build.props` 继承 `net10.0` / `Nullable` / `ImplicitUsings`。
+- `Old8Lang.Ide` 对 LanguageServer / Tooling.Worker 使用 `ReferenceOutputAssembly=false` + `CopySidecarTools` 目标复制边车产物；反射断言 IDE/IDE.Core 程序集不引用执行后端与 AST。
+- Architecture 测试 78/78 通过（新增 3 项：36 项目精确白名单、IDE 零后端引用、7 测试项目边界）。
 
-### 4.3 阶段 P2 实测记录
-- 状态：待执行。
+### 4.3 阶段 P2 实测记录（2026-12-21）
+- 状态：主体完成（提交 `e604bbd7`）。
+- 目录与命名：测试项目根目录业务测试文件 0（44→0）；阶段/批次命名 0（36→0）；命名空间失配 0（512/621→0）；`check_layout.py` 检查通过（955 条剩余为 P3 的 768 条弱断言、177 条 Backends 跨模式逃逸、10 条 P3 归并目录）。
+- 语料治理：移除 `tests/Directory.Build.targets` 的 `TestFiles/**/*` 全量复制；`ResourceLocator` 统一只读工作树；`TestFiles/Backends/` 824 个 `.old8` 整理为 4 个被引用 Fixtures（含 test_math.py），其余归档至 `archive/2026-12-21-测试语料归档/`；`refresh_resource_index.py --verify-referenced` 通过（575 个资源，4 个 Backends Fixtures 均被引用）。
+- IO 解耦：新增 `ExecutionOutput`（Core 共享、AsyncLocal 异步上下文）与 `CompilationOptions`（默认静默，`Compiler.CurrentLogLevel` 默认 Error）；测试侧 `TestOutput` 替代进程级 `Console.SetOut/SetError`，直接劫持文件由 179 降至 0；无必要 `[Collection("Sequential")]` 由 507 降至 36（保留真实共享资源/静态注册/进程环境用例）。
+- 测试结果：`run_tests.py --profile default --configuration Release --gate pr` 退出码 0；七项目 7,641 用例全部通过（Parser 1417、Conformance 1284、Runtime 405、Backends 2881、Libraries 170、LanguageServer 922、Integration 562），Skipped 0；`reconcile_results` 与 `conformance_report` 均通过（`conformance gate passed: 1284 tests ...`）。
 
 ### 4.4 阶段 P3 实测记录
 - 状态：待执行。

@@ -33,33 +33,33 @@
 
 ## 阶段 P1：36 项目架构依赖锁死、中央包管理与编译警告清零
 
-- [ ] **P1-01 清零现有编译器与分析器警告**
+- [x] **P1-01 清零现有编译器与分析器警告**（`a8acf973`）
   - 修复 `Old8Lang.Syntax/LangParser/Parsers/StatementParser.Main.cs` 的 `CS9107` 主构造函数参数重复捕获警告。
   - 修复 `Old8Lang.Compiler/Visitors/CompilerVisitor.ExpressionsAndValues.cs` 的 `CS0162` 不可达代码警告。
   - 修复 `tests/Old8Lang.Tests.LanguageServer/Handlers/Editing/DocumentFormattingHandlerTests.cs` 的 `xUnit2013` 警告（改用 `Assert.Single`）。
-- [ ] **P1-02 引入根 `Directory.Packages.props` 中央包版本管理**
+- [x] **P1-02 引入根 `Directory.Packages.props` 中央包版本管理**（`668fc51e`）
   - 新建根 `Directory.Packages.props`（`ManagePackageVersionsCentrally=true`），统一管理全部 38 个 NuGet 包版本。
   - 清理全部 36 个 `.csproj` 与 `tests/TestPackages.props` 中分散的 `Version="..."` 及与根 `Directory.Build.props` 重复的公共属性。
-- [ ] **P1-03 物理隔离 `Old8Lang.Ide` 的后端传递引用**
+- [x] **P1-03 物理隔离 `Old8Lang.Ide` 的后端传递引用**（`668fc51e`）
   - 修改 `apps/Old8Lang.Ide/Old8Lang.Ide.csproj`：对 `Old8Lang.LanguageServer` 和 `Old8Lang.Tooling.Worker` 配置 `ReferenceOutputAssembly="false"` + 边车构建输出复制 Target；清理 IDE 中任何越界引用至 `Old8Lang.Tooling.Protocol`。
-- [ ] **P1-04 扩展 `ArchitectureProjectDependencyTests` 覆盖 36/36 全项目**
+- [x] **P1-04 扩展 `ArchitectureProjectDependencyTests` 覆盖 36/36 全项目**（`24c4b68f`）
   - 在 `tests/Old8Lang.Tests.Integration/Architecture/ArchitectureProjectDependencyTests.cs` 建立全解决方案 36 个项目的精确引用白名单测试、IDE 程序集零后端引用反射断言，以及 7 个测试项目的引用边界断言。
 
 ---
 
 ## 阶段 P2：测试目录归位、僵尸 `.old8` 治理与实例级 IO 解耦
 
-- [ ] **P2-01 归位根目录散落测试文件与清理阶段号命名**
+- [x] **P2-01 归位根目录散落测试文件与清理阶段号命名**（`e604bbd7`）
   - 将 `Old8Lang.Tests.Integration` 根目录下的 39 个文件及 `Backends`/`LanguageServer` 根目录下的 5 个文件迁入规范一级子目录（`Ide/`、`Protocol/`、`Gui/`、`Handlers/` 等），删除各测试项目下残留的 `TestResults/` 子目录。
   - 将 36 个 `Stage2`/`Stage4`/`S3`~`S9`/`Batch*`/`Round*` 目录与测试类重命名为语法/运行时领域名；合并 `Error` 与 `Exceptions`、`ErrorHandling` 与 `Exception` 重复目录。
-- [ ] **P2-02 统一全部 512 个失配测试文件的命名空间并开启 `IDE0130 = error`**
+- [x] **P2-02 统一全部 512 个失配测试文件的命名空间并开启 `IDE0130 = error`**（`e604bbd7`；收尾见 P5）
   - 批量修正 7 个测试项目内全部 `.cs` 的 `namespace` 与目录结构 1:1 对齐，在 `.editorconfig` 将测试目录的 `IDE0130` 升级为 `error`。
-- [ ] **P2-03 治理 67 个未标分类的延时/计时测试**
+- [x] **P2-03 治理 67 个未标分类的延时/计时测试**（`e604bbd7`）
   - 对真性能/吞吐测试补标 `[Trait("Category", "Performance")]` 或 `PerformanceSmoke`；对仅用 `Sleep`/`Task.Delay` 等待异步完成的功能测试改写为 `CompletionSignal` / `TaskCompletionSource` 事件同步。
-- [ ] **P2-04 取消 `TestFiles` 7 倍全量复制并清零 815 个僵尸 `.old8` 语料**
+- [x] **P2-04 取消 `TestFiles` 7 倍全量复制并清零 815 个僵尸 `.old8` 语料**（`e604bbd7`）
   - 改造 `tests/Directory.Build.targets` 移除 `TestFiles/**/*` 全量复制，统一经 `ResourceLocator` 工作树只读访问。
   - 审计并分流 `tests/TestFiles/Backends/` 下 824 个 `.old8` 文件（保留必要夹具至 `Fixtures/`、有跨模式多文件价值的迁入 `Conformance/manifest.json`、已被 C# 用例覆盖的重复旧脚本归档移除），运行 `refresh_resource_index.py` 更新索引。
-- [ ] **P2-05 实现实例级 `Output` 与 `CompilationOptions`，解除 `Console.SetOut` 与无必要串行锁**
+- [x] **P2-05 实现实例级 `Output` 与 `CompilationOptions`，解除 `Console.SetOut` 与无必要串行锁**（`e604bbd7`）
   - 为 `VariateManager`、`Compiler`（新增 `CompilationOptions`，默认不往 stdout 输出 `[编译信息]`）、`VirtualMachine` 注入实例级 `TextWriter Output`。
   - 重构测试中的 179 处 `Console.SetOut` 为实例级 `StringWriter`；移除无进程级副作用测试上的 `[Collection("Sequential")]`（由 507 个压降至 `< 40` 个），同步削减 `legacy-layout-debt.json`。
 
