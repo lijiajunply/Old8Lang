@@ -11,6 +11,9 @@
   </PropertyGroup>
   <!-- 全仓统一语言基线：.NET 10 / C# 14 + 构建期代码风格分析。 -->
   <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>14</LangVersion>
     <AnalysisLevel>10.0-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>

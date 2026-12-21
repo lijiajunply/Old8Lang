@@ -1,9 +1,6 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 
@@ -16,19 +13,19 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Avalonia" Version="12.2.1" />
-    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
-    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.1" />
-    <PackageReference Include="Devolutions.AvaloniaTheme.MacOS" Version="2026.11.5" />
-    <PackageReference Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
-    <PackageReference Include="AvaloniaEdit.TextMate" Version="12.0.0" />
-    <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3">
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+    <PackageReference Include="Devolutions.AvaloniaTheme.MacOS" />
+    <PackageReference Include="Avalonia.AvaloniaEdit" />
+    <PackageReference Include="AvaloniaEdit.TextMate" />
+    <PackageReference Include="AvaloniaUI.DiagnosticsSupport">
       <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
       <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageReference Include="IconPacks.Avalonia.Codicons" Version="2.0.0" />
-    <PackageReference Include="Svg.Controls.Skia.Avalonia" Version="12.2.0.1" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="IconPacks.Avalonia.Codicons" />
+    <PackageReference Include="Svg.Controls.Skia.Avalonia" />
   </ItemGroup>
 
   <ItemGroup>
@@ -38,15 +35,32 @@
          确保只构建 IDE 时 LanguageServer / Tooling.Worker 也同步产出同配置 DLL，避免加载旧产物。 -->
     <ProjectReference Include="..\..\Old8Lang.LanguageServer\Old8Lang.LanguageServer.csproj"
                       ReferenceOutputAssembly="false"
+                      SkipGetTargetFrameworkProperties="true"
                       Private="false" />
     <ProjectReference Include="..\Old8Lang.Tooling.Worker\Old8Lang.Tooling.Worker.csproj"
                       ReferenceOutputAssembly="false"
+                      SkipGetTargetFrameworkProperties="true"
                       Private="false" />
   </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="Old8Lang.Tests.Integration" />
   </ItemGroup>
+
+  <!-- 仅作为伴随进程构建依赖：把 LanguageServer / Tooling.Worker 产物复制到 IDE 输出目录，
+       供 ToolPathsResolver 以同目录边车方式启动，不在编译期引用其程序集。 -->
+  <Target Name="CopySidecarTools" AfterTargets="Build">
+    <ItemGroup>
+      <SidecarLspFiles Include="$(MSBuildProjectDirectory)\..\..\Old8Lang.LanguageServer\bin\$(Configuration)\net10.0\*.*" />
+      <SidecarWorkerFiles Include="$(MSBuildProjectDirectory)\..\Old8Lang.Tooling.Worker\bin\$(Configuration)\net10.0\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(SidecarLspFiles)"
+          DestinationFiles="@(SidecarLspFiles->'$(OutDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(SidecarWorkerFiles)"
+          DestinationFiles="@(SidecarWorkerFiles->'$(OutDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
 
   <ItemGroup>
     <Compile Update="Views\Shell\UnifiedSearchOverlay.axaml.cs">
