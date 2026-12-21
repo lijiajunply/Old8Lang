@@ -35,7 +35,7 @@
 - [ ] 官方模块仍只由组合根注册
 - [ ] 新建作用域/闭包/生成器时传入了宿主的 `StandardLibraryCatalog`
 - [ ] 未调用会改进程默认目录的 `RegisterAll()`
-- [ ] `--filter "FullyQualifiedName~Old8Lang.Tests.Architecture"` 通过
+- [ ] `--filter "FullyQualifiedName~Old8Lang.Tests.Integration.Architecture"` 通过
 - [ ] 按 `references/assembly-map.md` 自查 csproj 引用
 
 ## D. 只改文档 / 配置

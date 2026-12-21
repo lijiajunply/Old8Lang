@@ -12,5 +12,5 @@
 
 ```bash
 dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj
-dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --filter "FullyQualifiedName~Old8Lang.Tests.Architecture"
+dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --filter "FullyQualifiedName~Old8Lang.Tests.Integration.Architecture"
 ```

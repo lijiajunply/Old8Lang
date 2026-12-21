@@ -120,7 +120,7 @@ Visitor 四个实现与接口的关系见 [ARCHITECTURE.md §4](./ARCHITECTURE.m
   必须带上宿主目录；不要读取 `StandardLibraryRegistry`。没有宿主上下文的临时作用域使用
   `StandardLibraryCatalog.Empty`（失败关闭）。
 - 改动模块装配或作用域派生后，运行：
-  `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --filter "FullyQualifiedName~Old8Lang.Tests.Architecture"`。
+  `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --filter "FullyQualifiedName~Old8Lang.Tests.Integration.Architecture"`。
   边界约束由 `SyntaxParserBoundaryTests`、`BackendAssemblyBoundaryTests` 与
   `HostModuleIsolationTests` 固化。
 

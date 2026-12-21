@@ -112,7 +112,7 @@ dotnet run --project apps/Old8Lang.App -- -vm tests/artifacts/scratch/<case>.old
 改了模块装配或作用域派生后必须跑：
 
 ```bash
-dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --filter "FullyQualifiedName~Old8Lang.Tests.Architecture"
+dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --filter "FullyQualifiedName~Old8Lang.Tests.Integration.Architecture"
 ```
 
 ## 4. `.old8` 测试文件约定

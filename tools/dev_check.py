@@ -66,19 +66,21 @@ def main() -> int:
     if build != 0:
         return build
 
-    test = run_step(
-        "Architecture 程序集边界测试",
-        [
-            "dotnet", "test",
-            "tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj",
-            "--configuration", args.configuration,
-            "--no-build",
-            "--filter", "FullyQualifiedName~Old8Lang.Tests.Architecture",
-            "--nologo",
-        ],
-    )
-    if test != 0:
-        return test
+    test_command = [
+        "dotnet", "test",
+        "tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj",
+        "--configuration", args.configuration,
+        "--no-build",
+        "--filter", "FullyQualifiedName~Old8Lang.Tests.Integration.Architecture",
+        "--nologo",
+    ]
+    print(f"\n==> Architecture 程序集边界测试\n$ {' '.join(test_command)}")
+    completed = subprocess.run(test_command, cwd=REPO, capture_output=True, text=True)
+    output = (completed.stdout or "") + (completed.stderr or "")
+    print(output)
+    if completed.returncode != 0 or "Passed!" not in output:
+        print("Architecture 测试未通过或零发现。", file=sys.stderr)
+        return completed.returncode or 1
 
     if args.rider:
         jb = shutil.which("jb")

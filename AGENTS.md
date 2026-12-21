@@ -54,7 +54,7 @@ dotnet run --project apps/Old8Lang.App -- -s  <file.old8>   # 只做语法检查
 7. **新增代码先定程序集**：语法节点/解析器进 `Old8Lang.Syntax`，运行时值与共享契约进 `Old8Lang.Runtime`，
    各执行能力进各自后端；Runtime 不引用后端，三个后端互不引用，官方模块只由 `Old8Lang.Hosting` 的
    组合根注册。对照表与约束见 [Docs/DEVELOPMENT_WORKFLOW.md §4.1](Docs/DEVELOPMENT_WORKFLOW.md#41-程序集边界与宿主模块迁移后)，
-   改动模块装配或作用域派生后跑 `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --filter "FullyQualifiedName~Old8Lang.Tests.Architecture"`。
+   改动模块装配或作用域派生后跑 `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --filter "FullyQualifiedName~Old8Lang.Tests.Integration.Architecture"`。
 8. **长期开发必须留痕**：跨多次会话/多阶段推进、或需要先定方案再动手的任务，先在 `changes/<日期>-<简述>/` 下
    按 `spec` → `design` → `plan` → `task` → `test` 建文件，产物与测试报告都写在里面；废弃的 change 整体
    **移动**到 `archive/`，不删除。规则见下文「长期开发：changes 目录」。
