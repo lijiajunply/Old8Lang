@@ -19,4 +19,19 @@ public partial class ClassesConformanceTests
         ..CaseGroup6(),
     ];
 
+    public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);
+
+    [Theory]
+    [MemberData(nameof(CaseData))]
+    public void ClassContract_PassesThreeModes(string caseId, ConformanceCase caseDef)
+    {
+        Assert.Equal(caseId, caseDef.CaseId);
+        ConformanceHarness.Verify(caseDef);
+    }
+
+    [Fact]
+    public void ClassSuite_ValidatesAgainstCatalog()
+    {
+        Assert.Empty(CaseValidator.ValidateSuite(Cases, CatalogRegistry.Default));
+    }
 }
