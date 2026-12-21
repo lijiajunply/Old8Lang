@@ -40,10 +40,11 @@ dotnet run --project apps/Old8Lang.App -- -s  <file.old8>   # 只做语法检查
 ## 必须遵守的硬规则
 
 1. **新增语法必须按顺序测试**：语法测试 → 解释模式 → IL 模式 → 虚拟机模式，逐级推进，前一级不过不进下一级。完整流程见 [Docs/DEVELOPMENT_WORKFLOW.md](Docs/DEVELOPMENT_WORKFLOW.md#1-新功能新语法添加流程)。
-2. **测试用 `.old8` 文件按用途放 `tests/TestFiles/`**：Parser 语料 → `tests/TestFiles/Parser/Syntax/`，
-   后端语料 → `tests/TestFiles/Backends/{Interpreter,Compiler,VirtualMachine}/`；
-   跨模式共享的文件契约 → `tests/TestFiles/Conformance/`（入口与期望登记在 `manifest.json`，未登记为入口的文件只作资源）。
-   旧的 `TestFiles/SyntaxTests` 等四模式目录与 runner 已退役。
+2. **测试落点与 `.old8` 语料**：新增语法/API 的单行单模块用例直接写 C# 原始字符串字面量（Conformance / Parser）；
+   开发期临时复现写 `tests/artifacts/scratch/`；需要多文件/资源读取的正式跨模式文件契约放
+   `tests/TestFiles/Conformance/` 并登记 `manifest.json`；`tests/TestFiles/Parser/Syntax/` 仅作历史差分金标准语料。
+   **禁止**再往 `tests/TestFiles/Backends/` 散放孤立 `.old8`；旧的 `TestFiles/SyntaxTests` 等四模式目录与 runner 已退役。
+   详细目录契约见 `Docs/TESTING_GUIDE.md` §1–§2。
 3. **写 `.old8` 的约定**：注释用 `//` 而不是 `#`；用 `PrintLine` 打印结果；期望失败的用例在**文件最后一行**写 `error`。
 4. **测试报告进对应的 change 文件夹**：报告写成 `changes/<日期>-<简述>/test.md`，**不要**再往 `Reports/` 里放新报告；没有建 change 的一次性小改动，在当次回复里给出测试结论即可。
 5. **性能/并发用例**必须标 `[Trait("Category", "Performance")]`，它们只在 `tests/RunSettings/performance.runsettings` 档下运行。
@@ -63,11 +64,17 @@ dotnet run --project apps/Old8Lang.App -- -s  <file.old8>   # 只做语法检查
 10. **方案与说明文件分离**：禁止将 `changes/` 下方案写入到 `AGENTS.md`、`agent.md` 等说明性文件中；任务方案、阶段计划与进度只保留在对应 change 文件夹，说明性文件仅记录通用规则与文档入口。
 11. **语法与 API 简洁易用**：无论用户提出什么需求，新增语法和 API 时都必须遵循语法简洁和易用性原则；优先复用现有表达方式，保持命名与调用形式一致，避免不必要的关键字、符号和重复入口。
 
-12. **语法关键字必须正式登记**：新增或修改合法语法词必须纳入统一的词法关键字定义与 Token 分类。禁止在 Parser 中以普通 Identifier 加字符串比较、字符串 switch 或局部单词表替代关键字登记。上下文关键字也必须有统一登记和明确的关键字身份，按语境识别并保留既有同名标识符兼容，不得以“上下文关键字”为由跳过登记。仅用于拒绝非法拼写并提示正确写法的诊断检查不属于合法语法词，无需登记为关键字，但不得借此扩展有效语法分派。完整要求见 [DEVELOPMENT_WORKFLOW §4.2](Docs/DEVELOPMENT_WORKFLOW.md#42-关键字登记与识别规范)。
+12. **C# 14 代码规范与文件规模**：全仓按根 `.editorconfig` 与 `.agents/skills/modern-csharp/SKILL.md` 执行
+   `.NET 10 / C# 14` 规范（文件级命名空间、集合表达式 `[]`、`is null`/`is not null`、`field`、主构造函数等），
+   新增代码必须零新增构建警告；新增 `.cs` 文件不得超过 **600 行**（推荐 ≤ 600 / 存量 ≥ 800 行文件只减不增）；
+   测试文件禁止 `Skip`（`.editorconfig` 中 `xUnit1004 = error` 编译期拦截），禁止私自 `Console.SetOut/SetError`
+   与弱断言（仅 `NotNull`/`True`/`False` 或无断言）。
+13. **每次改动后必跑秒级自检**：`python3 tools/dev_check.py`（布局门禁 + 增量编译零新增警告 + Architecture 边界测试）。
+14. **语法关键字必须正式登记**：新增或修改合法语法词必须纳入统一的词法关键字定义与 Token 分类。禁止在 Parser 中以普通 Identifier 加字符串比较、字符串 switch 或局部单词表替代关键字登记。上下文关键字也必须有统一登记和明确的关键字身份，按语境识别并保留既有同名标识符兼容，不得以“上下文关键字”为由跳过登记。仅用于拒绝非法拼写并提示正确写法的诊断检查不属于合法语法词，无需登记为关键字，但不得借此扩展有效语法分派。完整要求见 [DEVELOPMENT_WORKFLOW §4.2](Docs/DEVELOPMENT_WORKFLOW.md#42-关键字登记与识别规范)。
 
 关键字类别以已确认的语言设计为准。`record`、`required` 是正式保留关键字，必须使用保留词登记和专用 Token，不保留普通同名标识符用法；`init` 的旧类初始化方法及属性访问器按既定语境分别处理。不得将所有新增语法词一律实现为上下文关键字，详细规则见 DEVELOPMENT_WORKFLOW §4.2。
 
-以上规则的完整说明见 [Docs/TESTING_GUIDE.md](Docs/TESTING_GUIDE.md)。
+以上规则的完整说明见 [Docs/TESTING_GUIDE.md](Docs/TESTING_GUIDE.md)；快速自检命令为 `python3 tools/dev_check.py`（可选 `--rider`）。
 
 ## CHANGELOG 规则
 
@@ -152,7 +159,7 @@ Old8Lang.Syntax（语法节点 + 解析器）→ Old8Lang.Core（源位置、诊
 
 ## 主要项目
 
-解决方案共 29 个项目（另含 `tests` 解决方案文件夹），按层列出（依赖方向见上方「架构速览」的分层图）：
+解决方案共 36 个项目（另含 `tests` 解决方案文件夹），按层列出（依赖方向见上方「架构速览」的分层图）：
 
 | 层 | 项目 | 说明 |
 |----|------|------|
@@ -165,16 +172,21 @@ Old8Lang.Syntax（语法节点 + 解析器）→ Old8Lang.Core（源位置、诊
 | 装配 | `Old8Lang.Hosting/` | 组合根：`Old8HostBuilder`/`Old8Host`，逐宿主装配三个后端与官方模块目录（`StandardLibraryCatalog`，类型在 Runtime） |
 | 装配 | `Old8Lang.Modules.Abstractions/` | 模块描述接口（不含任何扩展程序集绑定） |
 | 装配 | `Old8Lang.Modules.Official/` | 官方模块的具体类型绑定（标准库与扩展库） |
+| 装配 | `Old8Lang.Tooling.Protocol/` | IDE 与语言服务器/Worker 间的纯 DTO 协议（不依赖执行后端与 AST） |
 | 侧向 | `Old8Lang.Concurrency/` | 并发资源、线程调度与同步原语（不依赖执行后端） |
 | 侧向 | `Old8Lang.Observability/` | 性能监控、分析与报告模型（对象池统计由 Runtime 注入） |
 | 侧向 | `Old8Lang.ProjectSystem/` | `o8package.json` 与环境配置（不含运行时包加载） |
 | 工具 | `Old8Lang.CodeGen/` | 生成 `IVisitor` 接口、标记 `partial`、生成 Visitor 骨架 |
 | 应用 | `apps/Old8Lang.App/` | 命令行应用 |
+| 应用 | `Old8Lang.Ide.Core/` | 桌面 IDE 的无 UI 核心（工作区、快捷键、搜索、纯视图模型契约） |
+| 应用 | `apps/Old8Lang.Ide/` | Avalonia 桌面 IDE（禁止编译期引用执行后端、AST、LanguageServer 与 Worker） |
+| 应用 | `apps/Old8Lang.Tooling.Worker/` | IDE 伴随进程（Tooling Worker） |
 | 应用 | `Old8Lang.LanguageServer/`、`vscode-old8lang/` | LSP 服务与 VS Code 扩展 |
 | 扩展库 | `libs/Old8LangLib/` | 标准库（数学、字符串、文件、集合、JSON、向量） |
 | 扩展库 | `libs/Old8Lang.NetLib/`、`libs/Old8Lang.SerializationLib/`、`libs/Old8Lang.DatabaseLib/`、`libs/Old8Lang.MachineLearningLib/` | 网络、序列化、数据库、机器学习 |
+| 扩展库 | `libs/Old8Lang.GuiLib/`、`libs/Old8Lang.GuiLib.Avalonia/` | GUI 运行时与 Avalonia 绑定 |
 | 扩展库 | `libs/Old8Lang.SonqelraDsl/` | DSL 插件示例：Sonqelra 适配，按包依赖分发（不引用相邻仓库源码） |
-| 测试 | `tests/Old8Lang.Tests.{Parser,Conformance,Runtime,Backends,Libraries,LanguageServer,Integration}/` | 七个可发现 xUnit 项目，职责与依赖边界见 [TESTING_GUIDE §1](Docs/TESTING_GUIDE.md#1-七个测试项目)（程序集边界测试在 Integration 的 `Architecture/`） |
+| 测试 | `tests/Old8Lang.Tests.{Parser,Conformance,Runtime,Backends,Libraries,LanguageServer,Integration}/` | 七个可发现 xUnit 项目，职责/目录归属与依赖边界见 [TESTING_GUIDE §1](Docs/TESTING_GUIDE.md#1-七个测试项目与目录归属)（程序集边界测试在 Integration 的 `Architecture/`） |
 | 测试 | `tests/Old8Lang.Tests.Shared/` | 非测试工具库（IO、进程、配置、产物），禁止导入测试 SDK |
 | 测试 | `Old8Lang.Benchmarks/` | 性能基准测量（非测试项目，保留测量工具与工作负载） |
 
@@ -208,7 +220,7 @@ Old8Lang.Syntax（语法节点 + 解析器）→ Old8Lang.Core（源位置、诊
 | 语法怎么写 | [Old8Lang_Grammar](Docs/Old8Lang_Grammar.md)、[EBNF](Docs/Old8Lang.ebnf) | 每节带模式标记 |
 | 语言特性清单 | [LANGUAGE_FEATURES](Docs/LANGUAGE_FEATURES.md) | 特性总览 |
 | 语法/API 变更史 | [CHANGELOG](Docs/CHANGELOG.md) | 只收语法与 API（规则见上文） |
-| 待办与已知缺口 | [Todo.md](changes/Todo.md)、[Todo 分阶段治理方案](changes/2026-12-12-Todo分阶段治理方案/spec.md) | 未完成项与分阶段治理入口 |
+| 待办与已知缺口 | [Todo.md](changes/Todo.md) | 未完成项与分阶段治理入口 |
 | 全部文档地图 | [Docs/README.md](Docs/README.md) | 完整索引 |
 
 表里没有的问题：先看 [Docs/README.md](Docs/README.md) 找到对应文档，再回到上表的读法。**新写文档时同步在本表补一行**，否则等于没写。

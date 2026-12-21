@@ -12,19 +12,23 @@
 
 `tests/` 下是七个可发现的 xUnit 项目和一个非测试工具库：
 
-| 项目 | 职责 |
-|------|------|
-| `Old8Lang.Tests.Parser` | 词法、预处理、语法、AST 与语法诊断 |
-| `Old8Lang.Tests.Conformance` | 三模式共享契约、Api 语言绑定、组合与文件桥接 |
-| `Old8Lang.Tests.Runtime` | 运行时值、类型系统、分派、诊断与并发机制 |
-| `Old8Lang.Tests.Backends` | 解释 / IL / 字节码后端的专属机制与现场验证 |
-| `Old8Lang.Tests.Libraries` | 库的直接 C# 能力 |
-| `Old8Lang.Tests.LanguageServer` | LSP 协议端到端与文档状态 |
-| `Old8Lang.Tests.Integration` | CLI、项目系统、程序集边界与测试工具自测 |
-| `Old8Lang.Tests.Shared` | 非测试工具库（IO、进程、配置、产物），禁止导入测试 SDK |
+### 1.1 七个测试项目与目录归属
 
-职责边界与逐文件清单见 [file-layout.md](../changes/2026-12-08-测试职责收敛与去重方案/file-layout.md)。
-布局与依赖边界由 `tests/Tools/check_layout.py` 与 `Old8Lang.Tests.Integration/Architecture/` 校验。
+| 项目 | 唯一职责 | 允许的一级子目录 | 禁止内容 |
+|------|----------|------------------|----------|
+| `Old8Lang.Tests.Parser` | Core 词法/预处理/关键字登记 + Syntax 解析器、AST 与 `SyntaxError` 定位 | `Lexing/`、`Preprocessor/`、`Expressions/`、`Statements/`、`Declarations/`、`Types/`、`Diagnostics/`、`Differential/`、`Infrastructure/` | 调用任何执行后端或运行时求值 |
+| `Old8Lang.Tests.Conformance` | 解释 + IL + VM + VM 字节码往返共享的语言语法与内置/标准 API 契约 | `Language/`、`Api/`、`Combinatorial/`、`FileBridge/`、`Environment/`、`Infrastructure/` | 单后端内部实现测试；脱离 `ConformanceHarness` 私自截获输出的测试 |
+| `Old8Lang.Tests.Runtime` | Runtime 值模型、类型系统、静态语义分析、错误模型、Concurrency 原语 | `Values/`、`TypeSystem/`、`Semantic/`、`Diagnostics/`、`Concurrency/`、`Debugging/`、`Dsl/`、`Text/`、`Testing/`、`Infrastructure/` | 引用任何执行后端 |
+| `Old8Lang.Tests.Backends` | 单一后端专属机制与现场验证（IL 形态/状态机、VM 指令/字节码/DAP、解释器互操作/调试器） | `Interpreter/`、`Compiler/`、`VirtualMachine/`、`Infrastructure/` | 同时驱动三后端对比输出的 `*CrossMode*`（必须迁入 Conformance） |
+| `Old8Lang.Tests.Libraries` | `libs/*`（含 `GuiLib`/`GuiLib.Avalonia`/`SonqelraDsl`）直接 C# API 测试 | `Standard/`、`Net/`、`Database/`、`Serialization/`、`MachineLearning/`、`Gui/`、`Dsl/`、`Infrastructure/` | 语法解析或三后端编译测试 |
+| `Old8Lang.Tests.LanguageServer` | `Old8Lang.LanguageServer` 的 LSP 协议、补全、导航、重构与诊断 | `Completion/`、`Handlers/`、`Protocol/`、`Services/`、`Performance/`、`Integration/`、`Infrastructure/` | Avalonia 桌面 IDE 视图层测试 |
+| `Old8Lang.Tests.Integration` | App CLI、ProjectSystem、36 项目架构边界、Tooling Protocol/Worker、Ide.Core/Ide 协同与工具自测 | `Architecture/`、`Cli/`、`ProjectSystem/`、`Protocol/`、`Ide/`、`Gui/`、`Dsl/`、`Benchmarks/`、`Infrastructure/` | 纯语言三模式契约 |
+| `Old8Lang.Tests.Shared` | 非测试工具库（IO、进程、配置、产物），禁止导入测试 SDK | - | 任何测试框架引用 |
+
+子系统到测试落点：`Old8Lang.Ide` / `Ide.Core` → `Integration/{Ide,Gui}/`；`Tooling.Protocol` / `Tooling.Worker` → `Integration/Protocol/`；
+`GuiLib` / `GuiLib.Avalonia` → `Libraries/Gui/` 或 `Integration/Gui/`（跨进程交互）。全部映射固化在
+`tests/Catalog/file-layout.json`，布局、命名空间、断言质量、行数与文档断链由 `tests/Tools/check_layout.py` 强制校验；
+违反项须按 `tests/Catalog/legacy-layout-debt.json` 只减不增清偿。
 
 **统一入口**（推荐；自动构建、逐项目独立进程、收集 TRX、按已知缺陷基线判定）：
 
@@ -39,7 +43,9 @@ python3 tests/Tools/run_tests.py --profile environment --environment mqtt,mysql,
   默认档要求七项目全部非零发现；过滤档允许没有该类用例的项目为空（记入 `summary.json` 的 `emptyProjects`），
   但整轮全空或用 `--project` 显式指定的项目为空仍按基础设施错误退出 2。
 - `--gate`：`pr` 接受精确登记的历史缺陷；`strict` 要求全部正确预期通过。
-- 返回码：0 门禁接受；1 未登记失败 / 缺陷表现变化 / strict 失败；2 计划、发现或结果基础设施错误；3 必需环境缺失。
+- 返回码：0 门禁接受；1 未登记失败 / 缺陷表现变化 / strict 失败 / 存在 Skipped；2 计划、发现、布局门禁或基础设施错误；3 必需环境缺失。
+- 开跑前自动执行 `check_layout.py`；默认档/严格档结束自动后置 `reconcile_results.py` 与 `conformance_report.py`。
+- 本地快速自检：`python3 tools/dev_check.py`（布局 + 增量编译 + Architecture 边界测试，可选 `--rider`）。
 - 运行产物在 `tests/artifacts/<runId>/`：`run-plan.json`、各项目 TRX、`console.log`、`summary.json`。
 
 直接跑单个项目用于定位（`--filter` 与 runsettings 的 `TestCaseFilter` 是 AND 关系）：
@@ -75,8 +81,9 @@ dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj --filte
 
 ## 2. 测试资源（`tests/TestFiles/`）
 
-测试项目构建时会把 `tests/TestFiles/**` 复制到输出目录的 `TestFiles/` 下；C# 测试按用途分组引用。
-入口和依赖由 manifest / `resource-index.json` 显式登记，**不按扩展名扫描执行**。
+测试资源统一经 `Old8Lang.Tests.Shared.IO.ResourceLocator` 直接读取仓库工作树（不再把 `tests/TestFiles/**`
+全量复制到每个测试项目输出目录）；需要写操作的测试必须先复制到临时沙箱。入口和依赖由 manifest /
+`resource-index.json` 显式登记，**不按扩展名扫描执行**。
 
 ### 2.1 `.old8` 文件规范
 
@@ -89,16 +96,19 @@ dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj --filte
 
 | 用途 | 目录 |
 |------|------|
-| Parser 语料 | `tests/TestFiles/Parser/Syntax/` |
-| 解释 / IL / VM 语料 | `tests/TestFiles/Backends/{Interpreter,Compiler,VirtualMachine}/` |
-| 三模式共享契约 | `tests/TestFiles/Conformance/` |
+| Parser 差分金标准冻结语料 | `tests/TestFiles/Parser/Syntax/`（由 `ParserCorpusCatalog` 管理，扩充须成套更新） |
+| 三模式共享文件契约（多文件/资源场景） | `tests/TestFiles/Conformance/` + 同目录 `manifest.json` |
+| 单行/单模块语法与 API 用例 | 直接以 C# 原始字符串字面量写入 Conformance / Parser 测试 |
+| 开发期临时复现 | `tests/artifacts/scratch/`（不入库） |
+| 后端专属夹具 | `tests/TestFiles/Backends/Fixtures/<Backend>/`（仅被 C# 引用的必要夹具） |
 | 库资源 | `tests/TestFiles/Libraries/` |
 | 项目/CLI 集成资源 | `tests/TestFiles/Integration/Projects/` |
 | 人工场景 | `tests/TestFiles/Manual/` |
 | 性能输入 | `tests/TestFiles/Performance/` |
 | 工具脚本 | `tests/TestFiles/Scripts/` |
 
-旧的四个模式 runner 已退役；单个 `.old8` 用 CLI 验证：
+**废除**往 `tests/TestFiles/Backends/{Interpreter,Compiler,VirtualMachine}/` 散放孤立 `.old8` 的旧规；
+未被执行引用的僵尸语料必须接入、迁入 Conformance 或归档清理。旧的四个模式 runner 已退役；单个 `.old8` 用 CLI 验证：
 
 ```bash
 dotnet run --project apps/Old8Lang.App -- -s  <file.old8>   # 语法
@@ -121,9 +131,10 @@ dotnet run --project apps/Old8Lang.App -- -vm <file.old8>   # VM
 
 - 项目清单：`tests/Catalog/test-projects.json`
 - 布局约束：`tests/Catalog/file-layout.json`（由 `check_layout.py` 校验）
-- 迁移映射：`tests/Catalog/migration-map.json`（742 个旧文件、7,686 个方法及去向；
-  `check_layout.py` 同时校验每个目标路径存在、项目归属一致且无占位符，整文件去重删除以
-  `dedup-map.json` 的 `deletedTarget` 登记为准）
+- 历史迁移账本：已归档至 `archive/2026-12-12-测试迁移账本/`（`migration-map.json`、`dedup-map.json`），
+  不再进入日常门禁热路径
+- 布局门禁规则：`check_layout.py` 执行 R-LAYOUT-01~09（根目录禁放、一级目录白名单、禁阶段命名、命名空间对齐、
+  Backends 禁跨模式、禁 `Console.SetOut`、延时必标性能、禁弱断言/无断言、文件行数红线）与文档断链检查
 - 场景清单：`tests/Catalog/scenario-catalog.json`。新增/修改 Conformance 用例后先运行
   `ScenarioInventoryTests` 刷新 `TestResults/conformance-inventory.json`，再运行
   `python3 tests/Tools/update_scenario_catalog.py` 重生成；契约报告会拒绝未登记用例。

@@ -51,7 +51,9 @@ Old8Lang 一个特性要同时落进三种执行模式，所以流程必须按�
    在七个测试项目（`tests/Old8Lang.Tests.{Parser,Conformance,Runtime,Backends,Libraries,LanguageServer,Integration}`）中按职责添加新语法的单元测试：行为契约走 Conformance，解析细节走 Parser，后端机制走 Backends；覆盖语法、三种模式、边界与异常情况。
 
 > 第 3–6 步用到的命令、测试文件放哪个目录、`error` 标记约定，见 [TESTING_GUIDE.md](./TESTING_GUIDE.md)。
-> 每一步测试完成后都要生成测试报告，规则同上。
+> 新增语法/API 的单行用例直接写 C# 原始字符串字面量；多文件契约放 `tests/TestFiles/Conformance/` 并登记 manifest；
+> 临时复现写 `tests/artifacts/scratch/`；不再向 `TestFiles/Backends/` 散放孤立 `.old8`。
+> 每一步测试完成后都要生成测试报告，规则同上。每次改动后必跑 `python3 tools/dev_check.py`。
 
 ---
 
@@ -196,7 +198,7 @@ IL 模式的问题往往出在生成出来的 IL 上，而不是源代码逻辑�
 ```csharp
 public class LangParser { }              // 类名 PascalCase
 public void ParseExpression() { }        // 方法名 PascalCase
-private int currentIndex;                // 私有字段 camelCase 或 _camelCase
+private int _currentIndex;               // 私有实例字段统一 _camelCase
 public string FileName { get; set; }     // 属性 PascalCase
 public const int MaxTokens = 1000;       // 常量 PascalCase
 ```
@@ -216,8 +218,11 @@ if (condition)
 **导入与类型系统**：
 
 - `using` 按字母顺序排列，优先局部导入而非全局导入
-- 项目启用 `Nullable` 与 `ImplicitUsings`，目标框架 .NET 10.0
-- 命名空间结构遵循项目目录结构
+- 项目启用 `Nullable` 与 `ImplicitUsings`，统一 `LangVersion=14`、.NET 10.0
+- 命名空间使用文件级声明并与项目目录结构 1:1 对齐（`IDE0130`）
+- 遵循根 `.editorconfig` 与 [modern-csharp 技能](../.agents/skills/modern-csharp/SKILL.md)：优先集合表达式 `[]`、
+  `is null` / `is not null`、C# 14 `field`、主构造函数、`extension(...)` 扩展块；禁止静默空 `catch`
+- 新增 `.cs` 文件不超过 600 行；每批改动后运行 `python3 tools/dev_check.py`（< 15 秒）
 
 **XML 文档注释**：公共 API 必须写，注释用中文，说明参数、返回值与可能抛出的异常。
 
@@ -304,3 +309,20 @@ Closes #123
 ### 更新 CHANGELOG
 
 CHANGELOG 的收录范围与写法见 [AGENTS.md 的 CHANGELOG 规则](../AGENTS.md#changelog-规则)，此处不重复。
+
+
+---
+
+## 11. 本地门禁与 Git Hooks
+
+```bash
+# 秒级开发门禁：布局检查 + 增量编译（零新增警告）+ Architecture 边界测试
+python3 tools/dev_check.py
+python3 tools/dev_check.py --rider   # 额外对 git diff 变更 .cs 运行 jb inspectcode
+
+# 启用版本化的提交前检查与提交信息校验
+git config core.hooksPath .githooks
+```
+
+提交信息遵循 Conventional Commits：`<type>(<scope>): <subject>` 或 `<type>: <subject>`
+（`feat|fix|docs|style|refactor|perf|test|chore|build|ci|revert`）。

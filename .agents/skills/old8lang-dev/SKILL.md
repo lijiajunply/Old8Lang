@@ -56,17 +56,18 @@ dotnet run                 # 确认后写入
 ```bash
 dotnet build Old8Lang.slnx
 
+# 临时复现统一写到忽略目录 tests/artifacts/scratch/（不入库）
 # 1) 语法：只解析
-dotnet run --project apps/Old8Lang.App -- -s tests/TestFiles/Parser/Syntax/<case>.old8
+dotnet run --project apps/Old8Lang.App -- -s tests/artifacts/scratch/<case>.old8
 
 # 2) 解释
-dotnet run --project apps/Old8Lang.App -- -f tests/TestFiles/Backends/Interpreter/<case>.old8
+dotnet run --project apps/Old8Lang.App -- -f tests/artifacts/scratch/<case>.old8
 
 # 3) IL（-c 是 -il 的等价别名）
-dotnet run --project apps/Old8Lang.App -- -il tests/TestFiles/Backends/Compiler/<case>.old8
+dotnet run --project apps/Old8Lang.App -- -il tests/artifacts/scratch/<case>.old8
 
 # 4) VM
-dotnet run --project apps/Old8Lang.App -- -vm tests/TestFiles/Backends/VirtualMachine/<case>.old8
+dotnet run --project apps/Old8Lang.App -- -vm tests/artifacts/scratch/<case>.old8
 ```
 
 - `-s` 通过只说明能解析，**不代表语义正确**，必须继续跑 `-f` 复核。
@@ -118,16 +119,13 @@ dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj -
 
 - 扩展名 `.old8`；注释用 `//`，**不是 `#`**；用 `PrintLine` 打印结果。
 - 期望失败的用例：**文件最后一行**写 `error`（大小写不敏感），测试脚本据此把非零退出码视为通过。
-- 目录必须按用途放：
-
-| 测试类型 | 目录 | 模式 |
-|----------|------|------|
-| 语法 | `tests/TestFiles/Parser/Syntax/` | `-s` |
-| 解释 | `tests/TestFiles/Backends/Interpreter/` | `-f` |
-| IL | `tests/TestFiles/Backends/Compiler/` | `-il` |
-| VM | `tests/TestFiles/Backends/VirtualMachine/` | `-vm` |
-| 共享文件契约 | `tests/TestFiles/Conformance/` | xUnit 文件桥接（manifest 驱动） |
-
+- 落点约定：
+  - 单行/单模块语法与 API 用例：直接写 C# 原始字符串字面量（Conformance / Parser），无需落 `.old8` 文件；
+  - 多文件模块 / 相对导入 / 资源读取等正式跨模式契约：`tests/TestFiles/Conformance/<领域>/` 并登记同目录 `manifest.json`；
+  - `tests/TestFiles/Parser/Syntax/`：历史差分金标准冻结语料，仅在需扩充基准时成套更新；
+  - 开发期临时复现：`tests/artifacts/scratch/`（不入库）；
+  - 后端专属夹具：`tests/TestFiles/Backends/Fixtures/<Backend>/`（仅被 C# 引用的必要夹具）。
+- **禁止**再向 `tests/TestFiles/Backends/{Interpreter,Compiler,VirtualMachine}/` 散放孤立 `.old8`。
 - `tests/TestFiles/Conformance/` 的入口、期望 stdout / 错误阶段与行号、依赖资源全部登记在同目录 `manifest.json`；
   未登记为入口的 `.old8` 只作资源，不会被单独执行。改该目录时必须同步 manifest。
 - 旧的 `TestFiles/SyntaxTests` 等四模式目录与 `run_*_tests.sh` runner 已退役，新用例不要再放进去。
@@ -168,4 +166,5 @@ dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj --filte
 
 ## 8. 收尾
 
-逐条过 `references/checklists.md`。最少确认：`dotnet build Old8Lang.slnx` 通过；四级测试按顺序通过；xUnit 默认档通过；文档与 CHANGELOG 已同步；测试报告已落到 change 的 `test.md`。
+逐条过 `references/checklists.md`。最少确认：`dotnet build Old8Lang.slnx` 通过；四级测试按顺序通过；
+`python3 tools/dev_check.py` 通过；xUnit 默认档通过；文档与 CHANGELOG 已同步；测试报告已落到 change 的 `test.md`。

@@ -30,7 +30,7 @@ public class ScenarioInventoryTests
         var catalogPath = Path.Combine(LocateCatalogDirectory(), "scenario-catalog.json");
         Assert.True(File.Exists(catalogPath),
             $"缺少场景清单 {catalogPath}；请先运行 dotnet test --filter ScenarioInventoryTests 生成 inventory，" +
-            "再运行 changes/2026-12-08-测试体系重构方案/update-scenario-catalog.py。");
+            "再运行 tests/Tools/update_scenario_catalog.py。");
 
         using var document = JsonDocument.Parse(File.ReadAllText(catalogPath));
         var scenarioIds = new HashSet<string>(StringComparer.Ordinal);
