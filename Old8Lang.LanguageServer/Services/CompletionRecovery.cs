@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Old8Lang.Error;
 using Old8Lang.LangParser;
 using Old8Lang.LanguageServer.Models;
+using Old8Lang.Semantic;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using SymbolKind = Old8Lang.LanguageServer.Models.SymbolKind;
 
@@ -127,9 +128,10 @@ internal static class CompletionRecovery
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                var repairedTokens = LangTokenizer.Tokenize(repairedText);
+                var (repairedTokens, repairedHeaderTokens) = StaticSemanticFrontend.Tokenize(repairedText);
                 cancellationToken.ThrowIfCancellationRequested();
-                var ast = new LangParser.LangParser(repairedTokens, repairedText, source.Uri).ParseProgram();
+                var ast = StaticSemanticFrontend.ParseOrThrow(
+                    repairedTokens, repairedHeaderTokens, repairedText, source.Uri, null).Ast!;
                 var builder = new SymbolTableBuilder(source.Uri, repairedTokens);
                 var scope = builder.BuildWithScope(ast);
                 cancellationToken.ThrowIfCancellationRequested();

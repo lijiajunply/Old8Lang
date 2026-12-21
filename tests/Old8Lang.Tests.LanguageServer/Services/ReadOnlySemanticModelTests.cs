@@ -1135,6 +1135,28 @@ public class ReadOnlySemanticModelTests : IDisposable
         Assert.Equal(parsed.Ast!.OtherStatements.Count, document.Ast!.OtherStatements.Count);
     }
 
+    [Fact]
+    public void DocumentManager_SyntaxErrorRecovery_PreservesTokensAndRecoversAstAndScope()
+    {
+        const string source = """
+            class User {
+                public func greet() -> int { return 1 }
+            }
+            u <- User()
+            x <- u.
+            """;
+        var uri = "file:///shared-frontend-recovery.old8";
+        var manager = new DocumentManager();
+        var document = manager.UpdateDocument(uri, source, documentVersion: 1);
+
+        Assert.NotEmpty(document.Tokens!);
+        Assert.Contains(document.Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
+        Assert.NotNull(document.Ast);
+        Assert.NotEmpty(document.Ast!.OtherStatements);
+        Assert.NotNull(document.RootScope);
+        Assert.Contains(document.RootScope!.Symbols.Values, symbol => symbol.Name == "User");
+    }
+
     private sealed class RuntimeProbeGlobalFunction(string name) : IGlobalFunction
     {
         public string[] Names { get; } = [name];

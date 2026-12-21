@@ -8,7 +8,7 @@ namespace Old8Lang.AST.Statement;
 /// <summary>
 /// AsyncForInStatement 的执行/编译辅助实现（阶段 2 从语法节点迁出）。
 /// </summary>
-internal static partial class AsyncForInStatementRuntimeExtensions
+internal static class AsyncForInStatementCompilerExtensions
 {
     /// <summary>
     /// 生成字典类型的IL代码

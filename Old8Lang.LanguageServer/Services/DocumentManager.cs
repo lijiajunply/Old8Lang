@@ -4,6 +4,7 @@ using Old8Lang.LangParser;
 using Old8Lang.AST.Statement;
 using Old8Lang.Error;
 using Old8Lang.LanguageServer.Models;
+using Old8Lang.Semantic;
 
 namespace Old8Lang.LanguageServer.Services;
 
@@ -337,8 +338,9 @@ public class DocumentManager
 
         try
         {
-            // 词法分析
-            var tokens = LangTokenizer.Tokenize(text);
+            // 与 Runtime/Semantic 共享同一条词法/语法/结果前导注入流水线；先落 Tokens 以保留
+            // SyntaxError 时的原始词法结果，再由下方 catch 走 LanguageServer 的增量恢复路径。
+            var (tokens, headerTokens) = StaticSemanticFrontend.Tokenize(text);
             result.Tokens = tokens;
 
             // 预热按行索引（O(N) 构建一次，供后续全部位置查询复用）
@@ -346,16 +348,14 @@ public class DocumentManager
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            // 语法分析
-            var parser = new LangParser.LangParser(tokens, text, uri);
-            var ast = parser.ParseProgram();
-            result.Ast = ast;
+            var parsed = StaticSemanticFrontend.ParseOrThrow(tokens, headerTokens, text, uri, null);
+            result.Ast = parsed.Ast;
 
             cancellationToken.ThrowIfCancellationRequested();
 
             // 构建词法作用域树与顶层符号表
             var builder = new SymbolTableBuilder(uri, tokens);
-            var rootScope = builder.BuildWithScope(ast);
+            var rootScope = builder.BuildWithScope(parsed.Ast!);
             result.RootScope = rootScope;
             result.SymbolTable = rootScope.Symbols;
             result.TopLevelCalls = builder.TopLevelCalls;
@@ -532,9 +532,9 @@ public class DocumentManager
                 match => $"{match.Value.TrimEnd()}()");
             try
             {
-                var recoveredTokens = LangTokenizer.Tokenize(recoveredText);
-                var recoveredParser = new LangParser.LangParser(recoveredTokens, recoveredText, uri);
-                var recoveredAst = recoveredParser.ParseProgram();
+                var (recoveredTokens, recoveredHeaderTokens) = StaticSemanticFrontend.Tokenize(recoveredText);
+                var recoveredAst = StaticSemanticFrontend.ParseOrThrow(
+                    recoveredTokens, recoveredHeaderTokens, recoveredText, uri, null).Ast!;
                 var builder = new SymbolTableBuilder(uri, recoveredTokens);
                 var recoveredScope = builder.BuildWithScope(recoveredAst);
 

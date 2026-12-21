@@ -1,6 +1,7 @@
 using Old8Lang.LangParser;
 using Old8Lang.LanguageServer.Models;
 using Old8Lang.LanguageServer.Services;
+using Old8Lang.Semantic;
 using OmniSharp.Extensions.LanguageServer.Protocol;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using SymbolKind = Old8Lang.LanguageServer.Models.SymbolKind;
@@ -178,18 +179,13 @@ public static class ExtractFunctionAnalyzer
         Old8Lang.AST.Statement.BlockStatement selectedAst;
         try
         {
-            selectedTokens = LangTokenizer.Tokenize(selectedText);
+            selectedTokens = StaticSemanticFrontend.Tokenize(selectedText).Tokens;
             if (!selectedTokens.Any(token => token.Type is not (LangTokenType.EndOfFile or LangTokenType.DocComment)))
             {
                 return ExtractFunctionResult.Denied("选区不包含可提取的语句。");
             }
 
-            var parser = new LangParser.LangParser(selectedTokens, selectedText, document.Uri);
-            selectedAst = parser.ParseProgram();
-            if (selectedAst == null)
-            {
-                return ExtractFunctionResult.Denied("选区不是完整语句，无法独立解析。");
-            }
+            selectedAst = StaticSemanticFrontend.ParseOrThrow(selectedTokens, [], selectedText, document.Uri, null).Ast!;
         }
         catch
         {
@@ -200,9 +196,8 @@ public static class ExtractFunctionAnalyzer
         var probeText = $"func __old8_extract_probe():void {{\n{selectedText}\n}}";
         try
         {
-            var probeTokens = LangTokenizer.Tokenize(probeText);
-            var probeParser = new LangParser.LangParser(probeTokens, probeText, document.Uri);
-            probeParser.ParseProgram();
+            var probeTokens = StaticSemanticFrontend.Tokenize(probeText).Tokens;
+            _ = StaticSemanticFrontend.ParseOrThrow(probeTokens, [], probeText, document.Uri, null);
         }
         catch
         {

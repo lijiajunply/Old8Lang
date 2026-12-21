@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using Old8Lang.AST.Statement;
 using Old8Lang.LangParser;
 using Old8Lang.LanguageServer.Models;
+using Old8Lang.Semantic;
 using OmniSharp.Extensions.LanguageServer.Protocol;
 
 namespace Old8Lang.LanguageServer.Services;
@@ -855,7 +856,7 @@ public sealed class WorkspaceIndex(DocumentManager documentManager) : IDisposabl
 
         try
         {
-            tokens = LangTokenizer.Tokenize(text);
+            (tokens, _) = StaticSemanticFrontend.Tokenize(text);
         }
         catch
         {
@@ -867,8 +868,7 @@ public sealed class WorkspaceIndex(DocumentManager documentManager) : IDisposabl
         {
             try
             {
-                var parser = new LangParser.LangParser(tokens, text, uri);
-                ast = parser.ParseProgram();
+                ast = StaticSemanticFrontend.ParseOrThrow(tokens, [], text, uri, null).Ast!;
                 var builder = new SymbolTableBuilder(uri, tokens);
                 rootScope = builder.BuildWithScope(ast);
                 symbols = rootScope.Symbols;
