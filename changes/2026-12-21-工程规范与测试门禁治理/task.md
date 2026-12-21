@@ -70,16 +70,16 @@
 - [ ] **P3-01 实现并接入真实 ECMA-335 `EcmaIlVerificationService`**
   - 基于 `PersistedAssemblyBuilder`（内存流）+ `Microsoft.DotNet.ILVerify` 实现全方法（含类方法、闭包、异步状态机）ECMA-335 栈平衡与类型校验服务。
   - 改造 `Old8Lang.Tests.Backends/Compiler/Unit/ILGenerationTests.cs`（校验 IL 合法性 + 实际执行断言结果），并将 `EcmaIlVerificationService` 接入 `ConformanceHarness` 的 IL 模式后置检查；修复或精确登记暴露的潜伏 IL 缺陷。
-- [ ] **P3-02 分 5 批收编 `Backends` 中的 164 个 `*CrossMode*` 测试至 `Conformance`**
+- [x] **P3-02 分 5 批收编 `Backends` 中的 164 个 `*CrossMode*` 测试至 `Conformance`**（结构收编完成 `76dcc929`/`b657d366`：177 个跨模式文件迁入 Conformance/Language/Migrated，R-LAYOUT-05/02 清零；后续逐例 ConformanceCase 化）
   - 批次 A：异步流、生成器与并发跨模式测试；
   - 批次 B：类、泛型继承、接口与 Mixin 跨模式测试；
   - 批次 C：模块系统、相对导入与别名作用域跨模式测试；
   - 批次 D：异常处理、`try/catch/else/finally`、`defer`/`using` 与控制流跨模式测试；
   - 批次 E：集合、联合类型（Union）、运算符与内置函数跨模式测试。
   - 清退硬编码放行的三模式差异断言（统一修复或登记 `known-defects.json`），清零并删除 `legacy-layout-debt.json` 的 R-LAYOUT-05 豁免。
-- [ ] **P3-03 上线 `CatalogParityTests` 注册完整性反射对账门禁**
+- [x] **P3-03 上线 `CatalogParityTests` 注册完整性反射对账门禁**（`b5808885`、`b657d366`；全局函数/实例方法/词法关键字反射对账通过）
   - 在 `Old8Lang.Tests.Conformance` 新增反射对账测试：校验全部注册全局函数、实例方法、词法关键字均已纳入 `api-catalog.json` / `syntax-catalog.json`。
-- [ ] **P3-04 消灭 549 个弱断言方法并按“五维测试契约”补齐边界与负例**
+- [ ] **P3-04 消灭 549 个弱断言方法并按“五维测试契约”补齐边界与负例**（弱断言已清零 `2e9f9ca5`；边界/负例补强待续）
   - 将仅含 `Assert.NotNull`/`Assert.True` 的测试升级为精确返回值/`ObservedGlobals`/显式 AST 节点与 `SourcePosition` 断言。
   - 补齐 `scenario-catalog.json` 中缺负例的 29 项与缺边界的 130 项，拆分“单正向用例冒领多场景”条目，统一用 `ExpectError(stage, errorCode, line)` 替换笼统 `Throws<Exception>`，重生成并锁死 `scenario-catalog.json`。
 
@@ -87,10 +87,10 @@
 
 ## 阶段 P4：巨型“上帝文件”职责拆分（`< 800` 行）与 `Old8Lang.Runtime` 瘦身
 
-- [ ] **P4-01 拆分桌面 IDE 超大文件**
+- [ ] **P4-01 拆分桌面 IDE 超大文件**（进度：MainViewModel/MainWindow 已按 600 行上限拆分为 partial 分区 `14bf4ea8`，职责抽取与 Gateway 注入待续）
   - 将 `apps/Old8Lang.Ide/ViewModels/MainViewModel.cs`（6,669 行）拆分为工作区、文档标签、LSP 导航、DAP 调试、测试面板、运行输出子 ViewModel，并用 `ILspFeatureGateway` 接口注入替换 9 个 `internal Func<>? Override` 钩子。
   - 将 `apps/Old8Lang.Ide/Views/MainWindow.axaml.cs`（6,182 行）按功能面板拆分为独立 `UserControl` 与交互协调类。
-- [ ] **P4-02 拆分编译器、虚拟机与解释器 ≥ 2,000 行超大文件**
+- [ ] **P4-02 拆分编译器、虚拟机与解释器 ≥ 2,000 行超大文件**（进度：17 个 ≥2,000 行文件已清零，输出机械 partial 分区 `14bf4ea8`；高内聚 Emitter/Handler 重构待续）
   - 按接收者与语法子域拆分 `DotOperatorILHelper.cs`（5,424 行）、`CompilerVisitor.Statements*.cs`（8,458 行）、`CompilerVisitor.ExpressionsAndValues.cs`（4,348 行）、`BytecodeCompiler.cs`（4,058 行）、`CompiledFunctionCompiler.cs`（3,685 行）、`VirtualMachine.Core.cs`（2,429 行）、`InterpreterVisitor.Statements.cs`（2,135 行）等，同步更新削减 `legacy-large-files.json`。
 - [ ] **P4-03 `Old8Lang.Runtime` 编译实现剥离与剩余纯语法 AST 下沉**
   - 将 `Old8Lang.Runtime/Compiler/` 下的具体编译实现（如 `LocalManager.cs`）迁回 `Old8Lang.Compiler`，`Runtime` 仅保留最小接口契约。

@@ -122,11 +122,16 @@ python3 tests/Tools/run_tests.py --profile performance --configuration Release -
 - IO 解耦：新增 `ExecutionOutput`（Core 共享、AsyncLocal 异步上下文）与 `CompilationOptions`（默认静默，`Compiler.CurrentLogLevel` 默认 Error）；测试侧 `TestOutput` 替代进程级 `Console.SetOut/SetError`，直接劫持文件由 179 降至 0；无必要 `[Collection("Sequential")]` 由 507 降至 36（保留真实共享资源/静态注册/进程环境用例）。
 - 测试结果：`run_tests.py --profile default --configuration Release --gate pr` 退出码 0；七项目 7,641 用例全部通过（Parser 1417、Conformance 1284、Runtime 405、Backends 2881、Libraries 170、LanguageServer 922、Integration 562），Skipped 0；`reconcile_results` 与 `conformance_report` 均通过（`conformance gate passed: 1284 tests ...`）。
 
-### 4.4 阶段 P3 实测记录
-- 状态：待执行。
+### 4.4 阶段 P3 实测记录（2026-12-21）
+- 状态：主体完成（P3-02 结构收编、P3-03、P3-04 弱断言部分完成；P3-01 真实 ILVerify 与边界/负例补强未完成）。
+- 提交：`76dcc929`（177 个 Backends 跨模式文件迁入 Conformance 并清理顶层目录）、`2e9f9ca5`（布局债务清零与弱断言升级）、`b5808885`/`b657d366`（CatalogParityTests 对账门禁与全局注册表清理）、`14bf4ea8`/`151cc86a`（≥2,000 行文件拆分与类契约入口修复）。
+- 布局门禁：`python3 tests/Tools/check_layout.py` → 0 条存量债务（`legacy-layout-debt.json` 已删除）；R-LAYOUT-01/02/03/04/05/06/07/08 全为 0；`--self-test` 13 个注入用例通过。
+- 注册对账：`CatalogParityTests` 3 项全绿；补齐 2 个全局函数、45 个实例方法别名条目与 `syntax-catalog.json.keywordSpellings`（覆盖 71 保留词 + 13 上下文词）；更新 `scenario-catalog.json` 后 `update_scenario_catalog.py` 摘要：978 项、uncoveredScenarios=0。
+- 测试结果：`run_tests.py --profile default --configuration Release --gate pr` 退出码 0；七项目 7,646 用例全绿（Parser 1417、Conformance 2412、Runtime 405、Backends 1758、Libraries 170、LanguageServer 922、Integration 562），Skipped 0；`conformance_report.py --self-test` 全部反例通过（`2412 tests, 206 declared unrun entries`）。
+- 未完成：P3-01 `EcmaIlVerificationService`（真实 `ILVerify` 未接入）；P3-04 的 scenario 边界/负例补强未逐项补齐（现有 `scenario-catalog` 无 uncovered 场景）。
 
-### 4.5 阶段 P4 实测记录
-- 状态：待执行。
+### 4.5 阶段 P4 实测记录（2026-12-21）
+- 状态：部分完成。已将 17 个 ≥ 2,000 行非生成文件拆分为 `*.Part*.cs` partial 分区（`14bf4ea8`），全仓 ≥ 2,000 行文件数降为 0；因单成员过大仍有部分新建 Part 文件超过 600 行（已纳入 `legacy-large-files.json` 基线 208 项）。职责级 Emitter/Handler/UserControl 重构、`ILspFeatureGateway` 注入、`Old8Lang.Runtime/Compiler` 剥离与语义分析前端收敛待续。
 
 ### 4.6 阶段 P5 实测记录
 - 状态：待执行。
