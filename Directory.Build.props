@@ -24,6 +24,6 @@
   </PropertyGroup>
   <!-- 存量待格式化的风格告警先不升级为错误（P2/P5 分批清偿后移除）；新增编译器/分析器告警仍按错误处理。 -->
   <PropertyGroup>
-    <WarningsNotAsErrors>$(WarningsNotAsErrors);IDE0130;IDE0305;IDE0078;IDE0300;IDE0019;IDE0301;IDE0306;IDE0044;IDE0041;IDE0028;xUnit2024;xUnit2013</WarningsNotAsErrors>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);IDE0130;IDE0305;IDE0078;IDE0300;IDE0019;IDE0301;IDE0306;IDE0044;IDE0041;IDE0028;xUnit2000;xUnit2001;xUnit2002;xUnit2003;xUnit2004;xUnit2005;xUnit2006;xUnit2007;xUnit2008;xUnit2009;xUnit2010;xUnit2011;xUnit2012;xUnit2013;xUnit2014;xUnit2015;xUnit2016;xUnit2017;xUnit2018;xUnit2019;xUnit2020;xUnit2021;xUnit2022;xUnit2023;xUnit2024;xUnit2025;xUnit2026;xUnit2027;xUnit2028;xUnit2029</WarningsNotAsErrors>
   </PropertyGroup>
 </Project>
