@@ -132,19 +132,20 @@ python3 tests/Tools/run_tests.py --profile performance --configuration Release -
 
 ### 4.5 阶段 P4 实测记录（2026-12-21）
 - 状态：部分完成。已将 17 个 ≥ 2,000 行非生成文件拆分为 `*.Part*.cs` partial 分区（`14bf4ea8`），全仓 ≥ 2,000 行文件数降为 0；因单成员过大仍有部分新建 Part 文件超过 600 行（已纳入 `legacy-large-files.json` 基线 208 项）。
-- P4-03 增量：将仅编译器使用的 `PostfixUpdateRuntime`、`IlFunctionProfiler`、`AsyncAwaitRuntimeHelpers` 从 `Old8Lang.Runtime/Compiler` 迁入 `Old8Lang.Compiler`；`Old8Lang.Runtime/Compiler` 剩余约 7,973 行（`LocalManager` 等仍被 Runtime/Execution 直接引用），后续继续抽契约迁移。
-- P4-04 增量：`LanguageServer` 的 `Stage3SemanticService`/`ReadOnlySemanticModelBuilder` 已消费共享 `StaticSemanticAnalysis`；新增 `ReadOnlySemanticModelTests.SharedStaticFrontend_AndLanguageServerDocumentParse_AgreeOnTokensAndStatements` 验证共享 `StaticSemanticFrontend` 与 LanguageServer 解析的 Token/AST 一致性。旧 LSP `BindingResolver`/`TypeResolver` 与 `DocumentManager` 恢复路径仍待后续收敛（见 `changes/Todo.md`）。
+- P4-03 增量：将仅编译器使用的 `PostfixUpdateRuntime`、`IlFunctionProfiler`、`AsyncAwaitRuntimeHelpers` 从 `Old8Lang.Runtime/Compiler` 迁入 `Old8Lang.Compiler`；又迁出 `AwaitExpressionCompilerExtensions`、`LangIdCompilerHelper`、`ForInElementConverter`、`SwitchStatementRuntimeExtensions`、`ForInStatementCompilerExtensions`、`AsyncForInStatementCompilerExtensions` 6 个仅编译器使用的辅助文件到 `Old8Lang.Compiler`。`Old8Lang.Runtime/Compiler` 剩余约 7,973 行（`LocalManager`/`GenericClassSpecializer` 等仍出现在 Runtime 接口与执行扩展签名中），需先抽最小契约再继续迁移。
+- P4-04 增量：`Stage3SemanticService`/`ReadOnlySemanticModelBuilder` 已消费共享 `StaticSemanticAnalysis`；`StaticSemanticFrontend` 新增 `Tokenize` 与 `ParseOrThrow` 重载，`DocumentManager` 正常解析、`TryRecoverSymbolsOnSyntaxError`、`CompletionRecovery`、`WorkspaceIndex.BuildIndexedFile`、`ExtractFunctionAnalyzer` 全部改为消费共享词法/语法流水线并保留原始 Tokens 供 SyntaxError 恢复。新增 `ReadOnlySemanticModelTests` 正常路径与语法错误恢复路径两个一致性测试；旧 LSP `BindingResolver`/`TypeResolver`/`ReadOnlySemanticModelBuilder` 独立语义层仍待后续收敛（见 `changes/Todo.md`）。
 
 ### 4.6 阶段 P5 实测记录（2026-12-21）
-- 状态：P5-01 完成、P5-02 核心批次完成、P5-03 完成、P5-04 零警告完成（Rider `jb inspectcode` 待环境具备后补跑）。
+- 状态：P5-01 完成、P5-02 核心批次完成、P5-03 完成、P5-04 零警告与 Rider `jb inspectcode` 报告完成（存量 Rider 告警待后续分批清偿）。
 - P5-01：临时移除 `WarningsNotAsErrors` 后按层/全解决方案运行 `dotnet format style --severity warn`，自动修复集合表达式、模式匹配、空值模式、xUnit 断言与格式项（546 个文件），再手工收敛剩余 `Assert.Equal(true/false, ...)`、`Assert.NotSame(null, ...)` 与 `Assert.True(x == 0)` 等 xUnit 规则；`check_layout.py` 的 R-LAYOUT-08 对 `Assert.True/False` 非平凡布尔条件与 `Assert.IsAssignableFrom<object>` 作强断言识别（保留 `Assert.NotNull` 弱断言拦截与自测）。
 - P5-02：将属性支撑字段迁移为 C# 14 `field`（`BlockStatement`、`BytecodeCompiler`、`DocumentParseResult`、`Debugger`、`UpValueCell`、`VirtualMachine` 等），将代表扩展类迁移为 `extension(...)` 块（`SyntaxFeatureHintExtensions`、`FunctionSyntaxRuntimeFactory`、`ExtensionDeclarationRuntimeExtensions`、`ListComprehensionRuntimeExtensions`、`While/SelectStatementRuntimeExtensions`、`ShortcutFormatting` 等，共 11 个 extension 块），并将 `NativeAsyncSequenceValue` 迁移为主构造函数。
 - P5-03：清理 78 处静默空 `catch {}` 为带诊断日志捕获；C# 测试/生产代码审计无静默空 catch。
-- P5-04：移除 `Directory.Build.props` 的 `WarningsNotAsErrors`，保留 `TreatWarningsAsErrors=true`；`dotnet build Old8Lang.slnx --configuration Release -warnaserror` 输出 **0 警告 / 0 错误**（Debug 同样 0 警告）。`jb inspectcode` 因本机未安装 `jb` 工具未执行，已记入 `changes/Todo.md`。
-- 遗留：P4-03/04 的结构性迁移余量与 `jb inspectcode` 终验见 [Todo.md](/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/Todo.md)。
+- P5-04：移除 `Directory.Build.props` 的 `WarningsNotAsErrors`，保留 `TreatWarningsAsErrors=true`；`dotnet build Old8Lang.slnx --configuration Release -warnaserror` 输出 **0 警告 / 0 错误**（Debug 同样 0 警告）。已安装 `JetBrains.ReSharper.GlobalTools` 2026.3.2 并运行 `jb inspectcode Old8Lang.slnx --no-updates --no-build --format=Text`，报告归档 [inspectcode-report.txt](/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-21-工程规范与测试门禁治理/inspectcode-report.txt)；Rider 报告共 14,827 项（C# warning 7,368、note 7,422），主要为 `RedundantUsingDirective`/`InconsistentNaming`/`MemberCanBePrivate`/`UnusedMember`/`RedundantNameQualifier`/`CheckNamespace` 等风格与命名建议，存量告警清单与后续分批清零登记 [Todo.md](/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/Todo.md)。
+- 遗留：P4-03/04 的结构性迁移余量与 Rider 存量告警清偿见 [Todo.md](/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/Todo.md)。
 
 ### 4.7 最终门禁复跑（2026-12-21）
 - `python3 tests/Tools/check_layout.py --self-test` → 退出码 0（13 个注入用例 + 债务只减不增 + 文档断链检测）。
 - `python3 tests/Tools/run_tests.py --self-test --no-build` → 退出码 0。
 - `python3 tools/dev_check.py` → 退出码 0（布局 0 债务、`dotnet build -warnaserror` 0 警告 0 错误、Architecture 78/78 通过）。
-- `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` → 退出码 0（7,652 用例全绿：Parser 1417、Conformance 2413、Runtime 405、Backends 1762、Libraries 170、LanguageServer 923、Integration 562；Skipped 0；`runId=20261221T083113Z-953e5bf2`）。
+- `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` → 退出码 0（7,653 用例全绿：Parser 1417、Conformance 2413、Runtime 405、Backends 1762、Libraries 170、LanguageServer 924、Integration 562；Skipped 0；`runId=20261221T090509Z-5d7cf125`）。
+- `jb inspectcode Old8Lang.slnx --no-updates --no-build --format=Text`（GlobalTools 2026.3.2）→ 退出码 0，报告已归档 [inspectcode-report.txt](/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-21-工程规范与测试门禁治理/inspectcode-report.txt)（14,827 项：C# warning 7,368 / note 7,422，主要是风格、命名与可见性建议）。
