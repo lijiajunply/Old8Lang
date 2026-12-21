@@ -150,7 +150,7 @@ internal static class ClosureDisplayClassFactory
             var constructor = typeBuilder.DefineDefaultConstructor(MethodAttributes.Public);
             var invokeBuilder = typeBuilder.DefineMethod(
                 "Invoke", MethodAttributes.Public, returnType, parameterTypes);
-            var invokeIl = invokeBuilder.GetILGenerator();
+            var invokeIl = invokeBuilder.GetILGenerator(64 * 1024);
 
             funcLocal.CapturedEnvironmentLocal = null;
             funcLocal.ReturnValueLocal = returnType == typeof(void) ? null : invokeIl.DeclareLocal(returnType);
@@ -193,7 +193,7 @@ internal static class ClosureDisplayClassFactory
             var constructor = typeBuilder.DefineDefaultConstructor(MethodAttributes.Public);
             var invokeBuilder = typeBuilder.DefineMethod(
                 "Invoke", MethodAttributes.Public, returnType, parameterTypes);
-            var invokeIl = invokeBuilder.GetILGenerator();
+            var invokeIl = invokeBuilder.GetILGenerator(64 * 1024);
 
             var environmentLocal = invokeIl.DeclareLocal(typeof(object[]));
             funcLocal.CapturedEnvironmentLocal = environmentLocal;
@@ -232,7 +232,7 @@ internal static class ClosureDisplayClassFactory
                 MethodAttributes.Public | MethodAttributes.Static,
                 returnType,
                 parameterTypes);
-            var invokeIl = invokeBuilder.GetILGenerator();
+            var invokeIl = invokeBuilder.GetILGenerator(64 * 1024);
             funcLocal.ReturnValueLocal = returnType == typeof(void) ? null : invokeIl.DeclareLocal(returnType);
 
             for (var i = 0; i < func.Ids.Count; i++)

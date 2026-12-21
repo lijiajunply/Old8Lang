@@ -98,8 +98,10 @@ public class StringSubstringMethod : BaseInstanceMethod
     /// <summary>
     /// 辅助方法：获取子字符串（只有起始索引）
     /// </summary>
-    public static string SubstringHelper(StringLangValue str, IntLangValue start)
+    public static string SubstringHelper(LangValueType strValue, LangValueType startValue)
     {
+        var str = IlHelperGuards.String(strValue);
+        var start = IlHelperGuards.Int(startValue);
         if (start.Value < 0 || start.Value > str.Value.Length)
         {
             throw new ArgumentError(UnknownPosition, $"起始索引 {start.Value} 超出范围 [0, {str.Value.Length}]");
@@ -111,8 +113,11 @@ public class StringSubstringMethod : BaseInstanceMethod
     /// <summary>
     /// 辅助方法：获取子字符串（带长度）
     /// </summary>
-    public static string SubstringWithLengthHelper(StringLangValue str, IntLangValue start, IntLangValue length)
+    public static string SubstringWithLengthHelper(LangValueType strValue, LangValueType startValue, LangValueType lengthValue)
     {
+        var str = IlHelperGuards.String(strValue);
+        var start = IlHelperGuards.Int(startValue);
+        var length = IlHelperGuards.Int(lengthValue);
         if (start.Value < 0 || start.Value > str.Value.Length)
         {
             throw new ArgumentError(UnknownPosition, $"起始索引 {start.Value} 超出范围 [0, {str.Value.Length}]");

@@ -282,7 +282,7 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
             typeof(Task<object>),
             [typeof(IlAsyncYieldEmitter)]);
 
-        var startIl = startMethod.GetILGenerator();
+        var startIl = startMethod.GetILGenerator(64 * 1024);
         var smLocal = startIl.DeclareLocal(stateMachineType);
 
         // sm = default;

@@ -408,6 +408,10 @@ public partial class CompilerVisitor
         {
             ilGenerator.Emit(OpCodes.Unbox_Any, matchResultType);
         }
+        else if (matchResultType != typeof(object))
+        {
+            ilGenerator.Emit(OpCodes.Castclass, matchResultType);
+        }
 
         return null;
     }

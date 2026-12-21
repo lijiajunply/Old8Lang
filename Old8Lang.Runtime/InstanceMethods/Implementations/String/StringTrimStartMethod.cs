@@ -1,3 +1,4 @@
+using Old8Lang.InstanceMethods.Core;
 using System.Reflection;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
@@ -17,9 +18,9 @@ public class StringTrimStartMethod : StringMethodBase
     protected override MethodInfo IlHelper =>
         typeof(StringTrimStartMethod).GetMethod(nameof(TrimStartHelper), BindingFlags.Static | BindingFlags.Public)!;
 
-    public static string TrimStartHelper(StringLangValue str)
+    public static string TrimStartHelper(LangValueType strValue)
     {
-        return str.Value.TrimStart();
+        return IlHelperGuards.String(strValue).Value.TrimStart();
     }
 
     protected override LangValueType ExecuteOnString(string value, SourcePosition position)

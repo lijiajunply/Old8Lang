@@ -1,3 +1,4 @@
+using Old8Lang.InstanceMethods.Core;
 using System.Reflection;
 using System.Text;
 using Old8Lang.AST;
@@ -19,11 +20,11 @@ public class StringFromBase64Method : StringMethodBase
     protected override MethodInfo IlHelper =>
         typeof(StringFromBase64Method).GetMethod(nameof(FromBase64Helper), BindingFlags.Static | BindingFlags.Public)!;
 
-    public static string FromBase64Helper(StringLangValue str)
+    public static string FromBase64Helper(LangValueType strValue)
     {
         try
         {
-            byte[] bytes = Convert.FromBase64String(str.Value);
+            byte[] bytes = Convert.FromBase64String(IlHelperGuards.String(strValue).Value);
             return Encoding.UTF8.GetString(bytes);
         }
         catch (Exception ex)

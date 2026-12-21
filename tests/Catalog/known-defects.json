@@ -3,5 +3,223 @@
   "policy": "只登记经审阅、可精确定位的正确预期失败；pr 接受并列出 KnownFailure，strict 失败。禁止按名称前缀或异常大类放行。",
   "entries": [],
   "skippedEntries": [],
-  "conformanceEntries": []
+  "conformanceEntries": [],
+  "persistedIlVerificationGaps": [
+    {
+      "caseId": "SYN-OOP-001-N1",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: The invoked member is not supported before the type is created."
+    },
+    {
+      "caseId": "SYN-OOP-006-N1",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: The invoked member is not supported before the type is created."
+    },
+    {
+      "caseId": "SYN-OOP-007-N1",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: This non-CLS method is not implemented."
+    },
+    {
+      "caseId": "SYN-OOP-007-N3",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: This non-CLS method is not implemented."
+    },
+    {
+      "caseId": "SYN-OOP-007-N2",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: This non-CLS method is not implemented."
+    },
+    {
+      "caseId": "SYN-OOP-001-N3",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: The invoked member is not supported before the type is created."
+    },
+    {
+      "caseId": "SYN-OOP-007-N4",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: This non-CLS method is not implemented."
+    },
+    {
+      "caseId": "SYN-OOP-005-N5",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: Type must be a runtime Type object."
+    },
+    {
+      "caseId": "SYN-OOP-005-N7",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: Object reference not set to an instance of an object."
+    },
+    {
+      "caseId": "SYN-OOP-001-N6",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: The invoked member is not supported before the type is created."
+    },
+    {
+      "caseId": "SYN-OOP-001-N8",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: The invoked member is not supported before the type is created."
+    },
+    {
+      "caseId": "SYN-OOP-006-N3",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: The invoked member is not supported before the type is created."
+    },
+    {
+      "caseId": "SYN-OOP-006-N4",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: The invoked member is not supported before the type is created."
+    },
+    {
+      "caseId": "SYN-FN-004-N1",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: Object reference not set to an instance of an object."
+    },
+    {
+      "caseId": "SYN-FN-005-N1",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: Object reference not set to an instance of an object."
+    },
+    {
+      "caseId": "SYN-FN-004-N2",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: Object reference not set to an instance of an object."
+    },
+    {
+      "caseId": "SYN-FN-004-N3",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: Object reference not set to an instance of an object."
+    },
+    {
+      "caseId": "SYN-FN-005-N2",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: Object reference not set to an instance of an object."
+    },
+    {
+      "caseId": "SYN-FN-005-N3",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: The signature Type array contains some invalid type (i.e. null, void)"
+    },
+    {
+      "caseId": "SYN-FN-005-N4",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: Object reference not set to an instance of an object."
+    },
+    {
+      "caseId": "SYN-FN-001-N2",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: Object reference not set to an instance of an object."
+    },
+    {
+      "caseId": "SYN-FN-005-N5",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: Object reference not set to an instance of an object."
+    },
+    {
+      "caseId": "SYN-FN-001-N3",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: 错误位置: /var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8_conf_SYN-FN-001-N3_Il_be8da4129359"
+    },
+    {
+      "caseId": "SYN-FN-005-N6",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: Object reference not set to an instance of an object."
+    },
+    {
+      "caseId": "SYN-FN-005-N8",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: Object reference not set to an instance of an object."
+    },
+    {
+      "caseId": "SYN-FN-005-N9",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: Object reference not set to an instance of an object."
+    },
+    {
+      "caseId": "SYN-FN-005-N10",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: Object reference not set to an instance of an object."
+    },
+    {
+      "caseId": "SYN-FN-004-N4",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: Object reference not set to an instance of an object."
+    },
+    {
+      "caseId": "SYN-FN-004-N5",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: Type must be a runtime Type object."
+    },
+    {
+      "caseId": "SYN-FN-004-N6",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: Type must be a runtime Type object."
+    },
+    {
+      "caseId": "FILE-IMPORT-005",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: 错误位置: /var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8_conf_FILE-IMPORT-005_Il_655161c78e"
+    },
+    {
+      "caseId": "ASYNC-CHAIN-001",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: Type must be a runtime Type object."
+    },
+    {
+      "caseId": "A5-COMPOUND-ASSIGN-001",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: The invoked member is not supported before the type is created."
+    },
+    {
+      "caseId": "A6-D7-NAMEOF-001",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: Specified method is not supported."
+    },
+    {
+      "caseId": "STAGE2-B4-TUPLE-SPREAD",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: \u001b[31m[INVALID_OPERATION_ERROR]\u001b[0m 展开元素 '...' 只能出现在数组或列表字面量中"
+    },
+    {
+      "caseId": "STAGE2-E2E-SERVICE",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: TypeBuilder generic instantiation does not support resolving members. Use TypeBuilder.GetConst"
+    },
+    {
+      "caseId": "STAGE3-C1-LAMBDA-CONTEXT",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: TypeBuilder generic instantiation does not support resolving members. Use TypeBuilder.GetConst"
+    },
+    {
+      "caseId": "STAGE3-ENUM-MATCH",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: Specified method is not supported."
+    },
+    {
+      "caseId": "STAGE3-C1-GENERIC-LAMBDA",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: Object reference not set to an instance of an object."
+    },
+    {
+      "caseId": "STAGE3-C1-CONSTRAINTS",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: Object reference not set to an instance of an object."
+    },
+    {
+      "caseId": "STAGE3-C1-FORWARDED-FUNCTIONS",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: Object reference not set to an instance of an object."
+    },
+    {
+      "caseId": "STAGE3-ENUM-GUARD",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: Specified method is not supported."
+    },
+    {
+      "caseId": "STAGE4-E1-GENERIC-ARGUMENTS",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: Object reference not set to an instance of an object."
+    },
+    {
+      "caseId": "STAGE4-E4-SCOPE-EXTENSIONS",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: \u001b[31m[INVALID_OPERATION_ERROR]\u001b[0m 方法 'Let' 未找到"
+    },
+    {
+      "caseId": "STAGE4-SCENARIO-INTERFACE-OUTPUT",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: TypeBuilder generic instantiation does not support resolving members. Use TypeBuilder.GetConst"
+    },
+    {
+      "caseId": "STAGE4-SCENARIO-CONFIG-MAINTENANCE",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: \u001b[31m[NAME_ERROR]\u001b[0m 名称 'h' 未定义"
+    },
+    {
+      "caseId": "SYN-MOD-003-N1",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <assembly>: Object reference not set to an instance of an object."
+    },
+    {
+      "caseId": "SYN-MOD-007-N1",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: \u001b[31m[IMPORT_ERROR]\u001b[0m 无法导入模块 'TestDsl'"
+    },
+    {
+      "caseId": "SYN-MOD-007-N2",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: \u001b[31m[IMPORT_ERROR]\u001b[0m 无法导入模块 'TestDsl'"
+    },
+    {
+      "caseId": "SYN-MOD-007-N3",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: \u001b[31m[IMPORT_ERROR]\u001b[0m 无法导入模块 'TestDsl'"
+    },
+    {
+      "caseId": "SYN-OP-007-N3",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: The invoked member is not supported before the type is created."
+    },
+    {
+      "caseId": "SYN-ERR-001-N4",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: Derived.work IL_0022: Unexpected type on the stack. [StackUnexpected] found=Int32 expected=ref 'object'"
+    },
+    {
+      "caseId": "SYN-ERR-004-N9",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: Type must be a runtime Type object."
+    },
+    {
+      "caseId": "SYN-PAT-001-N3",
+      "reason": "Diagnostic: [Execute] CompilerException (Code=COMPILER_ERROR, Line=1): IL_VERIFICATION_FAILED: <compile>: This non-CLS method is not implemented."
+    }
+  ]
 }

@@ -126,7 +126,7 @@ public static class PersistedIlCompiler
                 MethodAttributes.Public | MethodAttributes.Static,
                 typeof(void),
                 Type.EmptyTypes);
-            var execIl = executeMethod.GetILGenerator();
+            var execIl = executeMethod.GetILGenerator(64 * 1024);
             var returnLabel = execIl.DefineLabel();
             local.ReturnLabel = returnLabel;
 
@@ -157,7 +157,7 @@ public static class PersistedIlCompiler
                     MethodAttributes.Public | MethodAttributes.Static,
                     typeof(void),
                     [typeof(string[])]);
-                var mainIl = mainMethod.GetILGenerator();
+                var mainIl = mainMethod.GetILGenerator(64 * 1024);
                 if (options.EmitDslBootstrap)
                 {
                     var bootstrapType = Type.GetType(
@@ -186,7 +186,7 @@ public static class PersistedIlCompiler
             if (matchCapture.Entries.Count > 0)
             {
                 var typeInitializer = entryTypeBuilder.DefineTypeInitializer();
-                var initIl = typeInitializer.GetILGenerator();
+                var initIl = typeInitializer.GetILGenerator(64 * 1024);
                 var registerMethod = typeof(IlMatchRegistry).GetMethod(
                     nameof(IlMatchRegistry.RegisterPersistedStructuralPattern))!;
                 foreach (var registration in matchCapture.Entries)

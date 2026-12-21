@@ -48,9 +48,9 @@ public class TypeGetInterfacesMethod : BaseInstanceMethod
     /// <summary>
     /// 辅助方法：获取接口列表
     /// </summary>
-    public static ListLangValue GetInterfacesHelper(TypeLangValue typeValue, VariateManager manager)
+    public static ListLangValue GetInterfacesHelper(LangValueType typeValueArg, VariateManager manager)
     {
-        var interfaces = typeValue.GetInterfaces(manager);
+        var interfaces = IlHelperGuards.Type(typeValueArg).GetInterfaces(manager);
         return new ListLangValue(interfaces.Cast<LangValueType>().ToList());
     }
 

@@ -47,9 +47,9 @@ public class StringIndexOfMethod : BaseInstanceMethod
         ilGenerator.Emit(OpCodes.Call, helperMethod!);
     }
 
-    public static IntLangValue IndexOfHelper(StringLangValue str, StringLangValue value)
+    public static IntLangValue IndexOfHelper(LangValueType strValue, LangValueType valueValue)
     {
-        return new IntLangValue(str.Value.IndexOf(value.Value, StringComparison.Ordinal));
+        return new IntLangValue(IlHelperGuards.String(strValue).Value.IndexOf(IlHelperGuards.String(valueValue).Value, StringComparison.Ordinal));
     }
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)

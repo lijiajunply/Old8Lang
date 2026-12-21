@@ -248,7 +248,7 @@ public static partial class ClassInitRuntimeExtensions
         }
 
         var initializer = typeBuilder.DefineTypeInitializer();
-        var ilGenerator = initializer.GetILGenerator();
+        var ilGenerator = initializer.GetILGenerator(64 * 1024);
 
         // 静态字段初始化表达式的求值环境不带类实例，但仍需能解析已声明的类与静态成员。
         var initializerLocal = new LocalManager
@@ -414,7 +414,7 @@ public static partial class ClassInitRuntimeExtensions
         // 保存到LocalManager，以便在方法中创建实例
         local.CurrentConstructorBuilder = constructorBuilder;
         
-        var ctorIl = constructorBuilder.GetILGenerator();
+        var ctorIl = constructorBuilder.GetILGenerator(64 * 1024);
 
         // 1. 调用基类的无参数构造函数
         ctorIl.Emit(OpCodes.Ldarg_0);
@@ -759,7 +759,7 @@ public static partial class ClassInitRuntimeExtensions
         methodLocal.CurrentInitMethodBuilder = local.CurrentInitMethodBuilder;
 
         // 创建方法的IL生成器
-        var methodIl = methodBuilder.GetILGenerator();
+        var methodIl = methodBuilder.GetILGenerator(64 * 1024);
 
         // ReturnStatement 使用此类型校验并转换返回值，包括 object 到值类型的拆箱。
         methodLocal.ReturnTypeAnnotation = funcValue.Id?.AssumptionType?.Trim();
@@ -1005,7 +1005,7 @@ public static partial class ClassInitRuntimeExtensions
                 returnType,
                 suppliedParameterTypes);
 
-            var il = overload.GetILGenerator();
+            var il = overload.GetILGenerator(64 * 1024);
             il.Emit(OpCodes.Ldarg_0);
             for (var i = 0; i < supplied; i++)
             {
@@ -1115,7 +1115,7 @@ public static partial class ClassInitRuntimeExtensions
 
         typeBuilder.DefineMethodOverride(bridgeMethod, baseMethod);
 
-        var il = bridgeMethod.GetILGenerator();
+        var il = bridgeMethod.GetILGenerator(64 * 1024);
 
         // 4. 加载 this
         il.Emit(OpCodes.Ldarg_0);

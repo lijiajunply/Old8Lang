@@ -1585,7 +1585,7 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
         typeBuilder.AddInterfaceImplementation(typeof(IAsyncStateMachine));
         typeBuilder.DefineMethodOverride(moveNextMethod, typeof(IAsyncStateMachine).GetMethod("MoveNext")!);
 
-        var il = moveNextMethod.GetILGenerator();
+        var il = moveNextMethod.GetILGenerator(64 * 1024);
         MoveNextIl = il;
         
         // 定义返回标签
@@ -1844,7 +1844,7 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
 
         typeBuilder.DefineMethodOverride(setStateMachineMethod, typeof(IAsyncStateMachine).GetMethod("SetStateMachine")!);
 
-        var il = setStateMachineMethod.GetILGenerator();
+        var il = setStateMachineMethod.GetILGenerator(64 * 1024);
         il.Emit(OpCodes.Ldarg_0);
         il.Emit(OpCodes.Ldflda, BuilderField!);
         il.Emit(OpCodes.Ldarg_1);

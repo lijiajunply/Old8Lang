@@ -1,3 +1,4 @@
+using Old8Lang.InstanceMethods.Core;
 using System.Reflection;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
@@ -20,9 +21,9 @@ public class StringToLowerMethod : StringMethodBase
     /// <summary>
     /// 辅助方法：转换为小写
     /// </summary>
-    public static string ToLowerHelper(StringLangValue str)
+    public static string ToLowerHelper(LangValueType strValue)
     {
-        return str.Value.ToLower();
+        return IlHelperGuards.String(strValue).Value.ToLower();
     }
 
     protected override LangValueType ExecuteOnString(string value, SourcePosition position)

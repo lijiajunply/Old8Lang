@@ -104,6 +104,13 @@ partial class CompilerVisitor
 
         ilGenerator.Emit(OpCodes.Call, sliceMethod);
 
+        // Slice 返回 object，但类型推断保持集合静态类型；按推断类型补 castclass
+        // 使切片结果可用于强类型全局/字段/实参，同时满足 ECMA-335 栈类型校验。
+        if (targetType is not null && !targetType.IsValueType && targetType != typeof(object))
+        {
+            ilGenerator.Emit(OpCodes.Castclass, targetType);
+        }
+
         return null;
     
     }
@@ -325,7 +332,12 @@ partial class CompilerVisitor
             node.HandleGenericClassInstantiation(ilGenerator, local, name);
             if (node.IsFunctionCall)
             {
-                var genericInstanceLocal = ilGenerator.DeclareLocal(typeof(object));
+                var instanceType = node.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+                if (instanceType == typeof(void) || NoNormalExitType.Is(instanceType))
+                {
+                    instanceType = typeof(object);
+                }
+                var genericInstanceLocal = ilGenerator.DeclareLocal(instanceType);
                 ilGenerator.Emit(OpCodes.Stloc, genericInstanceLocal);
                 if (node.Initializers is { Count: > 0 })
                 {
@@ -424,7 +436,14 @@ partial class CompilerVisitor
     /// </summary>
     private static void EmitConcatOperand(ILGenerator ilGenerator, Type? operandType)
     {
-        if (operandType == typeof(string)) return;
+        if (operandType == typeof(string))
+        {
+            // 动态成员分派路径编译期按语言签名推断为 string，但运行期调用桥返回 object；
+            // 显式 castclass 让栈上类型与 string.Concat(string, string) 的形参一致，
+            // 避免生成不可校验的 IL（ECMA-335 要求引用类型精确可赋值）。
+            ilGenerator.Emit(OpCodes.Castclass, typeof(string));
+            return;
+        }
 
         if (operandType is { IsValueType: true })
         {

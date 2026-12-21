@@ -60,19 +60,19 @@ public class StringPadRightMethod : BaseInstanceMethod
         }
     }
 
-    public static string PadRightHelper(StringLangValue str, IntLangValue width)
+    public static string PadRightHelper(LangValueType strValue, LangValueType widthValue)
     {
-        return str.Value.PadRight(width.Value);
+        return IlHelperGuards.String(strValue).Value.PadRight(IlHelperGuards.Int(widthValue).Value);
     }
 
-    public static string PadRightWithCharHelper(StringLangValue str, IntLangValue width, LangValueType charParam)
+    public static string PadRightWithCharHelper(LangValueType strValue, LangValueType widthValue, LangValueType charParam)
     {
         char paddingChar = ' ';
         if (charParam is StringLangValue charStr && charStr.Value.Length > 0)
             paddingChar = charStr.Value[0];
         else if (charParam is CharLangValue charVal)
             paddingChar = charVal.Value;
-        return str.Value.PadRight(width.Value, paddingChar);
+        return IlHelperGuards.String(strValue).Value.PadRight(IlHelperGuards.Int(widthValue).Value, paddingChar);
     }
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)

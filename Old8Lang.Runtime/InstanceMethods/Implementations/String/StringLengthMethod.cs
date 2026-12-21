@@ -48,9 +48,9 @@ public class StringLengthMethod : BaseInstanceMethod
     /// <summary>
     /// 辅助方法：获取字符串长度
     /// </summary>
-    public static IntLangValue LengthHelper(StringLangValue str)
+    public static IntLangValue LengthHelper(LangValueType strValue)
     {
-        return new IntLangValue(str.Value.Length);
+        return new IntLangValue(IlHelperGuards.String(strValue).Value.Length);
     }
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)

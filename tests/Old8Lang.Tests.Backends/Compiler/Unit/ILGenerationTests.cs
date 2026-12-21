@@ -1,3 +1,4 @@
+using Old8Lang.Compiler.Verification;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Backends.Compiler.Unit;
@@ -26,7 +27,11 @@ public class IlGenerationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test.old8", interpreter);
 
         // Assert
-        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
+        var verifyInterpreter = new LangInterpreter();
+        var verifyAst = verifyInterpreter.Build(code);
+        var verification = EcmaIlVerificationService.Verify(verifyAst, verifyInterpreter, "test.old8");
+        Assert.Empty(verification.Issues);
+        compiledAction();
     }
 
     /// <summary>
@@ -53,7 +58,11 @@ public class IlGenerationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test.old8", interpreter);
 
         // Assert
-        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
+        var verifyInterpreter = new LangInterpreter();
+        var verifyAst = verifyInterpreter.Build(code);
+        var verification = EcmaIlVerificationService.Verify(verifyAst, verifyInterpreter, "test.old8");
+        Assert.Empty(verification.Issues);
+        compiledAction();
     }
 
     /// <summary>
@@ -80,7 +89,11 @@ public class IlGenerationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test.old8", interpreter);
 
         // Assert
-        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
+        var verifyInterpreter = new LangInterpreter();
+        var verifyAst = verifyInterpreter.Build(code);
+        var verification = EcmaIlVerificationService.Verify(verifyAst, verifyInterpreter, "test.old8");
+        Assert.Empty(verification.Issues);
+        compiledAction();
     }
 
     /// <summary>
@@ -104,7 +117,11 @@ public class IlGenerationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test.old8", interpreter);
 
         // Assert
-        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
+        var verifyInterpreter = new LangInterpreter();
+        var verifyAst = verifyInterpreter.Build(code);
+        var verification = EcmaIlVerificationService.Verify(verifyAst, verifyInterpreter, "test.old8");
+        Assert.Empty(verification.Issues);
+        compiledAction();
     }
 
     /// <summary>
@@ -129,7 +146,11 @@ public class IlGenerationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test.old8", interpreter);
 
         // Assert
-        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
+        var verifyInterpreter = new LangInterpreter();
+        var verifyAst = verifyInterpreter.Build(code);
+        var verification = EcmaIlVerificationService.Verify(verifyAst, verifyInterpreter, "test.old8");
+        Assert.Empty(verification.Issues);
+        compiledAction();
     }
 
     /// <summary>
@@ -163,7 +184,11 @@ public class IlGenerationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test.old8", interpreter);
 
         // Assert
-        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
+        var verifyInterpreter = new LangInterpreter();
+        var verifyAst = verifyInterpreter.Build(code);
+        var verification = EcmaIlVerificationService.Verify(verifyAst, verifyInterpreter, "test.old8");
+        Assert.Empty(verification.Issues);
+        compiledAction();
     }
 
     /// <summary>
@@ -186,7 +211,11 @@ public class IlGenerationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test.old8", interpreter);
 
         // Assert
-        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
+        var verifyInterpreter = new LangInterpreter();
+        var verifyAst = verifyInterpreter.Build(code);
+        var verification = EcmaIlVerificationService.Verify(verifyAst, verifyInterpreter, "test.old8");
+        Assert.Empty(verification.Issues);
+        compiledAction();
     }
 
     /// <summary>
@@ -208,7 +237,11 @@ public class IlGenerationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test.old8", interpreter);
 
         // Assert
-        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
+        var verifyInterpreter = new LangInterpreter();
+        var verifyAst = verifyInterpreter.Build(code);
+        var verification = EcmaIlVerificationService.Verify(verifyAst, verifyInterpreter, "test.old8");
+        Assert.Empty(verification.Issues);
+        compiledAction();
     }
 
     /// <summary>
@@ -232,7 +265,11 @@ public class IlGenerationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test.old8", interpreter);
 
         // Assert
-        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
+        var verifyInterpreter = new LangInterpreter();
+        var verifyAst = verifyInterpreter.Build(code);
+        var verification = EcmaIlVerificationService.Verify(verifyAst, verifyInterpreter, "test.old8");
+        Assert.Empty(verification.Issues);
+        compiledAction();
     }
 
     /// <summary>
@@ -257,7 +294,11 @@ public class IlGenerationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test.old8", interpreter);
 
         // Assert
-        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
+        var verifyInterpreter = new LangInterpreter();
+        var verifyAst = verifyInterpreter.Build(code);
+        var verification = EcmaIlVerificationService.Verify(verifyAst, verifyInterpreter, "test.old8");
+        Assert.Empty(verification.Issues);
+        compiledAction();
     }
 
     /// <summary>
@@ -289,7 +330,11 @@ public class IlGenerationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test.old8", interpreter);
 
         // Assert
-        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
+        var verifyInterpreter = new LangInterpreter();
+        var verifyAst = verifyInterpreter.Build(code);
+        var verification = EcmaIlVerificationService.Verify(verifyAst, verifyInterpreter, "test.old8");
+        Assert.Empty(verification.Issues);
+        compiledAction();
     }
 
     /// <summary>
@@ -313,6 +358,10 @@ public class IlGenerationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test.old8", interpreter);
 
         // Assert
-        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
+        var verifyInterpreter = new LangInterpreter();
+        var verifyAst = verifyInterpreter.Build(code);
+        var verification = EcmaIlVerificationService.Verify(verifyAst, verifyInterpreter, "test.old8");
+        Assert.Empty(verification.Issues);
+        compiledAction();
     }
 }

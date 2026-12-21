@@ -1055,6 +1055,13 @@ partial class CompilerVisitor
                     var argumentType = argument.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
                     argument.Accept(this);
                     IlTypeCoercion.Emit(ilGenerator, argumentType, initBinding.ParameterTypes[i]);
+                    // 全局槽等表达式的发射栈类型可能比推断类型更宽（实测为 object），
+                    // 目标形参是非 object 引用类型时补一次铸铁，确保 IL 栈类型与签名一致。
+                    if (!initBinding.ParameterTypes[i].IsValueType &&
+                        initBinding.ParameterTypes[i] != typeof(object))
+                    {
+                        ilGenerator.Emit(OpCodes.Castclass, initBinding.ParameterTypes[i]);
+                    }
                     initArgLocals[i] = ilGenerator.DeclareLocal(initBinding.ParameterTypes[i]);
                     ilGenerator.Emit(OpCodes.Stloc, initArgLocals[i]);
                 }

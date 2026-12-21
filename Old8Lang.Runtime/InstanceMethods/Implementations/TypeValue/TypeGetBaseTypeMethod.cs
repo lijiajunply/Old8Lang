@@ -48,9 +48,9 @@ public class TypeGetBaseTypeMethod : BaseInstanceMethod
     /// <summary>
     /// 辅助方法：获取父类型
     /// </summary>
-    public static LangValueType GetBaseTypeHelper(TypeLangValue typeValue, VariateManager manager)
+    public static LangValueType GetBaseTypeHelper(LangValueType typeValueArg, VariateManager manager)
     {
-        var baseType = typeValue.GetBaseType(manager);
+        var baseType = IlHelperGuards.Type(typeValueArg).GetBaseType(manager);
         return baseType ?? (LangValueType)new NullLangValue();
     }
 

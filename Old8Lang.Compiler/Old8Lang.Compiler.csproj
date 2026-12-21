@@ -4,7 +4,15 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="dotnet-ilverify" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
     <ProjectReference Include="..\Old8Lang.Runtime\Old8Lang.Runtime.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="ILVerify">
+      <HintPath>$(NuGetPackageRoot)dotnet-ilverify/10.0.16/tools/net10.0/any/ILVerify.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
   </ItemGroup>
 
 </Project>

@@ -419,6 +419,17 @@ internal static class ComparisonOpHelper
                 nameof(Old8Lang.Runtime.LangCollectionEquality.DeepEquals))!;
             ilGenerator.Emit(OpCodes.Call, equalsMethod);
         }
+        else if (leftOpType != null && rightOpType != null &&
+                 leftOpType != rightOpType &&
+                 !(IsNumericType(leftOpType) && IsNumericType(rightOpType)))
+        {
+            // 静态类型不同的异类比较（如 string 与 int）不能直接 ceq：
+            // 两侧栈类型不同会生成不可校验的 IL。走与 object 分支相同的运行期值比较。
+            EmitBoxedOperands(left, right, leftOpType, rightOpType, ilGenerator, local);
+            var equalsMethod = typeof(Old8Lang.Runtime.LangCollectionEquality).GetMethod(
+                nameof(Old8Lang.Runtime.LangCollectionEquality.DeepEquals))!;
+            ilGenerator.Emit(OpCodes.Call, equalsMethod);
+        }
         else
         {
             left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));

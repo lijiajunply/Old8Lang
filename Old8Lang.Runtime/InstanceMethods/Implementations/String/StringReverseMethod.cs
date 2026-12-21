@@ -1,3 +1,4 @@
+using Old8Lang.InstanceMethods.Core;
 using System.Reflection;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
@@ -14,9 +15,9 @@ public class StringReverseMethod : StringMethodBase
     protected override MethodInfo IlHelper =>
         typeof(StringReverseMethod).GetMethod(nameof(ReverseHelper), BindingFlags.Static | BindingFlags.Public)!;
 
-    public static string ReverseHelper(StringLangValue str)
+    public static string ReverseHelper(LangValueType strValue)
     {
-        var charArray = str.Value.ToCharArray();
+        var charArray = IlHelperGuards.String(strValue).Value.ToCharArray();
         System.Array.Reverse(charArray);
         return new string(charArray);
     }

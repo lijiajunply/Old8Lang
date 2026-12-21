@@ -51,7 +51,7 @@ public partial class AsyncGeneratorLangValue
         
         typeBuilder.DefineMethodOverride(methodBuilder, typeof(IAsyncEnumerable<object>).GetMethod("GetAsyncEnumerator")!);
         
-        var methodIl = methodBuilder.GetILGenerator();
+        var methodIl = methodBuilder.GetILGenerator(64 * 1024);
         
         // 创建一个空的异步枚举器
         // 我们需要创建一个实现了IAsyncEnumerator<object>的类
@@ -74,7 +74,7 @@ public partial class AsyncGeneratorLangValue
             typeof(object),
             Type.EmptyTypes);
         
-        var currentGetIl = currentGetMethod.GetILGenerator();
+        var currentGetIl = currentGetMethod.GetILGenerator(64 * 1024);
         currentGetIl.Emit(OpCodes.Ldnull);
         currentGetIl.Emit(OpCodes.Ret);
         
@@ -87,7 +87,7 @@ public partial class AsyncGeneratorLangValue
             typeof(ValueTask<bool>),
             Type.EmptyTypes);
         
-        var moveNextIl = moveNextMethod.GetILGenerator();
+        var moveNextIl = moveNextMethod.GetILGenerator(64 * 1024);
         moveNextIl.Emit(OpCodes.Ldc_I4_0); // false
         moveNextIl.Emit(OpCodes.Newobj, typeof(ValueTask<bool>).GetConstructor([typeof(bool)])!);
         moveNextIl.Emit(OpCodes.Ret);
@@ -99,7 +99,7 @@ public partial class AsyncGeneratorLangValue
             typeof(ValueTask),
             Type.EmptyTypes);
         
-        var disposeIl = disposeMethod.GetILGenerator();
+        var disposeIl = disposeMethod.GetILGenerator(64 * 1024);
         disposeIl.Emit(OpCodes.Newobj, typeof(ValueTask).GetConstructor(Type.EmptyTypes)!);
         disposeIl.Emit(OpCodes.Ret);
         

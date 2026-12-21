@@ -52,8 +52,9 @@ public class TypeGetFieldNamesMethod : BaseInstanceMethod
     /// <summary>
     /// 辅助方法：获取字段名列表
     /// </summary>
-    public static ListLangValue GetFieldNamesHelper(TypeLangValue typeValue, VariateManager manager)
+    public static ListLangValue GetFieldNamesHelper(LangValueType typeValueArg, VariateManager manager)
     {
+        var typeValue = IlHelperGuards.Type(typeValueArg);
         var fieldNames = typeValue.GetFieldNames(manager);
         return new ListLangValue(
             fieldNames.Select(name => new StringLangValue(name))

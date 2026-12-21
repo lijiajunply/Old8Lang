@@ -52,8 +52,9 @@ public class TypeGetMethodNamesMethod : BaseInstanceMethod
     /// <summary>
     /// 辅助方法：获取方法名列表
     /// </summary>
-    public static ListLangValue GetMethodNamesHelper(TypeLangValue typeValue, VariateManager manager)
+    public static ListLangValue GetMethodNamesHelper(LangValueType typeValueArg, VariateManager manager)
     {
+        var typeValue = IlHelperGuards.Type(typeValueArg);
         var methodNames = typeValue.GetMethodNames(manager);
         return new ListLangValue(
             methodNames.Select(name => new StringLangValue(name))

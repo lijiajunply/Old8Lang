@@ -57,9 +57,9 @@ public class StringSplitMethod : BaseInstanceMethod
     /// <summary>
     /// 辅助方法：分割字符串
     /// </summary>
-    public static ListLangValue SplitHelper(StringLangValue str, StringLangValue separator)
+    public static ListLangValue SplitHelper(LangValueType strValue, LangValueType separatorValue)
     {
-        var parts = str.Value.Split(new[] { separator.Value }, StringSplitOptions.None);
+        var parts = IlHelperGuards.String(strValue).Value.Split(new[] { IlHelperGuards.String(separatorValue).Value }, StringSplitOptions.None);
         var result = parts.Select(p => (LangValueType)new StringLangValue(p)).ToList();
         return new ListLangValue(result);
     }

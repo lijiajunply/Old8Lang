@@ -548,6 +548,8 @@ public abstract class InProcessBackendAdapter : IBackendAdapter
                 host,
                 interpreter,
                 ast,
+                preparedSource,
+                caseDef.CaseId,
                 virtualFilePath,
                 workspace.DirectoryPath,
                 caseDef.ObservedGlobals,
@@ -595,6 +597,8 @@ public abstract class InProcessBackendAdapter : IBackendAdapter
         Old8Host host,
         LangInterpreter interpreter,
         BlockStatement ast,
+        string sourceCode,
+        string caseId,
         string virtualFilePath,
         string workspaceDirectory,
         IReadOnlyList<string> observedGlobals,
@@ -627,6 +631,8 @@ public sealed class InterpreterAdapter : InProcessBackendAdapter
         Old8Host host,
         LangInterpreter interpreter,
         BlockStatement ast,
+        string sourceCode,
+        string caseId,
         string virtualFilePath,
         string workspaceDirectory,
         IReadOnlyList<string> observedGlobals,
@@ -647,6 +653,8 @@ public sealed class IlAdapter : InProcessBackendAdapter
         Old8Host host,
         LangInterpreter interpreter,
         BlockStatement ast,
+        string sourceCode,
+        string caseId,
         string virtualFilePath,
         string workspaceDirectory,
         IReadOnlyList<string> observedGlobals,
@@ -657,8 +665,24 @@ public sealed class IlAdapter : InProcessBackendAdapter
 
         setStage(ExecutionStage.Execute);
         compiled();
+        var globals = ReadInterpreterGlobals(interpreter, observedGlobals);
 
-        return ReadInterpreterGlobals(interpreter, observedGlobals);
+        // 每条可持久化编译的 IL 契约用例执行后都走 ECMA-335 全方法校验（含未执行分支、
+        // 类方法、闭包与状态机）；已登记的持久化编译器缺口按精确 CaseId 跳过。
+        if (!PersistedIlVerificationGaps.ShouldSkip(caseId))
+        {
+            var verifyHost = IsolatedHostFactory.CreateHost();
+            var verification = Old8Lang.Compiler.Verification.EcmaIlVerificationService.Verify(
+                verifyHost.CreateInterpreter(), sourceCode, virtualFilePath);
+            if (!verification.IsValid)
+            {
+                throw new CompilerException(
+                    $"IL_VERIFICATION_FAILED: {verification.ErrorSummary}",
+                    new Old8Lang.SourcePosition(1, 1));
+            }
+        }
+
+        return globals;
     }
 }
 
@@ -678,6 +702,8 @@ public sealed class VmAdapter : InProcessBackendAdapter
         Old8Host host,
         LangInterpreter interpreter,
         BlockStatement ast,
+        string sourceCode,
+        string caseId,
         string virtualFilePath,
         string workspaceDirectory,
         IReadOnlyList<string> observedGlobals,

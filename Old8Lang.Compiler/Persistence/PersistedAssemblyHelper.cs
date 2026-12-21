@@ -78,7 +78,7 @@ internal static class PersistedAssemblyHelper
         var field = local.PersistedTypeBuilder!.DefineField(
             $"__global_{name}",
             fieldType,
-            FieldAttributes.Private | FieldAttributes.Static);
+            FieldAttributes.Public | FieldAttributes.Static);
         local.PersistedGlobalFields[name] = field;
         return field;
     }
@@ -160,7 +160,7 @@ internal static class PersistedAssemblyHelper
                 returnType,
                 parameterTypes);
 
-            var lambdaIl = staticLambda.GetILGenerator();
+            var lambdaIl = staticLambda.GetILGenerator(64 * 1024);
             funcLocal.ReturnValueLocal = returnType == typeof(void) ? null : lambdaIl.DeclareLocal(returnType);
             for (int i = 0; i < func.Ids.Count; i++)
             {
@@ -202,7 +202,7 @@ internal static class PersistedAssemblyHelper
             MethodAttributes.Public,
             returnType,
             parameterTypes);
-        var invokeIl = invokeMethod.GetILGenerator();
+        var invokeIl = invokeMethod.GetILGenerator(64 * 1024);
 
         // 捕获读写直接使用环境槽位；不能把值复制到普通局部变量而丢失调用间状态。
         var environmentLocal = invokeIl.DeclareLocal(typeof(object[]));

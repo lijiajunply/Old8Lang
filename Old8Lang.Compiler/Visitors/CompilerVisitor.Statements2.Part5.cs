@@ -472,7 +472,7 @@ partial class CompilerVisitor
                 returnType,
                 parameterTypes!);
             compiledFuncMethod = methodBuilder;
-            methodIl = methodBuilder.GetILGenerator();
+            methodIl = methodBuilder.GetILGenerator(64 * 1024);
             local.PersistedStaticMethods[delegateKey] = methodBuilder;
         }
         else

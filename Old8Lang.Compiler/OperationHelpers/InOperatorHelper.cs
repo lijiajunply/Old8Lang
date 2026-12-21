@@ -11,7 +11,7 @@ namespace Old8Lang.AST.Expression.OperationHelpers;
 /// In 操作符助手类
 /// 处理 in 操作符的 IL 代码生成，支持 List、Array、Dictionary、String 等集合类型
 /// </summary>
-internal static class InOperatorHelper
+public static class InOperatorHelper
 {
     /// <summary>
     /// 交换栈上两个值的顺序

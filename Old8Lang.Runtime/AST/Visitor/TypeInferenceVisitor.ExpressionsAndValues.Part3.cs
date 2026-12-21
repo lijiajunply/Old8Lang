@@ -305,7 +305,10 @@ return node.Value.GetType();
             var shadowed = ShadowStructuralPatternBindings(matchCase);
             try
             {
-                caseTypes.Add(matchCase.ResultExpression.Accept(this));
+                using (OperationTypeCache.Bypass())
+                {
+                    caseTypes.Add(matchCase.ResultExpression.Accept(this));
+                }
             }
             finally
             {

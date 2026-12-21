@@ -49,8 +49,11 @@ public class TupleSliceMethod : BaseInstanceMethod
         IlNativeCollectionBridge.EmitBridgeCall(this, instance, parameters, ilGenerator, local);
     }
 
-    public static TupleLangValue SliceHelper(TupleLangValue tuple, IntLangValue start, IntLangValue end)
+    public static TupleLangValue SliceHelper(LangValueType tupleValue, LangValueType startValue, LangValueType endValue)
     {
+        var tuple = IlHelperGuards.Tuple(tupleValue);
+        var start = IlHelperGuards.Int(startValue);
+        var end = IlHelperGuards.Int(endValue);
         return tuple.Slice(start.Value, end.Value) as TupleLangValue ?? new TupleLangValue([]);
     }
 

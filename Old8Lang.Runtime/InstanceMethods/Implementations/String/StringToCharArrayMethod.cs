@@ -1,3 +1,4 @@
+using Old8Lang.InstanceMethods.Core;
 using System.Reflection;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
@@ -14,9 +15,9 @@ public class StringToCharArrayMethod : StringMethodBase
     protected override MethodInfo IlHelper =>
         typeof(StringToCharArrayMethod).GetMethod(nameof(ToCharArrayHelper), BindingFlags.Static | BindingFlags.Public)!;
 
-    public static ListLangValue ToCharArrayHelper(StringLangValue str)
+    public static ListLangValue ToCharArrayHelper(LangValueType strValue)
     {
-        var chars = str.Value.Select(c => (LangValueType)new CharLangValue(c)).ToList();
+        var chars = IlHelperGuards.String(strValue).Value.Select(c => (LangValueType)new CharLangValue(c)).ToList();
         return new ListLangValue(chars);
     }
 

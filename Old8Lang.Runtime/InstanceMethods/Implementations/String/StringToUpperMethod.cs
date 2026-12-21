@@ -1,3 +1,4 @@
+using Old8Lang.InstanceMethods.Core;
 using System.Reflection;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
@@ -20,9 +21,9 @@ public class StringToUpperMethod : StringMethodBase
     /// <summary>
     /// 辅助方法：转换为大写
     /// </summary>
-    public static string ToUpperHelper(StringLangValue str)
+    public static string ToUpperHelper(LangValueType strValue)
     {
-        return str.Value.ToUpper();
+        return IlHelperGuards.String(strValue).Value.ToUpper();
     }
 
     protected override LangValueType ExecuteOnString(string value, SourcePosition position)

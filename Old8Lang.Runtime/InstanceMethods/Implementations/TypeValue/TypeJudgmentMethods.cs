@@ -38,9 +38,9 @@ public class TypeIsInterfaceMethod : BaseInstanceMethod
         ilGenerator.Emit(OpCodes.Call, helperMethod!);
     }
 
-    public static bool IsInterfaceHelper(TypeLangValue typeValue, VariateManager? manager)
+    public static bool IsInterfaceHelper(LangValueType typeValueArg, VariateManager? manager)
     {
-        return typeValue.IsInterface(manager ?? new VariateManager());
+        return IlHelperGuards.Type(typeValueArg).IsInterface(manager ?? new VariateManager());
     }
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
@@ -86,9 +86,9 @@ public class TypeIsPrimitiveMethod : BaseInstanceMethod
         ilGenerator.Emit(OpCodes.Call, helperMethod!);
     }
 
-    public static bool IsPrimitiveHelper(TypeLangValue typeValue)
+    public static bool IsPrimitiveHelper(LangValueType typeValueArg)
     {
-        return typeValue.IsPrimitive();
+        return IlHelperGuards.Type(typeValueArg).IsPrimitive();
     }
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
@@ -130,9 +130,9 @@ public class TypeIsGenericMethod : BaseInstanceMethod
         ilGenerator.Emit(OpCodes.Call, helperMethod!);
     }
 
-    public static bool IsGenericHelper(TypeLangValue typeValue, VariateManager? manager)
+    public static bool IsGenericHelper(LangValueType typeValueArg, VariateManager? manager)
     {
-        return typeValue.IsGeneric(manager ?? new VariateManager());
+        return IlHelperGuards.Type(typeValueArg).IsGeneric(manager ?? new VariateManager());
     }
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)

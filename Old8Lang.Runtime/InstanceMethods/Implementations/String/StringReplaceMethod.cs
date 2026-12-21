@@ -63,9 +63,9 @@ public class StringReplaceMethod : BaseInstanceMethod
     /// <summary>
     /// 辅助方法：替换字符串
     /// </summary>
-    public static string ReplaceHelper(StringLangValue str, StringLangValue oldValue, StringLangValue newValue)
+    public static string ReplaceHelper(LangValueType strValue, LangValueType oldValueValue, LangValueType newValueValue)
     {
-        return str.Value.Replace(oldValue.Value, newValue.Value);
+        return IlHelperGuards.String(strValue).Value.Replace(IlHelperGuards.String(oldValueValue).Value, IlHelperGuards.String(newValueValue).Value);
     }
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)

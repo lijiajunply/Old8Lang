@@ -54,11 +54,11 @@ public class StringContainsMethod : BaseInstanceMethod
     /// <summary>
     /// 辅助方法：检查是否包含子字符串
     /// </summary>
-    public static bool ContainsHelper(StringLangValue str, StringLangValue value)
+    public static bool ContainsHelper(LangValueType strValue, LangValueType valueValue)
     {
         // IL 路径统一用原生 bool 返回：与其他返回 bool 的实例方法一致，
         // 这样 Assert.True(...) / if 条件等原生布尔上下文可以直接使用。
-        return str.Value.Contains(value.Value);
+        return IlHelperGuards.String(strValue).Value.Contains(IlHelperGuards.String(valueValue).Value);
     }
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)

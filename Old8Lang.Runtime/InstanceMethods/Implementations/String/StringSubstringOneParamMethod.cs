@@ -67,8 +67,10 @@ public class StringSubstringOneParamMethod : BaseInstanceMethod
         ilGenerator.Emit(OpCodes.Call, helperMethod!);
     }
 
-    public static string SubstringHelper(StringLangValue str, IntLangValue start)
+    public static string SubstringHelper(LangValueType strValue, LangValueType startValue)
     {
+        var str = IlHelperGuards.String(strValue);
+        var start = IlHelperGuards.Int(startValue);
         if (start.Value < 0 || start.Value > str.Value.Length)
         {
             throw new ArgumentError(new SourcePosition(0, 0), $"起始索引 {start.Value} 超出范围 [0, {str.Value.Length}]");

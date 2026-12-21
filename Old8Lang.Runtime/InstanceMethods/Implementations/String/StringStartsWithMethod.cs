@@ -39,11 +39,11 @@ public class StringStartsWithMethod : BaseInstanceMethod
         ilGenerator.Emit(OpCodes.Call, helperMethod!);
     }
 
-    public static bool StartsWithHelper(StringLangValue str, StringLangValue value)
+    public static bool StartsWithHelper(LangValueType strValue, LangValueType valueValue)
     {
         // IL 路径统一用原生 bool 返回：与其他返回 bool 的实例方法一致，
         // 这样 Assert.True(...) / if 条件等原生布尔上下文可以直接使用。
-        return str.Value.StartsWith(value.Value);
+        return IlHelperGuards.String(strValue).Value.StartsWith(IlHelperGuards.String(valueValue).Value);
     }
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)

@@ -208,7 +208,7 @@ internal static class SetStatementRuntimeExtensions
                 field = local.PersistedTypeBuilder.DefineField(
                     $"__global_{slotName}",
                     fieldType,
-                    System.Reflection.FieldAttributes.Private | System.Reflection.FieldAttributes.Static);
+                    System.Reflection.FieldAttributes.Public | System.Reflection.FieldAttributes.Static);
                 local.PersistedGlobalFields[slotName] = field;
             }
 

@@ -420,6 +420,11 @@ public partial class CompilerVisitor
                         typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.UnwrapDynamic))!);
                     ilGenerator.Emit(OpCodes.Unbox_Any, fieldInfo.FieldType);
                 }
+                else
+                {
+                    // 引用类型字段的窄化写入（object -> string / 用户类）需要铸铁。
+                    IlTypeCoercion.Emit(ilGenerator, fieldValueType, fieldInfo.FieldType);
+                }
             }
 
             ilGenerator.Emit(fieldInfo.IsStatic ? OpCodes.Stsfld : OpCodes.Stfld, fieldInfo);
@@ -898,6 +903,10 @@ public partial class CompilerVisitor
                     ilGenerator.Emit(OpCodes.Call,
                         typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.UnwrapDynamic))!);
                     ilGenerator.Emit(OpCodes.Unbox_Any, fieldInfo.FieldType);
+                }
+                else
+                {
+                    IlTypeCoercion.Emit(ilGenerator, fieldValueType, fieldInfo.FieldType);
                 }
             }
 

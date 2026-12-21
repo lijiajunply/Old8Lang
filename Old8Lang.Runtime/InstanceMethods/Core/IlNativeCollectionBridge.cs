@@ -104,9 +104,23 @@ public static class IlNativeCollectionBridge
         {
             ilGenerator.Emit(OpCodes.Unbox_Any, expectedReturnType);
         }
-        else if (expectedReturnType != typeof(object) && !typeof(LangValueType).IsAssignableFrom(expectedReturnType))
+        else if (expectedReturnType != typeof(object))
         {
-            ilGenerator.Emit(OpCodes.Castclass, expectedReturnType);
+            if (typeof(LangValueType).IsAssignableFrom(expectedReturnType))
+            {
+                // 桥接返回 object：对声明为语言值的方法统一 Wrap 成 LangValueType
+                //（Wrap 对已是 LangValueType 的值原样返回），再窄化到具体子类。
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.Wrap))!);
+                if (expectedReturnType != typeof(LangValueType))
+                {
+                    ilGenerator.Emit(OpCodes.Castclass, expectedReturnType);
+                }
+            }
+            else
+            {
+                ilGenerator.Emit(OpCodes.Castclass, expectedReturnType);
+            }
         }
     }
 

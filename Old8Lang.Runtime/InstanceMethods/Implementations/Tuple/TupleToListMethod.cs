@@ -36,9 +36,9 @@ public class TupleToListMethod : BaseInstanceMethod
         IlNativeCollectionBridge.EmitBridgeCall(this, instance, parameters, ilGenerator, local);
     }
 
-    public static ListLangValue ToListHelper(TupleLangValue tuple)
+    public static ListLangValue ToListHelper(LangValueType tupleValue)
     {
-        return new ListLangValue(tuple.ItemValues.ToList());
+        return new ListLangValue(IlHelperGuards.Tuple(tupleValue).ItemValues.ToList());
     }
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)

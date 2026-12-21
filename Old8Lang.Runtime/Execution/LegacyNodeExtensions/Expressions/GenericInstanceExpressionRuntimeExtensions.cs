@@ -575,6 +575,11 @@ internal static class GenericInstanceExpressionRuntimeExtensions
                     to == typeof(long) ? OpCodes.Conv_I8 : OpCodes.Conv_I4);
             }
         }
+        else if (!to.IsValueType && !to.IsAssignableFrom(from))
+        {
+            // 实参静态类型更宽（例如 object 槽承载的泛型实例）传给具体引用类型形参。
+            ilGenerator.Emit(OpCodes.Castclass, to);
+        }
     }
 
     private static bool NeedInitConversion(Type from, Type to)
@@ -582,7 +587,7 @@ internal static class GenericInstanceExpressionRuntimeExtensions
         if (from == to) return false;
         if (to == typeof(object)) return from.IsValueType;
         if (to.IsValueType) return from == typeof(object) || IsNumericInitType(from) || IsNumericInitType(to);
-        return false;
+        return !to.IsValueType && !to.IsAssignableFrom(from);
     }
 
     private static bool IsNumericInitType(Type type) =>

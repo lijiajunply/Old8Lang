@@ -17,6 +17,7 @@
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
     <PackageVersion Include="Dapper" Version="2.1.100" />
     <PackageVersion Include="Devolutions.AvaloniaTheme.MacOS" Version="2026.11.5" />
+    <PackageVersion Include="dotnet-ilverify" Version="10.0.16" />
     <PackageVersion Include="dnlib" Version="4.5.0" />
     <PackageVersion Include="Google.Protobuf" Version="3.36.2" />
     <PackageVersion Include="IconPacks.Avalonia.Codicons" Version="2.0.0" />

@@ -42,8 +42,10 @@ public class TupleGetMethod : BaseInstanceMethod
         IlNativeCollectionBridge.EmitBridgeCall(this, instance, parameters, ilGenerator, local);
     }
 
-    public static LangValueType GetHelper(TupleLangValue tuple, IntLangValue index)
+    public static LangValueType GetHelper(LangValueType tupleValue, LangValueType indexValue)
     {
+        var tuple = IlHelperGuards.Tuple(tupleValue);
+        var index = IlHelperGuards.Int(indexValue);
         return tuple.Get(index);
     }
 

@@ -1,3 +1,4 @@
+using Old8Lang.InstanceMethods.Core;
 using System.Reflection;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
@@ -20,9 +21,9 @@ public class StringTrimMethod : StringMethodBase
     /// <summary>
     /// 辅助方法：去除首尾空白字符
     /// </summary>
-    public static string TrimHelper(StringLangValue str)
+    public static string TrimHelper(LangValueType strValue)
     {
-        return str.Value.Trim();
+        return IlHelperGuards.String(strValue).Value.Trim();
     }
 
     protected override LangValueType ExecuteOnString(string value, SourcePosition position)

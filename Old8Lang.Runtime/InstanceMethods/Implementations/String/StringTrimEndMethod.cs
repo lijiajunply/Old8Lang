@@ -1,3 +1,4 @@
+using Old8Lang.InstanceMethods.Core;
 using System.Reflection;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
@@ -17,9 +18,9 @@ public class StringTrimEndMethod : StringMethodBase
     protected override MethodInfo IlHelper =>
         typeof(StringTrimEndMethod).GetMethod(nameof(TrimEndHelper), BindingFlags.Static | BindingFlags.Public)!;
 
-    public static string TrimEndHelper(StringLangValue str)
+    public static string TrimEndHelper(LangValueType strValue)
     {
-        return str.Value.TrimEnd();
+        return IlHelperGuards.String(strValue).Value.TrimEnd();
     }
 
     protected override LangValueType ExecuteOnString(string value, SourcePosition position)

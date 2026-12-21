@@ -66,8 +66,10 @@ public class StringRepeatMethod : BaseInstanceMethod
         ilGenerator.Emit(OpCodes.Call, helperMethod!);
     }
 
-    public static StringLangValue RepeatHelper(StringLangValue str, IntLangValue count)
+    public static StringLangValue RepeatHelper(LangValueType strValue, LangValueType countValue)
     {
+        var str = IlHelperGuards.String(strValue);
+        var count = IlHelperGuards.Int(countValue);
         if (count.Value < 0)
         {
             throw new ArgumentOutOfRangeException(nameof(count), "重复次数不能为负数");

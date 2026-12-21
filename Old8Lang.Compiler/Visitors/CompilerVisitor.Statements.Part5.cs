@@ -80,6 +80,13 @@ partial class CompilerVisitor
             SetStatementRuntimeExtensions.IsNumericType(valueType))
         {
             SetStatementRuntimeExtensions.EmitNumericConversion(ilGenerator, targetType);
+            return;
+        }
+
+        // 引用类型字段窄化写入（object -> string / 用户类）需要显式铸铁。
+        if (!targetType.IsValueType && !targetType.IsAssignableFrom(valueType))
+        {
+            ilGenerator.Emit(OpCodes.Castclass, targetType);
         }
     }
 
@@ -146,6 +153,21 @@ partial class CompilerVisitor
         ilGenerator.Emit(OpCodes.Ldstr, annotation.Trim());
         ilGenerator.Emit(OpCodes.Call,
             typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.ConvertAnnotatedReturn))!);
+    }
+
+    /// <summary>
+    /// 返回表达式的静态推断类型可能比实际发射栈类型更精确（例如动态分派返回 object、
+    /// 但推断为 string）。若声明返回类型是非 object 的引用类型，补一次 castclass 使栈类型
+    /// 与返回签名一致；null 经 castclass 仍为 null，不改变运行期值。
+    /// </summary>
+    private void EmitReturnReferenceCast(Type expectedType)
+    {
+        if (expectedType == typeof(object) || expectedType == typeof(void) || expectedType.IsValueType)
+        {
+            return;
+        }
+
+        ilGenerator.Emit(OpCodes.Castclass, expectedType);
     }
 
     public object? VisitReturnStatement(ReturnStatement node)
@@ -270,6 +292,7 @@ partial class CompilerVisitor
                     EmitReturnConversion(returnValueType, returnType);
                 }
 
+                EmitReturnReferenceCast(returnValueType);
                 // 存储返回值到局部变量
                 ilGenerator.Emit(OpCodes.Stloc, local.ReturnValueLocal);
             }
@@ -310,6 +333,8 @@ partial class CompilerVisitor
                 {
                     EmitReturnConversion(expectedReturnType, returnType);
                 }
+
+                EmitReturnReferenceCast(expectedReturnType);
             }
             else if (returnType is not null)
             {
