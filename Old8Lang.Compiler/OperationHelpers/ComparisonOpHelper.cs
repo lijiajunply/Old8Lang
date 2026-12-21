@@ -181,7 +181,7 @@ internal static class ComparisonOpHelper
     /// </summary>
     /// <remarks>
     /// 四种比较共用同一条发射路径：动态分派、LangObject 重载、语言值比较、
-    /// 语言层排序分派、数值提升与末尾 Cgt/Clt；非严格比较再取反。
+    /// 语言层排序分派、字符串 ordinal 比较、数值提升与末尾 Cgt/Clt；非严格比较再取反。
     /// </remarks>
     private static Type GenerateOrdering(
         string op,
@@ -227,7 +227,20 @@ internal static class ComparisonOpHelper
 
         left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
         right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        EmitNumericPromotion(ilGenerator, leftType, rightType);
+        if (leftType == typeof(string) && rightType == typeof(string))
+        {
+            // 字符串按 ordinal 字典序比较（与解释器/VM 的 StringLangValue 一致）。
+            // 直接落到 Clt/Cgt 会把两个字符串引用按地址比较，结果随内存布局变化，
+            // 在 Linux/macOS 上可能给出相反答案。
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(string).GetMethod(nameof(string.CompareOrdinal), [typeof(string), typeof(string)])!);
+            ilGenerator.Emit(OpCodes.Ldc_I4_0);
+        }
+        else
+        {
+            EmitNumericPromotion(ilGenerator, leftType, rightType);
+        }
+
         ilGenerator.Emit(useGreaterOpcode ? OpCodes.Cgt : OpCodes.Clt);
         if (!strict)
         {

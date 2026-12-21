@@ -66,6 +66,23 @@ public class ComparisonOperatorIlCharacterizationTests
     }
 
     [Fact]
+    public void StringOrdering_UsesOrdinalContent_NotReference()
+    {
+        // 运行期拼接得到的新字符串，引用地址顺序与字典序无关，
+        // 防止 IL 的 clt/cgt 直接比较引用地址而偶然通过。
+        CompileAndRun("""
+            high <- "z" + "z"
+            low <- "a" + "a"
+            Assert.True(low < high)
+            Assert.False(high < low)
+            Assert.True(high > low)
+            Assert.True(low <= high)
+            Assert.True(high >= low)
+            Assert.False(low >= high)
+            """);
+    }
+
+    [Fact]
     public void TupleInequality_UsesElementWiseComparison()
     {
         CompileAndRun("""
