@@ -166,12 +166,17 @@ public class OverloadResolutionTests
         // Act
         registry.Register(method1);
         registry.Register(method2);
-
-        // Assert
-        var overloadGroup = registry.GetOverloadGroup(typeof(StringLangValue), "TestMethod");
-        Assert.NotNull(overloadGroup); Assert.NotSame(null, overloadGroup);
-        // 至少有 2 个重载（可能有更多，因为是单例）
-        Assert.Equal(true, overloadGroup.Count >= 2);
+        try
+        {
+            // Assert
+            var overloadGroup = registry.GetOverloadGroup(typeof(StringLangValue), "TestMethod");
+            Assert.NotNull(overloadGroup); Assert.NotSame(null, overloadGroup);
+            Assert.Equal(true, overloadGroup.Count >= 2);
+        }
+        finally
+        {
+            registry.Unregister(typeof(StringLangValue), "TestMethod");
+        }
     }
 
     [Fact]
@@ -196,14 +201,21 @@ public class OverloadResolutionTests
         };
 
         // Act
-        var resolvedOne = registry.ResolveMethod(typeof(StringLangValue), "TestMethod", oneParamCall, null);
-        var resolvedTwo = registry.ResolveMethod(typeof(StringLangValue), "TestMethod", twoParamCall, null);
+        try
+        {
+            var resolvedOne = registry.ResolveMethod(typeof(StringLangValue), "TestMethod", oneParamCall, null);
+            var resolvedTwo = registry.ResolveMethod(typeof(StringLangValue), "TestMethod", twoParamCall, null);
 
-        // Assert
-        Assert.NotNull(resolvedOne); Assert.NotSame(null, resolvedOne);
-        Assert.NotNull(resolvedTwo); Assert.NotSame(null, resolvedTwo);
-        Assert.Equal(1, resolvedOne.MinParameterCount);
-        Assert.Equal(2, resolvedTwo.MinParameterCount);
+            // Assert
+            Assert.NotNull(resolvedOne); Assert.NotSame(null, resolvedOne);
+            Assert.NotNull(resolvedTwo); Assert.NotSame(null, resolvedTwo);
+            Assert.Equal(1, resolvedOne.MinParameterCount);
+            Assert.Equal(2, resolvedTwo.MinParameterCount);
+        }
+        finally
+        {
+            registry.Unregister(typeof(StringLangValue), "TestMethod");
+        }
     }
 
     [Fact]
