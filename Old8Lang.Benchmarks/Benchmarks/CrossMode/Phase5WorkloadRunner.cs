@@ -973,7 +973,7 @@ public static class Phase5WorkloadRunner
         {
             if (Directory.Exists(tempDir))
             {
-                try { Directory.Delete(tempDir, recursive: true); } catch { }
+                try { Directory.Delete(tempDir, recursive: true); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
             }
         }
     }

@@ -725,12 +725,8 @@ public class WebApiCrossModeContractTests : IDisposable
                     return;
                 }
             }
-            catch (OperationCanceledException)
-            {
-            }
-            catch (HttpRequestException)
-            {
-            }
+            catch (OperationCanceledException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            catch (HttpRequestException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
 
             await Task.Delay(50);
         }

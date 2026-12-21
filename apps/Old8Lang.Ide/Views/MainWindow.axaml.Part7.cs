@@ -734,9 +734,7 @@ partial class MainWindow
                     string.IsNullOrWhiteSpace(requestedName) ? null : requestedName);
                 targetVersion = targetTab.DocumentVersion;
             }
-            catch (OperationCanceledException)
-            {
-            }
+            catch (OperationCanceledException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
             finally
             {
                 if (!closed)
@@ -776,9 +774,7 @@ partial class MainWindow
 
                 dialog.Close(true);
             }
-            catch (OperationCanceledException)
-            {
-            }
+            catch (OperationCanceledException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
             catch (Exception ex)
             {
                 invalidationReason = $"应用签名变更异常：{ex.Message}。已中止，请检查相关文件。";

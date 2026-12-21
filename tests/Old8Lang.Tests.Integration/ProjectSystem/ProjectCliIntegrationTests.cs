@@ -309,7 +309,7 @@ public class ProjectCliIntegrationTests : IDisposable
         var stderrTask = process.StandardError.ReadToEndAsync();
         if (!process.WaitForExit(30_000))
         {
-            try { process.Kill(entireProcessTree: true); } catch { }
+            try { process.Kill(entireProcessTree: true); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
             throw new TimeoutException($"CLI 超时: {string.Join(' ', args)}");
         }
 

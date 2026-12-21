@@ -95,7 +95,7 @@
 
 ### 4.2 基于 `.NET 10 PersistedAssemblyBuilder` + `ILVerify` 的真实校验流水线
 
-1. **引入官方 `Microsoft.DotNet.ILVerify`（作为 `Old8Lang.Tests.Shared` 或 `Old8Lang.Compiler` 验证组件依赖）**：
+1. **引入官方 `Microsoft.ILVerification`（`dotnet/runtime` 官方 ILVerify 核心库 NuGet 包，作为 `Old8Lang.Tests.Shared` 或 `Old8Lang.Compiler` 验证组件依赖）**：
    - 仓库已具备 `Old8Lang.Compiler/Persistence/PersistedIlCompiler.cs`（使用 .NET `PersistedAssemblyBuilder` 生成标准 PE 元数据流）。
    - 构建内存级 `EcmaIlVerificationService`：将 `PersistedAssemblyBuilder` 输出到 `MemoryStream`（不落磁盘），通过 `PEReader` 交给 `ILVerify.Verifier`，针对生成的入口模块及**全部生成的类方法、嵌套函数、闭包 DisplayClass 与异步状态机 `MoveNext` 方法**逐一执行 `VerifyMethods`。
 2. **双层接入策略（兼顾速度与彻底性）**：

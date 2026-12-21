@@ -111,9 +111,7 @@ partial class CompilerVisitor
                     .Select(parameter => parameter.ParameterType)
                     .ToArray();
             }
-            catch (NotSupportedException)
-            {
-            }
+            catch (NotSupportedException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
         }
 
         if (closureParameterTypes.Length <= 16 &&

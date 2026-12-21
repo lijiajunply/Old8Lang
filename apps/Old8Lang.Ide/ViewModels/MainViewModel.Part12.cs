@@ -195,9 +195,7 @@ partial class MainViewModel
                     file, 0, 0, null, clear: true,
                     sessionId: token, pauseGeneration: generation);
             }
-            catch
-            {
-            }
+            catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
         }
     }
 

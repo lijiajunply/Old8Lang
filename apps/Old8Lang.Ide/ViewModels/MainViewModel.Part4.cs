@@ -207,9 +207,7 @@ partial class MainViewModel
                     });
                 }
             }
-            catch (OperationCanceledException)
-            {
-            }
+            catch (OperationCanceledException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
             catch (Exception ex)
             {
                 AppendBuildLog($"[AST] 刷新失败：{ex.Message}");
@@ -462,9 +460,7 @@ partial class MainViewModel
             {
                 await _lspClient.DidCloseAsync(tab.FilePath);
             }
-            catch
-            {
-            }
+            catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
 
             tab.IsLspOpened = false;
         }
@@ -518,7 +514,7 @@ partial class MainViewModel
 
         if (tab.IsOld8File && tab.IsLspOpened && _lspClient.IsRunning)
         {
-            try { await _lspClient.DidCloseAsync(tab.FilePath); } catch { }
+            try { await _lspClient.DidCloseAsync(tab.FilePath); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
             tab.IsLspOpened = false;
         }
 

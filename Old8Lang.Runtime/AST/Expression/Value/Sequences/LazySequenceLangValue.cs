@@ -133,7 +133,7 @@ public sealed class LazyOrderedSequenceLangValue : LazySequenceLangValue
             return Convert.ToDouble(av).CompareTo(Convert.ToDouble(bv));
         if (av is IComparable && bv is IComparable && av.GetType() == bv.GetType())
         {
-            try { return ((IComparable)av).CompareTo(bv); } catch { }
+            try { return ((IComparable)av).CompareTo(bv); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
         }
         return string.CompareOrdinal(a.ToString(), b.ToString());
     }

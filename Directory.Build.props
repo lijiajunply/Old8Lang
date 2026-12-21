@@ -17,6 +17,7 @@
     <LangVersion>14</LangVersion>
     <AnalysisLevel>10.0-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <!-- 基准代码有独立初始化约定，暂不将其 nullable 警告升级为错误。 -->
   <PropertyGroup Condition="'$(MSBuildProjectName)' != 'Old8Lang.Benchmarks'">

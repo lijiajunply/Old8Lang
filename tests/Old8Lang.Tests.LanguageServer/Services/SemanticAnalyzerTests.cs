@@ -258,7 +258,7 @@ func foo() -> int {
         }
         finally
         {
-            try { Directory.Delete(root, recursive: true); } catch { }
+            try { Directory.Delete(root, recursive: true); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
         }
     }
 

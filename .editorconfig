@@ -59,6 +59,7 @@ dotnet_naming_rule.interfaces_pascal.severity = suggestion
 
 # 测试项目：编译期禁止 Skip；xUnit 最佳实践断言
 [tests/**/*.cs]
+dotnet_diagnostic.IDE0130.severity = error
 dotnet_diagnostic.xUnit1004.severity = error
 dotnet_diagnostic.xUnit2000.severity = warning
 dotnet_diagnostic.xUnit2001.severity = warning

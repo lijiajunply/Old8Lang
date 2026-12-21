@@ -77,9 +77,7 @@ public sealed class DapClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
                         OutputReceived?.Invoke(new DapOutputEvent("stderr", line + "\n"));
                 }
             }
-            catch
-            {
-            }
+            catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
         });
 
         _inputStream = _process.StandardInput.BaseStream;
@@ -447,9 +445,7 @@ public sealed class DapClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
                 await SendRequestAsync("disconnect", new { restart = false, terminateDebuggee }, cts.Token);
             }
-            catch
-            {
-            }
+            catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
         }
 
         Interlocked.Increment(ref _connectionGeneration);
@@ -462,13 +458,13 @@ public sealed class DapClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
 
         if (_readTask is not null)
         {
-            try { await _readTask.WaitAsync(TimeSpan.FromSeconds(1)); } catch { }
+            try { await _readTask.WaitAsync(TimeSpan.FromSeconds(1)); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
             _readTask = null;
         }
 
         if (_tcpClient is not null)
         {
-            try { _tcpClient.Close(); } catch { }
+            try { _tcpClient.Close(); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
             _tcpClient.Dispose();
             _tcpClient = null;
         }
@@ -482,9 +478,7 @@ public sealed class DapClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
                     _process.Kill(entireProcessTree: true);
                 }
             }
-            catch
-            {
-            }
+            catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
 
             _process.Dispose();
             _process = null;
@@ -600,9 +594,7 @@ public sealed class DapClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
                 HandleMessage(doc.RootElement);
             }
         }
-        catch (OperationCanceledException)
-        {
-        }
+        catch (OperationCanceledException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
         catch (Exception ex)
         {
             if (generation == ConnectionGeneration)

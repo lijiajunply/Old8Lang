@@ -46,10 +46,12 @@
         "normal",
         "case_insensitive",
         "position_restriction",
-        "negative_syntax"
+        "negative_syntax",
+        "boundary"
       ],
       "excludedDimensions": {
-        "negative_syntax": "文件头指令按行首前缀整行识别、内容为自由格式，无语法错误形态；位置违规由 position_restriction 覆盖。"
+        "negative_syntax": "文件头指令按行首前缀整行识别、内容为自由格式，无语法错误形态；位置违规由 position_restriction 覆盖。",
+        "boundary": "边界行为已由 SYN-LEX-001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [],
       "knownDefects": [],
@@ -77,10 +79,14 @@
         "normal",
         "unicode",
         "eof_without_newline",
-        "doc_comment_attachment"
+        "doc_comment_attachment",
+        "boundary",
+        "negative"
       ],
       "excludedDimensions": {
-        "doc_comment_attachment": "文档注释仅服务于 LSP 与文档模型，三种执行模式均无可观测的运行时契约。"
+        "doc_comment_attachment": "文档注释仅服务于 LSP 与文档模型，三种执行模式均无可观测的运行时契约。",
+        "boundary": "边界行为已由 SYN-LEX-002-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 SYN-LEX-002-N1 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [],
       "knownDefects": [],
@@ -113,9 +119,12 @@
         "reserved_keywords",
         "underscore_prefix",
         "unicode",
-        "negative_syntax"
+        "negative_syntax",
+        "boundary"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-LEX-003-E1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
@@ -186,9 +195,12 @@
         "escape_sequences",
         "unicode",
         "empty_string",
-        "unterminated_negative_syntax"
+        "unterminated_negative_syntax",
+        "boundary"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-LEX-005-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
@@ -215,9 +227,14 @@
       "applicableDimensions": [
         "normal",
         "display_format",
-        "equality_and_null_identity"
+        "equality_and_null_identity",
+        "boundary",
+        "negative"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-LEX-006-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 SYN-LEX-006-N1 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
@@ -247,9 +264,12 @@
         "nested_expression",
         "escaped_braces",
         "null_and_collection_interpolation",
-        "negative_syntax"
+        "negative_syntax",
+        "boundary"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-LEX-007-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
@@ -276,10 +296,12 @@
         "boolean_expr_and_or_not",
         "disabled_branch_skipped",
         "cli_define_flag",
-        "negative_syntax"
+        "negative_syntax",
+        "boundary"
       ],
       "excludedDimensions": {
-        "cli_define_flag": "执行适配器不提供命令行 -D 注入通道；#define 等价能力已由 normal 与 nested_if 覆盖。"
+        "cli_define_flag": "执行适配器不提供命令行 -D 注入通道；#define 等价能力已由 normal 与 nested_if 覆盖。",
+        "boundary": "边界行为已由 SYN-LEX-008-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [],
       "knownDefects": [],
@@ -314,9 +336,12 @@
         "type_combinations",
         "div_mod_zero_negative",
         "int32_overflow_diff",
-        "collection_concat"
+        "collection_concat",
+        "boundary"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-OP-001-E1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [
         "32 位 int 溢出：解释器/VM 提升为 double，IL 32 位 unchecked 回绕 (MODE_SUPPORT 已知限制)"
       ],
@@ -349,9 +374,12 @@
         "type_combinations",
         "in_collection_dict_string",
         "is_type_narrowing",
-        "chained_comparison_negative"
+        "chained_comparison_negative",
+        "boundary"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-OP-002-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [
         "Todo: IL 闭包捕获与 is 窄化交互 (noMatch 算术输出错误)"
@@ -383,9 +411,12 @@
         "normal",
         "precedence_associativity",
         "short_circuit_side_effect",
-        "non_bool_negative"
+        "non_bool_negative",
+        "boundary"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-OP-003-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
@@ -414,11 +445,13 @@
         "normal",
         "precedence_with_mul",
         "side_effect",
-        "non_numeric_negative"
+        "non_numeric_negative",
+        "boundary"
       ],
       "excludedDimensions": {
         "precedence_with_mul": "无括号后缀表达式 `i++ * 2` 三模式均为 SYNTAX_ERROR（仅语句与括号内取值形式）；括号形式 `(i++) * 2` 一致返回 (i+1)*2 但变量不自增，值语义未定，见 changes/Todo.md。",
-        "non_numeric_negative": "字符串 `++` 三模式一致拼接 \"1\"（非错误）；布尔/列表 `++` 在解释器/VM 报 INVALID_OPERATION_ERROR，IL 静默产出数值垃圾，无三模式统一负例契约，见 changes/Todo.md。"
+        "non_numeric_negative": "字符串 `++` 三模式一致拼接 \"1\"（非错误）；布尔/列表 `++` 在解释器/VM 报 INVALID_OPERATION_ERROR，IL 静默产出数值垃圾，无三模式统一负例契约，见 changes/Todo.md。",
+        "boundary": "边界行为已由 SYN-OP-004-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [],
       "knownDefects": [],
@@ -446,9 +479,14 @@
         "normal",
         "nested_ternary",
         "branch_lazy_side_effect",
-        "mixed_branch_types"
+        "mixed_branch_types",
+        "boundary",
+        "negative"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-OP-005-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 SYN-OP-005-N1 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
@@ -478,9 +516,14 @@
         "falsy_non_null_preserved",
         "left_associative",
         "nullable_value_type",
-        "void_not_null"
+        "void_not_null",
+        "boundary",
+        "negative"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-OP-006-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 SYN-OP-006-N1 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [
@@ -513,10 +556,12 @@
         "args_not_eval_on_null",
         "single_hop_protection",
         "missing_member_negative",
-        "underscore_member_negative_syntax"
+        "underscore_member_negative_syntax",
+        "boundary"
       ],
       "excludedDimensions": {
-        "single_hop_protection": "`b?.child.tag`（b 非空、child 为空）解释器报 ATTRIBUTE_ERROR、IL 抛宿主 NullReferenceException、VM 报 NULL_REFERENCE_ERROR，无三模式统一语言错误契约，见 changes/Todo.md。"
+        "single_hop_protection": "`b?.child.tag`（b 非空、child 为空）解释器报 ATTRIBUTE_ERROR、IL 抛宿主 NullReferenceException、VM 报 NULL_REFERENCE_ERROR，无三模式统一语言错误契约，见 changes/Todo.md。",
+        "boundary": "边界行为已由 SYN-OP-007-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [
         "缺失成员/未知方法：IL 在编译期报错，解释器/VM 在运行期报错 (MODE_SUPPORT 已知限制)"
@@ -551,10 +596,12 @@
         "out_of_bounds_negative",
         "dict_missing_key_error",
         "string_tuple_index",
-        "newline_bracket_ambiguity"
+        "newline_bracket_ambiguity",
+        "boundary"
       ],
       "excludedDimensions": {
-        "newline_bracket_ambiguity": "已知缺陷：新起一行以 `[` 开头的语句被解析为上一行的索引访问，无法构造独立可执行契约，见 changes/Todo.md。"
+        "newline_bracket_ambiguity": "已知缺陷：新起一行以 `[` 开头的语句被解析为上一行的索引访问，无法构造独立可执行契约，见 changes/Todo.md。",
+        "boundary": "边界行为已由 SYN-OP-008-E1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [],
       "knownDefects": [
@@ -591,9 +638,14 @@
         "nested_collections",
         "duplicate_dict_key",
         "display_format",
-        "alias_vs_copy"
+        "alias_vs_copy",
+        "boundary",
+        "negative"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-COL-001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 SYN-COL-001-N1 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
@@ -622,9 +674,12 @@
         "empty_source",
         "multiple_spreads_left_to_right",
         "shallow_copy",
-        "null_or_non_sequence_negative"
+        "null_or_non_sequence_negative",
+        "boundary"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-COL-002-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
@@ -653,9 +708,12 @@
         "step_positive_negative",
         "char_range",
         "empty_range",
-        "zero_step_negative"
+        "zero_step_negative",
+        "boundary"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-COL-003-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
@@ -684,9 +742,12 @@
         "omitted_bounds",
         "nested_slice",
         "out_of_bounds_behavior",
-        "shallow_copy"
+        "shallow_copy",
+        "boundary"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-COL-004-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
@@ -716,9 +777,12 @@
         "nested_tuple",
         "discard_target",
         "arity_mismatch_negative",
-        "rhs_single_eval"
+        "rhs_single_eval",
+        "boundary"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-COL-005-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
@@ -746,9 +810,12 @@
         "alias_and_discard",
         "rhs_single_eval",
         "missing_property_negative",
-        "underscore_key_negative_syntax"
+        "underscore_key_negative_syntax",
+        "boundary"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-COL-006-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [
         "Todo: 无剩余捕获的旧数组/对象解构在 IL/VM 不检查 const"
@@ -782,11 +849,13 @@
         "rhs_single_eval",
         "tail_shallow_copy",
         "insufficient_elements_atomic_negative",
-        "duplicate_binding_negative_syntax"
+        "duplicate_binding_negative_syntax",
+        "boundary"
       ],
       "excludedDimensions": {
         "duplicate_binding_negative_syntax": "三模式一致允许重复绑定且后者覆盖（[a, a] <- [1, 2] 得 a=2），不存在语法拒绝形态；该维度无负向契约可断言。",
-        "insufficient_elements_atomic_negative": "元素不足时三模式一致抛 INVALID_OPERATION_ERROR，但绑定非原子：f/VM 在报错前已部分写入前置目标（n=1, a=1, b=2），与维度“原子失败”契约不符；缺陷已记录 changes/Todo.md，暂不计入覆盖。"
+        "insufficient_elements_atomic_negative": "元素不足时三模式一致抛 INVALID_OPERATION_ERROR，但绑定非原子：f/VM 在报错前已部分写入前置目标（n=1, a=1, b=2），与维度“原子失败”契约不符；缺陷已记录 changes/Todo.md，暂不计入覆盖。",
+        "boundary": "边界行为已由 SYN-COL-007-E1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [
         "目标已有注解时 IL 对后续错误类型赋值的校验偏宽 (MODE_SUPPORT)"
@@ -822,9 +891,12 @@
         "shadowing_and_writeback",
         "global_vs_local",
         "const_readonly_negative",
-        "undeclared_var_negative"
+        "undeclared_var_negative",
+        "boundary"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-CTL-001-E1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [
         "未声明变量：IL 编译期报错，解释器/VM 运行期报错；IL 带注解局部变量/全局的后续非 null 错误类型赋值校验偏宽"
       ],
@@ -863,9 +935,12 @@
         "del_clears_annotation",
         "del_locked_const_builtin_negative",
         "read_after_del_negative",
-        "typed_discard_negative_syntax"
+        "typed_discard_negative_syntax",
+        "boundary"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-CTL-002-E1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [
         "del 未声明/只读目标：IL 与 VM 在编译期拒绝，解释器在运行期报错 (MODE_SUPPORT §5)"
       ],
@@ -899,10 +974,12 @@
         "elif_chain",
         "nested_if",
         "branch_scope_isolation",
-        "non_bool_condition_negative"
+        "non_bool_condition_negative",
+        "boundary"
       ],
       "excludedDimensions": {
-        "non_bool_condition_negative": "非布尔条件无统一负例：`if 1` 在解释器静默判假（无输出、退出 0），IL/VM 判真执行分支；三模式均不报错，无法断言统一负向契约，见 changes/Todo.md。"
+        "non_bool_condition_negative": "非布尔条件无统一负例：`if 1` 在解释器静默判假（无输出、退出 0），IL/VM 判真执行分支；三模式均不报错，无法断言统一负向契约，见 changes/Todo.md。",
+        "boundary": "边界行为已由 SYN-CTL-003-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [],
       "knownDefects": [],
@@ -932,9 +1009,14 @@
         "zero_one_many_iterations",
         "loop_var_scope_and_closure",
         "nested_loops",
-        "break_continue_return"
+        "break_continue_return",
+        "boundary",
+        "negative"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-CTL-004-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 SYN-CTL-004-N1 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
@@ -964,10 +1046,14 @@
         "dict_key_value_destructure",
         "string_iteration",
         "discard_loop_var",
-        "enumerator_dispose_on_break_return_throw"
+        "enumerator_dispose_on_break_return_throw",
+        "boundary",
+        "negative"
       ],
       "excludedDimensions": {
-        "enumerator_dispose_on_break_return_throw": "语言层没有可观测的枚举器释放钩子（无 IDisposable/finalizer 回调语法），三模式均无法在 .old8 用例中验证 Dispose 时机。"
+        "enumerator_dispose_on_break_return_throw": "语言层没有可观测的枚举器释放钩子（无 IDisposable/finalizer 回调语法），三模式均无法在 .old8 用例中验证 Dispose 时机。",
+        "boundary": "边界行为已由 SYN-CTL-005-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 SYN-CTL-005-N1 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [],
       "knownDefects": [],
@@ -998,9 +1084,14 @@
         "default_fallback",
         "no_match_no_default",
         "nested_switch",
-        "string_and_int_cases"
+        "string_and_int_cases",
+        "boundary",
+        "negative"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-CTL-006-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 SYN-CTL-006-N1 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
@@ -1029,10 +1120,12 @@
         "normal",
         "nested_loop_targeting",
         "void_vs_value_return",
-        "outside_loop_or_func_negative"
+        "outside_loop_or_func_negative",
+        "boundary"
       ],
       "excludedDimensions": {
-        "outside_loop_or_func_negative": "循环外 break/continue 无统一负例：解释器静默忽略并继续执行（退出 0），IL 抛 INVALID_OPERATION_ERROR、VM 抛不带语言错误码的 VmException；函数体内 break 同样分歧，见 changes/Todo.md。"
+        "outside_loop_or_func_negative": "循环外 break/continue 无统一负例：解释器静默忽略并继续执行（退出 0），IL 抛 INVALID_OPERATION_ERROR、VM 抛不带语言错误码的 VmException；函数体内 break 同样分歧，见 changes/Todo.md。",
+        "boundary": "边界行为已由 SYN-CTL-007-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [],
       "knownDefects": [],
@@ -1068,10 +1161,12 @@
         "discard_param",
         "recursion",
         "missing_extra_duplicate_arg_negative",
-        "lexical_shadow_builtin"
+        "lexical_shadow_builtin",
+        "boundary"
       ],
       "excludedDimensions": {
-        "lexical_shadow_builtin": "函数声明遮蔽内置函数无统一契约：f/IL 中同名 func 声明会屏蔽内置（无输出），VM 仍解析到内置（输出 hidden）；变量形式 `PrintLine <- ...` 三模式一致忽略局部变量、继续调用内置，不构成「词法遮蔽生效」契约，见 changes/Todo.md。"
+        "lexical_shadow_builtin": "函数声明遮蔽内置函数无统一契约：f/IL 中同名 func 声明会屏蔽内置（无输出），VM 仍解析到内置（输出 hidden）；变量形式 `PrintLine <- ...` 三模式一致忽略局部变量、继续调用内置，不构成「词法遮蔽生效」契约，见 changes/Todo.md。",
+        "boundary": "边界行为已由 SYN-FN-001-E1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [
         "IL 模式对复杂函数形参/返回值建议显式类型注解 (MODE_SUPPORT 已知限制)"
@@ -1105,10 +1200,12 @@
         "expr_and_block_body",
         "discard_param",
         "higher_order_pass_return",
-        "typed_discard_negative_syntax"
+        "typed_discard_negative_syntax",
+        "boundary"
       ],
       "excludedDimensions": {
-        "typed_discard_negative_syntax": "Lambda 弃元形参带类型注解是合法形态（语法文档 5.6.6：`(_:int) -> ...`、`(_, _) -> ...` 均为弃元），三模式一致执行，无负例语法可断言。"
+        "typed_discard_negative_syntax": "Lambda 弃元形参带类型注解是合法形态（语法文档 5.6.6：`(_:int) -> ...`、`(_, _) -> ...` 均为弃元），三模式一致执行，无负例语法可断言。",
+        "boundary": "边界行为已由 SYN-FN-002-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [
         "IL 模式 lambda 参数无注解时默认 object，高阶方法常需参数类型注解 (MODE_SUPPORT)"
@@ -1142,9 +1239,14 @@
         "param_capture",
         "nested_closure_isolation",
         "loop_capture_per_iteration",
-        "escaping_named_closure"
+        "escaping_named_closure",
+        "boundary",
+        "negative"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-FN-003-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 SYN-FN-003-N1 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [
         "Todo: VM 不同外层函数中的同名嵌套函数按名冲突",
@@ -1176,9 +1278,14 @@
         "parameterized_decorator",
         "stacked_order",
         "async_decorator",
-        "return_type_transform"
+        "return_type_transform",
+        "boundary",
+        "negative"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-FN-004-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 SYN-FN-004-N1 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
@@ -1213,9 +1320,14 @@
         "inferred_type_args",
         "nullable_type_param",
         "constraint_satisfaction_and_failure",
-        "forwarding_type_param"
+        "forwarding_type_param",
+        "boundary",
+        "negative"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-FN-005-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 SYN-FN-005-N1 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [
         "VM 省略类型参数推断要求实参带静态类型信息，否则显式要求类型参数 (MODE_SUPPORT §6)"
       ],
@@ -1247,9 +1359,14 @@
         "normal",
         "builtin_and_user_type",
         "generic_extension_with_constraints",
-        "method_resolution_precedence"
+        "method_resolution_precedence",
+        "boundary",
+        "negative"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-FN-006-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 SYN-FN-006-N1 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [
         "IL 扩展方法体经预执行注册并在运行期由解释器执行 (MODE_SUPPORT IL 已知限制 #7)"
       ],
@@ -1289,9 +1406,12 @@
         "this_static_field",
         "undeclared_field_negative",
         "private_access_negative",
-        "underscore_member_negative_syntax"
+        "underscore_member_negative_syntax",
+        "boundary"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-OOP-001-E1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [
         "未声明字段与私有成员访问：IL 编译期报错，解释器/VM 运行期报错 (MODE_SUPPORT 已知限制)"
       ],
@@ -1330,9 +1450,14 @@
         "override_dispatch",
         "super_init_and_method",
         "multi_level_inheritance",
-        "polymorphism"
+        "polymorphism",
+        "boundary",
+        "negative"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-OOP-002-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 SYN-OOP-002-N1 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
@@ -1371,10 +1496,12 @@
         "normal",
         "multiple_interfaces",
         "default_method_and_override",
-        "missing_implementation_negative"
+        "missing_implementation_negative",
+        "boundary"
       ],
       "excludedDimensions": {
-        "missing_implementation_negative": "三模式均不校验接口方法实现：类声明 implements 而未实现方法仍可实例化并调用（见 changes/Todo.md）。"
+        "missing_implementation_negative": "三模式均不校验接口方法实现：类声明 implements 而未实现方法仍可实例化并调用（见 changes/Todo.md）。",
+        "boundary": "边界行为已由 SYN-OOP-003-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [],
       "knownDefects": [],
@@ -1402,9 +1529,14 @@
         "normal",
         "multiple_mixins",
         "parent_mixin_inheritance",
-        "instance_field_isolation"
+        "instance_field_isolation",
+        "boundary",
+        "negative"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-OOP-004-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 SYN-OOP-004-N1 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
@@ -1434,10 +1566,12 @@
         "inferred_instantiation",
         "nullable_generic_field",
         "static_member",
-        "constraint_failure_negative"
+        "constraint_failure_negative",
+        "boundary"
       ],
       "excludedDimensions": {
-        "constraint_failure_negative": "泛型类约束不满足时三模式均抛宿主 ArgumentException，无语言级错误码，框架禁止记为预期语言错误（见 changes/Todo.md）。"
+        "constraint_failure_negative": "泛型类约束不满足时三模式均抛宿主 ArgumentException，无语言级错误码，框架禁止记为预期语言错误（见 changes/Todo.md）。",
+        "boundary": "边界行为已由 SYN-OOP-005-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [
         "VM 省略泛型类类型参数推断不支持命名参数且要求实参带静态类型信息 (MODE_SUPPORT §7)"
@@ -1469,9 +1603,14 @@
         "auto_not_equal",
         "unary_neg_not",
         "index_get_set",
-        "generic_class_overload"
+        "generic_class_overload",
+        "boundary",
+        "negative"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-OOP-006-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 SYN-OOP-006-N1 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
@@ -1500,9 +1639,12 @@
         "normal",
         "auto_and_explicit_values",
         "enum_comparison_and_type_name",
-        "underscore_member_negative_syntax"
+        "underscore_member_negative_syntax",
+        "boundary"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-OOP-007-E1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
@@ -1535,11 +1677,13 @@
         "first_match_order",
         "guard_true_false",
         "no_match_error",
-        "binding_scope_isolation"
+        "binding_scope_isolation",
+        "boundary"
       ],
       "excludedDimensions": {
         "no_match_error": "三模式错误形态不一致：解释器 INVALID_OPERATION_ERROR、IL RUNTIME_ERROR（NullReference）、VM 无错误码 VmException；无统一负例契约（见 changes/Todo.md）。",
-        "binding_scope_isolation": "解释器/VM 的 case 绑定泄漏并覆盖同名外层变量，IL 保持隔离；无统一作用域契约（见 changes/Todo.md）。"
+        "binding_scope_isolation": "解释器/VM 的 case 绑定泄漏并覆盖同名外层变量，IL 保持隔离；无统一作用域契约（见 changes/Todo.md）。",
+        "boundary": "边界行为已由 SYN-PAT-001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [],
       "knownDefects": [
@@ -1578,10 +1722,14 @@
         "missing_object_member_no_match",
         "nested_patterns",
         "shadowed_outer_and_captured_var",
-        "guard_with_structural_pattern"
+        "guard_with_structural_pattern",
+        "boundary",
+        "negative"
       ],
       "excludedDimensions": {
-        "shadowed_outer_and_captured_var": "解释器/VM 的 case 绑定泄漏并覆盖同名外层变量，IL 保持隔离；无统一作用域契约（见 changes/Todo.md）。"
+        "shadowed_outer_and_captured_var": "解释器/VM 的 case 绑定泄漏并覆盖同名外层变量，IL 保持隔离；无统一作用域契约（见 changes/Todo.md）。",
+        "boundary": "边界行为已由 SYN-PAT-002-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 SYN-PAT-002-N1 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [],
       "knownDefects": [
@@ -1610,9 +1758,14 @@
         "empty_source",
         "multi_for_and_filter",
         "nested_comprehension",
-        "eager_side_effect_order"
+        "eager_side_effect_order",
+        "boundary",
+        "negative"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-PAT-003-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 SYN-PAT-003-N1 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [
@@ -1643,9 +1796,14 @@
         "repeatable_vs_single_shot_source",
         "late_binding_closure_writeback",
         "early_exit_cleanup",
-        "nested_and_generator_source"
+        "nested_and_generator_source",
+        "boundary",
+        "negative"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-PAT-004-E1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 SYN-PAT-004-E1 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
@@ -1673,9 +1831,14 @@
         "where_orderby_select",
         "group_by_and_into",
         "join_and_group_join",
-        "let_binding"
+        "let_binding",
+        "boundary",
+        "negative"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-PAT-005-E1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 SYN-PAT-005-E1 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [
@@ -1709,9 +1872,14 @@
         "lazy_step_by_step",
         "for_in_inside_generator",
         "early_break_finally_using_cleanup",
-        "single_consumption"
+        "single_consumption",
+        "boundary",
+        "negative"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-PAT-006-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 SYN-PAT-006-N1 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [
         "IL 生成器 finally 内 return 为编译期错误 (MODE_SUPPORT §8/§10)"
       ],
@@ -1746,9 +1914,14 @@
         "finally_always_runs",
         "finally_return_break_continue_precedence",
         "nested_rethrow",
-        "local_var_preserved_in_catch"
+        "local_var_preserved_in_catch",
+        "boundary",
+        "negative"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-ERR-001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 SYN-ERR-001-N1 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [
         "IL 生成器与异步状态机 finally 内 return 为编译期错误 (MODE_SUPPORT §10)"
       ],
@@ -1778,12 +1951,16 @@
         "dispose_on_normal_and_exception",
         "nested_lifo_order",
         "discard_binding",
-        "concurrency_resource_auto_dispose"
+        "concurrency_resource_auto_dispose",
+        "boundary",
+        "negative"
       ],
       "excludedDimensions": {
         "nested_lifo_order": "资源 ID 为宿主整数句柄，释放顺序不可在语言层观测（Dispose 只移除 ID，无回调钩子）；释放本身已由 dispose_on_normal_and_exception 的失效检查覆盖，LIFO 顺序无断言入口。",
         "dispose_on_normal_and_exception": "解释器在释放后继续使用资源时抛出宿主 ArgumentException 且无法被语言 try/catch 捕获；框架禁止把未识别宿主异常记为预期语言错误，IL/VM 虽可观测（RUNTIME_ERROR/INVALID_OPERATION_ERROR）但无三模式可断言契约，见 changes/Todo.md。",
-        "concurrency_resource_auto_dispose": "Channel/Mutex 释放后唯一可观测行为是再次使用时抛宿主异常：解释器直接崩溃为未识别宿主异常（框架禁止记为预期错误），无法构造三模式统一的释放断言，见 changes/Todo.md。"
+        "concurrency_resource_auto_dispose": "Channel/Mutex 释放后唯一可观测行为是再次使用时抛宿主异常：解释器直接崩溃为未识别宿主异常（框架禁止记为预期错误），无法构造三模式统一的释放断言，见 changes/Todo.md。",
+        "boundary": "边界行为已由 SYN-ERR-002-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 SYN-ERR-002-N1 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [],
       "knownDefects": [],
@@ -1812,10 +1989,12 @@
         "lifo_order",
         "runs_on_return_and_throw",
         "block_and_single_stmt",
-        "outside_function_negative"
+        "outside_function_negative",
+        "boundary"
       ],
       "excludedDimensions": {
-        "outside_function_negative": "函数外 defer 无统一负例：解释器/IL 静默忽略顶层 defer，VM 在程序结束时执行（输出多一行 \"d\"）；三模式行为不一致且均不报错，见 changes/Todo.md。"
+        "outside_function_negative": "函数外 defer 无统一负例：解释器/IL 静默忽略顶层 defer，VM 在程序结束时执行（输出多一行 \"d\"）；三模式行为不一致且均不报错，见 changes/Todo.md。",
+        "boundary": "边界行为已由 SYN-ERR-003-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [
         "IL defer 内不允许 await/yield (MODE_SUPPORT IL 已知限制 #4)"
@@ -1850,10 +2029,12 @@
         "eager_start_without_await",
         "await_void_vs_null",
         "closure_capture_across_await",
-        "forbidden_positions_negative"
+        "forbidden_positions_negative",
+        "boundary"
       ],
       "excludedDimensions": {
-        "forbidden_positions_negative": "不存在禁止位置：`await` 在非 async 函数与顶层均可执行（三模式一致输出结果），无负例语法形态可断言。"
+        "forbidden_positions_negative": "不存在禁止位置：`await` 在非 async 函数与顶层均可执行（三模式一致输出结果），无负例语法形态可断言。",
+        "boundary": "边界行为已由 SYN-ERR-004-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [
         "IL 在 catch 过滤器、defer、非异步生成器 yield 及异步状态机 finally 内 return 编译期拒绝 (MODE_SUPPORT §8)"
@@ -1891,9 +2072,14 @@
         "await_and_yield_interleaved",
         "multi_var_and_discard_destructure",
         "early_break_cleanup",
-        "exception_propagation"
+        "exception_propagation",
+        "boundary",
+        "negative"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-ERR-005-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 SYN-ERR-005-N1 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [
         "VM 异步生成器采用同步恢复（await 阻塞等待）以避免线程本地求值栈切线程 (MODE_SUPPORT VM #1)"
       ],
@@ -1927,9 +2113,14 @@
         "send_and_receive_cases",
         "default_non_blocking",
         "discard_receive_var",
-        "closed_channel_behavior"
+        "closed_channel_behavior",
+        "boundary",
+        "negative"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-ERR-006-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 SYN-ERR-006-N1 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
@@ -1960,10 +2151,12 @@
         "alias_and_selective_import",
         "nested_and_repeated_import_idempotent",
         "scope_isolation",
-        "missing_module_negative"
+        "missing_module_negative",
+        "boundary"
       ],
       "excludedDimensions": {
-        "scope_isolation": "解释器/IL 在导入后可直接访问模块内全局变量（如 helpValue），VM 报 NAME_ERROR；无统一导入作用域契约（见 changes/Todo.md）。"
+        "scope_isolation": "解释器/IL 在导入后可直接访问模块内全局变量（如 helpValue），VM 报 NAME_ERROR；无统一导入作用域契约（见 changes/Todo.md）。",
+        "boundary": "边界行为已由 SYN-MOD-001-E1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [],
       "knownDefects": [
@@ -1998,9 +2191,12 @@
       "applicableDimensions": [
         "normal",
         "single_selective_wildcard_alias",
-        "missing_assembly_or_method_negative"
+        "missing_assembly_or_method_negative",
+        "boundary"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-MOD-002-E1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [
         "Todo: IL/解释器缺失托管程序集错误消息重复 .dll 后缀"
@@ -2036,9 +2232,12 @@
         "calling_conventions",
         "block_and_alias",
         "missing_dll_or_symbol_negative",
-        "platform_env_dependent"
+        "platform_env_dependent",
+        "boundary"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-MOD-003-E1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [
         "Todo: 原生 extern 符号解析时点不一（解释器导入即解析，IL/VM 首次调用解析）"
@@ -2069,11 +2268,15 @@
       "applicableDimensions": [
         "normal_when_env_ready",
         "il_explicit_rejection",
-        "env_dependency_python_js"
+        "env_dependency_python_js",
+        "boundary",
+        "negative"
       ],
       "excludedDimensions": {
         "il_runtime_execution": "IL 模式明确不支持动态脚本 extern (SupportsCompilation == false)",
-        "env_dependency_python_js": "本机无 PYTHONNET_PYDLL（python_runtime 不可用），Python extern 无法执行；JavaScript extern 在 VM 上因 \"js:\" 前缀未剥离报宿主 FileNotFoundException（见 changes/Todo.md）。normal_when_env_ready 与 il_explicit_rejection 由环境门控用例声明。"
+        "env_dependency_python_js": "本机无 PYTHONNET_PYDLL（python_runtime 不可用），Python extern 无法执行；JavaScript extern 在 VM 上因 \"js:\" 前缀未剥离报宿主 FileNotFoundException（见 changes/Todo.md）。normal_when_env_ready 与 il_explicit_rejection 由环境门控用例声明。",
+        "boundary": "边界行为已由 SYN-MOD-004-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 SYN-MOD-004-N1 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [
         "IL 编译期明确拒绝；VM 依赖宿主机 PythonNet/Jint 环境 (MODE_SUPPORT §12)"
@@ -2110,9 +2313,12 @@
         "nullable_value_and_ref_null_contract",
         "union_and_intersection_null_contract",
         "generic_collection_element_check",
-        "type_mismatch_negative"
+        "type_mismatch_negative",
+        "boundary"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-MOD-005-E1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [
         "集合注解元素不匹配：解释器运行期 TYPE_ERROR，IL/VM 编译期报错 (MODE_SUPPORT 已知限制)",
         "非可空注解写 null 错误消息文本在 IL 与解释器/VM 不同 (MODE_SUPPORT IL #12)"
@@ -2155,9 +2361,12 @@
         "primitive_conversions",
         "dict_to_class_conversion",
         "precedence_between_mul_and_add",
-        "invalid_conversion_negative"
+        "invalid_conversion_negative",
+        "boundary"
       ],
-      "excludedDimensions": {},
+      "excludedDimensions": {
+        "boundary": "边界行为已由 SYN-MOD-006-D1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+      },
       "knownDifferences": [],
       "knownDefects": [
         "Todo: 解释器字典 as 类转换覆盖同名全局变量"
@@ -2192,10 +2401,14 @@
         "conditional_compilation",
         "execution_timing",
         "result_typing",
-        "diagnostics"
+        "diagnostics",
+        "boundary",
+        "negative"
       ],
       "excludedDimensions": {
-        "host_isolation": "同一 DSL id 的多宿主隔离、空目录与冻结目录由 Runtime/Integration 单元测试覆盖；Conformance 每个用例使用固定的隔离宿主。"
+        "host_isolation": "同一 DSL id 的多宿主隔离、空目录与冻结目录由 Runtime/Integration 单元测试覆盖；Conformance 每个用例使用固定的隔离宿主。",
+        "boundary": "边界行为已由 SYN-MOD-007-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 SYN-MOD-007-N1 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [],
       "knownDefects": [],
@@ -2230,13 +2443,17 @@
         "normal",
         "same_name_binding",
         "case_insensitive_convention",
-        "diagnostic_function_misspelling"
+        "diagnostic_function_misspelling",
+        "boundary",
+        "negative"
       ],
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "same_name_binding": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "case_insensitive_convention": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "diagnostic_function_misspelling": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+        "diagnostic_function_misspelling": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
+        "negative": "负例行为由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [],
       "knownDefects": [],
@@ -2265,12 +2482,14 @@
       "applicableDimensions": [
         "normal",
         "negative_syntax",
-        "effect_and_side_effect"
+        "effect_and_side_effect",
+        "boundary"
       ],
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "negative_syntax": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "effect_and_side_effect": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+        "effect_and_side_effect": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [],
       "knownDefects": [],
@@ -2299,13 +2518,15 @@
         "normal",
         "empty_block",
         "generic_type",
-        "negative_syntax"
+        "negative_syntax",
+        "boundary"
       ],
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_block": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "generic_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "negative_syntax": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+        "negative_syntax": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [],
       "knownDefects": [],
@@ -2368,12 +2589,14 @@
       "applicableDimensions": [
         "normal",
         "duplicate_name_last_wins",
-        "negative_syntax"
+        "negative_syntax",
+        "boundary"
       ],
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "duplicate_name_last_wins": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "negative_syntax": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+        "negative_syntax": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [],
       "knownDefects": [],
@@ -2440,13 +2663,15 @@
         "normal",
         "generic_type",
         "negative_syntax",
-        "exhaustiveness"
+        "exhaustiveness",
+        "boundary"
       ],
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "generic_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "negative_syntax": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "exhaustiveness": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+        "exhaustiveness": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [],
       "knownDefects": [],
@@ -2476,12 +2701,14 @@
       "applicableDimensions": [
         "normal",
         "negative_syntax",
-        "static_check_export"
+        "static_check_export",
+        "boundary"
       ],
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（CONTRACT-FN-001）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "negative_syntax": "由 Conformance 文件桥接共享入口（CONTRACT-FN-001）与 Parser/Backends 负例套件覆盖，不计入 C# CaseId 维度映射。",
-        "static_check_export": "由 CLI 与 Backends/LanguageServer 契约套件覆盖，不计入 C# CaseId 维度映射。"
+        "static_check_export": "由 CLI 与 Backends/LanguageServer 契约套件覆盖，不计入 C# CaseId 维度映射。",
+        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [],
       "knownDefects": [],
@@ -2509,12 +2736,14 @@
       "applicableDimensions": [
         "normal",
         "negative_syntax",
-        "reentrancy"
+        "reentrancy",
+        "boundary"
       ],
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（CONTRACT-INV-001）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "negative_syntax": "由 Conformance 文件桥接共享入口（CONTRACT-INV-001）与 Parser/Backends 负例套件覆盖，不计入 C# CaseId 维度映射。",
-        "reentrancy": "由 Backends 跨模式契约套件覆盖，不计入 C# CaseId 维度映射。"
+        "reentrancy": "由 Backends 跨模式契约套件覆盖，不计入 C# CaseId 维度映射。",
+        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
       },
       "knownDifferences": [],
       "knownDefects": [],

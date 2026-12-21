@@ -315,9 +315,7 @@ public class EnvironmentContractTests
             {
                 process.StandardInput.Close();
             }
-            catch (IOException)
-            {
-            }
+            catch (IOException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
 
             if (!process.WaitForExit((int)ProcessTimeout.TotalMilliseconds))
             {

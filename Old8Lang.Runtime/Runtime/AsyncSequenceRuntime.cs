@@ -320,9 +320,7 @@ public static class AsyncSequenceRuntime
             {
                 sessionCts.Cancel();
             }
-            catch (ObjectDisposedException)
-            {
-            }
+            catch (ObjectDisposedException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
 
             try
             {
@@ -444,9 +442,7 @@ public static class AsyncSequenceRuntime
             {
                 sessionCts.Cancel();
             }
-            catch (ObjectDisposedException)
-            {
-            }
+            catch (ObjectDisposedException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
 
             channel.Writer.TryComplete();
             try
@@ -612,9 +608,7 @@ public static class AsyncSequenceRuntime
             {
                 sessionCts.Cancel();
             }
-            catch (ObjectDisposedException)
-            {
-            }
+            catch (ObjectDisposedException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
 
             wake.Release();
         }

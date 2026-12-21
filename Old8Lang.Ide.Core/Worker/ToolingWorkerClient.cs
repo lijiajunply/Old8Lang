@@ -49,9 +49,7 @@ public sealed class ToolingWorkerClient(ToolPathsResolver pathsResolver) : IAsyn
                     WorkerStderrReceived?.Invoke(line);
                 }
             }
-            catch
-            {
-            }
+            catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
         });
 
         _readCts = new CancellationTokenSource();
@@ -135,9 +133,7 @@ public sealed class ToolingWorkerClient(ToolPathsResolver pathsResolver) : IAsyn
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
             await SendAsync(ToolingProtocolConstants.WorkerCancelMethod, payload, cts.Token);
         }
-        catch
-        {
-        }
+        catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
     }
 
     public async Task StopAsync()
@@ -156,9 +152,7 @@ public sealed class ToolingWorkerClient(ToolPathsResolver pathsResolver) : IAsyn
                 await proc.StandardInput.WriteLineAsync(JsonSerializer.Serialize(env, JsonOptions));
                 await proc.StandardInput.FlushAsync();
             }
-            catch
-            {
-            }
+            catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
 
             try
             {
@@ -167,9 +161,7 @@ public sealed class ToolingWorkerClient(ToolPathsResolver pathsResolver) : IAsyn
                     proc.Kill(entireProcessTree: true);
                 }
             }
-            catch
-            {
-            }
+            catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
         }
 
         if (_readCts is not null)
@@ -181,7 +173,7 @@ public sealed class ToolingWorkerClient(ToolPathsResolver pathsResolver) : IAsyn
 
         if (_readTask is not null)
         {
-            try { await _readTask.WaitAsync(TimeSpan.FromSeconds(1)); } catch { }
+            try { await _readTask.WaitAsync(TimeSpan.FromSeconds(1)); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
             _readTask = null;
         }
 
@@ -243,9 +235,7 @@ public sealed class ToolingWorkerClient(ToolPathsResolver pathsResolver) : IAsyn
                 }
             }
         }
-        catch (OperationCanceledException)
-        {
-        }
+        catch (OperationCanceledException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
         catch (Exception ex)
         {
             FailAllPending(ex);

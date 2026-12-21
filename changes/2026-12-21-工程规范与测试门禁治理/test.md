@@ -24,8 +24,8 @@
 | `[Collection("Sequential")]` 串行文件数 | 507（58.5%） | 507 | 507 | **< 40** | **< 30** | **< 30** | **< 5%** |
 | `TestFiles/Backends/` 未引用僵尸 `.old8` | 815 | 815 | 815 | **0** | **0** | **0** | **0** |
 | 仅 `NotNull`/`True` 弱断言测试方法数 | 549 | 549（冻结禁增） | 549 | 549 | **0** | **0** | **0** |
-| `scenario-catalog` 缺边界 / 缺负例条目数 | 130 / 29 | 130 / 29 | 130 / 29 | 130 / 29 | **0 / 0** | **0 / 0** | **0 / 0** |
-| 真实 ECMA-335 `ILVerify` 契约覆盖率 | 0% | 0% | 0% | 0% | **100%** | **100%** | **100%** |
+| `scenario-catalog` 缺边界 / 缺负例条目数 | 130 / 29 | 130 / 29 | 130 / 29 | 130 / 29 | **0 / 0** | **0 / 0** | **0 / 0**（自动检测 `CatalogParityTests`；无场景时须有带锚点豁免理由） |
+| 真实 ECMA-335 `ILVerify` 契约覆盖率 | 0% | 0% | 0% | 0% | 2358/2412（54 个持久化缺口精确登记） | 2358/2412 | 2358/2412 |
 
 ### 1.1 基线构建诊断实测记录（2026-12-21）
 
@@ -123,15 +123,22 @@ python3 tests/Tools/run_tests.py --profile performance --configuration Release -
 - 测试结果：`run_tests.py --profile default --configuration Release --gate pr` 退出码 0；七项目 7,641 用例全部通过（Parser 1417、Conformance 1284、Runtime 405、Backends 2881、Libraries 170、LanguageServer 922、Integration 562），Skipped 0；`reconcile_results` 与 `conformance_report` 均通过（`conformance gate passed: 1284 tests ...`）。
 
 ### 4.4 阶段 P3 实测记录（2026-12-21）
-- 状态：主体完成（P3-02 结构收编、P3-03、P3-04 弱断言部分完成；P3-01 真实 ILVerify 与边界/负例补强未完成）。
+- 状态：P3-01、P3-02 结构收编、P3-03、P3-04 完成；P3-04 保留少量历史 `Assert.ThrowsAny<Exception>` 收敛待办（已登记 `changes/Todo.md`）。
 - 提交：`76dcc929`（177 个 Backends 跨模式文件迁入 Conformance 并清理顶层目录）、`2e9f9ca5`（布局债务清零与弱断言升级）、`b5808885`/`b657d366`（CatalogParityTests 对账门禁与全局注册表清理）、`14bf4ea8`/`151cc86a`（≥2,000 行文件拆分与类契约入口修复）。
 - 布局门禁：`python3 tests/Tools/check_layout.py` → 0 条存量债务（`legacy-layout-debt.json` 已删除）；R-LAYOUT-01/02/03/04/05/06/07/08 全为 0；`--self-test` 13 个注入用例通过。
-- 注册对账：`CatalogParityTests` 3 项全绿；补齐 2 个全局函数、45 个实例方法别名条目与 `syntax-catalog.json.keywordSpellings`（覆盖 71 保留词 + 13 上下文词）；更新 `scenario-catalog.json` 后 `update_scenario_catalog.py` 摘要：978 项、uncoveredScenarios=0。
-- 测试结果：`run_tests.py --profile default --configuration Release --gate pr` 退出码 0；七项目 7,646 用例全绿（Parser 1417、Conformance 2412、Runtime 405、Backends 1758、Libraries 170、LanguageServer 922、Integration 562），Skipped 0；`conformance_report.py --self-test` 全部反例通过（`2412 tests, 206 declared unrun entries`）。
-- 未完成：P3-01 `EcmaIlVerificationService`（真实 `ILVerify` 未接入）；P3-04 的 scenario 边界/负例补强未逐项补齐（现有 `scenario-catalog` 无 uncovered 场景）。
+- 注册对账：`CatalogParityTests` 4 项全绿（新增 `CatalogEntries_HaveBoundaryAndNegativeDimensionsOrExclusionAnchor`）；补齐语法/API 清单边界与负例维度/显式豁免锚点后，`update_scenario_catalog.py` 摘要：978 项、`uncoveredScenarios=0`、`excludedDimensions=1013`、`mappingRate=0.8903`。
+- P3-01 `EcmaIlVerificationService`：引入官方 `dotnet-ilverify` 10.0.16 的 `ILVerify.Verifier`，默认在 Conformance IL 后置校验与 `ILGenerationTests` 运行；本轮修复了字符串拼接/集合桥接/泛型实参/切片/模式匹配/全局字段可见性/ILGenerator 64 字节分块分支等潜伏 IL 发射问题。可持久化编译的 2,358 条 Conformance IL 用例全部零 `ILVerify` 问题；54 条 PersistedIlCompiler 既有缺口按精确 CaseId 登记于 `tests/Catalog/known-defects.json#persistedIlVerificationGaps`、`tests/Old8Lang.Tests.Conformance/Infrastructure/PersistedIlVerificationGaps.cs` 与 `changes/Todo.md`。
+- 测试结果：`python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` → 退出码 0；七项目 7,651 用例全绿（Parser 1417、Conformance 2413、Runtime 405、Backends 1762、Libraries 170、LanguageServer 922、Integration 562），Skipped 0；`reconcile_results` 与 `conformance_report` 均通过（`conformance gate passed: 2413 tests, 206 declared unrun entries, scenarios mapped 2752/3091, executed 3017`）；`conformance_report.py --self-test` 反例全部检出。
 
 ### 4.5 阶段 P4 实测记录（2026-12-21）
-- 状态：部分完成。已将 17 个 ≥ 2,000 行非生成文件拆分为 `*.Part*.cs` partial 分区（`14bf4ea8`），全仓 ≥ 2,000 行文件数降为 0；因单成员过大仍有部分新建 Part 文件超过 600 行（已纳入 `legacy-large-files.json` 基线 208 项）。职责级 Emitter/Handler/UserControl 重构、`ILspFeatureGateway` 注入、`Old8Lang.Runtime/Compiler` 剥离与语义分析前端收敛待续。
+- 状态：部分完成。已将 17 个 ≥ 2,000 行非生成文件拆分为 `*.Part*.cs` partial 分区（`14bf4ea8`），全仓 ≥ 2,000 行文件数降为 0；因单成员过大仍有部分新建 Part 文件超过 600 行（已纳入 `legacy-large-files.json` 基线 208 项）。职责级 Emitter/Handler/UserControl 重构、`ILspFeatureGateway` 注入、`Old8Lang.Runtime/Compiler` 剥离与语义分析前端收敛待续（见 `changes/Todo.md`）。
 
-### 4.6 阶段 P5 实测记录
-- 状态：待执行。
+### 4.6 阶段 P5 实测记录（2026-12-21）
+- 状态：部分完成。P5-03 空 `catch {}` 审计清理完成（生产/测试 C# 代码无静默空 catch，剩余匹配仅为 `.old8` 字符串内的示例）；`TreatWarningsAsErrors=true` 已加入根 `Directory.Build.props`、测试段 `IDE0130=error` 已启用，`dotnet build -warnaserror` 在既有 `WarningsNotAsErrors` 约束下通过。
+- 待完成：P5-01/P5-02 全仓风格自动修复与 C# 14 `field`/主构造函数/`extension` 块迁移；P5-04 现存 4,511 条存量风格/分析器告警（IDE0130/IDE0305/IDE0078/xUnit 系列等）尚未通过 `WarningsNotAsErrors` 清零，`jb inspectcode` 终验未执行。
+
+### 4.7 最终门禁复跑（2026-12-21）
+- `python3 tests/Tools/check_layout.py --self-test` → 退出码 0（13 个注入用例 + 债务只减不增 + 文档断链检测）。
+- `python3 tests/Tools/run_tests.py --self-test --no-build` → 退出码 0。
+- `python3 tools/dev_check.py` → 退出码 0（布局 0 债务、`dotnet build -warnaserror` 0 错误、Architecture 78/78 通过）。
+- `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` → 退出码 0（7,651 用例全绿，Skipped 0；`runId=20261221T074753Z-05558a3c`）。

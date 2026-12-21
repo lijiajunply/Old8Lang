@@ -239,7 +239,7 @@ public static class NativeLazySequenceRuntime
         if (a is IComparable ca)
         {
             try { return ca.CompareTo(b); }
-            catch { }
+            catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
         }
         var aText = a.ToString();
         var bText = b.ToString();

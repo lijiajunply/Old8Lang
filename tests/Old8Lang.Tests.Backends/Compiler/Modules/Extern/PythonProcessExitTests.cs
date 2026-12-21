@@ -220,7 +220,7 @@ public class PythonProcessExitTests
         var stderr = process.StandardError.ReadToEnd();
         if (!process.WaitForExit(5000))
         {
-            try { process.Kill(entireProcessTree: true); } catch { }
+            try { process.Kill(entireProcessTree: true); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
             return null;
         }
         if (process.ExitCode != 0)

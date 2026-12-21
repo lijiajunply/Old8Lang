@@ -233,9 +233,7 @@ public partial class CompilerVisitor
                         return true;
                     }
                 }
-                catch (NotSupportedException)
-                {
-                }
+                catch (NotSupportedException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
 
                 try
                 {
@@ -246,9 +244,7 @@ public partial class CompilerVisitor
                         return true;
                     }
                 }
-                catch (NotSupportedException)
-                {
-                }
+                catch (NotSupportedException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
 
                 continue;
             }

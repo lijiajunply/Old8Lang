@@ -111,12 +111,8 @@ public class HttpWebClientTests
                     await stream.WriteAsync(bodyBytes, _cts.Token);
                     await stream.FlushAsync(_cts.Token);
                 }
-                catch (OperationCanceledException)
-                {
-                }
-                catch (IOException)
-                {
-                }
+                catch (OperationCanceledException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+                catch (IOException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
             }
         }
 
@@ -202,12 +198,8 @@ public class HttpWebClientTests
             {
                 await _loop;
             }
-            catch (OperationCanceledException)
-            {
-            }
-            catch (ObjectDisposedException)
-            {
-            }
+            catch (OperationCanceledException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            catch (ObjectDisposedException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
             _cts.Dispose();
         }
     }

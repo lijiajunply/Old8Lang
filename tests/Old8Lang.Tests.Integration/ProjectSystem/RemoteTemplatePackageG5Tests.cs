@@ -902,9 +902,9 @@ public sealed class RemoteTemplatePackageG5Tests : IDisposable
         public void Dispose()
         {
             _cts.Cancel();
-            try { _listener.Stop(); } catch { }
-            try { _listener.Close(); } catch { }
-            try { _loopTask.Wait(1000); } catch { }
+            try { _listener.Stop(); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            try { _listener.Close(); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            try { _loopTask.Wait(1000); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
             _cts.Dispose();
         }
     }

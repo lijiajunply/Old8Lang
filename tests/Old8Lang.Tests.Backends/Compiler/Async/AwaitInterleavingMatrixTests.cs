@@ -665,7 +665,7 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
         finally
         {
             Environment.SetEnvironmentVariable("O8_AWAIT_DIAG_DIR", prevDiagDir);
-            try { if (Directory.Exists(diagRoot)) Directory.Delete(diagRoot, recursive: true); } catch { }
+            try { if (Directory.Exists(diagRoot)) Directory.Delete(diagRoot, recursive: true); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
         }
     }
 
@@ -785,7 +785,7 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
         finally
         {
             context.Unload();
-            try { Directory.Delete(tempDir, recursive: true); } catch { }
+            try { Directory.Delete(tempDir, recursive: true); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
         }
     }
 

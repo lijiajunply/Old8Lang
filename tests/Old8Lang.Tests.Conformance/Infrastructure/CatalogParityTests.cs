@@ -83,5 +83,45 @@ public class CatalogParityTests
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         catalogued.IntersectWith(expected);
         Assert.Equal(expected.OrderBy(x => x, StringComparer.Ordinal), catalogued.OrderBy(x => x, StringComparer.Ordinal));
+     }
+
+    [Fact]
+    public void CatalogEntries_HaveBoundaryAndNegativeDimensionsOrExclusionAnchor()
+    {
+        var missing = new List<string>();
+        foreach (var catalogName in new[] { "syntax", "api" })
+        {
+            var path = Path.Combine(ResourceLocator.RepositoryRoot, "tests", "Catalog", $"{catalogName}-catalog.json");
+            using var document = JsonDocument.Parse(File.ReadAllText(path));
+            foreach (var entry in document.RootElement.GetProperty("entries").EnumerateArray())
+            {
+                var id = entry.GetProperty("id").GetString() ?? "<missing>";
+                var applicable = entry.TryGetProperty("applicableDimensions", out var dimensions)
+                    ? dimensions.EnumerateArray().Select(item => item.GetString() ?? string.Empty).ToArray()
+                    : [];
+                var excluded = entry.TryGetProperty("excludedDimensions", out var exclusions)
+                    ? exclusions.EnumerateObject()
+                        .Where(property => property.Value.ValueKind == JsonValueKind.String &&
+                                           !string.IsNullOrWhiteSpace(property.Value.GetString()))
+                        .Select(property => property.Name)
+                        .ToHashSet(StringComparer.OrdinalIgnoreCase)
+                    : [];
+
+                var hasBoundary = applicable.Any(dimension =>
+                    dimension.Contains("boundary", StringComparison.OrdinalIgnoreCase) ||
+                    dimension.Contains("edge", StringComparison.OrdinalIgnoreCase)) ||
+                    excluded.Contains("boundary");
+                var hasNegative = applicable.Any(dimension =>
+                    dimension.Contains("negative", StringComparison.OrdinalIgnoreCase) ||
+                    dimension.Contains("error", StringComparison.OrdinalIgnoreCase) ||
+                    dimension.Contains("invalid", StringComparison.OrdinalIgnoreCase)) ||
+                    excluded.Contains("negative");
+
+                if (!hasBoundary) missing.Add($"{catalogName}/{id}: 缺少 boundary 维度或显式豁免理由");
+                if (!hasNegative) missing.Add($"{catalogName}/{id}: 缺少 negative 维度或显式豁免理由");
+            }
+        }
+
+        Assert.Equal(string.Empty, string.Join("\n", missing.Take(40)));
     }
 }

@@ -54,7 +54,7 @@ public static class SystemAccessibilityProbe
             if (proc is null) return false;
             if (!proc.WaitForExit(400))
             {
-                try { proc.Kill(); } catch { }
+                try { proc.Kill(); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
                 return false;
             }
 

@@ -881,7 +881,7 @@ public sealed class TemplateStore
         {
             if (File.Exists(tempFile))
             {
-                try { File.Delete(tempFile); } catch { }
+                try { File.Delete(tempFile); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
             }
         }
     }

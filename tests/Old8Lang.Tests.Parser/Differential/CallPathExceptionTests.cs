@@ -67,9 +67,7 @@ public class CallPathExceptionTests
             {
                 _ = new LangParserClass(tokens, headers, source, fileName: null).ParseProgram();
             }
-            catch (Old8Exception)
-            {
-            }
+            catch (Old8Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
         }
         finally
         {

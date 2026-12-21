@@ -157,7 +157,7 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
 
         if (_readLoopTask is not null)
         {
-            try { await _readLoopTask.WaitAsync(TimeSpan.FromSeconds(1)); } catch { }
+            try { await _readLoopTask.WaitAsync(TimeSpan.FromSeconds(1)); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
             _readLoopTask = null;
         }
 
@@ -1312,9 +1312,7 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
                 HandleIncomingMessage(doc.RootElement);
             }
         }
-        catch (OperationCanceledException)
-        {
-        }
+        catch (OperationCanceledException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
         catch (Exception ex)
         {
             ServerErrorReceived?.Invoke($"LSP 读取循环异常：{ex.Message}");
@@ -1423,9 +1421,7 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
                 ServerErrorReceived?.Invoke(line);
             }
         }
-        catch
-        {
-        }
+        catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
     }
 
     private void FailAllPending(Exception ex)

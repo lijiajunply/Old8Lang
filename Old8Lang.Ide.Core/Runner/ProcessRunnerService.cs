@@ -260,9 +260,7 @@ public sealed class ProcessRunnerService(ToolPathsResolver pathsResolver) : IDis
                 callback(line);
             }
         }
-        catch
-        {
-        }
+        catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
     }
 
     public void Dispose() => Stop();

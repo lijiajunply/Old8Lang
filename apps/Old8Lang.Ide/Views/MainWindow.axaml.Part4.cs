@@ -436,9 +436,7 @@ partial class MainWindow
             _vm.ApplySignatureHelp(result);
             UpdateSignatureBarPlacement();
         }
-        catch (OperationCanceledException)
-        {
-        }
+        catch (OperationCanceledException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
         finally
         {
             if (ReferenceEquals(_signatureCts, cts))

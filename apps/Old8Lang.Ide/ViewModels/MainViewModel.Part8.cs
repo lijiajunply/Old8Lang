@@ -88,9 +88,7 @@ partial class MainViewModel
             var hover = await _lspClient.RequestHoverAsync(ActiveTab.FilePath, line, character);
             HoverInfoText = hover?.MarkdownContent ?? "";
         }
-        catch
-        {
-        }
+        catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
     }
 
     public async Task<LspSignatureHelpResult?> RequestSignatureHelpAsync(

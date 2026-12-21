@@ -63,9 +63,7 @@ public class IdeRealDesktopTests : IDisposable
                 Directory.Delete(_tempDir, recursive: true);
             }
         }
-        catch
-        {
-        }
+        catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
     }
 
     [Fact]
@@ -784,9 +782,7 @@ public class IdeRealDesktopTests : IDisposable
             {
                 process.Kill(entireProcessTree: true);
             }
-            catch
-            {
-            }
+            catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
 
             throw new TimeoutException($"桌面辅助脚本超时（{timeoutMs}ms）：{script.Split('\n')[0]}");
         }
@@ -804,9 +800,7 @@ public class IdeRealDesktopTests : IDisposable
             if (_stdoutTask is not null) await _stdoutTask.WaitAsync(TimeSpan.FromSeconds(2));
             if (_stderrTask is not null) await _stderrTask.WaitAsync(TimeSpan.FromSeconds(2));
         }
-        catch
-        {
-        }
+        catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
     }
 
     private void KillApp()
@@ -819,9 +813,7 @@ public class IdeRealDesktopTests : IDisposable
                 _app.WaitForExit(2000);
             }
         }
-        catch
-        {
-        }
+        catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
         _app?.Dispose();
         _app = null;
     }
@@ -865,9 +857,7 @@ public class IdeRealDesktopTests : IDisposable
             {
                 process.Kill(entireProcessTree: true);
             }
-            catch
-            {
-            }
+            catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
 
             throw new TimeoutException("编译 IDE 桌面辅助脚本超时");
         }

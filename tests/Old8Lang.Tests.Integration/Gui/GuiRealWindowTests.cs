@@ -33,9 +33,7 @@ public class GuiRealWindowTests : IDisposable
                 Directory.Delete(_tempDir, recursive: true);
             }
         }
-        catch
-        {
-        }
+        catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
     }
 
     [Theory]
@@ -313,9 +311,7 @@ public class GuiRealWindowTests : IDisposable
             {
                 process.Kill(entireProcessTree: true);
             }
-            catch
-            {
-            }
+            catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
 
             throw new TimeoutException($"swift 辅助脚本 '{scenario}' 执行超时");
         }
@@ -350,9 +346,7 @@ public class GuiRealWindowTests : IDisposable
             {
                 process.Kill(entireProcessTree: true);
             }
-            catch
-            {
-            }
+            catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
 
             throw new TimeoutException("Old8Lang.App 执行超时");
         }
@@ -409,9 +403,7 @@ public class GuiRealWindowTests : IDisposable
                 process.Kill(entireProcessTree: true);
             }
         }
-        catch
-        {
-        }
+        catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
 
         process.Dispose();
     }

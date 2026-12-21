@@ -549,7 +549,7 @@ partial class MainViewModel
 
             if (perfJsonPath is not null && File.Exists(perfJsonPath))
             {
-                try { File.Delete(perfJsonPath); } catch { }
+                try { File.Delete(perfJsonPath); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
             }
         }
     }

@@ -110,9 +110,7 @@ partial class MainViewModel
             BuildUiPreferences().ApplyToSession(state);
             _workspaceService.SaveSessionState(state, _workspaceService.Current.RootDirectory, mirrorToAppData: true);
         }
-        catch
-        {
-        }
+        catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
     }
 
     // ==================== 表单 / 项目脚本 / 本地诊断 ====================
@@ -207,9 +205,7 @@ partial class MainViewModel
                     RefreshFormAfterTextChange(tab);
                 });
             }
-            catch (OperationCanceledException)
-            {
-            }
+            catch (OperationCanceledException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
         }, ct);
     }
 

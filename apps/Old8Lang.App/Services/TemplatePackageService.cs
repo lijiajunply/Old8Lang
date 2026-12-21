@@ -335,7 +335,7 @@ public sealed class TemplatePackageService
         {
             if (!string.IsNullOrEmpty(tempArchivePath) && File.Exists(tempArchivePath))
             {
-                try { File.Delete(tempArchivePath); } catch { }
+                try { File.Delete(tempArchivePath); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
             }
         }
     }

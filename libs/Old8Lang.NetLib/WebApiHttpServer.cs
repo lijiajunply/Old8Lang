@@ -180,7 +180,7 @@ public sealed class WebApiHttpServer : IDisposable
             }
             catch (Exception ex)
             {
-                try { listener.Close(); } catch { }
+                try { listener.Close(); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
                 throw new InvalidOperationException(
                     $"无法在 {prefix} 启动 HTTP 服务（端口可能已被占用或无监听权限）: {ex.Message}", ex);
             }
@@ -275,7 +275,7 @@ public sealed class WebApiHttpServer : IDisposable
 
             lock (_stateLock)
             {
-                try { listener.Close(); } catch { }
+                try { listener.Close(); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
                 if (ReferenceEquals(_listener, listener)) _listener = null;
                 if (ReferenceEquals(_queue, queue)) _queue = null;
                 if (ReferenceEquals(_stopCts, stopCts)) _stopCts = null;
@@ -308,8 +308,8 @@ public sealed class WebApiHttpServer : IDisposable
             stopCts = _stopCts;
         }
 
-        try { stopCts?.Cancel(); } catch { }
-        try { queue?.CompleteAdding(); } catch { }
+        try { stopCts?.Cancel(); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+        try { queue?.CompleteAdding(); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
     }
 
     public void Dispose()
@@ -546,7 +546,7 @@ public sealed class WebApiHttpServer : IDisposable
         }
         finally
         {
-            try { context.Response.Close(); } catch { }
+            try { context.Response.Close(); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
         }
     }
 

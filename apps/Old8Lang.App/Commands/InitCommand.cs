@@ -360,7 +360,7 @@ public class InitCommand : ICommand
         {
             foreach (var f in createdFiles)
             {
-                try { if (File.Exists(f)) File.Delete(f); } catch { }
+                try { if (File.Exists(f)) File.Delete(f); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
             }
 
             errorMessage = $"初始化项目文件失败: {ex.Message}";
