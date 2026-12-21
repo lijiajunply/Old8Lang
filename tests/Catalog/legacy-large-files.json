@@ -59,8 +59,8 @@
       "lines": 981
     },
     {
-      "path": "Old8Lang.Compiler/OperationHelpers/DotOperatorILHelper.cs",
-      "lines": 5443
+      "path": "Old8Lang.Compiler/OperationHelpers/DotOperatorILHelper.Part6.cs",
+      "lines": 654
     },
     {
       "path": "Old8Lang.Compiler/OperationHelpers/NumericBinaryOpHelper.cs",
@@ -79,20 +79,36 @@
       "lines": 857
     },
     {
-      "path": "Old8Lang.Compiler/Visitors/CompilerVisitor.ExpressionsAndValues.cs",
-      "lines": 4345
+      "path": "Old8Lang.Compiler/Visitors/CompilerVisitor.ExpressionsAndValues.Part3.cs",
+      "lines": 1452
+    },
+    {
+      "path": "Old8Lang.Compiler/Visitors/CompilerVisitor.ExpressionsAndValues.Part4.cs",
+      "lines": 661
+    },
+    {
+      "path": "Old8Lang.Compiler/Visitors/CompilerVisitor.ExpressionsAndValues.Part6.cs",
+      "lines": 702
     },
     {
       "path": "Old8Lang.Compiler/Visitors/CompilerVisitor.SetValueToIl.cs",
       "lines": 1356
     },
     {
-      "path": "Old8Lang.Compiler/Visitors/CompilerVisitor.Statements.cs",
-      "lines": 3986
+      "path": "Old8Lang.Compiler/Visitors/CompilerVisitor.Statements.Part4.cs",
+      "lines": 1579
     },
     {
-      "path": "Old8Lang.Compiler/Visitors/CompilerVisitor.Statements2.cs",
-      "lines": 4540
+      "path": "Old8Lang.Compiler/Visitors/CompilerVisitor.Statements2.Part2.cs",
+      "lines": 635
+    },
+    {
+      "path": "Old8Lang.Compiler/Visitors/CompilerVisitor.Statements2.Part5.cs",
+      "lines": 710
+    },
+    {
+      "path": "Old8Lang.Compiler/Visitors/CompilerVisitor.Statements2.Part6.cs",
+      "lines": 754
     },
     {
       "path": "Old8Lang.Concurrency/Concurrency/ResourceManager.cs",
@@ -133,10 +149,6 @@
     {
       "path": "Old8Lang.Interpreter/Visitors/InterpreterVisitor.Expressions.cs",
       "lines": 1153
-    },
-    {
-      "path": "Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs",
-      "lines": 2144
     },
     {
       "path": "Old8Lang.Interpreter/Visitors/InterpreterVisitor.Values.cs",
@@ -184,15 +196,11 @@
     },
     {
       "path": "Old8Lang.LanguageServer/Services/SemanticAnalyzer.cs",
-      "lines": 2143
+      "lines": 669
     },
     {
       "path": "Old8Lang.LanguageServer/Services/StructuralRenameService.cs",
       "lines": 1128
-    },
-    {
-      "path": "Old8Lang.LanguageServer/Services/SymbolTableBuilder.cs",
-      "lines": 2007
     },
     {
       "path": "Old8Lang.LanguageServer/Services/TypeResolver.cs",
@@ -248,11 +256,7 @@
     },
     {
       "path": "Old8Lang.Runtime/AST/Visitor/TypeInferenceVisitor.ExpressionsAndValues.cs",
-      "lines": 2225
-    },
-    {
-      "path": "Old8Lang.Runtime/Compiler/CodeGeneration/LocalManager.cs",
-      "lines": 2293
+      "lines": 1091
     },
     {
       "path": "Old8Lang.Runtime/Compiler/Specialization/GenericClassSpecializer.cs",
@@ -340,7 +344,7 @@
     },
     {
       "path": "Old8Lang.Runtime/Interpreter/VariateManager.cs",
-      "lines": 2583
+      "lines": 1204
     },
     {
       "path": "Old8Lang.Runtime/ModuleSystem/Core/ModuleSystemService.cs",
@@ -365,10 +369,6 @@
     {
       "path": "Old8Lang.Runtime/Semantic/StaticSemanticAnalyzer.Checks.cs",
       "lines": 758
-    },
-    {
-      "path": "Old8Lang.Runtime/Semantic/StaticSemanticAnalyzer.Expressions.cs",
-      "lines": 2739
     },
     {
       "path": "Old8Lang.Runtime/Semantic/StaticSemanticAnalyzer.Statements.cs",
@@ -427,10 +427,6 @@
       "lines": 806
     },
     {
-      "path": "Old8Lang.VirtualMachine/Bytecode/BytecodeCompiler.cs",
-      "lines": 4069
-    },
-    {
       "path": "Old8Lang.VirtualMachine/Bytecode/Debugger/VMDebugger.cs",
       "lines": 670
     },
@@ -475,8 +471,12 @@
       "lines": 1920
     },
     {
+      "path": "Old8Lang.VirtualMachine/VM/Jit/CompiledFunctionCompiler.Part2.cs",
+      "lines": 729
+    },
+    {
       "path": "Old8Lang.VirtualMachine/VM/Jit/CompiledFunctionCompiler.cs",
-      "lines": 3686
+      "lines": 880
     },
     {
       "path": "Old8Lang.VirtualMachine/VM/VirtualMachine.CompiledCalls.cs",
@@ -487,8 +487,8 @@
       "lines": 1373
     },
     {
-      "path": "Old8Lang.VirtualMachine/VM/VirtualMachine.Core.cs",
-      "lines": 2445
+      "path": "Old8Lang.VirtualMachine/VM/VirtualMachine.Core.Part2.cs",
+      "lines": 1451
     },
     {
       "path": "Old8Lang.VirtualMachine/VM/VirtualMachine.Exceptions.cs",
@@ -527,10 +527,6 @@
       "lines": 1111
     },
     {
-      "path": "apps/Old8Lang.Ide/ViewModels/MainViewModel.cs",
-      "lines": 6669
-    },
-    {
       "path": "apps/Old8Lang.Ide/ViewModels/ProjectFormViewModel.cs",
       "lines": 896
     },
@@ -539,8 +535,8 @@
       "lines": 988
     },
     {
-      "path": "apps/Old8Lang.Ide/Views/MainWindow.axaml.cs",
-      "lines": 6182
+      "path": "apps/Old8Lang.Ide/Views/MainWindow.axaml.Part7.cs",
+      "lines": 897
     },
     {
       "path": "libs/Old8Lang.NetLib/WebApiHttpServer.cs",
@@ -608,15 +604,15 @@
     },
     {
       "path": "tests/Old8Lang.Tests.Backends/VirtualMachine/Performance/VMExecutionPerformanceTests.cs",
-      "lines": 826
+      "lines": 796
     },
     {
       "path": "tests/Old8Lang.Tests.Backends/VirtualMachine/Performance/VMMemoryUsageTests.cs",
-      "lines": 727
+      "lines": 725
     },
     {
       "path": "tests/Old8Lang.Tests.Conformance/Api/ApiGlobalFunctionsConformanceTests.cs",
-      "lines": 1025
+      "lines": 1034
     },
     {
       "path": "tests/Old8Lang.Tests.Conformance/Api/ApiVectorModuleConformanceTests.cs",
@@ -639,10 +635,6 @@
       "lines": 1763
     },
     {
-      "path": "tests/Old8Lang.Tests.Conformance/Language/Classes/ClassesConformanceTests.cs",
-      "lines": 2060
-    },
-    {
       "path": "tests/Old8Lang.Tests.Conformance/Language/Collections/SpreadAndRestDestructuringTests.cs",
       "lines": 870
     },
@@ -656,7 +648,7 @@
     },
     {
       "path": "tests/Old8Lang.Tests.Conformance/Language/ControlFlow/DiscardAndDeleteTests.cs",
-      "lines": 928
+      "lines": 947
     },
     {
       "path": "tests/Old8Lang.Tests.Conformance/Language/ControlFlow/FunctionsConformanceTests.cs",
@@ -832,11 +824,11 @@
     },
     {
       "path": "tests/Old8Lang.Tests.Runtime/Semantic/SemanticMatrixTests.cs",
-      "lines": 1535
+      "lines": 1533
     },
     {
       "path": "tests/Old8Lang.Tests.Runtime/TypeSystem/TypeConversionTests.cs",
-      "lines": 734
+      "lines": 732
     },
     {
       "path": "tests/Old8Lang.Tests.Runtime/Values/AsyncSequenceRuntimeTests.cs",
