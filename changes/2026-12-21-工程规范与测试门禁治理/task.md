@@ -67,7 +67,7 @@
 
 ## 阶段 P3：逃逸跨模式测试收编、真实 `ILVerify` 与五维边界/负例补强
 
-- [x] **P3-01 实现并接入真实 ECMA-335 `EcmaIlVerificationService`**（真实 `ILVerify` 校验与 `known-defects` 精确缺口登记完成）
+- [x] **P3-01 实现并接入真实 ECMA-335 `EcmaIlVerificationService`**（`6513f4de`；真实 `ILVerify` 校验与 `known-defects` 精确缺口登记完成）
   - 说明：已修复字符串拼接/集合桥接/泛型实参/切片/模式匹配/全局字段可见性/ILGenerator 64 字节分块分支等潜伏 IL 发射问题；2,358 个可持久化 Conformance IL 用例通过真实 `ILVerify`，54 个持久化编译器既有缺口按精确 CaseId 登记于 `tests/Catalog/known-defects.json#persistedIlVerificationGaps` 与 `changes/Todo.md` 并保留硬校验。
   - 基于 `PersistedAssemblyBuilder`（内存流）+ `Microsoft.ILVerification`（官方 `ILVerify` 核心库）实现全方法（含类方法、闭包、异步状态机）ECMA-335 栈平衡与类型校验服务。
   - 改造 `Old8Lang.Tests.Backends/Compiler/Unit/ILGenerationTests.cs`（校验 IL 合法性 + 实际执行断言结果），并将 `EcmaIlVerificationService` 接入 `ConformanceHarness` 的 IL 模式后置检查；修复或精确登记暴露的潜伏 IL 缺陷。
@@ -80,7 +80,7 @@
   - 清退硬编码放行的三模式差异断言（统一修复或登记 `known-defects.json`），清零并删除 `legacy-layout-debt.json` 的 R-LAYOUT-05 豁免。
 - [x] **P3-03 上线 `CatalogParityTests` 注册完整性反射对账门禁**（`b5808885`、`b657d366`；全局函数/实例方法/词法关键字反射对账通过）
   - 在 `Old8Lang.Tests.Conformance` 新增反射对账测试：校验全部注册全局函数、实例方法、词法关键字均已纳入 `api-catalog.json` / `syntax-catalog.json`。
-- [x] **P3-04 消灭 549 个弱断言方法并按“五维测试契约”补齐边界与负例**（弱断言清零 `2e9f9ca5`；边界/负例维度门禁与豁免锚点补齐）
+- [x] **P3-04 消灭 549 个弱断言方法并按“五维测试契约”补齐边界与负例**（弱断言清零 `2e9f9ca5`；边界/负例维度门禁与豁免锚点补齐 `ab555818`）
   - 将仅含 `Assert.NotNull`/`Assert.True` 的测试升级为精确返回值/`ObservedGlobals`/显式 AST 节点与 `SourcePosition` 断言。
   - 补齐 `scenario-catalog.json` 中缺负例的 29 项与缺边界的 130 项，拆分“单正向用例冒领多场景”条目，统一用 `ExpectError(stage, errorCode, line)` 替换笼统 `Throws<Exception>`，重生成并锁死 `scenario-catalog.json`。
 
@@ -107,7 +107,7 @@
   - 按 `Core/Syntax` → `Runtime` → `Backends` → `Hosting/Libs` → `LanguageServer/Ide/Apps` → `Tests` 六批运行 `dotnet format style` 并验证门禁通过。
 - [ ] **P5-02 分模块升级 C# 14 `field` 关键字、主构造函数与 `extension(...)` 扩展块**
   - 将手写可变 `_backingField` 的校验/惰性初始化/通知属性改造为 C# 14 `field`（及 MVVM `partial` 属性）；将无基类捕获冲突的注入类改造为主构造函数；将多成员扩展静态类整理为 C# 14 `extension(...)` 块。
-- [x] **P5-03 审计清理 239 处静默空 `catch {}`**
+- [x] **P5-03 审计清理 239 处静默空 `catch {}`**（`ab555818`）
   - 清除测试代码中的空 `catch {}`（改用 `Assert.Throws` / `Record.Exception`）；将生产代码中的宽泛空 `catch` 改为精确异常捕获、诊断日志或显式错误返回。
 - [ ] **P5-04 开启全仓 `TreatWarningsAsErrors` 并完成 Rider `jb inspectcode` 终验**
   - 将 `.editorconfig` 与 `Directory.Build.props` 目标风格/质量规则全面升为 `error`，跑通全量构建、七项目默认档、性能档与 `jb inspectcode` 检查，在 [test.md](test.md) 出具最终治理验收报告。
