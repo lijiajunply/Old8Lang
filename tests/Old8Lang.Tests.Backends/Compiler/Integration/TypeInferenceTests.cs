@@ -36,7 +36,7 @@ public class TypeInferenceTests
             var ast = interpreter.Build(code);
             var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
 
-            Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
+            Assert.NotNull(compiledAction); Assert.IsAssignableFrom<object>(compiledAction);
 
             // 验证编译和执行都不抛出异常
             var exception = Record.Exception(() => compiledAction());
@@ -76,7 +76,7 @@ public class TypeInferenceTests
             var ast = interpreter.Build(code);
             var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
 
-            Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
+            Assert.NotNull(compiledAction); Assert.IsAssignableFrom<object>(compiledAction);
 
             var exception = Record.Exception(() => compiledAction());
             Assert.Null(exception);
@@ -123,7 +123,7 @@ public class TypeInferenceTests
             var ast = interpreter.Build(code);
             var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
 
-            Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
+            Assert.NotNull(compiledAction); Assert.IsAssignableFrom<object>(compiledAction);
 
             var exception = Record.Exception(() => compiledAction());
             Assert.Null(exception);
@@ -206,7 +206,7 @@ public class TypeInferenceTests
 
                 // 验证调试输出包含类型推断信息
                 // （如果函数不需要推断，可能没有输出，所以这里只是不抛异常即可）
-                Assert.NotNull(output); Assert.NotSame(null, output);
+                Assert.NotNull(output); Assert.IsAssignableFrom<object>(output);
             }
             finally
             {

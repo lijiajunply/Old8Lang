@@ -80,14 +80,13 @@ public static class AssertionPlan
         var stage = expectation.OutcomeKind == ExpectedOutcomeKind.Success
             ? ExecutionStage.Execute
             : expectation.Error?.ExpectedStage ?? ExecutionStage.Prepare;
-        return ForExpectation(expectation)
+        return [.. ForExpectation(expectation)
             .Select(id => new AssertionResult
             {
                 AssertionId = id,
                 Status = AssertionStatus.Blocked,
                 Stage = stage,
                 Detail = reason
-            })
-            .ToArray();
+            })];
     }
 }

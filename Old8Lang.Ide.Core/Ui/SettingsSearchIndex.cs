@@ -143,9 +143,7 @@ public static class SettingsSearchIndex
             return Entries;
         }
 
-        return Entries
-            .Where(entry => tokens.All(token => MatchesToken(entry, token)))
-            .ToArray();
+        return [.. Entries.Where(entry => tokens.All(token => MatchesToken(entry, token)))];
     }
 
     public static IReadOnlyList<SettingsCategoryMatch> SearchGrouped(string? query)
@@ -153,7 +151,7 @@ public static class SettingsSearchIndex
         var matched = Search(query);
         var byCategory = matched
             .GroupBy(e => e.CategoryId, StringComparer.Ordinal)
-            .ToDictionary(g => g.Key, g => (IReadOnlyList<SettingsSearchEntry>)g.ToArray(), StringComparer.Ordinal);
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<SettingsSearchEntry>)[.. g], StringComparer.Ordinal);
 
         var result = new List<SettingsCategoryMatch>(Categories.Count);
         foreach (var category in Categories)

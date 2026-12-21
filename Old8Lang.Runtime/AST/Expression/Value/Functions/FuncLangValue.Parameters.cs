@@ -113,7 +113,7 @@ public partial class FuncLangValue
 
         // 使用全局类型检查器进行验证
         TypeChecker.ValidateParameterTypes(
-            argumentExpressions.Cast<IOldLangTree>().ToList(),
+            [.. argumentExpressions.Cast<IOldLangTree>()],
             argumentValues,
             Ids,
             typeMapping);

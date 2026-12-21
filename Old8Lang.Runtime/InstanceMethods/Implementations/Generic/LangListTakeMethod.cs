@@ -57,12 +57,12 @@ public class LangListTakeMethod : BaseLangListMethod, IIlNativeValueInstanceMeth
             throw new ArgumentException("Take 方法需要集合和整数参数");
         }
 
-        return langList.GetItems().Take(integer.Value).Select(IlValueBridge.Unwrap).ToList();
+        return [.. langList.GetItems().Take(integer.Value).Select(IlValueBridge.Unwrap)];
     }
 
     /// <summary>IL 模式下数组 Take 并保持数组返回表示。</summary>
     public static object?[] TakeArrayHelper(LangValueType instance, LangValueType count) =>
-        TakeHelper(instance, count).ToArray();
+        [.. TakeHelper(instance, count)];
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
     {

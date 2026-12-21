@@ -122,7 +122,7 @@ public class ReadOnlySemanticModelTests : IDisposable
         Assert.Equal(2, candidate.RequiredParameterCount);
         Assert.False(candidate.IsMember);
         Assert.Equal(SemanticCandidateStatus.Selected, candidate.Status);
-        Assert.Equal(new int?[] { 0, 1 }, candidate.ArgumentToParameter);
+        Assert.Equal([0, 1], candidate.ArgumentToParameter);
 
         var resultDeclaration = FindOccurrence(model, "result", 3);
         Assert.Equal(TypeEvidenceKind.ExplicitAnnotation, resultDeclaration.TypeEvidence.Kind);
@@ -445,9 +445,7 @@ public class ReadOnlySemanticModelTests : IDisposable
         Assert.Equal("b", modelB.Project.ProjectName);
         Assert.Empty(modelB.ModeLimitations);
         Assert.NotEqual(modelA.Project.CacheKey, modelB.Project.CacheKey);
-        Assert.Equal(diagnosticsBeforeA, docA.Diagnostics
-            .Select(d => $"{d.Code}|{d.Message}|{d.Line}|{d.Column}")
-            .ToList());
+        Assert.Equal(diagnosticsBeforeA, [.. docA.Diagnostics.Select(d => $"{d.Code}|{d.Message}|{d.Line}|{d.Column}")]);
 
         // 切换到解释模式后同样无模式限制；未知模式记录原因而非猜测限制。
         store.Apply(Settings($$"""
@@ -553,9 +551,7 @@ public class ReadOnlySemanticModelTests : IDisposable
 
         var model = ReadOnlySemanticModelBuilder.Build(document, index, store);
         Assert.True(model.IsReady);
-        Assert.Equal(diagnosticsBefore, document.Diagnostics
-            .Select(d => $"{d.Code}|{d.Message}|{d.Line}|{d.Column}")
-            .ToList());
+        Assert.Equal(diagnosticsBefore, [.. document.Diagnostics.Select(d => $"{d.Code}|{d.Message}|{d.Line}|{d.Column}")]);
 
         var calcCall = FindOccurrence(model, "calc", 6);
         Assert.Equal(SemanticBindingSource.ImportAlias, calcCall.BindingSource);
@@ -567,7 +563,7 @@ public class ReadOnlySemanticModelTests : IDisposable
         Assert.Equal("calc", calcCandidate.Name);
         Assert.Equal(calcCall.SymbolIdentity, calcCandidate.Identity);
         Assert.Equal("int", calcCandidate.ReturnType);
-        Assert.Equal(new int?[] { 0 }, calcCandidate.ArgumentToParameter);
+        Assert.Equal([0], calcCandidate.ArgumentToParameter);
         Assert.Contains(calcCall.RelatedLocations, span => span.Uri == UriOf(Path.Combine(_root, "lib.old8")));
 
         var localCall = FindOccurrence(model, "localAdd", 5);
@@ -576,7 +572,7 @@ public class ReadOnlySemanticModelTests : IDisposable
             candidate.Status == SemanticCandidateStatus.Selected);
         Assert.Equal(2, localCandidate.ParameterCount);
         Assert.Equal(2, localCandidate.RequiredParameterCount);
-        Assert.Equal(new int?[] { 0, 1 }, localCandidate.ArgumentToParameter);
+        Assert.Equal([0, 1], localCandidate.ArgumentToParameter);
 
         var moduleAlias = FindOccurrence(model, "mod", 7);
         Assert.Equal(SemanticBindingSource.ModuleAlias, moduleAlias.BindingSource);
@@ -611,9 +607,7 @@ public class ReadOnlySemanticModelTests : IDisposable
         var rebuilt = ReadOnlySemanticModelBuilder.Build(document, index, store);
         Assert.Equal(model.Project.CacheKey, rebuilt.Project.CacheKey);
         Assert.Equal(signatureBefore, string.Join("\n", rebuilt.Occurrences.Select(OccurrenceSignature)));
-        Assert.Equal(diagnosticsBefore, document.Diagnostics
-            .Select(d => $"{d.Code}|{d.Message}|{d.Line}|{d.Column}")
-            .ToList());
+        Assert.Equal(diagnosticsBefore, [.. document.Diagnostics.Select(d => $"{d.Code}|{d.Message}|{d.Line}|{d.Column}")]);
 
         // 篡改模型身份必须定位为未解释差异。
         var tamperedOccurrences = model.Occurrences
@@ -847,7 +841,7 @@ public class ReadOnlySemanticModelTests : IDisposable
         Assert.Equal("Class", initCandidate.Kind);
         Assert.Equal("Counter", initCandidate.ReturnType);
         Assert.Equal(1, initCandidate.ParameterCount);
-        Assert.Equal(new int?[] { 0 }, initCandidate.ArgumentToParameter);
+        Assert.Equal([0], initCandidate.ArgumentToParameter);
 
         var dynamicCall = FindOccurrence(model, "foo", 24);
         Assert.False(dynamicCall.HasBinding);
@@ -987,9 +981,7 @@ public class ReadOnlySemanticModelTests : IDisposable
         };
         var crossUriModel = model with
         {
-            Occurrences = model.Occurrences
-                .Select(occurrence => occurrence == call ? foreignOccurrence : occurrence)
-                .ToList()
+            Occurrences = [.. model.Occurrences.Select(occurrence => occurrence == call ? foreignOccurrence : occurrence)]
         };
         var crossUri = SemanticBindingDifferential.Compare(crossUriModel, document, index);
         Assert.True(crossUri.HasUnexplainedDifferences);
@@ -1004,7 +996,7 @@ public class ReadOnlySemanticModelTests : IDisposable
         Assert.Contains(emptyComparison.Differences, difference =>
             difference.Kind == SemanticBindingDifferenceKind.ModelOccurrenceNotInCurrentDocument);
 
-        var duplicateModel = model with { Occurrences = model.Occurrences.Concat([call]).ToList() };
+        var duplicateModel = model with { Occurrences = [.. model.Occurrences, call] };
         var duplicateComparison = SemanticBindingDifferential.Compare(duplicateModel, document, index);
         Assert.Contains(duplicateComparison.Differences, difference =>
             difference.Kind == SemanticBindingDifferenceKind.DuplicateModelOccurrence &&
@@ -1122,6 +1114,25 @@ public class ReadOnlySemanticModelTests : IDisposable
         Assert.Equal(SemanticBindingSource.None, afterUnregisterOccurrence.BindingSource);
         Assert.Equal(SemanticUnknownReason.NoBinding, afterUnregisterOccurrence.UnknownReason);
         Assert.Equal(DiagnosticCodes.UndefinedSymbol, afterUnregisterOccurrence.DiagnosticCode);
+    }
+
+    [Fact]
+    public void SharedStaticFrontend_AndLanguageServerDocumentParse_AgreeOnTokensAndStatements()
+    {
+        const string source = """
+            func add(a:int, b:int) -> int { return a + b }
+            result <- add(1, 2)
+            """;
+        var uri = "file:///shared-frontend.old8";
+        var manager = new DocumentManager();
+        var document = manager.UpdateDocument(uri, source, documentVersion: 1);
+        var parsed = StaticSemanticFrontend.Parse(source, uri, null);
+
+        Assert.Null(parsed.Error);
+        Assert.NotEmpty(parsed.Tokens);
+        Assert.NotNull(document.Tokens); Assert.NotNull(parsed.Ast); Assert.NotNull(document.Ast);
+        Assert.Equal(parsed.Tokens.ToArray(), document.Tokens!.ToArray());
+        Assert.Equal(parsed.Ast!.OtherStatements.Count, document.Ast!.OtherStatements.Count);
     }
 
     private sealed class RuntimeProbeGlobalFunction(string name) : IGlobalFunction

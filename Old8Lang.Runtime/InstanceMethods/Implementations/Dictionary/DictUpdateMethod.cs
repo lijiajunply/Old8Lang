@@ -31,8 +31,7 @@ public class DictUpdateMethod : BaseInstanceMethod
         if (parameters.Count == 1)
         {
             // Update(otherDictionary) 形式
-            var otherDict = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager)) as DictionaryLangValue;
-            if (otherDict == null)
+            if (parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager)) is not DictionaryLangValue otherDict)
             {
                 throw new ArgumentException("参数必须是 Dictionary 类型");
             }

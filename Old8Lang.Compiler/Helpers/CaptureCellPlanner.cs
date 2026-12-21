@@ -463,7 +463,7 @@ internal static class CaptureCellPlanner
 
     private static void ScanExpression(object? node, Scope scope)
     {
-        if (node is null || node is string)
+        if (node is null or string)
             return;
 
         if (IsClosureNode(node))

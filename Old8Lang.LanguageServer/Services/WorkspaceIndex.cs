@@ -140,7 +140,7 @@ public sealed class WorkspaceIndex(DocumentManager documentManager) : IDisposabl
         List<FileSystemWatcher> oldWatchers;
         lock (_gate)
         {
-            oldWatchers = _watchers.ToList();
+            oldWatchers = [.. _watchers];
             _watchers.Clear();
             _roots = normalized;
             _diskFiles.Clear();
@@ -232,7 +232,7 @@ public sealed class WorkspaceIndex(DocumentManager documentManager) : IDisposabl
         {
             return new WorkspaceIndexStatus
             {
-                Roots = _roots.ToList(),
+                Roots = [.. _roots],
                 FileBudget = _fileBudget,
                 DiskFileCount = _diskFiles.Count,
                 OpenDocumentCount = files.Count(file => file.IsOpen),
@@ -310,7 +310,7 @@ public sealed class WorkspaceIndex(DocumentManager documentManager) : IDisposabl
             files[uri] = FromOpenDocument(uri, document);
         }
 
-        return files.Values.ToList();
+        return [.. files.Values];
     }
 
     /// <summary>
@@ -830,7 +830,7 @@ public sealed class WorkspaceIndex(DocumentManager documentManager) : IDisposabl
             }
 
             _disposed = true;
-            watchers = _watchers.ToList();
+            watchers = [.. _watchers];
             _watchers.Clear();
         }
 

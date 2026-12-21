@@ -117,12 +117,12 @@ public class RunCommand : ICommand
         ExecutionOutput.WriteLine($"命令: {scriptCommand}");
         
         // 解析脚本命令参数
-        var scriptArgs = ParseScriptCommand(scriptCommand, args.Skip(1).ToArray());
+        var scriptArgs = ParseScriptCommand(scriptCommand, [.. args.Skip(1)]);
 
         // 自动剥离历史模板或用户手写的前导 CLI 命令名（old8lang / Old8Lang.App）
         if (scriptArgs.Length > 0 && IsCliExecutablePrefix(scriptArgs[0]))
         {
-            scriptArgs = scriptArgs.Skip(1).ToArray();
+            scriptArgs = [.. scriptArgs.Skip(1)];
         }
 
         if (scriptArgs.Length == 0)
@@ -199,7 +199,7 @@ public class RunCommand : ICommand
             trailingArgsStart = 2;
 
             // 验证模式参数
-            if (mode != "-s" && mode != "-f" && mode != "-il" && mode != "-c" && mode != "-vm")
+            if (mode is not "-s" and not "-f" and not "-il" and not "-c" and not "-vm")
             {
                 // 第一个参数不是模式参数，假设是文件路径，使用项目配置或默认模式
                 filePath = args[0];
@@ -225,7 +225,7 @@ public class RunCommand : ICommand
 
         // 验证文件扩展名
         var ext = Path.GetExtension(filePath).ToLower();
-        if (ext != ".old8" && ext != ".ol")
+        if (ext is not ".old8" and not ".ol")
         {
             ExecutionOutput.WriteLine($"错误: 不支持的文件扩展名 '{ext}'，仅支持 .old8 和 .ol 文件");
             return 1;
@@ -287,7 +287,7 @@ public class RunCommand : ICommand
 
         foreach (var part in parts)
         {
-            if (part == "$@" || part == "$*")
+            if (part is "$@" or "$*")
             {
                 // $@ 和 $* 表示所有额外参数
                 result.AddRange(additionalArgs);
@@ -306,6 +306,6 @@ public class RunCommand : ICommand
             }
         }
 
-        return result.ToArray();
+        return [.. result];
     }
 }

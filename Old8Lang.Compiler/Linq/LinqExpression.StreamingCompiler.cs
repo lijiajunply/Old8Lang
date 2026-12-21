@@ -111,7 +111,7 @@ internal static partial class LinqExpressionRuntimeExtensions
             }
             else
             {
-                captured = names.Select(name => local.GetLocalVar(name)!).ToArray();
+                captured = [.. names.Select(name => local.GetLocalVar(name)!)];
                 il.Emit(OpCodes.Ldloc, rows!);
                 EmitLocalArray(il, captured);
                 il.Emit(OpCodes.Ldc_I4, orderBy.Orderings.Count);

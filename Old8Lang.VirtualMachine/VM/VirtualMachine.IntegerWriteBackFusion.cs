@@ -242,7 +242,7 @@ public partial class VirtualMachine
             };
         }
 
-        if (result > int.MaxValue || result < int.MinValue)
+        if (result is > int.MaxValue or < int.MinValue)
         {
             return false;
         }

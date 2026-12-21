@@ -207,7 +207,7 @@ public static class IlNativeCollectionBridge
         Type? methodType, out object? result)
     {
         result = null;
-        var wrapped = receiver is System.Runtime.CompilerServices.ITuple && receiver is not TupleLangValue
+        var wrapped = receiver is System.Runtime.CompilerServices.ITuple and not TupleLangValue
             ? WrapFlatTuple((System.Runtime.CompilerServices.ITuple)receiver)
             : WrapFully(receiver);
         if (wrapped is not (ListLangValue or ArrayLangValue or DictionaryLangValue or TupleLangValue))
@@ -262,7 +262,7 @@ public static class IlNativeCollectionBridge
     {
         result = null;
 
-        if (receiver is IList list && receiver is not Array)
+        if (receiver is IList list and not Array)
         {
             int argCount = arguments.Length;
             if (argCount == 1 && methodName.Equals("Add", StringComparison.OrdinalIgnoreCase))

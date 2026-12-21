@@ -471,8 +471,8 @@ public sealed class ProjectInspectionHandler(
             IEnumerable<string> files;
             try
             {
-                subDirectories = Directory.EnumerateDirectories(directory).OrderBy(path => path, StringComparer.Ordinal).ToArray();
-                files = Directory.EnumerateFiles(directory, "*.old8").OrderBy(path => path, StringComparer.Ordinal).ToArray();
+                subDirectories = [.. Directory.EnumerateDirectories(directory).OrderBy(path => path, StringComparer.Ordinal)];
+                files = [.. Directory.EnumerateFiles(directory, "*.old8").OrderBy(path => path, StringComparer.Ordinal)];
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

@@ -729,7 +729,7 @@ internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
                 if (call.NamedArguments is { Count: > 0 })
                 {
                     var namedValues = LowerSequence(
-                        call.NamedArguments.Select(n => n.Value).ToList(),
+                        [.. call.NamedArguments.Select(n => n.Value)],
                         prefix,
                         forceHoistAllAwaits: true);
                     loweredNamed = [];
@@ -750,7 +750,7 @@ internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
                 if (inst.NamedArgs is { Count: > 0 })
                 {
                     var namedValues = LowerSequence(
-                        inst.NamedArgs.Select(n => n.Value).ToList(),
+                        [.. inst.NamedArgs.Select(n => n.Value)],
                         prefix,
                         forceHoistAllAwaits: true);
                     loweredNamed = [];
@@ -779,7 +779,7 @@ internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
                 if (funcCall.NamedArguments.Count > 0)
                 {
                     var namedValues = LowerSequence(
-                        funcCall.NamedArguments.Select(n => n.Value).ToList(),
+                        [.. funcCall.NamedArguments.Select(n => n.Value)],
                         prefix,
                         forceHoistAllAwaits: true);
                     for (var i = 0; i < funcCall.NamedArguments.Count; i++)

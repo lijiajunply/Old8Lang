@@ -405,10 +405,9 @@ public static class ExtractFunctionAnalyzer
                 NewText = insertText
             }
         };
-        edits = edits
+        edits = [.. edits
             .OrderBy(edit => edit.Range.Start.Line)
-            .ThenBy(edit => edit.Range.Start.Character)
-            .ToList();
+            .ThenBy(edit => edit.Range.Start.Character)];
 
         var documentUri = DocumentUri.From(document.Uri);
         var edit = new WorkspaceEdit

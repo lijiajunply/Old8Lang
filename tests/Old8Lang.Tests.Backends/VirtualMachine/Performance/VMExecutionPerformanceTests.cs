@@ -49,7 +49,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 1000);
+        Assert.True(elapsed.TotalMilliseconds < 1000);
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 1000);
+        Assert.True(elapsed.TotalMilliseconds < 1000);
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 1000);
+        Assert.True(elapsed.TotalMilliseconds < 1000);
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 1000);
+        Assert.True(elapsed.TotalMilliseconds < 1000);
     }
 
     #endregion
@@ -121,7 +121,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 1000);
+        Assert.True(elapsed.TotalMilliseconds < 1000);
     }
 
     [Fact]
@@ -143,7 +143,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 1000);
+        Assert.True(elapsed.TotalMilliseconds < 1000);
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 500);
+        Assert.True(elapsed.TotalMilliseconds < 500);
     }
 
     #endregion
@@ -184,7 +184,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 1000);
+        Assert.True(elapsed.TotalMilliseconds < 1000);
     }
 
     [Fact]
@@ -203,7 +203,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 1000);
+        Assert.True(elapsed.TotalMilliseconds < 1000);
     }
 
     [Fact]
@@ -222,7 +222,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 500);
+        Assert.True(elapsed.TotalMilliseconds < 500);
     }
 
     #endregion
@@ -240,7 +240,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 500);
+        Assert.True(elapsed.TotalMilliseconds < 500);
     }
 
     [Fact]
@@ -256,7 +256,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 500);
+        Assert.True(elapsed.TotalMilliseconds < 500);
     }
 
     [Fact]
@@ -271,7 +271,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 500);
+        Assert.True(elapsed.TotalMilliseconds < 500);
     }
 
     #endregion
@@ -289,7 +289,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 500);
+        Assert.True(elapsed.TotalMilliseconds < 500);
     }
 
     [Fact]
@@ -303,7 +303,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 500);
+        Assert.True(elapsed.TotalMilliseconds < 500);
     }
 
     [Fact]
@@ -318,7 +318,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 500);
+        Assert.True(elapsed.TotalMilliseconds < 500);
     }
 
     #endregion
@@ -346,7 +346,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 500);
+        Assert.True(elapsed.TotalMilliseconds < 500);
     }
 
     [Fact]
@@ -367,7 +367,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 500);
+        Assert.True(elapsed.TotalMilliseconds < 500);
     }
 
     #endregion
@@ -389,7 +389,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 1000);
+        Assert.True(elapsed.TotalMilliseconds < 1000);
     }
 
     [Fact]
@@ -413,7 +413,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 500);
+        Assert.True(elapsed.TotalMilliseconds < 500);
     }
 
     #endregion
@@ -437,7 +437,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 1000);
+        Assert.True(elapsed.TotalMilliseconds < 1000);
     }
 
     [Fact]
@@ -460,7 +460,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 500);
+        Assert.True(elapsed.TotalMilliseconds < 500);
     }
 
     #endregion
@@ -480,7 +480,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 500);
+        Assert.True(elapsed.TotalMilliseconds < 500);
     }
 
     [Fact]
@@ -499,7 +499,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 500);
+        Assert.True(elapsed.TotalMilliseconds < 500);
     }
 
     [Fact]
@@ -513,7 +513,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 500);
+        Assert.True(elapsed.TotalMilliseconds < 500);
     }
 
     #endregion
@@ -535,7 +535,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 1000);
+        Assert.True(elapsed.TotalMilliseconds < 1000);
     }
 
     [Fact]
@@ -557,7 +557,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 500);
+        Assert.True(elapsed.TotalMilliseconds < 500);
     }
 
     #endregion
@@ -579,7 +579,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 500);
+        Assert.True(elapsed.TotalMilliseconds < 500);
     }
 
     [Fact]
@@ -601,7 +601,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 500);
+        Assert.True(elapsed.TotalMilliseconds < 500);
     }
 
     [Fact]
@@ -624,7 +624,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 500);
+        Assert.True(elapsed.TotalMilliseconds < 500);
     }
 
     #endregion
@@ -649,7 +649,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 500);
+        Assert.True(elapsed.TotalMilliseconds < 500);
     }
 
     #endregion
@@ -670,7 +670,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 500);
+        Assert.True(elapsed.TotalMilliseconds < 500);
     }
 
     #endregion
@@ -692,7 +692,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 500);
+        Assert.True(elapsed.TotalMilliseconds < 500);
     }
 
     #endregion
@@ -715,7 +715,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 500);
+        Assert.True(elapsed.TotalMilliseconds < 500);
     }
 
     #endregion
@@ -751,7 +751,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 1000);
+        Assert.True(elapsed.TotalMilliseconds < 1000);
     }
 
     #endregion
@@ -771,7 +771,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 500);
+        Assert.True(elapsed.TotalMilliseconds < 500);
     }
 
     #endregion
@@ -789,7 +789,7 @@ public class VMExecutionPerformanceTests
         ";
 
         var (elapsed, _) = ExecuteVMCodeWithTiming(code);
-        Assert.Equal(true, elapsed.TotalMilliseconds < 500);
+        Assert.True(elapsed.TotalMilliseconds < 500);
     }
 
     #endregion

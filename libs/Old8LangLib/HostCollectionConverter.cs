@@ -36,10 +36,10 @@ internal static class HostCollectionConverter
             var values = new List<string>();
             foreach (var cell in cells)
                 values.Add(ToCellText(cell, parameterName));
-            rows.Add(values.ToArray());
+            rows.Add([.. values]);
         }
 
-        return rows.ToArray();
+        return [.. rows];
     }
 
     /// <summary>
@@ -88,7 +88,7 @@ internal static class HostCollectionConverter
             throw new ArgumentException(
                 $"{parameterName} 要求向量（数值列表），实际为 {Describe(vector)}", parameterName);
 
-        return ToDoubleVector(enumerable.Cast<object?>().ToList(), parameterName);
+        return ToDoubleVector([.. enumerable.Cast<object?>()], parameterName);
     }
 
     /// <summary>
@@ -115,7 +115,7 @@ internal static class HostCollectionConverter
             var rows = new List<double[]>(items.Count);
             for (int i = 0; i < items.Count; i++)
                 rows.Add(ToDoubleVector(items[i], $"{parameterName}[{i}]"));
-            return rows.ToArray();
+            return [.. rows];
         }
 
         return [ToDoubleVector(items, parameterName)];
@@ -194,7 +194,7 @@ internal static class HostCollectionConverter
 
     private static bool IsSequence(object? value)
     {
-        return value is not null && value is not string && value is IEnumerable;
+        return value is not null and not string and IEnumerable;
     }
 
     private static object? NormalizeValue(object? value, string parameterName)

@@ -170,15 +170,14 @@ public static class GenericClassSpecializer
                     }
                 }
 
-                unionTags = typeTemplate.UnionTags
+                unionTags = [.. typeTemplate.UnionTags
                     .Select(tag => new AST.Statement.UnionTagSyntax(
                         tag.Name,
-                        tag.Fields.Select(field => new AST.Statement.UnionTagFieldSyntax(
+                        [.. tag.Fields.Select(field => new AST.Statement.UnionTagFieldSyntax(
                             field.Name,
                             Execution.UnionRuntime.ResolveTypeParameters(field.Type, tagTypeMapping),
-                            field.Position)).ToArray(),
-                        tag.Position))
-                    .ToArray();
+                            field.Position))],
+                        tag.Position))];
             }
             if (typeTemplate.IsUnion)
                 Execution.UnionRuntime.ApplyIlUnionMetadata(
@@ -260,7 +259,7 @@ public static class GenericClassSpecializer
         assignableNames.AddRange(typeTemplate.ImplementsNames);
         assignableNames.AddRange(typeTemplate.MixinNames);
 
-        Runtime.IlInterfaceRegistry.Register(specializedType, assignableNames.ToArray());
+        Runtime.IlInterfaceRegistry.Register(specializedType, [.. assignableNames]);
     }
 
     /// <summary>

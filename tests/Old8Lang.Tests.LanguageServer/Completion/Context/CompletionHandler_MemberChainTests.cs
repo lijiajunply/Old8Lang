@@ -51,11 +51,11 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         var items = result.Items.ToList();
         var getValueMethod = items.FirstOrDefault(i => i.Label == "getValue");
-        Assert.NotNull(getValueMethod); Assert.NotSame(null, getValueMethod);
+        Assert.NotNull(getValueMethod); Assert.IsAssignableFrom<object>(getValueMethod);
 
         output.WriteLine($"Found {items.Count} member items");
         foreach (var item in items)
@@ -105,11 +105,11 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         var items = result.Items.ToList();
         var getValueMethod = items.FirstOrDefault(i => i.Label == "getValue");
-        Assert.NotNull(getValueMethod); Assert.NotSame(null, getValueMethod);
+        Assert.NotNull(getValueMethod); Assert.IsAssignableFrom<object>(getValueMethod);
 
         output.WriteLine($"Found {items.Count} member items");
         foreach (var item in items)
@@ -156,11 +156,11 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         var items = result.Items.ToList();
         var cProperty = items.FirstOrDefault(i => i.Label == "c");
-        Assert.NotNull(cProperty); Assert.NotSame(null, cProperty);
+        Assert.NotNull(cProperty); Assert.IsAssignableFrom<object>(cProperty);
 
         output.WriteLine($"Found {items.Count} member items");
     }
@@ -199,11 +199,11 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         var items = result.Items.ToList();
         var multiplyMethod = items.FirstOrDefault(i => i.Label == "multiply");
-        Assert.NotNull(multiplyMethod); Assert.NotSame(null, multiplyMethod);
+        Assert.NotNull(multiplyMethod); Assert.IsAssignableFrom<object>(multiplyMethod);
 
         output.WriteLine($"Found {items.Count} member items");
     }
@@ -239,11 +239,11 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         var items = result.Items.ToList();
         var nameField = items.FirstOrDefault(i => i.Label == "name");
-        Assert.NotNull(nameField); Assert.NotSame(null, nameField);
+        Assert.NotNull(nameField); Assert.IsAssignableFrom<object>(nameField);
 
         output.WriteLine($"Found {items.Count} items");
     }
@@ -282,11 +282,11 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         var items = result.Items.ToList();
         var processMethod = items.FirstOrDefault(i => i.Label == "process");
-        Assert.NotNull(processMethod); Assert.NotSame(null, processMethod);
+        Assert.NotNull(processMethod); Assert.IsAssignableFrom<object>(processMethod);
 
         output.WriteLine($"Found {items.Count} member items");
     }
@@ -340,11 +340,11 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         var items = result.Items.ToList();
         var level4Property = items.FirstOrDefault(i => i.Label == "level4");
-        Assert.NotNull(level4Property); Assert.NotSame(null, level4Property);
+        Assert.NotNull(level4Property); Assert.IsAssignableFrom<object>(level4Property);
 
         output.WriteLine($"Found {items.Count} member items");
     }
@@ -380,11 +380,11 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         var items = result.Items.ToList();
         var multiplyMethod = items.FirstOrDefault(i => i.Label == "multiply");
-        Assert.NotNull(multiplyMethod); Assert.NotSame(null, multiplyMethod);
+        Assert.NotNull(multiplyMethod); Assert.IsAssignableFrom<object>(multiplyMethod);
 
         output.WriteLine($"Found {items.Count} member items");
     }
@@ -424,11 +424,11 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         var items = result.Items.ToList();
         var processMethod = items.FirstOrDefault(i => i.Label == "process");
-        Assert.NotNull(processMethod); Assert.NotSame(null, processMethod);
+        Assert.NotNull(processMethod); Assert.IsAssignableFrom<object>(processMethod);
 
         output.WriteLine($"Found {items.Count} items");
     }
@@ -469,11 +469,11 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         var items = result.Items.ToList();
         var getSumMethod = items.FirstOrDefault(i => i.Label == "getSum");
-        Assert.NotNull(getSumMethod); Assert.NotSame(null, getSumMethod);
+        Assert.NotNull(getSumMethod); Assert.IsAssignableFrom<object>(getSumMethod);
 
         output.WriteLine($"Found {items.Count} items");
     }
@@ -549,7 +549,7 @@ func main() -> void {
         var items = result.Items.ToList();
 
         Assert.Empty(items);
-        Assert.DoesNotContain(items, item => item.Label == "name" || item.Label == "bark");
+        Assert.DoesNotContain(items, item => item.Label is "name" or "bark");
     }
 
     [Fact]

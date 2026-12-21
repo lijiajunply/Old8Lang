@@ -38,7 +38,7 @@ public static class FunctionReflectionRegistry
     {
         Descriptors[BuildKey(method)] = new FunctionReflectionDescriptor(
             name,
-            parameters.ToList(),
+            [.. parameters],
             hasDefaultParams,
             isGeneric);
     }

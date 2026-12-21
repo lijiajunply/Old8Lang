@@ -68,8 +68,8 @@ public static class LangErrorFactory
         var slotOrder = descriptor.HasHttpStatus
             ? new[] { "message", "statusCode", "errorCode" }
             : descriptor.HasAggregateErrors
-                ? new[] { "message", "errors" }
-                : new[] { "message", "errorCode" };
+                ? ["message", "errors"]
+                : ["message", "errorCode"];
 
         var values = new Dictionary<string, object?>(StringComparer.Ordinal);
         if (positional.Count > slotOrder.Length)

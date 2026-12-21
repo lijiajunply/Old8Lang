@@ -33,7 +33,7 @@ public class StringSplitMethod : BaseInstanceMethod
             throw new TypeError(position, $"Split 方法的参数必须是字符串类型，但实际是 {separatorValue.GetType().Name}");
         }
 
-        var parts = str.Value.Split(new[] { separator.Value }, StringSplitOptions.None);
+        var parts = str.Value.Split([separator.Value], StringSplitOptions.None);
         var result = parts.Select(p => (LangValueType)new StringLangValue(p)).ToList();
 
         return new ListLangValue(result);
@@ -59,7 +59,7 @@ public class StringSplitMethod : BaseInstanceMethod
     /// </summary>
     public static ListLangValue SplitHelper(LangValueType strValue, LangValueType separatorValue)
     {
-        var parts = IlHelperGuards.String(strValue).Value.Split(new[] { IlHelperGuards.String(separatorValue).Value }, StringSplitOptions.None);
+        var parts = IlHelperGuards.String(strValue).Value.Split([IlHelperGuards.String(separatorValue).Value], StringSplitOptions.None);
         var result = parts.Select(p => (LangValueType)new StringLangValue(p)).ToList();
         return new ListLangValue(result);
     }
@@ -73,7 +73,7 @@ public class StringSplitMethod : BaseInstanceMethod
     {
         if (instance is string str && arguments.Length > 0 && arguments[0] is string separator)
         {
-            return str.Split(new[] { separator }, StringSplitOptions.None).ToList();
+            return str.Split([separator], StringSplitOptions.None).ToList();
         }
 
         throw new ArgumentException("实例和参数必须是 string 类型");

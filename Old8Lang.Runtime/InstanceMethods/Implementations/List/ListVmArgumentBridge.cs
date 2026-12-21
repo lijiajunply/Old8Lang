@@ -15,7 +15,7 @@ internal static class ListVmArgumentBridge
         }
         else if (instance is object?[] arrayInstance)
         {
-            list = arrayInstance.ToList();
+            list = [.. arrayInstance];
         }
         else
         {
@@ -31,7 +31,7 @@ internal static class ListVmArgumentBridge
             }
             else if (arguments[0] is object?[] otherArray)
             {
-                other = otherArray.ToList();
+                other = [.. otherArray];
             }
             else
             {

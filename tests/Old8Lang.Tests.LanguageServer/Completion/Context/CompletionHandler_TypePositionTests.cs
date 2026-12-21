@@ -166,15 +166,15 @@ public class CompletionHandler_TypePositionTests
     [Fact]
     public void TypeCandidateModelKeepsTypesAndDropsEnumMembersAndOrdinaryKeywords()
     {
-        Assert.Equal(true, TypePositionCompletionFilter.IsTypeCandidate(
+        Assert.True(TypePositionCompletionFilter.IsTypeCandidate(
             new CompletionItem { Label = "User", Kind = CompletionItemKind.Class }));
-        Assert.Equal(true, TypePositionCompletionFilter.IsTypeCandidate(
+        Assert.True(TypePositionCompletionFilter.IsTypeCandidate(
             new CompletionItem { Label = "int", Kind = CompletionItemKind.Keyword }));
-        Assert.Equal(false, TypePositionCompletionFilter.IsTypeCandidate(
+        Assert.False(TypePositionCompletionFilter.IsTypeCandidate(
             new CompletionItem { Label = "Red", Kind = CompletionItemKind.EnumMember }));
-        Assert.Equal(false, TypePositionCompletionFilter.IsTypeCandidate(
+        Assert.False(TypePositionCompletionFilter.IsTypeCandidate(
             new CompletionItem { Label = "if", Kind = CompletionItemKind.Keyword }));
-        Assert.Equal(false, TypePositionCompletionFilter.IsTypeCandidate(
+        Assert.False(TypePositionCompletionFilter.IsTypeCandidate(
             new CompletionItem { Label = "PrintLine", Kind = CompletionItemKind.Function }));
     }
 
@@ -194,6 +194,6 @@ public class CompletionHandler_TypePositionTests
             TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) },
             Position = position
         }, CancellationToken.None);
-        return result.Items.ToList();
+        return [.. result.Items];
     }
 }

@@ -824,7 +824,7 @@ public class FunctionParser(
             if (CurrentToken.Type == LangTokenType.Assignment)
             {
                 // 跳过赋值符号和表达式
-                while (CurrentToken.Type != LangTokenType.Comma && CurrentToken.Type != LangTokenType.RightParen)
+                while (CurrentToken.Type is not LangTokenType.Comma and not LangTokenType.RightParen)
                 {
                     CurrentIndex++;
                 }
@@ -840,7 +840,7 @@ public class FunctionParser(
                 if (CurrentToken.Type == LangTokenType.Assignment)
                 {
                     // 跳过赋值符号和表达式
-                    while (CurrentToken.Type != LangTokenType.Comma && CurrentToken.Type != LangTokenType.RightParen)
+                    while (CurrentToken.Type is not LangTokenType.Comma and not LangTokenType.RightParen)
                     {
                         CurrentIndex++;
                     }
@@ -1090,8 +1090,8 @@ public class FunctionParser(
             if (result.Length > 0 && !justProcessedOperator && CurrentToken.Type == LangTokenType.Identifier)
             {
                 var nextToken = Peek();
-                if (nextToken.Type == LangTokenType.Colon ||
-                    nextToken.Type == LangTokenType.Assignment)
+                if (nextToken.Type is LangTokenType.Colon or
+                    LangTokenType.Assignment)
                 {
                     // 这是下一个字段声明或赋值语句的开始，停止当前类型注解的解析
                     break;
@@ -1099,7 +1099,7 @@ public class FunctionParser(
             }
 
             // 读取标识符（类型名）或 null 关键字
-            if (CurrentToken.Type == LangTokenType.Identifier || CurrentToken.Type == LangTokenType.Null)
+            if (CurrentToken.Type is LangTokenType.Identifier or LangTokenType.Null)
             {
                 result += CurrentToken.Value;
                 CurrentIndex++; // 跳过当前 token
@@ -1126,7 +1126,7 @@ public class FunctionParser(
                 justProcessedOperator = true; // 标记刚刚处理了操作符
 
                 // 验证 | 后面必须有类型标识符或 null 关键字
-                if (CurrentToken.Type != LangTokenType.Identifier && CurrentToken.Type != LangTokenType.Null)
+                if (CurrentToken.Type is not LangTokenType.Identifier and not LangTokenType.Null)
                 {
                     throw CreateSyntaxError($"联合类型操作符 '|' 后必须跟随类型标识符或 null，但得到 {CurrentToken.Type}");
                 }
@@ -1168,7 +1168,7 @@ public class FunctionParser(
 
             // 读取一个完整的类型参数（可能包含 | 或 &）
             // 持续读取直到遇到 , 或 >
-            while (CurrentToken.Type != LangTokenType.Comma && CurrentToken.Type != LangTokenType.GreaterThan)
+            while (CurrentToken.Type is not LangTokenType.Comma and not LangTokenType.GreaterThan)
             {
                 if (CurrentToken.Type == LangTokenType.Identifier)
                 {

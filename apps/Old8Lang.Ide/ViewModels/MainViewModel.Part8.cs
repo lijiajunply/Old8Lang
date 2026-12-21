@@ -163,11 +163,10 @@ partial class MainViewModel
 
         var candidates = GetDefinitionLocations(locs);
             // 定义去重并排除空白路径，保持服务端顺序。
-        candidates = candidates
+        candidates = [.. candidates
             .Where(item => !string.IsNullOrWhiteSpace(item.FilePath))
             .GroupBy(item => $"{item.FilePath.ToUpperInvariant()}|{item.Line}|{item.Column}")
-            .Select(group => group.First())
-            .ToList();
+            .Select(group => group.First())];
         if (candidates.Count == 0)
         {
             StatusBarMessage = "未找到符号定义";

@@ -12,20 +12,14 @@ namespace Old8Lang.Runtime;
 /// IL 的 <c>async for</c> 直接异步枚举；虚拟机现有 <c>async for</c> 走同步
 /// <see cref="IEnumerable"/> 桥接，因此这里同时提供阻塞枚举器。
 /// </summary>
-public sealed class NativeAsyncSequenceValue : IAsyncSequenceProvider, IAsyncEnumerable<object?>, IEnumerable<object?>
+public sealed class NativeAsyncSequenceValue(Func<CancellationToken, IAsyncEnumerable<object?>> enumerate)
+    : IAsyncSequenceProvider, IAsyncEnumerable<object?>, IEnumerable<object?>
 {
-    private readonly Func<CancellationToken, IAsyncEnumerable<object?>> _enumerate;
-
-    public NativeAsyncSequenceValue(Func<CancellationToken, IAsyncEnumerable<object?>> enumerate)
-    {
-        _enumerate = enumerate;
-    }
-
     public IAsyncEnumerable<object?> EnumerateAsync(CancellationToken cancellationToken) =>
-        _enumerate(cancellationToken);
+        enumerate(cancellationToken);
 
     public IAsyncEnumerator<object?> GetAsyncEnumerator(CancellationToken cancellationToken = default) =>
-        _enumerate(cancellationToken).GetAsyncEnumerator(cancellationToken);
+        enumerate(cancellationToken).GetAsyncEnumerator(cancellationToken);
 
     public IEnumerator<object?> GetEnumerator() => BlockingEnumerate(CancellationToken.None).GetEnumerator();
 

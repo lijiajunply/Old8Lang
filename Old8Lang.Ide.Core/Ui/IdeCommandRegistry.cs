@@ -887,14 +887,12 @@ public sealed class IdeCommandRegistry
             : CommandAvailability.Disabled($"未知命令：{commandId}");
 
     public IReadOnlyList<EvaluatedIdeCommand> EvaluateAll(IdeCommandContext context) =>
-        _ordered.Select(d => new EvaluatedIdeCommand(d, d.EvaluateAvailability(context), ResolveShortcutHint(d, context)))
-            .ToArray();
+        [.. _ordered.Select(d => new EvaluatedIdeCommand(d, d.EvaluateAvailability(context), ResolveShortcutHint(d, context)))];
 
     public IReadOnlyList<EvaluatedIdeCommand> GetContextActions(IdeCommandContext context) =>
-        _ordered.Where(d => d.IsContextAction)
+        [.. _ordered.Where(d => d.IsContextAction)
             .Select(d => new EvaluatedIdeCommand(d, d.EvaluateAvailability(context), ResolveShortcutHint(d, context)))
-            .Where(e => e.Availability.CanExecute)
-            .ToArray();
+            .Where(e => e.Availability.CanExecute)];
 
     public async Task<(bool Executed, string? Reason)> ExecuteAsync(string commandId, IdeCommandContext context)
     {

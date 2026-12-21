@@ -603,11 +603,10 @@ public sealed class RemoteTemplatePackageG5Tests : IDisposable
                         List<StoredEntry> matched;
                         lock (_sync)
                         {
-                            matched = _entries
+                            matched = [.. _entries
                                 .Where(e => e.PackageId.Equals(pkgId, StringComparison.OrdinalIgnoreCase))
                                 .Where(e => string.IsNullOrWhiteSpace(typeQuery) ||
-                                            e.PackageType.Equals(PackageTypes.Normalize(typeQuery), StringComparison.OrdinalIgnoreCase))
-                                .ToList();
+                                            e.PackageType.Equals(PackageTypes.Normalize(typeQuery), StringComparison.OrdinalIgnoreCase))];
                         }
 
                         if (!string.IsNullOrWhiteSpace(versionQuery))

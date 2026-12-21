@@ -319,7 +319,7 @@ public static class AstSnapshotBuilder
 
     private static IReadOnlyList<ToolingDiagnosticDto> ProjectDiagnostics(DocumentParseResult result)
     {
-        return result.Diagnostics
+        return [.. result.Diagnostics
             .Select(d => new ToolingDiagnosticDto(
                 Severity: d.Severity switch
                 {
@@ -332,8 +332,7 @@ public static class AstSnapshotBuilder
                 FilePath: result.Uri,
                 Line: d.Line,
                 Column: d.Column,
-                Source: d.Source))
-            .ToArray();
+                Source: d.Source))];
     }
 
     private static string[] SplitLines(string text)

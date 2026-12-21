@@ -243,7 +243,7 @@ public sealed class ToolPathsResolver
 
         var names = OperatingSystem.IsWindows()
             ? new[] { "old8lang.exe", "old8lang.cmd", "old8lang.bat" }
-            : new[] { "old8lang" };
+            : ["old8lang"];
 
         foreach (var directory in pathValue.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {

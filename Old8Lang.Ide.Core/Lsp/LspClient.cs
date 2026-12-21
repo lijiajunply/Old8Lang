@@ -304,10 +304,9 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
             return [];
         }
 
-        return array.EnumerateArray()
+        return [.. array.EnumerateArray()
             .Where(item => item.ValueKind == JsonValueKind.String)
-            .Select(item => item.GetString() ?? string.Empty)
-            .ToList();
+            .Select(item => item.GetString() ?? string.Empty)];
     }
 
     public bool SupportsCapability(string capabilityName)
@@ -1125,10 +1124,10 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
     }
 
     public async Task<IReadOnlyList<LspHierarchyItem>> RequestIncomingCallsAsync(LspHierarchyItem item, CancellationToken ct = default)
-        => (await RequestIncomingCallEdgesAsync(item, ct)).Select(edge => edge.Item).ToList();
+        => [.. (await RequestIncomingCallEdgesAsync(item, ct)).Select(edge => edge.Item)];
 
     public async Task<IReadOnlyList<LspHierarchyItem>> RequestOutgoingCallsAsync(LspHierarchyItem item, CancellationToken ct = default)
-        => (await RequestOutgoingCallEdgesAsync(item, ct)).Select(edge => edge.Item).ToList();
+        => [.. (await RequestOutgoingCallEdgesAsync(item, ct)).Select(edge => edge.Item)];
 
     public async Task<IReadOnlyList<LspHierarchyItem>> RequestTypeHierarchyAsync(string filePath, int line, int character, CancellationToken ct = default)
     {
@@ -1393,7 +1392,7 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
                 headerBuffer[count - 2] == '\r' &&
                 headerBuffer[count - 1] == '\n')
             {
-                var headerText = Encoding.ASCII.GetString(headerBuffer.ToArray());
+                var headerText = Encoding.ASCII.GetString([.. headerBuffer]);
                 foreach (var line in headerText.Split("\r\n", StringSplitOptions.RemoveEmptyEntries))
                 {
                     if (line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))

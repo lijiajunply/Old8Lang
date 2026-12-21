@@ -59,6 +59,6 @@ internal static class BenchmarkArgumentParser
             return [];
         }
 
-        return Commands.ContainsKey(args[0]) ? args.Skip(1).ToArray() : args.ToArray();
+        return Commands.ContainsKey(args[0]) ? [.. args.Skip(1)] : [.. args];
     }
 }

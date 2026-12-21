@@ -21,9 +21,9 @@ class Program
             switch (args[0])
             {
                 case "make-partial":
-                    return await MakePartialCommand(args.Skip(1).ToArray());
+                    return await MakePartialCommand([.. args.Skip(1)]);
                 case "generate-stubs":
-                    return await GenerateStubsCommand(args.Skip(1).ToArray());
+                    return await GenerateStubsCommand([.. args.Skip(1)]);
                 default:
                     break; // 继续执行默认的 generate-visitor 命令
             }

@@ -24,12 +24,12 @@ public class WebSocketClientTests
             var stream = peer.GetStream();
             var request = new List<byte>();
             var buffer = new byte[1];
-            while (!Encoding.ASCII.GetString(request.ToArray()).EndsWith("\r\n\r\n", StringComparison.Ordinal))
+            while (!Encoding.ASCII.GetString([.. request]).EndsWith("\r\n\r\n", StringComparison.Ordinal))
             {
                 if (await stream.ReadAsync(buffer) == 0) throw new IOException("Incomplete handshake");
                 request.Add(buffer[0]);
             }
-            var key = Encoding.ASCII.GetString(request.ToArray()).Split("\r\n")
+            var key = Encoding.ASCII.GetString([.. request]).Split("\r\n")
                 .Single(line => line.StartsWith("Sec-WebSocket-Key:", StringComparison.OrdinalIgnoreCase)).Split(':', 2)[1].Trim();
             var accept = Convert.ToBase64String(SHA1.HashData(Encoding.ASCII.GetBytes(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")));
             await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n"));
@@ -78,12 +78,12 @@ public class WebSocketClientTests
             var stream = peer.GetStream();
             var request = new List<byte>();
             var buffer = new byte[1];
-            while (!Encoding.ASCII.GetString(request.ToArray()).EndsWith("\r\n\r\n", StringComparison.Ordinal))
+            while (!Encoding.ASCII.GetString([.. request]).EndsWith("\r\n\r\n", StringComparison.Ordinal))
             {
                 if (await stream.ReadAsync(buffer) == 0) throw new IOException("Incomplete handshake");
                 request.Add(buffer[0]);
             }
-            var key = Encoding.ASCII.GetString(request.ToArray()).Split("\r\n")
+            var key = Encoding.ASCII.GetString([.. request]).Split("\r\n")
                 .Single(line => line.StartsWith("Sec-WebSocket-Key:", StringComparison.OrdinalIgnoreCase)).Split(':', 2)[1].Trim();
             var accept = Convert.ToBase64String(SHA1.HashData(Encoding.ASCII.GetBytes(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")));
             await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n"));

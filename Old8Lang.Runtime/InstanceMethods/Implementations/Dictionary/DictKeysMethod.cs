@@ -47,7 +47,7 @@ public class DictKeysMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
 
         if (dict.Value.Count == 0 && dict.Tuples.Count > 0)
             dict.Accept(RuntimeVisitors.CreateInterpreter(new VariateManager()));
-        return dict.Value.Select(pair => IlValueBridge.Unwrap(pair.Key)).ToList();
+        return [.. dict.Value.Select(pair => IlValueBridge.Unwrap(pair.Key))];
     }
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)

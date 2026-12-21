@@ -67,10 +67,10 @@ public sealed class StandardLibraryCatalog : IStandardLibraryRegistry
             ? StandardLibraryInfo.FromSource(descriptor.AssemblyName, sourceCode)
             : StandardLibraryInfo.FromTypes(
                 descriptor.AssemblyName,
-                descriptor.Exports.Select(export => new TypeImportConfig(
+                [.. descriptor.Exports.Select(export => new TypeImportConfig(
                     export.Type,
                     export.ImportStaticMembers,
-                    export.UseNativeStaticAny)).ToArray());
+                    export.UseNativeStaticAny))]);
         info.InterpreterOnly = descriptor.InterpreterOnly;
         info.StaticInterpreterOnly = descriptor.StaticInterpreterOnly;
 
@@ -112,7 +112,7 @@ public sealed class StandardLibraryCatalog : IStandardLibraryRegistry
     {
         lock (_registrationLock)
         {
-            return _libraries.Keys.ToArray();
+            return [.. _libraries.Keys];
         }
     }
 

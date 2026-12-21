@@ -23,8 +23,8 @@ public class FunctionSignatureParseCharacterizationTests
         var func = TopLevel(program).OfType<FuncInit>().Single();
         Assert.Equal("combine", func.Syntax.Id!.IdName);
         Assert.Equal(2, func.Syntax.GenericParameters!.Count);
-        Assert.Equal(new[] { "first", "second" }, func.Parameters.Select(p => p.IdName));
-        Assert.Equal(new[] { "T", "U" }, func.Parameters.Select(p => p.AssumptionType));
+        Assert.Equal(["first", "second"], func.Parameters.Select(p => p.IdName));
+        Assert.Equal(["T", "U"], func.Parameters.Select(p => p.AssumptionType));
         Assert.Equal("int", func.Syntax.Id.AssumptionType);
         Assert.False(func.Syntax.IsAsync);
     }
@@ -48,8 +48,8 @@ public class FunctionSignatureParseCharacterizationTests
         var func = TopLevel(program).OfType<AsyncFuncInit>().Single();
         Assert.Equal("fetch", func.Syntax.Id!.IdName);
         Assert.Single(func.Syntax.GenericParameters!);
-        Assert.Equal(new[] { "url", "retries" }, func.Parameters.Select(p => p.IdName));
-        Assert.Equal(new[] { "T", "int" }, func.Parameters.Select(p => p.AssumptionType));
+        Assert.Equal(["url", "retries"], func.Parameters.Select(p => p.IdName));
+        Assert.Equal(["T", "int"], func.Parameters.Select(p => p.AssumptionType));
         Assert.Equal("string", func.Syntax.Id.AssumptionType);
         Assert.True(func.Syntax.IsAsync);
     }

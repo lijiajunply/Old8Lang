@@ -251,8 +251,8 @@ public class VMSelectStatementTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result); Assert.NotSame(null, result);
-        Assert.Equal(true, (int)result >= 1); // At least some values should be received
+        Assert.NotNull(result); Assert.NotNull(result);
+        Assert.True((int)result >= 1); // At least some values should be received
     }
 
     [Fact]
@@ -290,8 +290,8 @@ public class VMSelectStatementTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result); Assert.NotSame(null, result);
-        Assert.Equal(true, (bool)result);
+        Assert.NotNull(result); Assert.NotNull(result);
+        Assert.True((bool)result);
     }
 
     [Fact]
@@ -333,7 +333,7 @@ public class VMSelectStatementTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.NotNull(result);
         Assert.Equal(20, result);
     }
 

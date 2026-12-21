@@ -167,11 +167,10 @@ public partial class Instance
             }
         }
 
-        return orderedParameters
+        return [.. orderedParameters
             .Select(expression => evaluated.TryGetValue(expression, out var value)
                 ? (LangExpression)new BridgedArgumentExpression(value)
-                : expression)
-            .ToList();
+                : expression)];
     }
 
     /// <summary>

@@ -1249,7 +1249,7 @@ public partial class InterpreterVisitor
                 // 同时记住外层管理器：外层帧还活着时直接在外层帧上执行，
                 // 闭包内对局部变量的赋值才能写回外层（见 ClosureFrameStillAlive）
                 CapturedHomeManager = canUseHomeFrame ? manager : null,
-                CapturedHomeTokens = canUseHomeFrame ? manager.ScopeTokens.ToArray() : null,
+                CapturedHomeTokens = canUseHomeFrame ? [.. manager.ScopeTokens] : null,
                 CapturedHomeThreadId = Environment.CurrentManagedThreadId,
                 // 局部帧：与同帧惰性推导式共享绑定字典；外层帧退出后闭包写回对序列可见
                 CapturedFrame = canUseHomeFrame && manager.Scopes.Count > 1 ? manager.CaptureFrame() : null,

@@ -98,7 +98,7 @@ public class ScenarioInventoryTests
                         FeatureIds = caseDef.FeatureIds,
                         ApiIds = caseDef.ApiIds,
                         ScenarioIds = caseDef.ResolveScenarioIds(),
-                        Modes = caseDef.GetTargetModes().Select(m => m.ToString()).ToArray(),
+                        Modes = [.. caseDef.GetTargetModes().Select(m => m.ToString())],
                         AssertionIdsByMode = caseDef.GetTargetModes().ToDictionary(
                             m => m.ToString(),
                             m => AssertionPlan.ForExpectation(caseDef.GetExpectationFor(m)).ToArray()),
@@ -132,8 +132,8 @@ public class ScenarioInventoryTests
         {
             RunId = EvidenceRecorder.RunId,
             CatalogVersion = EvidenceRecorder.CatalogVersion,
-            Suites = suiteFiles.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray(),
-            Cases = byCaseId.Values.OrderBy(c => c.CaseId, StringComparer.Ordinal).ToArray()
+            Suites = [.. suiteFiles.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)],
+            Cases = [.. byCaseId.Values.OrderBy(c => c.CaseId, StringComparer.Ordinal)]
         };
     }
 

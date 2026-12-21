@@ -169,7 +169,7 @@ public class EnvironmentContractTests
                 input: null,
                 directory.FullName,
                 ProcessTimeout);
-            Assert.Equal(true, outcome.ExitCode == 0);
+            Assert.Equal(0, outcome.ExitCode);
             Assert.Contains("3", outcome.StdOut);
         }
         finally
@@ -237,7 +237,7 @@ public class EnvironmentContractTests
                 : ["-shared", "-fPIC", "-o", library, source];
 
             var compile = RunProcess("cc", compilerArguments, input: null, directory.FullName, ProcessTimeout);
-            Assert.Equal(true, compile.ExitCode == 0);
+            Assert.Equal(0, compile.ExitCode);
 
             var handle = NativeLibrary.Load(library);
             try
@@ -341,7 +341,7 @@ public class EnvironmentContractTests
         var path = Path.IsPathRooted(configured)
             ? configured
             : Path.Combine(ResourceLocator.RepositoryRoot, configured);
-        Assert.Equal(true, File.Exists(path));
+        Assert.True(File.Exists(path));
         return JsonDocument.Parse(File.ReadAllText(path));
     }
 
@@ -364,7 +364,7 @@ public class EnvironmentContractTests
             .Where(File.Exists)
             .OrderByDescending(File.GetLastWriteTimeUtc)
             .ToArray();
-        Assert.Equal(true, candidates.Length > 0);
+        Assert.True(candidates.Length > 0);
         return candidates[0];
     }
 
@@ -382,7 +382,7 @@ public class EnvironmentContractTests
                 buffer[^2] == (byte)'\r' && buffer[^1] == (byte)'\n')
                 break;
         }
-        return Encoding.ASCII.GetString(buffer.ToArray());
+        return Encoding.ASCII.GetString([.. buffer]);
     }
 
     private static ProcessOutcome RunProcess(

@@ -87,7 +87,7 @@ public class VMCommand : ICommand
             {
                 debugMode = true;
             }
-            else if (args[i] == "--disasm" || args[i] == "--dump-bytecode")
+            else if (args[i] is "--disasm" or "--dump-bytecode")
             {
                 disassemble = true;
             }
@@ -95,7 +95,7 @@ public class VMCommand : ICommand
             {
                 profile = true;
             }
-            else if (args[i] == "--debug-session" || args[i] == "--debugger")
+            else if (args[i] is "--debug-session" or "--debugger")
             {
                 debugSession = true;
             }
@@ -129,7 +129,7 @@ public class VMCommand : ICommand
 
         // 验证文件扩展名
         var ext = Path.GetExtension(fileName).ToLower();
-        if (ext != ".old8" && ext != ".ol")
+        if (ext is not ".old8" and not ".ol")
         {
             ExecutionOutput.WriteLine($"不支持的文件扩展名: {ext}，仅支持 .old8 和 .ol 文件");
             return 1;

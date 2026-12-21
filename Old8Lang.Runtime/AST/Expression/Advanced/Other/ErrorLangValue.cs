@@ -78,14 +78,14 @@ public partial class ErrorLangValue : LangValueType
         if (_record is not null)
         {
             exception.ThrowRecord = _record;
-            exception.CallStack = _record.Frames.Select(frame =>
+            exception.CallStack = [.. _record.Frames.Select(frame =>
                 new CallStackFrame(frame.FunctionName ?? "<anonymous>",
                     new SourcePosition(frame.Line, Math.Max(0, frame.Column - 1), frame.FileName))
                 {
                     ClassName = frame.ClassName,
                     ModuleName = frame.ModuleName,
                     IsAsync = frame.IsAsync,
-                }).ToList();
+                })];
         }
 
         _exception = exception;

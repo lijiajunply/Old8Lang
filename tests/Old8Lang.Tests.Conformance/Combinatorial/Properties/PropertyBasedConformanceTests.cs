@@ -20,13 +20,13 @@ public class PropertyBasedConformanceTests
     private static readonly ConformanceRunner Runner = new(catalog: null);
     public static IReadOnlyList<PropertyCase> Cases { get; } = PropertyDomain.Generate(PropertyDomain.Seed);
     public static IReadOnlyList<ConformanceCase> ConformanceCases { get; } =
-        Cases.Select(caseDef => caseDef.ToConformanceCase()).ToArray();
+        [.. Cases.Select(caseDef => caseDef.ToConformanceCase())];
 
     private static readonly IReadOnlyDictionary<string, PropertyCase> CasesById =
         Cases.ToDictionary(caseDef => caseDef.CaseId, StringComparer.Ordinal);
 
     public static IEnumerable<object[]> CaseData() =>
-        ConformanceHarness.CaseRows(Cases.Select(caseDef => caseDef.ToConformanceCase()).ToArray());
+        ConformanceHarness.CaseRows([.. Cases.Select(caseDef => caseDef.ToConformanceCase())]);
 
     [Fact]
     public void Plan_MatchesGeneratorDenominatorAndConstraints()
@@ -68,7 +68,7 @@ public class PropertyBasedConformanceTests
             Assert.InRange(caseDef.Right, -500, 500);
             if (caseDef.Operator == "%")
             {
-                Assert.Equal(true, caseDef.Left >= 0 && caseDef.Right > 0);
+                Assert.True(caseDef.Left >= 0 && caseDef.Right > 0);
             }
             if (caseDef.Shape == PropertyDomain.StringShape)
             {
@@ -83,7 +83,7 @@ public class PropertyBasedConformanceTests
     [MemberData(nameof(CaseData))]
     public void PropertyCase_PassesThreeModesWithIndependentExpectation(string caseId, ConformanceCase caseDef)
     {
-        Assert.Equal(true, CasesById.ContainsKey(caseId));
+        Assert.True(CasesById.ContainsKey(caseId));
         try
         {
             ConformanceHarness.Verify(caseDef, Runner);
@@ -103,11 +103,11 @@ public class PropertyBasedConformanceTests
         static bool Fails(PropertyCase candidate) => candidate.Left + candidate.Right > 100;
 
         var minimal = PropertyShrinker.Minimize(origin, Fails);
-        Assert.Equal(true, Fails(minimal));
-        Assert.Equal(true, minimal.Left + minimal.Right <= 101);
+        Assert.True(Fails(minimal));
+        Assert.True(minimal.Left + minimal.Right <= 101);
         foreach (var candidate in PropertyShrinker.OneStepCandidates(minimal))
         {
-            Assert.Equal(false, Fails(candidate));
+            Assert.False(Fails(candidate));
         }
     }
 
@@ -121,15 +121,15 @@ public class PropertyBasedConformanceTests
             CommonExpectation = ModeExpectation.Success(stdout: "definitely-not-the-sum\n")
         };
         var predicate = (PropertyCase candidate) => !Runner.Run(Sabotaged(candidate)).RawPassed;
-        Assert.Equal(true, predicate(origin));
+        Assert.True(predicate(origin));
 
         var minimal = PropertyShrinker.Minimize(origin, predicate);
-        Assert.Equal(true, predicate(minimal));
+        Assert.True(predicate(minimal));
 
         var path = PropertyFailureArtifacts.Write(origin, minimal, Sabotaged(minimal), Runner,
             "独立预期被故意篡改，用于验证缩小与复现证据，不是产品缺陷。");
-        Assert.Equal(true, File.Exists(path));
-        Assert.Equal(true, File.Exists(Path.ChangeExtension(path, ".old8")));
+        Assert.True(File.Exists(path));
+        Assert.True(File.Exists(Path.ChangeExtension(path, ".old8")));
         var text = File.ReadAllText(path);
         Assert.Contains("coordinate-binary-search", text, StringComparison.Ordinal);
         Assert.Contains("原始用例", text, StringComparison.Ordinal);

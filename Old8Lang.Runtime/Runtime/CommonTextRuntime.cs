@@ -60,7 +60,7 @@ public static class CommonTextRuntime
         if (index == text.Length) return false;
         for (; index < text.Length; index++)
         {
-            if (text[index] < '0' || text[index] > '9') return false;
+            if (text[index] is < '0' or > '9') return false;
         }
         return true;
     }
@@ -111,7 +111,7 @@ public static class CommonTextRuntime
         while (index < value.Length)
         {
             var ch = value[index];
-            if (ch == '\r' || ch == '\n')
+            if (ch is '\r' or '\n')
             {
                 result.Add(value[start..index]);
                 if (ch == '\r' && index + 1 < value.Length && value[index + 1] == '\n') index++;

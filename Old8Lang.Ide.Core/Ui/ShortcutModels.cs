@@ -315,13 +315,16 @@ public static class ShortcutFormatting
         return IdePlatform.Linux;
     }
 
-    public static ShortcutPlatforms ToPlatforms(this IdePlatform platform) => platform switch
+    extension(IdePlatform platform)
     {
-        IdePlatform.Windows => ShortcutPlatforms.Windows,
-        IdePlatform.Linux => ShortcutPlatforms.Linux,
-        IdePlatform.MacOs => ShortcutPlatforms.MacOs,
-        _ => ShortcutPlatforms.None
-    };
+        public ShortcutPlatforms ToPlatforms() => platform switch
+        {
+            IdePlatform.Windows => ShortcutPlatforms.Windows,
+            IdePlatform.Linux => ShortcutPlatforms.Linux,
+            IdePlatform.MacOs => ShortcutPlatforms.MacOs,
+            _ => ShortcutPlatforms.None
+        };
+    }
 }
 
 /// <summary>

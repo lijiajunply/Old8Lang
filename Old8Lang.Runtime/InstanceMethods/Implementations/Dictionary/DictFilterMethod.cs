@@ -26,9 +26,8 @@ public class DictFilterMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         VariateManager manager, SourcePosition position)
     {
         var dict = (DictionaryLangValue)instance;
-        var predicate = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager)) as FuncLangValue;
 
-        if (predicate == null)
+        if (parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager)) is not FuncLangValue predicate)
         {
             throw new ArgumentException("参数必须是函数类型");
         }

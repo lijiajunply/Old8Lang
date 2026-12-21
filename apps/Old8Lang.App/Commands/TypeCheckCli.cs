@@ -75,7 +75,7 @@ public static class TypeCheckCli
             remaining.Add(arg);
         }
 
-        return new ParsedOption(remaining.ToArray(), overrideValue, hasOverride, missingValue, hasLegacyNoTypeCheck, targetValue, missingTargetValue, invalidTargetValue);
+        return new ParsedOption([.. remaining], overrideValue, hasOverride, missingValue, hasLegacyNoTypeCheck, targetValue, missingTargetValue, invalidTargetValue);
     }
 
     public static bool IsValidTarget(string? mode) =>

@@ -342,7 +342,7 @@ partial class CompilerVisitor
         ilGenerator.Emit(OpCodes.Call,
             typeof(RestDestructuringRuntime).GetMethod(
                 nameof(RestDestructuringRuntime.StageTupleFixed),
-                new[] { typeof(object), typeof(int) })!);
+                [typeof(object), typeof(int)])!);
         var stagedLocal = ilGenerator.DeclareLocal(typeof(object[]));
         ilGenerator.Emit(OpCodes.Stloc, stagedLocal);
 
@@ -440,7 +440,7 @@ partial class CompilerVisitor
             ilGenerator.Emit(OpCodes.Call,
                 typeof(RestDestructuringRuntime).GetMethod(
                     nameof(RestDestructuringRuntime.StageTupleFixed),
-                    new[] { typeof(object), typeof(int) })!);
+                    [typeof(object), typeof(int)])!);
             var nestedStaged = ilGenerator.DeclareLocal(typeof(object[]));
             ilGenerator.Emit(OpCodes.Stloc, nestedStaged);
             EmitValidateNestedTupleBranches(nested, nestedStaged);

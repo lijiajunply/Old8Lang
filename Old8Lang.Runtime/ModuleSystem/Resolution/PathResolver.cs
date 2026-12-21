@@ -133,7 +133,7 @@ public class PathResolver
         var ext = Path.GetExtension(path).ToLower();
 
         // 如果已经有支持的扩展名，直接返回
-        if (ext == ".old8" || ext == ".ol")
+        if (ext is ".old8" or ".ol")
         {
             return path;
         }

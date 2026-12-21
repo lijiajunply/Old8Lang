@@ -43,7 +43,7 @@ public static class StructuralPatternRuntime
     {
         var names = new List<string>();
         CollectBindingNames(pattern, names);
-        return names.ToArray();
+        return [.. names];
     }
 
     private static void CollectBindingNames(StructuralPattern? pattern, List<string> names)
@@ -412,7 +412,7 @@ public static class StructuralPatternRuntime
                 return true;
 
             default:
-                items = Array.Empty<object?>();
+                items = [];
                 return false;
         }
     }

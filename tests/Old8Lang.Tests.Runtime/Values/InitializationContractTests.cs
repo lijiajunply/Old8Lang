@@ -67,7 +67,7 @@ public class InitializationContractTests
         stream.Position = 0;
         using var reader = new BinaryReader(stream);
         var restored = Instruction.ReadFrom(reader);
-        Assert.Equal(new object?[] { "a", null, 42 }, Assert.IsType<object?[]>(restored.Operand));
+        Assert.Equal(["a", null, 42], Assert.IsType<object?[]>(restored.Operand));
     }
 
     [Fact]

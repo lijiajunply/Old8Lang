@@ -425,7 +425,7 @@ partial class CompilerVisitor
             };
             assignableNames.AddRange(template.ImplementsNames);
             assignableNames.AddRange(template.MixinNames);
-            IlInterfaceRegistry.Register(createdType, assignableNames.ToArray());
+            IlInterfaceRegistry.Register(createdType, [.. assignableNames]);
         }
 
         // 9. 将类型添加到原始LocalManager中，以便其他类可以访问

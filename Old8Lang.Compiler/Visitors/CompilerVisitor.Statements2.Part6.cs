@@ -107,9 +107,7 @@ partial class CompilerVisitor
             // DynamicMethod 不支持读取形参信息，沿用 VisitFuncInit 推断的类型。
             try
             {
-                closureParameterTypes = closureMethodInfo.GetParameters()
-                    .Select(parameter => parameter.ParameterType)
-                    .ToArray();
+                closureParameterTypes = [.. closureMethodInfo.GetParameters().Select(parameter => parameter.ParameterType)];
             }
             catch (NotSupportedException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
         }

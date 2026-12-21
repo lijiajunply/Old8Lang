@@ -243,7 +243,7 @@ public class BreakpointManager
     /// <returns>断点列表</returns>
     public List<Breakpoint> GetAllBreakpoints()
     {
-        return Breakpoints.Values.ToList();
+        return [.. Breakpoints.Values];
     }
 
     /// <summary>
@@ -253,9 +253,7 @@ public class BreakpointManager
     /// <returns>断点列表</returns>
     public List<Breakpoint> GetBreakpointsInFile(string filePath)
     {
-        return Breakpoints.Values
-            .Where(b => b.FilePath == filePath)
-            .ToList();
+        return [.. Breakpoints.Values.Where(b => b.FilePath == filePath)];
     }
 
     /// <summary>

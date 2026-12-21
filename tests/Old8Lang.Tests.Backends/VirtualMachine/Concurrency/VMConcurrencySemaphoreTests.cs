@@ -65,8 +65,8 @@ public class VMConcurrencySemaphoreTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result); Assert.NotSame(null, result);
-        Assert.Equal(true, Assert.IsType<bool>(result));
+        Assert.NotNull(result); Assert.NotNull(result);
+        Assert.True(Assert.IsType<bool>(result));
     }
 
     [Fact]
@@ -151,8 +151,8 @@ public class VMConcurrencySemaphoreTests
 
         // Assert
         var maxConcurrent = vm.GetGlobalVariable("maxConcurrent");
-        Assert.NotNull(maxConcurrent); Assert.NotSame(null, maxConcurrent);
-        Assert.Equal(true, GetIntValue(maxConcurrent) <= 2);
+        Assert.NotNull(maxConcurrent); Assert.NotNull(maxConcurrent);
+        Assert.True(GetIntValue(maxConcurrent) <= 2);
     }
 
     [Fact]
@@ -195,7 +195,7 @@ public class VMConcurrencySemaphoreTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.NotNull(result);
         Assert.Equal(5, GetIntValue(result));
     }
 
@@ -276,9 +276,9 @@ public class VMConcurrencySemaphoreTests
         var result1 = vm.GetGlobalVariable("result1");
         var result2 = vm.GetGlobalVariable("result2");
         var result3 = vm.GetGlobalVariable("result3");
-        Assert.Equal(true, Assert.IsType<bool>(result1));
-        Assert.Equal(true, Assert.IsType<bool>(result2));
-        Assert.Equal(false, Assert.IsType<bool>(result3));
+        Assert.True(Assert.IsType<bool>(result1));
+        Assert.True(Assert.IsType<bool>(result2));
+        Assert.False(Assert.IsType<bool>(result3));
     }
 
     [Fact]
@@ -356,7 +356,7 @@ public class VMConcurrencySemaphoreTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.NotNull(result);
         Assert.Equal(5, GetIntValue(result));
     }
 }

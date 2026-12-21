@@ -77,9 +77,9 @@ public class HostModuleIsolationTests
         var configured = CreateHostWithTestModule().Build();
         var other = CreateEmptyHost().Build();
 
-        Assert.Equal(true, configured.StandardLibraries.IsStandardLibrary(HostModuleName));
-        Assert.Equal(false, other.StandardLibraries.IsStandardLibrary(HostModuleName));
-        Assert.Equal(false, StandardLibraryRegistry.IsStandardLibrary(HostModuleName));
+        Assert.True(configured.StandardLibraries.IsStandardLibrary(HostModuleName));
+        Assert.False(other.StandardLibraries.IsStandardLibrary(HostModuleName));
+        Assert.False(StandardLibraryRegistry.IsStandardLibrary(HostModuleName));
     }
 
     [Fact]
@@ -149,7 +149,7 @@ public class HostModuleIsolationTests
             "Old8LangLib",
             [StandardLibraryTypeExport.StaticClass(typeof(MathLib))]));
 
-        Assert.Equal(["SnapshotFirst"], names.ToArray());
+        Assert.Equal(["SnapshotFirst"], [.. names]);
         Assert.Contains("SnapshotSecond", catalog.GetAllLibraryNames());
     }
 
@@ -220,10 +220,10 @@ public class HostModuleIsolationTests
     [Fact]
     public void CatalogDependentDefaults_DoNotReadProcessDefault()
     {
-        Assert.Equal(false, StandardLibraryLoader.ValidateStandardLibrary("Math", out var error));
+        Assert.False(StandardLibraryLoader.ValidateStandardLibrary("Math", out var error));
         Assert.Contains("不是已注册的标准库", error);
 
         var resolution = new ModuleResolver().ResolveModule("Math", null);
-        Assert.Equal(false, resolution.IsSuccess);
+        Assert.False(resolution.IsSuccess);
     }
 }

@@ -189,8 +189,8 @@ public class VMP2RegressionTests
             PrintLine(th.Id.ToStr())
             """);
 
-        Assert.Equal(true, int.TryParse(output, out var id));
-        Assert.Equal(true, id > 0);
+        Assert.True(int.TryParse(output, out var id));
+        Assert.True(id > 0);
     }
 
     [Fact]
@@ -311,7 +311,7 @@ public class VMP2RegressionTests
 
         var report = vm.Profiler.GenerateReport();
         Assert.Contains("add", report);
-        Assert.Equal(true, report.Contains("LoadLocal", StringComparison.Ordinal) ||
+        Assert.True(report.Contains("LoadLocal", StringComparison.Ordinal) ||
             report.Contains("AddLocals", StringComparison.Ordinal));
     }
 

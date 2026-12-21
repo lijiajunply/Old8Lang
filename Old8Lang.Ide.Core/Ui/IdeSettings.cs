@@ -190,11 +190,10 @@ public sealed class RunSettings
         DefaultExecutionMode = Enum.IsDefined(DefaultExecutionMode)
             ? DefaultExecutionMode
             : ExecutionMode.Interpreter,
-        DefaultPreprocessorSymbols = (DefaultPreprocessorSymbols ?? [])
+        DefaultPreprocessorSymbols = [.. (DefaultPreprocessorSymbols ?? [])
             .Select(s => s?.Trim() ?? "")
             .Where(s => s.Length > 0)
-            .Distinct(StringComparer.Ordinal)
-            .ToList(),
+            .Distinct(StringComparer.Ordinal)],
         AutoSaveBeforeRun = AutoSaveBeforeRun,
         FocusOutputOnRun = FocusOutputOnRun
     };

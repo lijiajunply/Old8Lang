@@ -77,8 +77,8 @@ static partial class DotOperatorILHelper
         {
             var ps = completedBaseMethod.GetParameters();
             targetMethod = completedBaseMethod;
-            paramTypes = ps.Select(p => p.ParameterType).ToArray();
-            paramNames = ps.Select(p => p.Name ?? string.Empty).ToArray();
+            paramTypes = [.. ps.Select(p => p.ParameterType)];
+            paramNames = [.. ps.Select(p => p.Name ?? string.Empty)];
             returnType = completedBaseMethod.ReturnType;
             isStatic = completedBaseMethod.IsStatic;
         }
@@ -137,11 +137,11 @@ static partial class DotOperatorILHelper
                 }
             }
 
-            orderedArgs = reordered.Select(expr => expr!).ToArray();
+            orderedArgs = [.. reordered.Select(expr => expr!)];
         }
         else
         {
-            orderedArgs = instance.Ids.ToArray();
+            orderedArgs = [.. instance.Ids];
         }
 
         if (!isStatic)

@@ -140,7 +140,7 @@ public class ErrorDiagnosticsS7Tests
 
         Assert.Equal(
             ["Type", "ErrorCode", "Message", "Line", "Column", "Cause", "Context", "Errors", "Truncated"],
-            dict.Keys.ToArray());
+            [.. dict.Keys]);
         Assert.Equal("plain", dict["Message"]);
         Assert.Null(dict["Cause"]);
         Assert.Null(dict["Context"]);

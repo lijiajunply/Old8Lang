@@ -47,7 +47,7 @@ public class CheckCommand : ICommand
             remainingArgs.Add(arg);
         }
 
-        var parsed = TypeCheckCli.Parse(remainingArgs.ToArray());
+        var parsed = TypeCheckCli.Parse([.. remainingArgs]);
         if (parsed.MissingValue)
         {
             ExecutionOutput.WriteLine($"错误: {TypeCheckCli.ArgumentName} 缺少取值，可选值: {string.Join(" / ", TypeCheckConfig.ValidValues)}");

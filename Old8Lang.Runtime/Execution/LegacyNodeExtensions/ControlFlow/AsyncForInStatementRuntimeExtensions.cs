@@ -62,7 +62,7 @@ internal static partial class AsyncForInStatementRuntimeExtensions
                             // 使用asyncStream.NextValue作为当前值
                             var currentValue = asyncStream.NextValue;
 
-                            if (currentValue is not null && currentValue is not VoidLangValue)
+                            if (currentValue is not null and not VoidLangValue)
                             {
                                 // 赋值给标识符
                                 LoopVariableBinding.Bind(node.Ids, currentValue, manager, localScope: false);
@@ -144,7 +144,7 @@ internal static partial class AsyncForInStatementRuntimeExtensions
                             // 使用asyncGenerator.NextValue作为当前值
                             var currentValue = asyncGenerator.NextValue;
 
-                            if (currentValue is not null && !(currentValue is VoidLangValue))
+                            if (currentValue is not null and not VoidLangValue)
                             {
                                 // 赋值给标识符
                                 LoopVariableBinding.Bind(node.Ids, currentValue, manager, localScope: false);
@@ -216,7 +216,7 @@ internal static partial class AsyncForInStatementRuntimeExtensions
                         {
                             var currentValue = generator.NextValue;
 
-                            if (currentValue is not null && !(currentValue is VoidLangValue))
+                            if (currentValue is not null and not VoidLangValue)
                             {
                                 LoopVariableBinding.Bind(node.Ids, currentValue, manager, localScope: false);
 
@@ -349,8 +349,8 @@ internal static partial class AsyncForInStatementRuntimeExtensions
                 }
 
                 // 缓存异步流、异步生成器或异步序列实例
-                if (value is AsyncStreamLangValue || value is AsyncGeneratorLangValue
-                    || value is IAsyncSequenceProvider)
+                if (value is AsyncStreamLangValue or AsyncGeneratorLangValue
+                    or IAsyncSequenceProvider)
                 {
                     context.AsyncStreamCache[loopPath] = value;
                 }
@@ -455,7 +455,7 @@ internal static partial class AsyncForInStatementRuntimeExtensions
                 }
 
                 var currentValue = generator.NextValue;
-                if (currentValue is null || currentValue is VoidLangValue)
+                if (currentValue is null or VoidLangValue)
                 {
                     continue;
                 }
@@ -665,7 +665,7 @@ internal static partial class AsyncForInStatementRuntimeExtensions
                 {
                     var currentValue = asyncStream.NextValue;
 
-                    if (currentValue is not null && !(currentValue is VoidLangValue))
+                    if (currentValue is not null and not VoidLangValue)
                     {
                         // 设置循环变量
                         LoopVariableBinding.Bind(node.Ids, currentValue, manager, localScope: false);
@@ -794,7 +794,7 @@ internal static partial class AsyncForInStatementRuntimeExtensions
                 {
                     var currentValue = asyncGenerator.NextValue;
 
-                    if (currentValue is not null && !(currentValue is VoidLangValue))
+                    if (currentValue is not null and not VoidLangValue)
                     {
                         // 恢复外层的 GeneratorContext，以便执行循环体
                         manager.GeneratorContext = outerContext;

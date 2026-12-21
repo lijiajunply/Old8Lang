@@ -72,7 +72,7 @@ result <- delayedTask()";
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
     }
 
     /// <summary>
@@ -109,7 +109,7 @@ cancelled <- token.IsCancellationRequested";
         // Assert
         var cancelled = interpreter.Manager.GetValue(new LangId("cancelled"));
         Assert.IsType<BoolLangValue>(cancelled);
-        Assert.Equal(true, ((BoolLangValue)cancelled).Value);
+        Assert.True(((BoolLangValue)cancelled).Value);
     }
 
     #endregion
@@ -177,7 +177,7 @@ result <- main()";
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
     }
 
     [Fact]
@@ -204,7 +204,8 @@ result <- main()";
             for (int i = 0; i < 300; i++)
             {
                 var cloned = manager.Clone();
-                Assert.NotNull(cloned.GetValue(new LangId("seed"))); Assert.NotSame(null, cloned.GetValue(new LangId("seed")));
+                var clonedValue = cloned.GetValue(new LangId("seed"));
+                Assert.NotNull(clonedValue); Assert.IsAssignableFrom<object>(clonedValue);
             }
         })).ToArray();
 

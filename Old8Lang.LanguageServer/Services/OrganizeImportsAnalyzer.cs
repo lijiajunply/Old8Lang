@@ -59,10 +59,9 @@ public static class OrganizeImportsAnalyzer
             importLines.Add(BuildImportLine(import, lines));
         }
 
-        importLines = importLines
+        importLines = [.. importLines
             .OrderBy(line => line.StartLine)
-            .ThenBy(line => line.EndLine)
-            .ToList();
+            .ThenBy(line => line.EndLine)];
 
         var edits = new List<TextEdit>();
         var refusedReasons = new List<string>();

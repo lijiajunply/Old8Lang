@@ -134,7 +134,7 @@ public sealed class EnvDocument
                 continue;
             }
 
-            duplicateGroups[group.Key] = occurrences.Select(e => e.FirstLineNumber).ToList();
+            duplicateGroups[group.Key] = [.. occurrences.Select(e => e.FirstLineNumber)];
             for (var idx = 1; idx < occurrences.Count; idx++)
             {
                 diagnostics.Add(new EnvDiagnostic(
@@ -150,7 +150,7 @@ public sealed class EnvDocument
         var doc = new EnvDocument
         {
             Entries = entries,
-            Diagnostics = diagnostics.OrderBy(d => d.LineNumber).ThenBy(d => d.StartColumn).ToArray(),
+            Diagnostics = [.. diagnostics.OrderBy(d => d.LineNumber).ThenBy(d => d.StartColumn)],
             IsOld8EnvFormat = isOld8EnvFormat,
             NewLine = newLine
         };

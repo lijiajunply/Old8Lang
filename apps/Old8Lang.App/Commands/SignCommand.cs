@@ -91,7 +91,7 @@ public class SignCommand : ICommand
                 CommandHelper.PrintWarning("\n⚠ 警告: 证书已过期！");
                 ExecutionOutput.Write("是否继续签名？(y/N): ");
                 var response = Console.ReadLine()?.Trim().ToLower();
-                if (response != "y" && response != "yes")
+                if (response is not "y" and not "yes")
                 {
                     CommandHelper.PrintInfo("已取消签名操作");
                     return 0;
@@ -147,7 +147,7 @@ public class SignCommand : ICommand
             // 询问是否保存证书
             ExecutionOutput.Write("\n是否保存生成的证书？(Y/n): ");
             var response = Console.ReadLine()?.Trim().ToLower();
-            if (response != "n" && response != "no")
+            if (response is not "n" and not "no")
             {
                 ExecutionOutput.Write("保存路径（默认 publisher.pfx）: ");
                 var savePath = Console.ReadLine()?.Trim();

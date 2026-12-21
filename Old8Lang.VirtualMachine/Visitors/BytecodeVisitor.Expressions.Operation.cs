@@ -217,7 +217,7 @@ public partial class BytecodeVisitor
         }
 
         // 特殊处理逻辑短路运算符 (&& / ||)：避免求值右侧表达式并保持布尔类型校验
-        if (node.Opera == LangTokenType.And || node.Opera == LangTokenType.Or)
+        if (node.Opera is LangTokenType.And or LangTokenType.Or)
         {
             bool isAnd = node.Opera == LangTokenType.And;
             var leftExpr = node.Left;
@@ -429,7 +429,7 @@ public partial class BytecodeVisitor
                 foreach (var namedArg in spreadNamed)
                     namedArg.Value.Accept(this);
                 var spreadNamedNames = spreadNamed.Count > 0
-                    ? spreadNamed.Select(na => na.Name).ToArray()
+                    ? [.. spreadNamed.Select(na => na.Name)]
                     : Array.Empty<string>();
                 Emit(OpCode.CallSpread, new object[]
                 {
@@ -460,7 +460,7 @@ public partial class BytecodeVisitor
                 // 由 CallSuperMethod 按父类形参重排并做重复/未知/缺失校验。
                 Emit(OpCode.CallSuperMethod, namedCallArgs.Count > 0
                     ? new object[] { argCount, methodName, namedCallArgs.Select(item => item.Name).ToArray() }
-                    : new object[] { argCount, methodName });
+                    : [argCount, methodName]);
             }
             else if (namedCallArgs.Count > 0)
             {

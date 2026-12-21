@@ -134,7 +134,7 @@ partial class CompilerVisitor
             ilGenerator.Emit(OpCodes.Stloc, resourceLocal);
 
             // 2. 如果有变量名，添加到局部变量（`_` 是弃元，不建立绑定）
-            if (node.VariableName is not null && node.VariableName != "_")
+            if (node.VariableName is not null and not "_")
             {
                 local.AddLocalVar(node.VariableName, resourceLocal);
                 local.LocalVarTypes[node.VariableName] = resourceType;

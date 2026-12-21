@@ -555,7 +555,7 @@ public class VMDebugger
     /// </summary>
     public IReadOnlyCollection<CallStackFrame> GetCallStack()
     {
-        return _callStack.ToArray();
+        return [.. _callStack];
     }
 
     /// <summary>

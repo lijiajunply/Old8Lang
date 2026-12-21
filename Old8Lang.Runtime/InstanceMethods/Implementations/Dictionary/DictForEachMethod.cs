@@ -27,9 +27,8 @@ public class DictForEachMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
         VariateManager manager, SourcePosition position)
     {
         var dict = (DictionaryLangValue)instance;
-        var action = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager)) as FuncLangValue;
 
-        if (action == null)
+        if (parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager)) is not FuncLangValue action)
         {
             throw new ArgumentException("参数必须是函数类型");
         }

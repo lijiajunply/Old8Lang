@@ -413,7 +413,7 @@ public class GuiLibTests
             new ButtonGuiView("new label", () => { }).Key("action"),
             new TextGuiView("c").Key("first")
         };
-        Assert.Equal(new int?[] { 2, 0 }, GuiChildReconciler.MatchOldIndices(oldViews, moved));
+        Assert.Equal([2, 0], GuiChildReconciler.MatchOldIndices(oldViews, moved));
 
         var unkeyedOld = new GuiView[]
         {
@@ -425,24 +425,24 @@ public class GuiLibTests
             new TextGuiView("a2"),
             new ButtonGuiView("ok2", () => { })
         };
-        Assert.Equal(new int?[] { 0, 1 }, GuiChildReconciler.MatchOldIndices(unkeyedOld, unkeyedNew));
+        Assert.Equal([0, 1], GuiChildReconciler.MatchOldIndices(unkeyedOld, unkeyedNew));
 
         var shiftedUnkeyed = new GuiView[]
         {
             new TextGuiView("b2"),
             new ButtonGuiView("ok2", () => { })
         };
-        Assert.Equal(new int?[] { null, null }, GuiChildReconciler.MatchOldIndices(oldViews, shiftedUnkeyed));
+        Assert.Equal([null, null], GuiChildReconciler.MatchOldIndices(oldViews, shiftedUnkeyed));
 
         var kindChanged = new GuiView[]
         {
             new ButtonGuiView("replace", () => { }).Key("first")
         };
-        Assert.Equal(new int?[] { null }, GuiChildReconciler.MatchOldIndices(oldViews, kindChanged));
+        Assert.Equal([null], GuiChildReconciler.MatchOldIndices(oldViews, kindChanged));
 
         var empty = Array.Empty<GuiView>();
         Assert.Empty(GuiChildReconciler.MatchOldIndices(empty, empty));
-        Assert.Equal(new int?[] { null }, GuiChildReconciler.MatchOldIndices(empty, [new TextGuiView("x")]));
+        Assert.Equal([null], GuiChildReconciler.MatchOldIndices(empty, [new TextGuiView("x")]));
         Assert.Empty(GuiChildReconciler.MatchOldIndices(oldViews, empty));
     }
 
@@ -451,10 +451,10 @@ public class GuiLibTests
     {
         var oldViews = new GuiView[] { new StackGuiView(GuiStackOrientation.Vertical, []).Key("stack") };
         var newViews = new GuiView[] { new StackGuiView(GuiStackOrientation.Horizontal, []).Key("stack") };
-        Assert.Equal(new int?[] { null }, GuiChildReconciler.MatchOldIndices(oldViews, newViews));
+        Assert.Equal([null], GuiChildReconciler.MatchOldIndices(oldViews, newViews));
 
         var sameOrientation = new GuiView[] { new StackGuiView(GuiStackOrientation.Vertical, []).Key("stack") };
-        Assert.Equal(new int?[] { 0 }, GuiChildReconciler.MatchOldIndices(oldViews, sameOrientation));
+        Assert.Equal([0], GuiChildReconciler.MatchOldIndices(oldViews, sameOrientation));
     }
 
     private static void AssertGuiError(Action action, string? expectedPart, params string[] extraParts)

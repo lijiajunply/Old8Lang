@@ -27,9 +27,8 @@ public class ListSkipWhileMethod : BaseInstanceMethod, IIlNativeValueInstanceMet
         VariateManager manager, SourcePosition position)
     {
         var list = (ListLangValue)instance;
-        var predicate = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager)) as FuncLangValue;
 
-        if (predicate == null)
+        if (parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager)) is not FuncLangValue predicate)
         {
             throw new ArgumentError(position, "predicate 参数必须是函数类型");
         }

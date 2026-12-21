@@ -31,7 +31,7 @@ public sealed class NamedTupleValue(object?[] elements, string?[] names) : ITupl
             NamedTupleValue n => n.Elements,
             ITuple t when t.GetType().IsGenericType &&
                           t.GetType().GetGenericTypeDefinition().Name.StartsWith("ValueTuple", StringComparison.Ordinal)
-                => Enumerable.Range(0, t.Length).Select(i => t[i]).ToArray(),
+                => [.. Enumerable.Range(0, t.Length).Select(i => t[i])],
             _ => null
         };
         if (other is null || other.Length != Elements.Length) return false;

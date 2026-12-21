@@ -160,8 +160,8 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         UnifiedSearch = new UnifiedSearchViewModel(
             CommandRegistry,
             BuildCommandContext,
-            () => _recentFiles.ToArray(),
-            () => _recentCommandIds.ToArray(),
+            () => [.. _recentFiles],
+            () => [.. _recentCommandIds],
             ct => Task.Run(() => _workspaceService.ListWorkspaceFiles(cancellationToken: ct), ct),
             SearchSymbolsForUnifiedSearchAsync,
             ExecuteUnifiedSearchItemAsync);

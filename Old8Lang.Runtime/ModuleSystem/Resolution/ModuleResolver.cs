@@ -152,7 +152,7 @@ public class ModuleResolutionResult
             }
         }
 
-        return similar.Take(3).ToList(); // 最多返回3个建议
+        return [.. similar.Take(3)]; // 最多返回3个建议
     }
 }
 

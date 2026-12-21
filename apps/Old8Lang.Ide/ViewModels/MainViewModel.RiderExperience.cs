@@ -248,10 +248,9 @@ public sealed partial class MainViewModel
                 .ContinueWith(t =>
                 {
                     if (!t.Result.Ok || t.Result.Value is null) return;
-                    inlayHints = t.Result.Value
+                    inlayHints = [.. t.Result.Value
                         .Where(hint => (hint.Kind == 1 && wantParamHints) ||
-                                       (hint.Kind != 1 && wantInferredHints))
-                        .ToList();
+                                       (hint.Kind != 1 && wantInferredHints))];
                 }, TaskScheduler.Default));
         }
 
@@ -365,7 +364,7 @@ public sealed partial class MainViewModel
     }
 
     public IReadOnlyList<NavigationLocation> GetDefinitionLocations(IReadOnlyList<LspLocation> locations)
-        => locations
+        => [.. locations
             .Select(location =>
             {
                 var path = LspClient.FromDocumentUri(location.Uri);
@@ -378,8 +377,7 @@ public sealed partial class MainViewModel
                         location.Range.Start.Character + 1,
                         location.Range.End.Line + 1,
                         location.Range.End.Character + 1));
-            })
-            .ToList();
+            })];
 
     // ==================== E2 导航历史 ====================
 
@@ -537,7 +535,7 @@ public sealed partial class MainViewModel
             return;
         }
 
-        var chosen = await ChooseNavigationLocationAsync(_navigation.RecentLocations.ToList());
+        var chosen = await ChooseNavigationLocationAsync([.. _navigation.RecentLocations]);
         if (chosen is null) return;
         _navigation.RecordVisit(chosen);
         NotifyNavigationChanged();
@@ -790,10 +788,9 @@ public sealed partial class MainViewModel
     public IReadOnlyList<TestCaseRowViewModel> GetTestsForFileLine(string? filePath, int line)
     {
         if (string.IsNullOrWhiteSpace(filePath) || line <= 0) return [];
-        return TestCases
+        return [.. TestCases
             .Where(row => row.Line == line &&
-                          string.Equals(Path.GetFullPath(row.FilePath), Path.GetFullPath(filePath), StringComparison.OrdinalIgnoreCase))
-            .ToList();
+                          string.Equals(Path.GetFullPath(row.FilePath), Path.GetFullPath(filePath), StringComparison.OrdinalIgnoreCase))];
     }
 
     public async Task RunTestCaseAsync(TestCaseRowViewModel row)
@@ -975,7 +972,7 @@ public sealed partial class MainViewModel
             }
 
             if (generation != _hierarchyGeneration || ct.IsCancellationRequested) return;
-            node.CompleteLoading(children.Select(HierarchyNodeViewModel.Create).ToList(), null);
+            node.CompleteLoading([.. children.Select(HierarchyNodeViewModel.Create)], null);
         }
         catch (OperationCanceledException)
         {

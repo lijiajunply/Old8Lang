@@ -50,8 +50,8 @@ public class VMConcurrencyCancellationTokenTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result); Assert.NotSame(null, result);
-        Assert.Equal(true, (bool)result);
+        Assert.NotNull(result); Assert.NotNull(result);
+        Assert.True((bool)result);
     }
 
     [Fact]
@@ -147,9 +147,9 @@ public class VMConcurrencyCancellationTokenTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.NotNull(result);
         // Counter should be less than 100 since we cancelled early
-        Assert.Equal(true, (int)result < 100);
+        Assert.True((int)result < 100);
     }
 
     [Fact]
@@ -181,9 +181,9 @@ public class VMConcurrencyCancellationTokenTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.NotNull(result);
         // Counter should be less than 100 since we cancelled after 50ms
-        Assert.Equal(true, (int)result < 100);
+        Assert.True((int)result < 100);
     }
 
     [Fact]
@@ -232,9 +232,9 @@ public class VMConcurrencyCancellationTokenTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.NotNull(result);
         // Total should be less than 150 (50*3) since we cancelled early
-        Assert.Equal(true, (int)result < 150);
+        Assert.True((int)result < 150);
     }
 
     [Fact]
@@ -266,9 +266,9 @@ public class VMConcurrencyCancellationTokenTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.NotNull(result);
         // Counter should still increment since cancellation doesn't automatically stop threads
-        Assert.Equal(true, (int)result >= 0);
+        Assert.True((int)result >= 0);
     }
 
     [Fact]

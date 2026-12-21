@@ -162,7 +162,7 @@ public class IdeShortcutBindingTests
         Assert.Empty(table.Validate());
         Assert.Equal(
             new[] { ShortcutPreset.VSCode, ShortcutPreset.VS },
-            ShortcutBindingTable.SupportedPresets.ToArray());
+            [.. ShortcutBindingTable.SupportedPresets]);
 
         var registry = NewRegistry();
         var registeredIds = registry.Commands.Select(c => c.Id).ToHashSet(StringComparer.Ordinal);

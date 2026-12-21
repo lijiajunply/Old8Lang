@@ -40,7 +40,7 @@ public sealed class ShortcutBindingTable
         _bindings = bindings;
         _byPresetPlatform = bindings
             .GroupBy(b => (b.Preset, b.Platform))
-            .ToDictionary(g => g.Key, g => (IReadOnlyList<ShortcutBinding>)g.OrderBy(b => b.Order).ToArray());
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<ShortcutBinding>)[.. g.OrderBy(b => b.Order)]);
     }
 
     public static ShortcutBindingTable Default => DefaultInstance;
@@ -81,16 +81,14 @@ public sealed class ShortcutBindingTable
         ShortcutPreset preset,
         IdePlatform platform,
         IReadOnlyList<ShortcutGesture> steps) =>
-        GetBindings(preset, platform).Where(b => StepsEqual(b.Steps, steps)).ToArray();
+        [.. GetBindings(preset, platform).Where(b => StepsEqual(b.Steps, steps))];
 
     /// <summary>找出以给定按键作为第一步的序列绑定（如 Ctrl+K 开头）。</summary>
     public IReadOnlyList<ShortcutBinding> FindSequencesByPrefix(
         ShortcutPreset preset,
         IdePlatform platform,
         ShortcutGesture firstStep) =>
-        GetBindings(preset, platform)
-            .Where(b => b.Steps.Count > 1 && b.Steps[0] == firstStep)
-            .ToArray();
+        [.. GetBindings(preset, platform).Where(b => b.Steps.Count > 1 && b.Steps[0] == firstStep)];
 
     /// <summary>按命令 ID 查询绑定；调试启动/继续命令映射到 F5 合成绑定。</summary>
     public IReadOnlyList<ShortcutBinding> GetBindingsForCommand(
@@ -99,11 +97,10 @@ public sealed class ShortcutBindingTable
         IdePlatform platform)
     {
         var lookupId = NormalizeCommandId(commandId);
-        return GetBindings(preset, platform)
+        return [.. GetBindings(preset, platform)
             .Where(b => string.Equals(b.CommandId, lookupId, StringComparison.Ordinal))
             .OrderByDescending(b => b.IsPrimaryHint)
-            .ThenByDescending(b => b.Order)
-            .ToArray();
+            .ThenByDescending(b => b.Order)];
     }
 
     /// <summary>
@@ -126,9 +123,7 @@ public sealed class ShortcutBindingTable
         string commandId,
         ShortcutPreset preset,
         IdePlatform platform) =>
-        GetBindingsForCommand(commandId, preset, platform)
-            .Select(b => new ShortcutBindingDisplay(b.CommandId, b.DisplayText, b.Scope, b.IsPrimaryHint, b.Stage))
-            .ToArray();
+        [.. GetBindingsForCommand(commandId, preset, platform).Select(b => new ShortcutBindingDisplay(b.CommandId, b.DisplayText, b.Scope, b.IsPrimaryHint, b.Stage))];
 
     /// <summary>
     /// 命令的固有作用域：只要在任一预设/平台的绑定中被登记为编辑器作用域即为编辑器，否则为全局。
@@ -335,10 +330,9 @@ public sealed class ShortcutBindingTable
                 newId is null ? null : GetCommandDisplayTitle(newId, titleResolver) ?? newId));
         }
 
-        return changes
+        return [.. changes
             .OrderBy(c => c.Kind == ShortcutPresetChangeKind.Changed ? 0 : c.Kind == ShortcutPresetChangeKind.Removed ? 1 : 2)
-            .ThenBy(c => c.Gesture, StringComparer.Ordinal)
-            .ToArray();
+            .ThenBy(c => c.Gesture, StringComparer.Ordinal)];
     }
 
     private Dictionary<string, ShortcutBinding> BuildEffectiveMap(ShortcutPreset preset, IdePlatform platform)
@@ -685,7 +679,7 @@ public sealed class ShortcutBindingTable
         }
 
         public IReadOnlyList<ShortcutBinding> Build() =>
-            _map.Values.OrderBy(b => b.Order).ToArray();
+            [.. _map.Values.OrderBy(b => b.Order)];
 
         private static IEnumerable<IdePlatform> Expand(ShortcutPlatforms platforms)
         {

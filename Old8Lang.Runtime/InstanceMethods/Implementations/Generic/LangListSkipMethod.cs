@@ -57,12 +57,12 @@ public class LangListSkipMethod : BaseLangListMethod, IIlNativeValueInstanceMeth
             throw new ArgumentException("Skip 方法需要集合和整数参数");
         }
 
-        return langList.GetItems().Skip(integer.Value).Select(IlValueBridge.Unwrap).ToList();
+        return [.. langList.GetItems().Skip(integer.Value).Select(IlValueBridge.Unwrap)];
     }
 
     /// <summary>IL 模式下数组 Skip 并保持数组返回表示。</summary>
     public static object?[] SkipArrayHelper(LangValueType instance, LangValueType count) =>
-        SkipHelper(instance, count).ToArray();
+        [.. SkipHelper(instance, count)];
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
     {

@@ -27,7 +27,7 @@ using mutex <- MutexCreate() {
         var ast = interpreter.Build(code);
 
         // Assert - 应该不抛出异常
-        Assert.NotNull(ast); Assert.NotSame(null, ast);
+        Assert.NotNull(ast); Assert.IsAssignableFrom<object>(ast);
         ast.Run(interpreter.Manager);
     }
 
@@ -50,7 +50,7 @@ using mutex <- MutexCreate() {
         ast.Run(interpreter.Manager);
 
         // Assert - 应该成功执行
-        Assert.NotNull(ast); Assert.NotSame(null, ast);
+        Assert.NotNull(ast); Assert.IsAssignableFrom<object>(ast);
     }
 
     /// <summary>
@@ -83,7 +83,7 @@ using res1 <- AtomicIntCreate(1) {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(15, ((IntLangValue)result).Value); // 1+2+3+4+5 = 15
     }
@@ -108,7 +108,7 @@ using res <- 0 {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(42, ((IntLangValue)result).Value);
     }
@@ -133,7 +133,7 @@ using res <- -1 {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(99, ((IntLangValue)result).Value);
     }
@@ -163,7 +163,7 @@ for i in [1~10] {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(5, ((IntLangValue)result).Value);
     }
@@ -193,7 +193,7 @@ for i in [1~5] {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(12, ((IntLangValue)result).Value); // 1+2+4+5 = 12 (跳过3)
     }
@@ -220,7 +220,7 @@ result <- testReturn()";
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(77, ((IntLangValue)result).Value);
     }
@@ -252,7 +252,7 @@ result <- results.Join("","")";
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         Assert.IsType<StringLangValue>(result);
         Assert.Equal("1,2,3", ((StringLangValue)result).Value);
     }
@@ -284,7 +284,7 @@ using res <- AtomicIntCreate(20) {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(30, ((IntLangValue)result).Value);
     }
@@ -320,14 +320,14 @@ try {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(101, ((IntLangValue)result).Value);
 
         var errorCaught = interpreter.Manager.GetValue(new LangId("errorCaught"));
-        Assert.NotNull(errorCaught); Assert.NotSame(null, errorCaught);
+        Assert.NotNull(errorCaught); Assert.IsAssignableFrom<object>(errorCaught);
         Assert.IsType<BoolLangValue>(errorCaught);
-        Assert.Equal(true, ((BoolLangValue)errorCaught).Value);
+        Assert.True(((BoolLangValue)errorCaught).Value);
     }
 
     /// <summary>
@@ -361,14 +361,14 @@ try {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(3, ((IntLangValue)result).Value); // 1+2 = 3
 
         var errorCaught = interpreter.Manager.GetValue(new LangId("errorCaught"));
-        Assert.NotNull(errorCaught); Assert.NotSame(null, errorCaught);
+        Assert.NotNull(errorCaught); Assert.IsAssignableFrom<object>(errorCaught);
         Assert.IsType<BoolLangValue>(errorCaught);
-        Assert.Equal(true, ((BoolLangValue)errorCaught).Value);
+        Assert.True(((BoolLangValue)errorCaught).Value);
     }
 
     #endregion
@@ -395,7 +395,7 @@ using str <- ""test string"" {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(42, ((IntLangValue)result).Value);
     }
@@ -420,7 +420,7 @@ using res <- null {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(55, ((IntLangValue)result).Value);
     }
@@ -449,7 +449,7 @@ using counter <- AtomicIntCreate(50) {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(50, ((IntLangValue)result).Value);
     }
@@ -475,7 +475,7 @@ using counter <- AtomicIntCreate(100) {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(100, ((IntLangValue)result).Value);
     }
@@ -505,7 +505,7 @@ using counter <- (flag ? AtomicIntCreate(10) : AtomicIntCreate(20)) {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(10, ((IntLangValue)result).Value);
     }
@@ -532,7 +532,7 @@ using res <- (x + y) {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(15, ((IntLangValue)result).Value);
     }
@@ -568,7 +568,7 @@ using c{i} <- AtomicIntCreate({i}) {{
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         Assert.IsType<IntLangValue>(result);
         // 1+2+3+...+50 = 50*51/2 = 1275
         Assert.Equal(1275, ((IntLangValue)result).Value);

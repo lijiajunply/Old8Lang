@@ -33,7 +33,7 @@ public class ListSingleOrDefaultMethod : BaseInstanceMethod, IIlNativeValueInsta
             // SingleOrDefault(defaultValue)
             var defaultValue = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager));
 
-            if (list.Values.Count == 0 || list.Values.Count > 1)
+            if (list.Values.Count is 0 or > 1)
             {
                 return defaultValue;
             }
@@ -43,10 +43,9 @@ public class ListSingleOrDefaultMethod : BaseInstanceMethod, IIlNativeValueInsta
         else
         {
             // SingleOrDefault(predicate, defaultValue)
-            var predicate = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager)) as FuncLangValue;
             var defaultValue = parameters[1].Accept(RuntimeVisitors.CreateInterpreter(manager));
 
-            if (predicate == null)
+            if (parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager)) is not FuncLangValue predicate)
             {
                 throw new ArgumentError(position, "predicate 参数必须是函数类型");
             }
@@ -71,7 +70,7 @@ public class ListSingleOrDefaultMethod : BaseInstanceMethod, IIlNativeValueInsta
                 }
             }
 
-            if (foundCount == 0 || foundCount > 1)
+            if (foundCount is 0 or > 1)
             {
                 return defaultValue;
             }
@@ -112,7 +111,7 @@ public class ListSingleOrDefaultMethod : BaseInstanceMethod, IIlNativeValueInsta
             throw new ArgumentException($"实例必须是列表，实际是 {instance.GetType().Name}");
         }
 
-        if (list.Values.Count == 0 || list.Values.Count > 1)
+        if (list.Values.Count is 0 or > 1)
         {
             return IlValueBridge.Unwrap(defaultValue);
         }
@@ -156,7 +155,7 @@ public class ListSingleOrDefaultMethod : BaseInstanceMethod, IIlNativeValueInsta
             }
         }
 
-        if (foundCount == 0 || foundCount > 1)
+        if (foundCount is 0 or > 1)
         {
             return IlValueBridge.Unwrap(defaultValue);
         }
@@ -183,7 +182,7 @@ public class ListSingleOrDefaultMethod : BaseInstanceMethod, IIlNativeValueInsta
                 // SingleOrDefault(defaultValue)
                 var defaultValue = arguments[0];
 
-                if (list.Count == 0 || list.Count > 1)
+                if (list.Count is 0 or > 1)
                 {
                     return defaultValue;
                 }
@@ -217,7 +216,7 @@ public class ListSingleOrDefaultMethod : BaseInstanceMethod, IIlNativeValueInsta
                     }
                 }
 
-                if (foundCount == 0 || foundCount > 1)
+                if (foundCount is 0 or > 1)
                 {
                     return defaultValue;
                 }

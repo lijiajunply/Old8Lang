@@ -26,7 +26,7 @@ public partial class PrimaryParser
             LangExpression? step = null;
 
             // 检查是否有 end 参数（如果不是冒号或右括号）
-            if (CurrentToken.Type != LangTokenType.Colon && CurrentToken.Type != LangTokenType.RightBracket)
+            if (CurrentToken.Type is not LangTokenType.Colon and not LangTokenType.RightBracket)
             {
                 end = expressionParserFactory().ParseExpression();
             }
@@ -59,7 +59,7 @@ public partial class PrimaryParser
             LangExpression? step = null;
 
             // 检查是否有 end 参数（如果不是冒号或右括号）
-            if (CurrentToken.Type != LangTokenType.Colon && CurrentToken.Type != LangTokenType.RightBracket)
+            if (CurrentToken.Type is not LangTokenType.Colon and not LangTokenType.RightBracket)
             {
                 end = expressionParserFactory().ParseExpression();
             }

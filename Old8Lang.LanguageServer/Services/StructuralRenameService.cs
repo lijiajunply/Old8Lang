@@ -617,12 +617,11 @@ public static class StructuralRenameService
 
         foreach (var key in grouped.Keys.ToList())
         {
-            grouped[key] = grouped[key]
+            grouped[key] = [.. grouped[key]
                 .GroupBy(l => $"{l.Line}:{l.Column}")
                 .Select(g => g.First())
                 .OrderBy(l => l.Line)
-                .ThenBy(l => l.Column)
-                .ToList();
+                .ThenBy(l => l.Column)];
             if (grouped[key].Count == 0)
             {
                 grouped.Remove(key);
@@ -1102,7 +1101,7 @@ public static class StructuralRenameService
             yield break;
         }
 
-        if (value is string || value is SourcePosition || value is SourceLocation)
+        if (value is string or SourcePosition or SourceLocation)
         {
             yield break;
         }

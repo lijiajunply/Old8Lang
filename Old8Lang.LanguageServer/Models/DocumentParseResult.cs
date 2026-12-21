@@ -8,7 +8,6 @@ namespace Old8Lang.LanguageServer.Models;
 /// </summary>
 public class DocumentParseResult
 {
-    private List<LangToken>? _tokens;
     private TokenLineIndex? _tokenIndex;
 
     /// <summary>
@@ -36,10 +35,10 @@ public class DocumentParseResult
     /// </summary>
     public List<LangToken>? Tokens
     {
-        get => _tokens;
+        get => field;
         set
         {
-            _tokens = value;
+            field = value;
             _tokenIndex = null;
         }
     }
@@ -56,8 +55,9 @@ public class DocumentParseResult
                 return _tokenIndex;
             }
 
-            _tokenIndex = _tokens is { Count: > 0 }
-                ? new TokenLineIndex(_tokens)
+            var tokens = Tokens;
+            _tokenIndex = tokens is { Count: > 0 }
+                ? new TokenLineIndex(tokens)
                 : TokenLineIndex.Empty;
             return _tokenIndex;
         }

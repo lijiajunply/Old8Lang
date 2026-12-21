@@ -128,11 +128,11 @@ public class LangListReduceMethod : BaseLangListMethod, IIlNativeValueInstanceMe
         List<object?> items;
         if (instance is ILangList langList)
         {
-            items = langList.GetItems().Cast<object?>().ToList();
+            items = [.. langList.GetItems().Cast<object?>()];
         }
         else if (instance is System.Collections.IList list)
         {
-            items = list.Cast<object?>().ToList();
+            items = [.. list.Cast<object?>()];
         }
         else
         {

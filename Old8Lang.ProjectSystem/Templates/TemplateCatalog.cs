@@ -52,9 +52,7 @@ public sealed class TemplateCatalog
         BuiltInShortNames = builtInNames;
         Warnings = warnings;
         _byShortName = byShortName;
-        _entries = byShortName.Values
-            .OrderBy(e => e.Descriptor.ShortName, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        _entries = [.. byShortName.Values.OrderBy(e => e.Descriptor.ShortName, StringComparer.OrdinalIgnoreCase)];
     }
 
     public TemplateEntry? FindByShortName(string shortName) =>

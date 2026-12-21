@@ -282,7 +282,7 @@ public class FormattingServiceTests(ITestOutputHelper testOutputHelper)
         var service = new FormattingService();
         var edits = service.FormatRange(code, new Range(new Position(1, 0), new Position(2, 5)), Spaces4);
         Assert.Equal(2, edits.Count);
-        Assert.Equal(new[] { 1, 2 }, edits.Select(edit => (int)edit.Range.Start.Line).ToArray());
+        Assert.Equal([1, 2], [.. edits.Select(edit => (int)edit.Range.Start.Line)]);
         var updated = Apply(code, edits);
         Assert.Equal("func f() -> void {\n    a <- 1\n    b <- 2\nc <- 3\n}\n", updated);
     }

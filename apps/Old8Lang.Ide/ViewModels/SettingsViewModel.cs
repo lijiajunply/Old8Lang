@@ -982,7 +982,5 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private static List<string> ParseSymbols(string? text) =>
         string.IsNullOrWhiteSpace(text)
             ? []
-            : text.Split([';', ',', ' ', '\t'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Distinct(StringComparer.Ordinal)
-                .ToList();
+            : [.. text.Split([';', ',', ' ', '\t'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.Ordinal)];
 }

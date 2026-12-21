@@ -213,9 +213,7 @@ public partial class TypeLangValue : LangValueType
         if (metadata is null)
             return [];
 
-        return metadata.InterfaceNames
-            .Select(name => new TypeLangValue(name))
-            .ToList();
+        return [.. metadata.InterfaceNames.Select(name => new TypeLangValue(name))];
     }
 
     // ==================== 类型属性 ====================

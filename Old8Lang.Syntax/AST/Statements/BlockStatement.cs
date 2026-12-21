@@ -9,12 +9,10 @@ namespace Old8Lang.AST.Statement;
 /// </summary>
 public partial class BlockStatement : OldStatement, ISyntaxFeatureHints
 {
-    private SyntaxFeatureHints _syntaxHints = SyntaxFeatureHints.Unknown;
-
     SyntaxFeatureHints ISyntaxFeatureHints.SyntaxHints
     {
-        get => _syntaxHints;
-        set => _syntaxHints = value;
+        get => field;
+        set => field = value;
     }
 
     /// <summary>声明与静态导入语句，先于普通语句执行或编译。</summary>

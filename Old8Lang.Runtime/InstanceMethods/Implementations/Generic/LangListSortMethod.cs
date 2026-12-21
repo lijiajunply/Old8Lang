@@ -167,15 +167,15 @@ public class LangListSortMethod : BaseLangListMethod, IIlNativeValueInstanceMeth
         }
         else
         {
-            sortedItems = sortedItems.OrderBy(x => x, new LangValueComparer()).ToList();
+            sortedItems = [.. sortedItems.OrderBy(x => x, new LangValueComparer())];
         }
 
-        return sortedItems.Select(IlValueBridge.Unwrap).ToList();
+        return [.. sortedItems.Select(IlValueBridge.Unwrap)];
     }
 
     /// <summary>IL 模式下排序数组并保持数组返回表示。</summary>
     public static object?[] SortArrayHelper(LangValueType instance, LangValueType? comparer) =>
-        SortHelper(instance, comparer).ToArray();
+        [.. SortHelper(instance, comparer)];
 
     private class LangValueComparer : IComparer<LangValueType>
     {

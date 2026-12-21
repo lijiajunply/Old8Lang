@@ -48,7 +48,7 @@ lazy import ""test_lazy_module""
             // 如果解析没有抛出异常，说明语法被正确识别
             var ast = interpreter.Build(code, testFilePath);
 
-            Assert.NotNull(ast); Assert.NotSame(null, ast);
+            Assert.NotNull(ast); Assert.IsAssignableFrom<object>(ast);
             output.WriteLine("Lazy import syntax parsed successfully!");
         }
         catch (Exception ex)
@@ -105,7 +105,7 @@ result <- tm.value
             ast.Run(interpreter.Manager);
 
             var result = interpreter.Manager.GetValue(new LangId("result"));
-            Assert.NotNull(result); Assert.NotSame(null, result);
+            Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
             Assert.IsType<IntLangValue>(result);
             Assert.Equal(42, ((IntLangValue)result).Value);
 

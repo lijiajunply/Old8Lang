@@ -48,7 +48,7 @@ public class CompileChurnAcceptanceTests
         List<CompileChurnRunner.CheckpointSample>? checkpoints = null)
     {
         requestedCheckpoints ??= [100, 500, 1000, 5000];
-        checkpoints ??= requestedCheckpoints
+        checkpoints ??= [.. requestedCheckpoints
             .Select(cp => MakeSample(
                 iteration: cp,
                 liveDynamicAssemblies: group switch
@@ -59,8 +59,7 @@ public class CompileChurnAcceptanceTests
                     "control-exec" => 1,
                     _ => 0
                 },
-                weakTracked: group is "same-lambda" or "diff-lambda" or "reuse-host-lambda" or "retain-closures" ? cp : 0))
-            .ToList();
+                weakTracked: group is "same-lambda" or "diff-lambda" or "reuse-host-lambda" or "retain-closures" ? cp : 0))];
 
         return new CompileChurnRunner.ChurnReport(
             Group: group,

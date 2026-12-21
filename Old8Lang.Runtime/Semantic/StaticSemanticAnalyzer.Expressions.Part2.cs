@@ -175,7 +175,7 @@ partial class StaticSemanticAnalyzer
                 return ResolveCall(id.IdName, generic.CallArguments ?? [], generic.NamedArgs ?? [], generic.Position,
                     null, expected, explicitTypes, callExpression: generic);
             if (Classes.TryGetValue(id.IdName, out var classDecl) && generic.TypeArguments.Count > 0)
-                return new StaticType(classDecl.Name, generic.TypeArguments.Select(t => StaticType.Parse(t)).ToList());
+                return new StaticType(classDecl.Name, [.. generic.TypeArguments.Select(t => StaticType.Parse(t))]);
             if (Functions.TryGetValue(id.IdName, out var funcs))
             {
                 var fn = funcs.FirstOrDefault();
@@ -394,12 +394,12 @@ partial class StaticSemanticAnalyzer
             {
                 "where" or "filter" or "any" or "all" or "exists" or "find" or "findall" or "count" =>
                     new[] { element, StaticType.Bool },
-                "select" or "map" or "project" => new[] { element, expected is { IsList: true } ? expected.ElementType : Unknown },
+                "select" or "map" or "project" => [element, expected is { IsList: true } ? expected.ElementType : Unknown],
                 "orderby" or "orderbydescending" or "thenby" or "thenbydescending" or "groupby" or "sortby" =>
-                    new[] { element, Unknown },
-                "selectmany" or "flatmap" => new[] { element, new StaticType("lazy", [Unknown]) },
-                "foreach" or "each" => new[] { element, StaticType.Void },
-                _ => new[] { element, Unknown }
+                    [element, Unknown],
+                "selectmany" or "flatmap" => [element, new StaticType("lazy", [Unknown])],
+                "foreach" or "each" => [element, StaticType.Void],
+                _ => [element, Unknown]
             };
             var lambdaResult = AnalyzeLambda(lambda, [expectedLambda[0]], expectedLambda[1], $"集合方法 {methodName} 回调",
                 out var declaredReturn, receiverName, methodName);

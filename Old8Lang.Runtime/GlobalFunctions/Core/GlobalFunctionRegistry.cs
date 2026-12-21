@@ -139,7 +139,7 @@ public sealed class GlobalFunctionRegistry
     {
         lock (_registerLock)
         {
-            return _overloadGroups.Keys.ToList();
+            return [.. _overloadGroups.Keys];
         }
     }
 
@@ -151,7 +151,7 @@ public sealed class GlobalFunctionRegistry
     {
         lock (_registerLock)
         {
-            return _overloadGroups.Values.ToList();
+            return [.. _overloadGroups.Values];
         }
     }
 

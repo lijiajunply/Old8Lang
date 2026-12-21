@@ -10,11 +10,10 @@ public sealed class PathMapper
 
     public PathMapper(IEnumerable<(string ClientRoot, string ServerRoot)> mappings)
     {
-        _mappings = mappings
+        _mappings = [.. mappings
             .Where(m => !string.IsNullOrWhiteSpace(m.ClientRoot) && !string.IsNullOrWhiteSpace(m.ServerRoot))
             .Select(m => (ClientRoot: TrimSeparators(m.ClientRoot), ServerRoot: TrimSeparators(m.ServerRoot)))
-            .OrderByDescending(m => m.ClientRoot.Length)
-            .ToArray();
+            .OrderByDescending(m => m.ClientRoot.Length)];
     }
 
     public static PathMapper Empty { get; } = new([]);

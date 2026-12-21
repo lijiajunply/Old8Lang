@@ -132,6 +132,6 @@ public class AsyncGeneratorSameProcessProbeTests
             }
         }
 
-        Assert.Equal(true, failures.Count == 0);
+        Assert.Empty(failures);
     }
 }

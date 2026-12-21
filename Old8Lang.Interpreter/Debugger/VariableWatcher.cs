@@ -100,7 +100,7 @@ public class VariableWatcher
     /// <returns>监视变量列表</returns>
     public List<WatchedVariable> GetAllWatches()
     {
-        return WatchedVariables.ToList();
+        return [.. WatchedVariables];
     }
 
     /// <summary>
@@ -293,7 +293,7 @@ public class CallStack
     /// <returns>栈帧列表（从栈顶到栈底）</returns>
     public List<StackFrame> GetAllFrames()
     {
-        return Frames.ToList();
+        return [.. Frames];
     }
 
     /// <summary>

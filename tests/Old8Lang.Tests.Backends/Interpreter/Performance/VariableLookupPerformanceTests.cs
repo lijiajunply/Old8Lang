@@ -45,7 +45,7 @@ public class VariableLookupPerformanceTests
         var metrics = monitor.GetMetrics();
 
         // Assert
-        Assert.Equal(true, metrics.CacheHitRate > 0.80);
+        Assert.True(metrics.CacheHitRate > 0.80);
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public class VariableLookupPerformanceTests
         var avgTime = CalculateAverage(times);
 
         // Assert - 全局变量查找应该很快
-        Assert.Equal(true, avgTime < 50);
+        Assert.True(avgTime < 50);
     }
 
     [Fact]
@@ -136,7 +136,7 @@ public class VariableLookupPerformanceTests
         var metrics = monitor.GetMetrics();
 
         // Assert - 嵌套作用域应该有良好的缓存命中率
-        Assert.Equal(true, metrics.CacheHitRate > 0.70);
+        Assert.True(metrics.CacheHitRate > 0.70);
     }
 
     private static double CalculateAverage(long[] values)

@@ -8,7 +8,7 @@ public sealed class DictionaryLiteralExpression(
     SourcePosition position = default) : LangExpression(position)
 {
     /// <summary>按源码顺序排列的键值表达式。</summary>
-    public IReadOnlyList<KeyValuePair<LangExpression, LangExpression>> Entries { get; } = entries.ToArray();
+    public IReadOnlyList<KeyValuePair<LangExpression, LangExpression>> Entries { get; } = [.. entries];
 
     /// <inheritdoc />
     public override TResult Accept<TResult>(IVisitor<TResult> visitor) => visitor.VisitDictionaryLiteralExpression(this);

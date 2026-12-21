@@ -31,7 +31,7 @@ public class ILVerificationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
 
         // 验证IL已生成且委托已创建
-        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
+        Assert.NotNull(compiledAction); Assert.IsAssignableFrom<object>(compiledAction);
     }
     
     /// <summary>
@@ -61,7 +61,7 @@ public class ILVerificationTests
             var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
 
             // 验证IL已生成且委托已创建
-            Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
+            Assert.NotNull(compiledAction); Assert.IsAssignableFrom<object>(compiledAction);
         }
         finally
         {
@@ -91,7 +91,7 @@ public class ILVerificationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
 
         // 验证IL已生成且委托已创建
-        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
+        Assert.NotNull(compiledAction); Assert.IsAssignableFrom<object>(compiledAction);
     }
     
     /// <summary>
@@ -111,7 +111,7 @@ public class ILVerificationTests
         var result = IlVerifier.Verify(dynamicMethod, "TestMethod");
         
         // Assert
-        Assert.Equal(true, result.IsValid);
+        Assert.True(result.IsValid);
         Assert.Empty(result.Errors);
     }
     
@@ -132,7 +132,7 @@ public class ILVerificationTests
         var result = IlVerifier.Verify(dynamicMethod, "InvalidMethod");
         
         // Assert
-        Assert.Equal(false, result.IsValid);
+        Assert.False(result.IsValid);
         Assert.NotEmpty(result.Errors);
         Assert.Single(result.Errors);
     }
@@ -198,7 +198,7 @@ public class ILVerificationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
         
         // Assert
-        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
+        Assert.NotNull(compiledAction); Assert.IsAssignableFrom<object>(compiledAction);
     }
     
     /// <summary>
@@ -241,7 +241,7 @@ public class ILVerificationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
         
         // Assert
-        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
+        Assert.NotNull(compiledAction); Assert.IsAssignableFrom<object>(compiledAction);
     }
     
     /// <summary>
@@ -273,7 +273,7 @@ public class ILVerificationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
         
         // Assert
-        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
+        Assert.NotNull(compiledAction); Assert.IsAssignableFrom<object>(compiledAction);
     }
     
     /// <summary>
@@ -300,6 +300,6 @@ public class ILVerificationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
         
         // Assert
-        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
+        Assert.NotNull(compiledAction); Assert.IsAssignableFrom<object>(compiledAction);
     }
 }

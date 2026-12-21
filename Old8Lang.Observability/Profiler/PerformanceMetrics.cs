@@ -98,7 +98,7 @@ public class PerformanceMetrics
         if (VariableLookupCount < 0) return false;
         if (LoopIterationCount < 0) return false;
         if (ObjectAllocationCount < 0) return false;
-        if (CacheHitRate < 0 || CacheHitRate > 1) return false;
+        if (CacheHitRate is < 0 or > 1) return false;
         if (GCCollectionCount < 0) return false;
         if (EndTime.HasValue && EndTime.Value < StartTime) return false;
 

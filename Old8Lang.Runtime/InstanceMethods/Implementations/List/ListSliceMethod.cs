@@ -72,7 +72,7 @@ public class ListSliceMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         if (listObj is List<object?> typed)
             return SliceHelper(typed, start, end);
         if (listObj is System.Collections.IList ilist)
-            return SliceHelper(ilist.Cast<object?>().ToList(), start, end);
+            return SliceHelper([.. ilist.Cast<object?>()], start, end);
         throw new ArgumentException($"实例必须是列表类型，实际是 {listObj?.GetType().Name ?? "null"}");
     }
 
@@ -87,7 +87,7 @@ public class ListSliceMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         if (end > list.Count) end = list.Count;
         if (start > end) start = end;
 
-        return list.Skip(start).Take(end - start).ToList();
+        return [.. list.Skip(start).Take(end - start)];
     }
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)

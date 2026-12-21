@@ -17,5 +17,5 @@ public static class TestEnvironment
             $"缺少显式测试环境变量 {Prefix}{name}；按 tests/Environment/README.md 准备后重试。");
 
     public static IReadOnlyList<string> RequiredMissing(params string[] names) =>
-        names.Where(name => !IsSet(name)).Select(name => Prefix + name).ToArray();
+        [.. names.Where(name => !IsSet(name)).Select(name => Prefix + name)];
 }

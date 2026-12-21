@@ -106,7 +106,6 @@ public class Debugger
     private readonly VariableWatcher _variableWatcher = new();
     private readonly CallStack _callStack = new();
 
-    private DebuggerState _state = DebuggerState.NotStarted;
     private StepType? PendingStep;
     private int InitialCallStackDepth;
     private readonly Lock StateLock = new();
@@ -135,14 +134,14 @@ public class Debugger
         {
             lock (StateLock)
             {
-                return _state;
+                return field;
             }
         }
         private set
         {
             lock (StateLock)
             {
-                _state = value;
+                field = value;
             }
         }
     }

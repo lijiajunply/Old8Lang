@@ -159,10 +159,9 @@ public class TestRunProtocolCliTests : IDisposable
 
     private static List<JsonElement> ReadEvents(string path)
     {
-        return File.ReadAllLines(path)
+        return [.. File.ReadAllLines(path)
             .Where(line => !string.IsNullOrWhiteSpace(line))
-            .Select(line => JsonDocument.Parse(line).RootElement.Clone())
-            .ToList();
+            .Select(line => JsonDocument.Parse(line).RootElement.Clone())];
     }
 
     private (int ExitCode, string Stdout, string Stderr) RunApp(string workingDirectory, params string[] args)

@@ -72,7 +72,7 @@ public class CompileBytecodeCommand : ICommand
 
         // 验证输入文件扩展名
         var inputExt = Path.GetExtension(inputFile).ToLower();
-        if (inputExt != ".old8" && inputExt != ".ol")
+        if (inputExt is not ".old8" and not ".ol")
         {
             ExecutionOutput.WriteLine($"不支持的输入文件扩展名: {inputExt}，仅支持 .old8 和 .ol 文件");
             return 1;

@@ -98,9 +98,7 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
             mapping[name] = type;
         }
 
-        return parameters
-            .Select(parameter => FuncLangValue.ReplaceGenericTypeParameters(parameter.Trim(), mapping))
-            .ToList();
+        return [.. parameters.Select(parameter => FuncLangValue.ReplaceGenericTypeParameters(parameter.Trim(), mapping))];
     }
 
     /// <summary>提取集合类型（list&lt;T&gt; / array&lt;T&gt;）的元素类型文本；非集合形状返回 null。</summary>
@@ -565,8 +563,8 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
             return GetNamedTypeInfo("dict");
         }
 
-        var commonKeyType = InferCommonType(literal.Entries.Select(entry => entry.Key).ToList(), manager, locals);
-        var commonValueType = InferCommonType(literal.Entries.Select(entry => entry.Value).ToList(), manager, locals);
+        var commonKeyType = InferCommonType([.. literal.Entries.Select(entry => entry.Key)], manager, locals);
+        var commonValueType = InferCommonType([.. literal.Entries.Select(entry => entry.Value)], manager, locals);
         return commonKeyType is null || commonValueType is null
             ? GetNamedTypeInfo("dict")
             : new PrimitiveTypeInfo($"dict<{commonKeyType.Name}, {commonValueType.Name}>");

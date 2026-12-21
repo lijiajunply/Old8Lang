@@ -278,11 +278,10 @@ internal sealed partial class StaticSemanticAnalyzer
         if (_options.IncludeConfigurationDiagnostics)
             diagnostics.AddRange(_selection.Diagnostics);
         diagnostics.AddRange(_diagnostics);
-        diagnostics = diagnostics
+        diagnostics = [.. diagnostics
             .GroupBy(d => (d.Code, d.Uri, d.Line, d.Column, d.Message))
             .Select(g => g.First())
-            .OrderBy(d => d.Line).ThenBy(d => d.Column).ThenBy(d => d.Code)
-            .ToList();
+            .OrderBy(d => d.Line).ThenBy(d => d.Column).ThenBy(d => d.Code)];
 
         return new StaticSemanticResult(
             _uri,
@@ -539,7 +538,7 @@ internal sealed partial class StaticSemanticAnalyzer
             nextValue = value + 1;
         }
 
-        _annotationManager.RegisterEnumType(enumInit.EnumName, members.Select(m => m.Name).ToList());
+        _annotationManager.RegisterEnumType(enumInit.EnumName, [.. members.Select(m => m.Name)]);
         Enums[enumInit.EnumName] = new EnumDecl(enumInit.EnumName, members, enumInit.Position, _uri,
             openDomain: true)
         {
@@ -610,7 +609,7 @@ internal sealed partial class StaticSemanticAnalyzer
             var targetName = specifier.Alias;
             if (moduleInfo.Functions.TryGetValue(sourceName, out var funcs))
             {
-                Functions[targetName] = funcs.Select(f => f.WithImportedName(targetName, _uri)).ToList();
+                Functions[targetName] = [.. funcs.Select(f => f.WithImportedName(targetName, _uri))];
             }
 
             if (moduleInfo.Classes.TryGetValue(sourceName, out var cls))
@@ -622,7 +621,7 @@ internal sealed partial class StaticSemanticAnalyzer
             if (moduleInfo.Enums.TryGetValue(sourceName, out var en))
             {
                 Enums[targetName] = en.WithAliasedName(targetName);
-                _annotationManager.RegisterEnumType(targetName, en.Members.Select(m => m.Name).ToList());
+                _annotationManager.RegisterEnumType(targetName, [.. en.Members.Select(m => m.Name)]);
             }
 
             if (moduleInfo.Globals.TryGetValue(sourceName, out var global))
@@ -635,7 +634,7 @@ internal sealed partial class StaticSemanticAnalyzer
         if (import.Specifiers.Count == 0 && import.ModuleAlias is null && !import.IsSelective)
         {
             foreach (var pair in moduleInfo.Functions)
-                Functions[pair.Key] = pair.Value.Select(f => f.WithImportedName(pair.Key, _uri)).ToList();
+                Functions[pair.Key] = [.. pair.Value.Select(f => f.WithImportedName(pair.Key, _uri))];
             foreach (var pair in moduleInfo.Classes)
             {
                 Classes[pair.Key] = pair.Value;
@@ -644,7 +643,7 @@ internal sealed partial class StaticSemanticAnalyzer
             foreach (var pair in moduleInfo.Enums)
             {
                 Enums[pair.Key] = pair.Value;
-                _annotationManager.RegisterEnumType(pair.Key, pair.Value.Members.Select(m => m.Name).ToList());
+                _annotationManager.RegisterEnumType(pair.Key, [.. pair.Value.Members.Select(m => m.Name)]);
             }
             foreach (var pair in moduleInfo.Globals)
                 Globals[pair.Key] = pair.Value;
@@ -855,7 +854,7 @@ internal sealed partial class StaticSemanticAnalyzer
         }
 
         var enums = snapshot.Enums.Values.Select(e => new StaticModuleEnum(e.Name, e.Uri, e.Position.Line, e.Position.Column,
-            e.Members.Select(m => (m.Name, m.Value, m.Position.Line, m.Position.Column)).ToList(), !e.OpenDomain)).ToList();
+            [.. e.Members.Select(m => (m.Name, m.Value, m.Position.Line, m.Position.Column))], !e.OpenDomain)).ToList();
         return new StaticModuleSummary(uri, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..16],
             snapshot.Selection?.LevelName ?? "dynamic", exports, enums, []);
     }
@@ -1140,7 +1139,7 @@ internal sealed class FunctionDecl(
     public StaticType? CachedInferredReturn { get; set; }
     public bool ReturnInferenceInProgress { get; set; }
     public StaticType ReturnType => StaticType.Parse(ReturnAnnotation);
-    public IReadOnlyList<StaticType> ParameterTypes => Parameters.Select(p => StaticType.Parse(p.AssumptionType)).ToList();
+    public IReadOnlyList<StaticType> ParameterTypes => [.. Parameters.Select(p => StaticType.Parse(p.AssumptionType))];
 
     public FunctionDecl WithImportedName(string newName, string importingUri)
         => new(newName, Syntax, Uri, IsTopLevel, MethodOwner, Parameters, GenericParameters, ReturnAnnotation,

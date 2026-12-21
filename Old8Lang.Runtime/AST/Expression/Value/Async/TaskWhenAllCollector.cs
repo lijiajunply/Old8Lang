@@ -123,7 +123,7 @@ internal static class TaskWhenAllCollector
                 if (canceled > 0)
                     completion.TrySetCanceled();
                 else
-                    completion.TrySetResult(buildSuccess(results.ToArray()));
+                    completion.TrySetResult(buildSuccess([.. results]));
                 return;
             }
 

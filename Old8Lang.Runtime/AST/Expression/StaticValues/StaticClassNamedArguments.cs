@@ -196,12 +196,12 @@ public static class StaticClassNamedArguments
     {
         if (instance.NamedArgs.Count == 0)
         {
-            return instance.Ids.Select(evaluate).ToList();
+            return [.. instance.Ids.Select(evaluate)];
         }
 
         var ordered = ReorderExpressions($"{className}.{instance.Id.IdName}", instance.Ids,
             instance.NamedArgs, instance.Position);
-        return ordered.Select(evaluate).ToList();
+        return [.. ordered.Select(evaluate)];
     }
 
     /// <summary>

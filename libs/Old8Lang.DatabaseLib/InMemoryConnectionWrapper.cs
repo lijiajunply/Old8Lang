@@ -214,7 +214,7 @@ public class InMemoryConnectionWrapper : IDisposable
     /// <returns>表名列表</returns>
     public IEnumerable<string> GetCreatedTables()
     {
-        return _createdTables.ToList();
+        return [.. _createdTables];
     }
 
     /// <summary>

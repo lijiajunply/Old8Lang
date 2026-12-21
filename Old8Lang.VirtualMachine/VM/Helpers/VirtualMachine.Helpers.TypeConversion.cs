@@ -141,7 +141,7 @@ public partial class VirtualMachine
         }
 
         // 处理数字类型，确保不使用科学计数法
-        if (value is int || value is long || value is short || value is byte)
+        if (value is int or long or short or byte)
         {
             return value.ToString() ?? "";
         }

@@ -34,12 +34,12 @@ public static class GlobalFunctionIlBoundary
     private static readonly ConcurrentDictionary<WrapperKey, MethodInfo> WrapperCache = new();
 
     private static readonly MethodInfo GetMethodFromHandleMethod =
-        typeof(MethodBase).GetMethod(nameof(MethodBase.GetMethodFromHandle), new[] { typeof(RuntimeMethodHandle) })!;
+        typeof(MethodBase).GetMethod(nameof(MethodBase.GetMethodFromHandle), [typeof(RuntimeMethodHandle)])!;
 
     private static readonly MethodInfo GetMethodFromHandleWithTypeMethod =
         typeof(MethodBase).GetMethod(
             nameof(MethodBase.GetMethodFromHandle),
-            new[] { typeof(RuntimeMethodHandle), typeof(RuntimeTypeHandle) })!;
+            [typeof(RuntimeMethodHandle), typeof(RuntimeTypeHandle)])!;
 
     private static readonly MethodInfo InvokeHostMethodInfo =
         typeof(GlobalFunctionIlBoundary).GetMethod(nameof(InvokeHostMethod))!;

@@ -46,7 +46,7 @@ public class TestProtocolTests
         Assert.Equal(1, summary.Total);
         Assert.Equal(1, summary.Passed);
 
-        var incomplete = TestProtocol.Summarize(events.Take(2).ToList());
+        var incomplete = TestProtocol.Summarize([.. events.Take(2)]);
         Assert.False(incomplete.Complete);
         Assert.Equal("incomplete", incomplete.Status);
         Assert.Equal(1, incomplete.Total);

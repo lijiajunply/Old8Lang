@@ -230,7 +230,7 @@ public partial class StatementParser
         {
             EnsureUniqueDestructuringNames(identifiers, restName, restPosition);
             var pattern = new ArrayDestructuringPattern(
-                identifiers.Select(item => new DestructuringTarget(item.Name, item.Position)).ToArray(),
+                [.. identifiers.Select(item => new DestructuringTarget(item.Name, item.Position))],
                 new DestructuringRestTarget(restName, restPosition),
                 position);
             return new SetStatement(pattern, expression, position);

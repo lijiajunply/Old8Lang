@@ -631,7 +631,7 @@ public class IdeRealDesktopTests : IDisposable
             .Where(node => node.Role == "AXMenuItem")
             .Select(node => node.Title)
             .ToList();
-        Assert.DoesNotContain(tailItems, item => item == "转到定义" || item == "重命名符号");
+        Assert.DoesNotContain(tailItems, item => item is "转到定义" or "重命名符号");
 
         var renameApply = new StringBuilder();
         renameApply.AppendLine("activate");
@@ -902,11 +902,10 @@ public class IdeRealDesktopTests : IDisposable
     }
 
     private static IReadOnlyList<string> ParseClipboards(string stdout) =>
-        stdout.Split('\n')
+        [.. stdout.Split('\n')
             .Select(line => line.TrimEnd('\r'))
             .Where(line => line.StartsWith("CLIPBOARD=", StringComparison.Ordinal))
-            .Select(line => Encoding.UTF8.GetString(Convert.FromBase64String(line["CLIPBOARD=".Length..])))
-            .ToList();
+            .Select(line => Encoding.UTF8.GetString(Convert.FromBase64String(line["CLIPBOARD=".Length..])))];
 
     private static string GetString(JsonElement root, string name) =>
         root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String

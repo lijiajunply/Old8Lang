@@ -26,8 +26,8 @@ public class VMPerformanceReportTests : IDisposable
 
         var (markdownPath, jsonPath) = VMPerformanceReport.GenerateFromBenchmarkArtifacts(artifactsDir, reportsDir);
 
-        Assert.Equal(true, File.Exists(markdownPath));
-        Assert.Equal(true, File.Exists(jsonPath));
+        Assert.True(File.Exists(markdownPath));
+        Assert.True(File.Exists(jsonPath));
 
         var markdown = File.ReadAllText(markdownPath);
         Assert.Contains("Old8Lang VM Performance Report", markdown);
@@ -113,11 +113,11 @@ public class VMPerformanceReportTests : IDisposable
         var (quickMd, quickJson) = VMPerformanceReport.GenerateQuickFromBenchmarkArtifacts(artifactsDir, reportsDir);
         var (nightlyMd, nightlyJson) = VMPerformanceReport.GenerateNightlyFromBenchmarkArtifacts(artifactsDir, reportsDir);
 
-        Assert.Equal(true, File.Exists(quickMd));
-        Assert.Equal(true, File.Exists(quickJson));
-        Assert.Equal(true, File.Exists(nightlyMd));
-        Assert.Equal(true, File.Exists(nightlyJson));
-        Assert.Equal(true, VMPerformanceReport.HasFailStatus(nightlyJson));
+        Assert.True(File.Exists(quickMd));
+        Assert.True(File.Exists(quickJson));
+        Assert.True(File.Exists(nightlyMd));
+        Assert.True(File.Exists(nightlyJson));
+        Assert.True(VMPerformanceReport.HasFailStatus(nightlyJson));
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public class VMPerformanceReportTests : IDisposable
         Assert.Contains("\"FailureReason\":", json);
         Assert.Contains("ChannelSend", json);
         Assert.Contains("The asynchronous operation has not completed.", json);
-        Assert.Equal(true, VMPerformanceReport.HasFailStatus(jsonPath));
+        Assert.True(VMPerformanceReport.HasFailStatus(jsonPath));
     }
 
     [Fact]
@@ -215,7 +215,7 @@ public class VMPerformanceReportTests : IDisposable
 
         var failures = VMPerformanceReport.GetFailureSummary(jsonPath);
 
-        Assert.Equal(true, VMPerformanceReport.HasFailStatus(jsonPath));
+        Assert.True(VMPerformanceReport.HasFailStatus(jsonPath));
         Assert.Contains(failures, entry => entry.StartsWith("job:", StringComparison.Ordinal));
         Assert.Contains(failures, entry => entry.StartsWith("aggregate:", StringComparison.Ordinal));
         Assert.Contains(failures, entry => entry.Contains("VMXQ_Edge_HighArgCount_CallHotPath", StringComparison.Ordinal));
@@ -239,7 +239,7 @@ public class VMPerformanceReportTests : IDisposable
 
         var (_, jsonPath) = VMPerformanceReport.GenerateQuickFromBenchmarkArtifacts(artifactsDir, reportsDir);
 
-        Assert.Equal(false, VMPerformanceReport.HasFailStatus(jsonPath));
+        Assert.False(VMPerformanceReport.HasFailStatus(jsonPath));
         Assert.Empty(VMPerformanceReport.GetFailureSummary(jsonPath));
     }
 
@@ -268,7 +268,7 @@ public class VMPerformanceReportTests : IDisposable
 
         Assert.Contains("\"NoiseFloorPercent\":", json);
         Assert.DoesNotContain("\"NoiseFloorPercent\": null", json);
-        Assert.Equal(false, VMPerformanceReport.HasFailStatus(jsonPath));
+        Assert.False(VMPerformanceReport.HasFailStatus(jsonPath));
         Assert.Empty(VMPerformanceReport.GetFailureSummary(jsonPath));
     }
 
@@ -292,7 +292,7 @@ public class VMPerformanceReportTests : IDisposable
 
         var (markdownPath, jsonPath) = VMPerformanceReport.GenerateQuickFromBenchmarkArtifacts(artifactsDir, reportsDir);
 
-        Assert.Equal(true, VMPerformanceReport.HasFailStatus(jsonPath));
+        Assert.True(VMPerformanceReport.HasFailStatus(jsonPath));
         Assert.Contains("NoiseFloor(%)", File.ReadAllText(markdownPath));
 
         var failures = VMPerformanceReport.GetFailureSummary(jsonPath);
@@ -326,7 +326,7 @@ public class VMPerformanceReportTests : IDisposable
         var json = File.ReadAllText(jsonPath);
 
         Assert.Contains("\"NoiseFloorPercent\": null", json);
-        Assert.Equal(true, VMPerformanceReport.HasFailStatus(jsonPath));
+        Assert.True(VMPerformanceReport.HasFailStatus(jsonPath));
     }
 
     [Fact]
@@ -359,7 +359,7 @@ public class VMPerformanceReportTests : IDisposable
 
             Assert.Contains("\"BaselineJson\": null", json);
             Assert.Contains("\"Status\": \"N/A\"", json);
-            Assert.Equal(false, VMPerformanceReport.HasFailStatus(jsonPath));
+            Assert.False(VMPerformanceReport.HasFailStatus(jsonPath));
         }
         finally
         {

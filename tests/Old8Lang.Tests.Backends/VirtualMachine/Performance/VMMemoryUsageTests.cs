@@ -62,7 +62,7 @@ public class VMMemoryUsageTests
         var memoryIncrease = after - before;
 
         // Memory may decrease due to GC, so we just check it's reasonable
-        Assert.Equal(true, memoryIncrease < 10_000_000);
+        Assert.True(memoryIncrease < 10_000_000);
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public class VMMemoryUsageTests
         var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
         
-        Assert.Equal(true, memoryIncrease < 1_000_000);
+        Assert.True(memoryIncrease < 1_000_000);
     }
 
     #endregion
@@ -99,7 +99,7 @@ public class VMMemoryUsageTests
         var memoryIncrease = after - before;
 
         // Memory may decrease due to GC, so we just check it's reasonable
-        Assert.Equal(true, memoryIncrease < 10_000_000);
+        Assert.True(memoryIncrease < 10_000_000);
     }
 
     #endregion
@@ -121,7 +121,7 @@ public class VMMemoryUsageTests
         var memoryIncrease = after - before;
 
         // Memory may decrease due to GC, so we just check it's reasonable
-        Assert.Equal(true, memoryIncrease < 5_000_000);
+        Assert.True(memoryIncrease < 5_000_000);
     }
 
     #endregion
@@ -165,8 +165,8 @@ public class VMMemoryUsageTests
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
-        Assert.Equal(false, vm.IsAlive);
-        Assert.Equal(false, result.IsAlive);
+        Assert.False(vm.IsAlive);
+        Assert.False(result.IsAlive);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -207,8 +207,8 @@ public class VMMemoryUsageTests
         var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
 
-        Assert.Equal(true, allocated > 0);
-        Assert.Equal(true, memoryIncrease < 5_000_000);
+        Assert.True(allocated > 0);
+        Assert.True(memoryIncrease < 5_000_000);
     }
 
     #endregion
@@ -232,8 +232,8 @@ public class VMMemoryUsageTests
         var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
 
-        Assert.Equal(true, allocated > 0);
-        Assert.Equal(true, memoryIncrease < 10_000_000);
+        Assert.True(allocated > 0);
+        Assert.True(memoryIncrease < 10_000_000);
     }
 
     #endregion
@@ -260,7 +260,7 @@ public class VMMemoryUsageTests
         var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
 
-        Assert.Equal(true, memoryIncrease < 5_000_000);
+        Assert.True(memoryIncrease < 5_000_000);
     }
 
     #endregion
@@ -284,8 +284,8 @@ public class VMMemoryUsageTests
         var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
         
-        Assert.Equal(true, allocated > 0);
-        Assert.Equal(true, memoryIncrease < 1_000_000);
+        Assert.True(allocated > 0);
+        Assert.True(memoryIncrease < 1_000_000);
     }
 
     #endregion
@@ -315,8 +315,8 @@ public class VMMemoryUsageTests
         var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
 
-        Assert.Equal(true, allocated > 0);
-        Assert.Equal(true, memoryIncrease < 5_000_000);
+        Assert.True(allocated > 0);
+        Assert.True(memoryIncrease < 5_000_000);
     }
 
     #endregion
@@ -345,7 +345,7 @@ public class VMMemoryUsageTests
         var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
         
-        Assert.Equal(true, memoryIncrease < 1_000_000);
+        Assert.True(memoryIncrease < 1_000_000);
     }
 
     #endregion
@@ -365,7 +365,7 @@ public class VMMemoryUsageTests
         var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
 
-        Assert.Equal(true, memoryIncrease < 5_000_000);
+        Assert.True(memoryIncrease < 5_000_000);
     }
 
     #endregion
@@ -393,8 +393,8 @@ public class VMMemoryUsageTests
         var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
 
-        Assert.Equal(true, allocated > 0);
-        Assert.Equal(true, memoryIncrease < 5_000_000);
+        Assert.True(allocated > 0);
+        Assert.True(memoryIncrease < 5_000_000);
     }
 
     #endregion
@@ -414,8 +414,8 @@ public class VMMemoryUsageTests
         var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
 
-        Assert.Equal(true, allocated > 0);
-        Assert.Equal(true, memoryIncrease < 50_000_000);
+        Assert.True(allocated > 0);
+        Assert.True(memoryIncrease < 50_000_000);
     }
 
     #endregion
@@ -435,8 +435,8 @@ public class VMMemoryUsageTests
         var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
         
-        Assert.Equal(true, allocated > 0);
-        Assert.Equal(true, memoryIncrease < 10_000_000);
+        Assert.True(allocated > 0);
+        Assert.True(memoryIncrease < 10_000_000);
     }
 
     #endregion
@@ -460,7 +460,7 @@ public class VMMemoryUsageTests
         var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
         
-        Assert.Equal(true, memoryIncrease < 5_000_000);
+        Assert.True(memoryIncrease < 5_000_000);
     }
 
     #endregion
@@ -484,7 +484,7 @@ public class VMMemoryUsageTests
         var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
         
-        Assert.Equal(true, memoryIncrease < 1_000_000);
+        Assert.True(memoryIncrease < 1_000_000);
     }
 
     #endregion
@@ -509,7 +509,7 @@ public class VMMemoryUsageTests
         var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
         
-        Assert.Equal(true, memoryIncrease < 5_000_000);
+        Assert.True(memoryIncrease < 5_000_000);
     }
 
     #endregion
@@ -533,7 +533,7 @@ public class VMMemoryUsageTests
         var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
         
-        Assert.Equal(true, memoryIncrease < 5_000_000);
+        Assert.True(memoryIncrease < 5_000_000);
     }
 
     #endregion
@@ -553,8 +553,8 @@ public class VMMemoryUsageTests
         var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
 
-        Assert.Equal(true, allocated > 0);
-        Assert.Equal(true, memoryIncrease < 5_000_000);
+        Assert.True(allocated > 0);
+        Assert.True(memoryIncrease < 5_000_000);
     }
 
     #endregion
@@ -574,7 +574,7 @@ public class VMMemoryUsageTests
         var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
 
-        Assert.Equal(true, memoryIncrease < 1_000_000);
+        Assert.True(memoryIncrease < 1_000_000);
     }
 
     #endregion
@@ -607,8 +607,8 @@ public class VMMemoryUsageTests
         var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
 
-        Assert.Equal(true, allocated > 0);
-        Assert.Equal(true, memoryIncrease < 10_000_000);
+        Assert.True(allocated > 0);
+        Assert.True(memoryIncrease < 10_000_000);
     }
 
     #endregion
@@ -632,7 +632,7 @@ public class VMMemoryUsageTests
         var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
 
-        Assert.Equal(true, memoryIncrease < 10_000_000);
+        Assert.True(memoryIncrease < 10_000_000);
     }
 
     #endregion
@@ -658,7 +658,7 @@ public class VMMemoryUsageTests
         var memoryAfterGC = GC.GetTotalMemory(false);
 
         var memoryAfterExecution = memoryAfterGC - before;
-        Assert.Equal(true, memoryAfterExecution < memoryIncrease * 2);
+        Assert.True(memoryAfterExecution < memoryIncrease * 2);
     }
 
     #endregion
@@ -677,8 +677,8 @@ public class VMMemoryUsageTests
         var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
 
-        Assert.Equal(true, allocated > 0);
-        Assert.Equal(true, memoryIncrease < 1_000_000);
+        Assert.True(allocated > 0);
+        Assert.True(memoryIncrease < 1_000_000);
     }
 
     #endregion
@@ -718,7 +718,7 @@ public class VMMemoryUsageTests
 
         // 不再用「峰值 × 1.5」比较：峰值与 GC 后读数都会被其他分配扰动。
         // 强制完整回收后，三个短生命周期对象的残留应远小于 1 MB。
-        Assert.Equal(true, retained < 1_000_000);
+        Assert.True(retained < 1_000_000);
     }
 
     #endregion

@@ -603,7 +603,7 @@ public partial class VirtualMachine
             var receiverObject = receiver.AsObject;
             if (receiverObject is List<object?> list)
             {
-                if (methodName == "Count" || methodName == "Length")
+                if (methodName is "Count" or "Length")
                     return VmValue.FromInt(list.Count);
                 if (methodName == "IsEmpty")
                     return VmValue.FromBool(list.Count == 0);

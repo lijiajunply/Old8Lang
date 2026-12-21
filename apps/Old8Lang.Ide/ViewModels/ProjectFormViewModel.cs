@@ -314,7 +314,7 @@ public partial class ProjectFormViewModel : ViewModelBase
     public void RemoveScript(ProjectScriptFormRow row)
     {
         if (_suppress || !IsWritable) return;
-        ApplyEdit(editor => editor.TryRemoveProperty(ScriptPath(row).ToArray(), row.OriginalName, out var updated, out var error)
+        ApplyEdit(editor => editor.TryRemoveProperty([.. ScriptPath(row)], row.OriginalName, out var updated, out var error)
             ? (true, updated, null)
             : (false, editor.Text, error));
         ReloadFromText();
@@ -512,7 +512,7 @@ public partial class ProjectFormViewModel : ViewModelBase
                 var references = JsonSourceIndex.Parse(editor.Text).FindBySegments("references");
                 if (references is null)
                 {
-                    return editor.TryAddProperty(Array.Empty<string>(), "references", $"[{raw}]", out var added, out var error)
+                    return editor.TryAddProperty([], "references", $"[{raw}]", out var added, out var error)
                         ? (true, added, null)
                         : (false, editor.Text, error);
                 }

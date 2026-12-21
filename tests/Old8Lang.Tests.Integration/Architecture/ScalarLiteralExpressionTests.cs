@@ -94,7 +94,7 @@ public class ScalarLiteralExpressionTests
         Assert.NotSame(result, secondEval);
         Assert.Equal(99, Assert.IsType<IntLangValue>(result.Get(new StringLangValue("key"))).Value);
         Assert.Equal(7, Assert.IsType<IntLangValue>(secondEval.Get(new StringLangValue("key"))).Value);
-        Assert.Equal(new[] { "key", "next" }, secondEval.Value.Select(entry => ((StringLangValue)entry.Key).Value));
+        Assert.Equal(["key", "next"], secondEval.Value.Select(entry => ((StringLangValue)entry.Key).Value));
     }
 
     [Fact]

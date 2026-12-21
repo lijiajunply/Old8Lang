@@ -23,11 +23,11 @@ public class SyntaxFeatureHintsTests
     public void OrdinaryProgram_IsScannedWithoutFeatureFlags(string code)
     {
         var hints = ParseHints(code);
-        Assert.Equal(true, hints.HasFlag(SyntaxFeatureHints.Scanned));
-        Assert.Equal(false, hints.HasFlag(SyntaxFeatureHints.DeleteStatement));
-        Assert.Equal(false, hints.HasFlag(SyntaxFeatureHints.ConstDeclaration));
-        Assert.Equal(false, hints.HasFlag(SyntaxFeatureHints.LockCall));
-        Assert.Equal(false, hints.HasFlag(SyntaxFeatureHints.FunctionLikeDeclaration));
+        Assert.True(hints.HasFlag(SyntaxFeatureHints.Scanned));
+        Assert.False(hints.HasFlag(SyntaxFeatureHints.DeleteStatement));
+        Assert.False(hints.HasFlag(SyntaxFeatureHints.ConstDeclaration));
+        Assert.False(hints.HasFlag(SyntaxFeatureHints.LockCall));
+        Assert.False(hints.HasFlag(SyntaxFeatureHints.FunctionLikeDeclaration));
     }
 
     [Theory]
@@ -48,32 +48,32 @@ public class SyntaxFeatureHintsTests
     public void FunctionLikeSyntax_SetsFunctionLikeFlag(string code)
     {
         var hints = ParseHints(code);
-        Assert.Equal(true, hints.HasFlag(SyntaxFeatureHints.Scanned));
-        Assert.Equal(true, hints.HasFlag(SyntaxFeatureHints.FunctionLikeDeclaration));
+        Assert.True(hints.HasFlag(SyntaxFeatureHints.Scanned));
+        Assert.True(hints.HasFlag(SyntaxFeatureHints.FunctionLikeDeclaration));
     }
 
     [Fact]
     public void DeletionSyntax_SetsDeleteFlag()
     {
         var hints = ParseHints("x <- 1\ndel x");
-        Assert.Equal(true, hints.HasFlag(SyntaxFeatureHints.Scanned));
-        Assert.Equal(true, hints.HasFlag(SyntaxFeatureHints.DeleteStatement));
+        Assert.True(hints.HasFlag(SyntaxFeatureHints.Scanned));
+        Assert.True(hints.HasFlag(SyntaxFeatureHints.DeleteStatement));
     }
 
     [Fact]
     public void ConstAnnotation_SetsConstFlag()
     {
         var hints = ParseHints("x : const <- 1");
-        Assert.Equal(true, hints.HasFlag(SyntaxFeatureHints.Scanned));
-        Assert.Equal(true, hints.HasFlag(SyntaxFeatureHints.ConstDeclaration));
+        Assert.True(hints.HasFlag(SyntaxFeatureHints.Scanned));
+        Assert.True(hints.HasFlag(SyntaxFeatureHints.ConstDeclaration));
     }
 
     [Fact]
     public void LockCall_SetsLockFlag()
     {
         var hints = ParseHints("lock(x)");
-        Assert.Equal(true, hints.HasFlag(SyntaxFeatureHints.Scanned));
-        Assert.Equal(true, hints.HasFlag(SyntaxFeatureHints.LockCall));
+        Assert.True(hints.HasFlag(SyntaxFeatureHints.Scanned));
+        Assert.True(hints.HasFlag(SyntaxFeatureHints.LockCall));
     }
 
     [Fact]

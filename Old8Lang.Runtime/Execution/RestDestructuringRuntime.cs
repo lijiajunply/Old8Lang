@@ -129,7 +129,7 @@ public static class RestDestructuringRuntime
         {
             // TupleLangValue / ListLangValue / ArrayLangValue 都实现 ILangList
             case ILangList languageList:
-                items = languageList.GetItems().Cast<object?>().ToArray();
+                items = [.. languageList.GetItems().Cast<object?>()];
                 return true;
 
             case ITuple tuple:
@@ -215,7 +215,7 @@ public static class RestDestructuringRuntime
                 return true;
 
             default:
-                items = Array.Empty<object?>();
+                items = [];
                 return false;
         }
     }

@@ -129,7 +129,7 @@ public static class StandardLibraryILHelper
             il.Emit(OpCodes.Stelem_Ref);
         }
 
-        EmitObjectArray(il, local, named.Select(item => item.Value).ToList());
+        EmitObjectArray(il, local, [.. named.Select(item => item.Value)]);
 
         // 调用点位置：模块桥接抛出的语言错误必须指向源码调用处，而不是 0:0。
         il.Emit(OpCodes.Ldc_I4, call.Position.Line);
@@ -485,7 +485,7 @@ public static class StandardLibraryILHelper
             il.Emit(OpCodes.Stelem_Ref);
         }
 
-        EmitObjectArray(il, local, named.Select(item => item.Value).ToList());
+        EmitObjectArray(il, local, [.. named.Select(item => item.Value)]);
         il.Emit(OpCodes.Call, typeof(StandardLibraryILHelper).GetMethod(nameof(InvokeNativeStaticMember))!);
         return typeof(object);
     }

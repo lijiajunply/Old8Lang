@@ -45,15 +45,15 @@ gen <- asyncRange(1, 4)
 
         // 查找 asyncRange 函数
         var asyncRangeFunc = bytecodeFile.Functions.FirstOrDefault(f => f.Name == "asyncRange");
-        Assert.NotNull(asyncRangeFunc); Assert.NotSame(null, asyncRangeFunc);
+        Assert.NotNull(asyncRangeFunc); Assert.IsAssignableFrom<object>(asyncRangeFunc);
 
         // 验证标志
         output.WriteLine($"asyncRange 函数标志:");
         output.WriteLine($"  IsAsync: {asyncRangeFunc.IsAsync} (期望: true)");
         output.WriteLine($"  IsGenerator: {asyncRangeFunc.IsGenerator} (期望: true)");
 
-        Assert.Equal(true, asyncRangeFunc.IsAsync);
-        Assert.Equal(true, asyncRangeFunc.IsGenerator);
+        Assert.True(asyncRangeFunc.IsAsync);
+        Assert.True(asyncRangeFunc.IsGenerator);
     }
 
     [Fact]
@@ -81,7 +81,7 @@ gen <- asyncRange(1, 4)
 
         // 查找主函数
         var mainFunc = bytecodeFile.Functions.FirstOrDefault(f => f.Name == "<main>");
-        Assert.NotNull(mainFunc); Assert.NotSame(null, mainFunc);
+        Assert.NotNull(mainFunc); Assert.IsAssignableFrom<object>(mainFunc);
 
         // 打印主函数的指令
         output.WriteLine("=== 主函数指令 ===");

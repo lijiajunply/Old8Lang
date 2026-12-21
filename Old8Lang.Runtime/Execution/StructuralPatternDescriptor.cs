@@ -68,13 +68,13 @@ public static class StructuralPatternDescriptor
             {
                 var fields = (object?[])(descriptor[1]
                                           ?? throw new InvalidOperationException("对象模式描述缺少字段表"));
-                return new StructuralObjectPattern(fields.Select(field =>
+                return new StructuralObjectPattern([.. fields.Select(field =>
                 {
                     var pair = (object?[])field!;
                     return new StructuralObjectField(
                         (string)pair[0]!,
                         Decode((object?[])pair[1]!));
-                }).ToArray());
+                })]);
             }
 
             case "l":
@@ -85,7 +85,7 @@ public static class StructuralPatternDescriptor
                     ? (StructuralRestPattern)Decode(restDescriptor)
                     : null;
                 return new StructuralListPattern(
-                    elements.Select(element => Decode((object?[])element!)).ToArray(),
+                    [.. elements.Select(element => Decode((object?[])element!))],
                     rest);
             }
 
@@ -107,7 +107,7 @@ public static class StructuralPatternDescriptor
                 return new StructuralUnionPattern(
                     RequireText(descriptor, 1),
                     RequireText(descriptor, 2),
-                    payload.Select(element => Decode((object?[])element!)).ToArray(),
+                    [.. payload.Select(element => Decode((object?[])element!))],
                     typeArguments);
             }
 

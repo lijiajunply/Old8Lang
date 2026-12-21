@@ -37,11 +37,11 @@ public class VMDebuggerTests
         debugger.AddFunctionBreakpoint("loop", 0, condition: null, line: 3,
             hitCondition: null, logMessage: "i hit");
 
-        Assert.Equal(false, debugger.ShouldPauseBeforeInstruction("loop", 0, 3));
+        Assert.False(debugger.ShouldPauseBeforeInstruction("loop", 0, 3));
         Assert.Equal([ "i hit" ], messages);
 
         // 命中两次就输出两次，且始终不暂停
-        Assert.Equal(false, debugger.ShouldPauseBeforeInstruction("loop", 0, 3));
+        Assert.False(debugger.ShouldPauseBeforeInstruction("loop", 0, 3));
         Assert.Equal(2, messages.Count);
     }
 
@@ -84,9 +84,9 @@ public class VMDebuggerTests
         debugger.Start();
         debugger.AddFunctionBreakpoint("loop", 0, condition: null, line: 3, hitCondition: "2");
 
-        Assert.Equal(false, debugger.ShouldPauseBeforeInstruction("loop", 0, 3)); // 第 1 次
-        Assert.Equal(true, debugger.ShouldPauseBeforeInstruction("loop", 0, 3));  // 第 2 次
+        Assert.False(debugger.ShouldPauseBeforeInstruction("loop", 0, 3)); // 第 1 次
+        Assert.True(debugger.ShouldPauseBeforeInstruction("loop", 0, 3));  // 第 2 次
         debugger.Continue();
-        Assert.Equal(false, debugger.ShouldPauseBeforeInstruction("loop", 0, 3)); // 第 3 次
+        Assert.False(debugger.ShouldPauseBeforeInstruction("loop", 0, 3)); // 第 3 次
     }
 }

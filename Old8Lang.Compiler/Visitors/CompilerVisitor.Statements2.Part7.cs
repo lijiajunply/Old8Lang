@@ -458,10 +458,9 @@ partial class CompilerVisitor
             hash *= 16777619u;
         }
 
-        var sanitized = new string(moduleAbsolutePath
+        var sanitized = new string([.. moduleAbsolutePath
             .Select(ch => char.IsLetterOrDigit(ch) ? ch : '_')
-            .Take(48)
-            .ToArray());
+            .Take(48)]);
         return $"__o8module_{hash:x8}_{sanitized}_";
     }
 

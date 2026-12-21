@@ -94,7 +94,7 @@ public sealed class TestRunSession : IDisposable
                 : Path.GetFileName(fullPath))
             .Replace('\\', '/');
 
-        _discovered = TestDiscovery.Discover(code, fullPath).ToList();
+        _discovered = [.. TestDiscovery.Discover(code, fullPath)];
 
         if (!string.IsNullOrWhiteSpace(options.EventsPath))
         {

@@ -48,7 +48,7 @@ public static class CompiledDelegateRegistry
     internal static Delegate CreateMethodDelegate(System.Reflection.MethodInfo method)
     {
         var parameterTypes = method.GetParameters().Select(p => p.ParameterType).ToArray();
-        var delegateType = Expression.GetDelegateType(parameterTypes.Concat([method.ReturnType]).ToArray());
+        var delegateType = Expression.GetDelegateType([.. parameterTypes, method.ReturnType]);
         return method.CreateDelegate(delegateType);
     }
 

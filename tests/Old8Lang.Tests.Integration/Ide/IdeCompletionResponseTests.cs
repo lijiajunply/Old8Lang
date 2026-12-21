@@ -12,12 +12,12 @@ public class IdeCompletionResponseTests
         using var array = JsonDocument.Parse("""[{"label":"funcA","insertTextFormat":2}]""");
         var list = LspClient.ParseCompletionResponse(array.RootElement);
         Assert.Single(list.Items);
-        Assert.Equal(false, list.IsIncomplete);
+        Assert.False(list.IsIncomplete);
 
         using var completionList = JsonDocument.Parse(
             """{"isIncomplete":true,"items":[{"label":"funcB"},{"label":"snippetB","kind":15}]}""");
         var parsed = LspClient.ParseCompletionResponse(completionList.RootElement);
-        Assert.Equal(true, parsed.IsIncomplete);
+        Assert.True(parsed.IsIncomplete);
         Assert.Equal(2, parsed.Items.Count);
     }
 
@@ -59,11 +59,11 @@ public class IdeCompletionResponseTests
     [Fact]
     public void CompletionAcceptancePolicyAcceptsHighlightedOrFirstItemWithEnter()
     {
-        Assert.Equal(true, CompletionAcceptancePolicy.ShouldAcceptEnter(candidateCount: 1));
-        Assert.Equal(true, CompletionAcceptancePolicy.ShouldAcceptEnter(candidateCount: 3));
-        Assert.Equal(false, CompletionAcceptancePolicy.ShouldAcceptEnter(candidateCount: 0));
-        Assert.Equal(true, CompletionAcceptancePolicy.ShouldSelectFirstItem(hasSelection: false));
-        Assert.Equal(false, CompletionAcceptancePolicy.ShouldSelectFirstItem(hasSelection: true));
+        Assert.True(CompletionAcceptancePolicy.ShouldAcceptEnter(candidateCount: 1));
+        Assert.True(CompletionAcceptancePolicy.ShouldAcceptEnter(candidateCount: 3));
+        Assert.False(CompletionAcceptancePolicy.ShouldAcceptEnter(candidateCount: 0));
+        Assert.True(CompletionAcceptancePolicy.ShouldSelectFirstItem(hasSelection: false));
+        Assert.False(CompletionAcceptancePolicy.ShouldSelectFirstItem(hasSelection: true));
     }
 
     [Fact]

@@ -25,9 +25,8 @@ public class CharCompareToMethod : BaseInstanceMethod
         VariateManager manager, SourcePosition position)
     {
         var charValue = (CharLangValue)instance;
-        var other = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager)) as CharLangValue;
 
-        if (other == null)
+        if (parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager)) is not CharLangValue other)
         {
             throw new ArgumentException("参数必须是 Char 类型");
         }

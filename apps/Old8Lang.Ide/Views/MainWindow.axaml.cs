@@ -62,7 +62,7 @@ public partial class MainWindow : Window
     private bool _completionWasIncomplete;
     private SnippetPlaceholderSession? _snippetPlaceholderSession;
     private TextDocument? _snippetPlaceholderDocument;
-    private ContextMenu? _editorContextMenu;
+    private readonly ContextMenu? _editorContextMenu;
     private int? _pendingEditorContextOffset;
     private CancellationTokenSource? _editorContextCodeActionsCts;
     private readonly CodeActionMenuRequestGate _editorContextCodeActionGate = new();

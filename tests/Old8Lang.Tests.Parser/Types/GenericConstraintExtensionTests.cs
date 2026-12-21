@@ -219,8 +219,8 @@ class ValueHolder<T: struct> {
         var constraint = GenericConstraint.CreateNew();
         Assert.Equal(GenericConstraintKind.New, constraint.Kind);
         Assert.Null(constraint.TypeName);
-        Assert.Equal(true, constraint.IsSpecialConstraint);
-        Assert.Equal(false, constraint.IsTypeConstraint);
+        Assert.True(constraint.IsSpecialConstraint);
+        Assert.False(constraint.IsTypeConstraint);
     }
 
     [Fact]
@@ -229,8 +229,8 @@ class ValueHolder<T: struct> {
         var constraint = GenericConstraint.CreateClass();
         Assert.Equal(GenericConstraintKind.Class, constraint.Kind);
         Assert.Null(constraint.TypeName);
-        Assert.Equal(true, constraint.IsSpecialConstraint);
-        Assert.Equal(false, constraint.IsTypeConstraint);
+        Assert.True(constraint.IsSpecialConstraint);
+        Assert.False(constraint.IsTypeConstraint);
     }
 
     [Fact]
@@ -239,8 +239,8 @@ class ValueHolder<T: struct> {
         var constraint = GenericConstraint.CreateStruct();
         Assert.Equal(GenericConstraintKind.Struct, constraint.Kind);
         Assert.Null(constraint.TypeName);
-        Assert.Equal(true, constraint.IsSpecialConstraint);
-        Assert.Equal(false, constraint.IsTypeConstraint);
+        Assert.True(constraint.IsSpecialConstraint);
+        Assert.False(constraint.IsTypeConstraint);
     }
 
     [Fact]
@@ -249,8 +249,8 @@ class ValueHolder<T: struct> {
         var constraint = GenericConstraint.CreateTypeName("IComparable");
         Assert.Equal(GenericConstraintKind.TypeName, constraint.Kind);
         Assert.Equal("IComparable", constraint.TypeName);
-        Assert.Equal(false, constraint.IsSpecialConstraint);
-        Assert.Equal(true, constraint.IsTypeConstraint);
+        Assert.False(constraint.IsSpecialConstraint);
+        Assert.True(constraint.IsTypeConstraint);
     }
 
     [Fact]
@@ -259,8 +259,8 @@ class ValueHolder<T: struct> {
         var constraint = GenericConstraint.CreateTypeParameter("U");
         Assert.Equal(GenericConstraintKind.TypeParameter, constraint.Kind);
         Assert.Equal("U", constraint.TypeName);
-        Assert.Equal(false, constraint.IsSpecialConstraint);
-        Assert.Equal(true, constraint.IsTypeConstraint);
+        Assert.False(constraint.IsSpecialConstraint);
+        Assert.True(constraint.IsTypeConstraint);
     }
 
     [Fact]
@@ -269,8 +269,8 @@ class ValueHolder<T: struct> {
         var classConstraint = GenericConstraint.CreateClass();
         var structConstraint = GenericConstraint.CreateStruct();
 
-        Assert.Equal(true, classConstraint.ConflictsWith(structConstraint));
-        Assert.Equal(true, structConstraint.ConflictsWith(classConstraint));
+        Assert.True(classConstraint.ConflictsWith(structConstraint));
+        Assert.True(structConstraint.ConflictsWith(classConstraint));
     }
 
     [Fact]
@@ -279,8 +279,8 @@ class ValueHolder<T: struct> {
         var structConstraint = GenericConstraint.CreateStruct();
         var newConstraint = GenericConstraint.CreateNew();
 
-        Assert.Equal(true, structConstraint.ConflictsWith(newConstraint));
-        Assert.Equal(true, newConstraint.ConflictsWith(structConstraint));
+        Assert.True(structConstraint.ConflictsWith(newConstraint));
+        Assert.True(newConstraint.ConflictsWith(structConstraint));
     }
 
     [Fact]
@@ -289,8 +289,8 @@ class ValueHolder<T: struct> {
         var classConstraint = GenericConstraint.CreateClass();
         var newConstraint = GenericConstraint.CreateNew();
 
-        Assert.Equal(false, classConstraint.ConflictsWith(newConstraint));
-        Assert.Equal(false, newConstraint.ConflictsWith(classConstraint));
+        Assert.False(classConstraint.ConflictsWith(newConstraint));
+        Assert.False(newConstraint.ConflictsWith(classConstraint));
     }
 
     [Fact]
@@ -348,9 +348,9 @@ class ValueHolder<T: struct> {
         };
         var param = new GenericParameter("T", constraints, default, false);
 
-        Assert.Equal(true, param.HasNewConstraint);
-        Assert.Equal(false, param.HasClassConstraint);
-        Assert.Equal(false, param.HasStructConstraint);
+        Assert.True(param.HasNewConstraint);
+        Assert.False(param.HasClassConstraint);
+        Assert.False(param.HasStructConstraint);
     }
 
     [Fact]
@@ -362,9 +362,9 @@ class ValueHolder<T: struct> {
         };
         var param = new GenericParameter("T", constraints, default, false);
 
-        Assert.Equal(false, param.HasNewConstraint);
-        Assert.Equal(true, param.HasClassConstraint);
-        Assert.Equal(false, param.HasStructConstraint);
+        Assert.False(param.HasNewConstraint);
+        Assert.True(param.HasClassConstraint);
+        Assert.False(param.HasStructConstraint);
     }
 
     [Fact]
@@ -376,9 +376,9 @@ class ValueHolder<T: struct> {
         };
         var param = new GenericParameter("T", constraints, default, false);
 
-        Assert.Equal(false, param.HasNewConstraint);
-        Assert.Equal(false, param.HasClassConstraint);
-        Assert.Equal(true, param.HasStructConstraint);
+        Assert.False(param.HasNewConstraint);
+        Assert.False(param.HasClassConstraint);
+        Assert.True(param.HasStructConstraint);
     }
 
     [Fact]
@@ -406,7 +406,7 @@ class ValueHolder<T: struct> {
         var param = new GenericParameter("T", constraints, default, false);
 
         var error = param.ValidateConstraints();
-        Assert.NotNull(error); Assert.NotSame(null, error);
+        Assert.NotNull(error); Assert.NotNull(error);
         Assert.Contains("冲突", error);
     }
 

@@ -48,7 +48,7 @@ func calculateProduct(x:int, y:int) -> int {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         var symbols = result.ToList();
 
         testOutputHelper.WriteLine($"Found {symbols.Count} symbols matching 'calculate'");
@@ -65,7 +65,7 @@ func calculateProduct(x:int, y:int) -> int {
         Assert.Contains(symbols, s => s.Name == "calculate");
 
         // 至少应该有 4 个符号
-        Assert.Equal(true, symbols.Count >= 4);
+        Assert.True(symbols.Count >= 4);
     }
 
     [Fact]
@@ -96,7 +96,7 @@ class MyClass {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         var symbols = result.ToList();
 
         testOutputHelper.WriteLine($"Found {symbols.Count} symbols matching 'my' (case insensitive)");
@@ -135,14 +135,14 @@ func func3() -> void {}
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         var symbols = result.ToList();
 
         testOutputHelper.WriteLine($"Found {symbols.Count} symbols with empty query");
 
         // 空查询应该返回所有符号（最多 100 个）
         Assert.NotEmpty(symbols);
-        Assert.Equal(true, symbols.Count <= 100);
+        Assert.True(symbols.Count <= 100);
     }
 
     [Fact]
@@ -173,7 +173,7 @@ func func3() -> void {}
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         var symbols = result.ToList();
 
         testOutputHelper.WriteLine($"Found {symbols.Count} symbols across multiple documents");
@@ -225,7 +225,7 @@ class Person {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         var symbols = result.ToList();
 
         testOutputHelper.WriteLine($"Found {symbols.Count} symbols including class members");
@@ -276,7 +276,7 @@ func addMany(values) -> int {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         var symbols = result.ToList();
 
         testOutputHelper.WriteLine($"Found {symbols.Count} symbols matching 'add'");
@@ -309,7 +309,7 @@ func addMany(values) -> int {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         Assert.Empty(result);
 
         testOutputHelper.WriteLine("Empty workspace returns no symbols");
@@ -347,7 +347,7 @@ class MyClass {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         var symbols = result.ToList();
 
         testOutputHelper.WriteLine($"Found {symbols.Count} symbols");
@@ -388,16 +388,16 @@ func testFunc() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         var symbols = result.ToList();
 
         var testFunc = symbols.FirstOrDefault(s => s.Name == "testFunc");
-        Assert.NotNull(testFunc); Assert.NotSame(null, testFunc);
-        Assert.NotNull(testFunc.Location); Assert.NotSame(null, testFunc.Location);
+        Assert.NotNull(testFunc); Assert.IsAssignableFrom<object>(testFunc);
+        Assert.NotNull(testFunc.Location); Assert.IsAssignableFrom<object>(testFunc.Location);
 
         testOutputHelper.WriteLine($"Symbol location: {testFunc.Location}");
 
         // Location 包含文件信息
-        Assert.Equal(true, testFunc.Location != null);
+        Assert.NotNull(testFunc.Location); Assert.IsAssignableFrom<object>(testFunc.Location);
     }
 }

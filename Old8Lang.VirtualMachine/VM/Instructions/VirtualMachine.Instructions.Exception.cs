@@ -919,7 +919,7 @@ public partial class VirtualMachine
                             throw new ArgumentError(GetPosition(instruction), reorderError);
                         }
 
-                        finalArgs = reordered.ToArray();
+                        finalArgs = [.. reordered];
                     }
 
                     if (TryInvokeStaticClassMethod(qualifiedName, finalArgs, out var staticCallResult))
@@ -979,7 +979,7 @@ public partial class VirtualMachine
                                     break;
                                 }
                             }
-                            nestedObj.Interfaces = allInterfaces.ToList();
+                            nestedObj.Interfaces = [.. allInterfaces];
 
                             // 初始化所有字段为默认值
                             var allFields = new List<FieldMetadata>();
@@ -1348,13 +1348,12 @@ public partial class VirtualMachine
                             out var cachedDefiningModule))
                     {
                         var fastKindsReady = methodMetadata.Function.TryGetPositionalFastCallTypeKinds(argCount, out var fastParamKinds);
-                        var callMethodCache = instruction.InlineCache as MethodCallInlineCache;
-                        if (callMethodCache == null)
-                        {
-                            callMethodCache = new MethodCallInlineCache();
-                            instruction.InlineCache = callMethodCache;
-                        }
-                        callMethodCache.Record(
+                            if (instruction.InlineCache is not MethodCallInlineCache callMethodCache)
+                            {
+                                callMethodCache = new MethodCallInlineCache();
+                                instruction.InlineCache = callMethodCache;
+                            }
+                            callMethodCache.Record(
                             bytecodeObj.Metadata,
                             methodMetadata,
                             methodFile.ConstantPool,
@@ -1637,7 +1636,7 @@ public partial class VirtualMachine
                     // 先查 init，只有该名字完全缺席时才退回「与父类同名」的旧式构造方法。
                     var lookupNames = methodName == "init" || methodName == parentClass.Name
                         ? new[] { "init", parentClass.Name }
-                        : new[] { methodName };
+                        : [methodName];
 
                     MethodMetadata? methodMetadata = null;
                     BytecodeFile? methodFile = null;
@@ -1785,8 +1784,7 @@ public partial class VirtualMachine
         var access = fieldMeta?.AccessModifier ?? AccessModifier.Public;
         var typeName = fieldMeta?.TypeName;
 
-        var cache = instruction.InlineCache as FieldAccessInlineCache;
-        if (cache == null)
+        if (instruction.InlineCache is not FieldAccessInlineCache cache)
         {
             cache = new FieldAccessInlineCache();
             instruction.InlineCache = cache;

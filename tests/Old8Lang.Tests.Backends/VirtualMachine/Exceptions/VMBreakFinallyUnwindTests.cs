@@ -35,9 +35,7 @@ public class VMBreakFinallyUnwindTests
     }
 
     private static string[] Lines(string output) =>
-        output.Split('\n', StringSplitOptions.RemoveEmptyEntries)
-            .Select(line => line.Trim())
-            .ToArray();
+        [.. output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => line.Trim())];
 
     [Fact]
     public void BreakAndContinueInsideTry_RunSiblingFinally()

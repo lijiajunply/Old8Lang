@@ -137,10 +137,10 @@ public static class SliceAssignmentRuntime
                 items = [];
                 return false;
             case string text:
-                items = text.Select(ch => (object?)ch).ToList();
+                items = [.. text.Select(ch => (object?)ch)];
                 return true;
             case ILangList langList:
-                items = langList.GetItems().Select(item => (object?)item).ToList();
+                items = [.. langList.GetItems().Select(item => (object?)item)];
                 return true;
             case Array array:
                 items = new List<object?>(array.Length);

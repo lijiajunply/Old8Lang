@@ -97,15 +97,15 @@ partial class MainViewModel
             var state = new IdeSessionState
             {
                 WorkspaceRoot = _workspaceService.Current.RootDirectory,
-                OpenFiles = OpenTabs.Where(t => !t.IsReadOnly).Select(t => t.FilePath).ToList(),
+                OpenFiles = [.. OpenTabs.Where(t => !t.IsReadOnly).Select(t => t.FilePath)],
                 ActiveFile = ActiveTab is { IsReadOnly: false } ? ActiveTab.FilePath : null,
-                RecentFiles = _recentFiles.Take(20).ToList(),
+                RecentFiles = [.. _recentFiles.Take(20)],
                 SelectedMode = SelectedMode,
                 SelectedEnvironment = SelectedEnvironment == DefaultEnvironmentLabel ? null : SelectedEnvironment,
-                PreprocessorSymbols = ParsePreprocessorSymbols().ToList(),
+                PreprocessorSymbols = [.. ParsePreprocessorSymbols()],
                 LastScriptName = _lastScriptName,
-                Breakpoints = Debug.Breakpoints.Select(b => new PersistedBreakpoint(
-                    b.FilePath, b.Line, b.Enabled, b.Condition, b.HitCondition, b.LogMessage)).ToList()
+                Breakpoints = [.. Debug.Breakpoints.Select(b => new PersistedBreakpoint(
+                    b.FilePath, b.Line, b.Enabled, b.Condition, b.HitCondition, b.LogMessage))]
             };
             BuildUiPreferences().ApplyToSession(state);
             _workspaceService.SaveSessionState(state, _workspaceService.Current.RootDirectory, mirrorToAppData: true);

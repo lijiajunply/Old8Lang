@@ -157,7 +157,7 @@ public class RestrictedRefactoringTests : IDisposable
         }, CancellationToken.None);
         return result is null
             ? []
-            : result.Where(item => item.IsCodeAction).Select(item => item.CodeAction!).ToList();
+            : [.. result.Where(item => item.IsCodeAction).Select(item => item.CodeAction!)];
     }
 
     private (DocumentManager Manager, WorkspaceIndex Index, string MainUri, string MainText, DocumentParseResult Document)

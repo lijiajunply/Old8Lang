@@ -58,18 +58,18 @@ public class FoldingRangeHandler(DocumentManager documentManager) : FoldingRange
                 for (int j = i - 1; j >= 0 && j >= i - 10; j--)
                 {
                     var prevToken = tokens[j];
-                    if (prevToken.Type == LangTokenType.Func ||
-                        prevToken.Type == LangTokenType.Async ||
-                        prevToken.Type == LangTokenType.Class ||
-                        prevToken.Type == LangTokenType.If ||
-                        prevToken.Type == LangTokenType.Elif ||
-                        prevToken.Type == LangTokenType.Else ||
-                        prevToken.Type == LangTokenType.For ||
-                        prevToken.Type == LangTokenType.While ||
-                        prevToken.Type == LangTokenType.Switch ||
-                        prevToken.Type == LangTokenType.Try ||
-                        prevToken.Type == LangTokenType.Using ||
-                        prevToken.Type == LangTokenType.Select)
+                    if (prevToken.Type is LangTokenType.Func or
+                        LangTokenType.Async or
+                        LangTokenType.Class or
+                        LangTokenType.If or
+                        LangTokenType.Elif or
+                        LangTokenType.Else or
+                        LangTokenType.For or
+                        LangTokenType.While or
+                        LangTokenType.Switch or
+                        LangTokenType.Try or
+                        LangTokenType.Using or
+                        LangTokenType.Select)
                     {
                         contextType = prevToken.Type;
                         break;

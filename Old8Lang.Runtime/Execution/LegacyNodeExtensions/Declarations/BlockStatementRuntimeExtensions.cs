@@ -31,8 +31,8 @@ public static class BlockStatementRuntimeExtensions
             {
                 // extern 由各后端自行处理（IL 对 JS/Python 等给出「不支持 IL 模式」错误）；
                 // 预执行会真的去加载脚本文件，导致报错变成「文件不存在」。
-                if (statement is not ImportStatement && statement is not NativeStatement &&
-                    statement is not ExternStatement)
+                if (statement is not ImportStatement and not NativeStatement and
+                    not ExternStatement)
                 {
                     statement.Accept(RuntimeVisitors.CreateInterpreter(manager));
                 }
@@ -76,13 +76,13 @@ public static class BlockStatementRuntimeExtensions
             foreach (var statement in block.ImportStatements)
             {
                 // 只跳过 ImportStatement 和 NativeStatement
-                if (statement is not ImportStatement && statement is not NativeStatement)
+                if (statement is not ImportStatement and not NativeStatement)
                 {
                     // 如果跳过函数和类定义，则只执行其他类型的语句
                     if (skipFunctionClassInit)
                     {
                         // 跳过 FuncInit 和 ClassInit，只执行其他类型的语句
-                        if (statement is not FuncInit && statement is not ClassInit)
+                        if (statement is not FuncInit and not ClassInit)
                         {
                             statement.Accept(RuntimeVisitors.CreateInterpreter(manager));
                         }

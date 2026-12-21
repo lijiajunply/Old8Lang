@@ -59,7 +59,7 @@ internal static class RuntimeSemanticBridge
                 names.Add(name);
         }
 
-        return names.ToList();
+        return [.. names];
     }
 
     public static bool TryResolveInstanceMethod(
@@ -200,7 +200,7 @@ internal static class RuntimeSemanticBridge
         else if (receiverType.Name.Equals("char", StringComparison.OrdinalIgnoreCase))
             targets.Add(typeof(CharLangValue));
 
-        return targets.Distinct().ToList();
+        return [.. targets.Distinct()];
     }
 
     private static bool AcceptsArity(IInstanceMethod method, int count) =>

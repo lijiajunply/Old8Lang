@@ -74,7 +74,7 @@ public sealed class GuiState
             }
 
             _value = value!;
-            observers = _observers.ToArray();
+            observers = [.. _observers];
         }
 
         foreach (var observer in observers)

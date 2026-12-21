@@ -408,7 +408,7 @@ static partial class DotOperatorILHelper
         }
 
         method = candidate;
-        orderedArguments = slots.Select(slot => slot!).ToList();
+        orderedArguments = [.. slots.Select(slot => slot!)];
         return true;
     }
 

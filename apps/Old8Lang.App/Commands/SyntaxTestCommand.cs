@@ -23,7 +23,7 @@ public class SyntaxTestCommand : ICommand
         }
 
         var ext = Path.GetExtension(args[0]).ToLower();
-        if (ext != ".old8" && ext != ".ol")
+        if (ext is not ".old8" and not ".ol")
         {
             ExecutionOutput.WriteLine($"不支持的文件扩展名: {ext}，仅支持 .old8 和 .ol 文件");
             return 1;

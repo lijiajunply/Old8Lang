@@ -427,8 +427,7 @@ partial class MainWindow
     private bool IsRightInspectorFocused()
     {
         if (!RightInspectorPanel.IsVisible) return false;
-        var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Visual;
-        if (focused is null) return false;
+        if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is not Visual focused) return false;
         return focused == RightInspectorPanel ||
                focused.GetSelfAndVisualAncestors().Contains(RightInspectorPanel);
     }

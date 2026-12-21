@@ -57,7 +57,7 @@ public class ListFlattenMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
         if (listObj is List<object?> typed)
             return FlattenHelper(typed);
         if (listObj is System.Collections.IList ilist)
-            return FlattenHelper(ilist.Cast<object?>().ToList());
+            return FlattenHelper([.. ilist.Cast<object?>()]);
         throw new ArgumentException($"实例必须是列表类型，实际是 {listObj?.GetType().Name ?? "null"}");
     }
 
@@ -71,7 +71,7 @@ public class ListFlattenMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
             {
                 result.AddRange(innerList);
             }
-            else if (item is System.Collections.IList innerIList && item is not System.Array)
+            else if (item is System.Collections.IList innerIList and not System.Array)
             {
                 foreach (var sub in innerIList)
                 {

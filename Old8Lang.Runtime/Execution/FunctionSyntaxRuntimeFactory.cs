@@ -49,9 +49,12 @@ public static class FunctionSyntaxRuntimeFactory
 /// </summary>
 public static partial class FuncInitRuntimeExtensions
 {
-    /// <summary>获取该函数声明的运行时函数值（同一语法节点返回同一实例）。</summary>
-    public static FuncLangValue GetFuncValue(this FuncInit init) =>
-        FunctionSyntaxRuntimeFactory.GetOrCreateFunc(init.Syntax);
+    extension(FuncInit init)
+    {
+        /// <summary>获取该函数声明的运行时函数值（同一语法节点返回同一实例）。</summary>
+        public FuncLangValue GetFuncValue() =>
+            FunctionSyntaxRuntimeFactory.GetOrCreateFunc(init.Syntax);
+    }
 }
 
 /// <summary>
@@ -59,9 +62,12 @@ public static partial class FuncInitRuntimeExtensions
 /// </summary>
 public static class NativeStatementRuntimeExtensions
 {
-    /// <summary>获取 native 声明的运行时函数签名（无签名时返回 null）。</summary>
-    public static FuncLangValue? GetFuncValue(this NativeStatement node) =>
-        node.Function is null ? null : FunctionSyntaxRuntimeFactory.GetOrCreateFunc(node.Function);
+    extension(NativeStatement node)
+    {
+        /// <summary>获取 native 声明的运行时函数签名（无签名时返回 null）。</summary>
+        public FuncLangValue? GetFuncValue() =>
+            node.Function is null ? null : FunctionSyntaxRuntimeFactory.GetOrCreateFunc(node.Function);
+    }
 }
 
 /// <summary>
@@ -71,7 +77,10 @@ public static partial class AsyncFuncInitRuntimeExtensions
 {
     private static readonly ConditionalWeakTable<FunctionSyntax, AsyncFuncLangValue> Cache = new();
 
-    /// <summary>获取该异步函数声明的运行时函数值（同一语法节点返回同一实例）。</summary>
-    public static AsyncFuncLangValue GetAsyncFuncValue(this AsyncFuncInit init) =>
-        Cache.GetValue(init.Syntax, FunctionSyntaxRuntimeFactory.CreateAsync);
+    extension(AsyncFuncInit init)
+    {
+        /// <summary>获取该异步函数声明的运行时函数值（同一语法节点返回同一实例）。</summary>
+        public AsyncFuncLangValue GetAsyncFuncValue() =>
+            Cache.GetValue(init.Syntax, FunctionSyntaxRuntimeFactory.CreateAsync);
+    }
 }

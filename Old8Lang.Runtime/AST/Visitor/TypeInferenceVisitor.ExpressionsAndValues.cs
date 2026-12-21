@@ -985,7 +985,7 @@ public partial class TypeInferenceVisitor
         }
 
         // 处理类型检查运算符 is 和 is not
-        if (node.Opera == LangTokenType.Is || node.Opera == LangTokenType.IsNot)
+        if (node.Opera is LangTokenType.Is or LangTokenType.IsNot)
         {
             return typeof(bool);
         }
@@ -995,11 +995,11 @@ public partial class TypeInferenceVisitor
         // 于是 `"x" + (1 in list)` 会把右侧的 bool 当作 int/string 处理，
         // 轻则拼出错误文本（"x1"），重则 `string.Concat(object, object)` 收到未装箱的
         // bool，生成无效 IL（InvalidProgramException）。
-        if (node.Opera == LangTokenType.GreaterThan || node.Opera == LangTokenType.LessThan || 
-            node.Opera == LangTokenType.Equals || node.Opera == LangTokenType.NotEquals || 
-            node.Opera == LangTokenType.GreaterThanEquals || node.Opera == LangTokenType.LessThanEquals ||
-            node.Opera == LangTokenType.And || node.Opera == LangTokenType.Or || node.Opera == LangTokenType.Xor ||
-            node.Opera == LangTokenType.In)
+        if (node.Opera is LangTokenType.GreaterThan or LangTokenType.LessThan or
+            LangTokenType.Equals or LangTokenType.NotEquals or
+            LangTokenType.GreaterThanEquals or LangTokenType.LessThanEquals or
+            LangTokenType.And or LangTokenType.Or or LangTokenType.Xor or
+            LangTokenType.In)
         {
             return typeof(bool);
         }
@@ -1034,8 +1034,8 @@ public partial class TypeInferenceVisitor
         }
 
         // 对于二元运算，根据操作类型返回合适的类型
-        if (node.Opera == LangTokenType.Star || node.Opera == LangTokenType.Plus || node.Opera == LangTokenType.Minus ||
-            node.Opera == LangTokenType.Slash || node.Opera == LangTokenType.Percent || node.Opera == LangTokenType.Caret)
+        if (node.Opera is LangTokenType.Star or LangTokenType.Plus or LangTokenType.Minus or
+            LangTokenType.Slash or LangTokenType.Percent or LangTokenType.Caret)
         {
             if (node.Opera == LangTokenType.Star && leftType == typeof(string))
             {

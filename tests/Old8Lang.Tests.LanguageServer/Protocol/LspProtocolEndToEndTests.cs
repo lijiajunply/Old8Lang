@@ -750,7 +750,7 @@ public class LspProtocolEndToEndTests : IAsyncLifetime
                         bytes.RemoveAt(bytes.Count - 1);
                     }
 
-                    return Encoding.ASCII.GetString(bytes.ToArray());
+                    return Encoding.ASCII.GetString([.. bytes]);
                 }
 
                 bytes.Add(single[0]);

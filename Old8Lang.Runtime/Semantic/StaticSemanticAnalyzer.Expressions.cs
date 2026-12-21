@@ -280,7 +280,7 @@ internal sealed partial class StaticSemanticAnalyzer
         if (operation is PatternConditionExpression patternCondition)
             return InferPatternCondition(patternCondition);
 
-        if (op == LangTokenType.Dot || op == LangTokenType.QuestionDot)
+        if (op is LangTokenType.Dot or LangTokenType.QuestionDot)
         {
             if (operation.Right is CallExpression call)
                 return ResolveMemberCall(operation, call.Arguments, call.NamedArguments, operation.Position, expected, null);
@@ -317,7 +317,7 @@ internal sealed partial class StaticSemanticAnalyzer
             return MergeNullish(left, nullishRight);
         }
 
-        if (op == LangTokenType.And || op == LangTokenType.Or)
+        if (op is LangTokenType.And or LangTokenType.Or)
         {
             var leftClone = _flow.Clone();
             ApplyConditionPremise(operation.Left, truthy: op == LangTokenType.And, _flow);

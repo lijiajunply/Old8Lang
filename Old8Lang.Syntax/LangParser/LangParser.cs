@@ -287,7 +287,7 @@ public class LangParser
             contextLines.Add(lines[i]);
         }
 
-        return new SourceContextWindow(contextLines.ToArray(), startLine + 1);
+        return new SourceContextWindow([.. contextLines], startLine + 1);
     }
 
     /// <summary>

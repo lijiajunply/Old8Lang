@@ -765,7 +765,7 @@ public static class LinqCompilerHelper
             }
             return left.Index.CompareTo(right.Index);
         });
-        return sorted.Select(row => row.Value!).ToList();
+        return [.. sorted.Select(row => row.Value!)];
     }
 
     /// <summary>复制查询行并添加一个连接范围变量。</summary>

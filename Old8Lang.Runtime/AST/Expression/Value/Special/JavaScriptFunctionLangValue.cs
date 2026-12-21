@@ -115,9 +115,7 @@ public class JavaScriptFunctionLangValue : FuncLangValue
     /// </summary>
     internal object?[] ConvertListToJavaScript(ILangList listVal)
     {
-        return listVal.GetItems()
-            .Select(ConvertToJavaScript)
-            .ToArray();
+        return [.. listVal.GetItems().Select(ConvertToJavaScript)];
     }
 
     /// <summary>

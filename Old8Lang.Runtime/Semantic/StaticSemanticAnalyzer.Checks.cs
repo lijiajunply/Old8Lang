@@ -33,7 +33,7 @@ internal sealed partial class StaticSemanticAnalyzer
         var resultType = AnalyzePatternCases(
             match.MatchValue,
             valueType,
-            match.Cases.Select(c => new CasePatternInfo
+            [.. match.Cases.Select(c => new CasePatternInfo
             {
                 Label = c.Type == PatternType.Value ? LabelForExpression(c.Pattern) : null,
                 CoversAll = !HasGuard(c) && (c.IsWildcard || c.IsVariableBinding),
@@ -43,7 +43,7 @@ internal sealed partial class StaticSemanticAnalyzer
                 PatternExpression = c.Pattern,
                 MatchCase = c,
                 Position = CasePosition(c)
-            }).ToList(),
+            })],
             resultExpr: c => c.MatchCase!.ResultExpression,
             match.Position,
             isStatement: false);
@@ -56,7 +56,7 @@ internal sealed partial class StaticSemanticAnalyzer
         AnalyzePatternCases(
             switchStmt.SwitchExpression,
             valueType,
-            switchStmt.SwitchCaseList.Select(c => new CasePatternInfo
+            [.. switchStmt.SwitchCaseList.Select(c => new CasePatternInfo
             {
                 Label = LabelForExpression(c.Expression),
                 CoversAll = false,
@@ -66,7 +66,7 @@ internal sealed partial class StaticSemanticAnalyzer
                 PatternExpression = c.Expression,
                 SwitchCase = c,
                 Position = c.Position
-            }).ToList(),
+            })],
             resultExpr: null,
             switchStmt.Position,
             isStatement: true,
@@ -348,7 +348,7 @@ internal sealed partial class StaticSemanticAnalyzer
     }
 
     private static List<string> UnionPayloadTypeNames(UnionTagSyntax tag) =>
-        tag.Fields.Select(f => f.Type).ToList();
+        [.. tag.Fields.Select(f => f.Type)];
 
     private StaticType ResolveTypeAnnotationName(string? annotation)
     {
@@ -394,7 +394,7 @@ internal sealed partial class StaticSemanticAnalyzer
                 missing.Add("null");
             var exhaustive = hasDefault || missing.Count == 0;
             RecordCoverage(new StaticBranchCoverage(_uri, Math.Max(1, position.Line), Math.Max(0, position.Column),
-                "union-closed", unionDecl.Name, declared, covered.Concat(coveredTags.Select(t => $"{unionDecl.Name}.{t}")).ToList(),
+                "union-closed", unionDecl.Name, declared, [.. covered, .. coveredTags.Select(t => $"{unionDecl.Name}.{t}")],
                 missing, unreachableBranches, hasDefault, true, exhaustive, true,
                 exhaustive
                     ? "union 声明标签集合已完全覆盖"
@@ -634,7 +634,7 @@ internal sealed partial class StaticSemanticAnalyzer
                 continue;
             }
 
-            if (source[i] == '"' || source[i] == '\'')
+            if (source[i] is '"' or '\'')
             {
                 i = SkipQuotedLiteral(source, i);
                 continue;
@@ -670,7 +670,7 @@ internal sealed partial class StaticSemanticAnalyzer
                 continue;
             }
 
-            if (c == '"' || c == '\'')
+            if (c is '"' or '\'')
             {
                 i = SkipQuotedLiteral(source, i);
                 continue;

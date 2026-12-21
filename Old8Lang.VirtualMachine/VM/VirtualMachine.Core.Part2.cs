@@ -66,7 +66,7 @@ partial class VirtualMachine
     {
         if (localCount <= 0)
         {
-            return Array.Empty<VmValue>();
+            return [];
         }
 
         if (localCount <= ThreadLocalLocalsBucketSize)

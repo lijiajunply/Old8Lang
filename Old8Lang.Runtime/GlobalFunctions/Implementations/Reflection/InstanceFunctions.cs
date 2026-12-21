@@ -125,7 +125,7 @@ public sealed class CreateInstanceFunction : BaseGlobalFunction
                 break;
             }
         }
-        instance.Interfaces = allInterfaces.ToList();
+        instance.Interfaces = [.. allInterfaces];
 
         // 初始化字段（使用默认值）
         foreach (var field in classMetadata.Fields)
@@ -163,7 +163,7 @@ public sealed class CreateInstanceFunction : BaseGlobalFunction
                 methodArgs.AddRange(argsList);
             }
 
-            vm.CallFunctionObject(initMethod.Function, methodArgs.ToArray());
+            vm.CallFunctionObject(initMethod.Function, [.. methodArgs]);
         }
 
         return instance;

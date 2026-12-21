@@ -460,7 +460,7 @@ public class ExceptionLanguageSupportTests
         }, CancellationToken.None);
 
         Assert.NotNull(result);
-        return result.Items.Select(item => item.Label).ToList();
+        return [.. result.Items.Select(item => item.Label)];
     }
 
     private static async Task<SignatureHelp?> SignatureAsync(string code)

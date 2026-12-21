@@ -219,7 +219,7 @@ internal sealed class IsolatedTempWorkspace : IDisposable
 
     public IsolatedTempWorkspace(string caseId, ExecutionMode mode, IReadOnlyDictionary<string, string> supportFiles)
     {
-        var safePrefix = new string(caseId.Where(c => char.IsLetterOrDigit(c) || c == '_' || c == '-').Take(24).ToArray());
+        var safePrefix = new string([.. caseId.Where(c => char.IsLetterOrDigit(c) || c == '_' || c == '-').Take(24)]);
         DirectoryPath = Path.Combine(Path.GetTempPath(), $"old8_conf_{safePrefix}_{mode}_{Guid.NewGuid():N}");
         Directory.CreateDirectory(DirectoryPath);
         NormalizedDirectoryPath = DirectoryPath.Replace('\\', '/');

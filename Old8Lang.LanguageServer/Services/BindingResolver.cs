@@ -193,7 +193,7 @@ public sealed class BindingResolver
         var line = Math.Max(0, token.Line - 1);
         var column = token.Column;
 
-        if (token.Type == LangTokenType.This || token.Type == LangTokenType.Super)
+        if (token.Type is LangTokenType.This or LangTokenType.Super)
         {
             var special = FindViaSymbolFinder(file, line, column);
             return special == null ? null : CreateFromSymbol(file, special, BindingKind.Member);
@@ -1187,7 +1187,7 @@ public sealed class BindingResolver
             }
         }
 
-        return visible.Values.ToList();
+        return [.. visible.Values];
     }
 
     /// <summary>解析指定名称对应的模块导出（供自动导入快速修复使用）</summary>

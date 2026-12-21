@@ -206,7 +206,7 @@ public class CollectionOptimizationTests
                 OutputPath = path, OutputKind = DllOutputKind.ConsoleApplication,
                 GenerateRuntimeConfig = true, GenerateDepsJson = true, CopyRuntimeDependencies = true
             }, new LangInterpreter());
-            Assert.Equal(true, result.Success);
+            Assert.True(result.Success);
             var context = new AssemblyLoadContext($"Stage4-{Guid.NewGuid():N}", isCollectible: true);
             try
             {
@@ -229,7 +229,7 @@ public class CollectionOptimizationTests
                 process.Kill(entireProcessTree: true);
                 Assert.Fail("阶段 4 DLL 子进程超时");
             }
-            Assert.Equal(true, process.ExitCode == 0);
+            Assert.Equal(0, process.ExitCode);
             Assert.Equal("PASS", (await stdout).Trim());
         }
         finally

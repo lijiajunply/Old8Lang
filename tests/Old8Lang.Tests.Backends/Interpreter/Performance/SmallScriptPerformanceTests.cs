@@ -56,7 +56,7 @@ public class SmallScriptPerformanceTests
         var avgTime = CalculateAverage(times);
 
         // Assert
-        Assert.Equal(true, avgTime < TargetExecutionTimeMs);
+        Assert.True(avgTime < TargetExecutionTimeMs);
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public class SmallScriptPerformanceTests
         var overhead = (avgWith - avgWithout) / avgWithout;
 
         // Assert - 对小脚本，允许最多 50% 的相对开销（绝对开销通常很小）
-        Assert.Equal(true, overhead < 0.50);
+        Assert.True(overhead < 0.50);
     }
 
     private static void RunScriptBatch(string code, PerformanceMonitor? monitor)

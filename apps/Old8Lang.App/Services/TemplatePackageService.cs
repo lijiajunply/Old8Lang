@@ -156,9 +156,7 @@ public sealed class TemplatePackageService
 
         var targets = string.IsNullOrWhiteSpace(packageId)
             ? registry.Packages.ToList()
-            : registry.Packages
-                .Where(p => p.PackageId.Equals(packageId, StringComparison.OrdinalIgnoreCase))
-                .ToList();
+            : [.. registry.Packages.Where(p => p.PackageId.Equals(packageId, StringComparison.OrdinalIgnoreCase))];
 
         if (!string.IsNullOrWhiteSpace(packageId) && targets.Count == 0)
         {

@@ -66,7 +66,7 @@ internal static partial class ForInStatementRuntimeExtensions
                         // 使用asyncGenerator.NextValue作为当前值
                         var currentValue = asyncGenerator.NextValue;
 
-                        if (currentValue is not null && currentValue is not VoidLangValue)
+                        if (currentValue is not null and not VoidLangValue)
                         {
                             // 赋值给标识符
                             manager.SetLocal(node.Id, currentValue);
@@ -131,7 +131,7 @@ internal static partial class ForInStatementRuntimeExtensions
                         // 使用asyncStream.NextValue作为当前值
                         var currentValue = asyncStream.NextValue;
 
-                        if (currentValue is not null && currentValue is not VoidLangValue)
+                        if (currentValue is not null and not VoidLangValue)
                         {
                             // 赋值给标识符
                             manager.SetLocal(node.Id, currentValue);
@@ -196,7 +196,7 @@ internal static partial class ForInStatementRuntimeExtensions
                         // 使用generator.NextValue作为当前值
                         var currentValue = generator.NextValue;
 
-                        if (currentValue is not null && currentValue is not VoidLangValue)
+                        if (currentValue is not null and not VoidLangValue)
                         {
                             // 赋值给标识符
                             // 多个标识符的情况，只赋值给第一个
@@ -631,7 +631,7 @@ internal static partial class ForInStatementRuntimeExtensions
 
                     var currentValue = generator.NextValue;
 
-                    if (currentValue is null || currentValue is VoidLangValue)
+                    if (currentValue is null or VoidLangValue)
                     {
                         // 如果返回 VoidLangValue，生成器已完成
                         context.AsyncStreamCache.Remove(cacheKey);

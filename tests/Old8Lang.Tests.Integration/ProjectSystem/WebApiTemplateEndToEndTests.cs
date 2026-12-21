@@ -126,11 +126,11 @@ public class WebApiTemplateEndToEndTests : IDisposable
         foreach (var args in new[]
                  {
                      new[] { "run", "test" },
-                     new[] { "run", "test-il" },
-                     new[] { "run", "test-vm" },
-                     new[] { "-f", "tests/test_main.old8" },
-                     new[] { "-il", "tests/test_main.old8" },
-                     new[] { "-vm", "tests/test_main.old8" }
+                     ["run", "test-il"],
+                     ["run", "test-vm"],
+                     ["-f", "tests/test_main.old8"],
+                     ["-il", "tests/test_main.old8"],
+                     ["-vm", "tests/test_main.old8"]
                  })
         {
             var result = await _harness.RunAsync(projectDir, args);
@@ -151,8 +151,8 @@ public class WebApiTemplateEndToEndTests : IDisposable
         foreach (var args in new[]
                  {
                      new[] { "run", "test" },
-                     new[] { "run", "test-il" },
-                     new[] { "run", "test-vm" }
+                     ["run", "test-il"],
+                     ["run", "test-vm"]
                  })
         {
             var failed = await _harness.RunAsync(brokenDir, args);
@@ -167,8 +167,8 @@ public class WebApiTemplateEndToEndTests : IDisposable
         foreach (var args in new[]
                  {
                      new[] { "-f", "tests/test_main.old8" },
-                     new[] { "-il", "tests/test_main.old8" },
-                     new[] { "-vm", "tests/test_main.old8" }
+                     ["-il", "tests/test_main.old8"],
+                     ["-vm", "tests/test_main.old8"]
                  })
         {
             var result = await _harness.RunAsync(legacyDir, args);
@@ -382,7 +382,7 @@ public class WebApiTemplateEndToEndTests : IDisposable
             projectDir,
             args,
             systemPort,
-            allPorts.Where(p => p != systemPort).ToArray(),
+            [.. allPorts.Where(p => p != systemPort)],
             new Dictionary<string, string?> { ["OLD8_WEB_PORT"] = systemPort.ToString() });
 
         // 移除系统变量后由项目环境段接管。
@@ -392,7 +392,7 @@ public class WebApiTemplateEndToEndTests : IDisposable
             projectDir,
             args,
             projectPort,
-            allPorts.Where(p => p != projectPort).ToArray(),
+            [.. allPorts.Where(p => p != projectPort)],
             envOverrides: null);
 
         // 移除项目环境段后由环境文件接管。
@@ -401,7 +401,7 @@ public class WebApiTemplateEndToEndTests : IDisposable
             projectDir,
             args,
             envFilePort,
-            allPorts.Where(p => p != envFilePort).ToArray(),
+            [.. allPorts.Where(p => p != envFilePort)],
             envOverrides: null);
 
         // 环境文件无端口时由通用 .old8env 接管。
@@ -410,7 +410,7 @@ public class WebApiTemplateEndToEndTests : IDisposable
             projectDir,
             args,
             filePort,
-            allPorts.Where(p => p != filePort).ToArray(),
+            [.. allPorts.Where(p => p != filePort)],
             envOverrides: null);
 
         // 移除通用文件后回退入口内置值。
@@ -419,7 +419,7 @@ public class WebApiTemplateEndToEndTests : IDisposable
             projectDir,
             args,
             generatedPort,
-            allPorts.Where(p => p != generatedPort).ToArray(),
+            [.. allPorts.Where(p => p != generatedPort)],
             envOverrides: null);
 
         // 系统变量为空字符串同样回退入口内置值。
@@ -427,7 +427,7 @@ public class WebApiTemplateEndToEndTests : IDisposable
             projectDir,
             args,
             generatedPort,
-            allPorts.Where(p => p != generatedPort).ToArray(),
+            [.. allPorts.Where(p => p != generatedPort)],
             new Dictionary<string, string?> { ["OLD8_WEB_PORT"] = "" });
     }
 

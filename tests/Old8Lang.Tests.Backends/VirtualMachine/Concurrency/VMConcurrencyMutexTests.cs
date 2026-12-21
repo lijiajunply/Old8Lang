@@ -50,8 +50,8 @@ public class VMConcurrencyMutexTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result); Assert.NotSame(null, result);
-        Assert.Equal(true, (bool)result);
+        Assert.NotNull(result); Assert.NotNull(result);
+        Assert.True((bool)result);
     }
 
     [Fact]
@@ -183,7 +183,7 @@ public class VMConcurrencyMutexTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.NotNull(result);
         Assert.Equal(20, result);
     }
 
@@ -280,7 +280,7 @@ public class VMConcurrencyMutexTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.NotNull(result);
         Assert.Equal(3, result);
     }
 
@@ -426,7 +426,7 @@ public class VMConcurrencyMutexTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.NotNull(result);
         Assert.Equal(100, result); // 5 threads * 20 iterations = 100
     }
 }

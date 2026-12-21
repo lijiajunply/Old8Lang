@@ -175,7 +175,7 @@ public class LinqQueryExecutor(VariateManager manager)
         // 处理查询延续（into）
         if (linqExpr.Continuation is not null)
         {
-            result = ExecuteContinuation(linqExpr.Continuation, result).Cast<object?>().ToList();
+            result = [.. ExecuteContinuation(linqExpr.Continuation, result).Cast<object?>()];
         }
 
         // 将结果转换为 Old8Lang 的 List
@@ -354,7 +354,7 @@ public class LinqQueryExecutor(VariateManager manager)
                 }
                 return left.Index.CompareTo(right.Index);
             });
-            allRows = keyed.Select(entry => entry.Row).ToList();
+            allRows = [.. keyed.Select(entry => entry.Row)];
         }
 
         // 执行终止子句（select / group by）
@@ -389,7 +389,7 @@ public class LinqQueryExecutor(VariateManager manager)
         // 处理查询延续（into）
         if (linqExpr.Continuation is not null)
         {
-            result = ExecuteContinuation(linqExpr.Continuation, result).Cast<object?>().ToList();
+            result = [.. ExecuteContinuation(linqExpr.Continuation, result).Cast<object?>()];
         }
 
         return ConvertToLangList(result);
@@ -520,7 +520,7 @@ public class LinqQueryExecutor(VariateManager manager)
                 : orderedList.ThenByDescending(entry => EvalKey(entry, ordering), SortKeyComparer);
         }
 
-        return orderedList.ToList();
+        return [.. orderedList];
     }
 
     /// <summary>

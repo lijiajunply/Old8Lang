@@ -53,11 +53,11 @@ public class LangListReverseMethod : BaseLangListMethod, IIlNativeValueInstanceM
 
         var items = langList.GetItems().ToList();
         items.Reverse();
-        return items.Select(IlValueBridge.Unwrap).ToList();
+        return [.. items.Select(IlValueBridge.Unwrap)];
     }
 
     /// <summary>IL 模式下反转数组并保持数组返回表示。</summary>
-    public static object?[] ReverseArrayHelper(LangValueType instance) => ReverseHelper(instance).ToArray();
+    public static object?[] ReverseArrayHelper(LangValueType instance) => [.. ReverseHelper(instance)];
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
     {

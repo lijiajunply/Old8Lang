@@ -56,9 +56,9 @@ public class LspPerformanceBaselineTests(ITestOutputHelper output)
         var doc = dm.UpdateDocument(uri, code);
         swParse.Stop();
 
-        Assert.NotNull(doc.Tokens); Assert.NotSame(null, doc.Tokens);
-        Assert.NotNull(doc.Ast); Assert.NotSame(null, doc.Ast);
-        Assert.Equal(true, doc.TokenIndex.IsMonotonic);
+        Assert.NotNull(doc.Tokens); Assert.NotNull(doc.Tokens);
+        Assert.NotNull(doc.Ast); Assert.NotNull(doc.Ast);
+        Assert.True(doc.TokenIndex.IsMonotonic);
 
         // 1,000 次跨全文位置查找：按行索引应远低于粗阈值
         var sampleTokens = doc.Tokens!
@@ -82,9 +82,9 @@ public class LspPerformanceBaselineTests(ITestOutputHelper output)
             $"[Smoke 2000 lines] tokens={doc.Tokens.Count}, parse+semantic={swParse.ElapsedMilliseconds}ms, " +
             $"indexedLookups={hits} in {swIndex.Elapsed.TotalMilliseconds:F2}ms");
 
-        Assert.Equal(true, hits >= 500);
-        Assert.Equal(true, swParse.ElapsedMilliseconds < 5000);
-        Assert.Equal(true, swIndex.ElapsedMilliseconds < 200);
+        Assert.True(hits >= 500);
+        Assert.True(swParse.ElapsedMilliseconds < 5000);
+        Assert.True(swIndex.ElapsedMilliseconds < 200);
     }
 
     [Fact]
@@ -127,9 +127,9 @@ public class LspPerformanceBaselineTests(ITestOutputHelper output)
             $"[Smoke Debounce 1000 lines x15 edits] scheduleAll={swSchedule.Elapsed.TotalMilliseconds:F2}ms, " +
             $"settledAfterLastEdit={swTotal.ElapsedMilliseconds}ms, publishCount={publishCount}");
 
-        Assert.NotNull(finalDoc); Assert.NotSame(null, finalDoc);
-        Assert.Equal(true, swSchedule.ElapsedMilliseconds < 500);
-        Assert.Equal(true, publishCount <= 3);
+        Assert.NotNull(finalDoc); Assert.NotNull(finalDoc);
+        Assert.True(swSchedule.ElapsedMilliseconds < 500);
+        Assert.True(publishCount <= 3);
     }
 
     [Fact]
@@ -159,17 +159,17 @@ public class LspPerformanceBaselineTests(ITestOutputHelper output)
 
             // 预热首次扫描
             var first = index.GetInstalledPackages(mainPath);
-            Assert.Equal(true, first.Count >= 20);
+            Assert.True(first.Count >= 20);
 
             var sw = Stopwatch.StartNew();
             for (var i = 0; i < 20; i++)
             {
                 var packages = index.GetInstalledPackages(mainPath);
-                Assert.Equal(true, packages.Count >= 20);
+                Assert.True(packages.Count >= 20);
             }
             sw.Stop();
             output.WriteLine($"[Smoke package index] 20 packages x20 cached lookups = {sw.Elapsed.TotalMilliseconds:F2}ms");
-            Assert.Equal(true, sw.ElapsedMilliseconds < 1500);
+            Assert.True(sw.ElapsedMilliseconds < 1500);
         }
         finally
         {
@@ -211,7 +211,7 @@ public class LspPerformanceBaselineTests(ITestOutputHelper output)
                 parseTimes.Add(sw.Elapsed.TotalMilliseconds);
             }
 
-            Assert.NotNull(doc?.Tokens); Assert.NotSame(null, doc?.Tokens);
+            Assert.NotNull(doc?.Tokens); Assert.NotNull(doc?.Tokens);
             var tokens = doc!.Tokens!;
             var sampleTokens = tokens.Where(t => t.Value.Length > 0 && t.Line > 0).ToArray();
             var step = Math.Max(1, sampleTokens.Length / 500);
@@ -240,7 +240,7 @@ public class LspPerformanceBaselineTests(ITestOutputHelper output)
             }, CancellationToken.None);
             swCompletion.Stop();
 
-            Assert.NotNull(completion); Assert.NotSame(null, completion);
+            Assert.NotNull(completion); Assert.NotNull(completion);
             var meanParseMs = parseTimes.Average();
             var speedup = swLinear.Elapsed.TotalMilliseconds / Math.Max(0.001, swIndexed.Elapsed.TotalMilliseconds);
 
@@ -249,7 +249,7 @@ public class LspPerformanceBaselineTests(ITestOutputHelper output)
                 $"linear500={swLinear.Elapsed.TotalMilliseconds:F2}ms, indexed500={swIndexed.Elapsed.TotalMilliseconds:F2}ms " +
                 $"(speedup={speedup:F1}x), completion={swCompletion.Elapsed.TotalMilliseconds:F2}ms");
 
-            Assert.Equal(true, swIndexed.Elapsed.TotalMilliseconds <= swLinear.Elapsed.TotalMilliseconds + 5.0);
+            Assert.True(swIndexed.Elapsed.TotalMilliseconds <= swLinear.Elapsed.TotalMilliseconds + 5.0);
         }
     }
 }

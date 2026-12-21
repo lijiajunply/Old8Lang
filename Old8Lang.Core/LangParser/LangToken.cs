@@ -70,9 +70,7 @@ public static class LangTokenizer
     /// 静态缓存关键字集合，避免每次Tokenize时重新创建，提高性能
     /// </summary>
     private static readonly HashSet<string> KeywordSet =
-        Enum.GetNames<KeywordType>()
-            .Select(x => x.ToLower())
-            .ToHashSet();
+        [.. Enum.GetNames<KeywordType>().Select(x => x.ToLower())];
 
     /// <summary>
     /// 关键字到 TokenType 的映射表（处理驼峰命名等特殊情况）
@@ -149,7 +147,7 @@ public static class LangTokenizer
             }
 
             // 跳过空格和制表符
-            if (code[i] == ' ' || code[i] == '\t')
+            if (code[i] is ' ' or '\t')
             {
                 continue;
             }

@@ -52,16 +52,19 @@ public interface ISyntaxFeatureHints
 /// </summary>
 public static class SyntaxFeatureHintExtensions
 {
-    /// <summary>读取语法特征提示；未实现接口的块按 <see cref="SyntaxFeatureHints.Unknown"/> 处理。</summary>
-    public static SyntaxFeatureHints GetSyntaxHints(this Old8Lang.AST.Statement.BlockStatement block) =>
-        block is ISyntaxFeatureHints provider ? provider.SyntaxHints : SyntaxFeatureHints.Unknown;
-
-    /// <summary>写入语法特征提示。</summary>
-    public static void SetSyntaxHints(this Old8Lang.AST.Statement.BlockStatement block, SyntaxFeatureHints hints)
+    extension(Old8Lang.AST.Statement.BlockStatement block)
     {
-        if (block is ISyntaxFeatureHints provider)
+        /// <summary>读取语法特征提示；未实现接口的块按 <see cref="SyntaxFeatureHints.Unknown"/> 处理。</summary>
+        public SyntaxFeatureHints GetSyntaxHints() =>
+            block is ISyntaxFeatureHints provider ? provider.SyntaxHints : SyntaxFeatureHints.Unknown;
+
+        /// <summary>写入语法特征提示。</summary>
+        public void SetSyntaxHints(SyntaxFeatureHints hints)
         {
-            provider.SyntaxHints = hints;
+            if (block is ISyntaxFeatureHints provider)
+            {
+                provider.SyntaxHints = hints;
+            }
         }
     }
 }

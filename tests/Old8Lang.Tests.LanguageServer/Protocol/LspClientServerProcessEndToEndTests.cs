@@ -389,7 +389,7 @@ public class LspClientServerProcessEndToEndTests : IDisposable
                     {
                         break;
                     }
-                    var line = Encoding.ASCII.GetString(lineBytes.ToArray());
+                    var line = Encoding.ASCII.GetString([.. lineBytes]);
                     lineBytes.Clear();
                     if (line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))
                     {

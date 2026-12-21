@@ -192,7 +192,7 @@ public class PublishCommand : ICommand
                 {
                     ExecutionOutput.Write($"  包文件已存在: {packageFileName}\n  是否覆盖？(y/N): ");
                     var response = Console.ReadLine()?.Trim().ToLower();
-                    if (response != "y" && response != "yes")
+                    if (response is not "y" and not "yes")
                     {
                         CommandHelper.PrintInfo("已取消发布");
                         return 0;
@@ -238,7 +238,7 @@ public class PublishCommand : ICommand
                     CommandHelper.PrintWarning("⚠ 警告: 证书已过期！");
                     ExecutionOutput.Write("是否继续签名？(y/N): ");
                     var response = Console.ReadLine()?.Trim().ToLower();
-                    if (response != "y" && response != "yes")
+                    if (response is not "y" and not "yes")
                     {
                         CommandHelper.PrintInfo("已取消签名");
                         return 0;
@@ -346,7 +346,7 @@ public class PublishCommand : ICommand
 
             ExecutionOutput.Write("\n  是否保存生成的证书以供将来使用？(Y/n): ");
             var response = Console.ReadLine()?.Trim().ToLower();
-            if (response != "n" && response != "no")
+            if (response is not "n" and not "no")
             {
                 var defaultPath = $"{packageId}.publisher.pfx";
                 ExecutionOutput.Write($"  保存路径（默认 {defaultPath}）: ");

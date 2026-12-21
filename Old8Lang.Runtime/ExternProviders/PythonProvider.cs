@@ -75,7 +75,7 @@ public class PythonProvider : IExternProvider
     /// <param name="pythonType">Python 类型（PythonScript 或 PythonModule）</param>
     public PythonProvider(ExternType pythonType)
     {
-        if (pythonType != ExternType.PythonScript && pythonType != ExternType.PythonModule)
+        if (pythonType is not ExternType.PythonScript and not ExternType.PythonModule)
         {
             throw new ArgumentException("PythonProvider 仅支持 PythonScript 和 PythonModule 类型", nameof(pythonType));
         }

@@ -166,7 +166,7 @@ partial class CompilerVisitor
         {
             var resolved = item.Accept(new TypeInferenceVisitor(local));
             return resolved is null ? typeof(object) : IlReturnTypeHelper.ResolveStorage(resolved, item.AssumptionType);
-        }).ToArray() ?? Array.Empty<Type>();
+        }).ToArray() ?? [];
         var returnType = typeof(IAsyncEnumerable<object>);
 
         // 2. 创建 DynamicMethod
@@ -240,7 +240,7 @@ partial class CompilerVisitor
 
         // 4. 创建委托并加载到栈上
         var delegateType = System.Linq.Expressions.Expression.GetDelegateType(
-            parameterTypes!.Cast<Type>().Concat([returnType]).ToArray());
+            [.. parameterTypes!.Cast<Type>(), returnType]);
 
         ilGenerator.Emit(OpCodes.Ldnull); // target (null for static method)
         ilGenerator.Emit(OpCodes.Ldftn, dynamicMethod);

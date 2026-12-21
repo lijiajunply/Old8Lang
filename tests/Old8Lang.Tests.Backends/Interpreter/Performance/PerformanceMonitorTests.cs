@@ -12,7 +12,7 @@ public class PerformanceMonitorTests
     {
         var monitor = new PerformanceMonitor();
         monitor.StartMonitoring();
-        Assert.Equal(true, monitor.IsMonitoring);
+        Assert.True(monitor.IsMonitoring);
         monitor.StopMonitoring();
     }
 
@@ -22,7 +22,7 @@ public class PerformanceMonitorTests
         var monitor = new PerformanceMonitor();
         monitor.StartMonitoring();
         monitor.StopMonitoring();
-        Assert.Equal(false, monitor.IsMonitoring);
+        Assert.False(monitor.IsMonitoring);
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public class PerformanceMonitorTests
 
         var metrics = monitor.GetMetrics();
         Assert.Equal(3, metrics.VariableLookupCount);
-        Assert.Equal(true, metrics.CacheHitRate > 0.5);
+        Assert.True(metrics.CacheHitRate > 0.5);
     }
 
     [Fact]
@@ -100,8 +100,8 @@ public class PerformanceMonitorTests
         monitor.StopMonitoring();
 
         var metrics = monitor.GetMetrics();
-        Assert.NotNull(metrics); Assert.NotSame(null, metrics);
-        Assert.Equal(true, metrics.Validate());
+        Assert.NotNull(metrics); Assert.NotNull(metrics);
+        Assert.True(metrics.Validate());
     }
 
     [Fact]
@@ -111,32 +111,32 @@ public class PerformanceMonitorTests
         monitor.StartMonitoring();
         monitor.StopMonitoring();
 
-        Assert.Equal(false, monitor.DetectPerformanceDegradation());
+        Assert.False(monitor.DetectPerformanceDegradation());
     }
 
     [Fact]
     public void PerformanceMonitorConfig_Default_ShouldBeValid()
     {
         var config = PerformanceMonitorConfig.Default;
-        Assert.Equal(true, config.Validate());
-        Assert.Equal(true, config.Enabled);
+        Assert.True(config.Validate());
+        Assert.True(config.Enabled);
     }
 
     [Fact]
     public void PerformanceMonitorConfig_Basic_ShouldBeValid()
     {
         var config = PerformanceMonitorConfig.Basic;
-        Assert.Equal(true, config.Validate());
-        Assert.Equal(true, config.Enabled);
+        Assert.True(config.Validate());
+        Assert.True(config.Enabled);
     }
 
     [Fact]
     public void PerformanceMonitorConfig_Detailed_ShouldBeValid()
     {
         var config = PerformanceMonitorConfig.Detailed;
-        Assert.Equal(true, config.Validate());
-        Assert.Equal(true, config.Enabled);
-        Assert.Equal(true, config.DetailedMonitoring);
+        Assert.True(config.Validate());
+        Assert.True(config.Enabled);
+        Assert.True(config.DetailedMonitoring);
     }
 
     [Fact]
@@ -152,6 +152,6 @@ public class PerformanceMonitorTests
             TotalAllocations = 200,
             TotalReturns = 190
         };
-        Assert.Equal(true, stats.Validate());
+        Assert.True(stats.Validate());
     }
 }

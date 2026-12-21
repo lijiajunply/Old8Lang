@@ -9,7 +9,7 @@ public sealed class WithExpression(
     SourcePosition position = default) : LangExpression(position)
 {
     public LangExpression Target { get; } = target;
-    public IReadOnlyList<WithUpdate> Updates { get; } = updates.ToArray();
+    public IReadOnlyList<WithUpdate> Updates { get; } = [.. updates];
     public override TResult Accept<TResult>(IVisitor<TResult> visitor) => visitor.VisitWithExpression(this);
     public override string ToString() => $"{Target} with {{ {string.Join(", ", Updates.Select(u => $"{u.Name} <- {u.Value}"))} }}";
 }

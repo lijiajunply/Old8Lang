@@ -187,7 +187,7 @@ public class LangListToDictMethod : BaseLangListMethod, IIlNativeValueInstanceMe
     {
         if (value is TupleLangValue tuple)
         {
-            return VmTupleShape.FromElements(tuple.GetItems().Select(item => ToVmValue(item)).ToArray());
+            return VmTupleShape.FromElements([.. tuple.GetItems().Select(item => ToVmValue(item))]);
         }
 
         return IlValueBridge.Unwrap(value);

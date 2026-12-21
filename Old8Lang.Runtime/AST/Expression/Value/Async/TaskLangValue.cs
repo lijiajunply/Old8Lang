@@ -347,9 +347,9 @@ public partial class TaskLangValue : LangValueType
                 return TaskStatus.Completed;
             }
 
-            return Task.Status == System.Threading.Tasks.TaskStatus.Created ||
-                   Task.Status == System.Threading.Tasks.TaskStatus.WaitingForActivation ||
-                   Task.Status == System.Threading.Tasks.TaskStatus.WaitingToRun
+            return Task.Status is System.Threading.Tasks.TaskStatus.Created or
+                   System.Threading.Tasks.TaskStatus.WaitingForActivation or
+                   System.Threading.Tasks.TaskStatus.WaitingToRun
                 ? TaskStatus.Pending
                 : TaskStatus.Running;
         }

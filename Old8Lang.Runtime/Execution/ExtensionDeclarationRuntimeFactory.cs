@@ -13,10 +13,13 @@ public static class ExtensionDeclarationRuntimeExtensions
 {
     private static readonly ConditionalWeakTable<ExtensionDeclaration, List<FuncLangValue>> Cache = new();
 
-    /// <summary>获取扩展方法对应的运行时函数值列表（同一语法节点返回同一列表与实例）。</summary>
-    public static List<FuncLangValue> GetExtensionMethods(this ExtensionDeclaration node) =>
-        Cache.GetValue(node, static decl =>
-            decl.ExtensionMethods.Select(FunctionSyntaxRuntimeFactory.GetOrCreateFunc).ToList());
+    extension(ExtensionDeclaration node)
+    {
+        /// <summary>获取扩展方法对应的运行时函数值列表（同一语法节点返回同一列表与实例）。</summary>
+        public List<FuncLangValue> GetExtensionMethods() =>
+            Cache.GetValue(node, static decl =>
+                [.. decl.ExtensionMethods.Select(FunctionSyntaxRuntimeFactory.GetOrCreateFunc)]);
+    }
 
     /// <summary>
     /// 解析目标类型名称到 .NET Type。

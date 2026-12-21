@@ -50,8 +50,8 @@ public class VMConcurrencyCyclicBarrierTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result); Assert.NotSame(null, result);
-        Assert.Equal(true, (bool)result);
+        Assert.NotNull(result); Assert.NotNull(result);
+        Assert.True((bool)result);
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public class VMConcurrencyCyclicBarrierTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.NotNull(result);
         Assert.Equal(5, result);
     }
 
@@ -161,8 +161,8 @@ public class VMConcurrencyCyclicBarrierTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result); Assert.NotSame(null, result);
-        Assert.Equal(true, (bool)result);
+        Assert.NotNull(result); Assert.NotNull(result);
+        Assert.True((bool)result);
     }
 
     [Fact]
@@ -182,8 +182,8 @@ public class VMConcurrencyCyclicBarrierTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result); Assert.NotSame(null, result);
-        Assert.Equal(false, (bool)result);
+        Assert.NotNull(result); Assert.NotNull(result);
+        Assert.False((bool)result);
     }
 
     [Fact]
@@ -232,7 +232,7 @@ public class VMConcurrencyCyclicBarrierTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.NotNull(result);
         Assert.Equal(1, result);
     }
 
@@ -270,7 +270,7 @@ public class VMConcurrencyCyclicBarrierTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.NotNull(result);
         Assert.Equal(6, result); // 2 workers * 3 iterations = 6
     }
 
@@ -353,8 +353,8 @@ public class VMConcurrencyCyclicBarrierTests
 
         // Assert
         var result = vm.GetGlobalVariable("ok");
-        Assert.NotNull(result); Assert.NotSame(null, result);
-        Assert.Equal(true, (bool)result);
+        Assert.NotNull(result); Assert.NotNull(result);
+        Assert.True((bool)result);
     }
 
     [Fact]
@@ -468,7 +468,7 @@ public class VMConcurrencyCyclicBarrierTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.NotNull(result);
         Assert.Equal(50, result); // 5 workers * 10 iterations = 50
     }
 }

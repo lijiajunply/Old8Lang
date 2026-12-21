@@ -48,7 +48,7 @@ public class ArrayMergeSortMethod : BaseInstanceMethod, IIlNativeValueInstanceMe
             MergeSortRange(items, buffer, 0, items.Count - 1);
         }
 
-        return items.ToArray();
+        return [.. items];
     }
 
     private static void MergeSortImpl(LangValueType[] nums, int left, int right)

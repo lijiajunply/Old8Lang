@@ -90,7 +90,7 @@ public sealed class InterpreterNativeCallContext(VariateManager manager) : Nativ
         }
 
         // 解释器上下文只绑定解释器自身的 FuncLangValue，绝不通过 FuncLangValue.Run 执行 IL 委托。
-        if (rawCallback is FuncLangValue function && rawCallback is not IlDelegateFuncLangValue)
+        if (rawCallback is FuncLangValue function and not IlDelegateFuncLangValue)
         {
             callback = new InterpreterBoundCallback(this, function);
             return true;

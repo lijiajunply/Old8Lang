@@ -265,10 +265,9 @@ public class IdeFormattingAndCodeActionTests
                     Assert.Equal(callCount + 2, withoutDeclaration[^1].Range.Start.Line);
                 }
                 Assert.Equal(
-                    withoutDeclaration
+                    [.. withoutDeclaration
                         .Take(200)
-                        .Select(location => $"{location.Uri}|{location.Range.Start.Line}:{location.Range.Start.Character}")
-                        .ToHashSet(),
+                        .Select(location => $"{location.Uri}|{location.Range.Start.Line}:{location.Range.Start.Character}")],
                     positionKeys);
                 await client.DidCloseAsync(file);
             }
@@ -389,7 +388,7 @@ public class IdeFormattingAndCodeActionTests
             var renameChange = Assert.Single(edit!.EffectiveDocumentChanges);
             Assert.Equal(1, renameChange.Version);
             Assert.Equal(2, renameChange.Edits.Count);
-            Assert.Equal(new[] { 0, 1 }, renameChange.Edits.Select(e => e.Range.Start.Line).OrderBy(x => x));
+            Assert.Equal([0, 1], renameChange.Edits.Select(e => e.Range.Start.Line).OrderBy(x => x));
 
             var modeFile = Path.Combine(dir, "mode_probe.old8");
             const string modeSource = """
@@ -656,7 +655,7 @@ public class IdeFormattingAndCodeActionTests
             };
             await vm.SaveAllAsync();
             Assert.Equal(2, requested.Count);
-            Assert.Equal(["a.old8", "b.old8"], requested.OrderBy(x => x).ToArray());
+            Assert.Equal(["a.old8", "b.old8"], [.. requested.OrderBy(x => x)]);
             Assert.Equal("a-local-fmt", await File.ReadAllTextAsync(fileA));
             Assert.Equal("b-local-fmt", await File.ReadAllTextAsync(fileB));
             Assert.Contains("全部保存完成", vm.StatusBarMessage);

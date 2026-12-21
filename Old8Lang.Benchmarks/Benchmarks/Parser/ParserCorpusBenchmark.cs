@@ -15,7 +15,7 @@ public class ParserCorpusBatchBenchmark
     [GlobalSetup]
     public void Setup()
     {
-        _files = ParserBenchmarkCorpus.SuccessCorpus.ToArray();
+        _files = [.. ParserBenchmarkCorpus.SuccessCorpus];
     }
 
     [Benchmark(Description = "Tokenize 108 文件")]

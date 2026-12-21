@@ -123,8 +123,6 @@ public partial class NativeAnyLangValue
         if (instance.NamedArgs is { Count: > 0 })
             expressions.AddRange(instance.NamedArgs.Select(item => item.Value));
 
-        return expressions
-            .Select(expression => ValueToObj(expression.Accept(RuntimeVisitors.CreateInterpreter(manager))))
-            .ToArray();
+        return [.. expressions.Select(expression => ValueToObj(expression.Accept(RuntimeVisitors.CreateInterpreter(manager))))];
     }
 }

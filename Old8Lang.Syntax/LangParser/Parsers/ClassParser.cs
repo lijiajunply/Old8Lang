@@ -130,7 +130,7 @@ public class ClassParser(
                 parentGenericTypeParameters is null &&
                 genericParameters is { Count: > 0 })
             {
-                parentGenericTypeParameters = genericParameters.Select(parameter => parameter.Name).ToList();
+                parentGenericTypeParameters = [.. genericParameters.Select(parameter => parameter.Name)];
             }
 
             // 非泛型子类直接继承泛型父类的显式特化（class IntBox extends Box<int>）：
@@ -218,8 +218,8 @@ public class ClassParser(
         if (CurrentToken.Type == LangTokenType.Where)
             ParseWhereClause(ref genericParameters);
 
-        if (CurrentToken.Type == LangTokenType.Colon ||
-            CurrentToken.Type is LangTokenType.Extends or LangTokenType.Implements or LangTokenType.With)
+        if (CurrentToken.Type is LangTokenType.Colon or
+            LangTokenType.Extends or LangTokenType.Implements or LangTokenType.With)
         {
             throw CreateSyntaxError($"record 声明暂不支持继承或 mixin（'{className}'）");
         }
@@ -375,8 +375,8 @@ public class ClassParser(
         if (CurrentToken.Type == LangTokenType.Where)
             ParseWhereClause(ref genericParameters);
 
-        if (CurrentToken.Type == LangTokenType.Colon ||
-            CurrentToken.Type is LangTokenType.Extends or LangTokenType.Implements or LangTokenType.With)
+        if (CurrentToken.Type is LangTokenType.Colon or
+            LangTokenType.Extends or LangTokenType.Implements or LangTokenType.With)
         {
             throw CreateSyntaxError($"union 声明不支持继承或 mixin（'{className}'）");
         }
@@ -979,10 +979,10 @@ public class ClassParser(
                         // 检查是否是类型假注（identifier:type）而非函数调用（identifier:default_value）
                         // 继续查看冒号后面的token
                         var tokenAfterColon = Peek(2);
-                        if (tokenAfterColon.Type == LangTokenType.Identifier ||
-                            tokenAfterColon.Type == LangTokenType.LeftBracket ||
-                            tokenAfterColon.Type == LangTokenType.LeftBrace ||
-                            tokenAfterColon.Type == LangTokenType.Question)  // 支持可空泛型类型参数（如 K?）
+                        if (tokenAfterColon.Type is LangTokenType.Identifier or
+                            LangTokenType.LeftBracket or
+                            LangTokenType.LeftBrace or
+                            LangTokenType.Question)  // 支持可空泛型类型参数（如 K?）
                         {
                             // 这是类型假注，解析字段声明列表
                             var fieldDeclarations = ParseFieldDeclarationList(modifiers, isRequired);

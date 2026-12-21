@@ -12,11 +12,11 @@ public class IdeUnicodePrefixTests
 
         Assert.Equal("变量_2", prefix.Text);
         Assert.Equal(text.Length - "变量_2".Length, prefix.StartOffset);
-        Assert.Equal(true, Old8EditContext.IsIdentifierPart('变'));
-        Assert.Equal(true, Old8EditContext.IsIdentifierPart('2'));
-        Assert.Equal(true, Old8EditContext.IsIdentifierPart('_'));
-        Assert.Equal(false, Old8EditContext.IsIdentifierPart('。'));
-        Assert.Equal(false, Old8EditContext.IsIdentifierPart(' '));
+        Assert.True(Old8EditContext.IsIdentifierPart('变'));
+        Assert.True(Old8EditContext.IsIdentifierPart('2'));
+        Assert.True(Old8EditContext.IsIdentifierPart('_'));
+        Assert.False(Old8EditContext.IsIdentifierPart('。'));
+        Assert.False(Old8EditContext.IsIdentifierPart(' '));
     }
 
     [Fact]
@@ -24,15 +24,15 @@ public class IdeUnicodePrefixTests
     {
         var stringText = "x <- \"a\\\"b\"";
         var insideString = stringText.IndexOf("b", StringComparison.Ordinal);
-        Assert.Equal(true, Old8EditContext.IsInCommentOrString(stringText, insideString));
-        Assert.Equal(false, Old8EditContext.IsInCommentOrString(stringText, stringText.Length));
+        Assert.True(Old8EditContext.IsInCommentOrString(stringText, insideString));
+        Assert.False(Old8EditContext.IsInCommentOrString(stringText, stringText.Length));
 
         var afterNewline = "// 变量\n值";
-        Assert.Equal(true, Old8EditContext.IsInCommentOrString(afterNewline, 4));
-        Assert.Equal(false, Old8EditContext.IsInCommentOrString(afterNewline, afterNewline.Length));
+        Assert.True(Old8EditContext.IsInCommentOrString(afterNewline, 4));
+        Assert.False(Old8EditContext.IsInCommentOrString(afterNewline, afterNewline.Length));
 
         var block = "/* 变量 */ 值";
-        Assert.Equal(true, Old8EditContext.IsInCommentOrString(block, 5));
-        Assert.Equal(false, Old8EditContext.IsInCommentOrString(block, block.Length));
+        Assert.True(Old8EditContext.IsInCommentOrString(block, 5));
+        Assert.False(Old8EditContext.IsInCommentOrString(block, block.Length));
     }
 }

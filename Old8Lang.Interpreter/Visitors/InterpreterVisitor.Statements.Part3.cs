@@ -212,7 +212,7 @@ partial class InterpreterVisitor
             {
                 CapturedScope = manager.Clone(),
                 CapturedHomeManager = canUseHomeFrame ? manager : null,
-                CapturedHomeTokens = canUseHomeFrame ? manager.ScopeTokens.ToArray() : null,
+                CapturedHomeTokens = canUseHomeFrame ? [.. manager.ScopeTokens] : null,
                 CapturedHomeThreadId = Environment.CurrentManagedThreadId,
                 CapturedFrame = canUseHomeFrame && manager.Scopes.Count > 1 ? manager.CaptureFrame() : null,
                 DocComment = finalFunc.DocComment,

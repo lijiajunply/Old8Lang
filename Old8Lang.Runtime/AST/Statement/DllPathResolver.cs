@@ -52,14 +52,14 @@ public static class DllPathResolver
         // 6. Old8LangLib 开发路径：libs/<dll>/bin/Debug/net10.0
         (dllName, _, _) =>
         {
-            if (dllName != "Old8LangLib" && dllName != "Old8Lang.NetLib") return null;
+            if (dllName is not "Old8LangLib" and not "Old8Lang.NetLib") return null;
             return Path.Combine(Directory.GetCurrentDirectory(), "libs", dllName, "bin", "Debug", "net10.0", $"{dllName}.dll");
         },
 
         // 7. Old8LangLib 开发路径：libs/<dll>/bin/Debug/net8.0
         (dllName, _, _) =>
         {
-            if (dllName != "Old8LangLib" && dllName != "Old8Lang.NetLib") return null;
+            if (dllName is not "Old8LangLib" and not "Old8Lang.NetLib") return null;
             return Path.Combine(Directory.GetCurrentDirectory(), "libs", dllName, "bin", "Debug", "net8.0", $"{dllName}.dll");
         }
     ];

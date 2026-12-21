@@ -220,7 +220,7 @@ public class EnvCommand : ICommand
 
         // 写入到 .old8env.local 文件（不应提交到版本控制）
         var envFilePath = Path.Combine(projectRoot, ".old8env.local");
-        var lines = File.Exists(envFilePath) ? File.ReadAllLines(envFilePath).ToList() : new List<string>();
+        var lines = File.Exists(envFilePath) ? [.. File.ReadAllLines(envFilePath)] : new List<string>();
 
         // 查找并更新或添加变量
         var updated = false;

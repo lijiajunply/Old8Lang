@@ -49,8 +49,8 @@ test()
         var (hitCount, _, hitRate) = interpreter2.Manager.GetCacheStats();
 
         // Assert
-        Assert.Equal(true, hitCount > 0);
-        Assert.Equal(true, hitRate > 0);
+        Assert.True(hitCount > 0);
+        Assert.True(hitRate > 0);
 
         // 输出性能对比
         var improvement = timeWithoutCache > 0
@@ -58,7 +58,7 @@ test()
             : 0;
 
         // 注意：由于测试环境的差异，我们不强制要求性能提升，只验证缓存工作
-        Assert.Equal(true, true);
+        Assert.True(true);
     }
 
     [Fact]
@@ -83,8 +83,8 @@ for i <- 0, i < 100, i <- i + 1 {
         var metrics = monitor.GetMetrics();
 
         // Assert
-        Assert.Equal(true, metrics.LoopIterationCount >= 100);
-        Assert.Equal(true, metrics.ExecutionTimeMs >= 0);
+        Assert.True(metrics.LoopIterationCount >= 100);
+        Assert.True(metrics.ExecutionTimeMs >= 0);
     }
 
     [Fact]
@@ -113,7 +113,7 @@ z <- x + y
         var metrics = monitor.GetMetrics();
 
         // Assert
-        Assert.Equal(true, metrics.VariableLookupCount > 0);
+        Assert.True(metrics.VariableLookupCount > 0);
     }
 
     [Fact]
@@ -146,7 +146,7 @@ test()
         var (hitCount, _, hitRate) = interpreter.Manager.GetCacheStats();
 
         // Assert
-        Assert.Equal(true, hitCount > 0);
-        Assert.Equal(true, hitRate > 0.5);
+        Assert.True(hitCount > 0);
+        Assert.True(hitRate > 0.5);
     }
 }

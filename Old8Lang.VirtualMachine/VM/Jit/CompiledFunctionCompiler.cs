@@ -872,7 +872,7 @@ public partial class VirtualMachine
             _il.Emit(OpCodes.Ldc_I4_0);
             _il.Emit(OpCodes.Ret);
 
-            target.StaticRefs = _staticRefs.ToArray();
+            target.StaticRefs = [.. _staticRefs];
             return (CompiledFunctionBody)dm.CreateDelegate(typeof(CompiledFunctionBody));
         }
 

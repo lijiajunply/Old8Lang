@@ -16,8 +16,8 @@ public class VMEdgePerformanceTests
         // 因此把执行体放到独立子进程里的 16MB 专用线程（VmDeepRecursionChildTests），
         // 父测试只断言子进程退出码与结果摘要；崩溃只会让本用例失败，不会拖垮测试宿主。
         var (exitCode, output) = RunDeepRecursionChildProcess();
-        Assert.Equal(true, exitCode == 0);
-        Assert.Equal(true, Regex.IsMatch(output, @"Failed:\s+0,") && Regex.IsMatch(output, @"Passed:\s+1,"));
+        Assert.Equal(0, exitCode);
+        Assert.True(Regex.IsMatch(output, @"Failed:\s+0,") && Regex.IsMatch(output, @"Passed:\s+1,"));
     }
 
     [Fact]
@@ -39,8 +39,8 @@ public class VMEdgePerformanceTests
         ";
 
         var (result, elapsed) = ExecuteWithTiming(code);
-        Assert.NotNull(result); Assert.NotSame(null, result);
-        Assert.Equal(true, elapsed.TotalSeconds < 5);
+        Assert.NotNull(result); Assert.NotNull(result);
+        Assert.True(elapsed.TotalSeconds < 5);
     }
 
     [Fact]
@@ -65,8 +65,8 @@ public class VMEdgePerformanceTests
         ";
 
         var (result, elapsed) = ExecuteWithTiming(code);
-        Assert.NotNull(result); Assert.NotSame(null, result);
-        Assert.Equal(true, elapsed.TotalSeconds < 6);
+        Assert.NotNull(result); Assert.NotNull(result);
+        Assert.True(elapsed.TotalSeconds < 6);
     }
 
     /// <summary>

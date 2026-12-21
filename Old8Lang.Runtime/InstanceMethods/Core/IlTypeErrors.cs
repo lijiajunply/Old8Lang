@@ -20,7 +20,7 @@ public static class IlTypeErrors
     {
         if (Nullable.GetUnderlyingType(targetType) is { } underlyingType)
         {
-            if (value is null || value is NullLangValue)
+            if (value is null or NullLangValue)
                 return null;
             return ConvertReturn(value, underlyingType);
         }

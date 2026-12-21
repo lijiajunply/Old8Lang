@@ -21,7 +21,7 @@ public static class DynamicDelegateInvoker
             Func<string> f => f(),
             Func<object?> f => f(),
             Action a => InvokeAction0(a),
-            _ => IlValueBridge.InvokeDelegate(function, Array.Empty<object?>())
+            _ => IlValueBridge.InvokeDelegate(function, [])
         };
     }
 

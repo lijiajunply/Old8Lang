@@ -37,8 +37,8 @@ public class ParserDifferentialTests
         {
             var actual = files[i];
             var expected = manifest.Files[i];
-            Assert.Equal(true, string.Equals(actual.Name, expected.Name, StringComparison.Ordinal));
-            Assert.Equal(true, string.Equals(actual.Sha256, expected.Sha256, StringComparison.Ordinal));
+            Assert.Equal(expected.Name, actual.Name);
+            Assert.Equal(expected.Sha256, actual.Sha256);
             Assert.Equal(expected.ExpectedFailure, actual.ExpectedFailure);
             Assert.Equal(expected.Tokens, actual.TokenCount);
         }
@@ -62,7 +62,7 @@ public class ParserDifferentialTests
             }
         }
 
-        Assert.Equal(true, failures.Count == 0);
+        Assert.Empty(failures);
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public class ParserDifferentialTests
             }
         }
 
-        Assert.Equal(true, mismatches.Count == 0);
+        Assert.Empty(mismatches);
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public class ParserDifferentialTests
         {
             var first = ParserRecordDumper.BuildRecord(file.Name, file.Source);
             var second = ParserRecordDumper.BuildRecord(file.Name, file.Source);
-            Assert.Equal(true, string.Equals(first, second, StringComparison.Ordinal));
+            Assert.Equal(second, first);
         }
     }
 
@@ -125,10 +125,10 @@ public class ParserDifferentialTests
         var sample = Corpus.Value.First(f => !f.ExpectedFailure && f.Source.Length > 64);
         var record = ParserRecordDumper.BuildRecord(sample.Name, sample.Source);
         var astStart = record.IndexOf("ast:\n", StringComparison.Ordinal);
-        Assert.Equal(true, astStart >= 0);
+        Assert.True(astStart >= 0);
 
         var positionIndex = FindPosition(record, astStart);
-        Assert.Equal(true, positionIndex.ColumnStart >= 0);
+        Assert.True(positionIndex.ColumnStart >= 0);
 
         var (lineText, column, columnStart, columnLength) = positionIndex;
         var mutated = record[..columnStart] +
@@ -148,7 +148,7 @@ public class ParserDifferentialTests
         var record = ParserRecordDumper.BuildRecord(sample.Name, sample.Source);
         var marker = "error-code: ";
         var index = record.IndexOf(marker, StringComparison.Ordinal);
-        Assert.Equal(true, index >= 0);
+        Assert.True(index >= 0);
 
         var valueStart = index + marker.Length;
         var valueEnd = record.IndexOf('\n', valueStart);
@@ -171,10 +171,9 @@ public class ParserDifferentialTests
                 continue;
             }
 
-            Assert.Equal(true, string.Equals(
-                    ExtractTokenSection(record, "token: "),
-                    ExtractTokenSection(record, "token-after: "),
-                    StringComparison.Ordinal));
+            Assert.Equal(
+                ExtractTokenSection(record, "token: "),
+                ExtractTokenSection(record, "token-after: "));
         }
     }
 
@@ -183,7 +182,7 @@ public class ParserDifferentialTests
     {
         if (!IsRegenerationRequested())
         {
-            Assert.Equal(false, IsRegenerationRequested());
+            Assert.False(IsRegenerationRequested());
             return;
         }
 
@@ -212,7 +211,7 @@ public class ParserDifferentialTests
             ParserCorpusCatalog.ManifestPath,
             ParserCorpusCatalog.BuildManifestJson(files),
             utf8);
-        Assert.Equal(true, IsRegenerationRequested());
+        Assert.True(IsRegenerationRequested());
         Assert.NotEmpty(files);
     }
 

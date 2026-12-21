@@ -368,10 +368,10 @@ public static class FileLib
         using var archive = ZipFile.OpenRead(zipPath);
         if (includeFullPaths)
         {
-            return archive.Entries.Select(e => e.FullName).ToList();
+            return [.. archive.Entries.Select(e => e.FullName)];
         }
 
-        return archive.Entries.Select(e => e.Name).ToList();
+        return [.. archive.Entries.Select(e => e.Name)];
     }
 
     /// <summary>

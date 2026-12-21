@@ -247,7 +247,7 @@ public class ContractStaticAndExportTests
             .ToArray();
         Assert.Equal(2, warnings.Length);
         Assert.All(warnings, warning => Assert.Equal(StaticSemanticDiagnosticSeverity.Warning, warning.Severity));
-        Assert.Equal([17, 18], warnings.Select(warning => warning.Line).ToArray());
+        Assert.Equal([17, 18], [.. warnings.Select(warning => warning.Line)]);
         Assert.Contains("set", warnings[0].Message);
         Assert.Contains("init", warnings[1].Message);
 

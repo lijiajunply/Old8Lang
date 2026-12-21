@@ -151,10 +151,10 @@ public class DebugBreakpointCommand : ICommand
         var subCommand = args[0].ToLower();
         return subCommand switch
         {
-            "add" => AddBreakpoint(args.Skip(1).ToArray(), debugger),
-            "func" => AddFunctionBreakpoint(args.Skip(1).ToArray(), debugger),
+            "add" => AddBreakpoint([.. args.Skip(1)], debugger),
+            "func" => AddFunctionBreakpoint([.. args.Skip(1)], debugger),
             "list" => ListBreakpoints(debugger),
-            "remove" => RemoveBreakpoint(args.Skip(1).ToArray(), debugger),
+            "remove" => RemoveBreakpoint([.. args.Skip(1)], debugger),
             "clear" => ClearBreakpoints(debugger),
             _ => InvalidSubCommand(subCommand)
         };

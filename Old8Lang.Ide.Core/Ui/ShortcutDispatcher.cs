@@ -265,10 +265,9 @@ public sealed class ShortcutDispatcher
     }
 
     private IReadOnlyList<ShortcutBinding> FindAllowedSequences(ShortcutDispatchContext ctx, ShortcutGesture firstStep) =>
-        _table.FindSequencesByPrefix(ctx.Preset, ctx.Platform, firstStep)
+        [.. _table.FindSequencesByPrefix(ctx.Preset, ctx.Platform, firstStep)
             .Where(b => IsAllowed(ctx.Focus, b))
-            .OrderBy(b => b.Order)
-            .ToArray();
+            .OrderBy(b => b.Order)];
 
     /// <summary>
     /// 焦点策略：弹窗/补全优先（不执行任何快捷键）；浮层只允许 Ctrl+, 切换设置；
@@ -315,11 +314,10 @@ public sealed class ShortcutDispatcher
     private IReadOnlyList<ShortcutSequenceCandidate> BuildSequenceCandidates(
         IReadOnlyList<ShortcutBinding> bindings,
         IdePlatform platform) =>
-        bindings
+        [.. bindings
             .Select(b => new ShortcutSequenceCandidate(
                 b.CommandId,
                 b.Steps[1],
                 ShortcutFormatting.FormatGesture(b.Steps[1], platform),
-                ShortcutBindingTable.GetSequenceShortLabel(b.CommandId, _titleResolver)))
-            .ToArray();
+                ShortcutBindingTable.GetSequenceShortLabel(b.CommandId, _titleResolver)))];
 }

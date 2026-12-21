@@ -644,9 +644,9 @@ public static class ReflectionHelper
         return args switch
         {
             null => [],
-            ListLangValue list => list.Values.Select(UnwrapLangValue).ToArray(),
+            ListLangValue list => [.. list.Values.Select(UnwrapLangValue)],
             object?[] array => array,
-            System.Collections.IEnumerable enumerable => enumerable.Cast<object?>().ToArray(),
+            System.Collections.IEnumerable enumerable => [.. enumerable.Cast<object?>()],
             _ => throw new InvalidOperationException("参数必须是列表")
         };
     }

@@ -314,10 +314,9 @@ public partial class CompilerVisitor
         List<MethodInfo> candidates;
         try
         {
-            candidates = classType
+            candidates = [.. classType
                 .GetMethods(BindingFlags.Public | BindingFlags.Instance)
-                .Where(method => method.Name == "init")
-                .ToList();
+                .Where(method => method.Name == "init")];
         }
         catch
         {

@@ -597,7 +597,7 @@ public static class IlValueBridge
             _ => throw new InvalidOperationException($"对象 '{function}' 不是函数值，无法调用")
         };
         if (del is null) return null;
-        return TryInvokeDelegate0(del, out var r) ? r : InvokeDelegate(del, Array.Empty<object?>());
+        return TryInvokeDelegate0(del, out var r) ? r : InvokeDelegate(del, []);
     }
 
     /// <summary>单参数动态函数值调用快路径（免分配 object[]）。</summary>
@@ -708,10 +708,9 @@ internal sealed class IlDelegateFuncLangValue(Delegate function)
         // 与实际调用实参数量不一致。
         var parameters = function.GetType().GetMethod("Invoke")?.GetParameters()
                          ?? function.Method.GetParameters();
-        return parameters
+        return [.. parameters
             .Select((parameter, index) =>
-                new LangId(parameter.Name ?? $"arg{index}"))
-            .ToList();
+                new LangId(parameter.Name ?? $"arg{index}"))];
     }
     public override TResult Accept<TResult>(IVisitor<TResult> visitor)
     {

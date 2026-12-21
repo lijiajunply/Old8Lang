@@ -48,8 +48,8 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
     {
         var left = ParseBinaryExpression();
 
-        while (CurrentToken.Type == LangTokenType.And || CurrentToken.Type == LangTokenType.Or ||
-               CurrentToken.Type == LangTokenType.Xor)
+        while (CurrentToken.Type is LangTokenType.And or LangTokenType.Or or
+               LangTokenType.Xor)
         {
             var operatorToken = CurrentToken;
             var position = CreateSourcePosition(operatorToken);
@@ -406,7 +406,7 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
     {
         var left = ParseNumberOpera2();
 
-        while (CurrentToken.Type == LangTokenType.Plus || CurrentToken.Type == LangTokenType.Minus)
+        while (CurrentToken.Type is LangTokenType.Plus or LangTokenType.Minus)
         {
             var operatorToken = CurrentToken;
             var position = CreateSourcePosition(operatorToken);
@@ -459,7 +459,7 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
         try
         {
             // 处理一元运算符（! 和 -）
-            if (CurrentToken.Type == LangTokenType.Exclamation || CurrentToken.Type == LangTokenType.Minus)
+            if (CurrentToken.Type is LangTokenType.Exclamation or LangTokenType.Minus)
             {
                 var operatorToken = CurrentToken;
                 var position = CreateSourcePosition(operatorToken);
@@ -652,7 +652,7 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
                         Expect(LangTokenType.Colon);
 
                         // 检查是否有 end 参数
-                        if (CurrentToken.Type != LangTokenType.Colon && CurrentToken.Type != LangTokenType.RightBracket)
+                        if (CurrentToken.Type is not LangTokenType.Colon and not LangTokenType.RightBracket)
                         {
                             end = ParseExpression();
                         }

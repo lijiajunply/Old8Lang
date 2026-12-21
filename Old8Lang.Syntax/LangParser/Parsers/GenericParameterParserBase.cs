@@ -24,7 +24,7 @@ public abstract class GenericParameterParserBase(ParserContext context) : Parser
 
         // 第一遍：收集所有参数名称（只收集参数名，不包括约束中的类型）
         var savedIndex = CurrentIndex;
-        while (CurrentToken.Type != LangTokenType.GreaterThan && CurrentToken.Type != LangTokenType.EndOfFile)
+        while (CurrentToken.Type is not LangTokenType.GreaterThan and not LangTokenType.EndOfFile)
         {
             if (CurrentToken.Type == LangTokenType.Identifier)
             {
@@ -138,7 +138,7 @@ public abstract class GenericParameterParserBase(ParserContext context) : Parser
         constraints.Add(firstConstraint);
 
         // 支持 | 或 & 作为分隔符
-        while (CurrentToken.Type == LangTokenType.Pipe || CurrentToken.Type == LangTokenType.Ampersand)
+        while (CurrentToken.Type is LangTokenType.Pipe or LangTokenType.Ampersand)
         {
             if (CurrentToken.Type == LangTokenType.Pipe)
             {

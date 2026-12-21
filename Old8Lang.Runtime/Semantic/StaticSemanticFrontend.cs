@@ -44,7 +44,7 @@ public static class StaticSemanticFrontend
             Old8Lang.Execution.ResultPrelude.Inject(ast, tokens);
             var directives = parser.GetHeaderDirectives().DirectiveList.ToList();
             if (directives.Count == 0 && headerTokens.Count > 0)
-                directives = TypeCheckConfig.DirectivesFromHeaderTokens(headerTokens).ToList();
+                directives = [.. TypeCheckConfig.DirectivesFromHeaderTokens(headerTokens)];
             return new StaticParsedSource(uri, sourceText, filePath, ast, tokens, headerTokens, directives, null);
         }
         catch (SyntaxError ex)

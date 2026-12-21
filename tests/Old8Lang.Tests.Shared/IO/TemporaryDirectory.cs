@@ -17,7 +17,7 @@ public sealed class TemporaryDirectory : IDisposable
     }
 
     public string Combine(params string[] parts) =>
-        System.IO.Path.Combine(new[] { Path }.Concat(parts).ToArray());
+        System.IO.Path.Combine([Path, .. parts]);
 
     public string WriteFile(string relativePath, string content)
     {

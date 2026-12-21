@@ -266,7 +266,7 @@ return typeof(object);
         // 返回类型必须同步解析，否则调用点按 object 做转换会生成无效 IL。
         if (node.NamedArgs is { Count: > 0 } && local.InClassEnv is TypeBuilder namedImplicitThisType &&
             local.TryResolveBuildingMethod(namedImplicitThisType, node.Id.IdName, node.Ids.Count,
-                node.NamedArgs.Select(argument => argument.Name).ToArray(), null,
+                [.. node.NamedArgs.Select(argument => argument.Name)], null,
                 out var namedImplicitPending, out var namedImplicitCompletedBase))
         {
             var namedImplicitReturnType = namedImplicitPending?.ReturnType ??

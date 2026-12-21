@@ -186,13 +186,12 @@ public class EntryRelativeImportCrossModeTests
 
     /// <summary>取输出里的纯整数结果行，忽略编译信息、耗时报告与配色转义。</summary>
     private static string[] ResultLines(ProcessResult result)
-        => result.StandardOutput
+        => [.. result.StandardOutput
             .Replace("\r\n", "\n")
             .Replace('\r', '\n')
             .Split('\n')
             .Select(line => line.Trim())
-            .Where(line => int.TryParse(line, out _))
-            .ToArray();
+            .Where(line => int.TryParse(line, out _))];
 
     /// <summary>临时工作区：entry/ 放入口与依赖，runner/ 用作无关工作目录，cwd/ 放回退依赖。</summary>
     private sealed class Workspace : IDisposable

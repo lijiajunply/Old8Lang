@@ -253,7 +253,7 @@ public class ModuleSystemService
                 loadResult.Block.Accept(RuntimeVisitors.CreateInterpreter(moduleManager));
 
                 // 更新模块内函数的捕获作用域，使模块函数持续绑定到本模块作用域
-                UpdateFunctionCapturedScopes(moduleManager.ImportInfos.ToList(), moduleManager, bindUnboundFunctions: true);
+                UpdateFunctionCapturedScopes([.. moduleManager.ImportInfos], moduleManager, bindUnboundFunctions: true);
 
                 // 提取符号创建模块对象
                 var symbols = _symbolExtractor.ExtractSymbols(moduleManager);
@@ -274,7 +274,7 @@ public class ModuleSystemService
                 // 与 from 子句共用同一份模块捕获作用域：各函数独立克隆会留下重绑前的导入表，
                 // 模块函数经由导入函数写回提供方时读到的仍是旧环境（普通导入写回不传播）。
                 var moduleCaptureScope = moduleManager.Clone();
-                UpdateFunctionCapturedScopes(moduleManager.ImportInfos.ToList(), moduleManager,
+                UpdateFunctionCapturedScopes([.. moduleManager.ImportInfos], moduleManager,
                     bindUnboundFunctions: true, captureScope: moduleCaptureScope);
 
                 // 提取符号创建模块对象
@@ -313,7 +313,7 @@ public class ModuleSystemService
         var isWildcard = options.ImportSpecifiers is null || options.ImportSpecifiers.Count == 0;
 
         // 命名导入按指定符号取；通配符导入取模块的全部导出
-        var requestedNames = isWildcard ? knownExports.Keys.ToList() : options.ImportSpecifiers!.ToList();
+        var requestedNames = isWildcard ? knownExports.Keys.ToList() : [.. options.ImportSpecifiers!];
 
         var symbols = new Dictionary<string, LangValueType>();
         var missing = new List<string>();

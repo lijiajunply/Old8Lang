@@ -632,6 +632,6 @@ public static class TypeCheckILHelper
     /// </remarks>
     internal static bool IsNullLiteralOperand(LangExpression? right)
     {
-        return right is NullLangValue || right is ILiteralSyntax { Kind: LiteralKind.Null };
+        return right is NullLangValue or ILiteralSyntax { Kind: LiteralKind.Null };
     }
 }

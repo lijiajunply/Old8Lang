@@ -64,6 +64,6 @@ public class CompletionHandler_LexicalContextTests
             TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) },
             Position = position
         }, CancellationToken.None);
-        return result.Items.ToList();
+        return [.. result.Items];
     }
 }

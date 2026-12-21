@@ -23,7 +23,7 @@ public class GenericParameterSharedParsingTests
             _ => throw new InvalidOperationException($"未预期的语句类型 {statement.GetType().Name}")
         };
         Assert.NotNull(parameters);
-        return parameters.ToArray();
+        return [.. parameters];
     }
 
     private static void AssertPosition(GenericParameter parameter, int expectedLine, int expectedColumn)

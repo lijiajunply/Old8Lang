@@ -480,19 +480,18 @@ public class CallHierarchyHandler(DocumentManager documentManager, WorkspaceInde
             return files;
         }
 
-        return files
+        return [.. files
             .Where(file => string.Equals(
                 ProjectContextResolver.Resolve(file.FilePath, roots).Key,
                 project.Key,
-                StringComparison.OrdinalIgnoreCase))
-            .ToList();
+                StringComparison.OrdinalIgnoreCase))];
     }
 
     private List<IndexedFile> CollectAllFiles()
     {
         if (EffectiveWorkspace != null)
         {
-            return EffectiveWorkspace.GetFiles().ToList();
+            return [.. EffectiveWorkspace.GetFiles()];
         }
 
         var list = new List<IndexedFile>();

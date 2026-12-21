@@ -34,8 +34,8 @@ public class TypeErrorsRetainedTests
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
         var typeResult = interpreter.Manager.GetValue(new LangId("type"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
-        Assert.NotNull(typeResult); Assert.NotSame(null, typeResult);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(typeResult); Assert.IsAssignableFrom<object>(typeResult);
         Assert.IsType<StringLangValue>(typeResult);
         Assert.Equal("string_minus", ((StringLangValue)typeResult).Value);
         Assert.IsType<StringLangValue>(result);
@@ -64,8 +64,8 @@ public class TypeErrorsRetainedTests
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
         var typeResult = interpreter.Manager.GetValue(new LangId("type"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
-        Assert.NotNull(typeResult); Assert.NotSame(null, typeResult);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(typeResult); Assert.IsAssignableFrom<object>(typeResult);
         Assert.IsType<StringLangValue>(typeResult);
         Assert.Equal("string_divide", ((StringLangValue)typeResult).Value);
         Assert.IsType<StringLangValue>(result);
@@ -99,8 +99,8 @@ public class TypeErrorsRetainedTests
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
         var typeResult = interpreter.Manager.GetValue(new LangId("type"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
-        Assert.NotNull(typeResult); Assert.NotSame(null, typeResult);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(typeResult); Assert.IsAssignableFrom<object>(typeResult);
         Assert.IsType<StringLangValue>(typeResult);
         Assert.Equal("dict_add", ((StringLangValue)typeResult).Value);
         Assert.IsType<StringLangValue>(result);
@@ -129,8 +129,8 @@ public class TypeErrorsRetainedTests
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
         var typeResult = interpreter.Manager.GetValue(new LangId("type"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
-        Assert.NotNull(typeResult); Assert.NotSame(null, typeResult);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(typeResult); Assert.IsAssignableFrom<object>(typeResult);
         // String-number comparison behavior varies by language
     }
 
@@ -156,8 +156,8 @@ public class TypeErrorsRetainedTests
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
         var typeResult = interpreter.Manager.GetValue(new LangId("type"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
-        Assert.NotNull(typeResult); Assert.NotSame(null, typeResult);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(typeResult); Assert.IsAssignableFrom<object>(typeResult);
         Assert.IsType<StringLangValue>(typeResult);
         Assert.Equal("bool_less_string", ((StringLangValue)typeResult).Value);
         Assert.IsType<StringLangValue>(result);
@@ -190,8 +190,8 @@ public class TypeErrorsRetainedTests
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
         var typeResult = interpreter.Manager.GetValue(new LangId("type"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
-        Assert.NotNull(typeResult); Assert.NotSame(null, typeResult);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(typeResult); Assert.IsAssignableFrom<object>(typeResult);
         Assert.IsType<StringLangValue>(typeResult);
         Assert.Equal("function_as_value", ((StringLangValue)typeResult).Value);
         Assert.IsType<StringLangValue>(result);
@@ -222,8 +222,8 @@ public class TypeErrorsRetainedTests
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
         var typeResult = interpreter.Manager.GetValue(new LangId("type"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
-        Assert.NotNull(typeResult); Assert.NotSame(null, typeResult);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(typeResult); Assert.IsAssignableFrom<object>(typeResult);
         Assert.IsType<StringLangValue>(typeResult);
         Assert.Equal("method_on_number", ((StringLangValue)typeResult).Value);
         Assert.IsType<StringLangValue>(result);
@@ -254,8 +254,8 @@ public class TypeErrorsRetainedTests
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
         var typeResult = interpreter.Manager.GetValue(new LangId("type"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
-        Assert.NotNull(typeResult); Assert.NotSame(null, typeResult);
+        Assert.NotNull(result); Assert.NotNull(result);
+        Assert.NotNull(typeResult); Assert.NotNull(typeResult);
         Assert.IsType<StringLangValue>(typeResult);
         Assert.Equal("array_method_on_string", ((StringLangValue)typeResult).Value);
         Assert.IsType<StringLangValue>(result);
@@ -285,8 +285,8 @@ public class TypeErrorsRetainedTests
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
         var typeResult = interpreter.Manager.GetValue(new LangId("type"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
-        Assert.NotNull(typeResult); Assert.NotSame(null, typeResult);
+        Assert.NotNull(result); Assert.NotNull(result);
+        Assert.NotNull(typeResult); Assert.NotNull(typeResult);
         Assert.IsType<StringLangValue>(typeResult);
         Assert.Equal("string_index", ((StringLangValue)typeResult).Value);
         Assert.IsType<StringLangValue>(result);
@@ -316,8 +316,8 @@ public class TypeErrorsRetainedTests
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
         var typeResult = interpreter.Manager.GetValue(new LangId("type"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
-        Assert.NotNull(typeResult); Assert.NotSame(null, typeResult);
+        Assert.NotNull(result); Assert.NotNull(result);
+        Assert.NotNull(typeResult); Assert.NotNull(typeResult);
         Assert.IsType<StringLangValue>(typeResult);
         Assert.Equal("undefined_arithmetic", ((StringLangValue)typeResult).Value);
         Assert.IsType<StringLangValue>(result);
@@ -351,8 +351,8 @@ public class TypeErrorsRetainedTests
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
         var typeResult = interpreter.Manager.GetValue(new LangId("type"));
-        Assert.NotNull(result); Assert.NotSame(null, result);
-        Assert.NotNull(typeResult); Assert.NotSame(null, typeResult);
+        Assert.NotNull(result); Assert.NotNull(result);
+        Assert.NotNull(typeResult); Assert.NotNull(typeResult);
         Assert.IsType<StringLangValue>(typeResult);
         Assert.Equal("mixed_type_operation", ((StringLangValue)typeResult).Value);
         Assert.IsType<StringLangValue>(result);

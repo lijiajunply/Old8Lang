@@ -107,7 +107,7 @@ internal sealed partial class StaticSemanticAnalyzer
                 continue;
             if (_flow.Terminated || _flow.Breaks || _flow.Continues)
             {
-                if (!(statement is BlockStatement { OtherStatements.Count: 0, ImportStatements.Count: 0 }))
+                if (statement is not BlockStatement { OtherStatements.Count: 0, ImportStatements.Count: 0 })
                 {
                     Report(StaticDiagnosticCodes.Unreachable,
                         "此语句位于已经终止的控制流之后，不可达", statement.Position, "unreachable", proofError: true);
@@ -1130,7 +1130,8 @@ internal sealed partial class StaticSemanticAnalyzer
                     catchVar.Type = Unknown;
             }
 
-            if (clause.BoundName is { Length: > 0 } boundName && clause.BoundName != "_")
+            if (clause.BoundName is
+            { Length: > 0 } boundName and not "_")
             {
                 var catchType = clause.Types.Count > 0 ? StaticType.Parse(clause.Types[0].Name) : new StaticType("Exception");
                 BeginScope();

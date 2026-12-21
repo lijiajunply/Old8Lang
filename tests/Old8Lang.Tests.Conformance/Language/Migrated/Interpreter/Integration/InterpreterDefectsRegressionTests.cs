@@ -41,9 +41,9 @@ foundC <- rm.has(""c"")
         var ast = interpreter.Build(code);
         ast.Run(interpreter.Manager);
 
-        Assert.Equal(true, ((BoolLangValue)interpreter.Manager.GetValue(new LangId("foundA"))!).Value);
-        Assert.Equal(true, ((BoolLangValue)interpreter.Manager.GetValue(new LangId("foundB"))!).Value);
-        Assert.Equal(false, ((BoolLangValue)interpreter.Manager.GetValue(new LangId("foundC"))!).Value);
+        Assert.True(((BoolLangValue)interpreter.Manager.GetValue(new LangId("foundA"))!).Value);
+        Assert.True(((BoolLangValue)interpreter.Manager.GetValue(new LangId("foundB"))!).Value);
+        Assert.False(((BoolLangValue)interpreter.Manager.GetValue(new LangId("foundC"))!).Value);
     }
 
     [Fact]

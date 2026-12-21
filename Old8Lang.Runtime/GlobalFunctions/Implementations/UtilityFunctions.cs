@@ -178,7 +178,7 @@ public sealed class RangeFunction : BaseGlobalFunction
         var start = Convert.ToInt32(startValue);
         var end = Convert.ToInt32(endValue);
         var step = Convert.ToInt32(stepValue);
-        return BuildRangeIntegers(start, end, step, new SourcePosition()).ToArray();
+        return [.. BuildRangeIntegers(start, end, step, new SourcePosition())];
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -199,7 +199,7 @@ public sealed class RangeFunction : BaseGlobalFunction
     private static List<LangValueType> BuildRangeValues(int start, int end, int step, SourcePosition position)
     {
         var numbers = BuildRangeIntegers(start, end, step, position);
-        return numbers.Select(static n => (LangValueType)new IntLangValue(n)).ToList();
+        return [.. numbers.Select(static n => (LangValueType)new IntLangValue(n))];
     }
 
     private static List<int> BuildRangeIntegers(int start, int end, int step, SourcePosition position)

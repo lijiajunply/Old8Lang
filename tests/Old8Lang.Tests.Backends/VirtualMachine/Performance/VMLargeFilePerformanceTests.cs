@@ -17,7 +17,7 @@ public class VMLargeFilePerformanceTests
         vm.Execute();
         sw.Stop();
 
-        Assert.Equal(true, sw.Elapsed.TotalSeconds < 8);
+        Assert.True(sw.Elapsed.TotalSeconds < 8);
     }
 
     [Fact]
@@ -28,7 +28,7 @@ public class VMLargeFilePerformanceTests
         _ = CompileHelper.CompileToBytecode(code);
         sw.Stop();
 
-        Assert.Equal(true, sw.Elapsed.TotalSeconds < 15);
+        Assert.True(sw.Elapsed.TotalSeconds < 15);
     }
 
     private static string ReadFixedLargeScript()

@@ -332,8 +332,8 @@ public sealed class GuiSession
         GuiState[] added;
         lock (_gate)
         {
-            removed = _observedStates.Where(state => !current.Contains(state)).ToArray();
-            added = current.Where(state => !_observedStates.Contains(state)).ToArray();
+            removed = [.. _observedStates.Where(state => !current.Contains(state))];
+            added = [.. current.Where(state => !_observedStates.Contains(state))];
             foreach (var state in removed)
             {
                 _observedStates.Remove(state);
@@ -381,7 +381,7 @@ public sealed class GuiSession
         GuiState[] states;
         lock (_gate)
         {
-            states = _observedStates.ToArray();
+            states = [.. _observedStates];
             _observedStates.Clear();
         }
 

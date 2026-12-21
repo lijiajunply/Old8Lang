@@ -67,7 +67,7 @@ public class VMProfiler
     /// <summary>
     /// 获取当前所有函数统计快照（供调试器 Memory 作用域读取）。
     /// </summary>
-    public IReadOnlyList<FunctionProfile> GetFunctionProfiles() => _functionProfiles.Values.ToList();
+    public IReadOnlyList<FunctionProfile> GetFunctionProfiles() => [.. _functionProfiles.Values];
 
     /// <summary>
     /// 重置所有统计数据

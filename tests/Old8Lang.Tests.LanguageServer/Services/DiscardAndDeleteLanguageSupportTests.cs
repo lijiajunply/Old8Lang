@@ -65,7 +65,7 @@ public class DiscardAndDeleteLanguageSupportTests : IDisposable
         var parser = new LangParser.LangParser(tokens, code, "discard_del.old8");
         var program = parser.ParseProgram();
 
-        Assert.NotNull(program); Assert.NotSame(null, program);
+        Assert.NotNull(program); Assert.IsAssignableFrom<object>(program);
     }
 
     [Fact]

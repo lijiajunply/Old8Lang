@@ -814,7 +814,7 @@ public partial class VariateManager
         {
             lock (ImportInfosLock)
             {
-                return ImportInfosList.ToList(); // 返回副本以避免外部修改
+                return [.. ImportInfosList]; // 返回副本以避免外部修改
             }
         }
     }

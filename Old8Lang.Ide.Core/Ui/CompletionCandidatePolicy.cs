@@ -18,7 +18,7 @@ public static class CompletionCandidatePolicy
 
         return includeSnippets
             ? items
-            : items.Where(item => item.Kind != SnippetKind).ToList();
+            : [.. items.Where(item => item.Kind != SnippetKind)];
     }
 
     /// <summary>
@@ -45,9 +45,7 @@ public static class CompletionCandidatePolicy
             return items;
         }
 
-        return items
-            .Where(item => item.Kind != SnippetKind || !labels.Contains(item.Label))
-            .ToList();
+        return [.. items.Where(item => item.Kind != SnippetKind || !labels.Contains(item.Label))];
     }
 }
 

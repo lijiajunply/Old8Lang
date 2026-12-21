@@ -21,7 +21,7 @@ public partial class VirtualMachine
         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Int)
         {
             long fastResult = (long)a.AsInt + (long)b.AsInt;
-            if (fastResult > int.MaxValue || fastResult < int.MinValue)
+            if (fastResult is > int.MaxValue or < int.MinValue)
             {
                 return VmValue.FromLong(fastResult);
             }
@@ -150,7 +150,7 @@ public partial class VirtualMachine
         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Int)
         {
             long fastResult = (long)a.AsInt - (long)b.AsInt;
-            if (fastResult > int.MaxValue || fastResult < int.MinValue)
+            if (fastResult is > int.MaxValue or < int.MinValue)
             {
                 return VmValue.FromLong(fastResult);
             }
@@ -234,7 +234,7 @@ public partial class VirtualMachine
         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Int)
         {
             long fastResult = (long)a.AsInt * (long)b.AsInt;
-            if (fastResult > int.MaxValue || fastResult < int.MinValue)
+            if (fastResult is > int.MaxValue or < int.MinValue)
             {
                 return VmValue.FromLong(fastResult);
             }

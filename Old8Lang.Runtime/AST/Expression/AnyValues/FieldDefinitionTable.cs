@@ -55,7 +55,7 @@ public class FieldDefinitionTable
     /// </summary>
     public List<string> GetAllFieldNames()
     {
-        return _fieldMap.Keys.ToList();
+        return [.. _fieldMap.Keys];
     }
 
     /// <summary>

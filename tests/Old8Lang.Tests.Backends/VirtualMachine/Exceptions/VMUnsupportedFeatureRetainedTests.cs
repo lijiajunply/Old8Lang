@@ -55,7 +55,7 @@ public class VMUnsupportedFeatureRetainedTests
         vm.Execute();
 
         var value = Assert.IsType<AST.Expression.Value.ThreadLangValue>(vm.GetGlobalVariable("value"));
-        Assert.Equal(true, value.Id > 0);
+        Assert.True(value.Id > 0);
     }
 
     [Fact]

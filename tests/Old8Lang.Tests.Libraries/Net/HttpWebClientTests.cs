@@ -41,7 +41,7 @@ public class HttpWebClientTests
             {
                 lock (_gate)
                 {
-                    return _requests.ToArray();
+                    return [.. _requests];
                 }
             }
         }
@@ -137,7 +137,7 @@ public class HttpWebClientTests
                 }
             }
 
-            var headerText = Encoding.ASCII.GetString(headerBytes.ToArray());
+            var headerText = Encoding.ASCII.GetString([.. headerBytes]);
             var lines = headerText.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
             if (lines.Length == 0)
             {

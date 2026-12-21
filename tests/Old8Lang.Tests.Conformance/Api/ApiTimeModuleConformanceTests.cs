@@ -142,7 +142,7 @@ public class ApiTimeModuleConformanceTests
         {
             CaseId = "API-MOD-TIME005-N1",
             ApiIds = [.. Enumerable.Range(39, 25).Select(n => $"API-MOD-{n:000}")
-                .Where(id => id != "API-MOD-045" && id != "API-MOD-046")],
+                .Where(id => id is not "API-MOD-045" and not "API-MOD-046")],
             ScenarioIds = Dims([.. Enumerable.Range(39, 25).Where(n => n is not 45 and not 46)], "invalid_args_negative"),
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """

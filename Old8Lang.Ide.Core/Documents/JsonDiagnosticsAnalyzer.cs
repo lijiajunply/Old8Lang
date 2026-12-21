@@ -37,10 +37,9 @@ public static class JsonDiagnosticsAnalyzer
             }
         }
 
-        return diagnostics
+        return [.. diagnostics
             .OrderBy(d => d.Range.Start.Line)
-            .ThenBy(d => d.Range.Start.Character)
-            .ToArray();
+            .ThenBy(d => d.Range.Start.Character)];
     }
 
     private static LspDiagnostic CreateDiagnostic(string text, int offset, int length, int severity, string message)

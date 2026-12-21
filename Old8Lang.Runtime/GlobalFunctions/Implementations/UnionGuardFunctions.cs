@@ -27,7 +27,7 @@ public sealed class UnionInitGuardFunction : BaseGlobalFunction
         var values = EvaluateParameters(parameters, manager);
         UnionRuntime.ValidateUnionInitCall(
             values[0],
-            values.Skip(1).Cast<object?>().ToList(),
+            [.. values.Skip(1).Cast<object?>()],
             position);
         return new BoolLangValue(true);
     }

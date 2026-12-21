@@ -214,7 +214,7 @@ public partial class ThreadLangValue : LangValueType
             unwrapped = tie.InnerException;
         }
 
-        if (unwrapped is Old8Exception || unwrapped is Compiler.Helpers.LangThrownException)
+        if (unwrapped is Old8Exception or Compiler.Helpers.LangThrownException)
         {
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(unwrapped).Throw();
         }

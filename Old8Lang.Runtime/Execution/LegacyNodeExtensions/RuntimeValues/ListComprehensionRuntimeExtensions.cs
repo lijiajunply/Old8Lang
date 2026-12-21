@@ -10,12 +10,14 @@ namespace Old8Lang.AST.Expression.Intermediates;
 /// </summary>
 internal static class ListComprehensionRuntimeExtensions
 {
+    extension(ListComprehension node)
+    {
     /// <summary>
     /// 检查条件是否满足
     /// </summary>
     /// <param name="manager">变量管理器</param>
     /// <returns>条件是否满足</returns>
-    internal static bool CheckCondition(this ListComprehension node, VariateManager manager)
+    internal bool CheckCondition(VariateManager manager)
     {
         // 如果没有条件，直接返回true
         if (node.Condition is null)
@@ -43,7 +45,7 @@ internal static class ListComprehensionRuntimeExtensions
     /// <param name="manager">变量管理器</param>
     /// <param name="loops">嵌套的for循环列表</param>
     /// <returns>生成的元素列表</returns>
-    internal static List<LangValueType> ProcessNestedLoops(this ListComprehension node, VariateManager manager, List<ListComprehension> loops)
+    internal List<LangValueType> ProcessNestedLoops(VariateManager manager, List<ListComprehension> loops)
     {
         var resultList = new List<LangValueType>();
 
@@ -108,7 +110,7 @@ internal static class ListComprehensionRuntimeExtensions
             // 如果还有更多嵌套循环，递归处理
             if (loops.Count > 1)
             {
-                var nestedResults = node.ProcessNestedLoops(newManager, loops.Skip(1).ToList());
+                var nestedResults = node.ProcessNestedLoops(newManager, [.. loops.Skip(1)]);
                 resultList.AddRange(nestedResults);
             }
             else
@@ -142,5 +144,6 @@ internal static class ListComprehensionRuntimeExtensions
         }
 
         return resultList;
+    }
     }
 }

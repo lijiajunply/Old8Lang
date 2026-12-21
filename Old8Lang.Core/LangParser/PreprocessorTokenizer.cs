@@ -312,7 +312,7 @@ public class PreprocessorTokenizer
             {
                 return true;
             }
-            if (_input[i] != ' ' && _input[i] != '\t' && _input[i] != '\r')
+            if (_input[i] is not ' ' and not '\t' and not '\r')
             {
                 return false;
             }

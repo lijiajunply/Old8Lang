@@ -508,7 +508,7 @@ public sealed class InstanceMethodRegistry
     {
         lock (_registerLock)
         {
-            return _methodsByType.Keys.ToList();
+            return [.. _methodsByType.Keys];
         }
     }
 

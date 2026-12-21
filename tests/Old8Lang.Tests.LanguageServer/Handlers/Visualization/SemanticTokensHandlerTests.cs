@@ -35,7 +35,7 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         testOutputHelper.WriteLine($"Semantic tokens count: {result.Data.Length}");
         testOutputHelper.WriteLine("Semantic tokens generated successfully");
@@ -65,7 +65,7 @@ func calculate(x:int) -> int {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         testOutputHelper.WriteLine($"Generated {result.Data.Length} semantic tokens for function and variables");
     }
@@ -96,7 +96,7 @@ class Person {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         testOutputHelper.WriteLine($"Generated {result.Data.Length} semantic tokens for class");
     }
@@ -120,7 +120,7 @@ class Person {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         if (result.Data != null)
         {
@@ -157,7 +157,7 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         testOutputHelper.WriteLine("Semantic tokens range query completed");
     }
@@ -191,8 +191,8 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert - Legend 中 Operator 的索引为 22
-        Assert.NotNull(result); Assert.NotSame(null, result);
-        Assert.Equal(false, result!.Data.IsDefault);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.False(result!.Data.IsDefault);
         var tokens = Decode(result.Data);
         Assert.Contains(tokens, token => token is { Line: 1, Start: 14, Length: 2, TokenType: 22 });
         Assert.Contains(tokens, token => token is { Line: 8, Start: 6, Length: 2, TokenType: 22 });
@@ -219,7 +219,7 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert - Operator 索引为 22，分别定位 `..` 与 `...`
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         var tokens = Decode(result!.Data);
         Assert.Contains(tokens, token => token is { Line: 1, Start: 7, Length: 2, TokenType: 22 });
         Assert.Contains(tokens, token => token is { Line: 2, Start: 14, Length: 3, TokenType: 22 });
@@ -249,7 +249,7 @@ func test() -> void {
         var handler = new SemanticTokensHandler(documentManager);
 
         // Assert - 能够创建Handler说明配置正确
-        Assert.NotNull(handler); Assert.NotSame(null, handler);
+        Assert.NotNull(handler); Assert.IsAssignableFrom<object>(handler);
 
         testOutputHelper.WriteLine("Semantic tokens handler configured correctly");
     }

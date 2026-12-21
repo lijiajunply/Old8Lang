@@ -28,9 +28,8 @@ public class ArrayGroupAdjacentByMethod : BaseInstanceMethod, IIlNativeValueInst
         VariateManager manager, SourcePosition position)
     {
         var array = (ArrayLangValue)instance;
-        var keySelector = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager)) as FuncLangValue;
 
-        if (keySelector == null)
+        if (parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager)) is not FuncLangValue keySelector)
         {
             throw new ArgumentError(position, "keySelector 参数必须是函数类型");
         }
@@ -135,7 +134,7 @@ public class ArrayGroupAdjacentByMethod : BaseInstanceMethod, IIlNativeValueInst
     {
         if (instance is ILangList langList)
         {
-            return langList.GetItems().ToList();
+            return [.. langList.GetItems()];
         }
 
         throw new ArgumentException($"实例必须是列表或数组类型，当前类型：{instance.GetType().Name}");

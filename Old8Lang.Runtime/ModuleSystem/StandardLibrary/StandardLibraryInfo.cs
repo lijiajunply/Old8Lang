@@ -178,7 +178,7 @@ public class StandardLibraryInfo
             assembly: null,
             assemblyName: assemblyName,
             importMode: StandardLibraryImportMode.Types,
-            typeConfigs: typeConfigs.ToList(),
+            typeConfigs: [.. typeConfigs],
             enableSubNamespaceImport: false,
             rootNamespace: null);
     }
@@ -195,7 +195,7 @@ public class StandardLibraryInfo
             assembly: null,
             assemblyName: assemblyName,
             importMode: StandardLibraryImportMode.Types,
-            typeConfigs: typeConfigs.ToList(),
+            typeConfigs: [.. typeConfigs],
             enableSubNamespaceImport: false,
             rootNamespace: null);
     }

@@ -379,7 +379,7 @@ public class DebugProfilerService
 
                 if (frameId is > 0)
                 {
-                    filtered = filtered.Where(snapshot => snapshot.FrameId == frameId.Value).ToList();
+                    filtered = [.. filtered.Where(snapshot => snapshot.FrameId == frameId.Value)];
                 }
                 else if (filtered.Select(snapshot => snapshot.FrameId).Distinct().Count() > 1)
                 {

@@ -91,7 +91,7 @@ public static class LazySequenceLanguageRuntime
         callback.Run(manager, [.. arguments]);
 
     public static bool IsFiniteSource(LangValueType source) =>
-        source is not LazySequenceLangValue { IsFinite: false } && source is not GeneratorLangValue;
+        source is not LazySequenceLangValue { IsFinite: false } and not GeneratorLangValue;
 
     public static LazySequenceLangValue OfType(
         LangValueType source,

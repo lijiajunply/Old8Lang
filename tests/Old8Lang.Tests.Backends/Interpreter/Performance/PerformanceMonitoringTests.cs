@@ -39,8 +39,8 @@ public class PerformanceMonitoringTests
         monitor.StopMonitoring();
         var metrics = monitor.GetMetrics();
 
-        Assert.Equal(true, metrics.ExecutionTimeMs >= 0);
-        Assert.Equal(true, metrics.LoopIterationCount > 0);
+        Assert.True(metrics.ExecutionTimeMs >= 0);
+        Assert.True(metrics.LoopIterationCount > 0);
     }
 
     [Fact]
@@ -62,8 +62,8 @@ public class PerformanceMonitoringTests
         var metrics = monitor.GetMetrics();
 
         // 变量查找应该被记录（缓存跟踪已启用）
-        Assert.Equal(true, metrics.VariableLookupCount >= 0);
-        Assert.Equal(true, metrics.ExecutionTimeMs >= 0);
+        Assert.True(metrics.VariableLookupCount >= 0);
+        Assert.True(metrics.ExecutionTimeMs >= 0);
     }
 
     [Fact]
@@ -104,8 +104,8 @@ public class PerformanceMonitoringTests
 
         Assert.NotEmpty(report);
         var parsed = System.Text.Json.JsonDocument.Parse(report);
-        Assert.NotNull(parsed); Assert.NotSame(null, parsed);
-        Assert.Equal(true, parsed.RootElement.TryGetProperty("executionTimeMs", out _));
+        Assert.NotNull(parsed); Assert.IsAssignableFrom<object>(parsed);
+        Assert.True(parsed.RootElement.TryGetProperty("executionTimeMs", out _));
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public class PerformanceMonitoringTests
         try
         {
             reporter.SaveReport(report, tempFile);
-            Assert.Equal(true, File.Exists(tempFile));
+            Assert.True(File.Exists(tempFile));
             Assert.NotEmpty(File.ReadAllText(tempFile));
         }
         finally
@@ -175,8 +175,8 @@ public class PerformanceMonitoringTests
         var metrics = monitor.GetMetrics();
 
         // 内存使用量应该被记录（可能为0如果GC回收了）
-        Assert.Equal(true, metrics.MemoryUsageBytes >= 0);
-        Assert.Equal(true, metrics.GCCollectionCount >= 0);
+        Assert.True(metrics.MemoryUsageBytes >= 0);
+        Assert.True(metrics.GCCollectionCount >= 0);
     }
 
     [Fact]
@@ -188,7 +188,7 @@ public class PerformanceMonitoringTests
         ast.Run(interpreter.Manager);
 
         // 无异常即通过 - 验证无监控时正常运行
-        Assert.Equal(true, true);
+        Assert.True(true);
     }
 
     [Fact]
@@ -205,6 +205,6 @@ public class PerformanceMonitoringTests
         var metrics = monitor.GetMetrics();
 
         // 对象池统计应该被收集
-        Assert.NotNull(metrics.ObjectPoolStats); Assert.NotSame(null, metrics.ObjectPoolStats);
+        Assert.NotNull(metrics.ObjectPoolStats); Assert.IsAssignableFrom<object>(metrics.ObjectPoolStats);
     }
 }

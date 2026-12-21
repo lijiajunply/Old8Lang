@@ -19,28 +19,26 @@ namespace Old8Lang.Bytecode.VM;
 public partial class VirtualMachine
 {
     private bool _toolingEnabled;
-    private VMProfiler? _profiler;
-    private VMDebugger? _debugger;
 
     /// <summary>性能分析器（null 表示不分析）</summary>
     public VMProfiler? Profiler
     {
-        get => _profiler;
+        get => field;
         set
         {
-            _profiler = value;
-            _toolingEnabled = value is not null || _debugger is not null;
+            field = value;
+            _toolingEnabled = value is not null || Debugger is not null;
         }
     }
 
     /// <summary>调试器（null 表示不调试）</summary>
     public VMDebugger? Debugger
     {
-        get => _debugger;
+        get => field;
         set
         {
-            _debugger = value;
-            _toolingEnabled = value is not null || _profiler is not null;
+            field = value;
+            _toolingEnabled = value is not null || Profiler is not null;
         }
     }
 
@@ -262,7 +260,7 @@ public partial class VirtualMachine
     /// <summary>获取当前执行线程的实时调用栈帧（栈顶在前）</summary>
     public IReadOnlyList<CallFrame> GetLiveCallStackFrames()
     {
-        return CallStack.ToArray();
+        return [.. CallStack];
     }
 
     /// <summary>获取当前虚拟机的用户全局变量快照（供 DAP Globals 作用域使用）</summary>

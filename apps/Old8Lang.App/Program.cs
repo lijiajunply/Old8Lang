@@ -53,7 +53,7 @@ public abstract class Program
         if (parsedArgs.Length > 0 && parsedArgs[0].Equals("new", StringComparison.OrdinalIgnoreCase))
         {
             var newCmd = new NewCommand();
-            return newCmd.Execute(parsedArgs.Skip(1).ToArray());
+            return newCmd.Execute([.. parsedArgs.Skip(1)]);
         }
 
         // 应用组合根显式装配官方模块；语言核心本身不再引用扩展库程序集。
@@ -404,7 +404,7 @@ public abstract class Program
         }
 
         testOptions = new TestRunOptions(enabled, runId, filters, eventsPath);
-        return processed.ToArray();
+        return [.. processed];
     }
 
     private static string[] ParseDebugAndLogOptions(string[] args, ref bool debugEnabled,
@@ -414,14 +414,14 @@ public abstract class Program
 
         for (int i = 0; i < processedArgs.Count; i++)
         {
-            if (processedArgs[i] == "-d" || processedArgs[i] == "--debug")
+            if (processedArgs[i] is "-d" or "--debug")
             {
                 debugEnabled = true;
                 logLevel = Compiler.Compiler.LogLevel.Debug;
                 processedArgs.RemoveAt(i);
                 i--;
             }
-            else if (processedArgs[i] == "-l" || processedArgs[i] == "--log-level")
+            else if (processedArgs[i] is "-l" or "--log-level")
             {
                 if (i + 1 < processedArgs.Count)
                 {
@@ -449,7 +449,7 @@ public abstract class Program
             }
         }
 
-        return processedArgs.ToArray();
+        return [.. processedArgs];
     }
 
     /// <summary>

@@ -105,12 +105,11 @@ public static class CompileChurnRunner
                     i++;
                     break;
                 case "--checkpoints" when i + 1 < args.Length:
-                    checkpoints = args[++i]
+                    checkpoints = [.. args[++i]
                         .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                         .Select(int.Parse)
                         .OrderBy(x => x)
-                        .Distinct()
-                        .ToArray();
+                        .Distinct()];
                     break;
                 case "--max-mb" when i + 1 < args.Length && int.TryParse(args[i + 1], out var mb):
                     maxGrowthMb = mb;

@@ -27,9 +27,8 @@ public class ListGroupAdjacentByMethod : BaseInstanceMethod, IIlNativeValueInsta
         VariateManager manager, SourcePosition position)
     {
         var list = (ListLangValue)instance;
-        var keySelector = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager)) as FuncLangValue;
 
-        if (keySelector == null)
+        if (parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager)) is not FuncLangValue keySelector)
         {
             throw new ArgumentError(position, "keySelector 参数必须是函数类型");
         }
@@ -144,7 +143,7 @@ public class ListGroupAdjacentByMethod : BaseInstanceMethod, IIlNativeValueInsta
         }
         else if (instance is object?[] arrayInstance)
         {
-            list = arrayInstance.ToList();
+            list = [.. arrayInstance];
         }
         else
         {

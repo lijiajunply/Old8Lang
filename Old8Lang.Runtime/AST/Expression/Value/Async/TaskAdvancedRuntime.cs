@@ -248,7 +248,7 @@ public static class TaskAdvancedRuntime
     public static TaskLangValue RetryFromLangCallables(
         IReadOnlyList<LangValueType> args, SourcePosition position)
     {
-        if (args.Count < 2 || args.Count > 5)
+        if (args.Count is < 2 or > 5)
             throw new ArgumentError(position,
                 $"Task.Retry 期望 2-5 个参数(factory, attempts, delay, shouldRetry, token)，但提供了 {args.Count} 个");
 

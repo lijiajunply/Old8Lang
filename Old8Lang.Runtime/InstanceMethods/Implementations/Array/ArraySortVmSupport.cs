@@ -34,7 +34,7 @@ internal static class ArraySortVmSupport
                 return [.. list];
             case ILangList langList:
                 // ArrayLangValue / ListLangValue 等走这里，元素是 LangValueType
-                return langList.GetItems().Cast<object?>().ToList();
+                return [.. langList.GetItems().Cast<object?>()];
             case null:
                 return [];
             default:

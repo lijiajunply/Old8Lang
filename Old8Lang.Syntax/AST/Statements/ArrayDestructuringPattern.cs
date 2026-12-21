@@ -6,7 +6,7 @@ public sealed class ArrayDestructuringPattern(
     DestructuringRestTarget rest,
     SourcePosition position = default)
 {
-    public IReadOnlyList<DestructuringTarget> Targets { get; } = targets.ToArray();
+    public IReadOnlyList<DestructuringTarget> Targets { get; } = [.. targets];
     public DestructuringRestTarget Rest { get; } = rest;
     public SourcePosition Position { get; } = position;
 }

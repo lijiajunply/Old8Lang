@@ -107,9 +107,9 @@ public class PythonProcessExitTests
         var expectedMachines = RuntimeInformation.ProcessArchitecture switch
         {
             Architecture.X64 => new[] { "x86_64", "amd64", "x64" },
-            Architecture.Arm64 => new[] { "arm64", "aarch64" },
-            Architecture.X86 => new[] { "i386", "i686", "x86" },
-            Architecture.Arm => new[] { "armv7l", "armv6l", "arm" },
+            Architecture.Arm64 => ["arm64", "aarch64"],
+            Architecture.X86 => ["i386", "i686", "x86"],
+            Architecture.Arm => ["armv7l", "armv6l", "arm"],
             _ => []
         };
 

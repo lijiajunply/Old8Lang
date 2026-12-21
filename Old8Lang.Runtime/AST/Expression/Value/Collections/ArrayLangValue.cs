@@ -169,7 +169,7 @@ public partial class ArrayLangValue : LangValueType, ILangList
         RunResult.Length > 0 && RunResult[0] is null ? $"[{string.Join(", ", Values)}]" :
         $"[{string.Join(", ", RunResult)}]"; // Old8Lang 风格的数组，使用 [ ] 包裹
 
-    public override object GetValue() => Apis.ListToObjects(RunResult.ToList());
+    public override object GetValue() => Apis.ListToObjects([.. RunResult]);
     public IEnumerable<LangValueType> GetItems() => RunResult;
     public int GetLength() => RunResult.Length;
 

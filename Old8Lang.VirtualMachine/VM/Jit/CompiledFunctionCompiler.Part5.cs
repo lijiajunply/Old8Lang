@@ -443,7 +443,7 @@ public partial class VirtualMachine
             }
 
             var instructions = function.GetInstructionArray();
-            if (instructions.Length == 0 || instructions.Length > 48)
+            if (instructions.Length is 0 or > 48)
             {
                 return false;
             }

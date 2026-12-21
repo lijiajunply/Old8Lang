@@ -89,19 +89,14 @@ public partial class BytecodeCompiler : IBytecodeCompiler
 
 
     /// <summary>
-    /// 解释器实例，用于类型检查
-    /// </summary>
-    private ILangInterpreter? _interpreter;
-
-    /// <summary>
     /// 解释器实例，用于类型检查；赋值时同步使用其模块目录。
     /// </summary>
     public ILangInterpreter? Interpreter
     {
-        get => _interpreter;
+        get => field;
         set
         {
-            _interpreter = value;
+            field = value;
             if (value is not null)
             {
                 StandardLibraries = value.Manager.StandardLibraries;
@@ -502,11 +497,10 @@ public partial class BytecodeCompiler : IBytecodeCompiler
                 var specifiers = import.GetImportSpecifiers();
                 if (specifiers.Count > 0)
                 {
-                    dependency.ImportedSymbols = specifiers
+                    dependency.ImportedSymbols = [.. specifiers
                         .Select(specifier => new ImportedSymbol(
                             specifier.Name,
-                            specifier.Alias == specifier.Name ? null : specifier.Alias))
-                        .ToList();
+                            specifier.Alias == specifier.Name ? null : specifier.Alias))];
                 }
                 else
                 {

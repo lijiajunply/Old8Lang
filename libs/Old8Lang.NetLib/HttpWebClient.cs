@@ -173,7 +173,7 @@ public class HttpWebClient : IDisposable
     public async Task<HttpResponse> UploadFilesAsync(string url, IEnumerable<string> filePaths,
         string parameterName = "files", Dictionary<string, string>? additionalFields = null)
     {
-        var enumerable = filePaths as string[] ?? filePaths.ToArray();
+        var enumerable = filePaths as string[] ?? [.. filePaths];
         if (filePaths == null || enumerable.Length == 0)
         {
             throw new ArgumentException("文件路径列表不能为空", nameof(filePaths));

@@ -51,7 +51,8 @@ ANY_METHOD_DECL_RE = re.compile(
     re.DOTALL,
 )
 CALL_NAME_RE = re.compile(r"\b([A-Za-z_]\w*)\s*(?:<[^;{}()]*>)?\s*\(")
-WEAK_ASSERT_NAMES = {"NotNull", "True", "False"}
+WEAK_ASSERT_NAMES = {"NotNull"}
+TRIVIAL_BOOL_ASSERT_RE = re.compile(r"\bAssert\.(?:True|False)\(\s*(?:true|false)\s*\)")
 
 
 @dataclass(frozen=True)
@@ -232,7 +233,15 @@ def weak_test_methods(text: str) -> list[tuple[str, int, str]]:
         if not asserts and not helpers and not helper_resolved:
             result.append((name, line, "无有效断言"))
             continue
-        if not helpers and not helper_resolved and asserts and all(a in WEAK_ASSERT_NAMES for a in asserts):
+        trivial_bool_asserts = TRIVIAL_BOOL_ASSERT_RE.findall(body)
+        only_trivial_bool = (
+            asserts
+            and all(a in {"True", "False"} for a in asserts)
+            and len(trivial_bool_asserts) == len(asserts)
+        )
+        if not helpers and not helper_resolved and asserts and (
+            all(a in WEAK_ASSERT_NAMES for a in asserts) or only_trivial_bool
+        ):
             result.append((name, line, "仅含 NotNull/True/False 弱断言"))
     return result
 

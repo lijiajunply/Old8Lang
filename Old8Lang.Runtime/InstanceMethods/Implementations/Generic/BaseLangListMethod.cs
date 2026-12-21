@@ -24,7 +24,7 @@ public abstract class BaseLangListMethod : BaseInstanceMethod
     {
         if (instance is ILangList langList)
         {
-            return langList.GetItems().ToList();
+            return [.. langList.GetItems()];
         }
         throw new ArgumentException($"实例必须实现 ILangList 接口，当前类型：{instance.TypeToString()}");
     }
@@ -36,7 +36,7 @@ public abstract class BaseLangListMethod : BaseInstanceMethod
     {
         if (instance is ILangList langList)
         {
-            return langList.GetItems().ToList();
+            return [.. langList.GetItems()];
         }
 
         throw new ArgumentException($"实例必须实现 ILangList 接口，当前类型：{instance.GetType().Name}");
@@ -69,7 +69,7 @@ public abstract class BaseLangListMethod : BaseInstanceMethod
     {
         if (instance is ILangList langList)
         {
-            return langList.GetItems().Cast<object?>().ToList();
+            return [.. langList.GetItems().Cast<object?>()];
         }
         else if (instance is object[] arr)
         {
@@ -92,7 +92,7 @@ public abstract class BaseLangListMethod : BaseInstanceMethod
         }
         else if (instance is System.Collections.IList ilist)
         {
-            return ilist.Cast<object?>().ToList();
+            return [.. ilist.Cast<object?>()];
         }
         // 支持 Tuple<object?, object?> (VM 模式下的元组表示)
         else if (VmTupleShape.TryGetElements(instance, out var tupleElements))

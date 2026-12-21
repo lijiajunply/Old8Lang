@@ -63,7 +63,7 @@ public class ExtensionMethodWrapper(
         get
         {
             // 所有参数都是用户定义的参数（不包括隐式的 this）
-            return function.Ids!.Select(id => id.IdName).ToArray();
+            return [.. function.Ids!.Select(id => id.IdName)];
         }
     }
 
@@ -382,7 +382,7 @@ public class ExtensionMethodWrapper(
             {
                 var pairValues = targetGenericParameters.Count >= 2
                     ? new[] { key, value }
-                    : new[] { key };
+                    : [key];
                 ValidateTypeArgumentTuple(targetGenericParameters, pairValues, manager, position);
             }
 
@@ -509,7 +509,7 @@ public class ExtensionMethodWrapper(
 
         if (dictionary.Tuples.Count > 0)
         {
-            return dictionary.Tuples.Select(t => (t.Get(0), t.Get(1))).ToList();
+            return [.. dictionary.Tuples.Select(t => (t.Get(0), t.Get(1)))];
         }
 
         return [];

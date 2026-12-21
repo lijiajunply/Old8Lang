@@ -79,7 +79,7 @@ public partial class DictionaryLangValue : LangValueType, ILangList
         SourcePosition position = default) :
         base(position)
     {
-        Tuples = list.Select(x => new TupleLangValue(x.Key, x.Value)).ToList();
+        Tuples = [.. list.Select(x => new TupleLangValue(x.Key, x.Value))];
         KeyType = keyType;
         ValueType = valueType;
     }

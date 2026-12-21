@@ -190,7 +190,7 @@ public partial class StatementParser : ParserBase
                 }
 
                 // 遇到非标识符/逗号，说明不是 for-in 语句
-                if (token.Type != LangTokenType.Identifier && token.Type != LangTokenType.Comma)
+                if (token.Type is not LangTokenType.Identifier and not LangTokenType.Comma)
                 {
                     break;
                 }
@@ -382,9 +382,9 @@ public partial class StatementParser : ParserBase
         }
 
         // 处理class或mixin定义：[abstract] class identifier block 或 mixin identifier block
-        if (CurrentToken.Type == LangTokenType.Class ||
-            CurrentToken.Type == LangTokenType.Mixin ||
-            CurrentToken.Type == LangTokenType.Abstract)
+        if (CurrentToken.Type is LangTokenType.Class or
+            LangTokenType.Mixin or
+            LangTokenType.Abstract)
         {
             return _classParser.ParseClassDeclaration();
         }
@@ -408,9 +408,9 @@ public partial class StatementParser : ParserBase
         }
 
         // 处理import语句：import module, lazy import module, 或 dynamic import module
-        if (CurrentToken.Type == LangTokenType.Import ||
-            CurrentToken.Type == LangTokenType.Lazy ||
-            CurrentToken.Type == LangTokenType.Dynamic)
+        if (CurrentToken.Type is LangTokenType.Import or
+            LangTokenType.Lazy or
+            LangTokenType.Dynamic)
         {
             return ParseImportStatement();
         }
@@ -561,8 +561,8 @@ public partial class StatementParser : ParserBase
                                 return ParseSet();
                             }
                             // 检查是否是可空联合类型或可空交叉类型（例如 "a:int? | string" 或 "a:T? & U"）
-                            else if (fourthToken.Type == LangTokenType.Pipe ||
-                                     fourthToken.Type == LangTokenType.Ampersand)
+                            else if (fourthToken.Type is LangTokenType.Pipe or
+                                     LangTokenType.Ampersand)
                             {
                                 // 这是带有联合类型或交叉类型注解的赋值语句
                                 CurrentIndex = savedIndex;
@@ -589,7 +589,7 @@ public partial class StatementParser : ParserBase
                             return ParseSet();
                         }
                         // 检查是否是联合类型或交叉类型（例如 "a:int | string" 或 "a:A & B"）
-                        else if (thirdToken.Type == LangTokenType.Pipe || thirdToken.Type == LangTokenType.Ampersand)
+                        else if (thirdToken.Type is LangTokenType.Pipe or LangTokenType.Ampersand)
                         {
                             // 这是带有联合类型或交叉类型注解的赋值语句
                             CurrentIndex = savedIndex;

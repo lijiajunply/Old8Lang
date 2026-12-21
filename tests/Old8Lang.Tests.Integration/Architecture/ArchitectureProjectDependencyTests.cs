@@ -378,7 +378,7 @@ public class ArchitectureProjectDependencyTests
     {
         var projectPath = Path.Combine(root, projectRelativePath);
         var document = XDocument.Load(projectPath);
-        return document
+        return [.. document
             .Descendants("ProjectReference")
             .Select(element => element.Attribute("Include")?.Value)
             .Where(include => !string.IsNullOrWhiteSpace(include))
@@ -386,8 +386,7 @@ public class ArchitectureProjectDependencyTests
             .Select(include => include!.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar))
             .Select(include => Path.GetRelativePath(root, Path.GetFullPath(Path.Combine(Path.GetDirectoryName(projectPath)!, include)))
                 .Replace('\\', '/'))
-            .OrderBy(path => path, StringComparer.Ordinal)
-            .ToArray();
+            .OrderBy(path => path, StringComparer.Ordinal)];
     }
 
     private static string RequireRepositoryRoot()

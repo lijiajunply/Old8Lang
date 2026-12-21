@@ -67,7 +67,7 @@ public class ListChunkMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         if (listObj is List<object?> typed)
             return ChunkHelper(typed, size);
         if (listObj is System.Collections.IList ilist)
-            return ChunkHelper(ilist.Cast<object?>().ToList(), size);
+            return ChunkHelper([.. ilist.Cast<object?>()], size);
         throw new ArgumentException($"实例必须是列表类型，实际是 {listObj?.GetType().Name ?? "null"}");
     }
 

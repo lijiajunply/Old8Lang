@@ -41,8 +41,8 @@ public sealed class SnippetPlaceholderSession
     public bool IsActive => _segments.Count > 0;
 
     public IReadOnlyList<SnippetExpander.Placeholder> Snapshot() =>
-        _segments.Select((segment, ordinal) =>
-            new SnippetExpander.Placeholder(ordinal + 1, segment.Start, segment.End)).ToList();
+        [.. _segments.Select((segment, ordinal) =>
+            new SnippetExpander.Placeholder(ordinal + 1, segment.Start, segment.End))];
 
     public bool TryGetCurrentRange(out int start, out int length)
     {

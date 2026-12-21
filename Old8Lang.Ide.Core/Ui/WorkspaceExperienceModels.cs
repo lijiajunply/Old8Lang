@@ -183,7 +183,7 @@ public sealed class ProjectInspectionStore
         IReadOnlyList<(string FilePath, string Reason)> Skipped,
         IReadOnlyList<(string FilePath, string Reason)> Failed);
 
-    public IReadOnlyList<ProjectInspectionSummary> Summaries => _byRoot.Values.Select(state => state.Summary).ToList();
+    public IReadOnlyList<ProjectInspectionSummary> Summaries => [.. _byRoot.Values.Select(state => state.Summary)];
 
     public ProjectInspectionSummary? GetSummary(string rootDirectory) =>
         _byRoot.TryGetValue(NormalizeRoot(rootDirectory), out var state) ? state.Summary : null;
@@ -191,11 +191,11 @@ public sealed class ProjectInspectionStore
     public IReadOnlyList<(string FilePath, string Reason)> GetUninspected(string rootDirectory)
     {
         if (!_byRoot.TryGetValue(NormalizeRoot(rootDirectory), out var state)) return [];
-        return state.Skipped.Concat(state.Failed).ToList();
+        return [.. state.Skipped, .. state.Failed];
     }
 
     public IReadOnlyList<ProjectInspectionIssue> GetAllIssues() =>
-        _byRoot.Values.SelectMany(state => state.Issues).ToList();
+        [.. _byRoot.Values.SelectMany(state => state.Issues)];
 
     public IReadOnlyList<ProjectInspectionIssue> GetIssues(string rootDirectory) =>
         _byRoot.TryGetValue(NormalizeRoot(rootDirectory), out var state) ? state.Issues : [];
@@ -263,7 +263,7 @@ public sealed class ProjectInspectionStore
         var open = new HashSet<string>(
             (openFilePaths ?? []).Where(path => !string.IsNullOrWhiteSpace(path)),
             StringComparer.OrdinalIgnoreCase);
-        return GetAllIssues().Where(issue => !open.Contains(issue.FilePath)).ToList();
+        return [.. GetAllIssues().Where(issue => !open.Contains(issue.FilePath))];
     }
 
     public static bool MatchesProblemFilter(

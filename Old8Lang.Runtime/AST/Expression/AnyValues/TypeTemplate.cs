@@ -1333,7 +1333,7 @@ public partial class TypeTemplate(
     {
         lock (RegistryLock)
         {
-            return TypeRegistry.Keys.ToList();
+            return [.. TypeRegistry.Keys];
         }
     }
 
@@ -1345,7 +1345,7 @@ public partial class TypeTemplate(
     {
         lock (RegistryLock)
         {
-            return TypeRegistry.Values.ToList();
+            return [.. TypeRegistry.Values];
         }
     }
 

@@ -68,8 +68,8 @@ public class VmDapServerTests : IDisposable
 
         // 1. initialize
         var initResp = await client.SendRequestAsync("initialize", new JsonObject { ["adapterID"] = "old8lang" });
-        Assert.Equal(true, initResp["success"]!.GetValue<bool>());
-        Assert.Equal(true, initResp["body"]!["supportsConfigurationDoneRequest"]!.GetValue<bool>());
+        Assert.True(initResp["success"]!.GetValue<bool>());
+        Assert.True(initResp["body"]!["supportsConfigurationDoneRequest"]!.GetValue<bool>());
         var initializedEvt = await client.WaitForEventAsync("initialized");
         Assert.Equal("initialized", initializedEvt["event"]!.GetValue<string>());
 
@@ -80,7 +80,7 @@ public class VmDapServerTests : IDisposable
             ["cwd"] = _tempDir,
             ["stopOnEntry"] = false
         });
-        Assert.Equal(true, launchResp["success"]!.GetValue<bool>());
+        Assert.True(launchResp["success"]!.GetValue<bool>());
 
         // 3. setBreakpoints on line 3 (`doubled <- total * 2`)
         var bpResp = await client.SendRequestAsync("setBreakpoints", new JsonObject
@@ -88,14 +88,14 @@ public class VmDapServerTests : IDisposable
             ["source"] = new JsonObject { ["path"] = scriptPath },
             ["breakpoints"] = new JsonArray { new JsonObject { ["line"] = 3 } }
         });
-        Assert.Equal(true, bpResp["success"]!.GetValue<bool>());
+        Assert.True(bpResp["success"]!.GetValue<bool>());
         var bpList = bpResp["body"]!["breakpoints"]!.AsArray();
         Assert.Single(bpList);
-        Assert.Equal(true, bpList[0]!["verified"]!.GetValue<bool>());
+        Assert.True(bpList[0]!["verified"]!.GetValue<bool>());
 
         // 4. configurationDone -> hits breakpoint at line 3
         var cfgResp = await client.SendRequestAsync("configurationDone", new JsonObject());
-        Assert.Equal(true, cfgResp["success"]!.GetValue<bool>());
+        Assert.True(cfgResp["success"]!.GetValue<bool>());
 
         var stopped = await client.WaitForEventAsync("stopped");
         Assert.Equal("breakpoint", stopped["body"]!["reason"]!.GetValue<string>());
@@ -106,7 +106,7 @@ public class VmDapServerTests : IDisposable
 
         var stackResp = await client.SendRequestAsync("stackTrace", new JsonObject { ["threadId"] = 1 });
         var frames = stackResp["body"]!["stackFrames"]!.AsArray();
-        Assert.Equal(true, frames.Count >= 2);
+        Assert.True(frames.Count >= 2);
         Assert.Equal("add", frames[0]!["name"]!.GetValue<string>());
         Assert.Equal(3, frames[0]!["line"]!.GetValue<int>());
         var topFrameId = frames[0]!["id"]!.GetValue<int>();
@@ -119,7 +119,7 @@ public class VmDapServerTests : IDisposable
         var localsScope = scopes.Single(scope => scope!["name"]!.GetValue<string>() == "Locals");
         var globalsScope = scopes.Single(scope => scope!["name"]!.GetValue<string>() == "Globals");
         var runtimeScope = scopes.Single(scope => scope!["name"]!.GetValue<string>() == "Memory & Runtime");
-        Assert.Equal(true, runtimeScope!["expensive"]!.GetValue<bool>());
+        Assert.True(runtimeScope!["expensive"]!.GetValue<bool>());
 
         var localsRef = localsScope!["variablesReference"]!.GetValue<int>();
         var globalsRef = globalsScope!["variablesReference"]!.GetValue<int>();
@@ -141,8 +141,8 @@ public class VmDapServerTests : IDisposable
         var runtimeResp = await client.SendRequestAsync("variables", new JsonObject { ["variablesReference"] = runtimeRef });
         var runtime = runtimeResp["body"]!["variables"]!.AsArray()
             .ToDictionary(v => v!["name"]!.GetValue<string>(), v => v!["value"]!.GetValue<string>());
-        Assert.Equal(true, long.Parse(runtime["Managed heap (bytes)"]) > 0);
-        Assert.Equal(true, long.Parse(runtime["Total allocated (bytes)"]) > 0);
+        Assert.True(long.Parse(runtime["Managed heap (bytes)"]) > 0);
+        Assert.True(long.Parse(runtime["Total allocated (bytes)"]) > 0);
         Assert.Contains("bytecode (VM)", runtime["Execution mode"]);
 
         // 7. evaluate expression
@@ -151,7 +151,7 @@ public class VmDapServerTests : IDisposable
             ["expression"] = "total + g",
             ["frameId"] = topFrameId
         });
-        Assert.Equal(true, evalResp["success"]!.GetValue<bool>());
+        Assert.True(evalResp["success"]!.GetValue<bool>());
         Assert.Equal("17", evalResp["body"]!["result"]!.GetValue<string>());
 
         var evalPrecedence = await client.SendRequestAsync("evaluate", new JsonObject
@@ -170,7 +170,7 @@ public class VmDapServerTests : IDisposable
 
         // 8. next (line-granular step over to line 4)
         var nextResp = await client.SendRequestAsync("next", new JsonObject { ["threadId"] = 1 });
-        Assert.Equal(true, nextResp["success"]!.GetValue<bool>());
+        Assert.True(nextResp["success"]!.GetValue<bool>());
         var stepStopped = await client.WaitForEventAsync("stopped");
         Assert.Equal("step", stepStopped["body"]!["reason"]!.GetValue<string>());
 
@@ -179,7 +179,7 @@ public class VmDapServerTests : IDisposable
 
         // 9. continue -> program terminates cleanly
         var contResp = await client.SendRequestAsync("continue", new JsonObject { ["threadId"] = 1 });
-        Assert.Equal(true, contResp["success"]!.GetValue<bool>());
+        Assert.True(contResp["success"]!.GetValue<bool>());
 
         var terminated = await client.WaitForEventAsync("terminated");
         Assert.Equal("terminated", terminated["event"]!.GetValue<string>());
@@ -226,7 +226,7 @@ public class VmDapServerTests : IDisposable
                 new JsonObject { ["line"] = 4, ["condition"] = "i == 3" }
             }
         });
-        Assert.Equal(true, bpResp["body"]!["breakpoints"]!.AsArray()[0]!["verified"]!.GetValue<bool>());
+        Assert.True(bpResp["body"]!["breakpoints"]!.AsArray()[0]!["verified"]!.GetValue<bool>());
 
         await client.SendRequestAsync("configurationDone", new JsonObject());
         var stopped = await client.WaitForEventAsync("stopped");
@@ -288,7 +288,7 @@ public class VmDapServerTests : IDisposable
             ["source"] = new JsonObject { ["path"] = scriptPath },
             ["breakpoints"] = new JsonArray { new JsonObject { ["line"] = 3 } }
         });
-        Assert.Equal(true, bpResp["body"]!["breakpoints"]!.AsArray()[0]!["verified"]!.GetValue<bool>());
+        Assert.True(bpResp["body"]!["breakpoints"]!.AsArray()[0]!["verified"]!.GetValue<bool>());
 
         await client.SendRequestAsync("configurationDone", new JsonObject());
         var stopped = await client.WaitForEventAsync("stopped");
@@ -341,7 +341,7 @@ public class VmDapServerTests : IDisposable
                 new JsonObject { ["line"] = 3, ["hitCondition"] = "2" }
             }
         });
-        Assert.Equal(true, bpResp["body"]!["breakpoints"]!.AsArray()[0]!["verified"]!.GetValue<bool>());
+        Assert.True(bpResp["body"]!["breakpoints"]!.AsArray()[0]!["verified"]!.GetValue<bool>());
 
         await client.SendRequestAsync("configurationDone", new JsonObject());
         var stopped = await client.WaitForEventAsync("stopped");
@@ -387,7 +387,7 @@ public class VmDapServerTests : IDisposable
                 new JsonObject { ["line"] = 3, ["logMessage"] = "i={i}" }
             }
         });
-        Assert.Equal(true, bpResp["body"]!["breakpoints"]!.AsArray()[0]!["verified"]!.GetValue<bool>());
+        Assert.True(bpResp["body"]!["breakpoints"]!.AsArray()[0]!["verified"]!.GetValue<bool>());
 
         await client.SendRequestAsync("configurationDone", new JsonObject());
 
@@ -435,7 +435,7 @@ public class VmDapServerTests : IDisposable
 
         var changed = await client.WaitForEventAsync("breakpoint");
         Assert.Equal("changed", changed["body"]!["reason"]!.GetValue<string>());
-        Assert.Equal(true, changed["body"]!["breakpoint"]!["verified"]!.GetValue<bool>());
+        Assert.True(changed["body"]!["breakpoint"]!["verified"]!.GetValue<bool>());
 
         var stopped = await client.WaitForEventAsync("stopped");
         Assert.Equal("breakpoint", stopped["body"]!["reason"]!.GetValue<string>());
@@ -477,14 +477,14 @@ public class VmDapServerTests : IDisposable
         {
             ["filters"] = new JsonArray { "caught" }
         });
-        Assert.Equal(true, setResp["success"]!.GetValue<bool>());
+        Assert.True(setResp["success"]!.GetValue<bool>());
 
         await client.SendRequestAsync("configurationDone", new JsonObject());
         var stopped = await client.WaitForEventAsync("stopped");
         Assert.Equal("exception", stopped["body"]!["reason"]!.GetValue<string>());
 
         var info = await client.SendRequestAsync("exceptionInfo", new JsonObject { ["threadId"] = 1 });
-        Assert.Equal(true, info["success"]!.GetValue<bool>());
+        Assert.True(info["success"]!.GetValue<bool>());
         Assert.Contains("boom", info["body"]!["description"]!.GetValue<string>());
 
         await client.SendRequestAsync("continue", new JsonObject { ["threadId"] = 1 });
@@ -578,17 +578,17 @@ public class VmDapServerTests : IDisposable
             ["instructionOffset"] = 0,
             ["instructionCount"] = 20
         });
-        Assert.Equal(true, disasm["success"]!.GetValue<bool>());
+        Assert.True(disasm["success"]!.GetValue<bool>());
         var instructions = disasm["body"]!["instructions"]!.AsArray();
         Assert.NotEmpty(instructions);
-        Assert.Equal(false, string.IsNullOrWhiteSpace(instructions[0]!["instruction"]!.GetValue<string>()));
+        Assert.False(string.IsNullOrWhiteSpace(instructions[0]!["instruction"]!.GetValue<string>()));
 
         var sourceResp = await client.SendRequestAsync("source", new JsonObject
         {
             ["source"] = new JsonObject { ["path"] = scriptPath },
             ["sourceReference"] = 0
         });
-        Assert.Equal(true, sourceResp["success"]!.GetValue<bool>());
+        Assert.True(sourceResp["success"]!.GetValue<bool>());
         Assert.Contains("a <- 1", sourceResp["body"]!["content"]!.GetValue<string>());
 
         await client.SendRequestAsync("continue", new JsonObject { ["threadId"] = 1 });
@@ -615,7 +615,7 @@ public class VmDapServerTests : IDisposable
         await client.WaitForEventAsync("initialized");
 
         var denied = await client.SendRequestAsync("attach", new JsonObject { ["program"] = scriptPath });
-        Assert.Equal(false, denied["success"]!.GetValue<bool>());
+        Assert.False(denied["success"]!.GetValue<bool>());
         Assert.Contains("authToken", denied["message"]!.GetValue<string>());
 
         var allowed = await client.SendRequestAsync("attach", new JsonObject
@@ -623,7 +623,7 @@ public class VmDapServerTests : IDisposable
             ["program"] = scriptPath,
             ["authToken"] = "s3cret"
         });
-        Assert.Equal(true, allowed["success"]!.GetValue<bool>());
+        Assert.True(allowed["success"]!.GetValue<bool>());
 
         await client.SendRequestAsync("disconnect", new JsonObject());
         await c2s.Writer.CompleteAsync();
@@ -654,7 +654,7 @@ public class VmDapServerTests : IDisposable
             ["source"] = new JsonObject { ["path"] = "SRC:/mapped.old8" },
             ["breakpoints"] = new JsonArray { new JsonObject { ["line"] = 2 } }
         });
-        Assert.Equal(true, setResp["body"]!["breakpoints"]!.AsArray()[0]!["verified"]!.GetValue<bool>());
+        Assert.True(setResp["body"]!["breakpoints"]!.AsArray()[0]!["verified"]!.GetValue<bool>());
 
         await client.SendRequestAsync("configurationDone", new JsonObject());
         var stopped = await client.WaitForEventAsync("stopped");
@@ -699,7 +699,7 @@ public class VmDapServerTests : IDisposable
 
         var stack = await client.SendRequestAsync("stackTrace", new JsonObject { ["threadId"] = 1 });
         var frames = stack["body"]!["stackFrames"]!.AsArray();
-        Assert.Equal(true, frames.Count >= 1);
+        Assert.True(frames.Count >= 1);
         Assert.Equal("main", frames[0]!["name"]!.GetValue<string>());
 
         var scopes = await client.SendRequestAsync("scopes", new JsonObject { ["frameId"] = 1 });
@@ -762,7 +762,7 @@ public class VmDapServerTests : IDisposable
 
         var stack = await client.SendRequestAsync("stackTrace", new JsonObject { ["threadId"] = 1 });
         var frames = stack["body"]!["stackFrames"]!.AsArray();
-        Assert.Equal(true, frames.Count >= 2);
+        Assert.True(frames.Count >= 2);
         Assert.Equal("inner", frames[0]!["name"]!.GetValue<string>());
         Assert.Equal(3, frames[0]!["line"]!.GetValue<int>());
         Assert.Equal("outer", frames[1]!["name"]!.GetValue<string>());
@@ -946,7 +946,7 @@ public class VmDapServerTests : IDisposable
             ["program"] = scriptPath,
             ["authToken"] = "tcp-token"
         });
-        Assert.Equal(true, launch["success"]!.GetValue<bool>());
+        Assert.True(launch["success"]!.GetValue<bool>());
 
         await client.SendRequestAsync("configurationDone", new JsonObject());
         await client.WaitForEventAsync("terminated");
@@ -988,7 +988,7 @@ public class VmDapServerTests : IDisposable
         }
 
         var launchResp = await client.SendRequestAsync("launch", launchArgs);
-        Assert.Equal(true, launchResp["success"]!.GetValue<bool>());
+        Assert.True(launchResp["success"]!.GetValue<bool>());
 
         return (client, serverTask, c2s, server);
     }
@@ -1022,7 +1022,7 @@ public class VmDapServerTests : IDisposable
             while (true)
             {
                 var msg = await ReadMessageAsync(cts.Token);
-                Assert.NotNull(msg); Assert.NotSame(null, msg);
+                Assert.NotNull(msg); Assert.IsAssignableFrom<object>(msg);
                 if (msg!["type"]?.GetValue<string>() == "response" &&
                     msg["request_seq"]?.GetValue<int>() == seq)
                 {
@@ -1056,7 +1056,7 @@ public class VmDapServerTests : IDisposable
             while (true)
             {
                 var msg = await ReadMessageAsync(cts.Token);
-                Assert.NotNull(msg); Assert.NotSame(null, msg);
+                Assert.NotNull(msg); Assert.IsAssignableFrom<object>(msg);
                 if (msg!["type"]?.GetValue<string>() == "event")
                 {
                     if (msg["event"]?.GetValue<string>() == eventName)
@@ -1091,7 +1091,7 @@ public class VmDapServerTests : IDisposable
                         break;
                     }
 
-                    var line = Encoding.ASCII.GetString(headerLine.ToArray());
+                    var line = Encoding.ASCII.GetString([.. headerLine]);
                     headerLine.Clear();
                     if (line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))
                     {

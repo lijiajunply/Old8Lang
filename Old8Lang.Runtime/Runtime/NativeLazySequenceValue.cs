@@ -203,7 +203,7 @@ public static class NativeLazySequenceRuntime
         return invoke(callable, arguments);
     }
 
-    private static bool IsNull(object? value) => value is null || value is NullLangValue;
+    private static bool IsNull(object? value) => value is null or NullLangValue;
 
     private static bool KeysEqual(object? a, object? b)
     {

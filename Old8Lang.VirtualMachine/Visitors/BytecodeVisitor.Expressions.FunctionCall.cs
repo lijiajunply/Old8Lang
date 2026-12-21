@@ -91,7 +91,7 @@ public partial class BytecodeVisitor
                     foreach (var namedArg in node.NamedArguments!)
                         namedArg.Value.Accept(this);
                     var spreadNamedNames = namedCount > 0
-                        ? node.NamedArguments!.Select(na => na.Name).ToArray()
+                        ? [.. node.NamedArguments!.Select(na => na.Name)]
                         : Array.Empty<string>();
                     Emit(OpCode.CallSpread, new object[]
                     {
@@ -232,7 +232,7 @@ public partial class BytecodeVisitor
                 if (funcName is "spawn" or "Spawn" && node.Arguments.Count > 0 && namedCount == 0)
                 {
                     boundSpawnTarget = SpawnFunction.TryCreateBoundMethodLambda(
-                        node.Arguments[0], node.Arguments.Skip(1).ToList(), node.Position);
+                        node.Arguments[0], [.. node.Arguments.Skip(1)], node.Position);
                 }
 
                 if (CallSpreadRuntime.HasSpread(node.Arguments) && boundSpawnTarget is null)

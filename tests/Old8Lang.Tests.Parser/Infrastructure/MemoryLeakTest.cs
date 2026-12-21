@@ -48,7 +48,7 @@ public class MemoryLeakTest
         var memoryGrowth = memoryAfter - memoryBefore;
 
         // 内存增长应该小于 10MB（考虑到 StringCache 会缓存一些字符串）
-        Assert.Equal(true, memoryGrowth < 10 * 1024 * 1024);
+        Assert.True(memoryGrowth < 10 * 1024 * 1024);
     }
 
     /// <summary>
@@ -73,7 +73,7 @@ public class MemoryLeakTest
         buffer4.Dispose();
 
         // 如果能够执行到这里，说明对象池归还逻辑正常
-        Assert.Equal(true, true);
+        Assert.True(true);
     }
 
     /// <summary>
@@ -123,7 +123,7 @@ public class MemoryLeakTest
         }
 
         var stats1 = cache.GetStatistics();
-        Assert.Equal(true, stats1.CurrentSize <= 1100);
+        Assert.True(stats1.CurrentSize <= 1100);
 
         // 再添加 1000 个不同的短字符串
         for (int i = 1000; i < 2000; i++)
@@ -136,10 +136,10 @@ public class MemoryLeakTest
 
         // 缓存大小应该接近限制（考虑到并发和实现细节，允许一些误差）
         // 最多不应该超过 maxCacheSize * 1.1
-        Assert.Equal(true, stats2.CurrentSize <= 1100);
+        Assert.True(stats2.CurrentSize <= 1100);
 
         // 验证缓存确实阻止了无限增长（不应该是 2000）
-        Assert.Equal(true, stats2.CurrentSize < 1500);
+        Assert.True(stats2.CurrentSize < 1500);
     }
 
     /// <summary>

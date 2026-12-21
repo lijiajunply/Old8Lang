@@ -99,7 +99,7 @@ public partial class VirtualMachine
             if (filled[i]) ordered.Add(slots[i]);
         }
 
-        return ordered.ToArray();
+        return [.. ordered];
     }
 
     public object? InvokeInstanceMethod(object instance, string methodName, object?[] args)
@@ -175,7 +175,7 @@ public partial class VirtualMachine
         // 先按 VM 的元组编码展平并转成语言值，再按普通实例方法分派：这样
         // Get/ToList 拿到 TupleLangValue，All/Filter/Map 的 lambda 也会走
         // ExecuteInVMInternal（vm.CallFunctionObject），而不是解释器路径。
-        if (obj is System.Runtime.CompilerServices.ITuple nativeTuple && obj is not TupleLangValue)
+        if (obj is System.Runtime.CompilerServices.ITuple nativeTuple and not TupleLangValue)
         {
             // FlattenVmTuple 按 VmTupleShape 登记的直接元素展开，嵌套元组元素不会被摊平，
             // null 元素也就无需再过滤掉。
@@ -264,7 +264,7 @@ public partial class VirtualMachine
                     throw new ArgumentError(callPosition, reorderError);
                 }
 
-                factoryArgs = orderedArgs.ToArray();
+                factoryArgs = [.. orderedArgs];
             }
 
             return InvokeTaskFactoryStartNew(factoryArgs, callPosition);
@@ -508,7 +508,7 @@ public partial class VirtualMachine
         object? invokeInstance = method.IsStatic ? null : obj;
         try
         {
-            return method.Invoke(invokeInstance, invokeArgs.ToArray());
+            return method.Invoke(invokeInstance, [.. invokeArgs]);
         }
         catch (System.Reflection.TargetInvocationException ex) when (ex.InnerException is not null)
         {

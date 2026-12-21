@@ -12,9 +12,9 @@ public class IdeCommandAndSearchTests
         var registry = IdeCommandRegistry.CreateDefault();
 
         var emptyCtx = new IdeCommandContext { IsMacOs = true };
-        Assert.Equal(false, registry.Evaluate(IdeCommandRegistry.FileSave, emptyCtx).CanExecute);
-        Assert.Equal(false, string.IsNullOrWhiteSpace(registry.Evaluate(IdeCommandRegistry.FileSave, emptyCtx).DisabledReason));
-        Assert.Equal(false, registry.Evaluate(IdeCommandRegistry.RunStop, emptyCtx).CanExecute);
+        Assert.False(registry.Evaluate(IdeCommandRegistry.FileSave, emptyCtx).CanExecute);
+        Assert.False(string.IsNullOrWhiteSpace(registry.Evaluate(IdeCommandRegistry.FileSave, emptyCtx).DisabledReason));
+        Assert.False(registry.Evaluate(IdeCommandRegistry.RunStop, emptyCtx).CanExecute);
 
         var ilCtx = new IdeCommandContext
         {
@@ -26,27 +26,27 @@ public class IdeCommandAndSearchTests
         };
         var ilDebugStart = registry.Evaluate(IdeCommandRegistry.DebugStart, ilCtx);
         // IL 模式下源码调试命令可用，但只能弹出临时后端选择器；IL 本身仍不可直接源码调试。
-        Assert.Equal(true, ilDebugStart.CanExecute);
+        Assert.True(ilDebugStart.CanExecute);
         Assert.Null(ilDebugStart.DisabledReason);
         var bp = registry.Evaluate(IdeCommandRegistry.DebugToggleBreakpoint, ilCtx);
-        Assert.Equal(true, bp.CanExecute);
-        Assert.Equal(false, registry.Evaluate(IdeCommandRegistry.DebugToggleBreakpoint,
+        Assert.True(bp.CanExecute);
+        Assert.False(registry.Evaluate(IdeCommandRegistry.DebugToggleBreakpoint,
             ilCtx with { ActiveDocumentIsReadOnly = true }).CanExecute);
 
         var palette = registry.Find(IdeCommandRegistry.SearchCommands);
-        Assert.NotNull(palette); Assert.NotSame(null, palette);
+        Assert.NotNull(palette); Assert.NotNull(palette);
         Assert.Equal("Cmd+Shift+P", palette.GetShortcutHint(isMacOs: true));
         Assert.Equal("Ctrl+Shift+P", palette.GetShortcutHint(isMacOs: false));
 
         var settingsCmd = registry.Find(IdeCommandRegistry.AppOpenSettings);
-        Assert.NotNull(settingsCmd); Assert.NotSame(null, settingsCmd);
+        Assert.NotNull(settingsCmd); Assert.NotNull(settingsCmd);
         Assert.Equal("Cmd+,", settingsCmd.GetShortcutHint(isMacOs: true));
         Assert.Equal("Ctrl+,", settingsCmd.GetShortcutHint(isMacOs: false));
-        Assert.Equal(true, registry.Evaluate(IdeCommandRegistry.AppOpenSettings, emptyCtx).CanExecute);
+        Assert.True(registry.Evaluate(IdeCommandRegistry.AppOpenSettings, emptyCtx).CanExecute);
 
         var runningCtx = ilCtx with { IsIlMode = false, IsRunning = true };
-        Assert.Equal(false, registry.Evaluate(IdeCommandRegistry.RunStart, runningCtx).CanExecute);
-        Assert.Equal(true, registry.Evaluate(IdeCommandRegistry.RunStop, runningCtx).CanExecute);
+        Assert.False(registry.Evaluate(IdeCommandRegistry.RunStart, runningCtx).CanExecute);
+        Assert.True(registry.Evaluate(IdeCommandRegistry.RunStop, runningCtx).CanExecute);
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public class IdeCommandAndSearchTests
         var staleResult = await slowTask;
 
         Assert.Null(staleResult);
-        Assert.NotNull(fastResult); Assert.NotSame(null, fastResult);
+        Assert.NotNull(fastResult); Assert.NotNull(fastResult);
         Assert.Single(fastResult.Items);
         Assert.Equal("fastFunc", fastResult.Items[0].Title);
     }
@@ -137,7 +137,7 @@ public class IdeCommandAndSearchTests
             (_, _) => Task.FromResult<IReadOnlyList<SearchSymbolCandidate>>([]),
             skipDebounce: true);
 
-        Assert.NotNull(emptyResult); Assert.NotSame(null, emptyResult);
+        Assert.NotNull(emptyResult); Assert.NotNull(emptyResult);
         Assert.Contains(emptyResult.Items, i => i.Kind == UnifiedSearchItemKind.RecentFile && i.Title == "main.old8");
         Assert.Contains(emptyResult.Items, i => i.Kind == UnifiedSearchItemKind.RecentCommand && i.CommandId == IdeCommandRegistry.ViewToggleDensity);
 
@@ -153,9 +153,9 @@ public class IdeCommandAndSearchTests
             (_, _) => Task.FromException<IReadOnlyList<SearchSymbolCandidate>>(new InvalidOperationException("LSP 断开")),
             skipDebounce: true);
 
-        Assert.NotNull(partialResult); Assert.NotSame(null, partialResult);
+        Assert.NotNull(partialResult); Assert.NotNull(partialResult);
         Assert.Contains(partialResult.Items, i => i.Kind == UnifiedSearchItemKind.File && i.Title == "main.old8");
-        Assert.Equal(false, string.IsNullOrWhiteSpace(partialResult.WarningMessage));
+        Assert.False(string.IsNullOrWhiteSpace(partialResult.WarningMessage));
         Assert.Contains("LSP 断开", partialResult.WarningMessage);
     }
 
@@ -167,36 +167,36 @@ public class IdeCommandAndSearchTests
 
         // 正常双击触发
         detector.OnKeyDown(isShiftKey: true, hasOtherModifiers: false, isImeComposing: false, t0);
-        Assert.Equal(false, detector.OnKeyUp(isShiftKey: true, isImeComposing: false, t0.AddMilliseconds(40)));
+        Assert.False(detector.OnKeyUp(isShiftKey: true, isImeComposing: false, t0.AddMilliseconds(40)));
         detector.OnKeyDown(isShiftKey: true, hasOtherModifiers: false, isImeComposing: false, t0.AddMilliseconds(180));
-        Assert.Equal(true, detector.OnKeyUp(isShiftKey: true, isImeComposing: false, t0.AddMilliseconds(220)));
+        Assert.True(detector.OnKeyUp(isShiftKey: true, isImeComposing: false, t0.AddMilliseconds(220)));
 
         // 第三次点击不应重复触发
         detector.OnKeyDown(isShiftKey: true, hasOtherModifiers: false, isImeComposing: false, t0.AddMilliseconds(300));
-        Assert.Equal(false, detector.OnKeyUp(isShiftKey: true, isImeComposing: false, t0.AddMilliseconds(340)));
+        Assert.False(detector.OnKeyUp(isShiftKey: true, isImeComposing: false, t0.AddMilliseconds(340)));
 
         // IME 组合输入期间绝不触发
         var t1 = t0.AddSeconds(2);
         detector.OnKeyDown(isShiftKey: true, hasOtherModifiers: false, isImeComposing: true, t1);
-        Assert.Equal(false, detector.OnKeyUp(isShiftKey: true, isImeComposing: true, t1.AddMilliseconds(30)));
+        Assert.False(detector.OnKeyUp(isShiftKey: true, isImeComposing: true, t1.AddMilliseconds(30)));
         detector.OnKeyDown(isShiftKey: true, hasOtherModifiers: false, isImeComposing: true, t1.AddMilliseconds(120));
-        Assert.Equal(false, detector.OnKeyUp(isShiftKey: true, isImeComposing: true, t1.AddMilliseconds(150)));
+        Assert.False(detector.OnKeyUp(isShiftKey: true, isImeComposing: true, t1.AddMilliseconds(150)));
 
         // 中间按下其他键不触发
         var t2 = t0.AddSeconds(4);
         detector.OnKeyDown(isShiftKey: true, hasOtherModifiers: false, isImeComposing: false, t2);
         detector.OnKeyDown(isShiftKey: false, hasOtherModifiers: false, isImeComposing: false, t2.AddMilliseconds(20));
-        Assert.Equal(false, detector.OnKeyUp(isShiftKey: true, isImeComposing: false, t2.AddMilliseconds(40)));
+        Assert.False(detector.OnKeyUp(isShiftKey: true, isImeComposing: false, t2.AddMilliseconds(40)));
         detector.OnKeyDown(isShiftKey: true, hasOtherModifiers: false, isImeComposing: false, t2.AddMilliseconds(120));
-        Assert.Equal(false, detector.OnKeyUp(isShiftKey: true, isImeComposing: false, t2.AddMilliseconds(150)));
+        Assert.False(detector.OnKeyUp(isShiftKey: true, isImeComposing: false, t2.AddMilliseconds(150)));
 
         // 关闭开关后不触发
         detector.IsEnabled = false;
         var t3 = t0.AddSeconds(6);
         detector.OnKeyDown(isShiftKey: true, hasOtherModifiers: false, isImeComposing: false, t3);
-        Assert.Equal(false, detector.OnKeyUp(isShiftKey: true, isImeComposing: false, t3.AddMilliseconds(30)));
+        Assert.False(detector.OnKeyUp(isShiftKey: true, isImeComposing: false, t3.AddMilliseconds(30)));
         detector.OnKeyDown(isShiftKey: true, hasOtherModifiers: false, isImeComposing: false, t3.AddMilliseconds(100));
-        Assert.Equal(false, detector.OnKeyUp(isShiftKey: true, isImeComposing: false, t3.AddMilliseconds(130)));
+        Assert.False(detector.OnKeyUp(isShiftKey: true, isImeComposing: false, t3.AddMilliseconds(130)));
     }
 
     [Fact]
@@ -234,7 +234,7 @@ public class IdeCommandAndSearchTests
         Assert.Equal(UiDensity.Standard, vm.DensityPreference);
 
         var ok = await vm.ExecuteCommandAsync(IdeCommandRegistry.ViewToggleDensity);
-        Assert.Equal(true, ok);
+        Assert.True(ok);
         Assert.Equal(UiDensity.Compact, vm.DensityPreference);
         Assert.Contains(IdeCommandRegistry.ViewToggleDensity, vm.RecentCommandIds);
 
@@ -245,11 +245,11 @@ public class IdeCommandAndSearchTests
         vm.ActiveTab = tab;
         vm.SelectedMode = ExecutionMode.Il;
         var debugOk = await vm.ExecuteCommandAsync(IdeCommandRegistry.DebugStart);
-        Assert.Equal(true, debugOk);
-        Assert.Equal(false, vm.Debug.IsDebugging);
+        Assert.True(debugOk);
+        Assert.False(vm.Debug.IsDebugging);
         Assert.Contains("已取消", vm.Debug.StatusText);
         Assert.Contains("IL", vm.Debug.StatusText);
         Assert.Contains(IdeCommandRegistry.DebugStart, vm.RecentCommandIds);
-        Assert.Equal(false, vm.Debug.DebugMode.Equals("il", StringComparison.OrdinalIgnoreCase));
+        Assert.False(vm.Debug.DebugMode.Equals("il", StringComparison.OrdinalIgnoreCase));
     }
 }

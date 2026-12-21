@@ -146,12 +146,12 @@ public class VectorLibTests
         Vector2 v3 = new Vector2(5, 6);
 
         // Act & Assert
-        Assert.Equal(true, v1 == v2);
-        Assert.Equal(false, v1 == v3);
-        Assert.Equal(true, v1 != v3);
-        Assert.Equal(false, v1 != v2);
-        Assert.Equal(true, v1.Equals(v2));
-        Assert.Equal(false, v1.Equals(v3));
+        Assert.True(v1 == v2);
+        Assert.False(v1 == v3);
+        Assert.True(v1 != v3);
+        Assert.False(v1 != v2);
+        Assert.True(v1.Equals(v2));
+        Assert.False(v1.Equals(v3));
     }
 
     [Fact]
@@ -407,12 +407,12 @@ public class VectorLibTests
         VectorN v3 = new VectorN(4, 5, 6);
 
         // Act & Assert
-        Assert.Equal(true, v1 == v2);
-        Assert.Equal(false, v1 == v3);
-        Assert.Equal(true, v1 != v3);
-        Assert.Equal(false, v1 != v2);
-        Assert.Equal(true, v1.Equals(v2));
-        Assert.Equal(false, v1.Equals(v3));
+        Assert.True(v1 == v2);
+        Assert.False(v1 == v3);
+        Assert.True(v1 != v3);
+        Assert.False(v1 != v2);
+        Assert.True(v1.Equals(v2));
+        Assert.False(v1.Equals(v3));
     }
 
     [Fact]

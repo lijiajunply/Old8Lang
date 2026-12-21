@@ -282,7 +282,7 @@ public partial class BytecodeVisitor
             hasExplicitInit, initPosition, declaredMemberPositions,
             typeTemplate.IsRecord,
             typeTemplate.IsRecord
-                ? typeTemplate.RecordFields.Select(f => new RecordFieldMetadata { Name = f.Name, TypeName = f.Type }).ToList()
+                ? [.. typeTemplate.RecordFields.Select(f => new RecordFieldMetadata { Name = f.Name, TypeName = f.Type })]
                 : null,
             typeTemplate.IsUnion,
             typeTemplate.IsUnion ? ToUnionTagMetadata(typeTemplate.UnionTags) : null,

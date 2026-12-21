@@ -118,9 +118,7 @@ partial class MainWindow
             {
                 // 字段名内部：从开引号处按属性位置取候选，只保留属性。
                 quotedKey = true;
-                candidates = JsonCompletionProvider.GetCandidates(text, openingQuote, tab.IsProjectConfig)
-                    .Where(c => c.IsProperty)
-                    .ToArray();
+                candidates = [.. JsonCompletionProvider.GetCandidates(text, openingQuote, tab.IsProjectConfig).Where(c => c.IsProperty)];
                 // 属性候选自带闭引号（main":），同样要吞掉自动闭合或光标后残留的闭引号。
                 trailingRemoval = JsonCompletionProvider.GetTrailingStringRemovalLength(text, caret);
             }

@@ -59,7 +59,7 @@ public static class CollectionHelper
             throw new InvalidOperationException("切片步长不能为0");
         }
 
-        return result.ToArray();
+        return [.. result];
     }
 
     /// <summary>
@@ -152,7 +152,7 @@ public static class CollectionHelper
         {
             var chars = str.ToCharArray().Cast<object>().ToArray();
             var sliced = SliceArray(chars, start, end, step, hasStart, hasEnd);
-            return new string(sliced.Select(c => (char)c).ToArray());
+            return new string([.. sliced.Select(c => (char)c)]);
         }
         else if (collection is System.Runtime.CompilerServices.ITuple tuple)
         {
@@ -187,7 +187,7 @@ public static class CollectionHelper
 
         if (items.Length > 7)
         {
-            var rest = CreateNativeTuple(items.Skip(7).ToArray());
+            var rest = CreateNativeTuple([.. items.Skip(7)]);
             var args = new object?[8];
             Array.Copy(items, args, 7);
             args[7] = rest;

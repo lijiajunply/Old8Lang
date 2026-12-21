@@ -23,7 +23,7 @@ public class CompletionHandler_ImportPositionTests
             insertText.StartsWith('"') &&
             insertText.EndsWith('"') &&
             insertText.Contains("library.old8", StringComparison.Ordinal));
-        Assert.DoesNotContain(items, item => item.Label == "PrintLine" || item.Label == "helper");
+        Assert.DoesNotContain(items, item => item.Label is "PrintLine" or "helper");
     }
 
     [Fact]

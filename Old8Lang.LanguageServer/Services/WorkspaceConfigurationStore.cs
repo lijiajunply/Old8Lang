@@ -91,8 +91,7 @@ public sealed class WorkspaceConfigurationStore
         var parsed = new Dictionary<string, WorkspaceProjectConfiguration>(StringComparer.OrdinalIgnoreCase);
         string? warning = null;
 
-        var projects = payload?["projects"] as JArray;
-        if (projects != null)
+        if (payload?["projects"] is JArray projects)
         {
             foreach (var entry in projects.OfType<JObject>())
             {

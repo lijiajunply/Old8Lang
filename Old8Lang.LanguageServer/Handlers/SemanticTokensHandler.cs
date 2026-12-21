@@ -230,7 +230,7 @@ public class SemanticTokensHandler(DocumentManager documentManager) : SemanticTo
                 return ClassifyIdentifier(token, document, modifiers);
 
             default:
-                return (null, modifiers.ToArray());
+                return (null, [.. modifiers]);
         }
     }
 

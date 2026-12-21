@@ -80,7 +80,7 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
                 cancellationToken);
             if (recentSymbols is not null)
             {
-                var recentItems = ConvertSymbolsToCompletionItems(recentSymbols.ToList()).ToList();
+                var recentItems = ConvertSymbolsToCompletionItems([.. recentSymbols]).ToList();
                 ApplySmartSorting(recentItems);
                 return Task.FromResult(new CompletionList(recentItems, isIncomplete: false));
             }
@@ -95,7 +95,7 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
                     document,
                     request.Position,
                     cancellationToken);
-                var locals = ConvertSymbolsToCompletionItems(conservative.ToList()).ToList();
+                var locals = ConvertSymbolsToCompletionItems([.. conservative]).ToList();
                 if (locals.Count > 0)
                 {
                     ApplySmartSorting(locals);
@@ -374,7 +374,7 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
             preferredUri: document.Uri);
 
         // 返回类的可访问成员
-        return accessibleMembers.Select(member =>
+        return [.. accessibleMembers.Select(member =>
         {
             // 构建访问修饰符与继承来源信息
             var modifiers = new List<string>();
@@ -433,7 +433,7 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
                     LabelDetails = labelDetails
                 };
             }
-        }).ToList();
+        })];
     }
 
     private static List<CompletionItem>? GetModuleAliasMemberCompletions(
@@ -471,7 +471,7 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
             return StandardLibraryMemberCompletionProvider.Build(binding.Import.ModuleName) ?? [];
         }
 
-        return ConvertSymbolsToCompletionItems(target.TargetFile.Symbols.Values.ToList()).ToList();
+        return [.. ConvertSymbolsToCompletionItems([.. target.TargetFile.Symbols.Values])];
     }
 
     private static int? FindMemberDot(Models.DocumentParseResult document, Position position)

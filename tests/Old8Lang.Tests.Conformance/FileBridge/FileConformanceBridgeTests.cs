@@ -250,7 +250,7 @@ internal sealed class FileManifestDocument
 
     public IReadOnlyList<ConformanceCase> BuildCases(string suiteRoot)
     {
-        return Entries.Select(entry => BuildCase(suiteRoot, entry)).ToArray();
+        return [.. Entries.Select(entry => BuildCase(suiteRoot, entry))];
     }
 
     private static ConformanceCase BuildCase(string suiteRoot, FileManifestEntry entry)
@@ -279,7 +279,7 @@ internal sealed class FileManifestDocument
             SourceCode = preparedSource,
             FileName = entry.File,
             SupportFiles = supportFiles,
-            ObservedFiles = entry.Expectation.ExpectedFiles.Keys.ToArray(),
+            ObservedFiles = [.. entry.Expectation.ExpectedFiles.Keys],
             CommonExpectation = BuildExpectation(entry.Id, entry.Expectation, isOverride: false),
             ModeOverrides = overrides,
             EnvironmentDependencies = entry.EnvironmentDependencies,

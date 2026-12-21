@@ -617,7 +617,7 @@ public static class VMPerformanceReport
             Runtime: runtime,
             WarmupCount: warmupCount,
             IterationCount: iterationCount,
-            Warnings: warnings.Distinct().ToArray(),
+            Warnings: [.. warnings.Distinct()],
             Scenarios: scenarios);
     }
 

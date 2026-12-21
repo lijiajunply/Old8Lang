@@ -49,9 +49,7 @@ public class GenericParameter
         // 将字符串约束转换为结构化约束
         if (constraints is { Count: > 0 })
         {
-            StructuredConstraints = constraints
-                .Select(c => GenericConstraint.Parse(c, null, position))
-                .ToList();
+            StructuredConstraints = [.. constraints.Select(c => GenericConstraint.Parse(c, null, position))];
         }
     }
 
@@ -68,7 +66,7 @@ public class GenericParameter
         // 同时维护字符串约束列表以保持向后兼容
         if (structuredConstraints is { Count: > 0 })
         {
-            Constraints = structuredConstraints.Select(c => c.ToString()).ToList();
+            Constraints = [.. structuredConstraints.Select(c => c.ToString())];
         }
     }
 
@@ -99,7 +97,7 @@ public class GenericParameter
         StructuredConstraints?
             .Where(c => c.Kind == GenericConstraintKind.TypeName)
             .Select(c => c.TypeName!)
-        ?? Enumerable.Empty<string>();
+        ?? [];
 
     /// <summary>
     /// 获取所有类型参数约束
@@ -108,7 +106,7 @@ public class GenericParameter
         StructuredConstraints?
             .Where(c => c.Kind == GenericConstraintKind.TypeParameter)
             .Select(c => c.TypeName!)
-        ?? Enumerable.Empty<string>();
+        ?? [];
 
     /// <summary>
     /// 添加结构化约束

@@ -28,7 +28,7 @@ public class VMStaticClassTimingTests
         vm.Execute();
         stopwatch.Stop();
 
-        Assert.Equal(true, stopwatch.ElapsedMilliseconds >= 50);
+        Assert.True(stopwatch.ElapsedMilliseconds >= 50);
     }
 
     [Fact]
@@ -40,6 +40,6 @@ public class VMStaticClassTimingTests
         vm.Execute();
         stopwatch.Stop();
 
-        Assert.Equal(true, stopwatch.ElapsedMilliseconds >= 50);
+        Assert.True(stopwatch.ElapsedMilliseconds >= 50);
     }
 }

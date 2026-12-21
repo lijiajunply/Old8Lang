@@ -81,13 +81,13 @@ public static class CompletionPositionClassifier
                     for (var header = boundaryIndex; header < index; header++)
                     {
                         var headerToken = tokens[header];
-                        if (headerToken.Type == LangTokenType.Class
-                            || headerToken.Type == LangTokenType.Interface
-                            || headerToken.Type == LangTokenType.Enum
-                            || headerToken.Type == LangTokenType.Record
-                            || headerToken.Type == LangTokenType.Struct
-                            || headerToken.Type == LangTokenType.Mixin
-                            || headerToken.Type == LangTokenType.Extension)
+                        if (headerToken.Type is LangTokenType.Class
+                            or LangTokenType.Interface
+                            or LangTokenType.Enum
+                            or LangTokenType.Record
+                            or LangTokenType.Struct
+                            or LangTokenType.Mixin
+                            or LangTokenType.Extension)
                         {
                             if (ClassLikeHeaders.Contains(headerToken.Value.ToLowerInvariant()) ||
                                 headerToken.Type is LangTokenType.Class or LangTokenType.Interface

@@ -406,7 +406,7 @@ public sealed class WorkspaceEditCoordinator(IWorkspaceEditBackend backend)
                     false,
                     failureMessage,
                     allFiles,
-                    written.Select(item => item.FilePath).ToList(),
+                    [.. written.Select(item => item.FilePath)],
                     [new WorkspaceEditFailure(plan.FilePath, reason)],
                     restored,
                     unrestored);
@@ -420,7 +420,7 @@ public sealed class WorkspaceEditCoordinator(IWorkspaceEditBackend backend)
             false,
             $"已应用工作区编辑（{plans.Count} 个文件，{totalEdits} 处编辑）。",
             affectedFiles,
-            plans.Select(plan => plan.FilePath).ToList(),
+            [.. plans.Select(plan => plan.FilePath)],
             [],
             [],
             []);

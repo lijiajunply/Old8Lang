@@ -74,7 +74,7 @@ partial class MainViewModel
 
         if (Debug.SupportsFunctionBreakpoints && Debug.FunctionBreakpoints.Count > 0)
         {
-            await _dapClient.SetFunctionBreakpointsAsync(Debug.FunctionBreakpoints.ToList());
+            await _dapClient.SetFunctionBreakpointsAsync([.. Debug.FunctionBreakpoints]);
         }
     }
 
@@ -521,7 +521,7 @@ partial class MainViewModel
         WorkingDirectory = _activeProjectContext.RootDirectory
                           ?? _workspaceService.Current.RootDirectory
                           ?? (ActiveTab is not null ? Path.GetDirectoryName(ActiveTab.FilePath) : null),
-        PreprocessorSymbols = ParsePreprocessorSymbols().ToList()
+        PreprocessorSymbols = [.. ParsePreprocessorSymbols()]
     };
 
     private IReadOnlyList<string> ParsePreprocessorSymbols()

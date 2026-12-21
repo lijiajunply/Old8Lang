@@ -129,9 +129,9 @@ partial class StaticSemanticAnalyzer
                 Report(StaticDiagnosticCodes.AmbiguousCall,
                     $"调用 '{name}' 存在 {viable.Count} 个同分候选，缺少进一步类型证据以确定唯一重载：{string.Join("、", viable.Select(v => v.Fn.Identity))}",
                     position, "overload", proofError: true,
-                    related: viable.Select(v => new StaticRelatedLocation(v.Fn.Uri, Math.Max(1, v.Fn.Position.Line),
+                    related: [.. viable.Select(v => new StaticRelatedLocation(v.Fn.Uri, Math.Max(1, v.Fn.Position.Line),
                         Math.Max(0, v.Fn.Position.Column), Math.Max(1, v.Fn.Position.Line),
-                        Math.Max(0, v.Fn.Position.Column), $"候选 {v.Fn.Name}/{v.Fn.Parameters.Count}")).ToArray());
+                        Math.Max(0, v.Fn.Position.Column), $"候选 {v.Fn.Name}/{v.Fn.Parameters.Count}"))]);
                 _calls.AddRange(ambiguous);
                 AddEvidence("call", name, position, Unknown, TypeEvidenceKind.Unknown,
                     SemanticUnknownReason.AmbiguousBinding,

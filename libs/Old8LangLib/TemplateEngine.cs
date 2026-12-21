@@ -158,9 +158,8 @@ public class TemplateEngine
             var collectionName = match.Groups[2].Value.Trim();
             var content = match.Groups[3].Value;
 
-            var collection = GetVariableValue(collectionName, context) as IEnumerable<object>;
 
-            if (collection == null)
+            if (GetVariableValue(collectionName, context) is not IEnumerable<object> collection)
             {
                 template = template.Replace(match.Value, "");
                 continue;
@@ -229,7 +228,7 @@ public class TemplateEngine
             var objName = parts[0];
             if (context.TryGetValue(objName, out var obj))
             {
-                return GetPropertyValue(obj, parts.Skip(1).ToArray());
+                return GetPropertyValue(obj, [.. parts.Skip(1)]);
             }
         }
 

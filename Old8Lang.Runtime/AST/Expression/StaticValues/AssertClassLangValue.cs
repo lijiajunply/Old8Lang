@@ -246,7 +246,7 @@ public partial class AssertClassLangValue : LangValueType
         }
 
         var value = args[0];
-        if (!(value is NullLangValue))
+        if (value is not NullLangValue)
         {
             var message = args.Count > 1 ? args[1] : null;
             var messageStr = message is StringLangValue str ? str.Value : message?.ToDisplayString();
@@ -906,7 +906,7 @@ public partial class AssertClassLangValue : LangValueType
 
         // 处理集合比较
         if (a is ILangList listA && b is ILangList listB)
-            return CollectionsEqual(listA.GetItems().ToList(), listB.GetItems().ToList());
+            return CollectionsEqual([.. listA.GetItems()], [.. listB.GetItems()]);
 
         // 默认使用 ToString 比较
         return a.ToDisplayString() == b.ToDisplayString();

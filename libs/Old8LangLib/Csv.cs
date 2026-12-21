@@ -44,7 +44,7 @@ public static class Csv
                 }
             }
 
-            return result.ToArray();
+            return [.. result];
         }
         catch (FileNotFoundException)
         {
@@ -246,7 +246,7 @@ public static class Csv
         }
 
         result.Add(currentValue.ToString());
-        return result.ToArray();
+        return [.. result];
     }
 
     /// <summary>
@@ -324,7 +324,7 @@ public static class Csv
             }
         }
 
-        return result.ToArray();
+        return [.. result];
     }
 
     /// <summary>

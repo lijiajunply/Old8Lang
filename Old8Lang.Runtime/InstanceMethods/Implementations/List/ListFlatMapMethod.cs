@@ -27,9 +27,8 @@ public class ListFlatMapMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
         VariateManager manager, SourcePosition position)
     {
         var list = (ListLangValue)instance;
-        var transform = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager)) as FuncLangValue;
 
-        if (transform == null)
+        if (parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager)) is not FuncLangValue transform)
         {
             throw new ArgumentError(position, "transform 参数必须是函数类型");
         }

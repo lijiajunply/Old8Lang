@@ -250,8 +250,8 @@ public static class ReadOnlySemanticModelBuilder
     private static string FindParseDiagnosticCode(DocumentParseResult document)
     {
         var code = document.Diagnostics
-            .Where(diagnostic => diagnostic.Code == DiagnosticCodes.SyntaxError ||
-                                 diagnostic.Code == DiagnosticCodes.ParseError)
+            .Where(diagnostic => diagnostic.Code is DiagnosticCodes.SyntaxError or
+                                 DiagnosticCodes.ParseError)
             .Select(diagnostic => diagnostic.Code)
             .FirstOrDefault();
         return code ?? DiagnosticCodes.ParseError;
@@ -681,7 +681,7 @@ public static class ReadOnlySemanticModelBuilder
                         SemanticCandidateStatus.Selected,
                         SemanticUnknownReason.None,
                         "内置/运行时名称作为调用目标，无用户声明绑定。",
-                        arguments.Select(_ => (int?)null).ToList()));
+                        [.. arguments.Select(_ => (int?)null)]));
                 }
 
                 return new SemanticOccurrence(

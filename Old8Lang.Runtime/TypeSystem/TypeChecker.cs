@@ -497,12 +497,8 @@ public static class TypeChecker
 
         try
         {
-            // 获取接口和类的类型模板
-            var interfaceType = _annotationManager.GetGlobalManager().GetAny(new LangId(interfaceName)) as TypeTemplate;
-            var classType = _annotationManager.GetGlobalManager().GetAny(new LangId(className)) as TypeTemplate;
-
             // 确保接口确实是一个接口，类确实是一个类
-            if (interfaceType is null || !interfaceType.IsInterface || classType is null || classType.IsInterface)
+            if (_annotationManager.GetGlobalManager().GetAny(new LangId(interfaceName)) is not TypeTemplate interfaceType || !interfaceType.IsInterface || _annotationManager.GetGlobalManager().GetAny(new LangId(className)) is not TypeTemplate classType || classType.IsInterface)
                 return false;
 
             // 检查类是否直接实现了该接口

@@ -48,7 +48,7 @@ public class LangListToListMethod : BaseLangListMethod, IIlNativeValueInstanceMe
     {
         if (instance is not ILangList langList)
             throw new ArgumentException($"实例必须实现 ILangList 接口，实际是 {instance.GetType().Name}");
-        return ToListHelper(langList).GetItems().Select(IlValueBridge.Unwrap).ToList();
+        return [.. ToListHelper(langList).GetItems().Select(IlValueBridge.Unwrap)];
     }
 
     public static ListLangValue ToListHelper(ILangList langList)

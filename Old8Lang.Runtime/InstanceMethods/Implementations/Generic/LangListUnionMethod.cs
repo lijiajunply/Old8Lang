@@ -64,7 +64,7 @@ public class LangListUnionMethod : BaseLangListMethod, IIlNativeValueInstanceMet
     {
         if (instance is not ILangList langList || other is not ILangList otherList)
             throw new ArgumentException("实例和参数必须实现 ILangList 接口");
-        return UnionHelper(langList, otherList).GetItems().Select(IlValueBridge.Unwrap).ToList();
+        return [.. UnionHelper(langList, otherList).GetItems().Select(IlValueBridge.Unwrap)];
     }
 
     public static ListLangValue UnionHelper(ILangList langList, ILangList other)

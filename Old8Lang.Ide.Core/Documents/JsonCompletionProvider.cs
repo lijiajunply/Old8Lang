@@ -148,10 +148,9 @@ public static class JsonCompletionProvider
         var index = JsonSourceIndex.Parse(text);
         var enclosingPath = index.GetEnclosingObjectPath(openingQuoteOffset);
         var valuePath = PendingKeyPath(text, openingQuoteOffset, enclosingPath);
-        return GetValueLiterals(valuePath, inValuePosition: true)
+        return [.. GetValueLiterals(valuePath, inValuePosition: true)
             .Where(c => c.InsertText.StartsWith('"') && c.InsertText != "\"\"")
-            .DistinctBy(c => c.InsertText, StringComparer.Ordinal)
-            .ToArray();
+            .DistinctBy(c => c.InsertText, StringComparer.Ordinal)];
     }
 
     /// <summary>

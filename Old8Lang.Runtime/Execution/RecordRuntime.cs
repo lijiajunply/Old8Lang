@@ -300,7 +300,7 @@ public static class RecordRuntime
 
     private static string FormatUnionPayload(object? value, int depth, HashSet<object> visited)
     {
-        if (value is null || value is NullLangValue)
+        if (value is null or NullLangValue)
             return "null";
         if (value is LangValueType lang)
             return FormatInterpreterValue(lang, depth, visited);
@@ -320,22 +320,22 @@ public static class RecordRuntime
         {
             case AnyLangValue { Metadata.IsRecord: true } record:
                 typeName = record.Metadata.ClassName;
-                items = record.Metadata.RecordType!.Fields.Select(f =>
-                    (object?)(record.InstanceData.TryGetValue(BackingName(f.Name), out var v) ? v : NullLangValue.Instance)).ToArray();
+                items = [.. record.Metadata.RecordType!.Fields.Select(f =>
+                    (object?)(record.InstanceData.TryGetValue(BackingName(f.Name), out var v) ? v : NullLangValue.Instance))];
                 return true;
             case BytecodeObjectInstance { Metadata.IsRecord: true } vmRecord:
                 typeName = vmRecord.Metadata.Name;
-                items = vmRecord.Metadata.RecordFields.Select(f =>
+                items = [.. vmRecord.Metadata.RecordFields.Select(f =>
                 {
                     var backing = BackingName(f.Name);
                     if (vmRecord.TryGetFieldVmValue(backing, out var vmValue))
                         return vmValue.ToObject();
                     return vmRecord.Fields.TryGetValue(backing, out var raw) ? raw : null;
-                }).ToArray();
+                })];
                 return true;
             case LangObject ilObject when TryGetIlRecord(ilObject.GetType(), out var ilInfo):
                 typeName = ilObject.GetType().Name;
-                items = ilInfo.Fields.Select(f => ReadIlRecordField(ilObject, f.Name)).ToArray();
+                items = [.. ilInfo.Fields.Select(f => ReadIlRecordField(ilObject, f.Name))];
                 return true;
             default:
                 return false;
@@ -350,9 +350,9 @@ public static class RecordRuntime
             case AnyLangValue { Metadata.IsRecord: true } record:
                 return record.Metadata.RecordType?.Fields.Select(f => (f.Name, f.Type)).ToArray() ?? [];
             case BytecodeObjectInstance { Metadata.IsRecord: true } vmRecord:
-                return vmRecord.Metadata.RecordFields.Select(f => (f.Name, f.TypeName)).ToArray();
+                return [.. vmRecord.Metadata.RecordFields.Select(f => (f.Name, f.TypeName))];
             case LangObject ilObject when TryGetIlRecord(ilObject.GetType(), out var ilInfo):
-                return ilInfo.Fields.Select(f => (f.Name, f.Type)).ToArray();
+                return [.. ilInfo.Fields.Select(f => (f.Name, f.Type))];
             default:
                 return null;
         }
@@ -680,7 +680,7 @@ public static class RecordRuntime
 
     private static string FormatIlUnionPayload(object? value, int depth, HashSet<object> visited)
     {
-        if (value is null || value is NullLangValue) return "null";
+        if (value is null or NullLangValue) return "null";
         if (UnionRuntime.TryGetUnionParts(value, out var unionClass, out var unionTag, out _, out _))
             return $"{unionClass}.{unionTag}";
         return FormatIlValue(value, depth, visited);

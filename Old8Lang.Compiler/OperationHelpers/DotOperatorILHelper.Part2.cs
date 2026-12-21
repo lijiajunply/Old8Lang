@@ -544,7 +544,7 @@ static partial class DotOperatorILHelper
                 if (staticMethod is not null)
                 {
                     return EmitCheckedStaticMethodCall(
-                        staticMethod, instance.Ids.ToArray(), argumentTypes.ToList(),
+                        staticMethod, [.. instance.Ids], [.. argumentTypes],
                         ilGenerator, local, instance.Position);
                 }
             }
@@ -553,7 +553,7 @@ static partial class DotOperatorILHelper
         }
 
         return EmitCheckedStaticMethodCall(
-            staticMethod, instance.Ids.ToArray(), argumentTypes.ToList(), ilGenerator, local, instance.Position);
+            staticMethod, [.. instance.Ids], [.. argumentTypes], ilGenerator, local, instance.Position);
     }
 
 } 

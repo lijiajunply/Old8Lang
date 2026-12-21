@@ -132,9 +132,9 @@ public static partial class ClassInitRuntimeExtensions
                 // 嵌套类在类模板里也是 TypeTemplate 成员，但不是字段：生成器会在外层类之前
                 // 递归把它编译成独立类型（见 CompilerVisitor.CompileNestedClasses），
                 // 这里跳过，避免被当成字段初值再由构造函数求值。
-                if (variate.Value is not FuncLangValue &&
-                    variate.Value is not MethodOverloadList &&
-                    variate.Value is not TypeTemplate)
+                if (variate.Value is not FuncLangValue and
+                    not MethodOverloadList and
+                    not TypeTemplate)
                 {
                     target.Add((variate.Key, variate.Value));
                 }
@@ -562,7 +562,7 @@ public static partial class ClassInitRuntimeExtensions
             methodName,
             MethodAttributes.Public | MethodAttributes.Abstract | MethodAttributes.Virtual,
             returnType,
-            parameterTypes.ToArray());
+            [.. parameterTypes]);
     }
     /// <summary>
     /// 定义类的方法
@@ -694,7 +694,7 @@ public static partial class ClassInitRuntimeExtensions
             methodName,
             attributes,
             returnType,
-            parameterTypes.ToArray());
+            [.. parameterTypes]);
 
         // 把形参名写入 CLR 元数据，使类方法调用的命名实参能按参数名重排。
         // 带默认值的形参同时标记 Optional，使运行期反射（如 CreateInstance）能区分
@@ -730,8 +730,8 @@ public static partial class ClassInitRuntimeExtensions
         local.RegisterBuildingClassMethod(typeBuilder, new PendingClassMethod(
             methodBuilder,
             methodName,
-            parameterTypes.ToArray(),
-            parameterNames.ToArray(),
+            [.. parameterTypes],
+            [.. parameterNames],
             returnType,
             isStatic));
 
@@ -911,7 +911,7 @@ public static partial class ClassInitRuntimeExtensions
 
         if (OperatorNames.Contains(methodName))
         {
-            GenerateOperatorBridge(typeBuilder, methodName, methodBuilder, parameterTypes.ToArray(), returnType);
+            GenerateOperatorBridge(typeBuilder, methodName, methodBuilder, [.. parameterTypes], returnType);
         }
 
         if (methodName == "init")

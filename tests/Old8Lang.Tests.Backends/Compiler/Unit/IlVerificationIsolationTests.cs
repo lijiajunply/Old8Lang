@@ -26,14 +26,14 @@ public class IlVerificationIsolationTests
             await childApplied.Task;
 
             // 子上下文已关闭验证，父上下文仍是开启的（静态开关会在这里读到 false）。
-            Assert.Equal(true, Old8Lang.Compiler.Compiler.IlVerificationEnabled);
+            Assert.True(Old8Lang.Compiler.Compiler.IlVerificationEnabled);
 
             // 父上下文显式保持开启后再放行子上下文（静态开关会让子上下文读到 true）。
             Old8Lang.Compiler.Compiler.IlVerificationEnabled = true;
             releaseChild.SetResult();
 
-            Assert.Equal(false, await child);
-            Assert.Equal(true, Old8Lang.Compiler.Compiler.IlVerificationEnabled);
+            Assert.False(await child);
+            Assert.True(Old8Lang.Compiler.Compiler.IlVerificationEnabled);
         }
         finally
         {

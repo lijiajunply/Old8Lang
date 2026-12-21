@@ -92,7 +92,7 @@ public class MethodTable
     /// </summary>
     public List<string> GetAllMethodNames()
     {
-        return _methodMap.Keys.ToList();
+        return [.. _methodMap.Keys];
     }
 
     /// <summary>

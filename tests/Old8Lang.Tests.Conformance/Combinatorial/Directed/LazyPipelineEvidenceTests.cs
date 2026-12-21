@@ -115,7 +115,7 @@ public class LazyPipelineEvidenceTests
         _output.WriteLine(
             $"取前10延迟: 冷首次={Median(coldFirstRunTimes):F2}ms 热中位={Median(hotSamples):F2}ms");
 
-        Assert.Equal(true, Median(hotSamples) > 0);
+        Assert.True(Median(hotSamples) > 0);
     }
 
     [Fact]
@@ -148,8 +148,8 @@ public class LazyPipelineEvidenceTests
             $"分配比(立即/惰性)={eagerMedian / (double)Math.Max(1, lazyMedian):F1}x 惰性耗时={string.Join(", ", lazyTimes.Select(t => t.ToString("F2")))}ms 立即耗时={string.Join(", ", eagerTimes.Select(t => t.ToString("F2")))}ms");
         _output.WriteLine($"全量消费吞吐(中位)={throughput:F0} 元素/秒");
 
-        Assert.Equal(true, lazyMedian * 20 < eagerMedian);
-        Assert.Equal(true, lazyMedian < 32L * 1024 * 1024);
+        Assert.True(lazyMedian * 20 < eagerMedian);
+        Assert.True(lazyMedian < 32L * 1024 * 1024);
     }
 
     [Fact]
@@ -169,7 +169,7 @@ public class LazyPipelineEvidenceTests
         var retained = Math.Max(0, peak - baseline);
         _output.WriteLine(
             $"全量消费 200000 元素: 分配={result.AllocatedBytes}B 执行={result.ElapsedMs:F2}ms 强制 GC 后保留={retained}B ({retained / 1024.0 / 1024.0:F2}MB)");
-        Assert.Equal(true, retained < 64L * 1024 * 1024);
+        Assert.True(retained < 64L * 1024 * 1024);
     }
 
     [Fact]
@@ -190,8 +190,8 @@ public class LazyPipelineEvidenceTests
         }
 
         _output.WriteLine($"解释器与变量作用域释放并强制 GC 后，惰性序列仍存活={weak.IsAlive} 管理器仍存活={weakManager.IsAlive}");
-        Assert.Equal(false, weakManager.IsAlive);
-        Assert.Equal(false, weak.IsAlive);
+        Assert.False(weakManager.IsAlive);
+        Assert.False(weak.IsAlive);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -202,7 +202,7 @@ public class LazyPipelineEvidenceTests
         var ast = interpreter.Build("seq <- Take((x for x in [1~1000]), 5)");
         ast.Run(interpreter.Manager);
         var value = interpreter.Manager.GetValue(new LangId("seq"));
-        Assert.NotNull(value); Assert.NotSame(null, value);
+        Assert.NotNull(value); Assert.NotNull(value);
         return (new WeakReference(value), new WeakReference(interpreter.Manager));
     }
 
@@ -222,7 +222,7 @@ public class LazyPipelineEvidenceTests
 
         _output.WriteLine($"宿主管理器存活期间，已丢弃的惰性序列仍存活={weakSeq.IsAlive}");
         GC.KeepAlive(manager);
-        Assert.Equal(false, weakSeq.IsAlive);
+        Assert.False(weakSeq.IsAlive);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -240,7 +240,7 @@ public class LazyPipelineEvidenceTests
             """).Run(interpreter.Manager);
 
         var value = interpreter.Manager.GetValue(new LangId("seq"));
-        Assert.NotNull(value); Assert.NotSame(null, value);
+        Assert.NotNull(value); Assert.NotNull(value);
         var weak = new WeakReference(value);
 
         // 移除语言层最后一个强引用，宿主管理器本身继续保持存活
@@ -272,8 +272,8 @@ public class LazyPipelineEvidenceTests
             BindingFlags.Instance | BindingFlags.NonPublic);
         var capturedFrameField = typeof(VariateManager).GetField("_capturedFrame",
             BindingFlags.Instance | BindingFlags.NonPublic);
-        Assert.NotNull(listenersField); Assert.NotSame(null, listenersField);
-        Assert.NotNull(capturedFrameField); Assert.NotSame(null, capturedFrameField);
+        Assert.NotNull(listenersField); Assert.NotNull(listenersField);
+        Assert.NotNull(capturedFrameField); Assert.NotNull(capturedFrameField);
 
         var listeners = (System.Collections.IList)listenersField!.GetValue(manager)!;
         var capturedFrame = capturedFrameField!.GetValue(manager);
@@ -304,7 +304,7 @@ public class LazyPipelineEvidenceTests
             $"异步耗时={string.Join(", ", times.Select(t => t.ToString("F2")))}ms 中位={Median(times):F2}ms 单项延迟约={Median(times) / 64.0:F3}ms");
         _output.WriteLine("说明：分配计数为进程级 GC 总量（含线程池工作线程），未使用线程局部计数。");
 
-        Assert.Equal(true, Median(allocations) > 0);
+        Assert.True(Median(allocations) > 0);
     }
 
     [Fact]

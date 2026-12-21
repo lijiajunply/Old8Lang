@@ -166,7 +166,7 @@ public class TypeAnnotationManager
             return new ParsedTypeAnnotation
             {
                 BaseType = "union",
-                GenericArguments = types.Select(t => ParseTypeAnnotationRecursive(t.Trim())).ToList()
+                GenericArguments = [.. types.Select(t => ParseTypeAnnotationRecursive(t.Trim()))]
             };
         }
 
@@ -178,7 +178,7 @@ public class TypeAnnotationManager
             return new ParsedTypeAnnotation
             {
                 BaseType = "intersection",
-                GenericArguments = types.Select(t => ParseTypeAnnotationRecursive(t.Trim())).ToList()
+                GenericArguments = [.. types.Select(t => ParseTypeAnnotationRecursive(t.Trim()))]
             };
         }
 
@@ -509,9 +509,7 @@ public class TypeAnnotationManager
     /// </summary>
     public List<string> GetSubTypes(string typeName)
     {
-        return _typeFamily.GetSubTypes(typeName)
-            .Select(t => t.Name)
-            .ToList();
+        return [.. _typeFamily.GetSubTypes(typeName).Select(t => t.Name)];
     }
 
     /// <summary>

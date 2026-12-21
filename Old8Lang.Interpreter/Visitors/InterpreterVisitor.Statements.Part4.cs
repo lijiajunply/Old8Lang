@@ -110,7 +110,7 @@ partial class InterpreterVisitor
         {
             IsFromClause = node.FromClause,
             ModuleAlias = node.ModuleAlias,
-            ImportSpecifiers = node.Specifiers.Select(item => item.Name).ToList(),
+            ImportSpecifiers = [.. node.Specifiers.Select(item => item.Name)],
             SymbolAliases = symbolAliases.Count > 0 ? symbolAliases : null,
             IsLazy = node.IsLazy,
             IsSelective = node.IsSelective
@@ -351,7 +351,7 @@ partial class InterpreterVisitor
         // 注册枚举类型到类型系统
         try
         {
-            TypeChecker.RegisterEnumType(node.EnumName, enumValues.Keys.ToList());
+            TypeChecker.RegisterEnumType(node.EnumName, [.. enumValues.Keys]);
         }
         catch
         {
@@ -426,7 +426,7 @@ partial class InterpreterVisitor
         var items = value switch
         {
             ListLangValue list => list.Values.ToList(),
-            ArrayLangValue array => array.RunResult.ToList(),
+            ArrayLangValue array => [.. array.RunResult],
             _ => throw new TypeError(node, "数组解构赋值右侧必须是数组或列表类型")
         };
 

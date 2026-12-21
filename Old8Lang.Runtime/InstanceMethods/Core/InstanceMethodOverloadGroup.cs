@@ -310,7 +310,7 @@ public class InstanceMethodOverloadGroup
     {
         lock (_lock)
         {
-            return _overloads.ToList();
+            return [.. _overloads];
         }
     }
 }

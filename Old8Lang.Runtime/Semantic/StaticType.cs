@@ -470,11 +470,10 @@ public sealed class StaticType : IEquatable<StaticType>
             NullableTypeInfo nullable => FromTypeInfo(nullable.UnderlyingType).AsNullable(),
             GenericTypeInfo { IsGenericInstance: true, TypeArguments: not null } generic => new StaticType(
                 generic.Name,
-                generic.TypeParameters
+                [.. generic.TypeParameters
                     .Select(name => generic.TypeArguments.TryGetValue(name, out var argument)
                         ? FromTypeInfo(argument)
-                        : Unknown)
-                    .ToList()),
+                        : Unknown)]),
             PrimitiveTypeInfo primitive => Parse(primitive.Name),
             UnionTypeInfo union => new StaticType(union.Name),
             _ => new StaticType(typeInfo.Name)

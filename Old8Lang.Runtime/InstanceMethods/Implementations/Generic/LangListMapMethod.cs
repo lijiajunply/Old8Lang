@@ -74,15 +74,13 @@ public class LangListMapMethod : BaseLangListMethod, IIlNativeValueInstanceMetho
         }
 
         var manager = new VariateManager();
-        return list.GetItems()
-            .Select(item => IlValueBridge.Unwrap(function.Run(manager, [item])))
-            .ToList();
+        return [.. list.GetItems().Select(item => IlValueBridge.Unwrap(function.Run(manager, [item])))];
     }
 
     /// <summary>IL 模式下映射数组并保持数组返回表示。</summary>
     public static object?[] MapArrayHelper(LangValueType instance, LangValueType mapper)
     {
-        return MapHelper(instance, mapper).ToArray();
+        return [.. MapHelper(instance, mapper)];
     }
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -91,11 +89,11 @@ public class LangListMapMethod : BaseLangListMethod, IIlNativeValueInstanceMetho
         List<object?> items;
         if (instance is ILangList langList)
         {
-            items = langList.GetItems().Cast<object?>().ToList();
+            items = [.. langList.GetItems().Cast<object?>()];
         }
         else if (instance is System.Collections.IList list)
         {
-            items = list.Cast<object?>().ToList();
+            items = [.. list.Cast<object?>()];
         }
         else
         {

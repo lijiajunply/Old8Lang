@@ -46,7 +46,7 @@ public class ModuleCompositionTests
 
         foreach (var name in expectedNames)
         {
-            Assert.Equal(true, StandardLibraryRegistry.IsStandardLibrary(name));
+            Assert.True(StandardLibraryRegistry.IsStandardLibrary(name));
         }
     }
 
@@ -103,8 +103,8 @@ public class ModuleCompositionTests
         var first = firstBuilder.Build();
         var second = new Old8HostBuilder().Build();
 
-        Assert.Equal(true, first.StandardLibraries.IsStandardLibrary("Database"));
-        Assert.Equal(false, second.StandardLibraries.IsStandardLibrary("Database"));
+        Assert.True(first.StandardLibraries.IsStandardLibrary("Database"));
+        Assert.False(second.StandardLibraries.IsStandardLibrary("Database"));
     }
 
     [Fact]
@@ -115,8 +115,8 @@ public class ModuleCompositionTests
         var configuredInterpreter = configuredBuilder.Build().CreateInterpreter();
         var emptyInterpreter = new Old8HostBuilder().Build().CreateInterpreter();
 
-        Assert.Equal(true, configuredInterpreter.Manager.StandardLibraries.IsStandardLibrary("Math"));
-        Assert.Equal(false, emptyInterpreter.Manager.StandardLibraries.IsStandardLibrary("Math"));
+        Assert.True(configuredInterpreter.Manager.StandardLibraries.IsStandardLibrary("Math"));
+        Assert.False(emptyInterpreter.Manager.StandardLibraries.IsStandardLibrary("Math"));
     }
 
     [Fact]
@@ -127,9 +127,9 @@ public class ModuleCompositionTests
         var configuredHost = configuredBuilder.Build();
         var emptyHost = new Old8HostBuilder().Build();
 
-        Assert.Equal(true, configuredHost.CreateBytecodeCompiler().StandardLibraries.IsStandardLibrary("Math"));
-        Assert.Equal(false, emptyHost.CreateBytecodeCompiler().StandardLibraries.IsStandardLibrary("Math"));
-        Assert.Equal(true, configuredHost.CreateVirtualMachine(new BytecodeFile()).StandardLibraries.IsStandardLibrary("Math"));
-        Assert.Equal(false, emptyHost.CreateVirtualMachine(new BytecodeFile()).StandardLibraries.IsStandardLibrary("Math"));
+        Assert.True(configuredHost.CreateBytecodeCompiler().StandardLibraries.IsStandardLibrary("Math"));
+        Assert.False(emptyHost.CreateBytecodeCompiler().StandardLibraries.IsStandardLibrary("Math"));
+        Assert.True(configuredHost.CreateVirtualMachine(new BytecodeFile()).StandardLibraries.IsStandardLibrary("Math"));
+        Assert.False(emptyHost.CreateVirtualMachine(new BytecodeFile()).StandardLibraries.IsStandardLibrary("Math"));
     }
 }

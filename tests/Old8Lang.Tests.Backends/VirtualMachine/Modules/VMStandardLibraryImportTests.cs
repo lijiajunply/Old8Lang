@@ -29,7 +29,7 @@ public class VMStandardLibraryImportTests
         var ast = new LangInterpreter().Build(code);
         var vm = new Old8Lang.Bytecode.VM.VirtualMachine(new BytecodeCompiler().Compile(ast));
         vm.Execute();
-        Assert.NotNull(vm.GetGlobalVariable(name)); Assert.NotSame(null, vm.GetGlobalVariable(name));
+        Assert.NotNull(vm.GetGlobalVariable(name)); Assert.NotNull(vm.GetGlobalVariable(name));
         if (name != "Math")
             Assert.Null(vm.GetGlobalVariable("Math"));
     }

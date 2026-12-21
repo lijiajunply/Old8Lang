@@ -193,9 +193,7 @@ internal static class GenericInstanceExpressionRuntimeExtensions
                         genericFunc.Ids[i].AssumptionType, explicitTypeArguments);
                     if (resolvedNames is not null)
                     {
-                        expectedLambdaParamTypes = resolvedNames
-                            .Select(name => (ITypeInfo?)new PrimitiveTypeInfo(name))
-                            .ToList();
+                        expectedLambdaParamTypes = [.. resolvedNames.Select(name => (ITypeInfo?)new PrimitiveTypeInfo(name))];
                     }
                 }
 
@@ -467,7 +465,7 @@ internal static class GenericInstanceExpressionRuntimeExtensions
             {
                 try
                 {
-                    initParameterTypes = initMethod.GetParameters().Select(p => p.ParameterType).ToArray();
+                    initParameterTypes = [.. initMethod.GetParameters().Select(p => p.ParameterType)];
                 }
                 catch (NotSupportedException)
                 {
@@ -521,7 +519,7 @@ internal static class GenericInstanceExpressionRuntimeExtensions
         {
             try
             {
-                parameterTypes = initMethod.GetParameters().Select(p => p.ParameterType).ToArray();
+                parameterTypes = [.. initMethod.GetParameters().Select(p => p.ParameterType)];
             }
             catch (NotSupportedException)
             {

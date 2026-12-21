@@ -87,7 +87,7 @@ public class PerformanceMonitorConfig
     /// </summary>
     public bool Validate()
     {
-        if (SampleRate < 0 || SampleRate > 1) return false;
+        if (SampleRate is < 0 or > 1) return false;
         if (MaxFunctionMetrics < 0) return false;
         if (MaxScopeMetrics < 0) return false;
 

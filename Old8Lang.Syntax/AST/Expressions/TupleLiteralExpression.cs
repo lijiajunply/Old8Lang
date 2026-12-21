@@ -10,7 +10,7 @@ public sealed class TupleLiteralExpression(
     IReadOnlyList<SourcePosition>? fieldNamePositions = null) : LangExpression(position)
 {
     /// <summary>按源码顺序排列的元素表达式。</summary>
-    public IReadOnlyList<LangExpression> Elements { get; } = elements.ToArray();
+    public IReadOnlyList<LangExpression> Elements { get; } = [.. elements];
 
     /// <summary>可选字段名，未命名元素对应 null。</summary>
     public IReadOnlyList<string?>? FieldNames { get; } = fieldNames?.ToArray();

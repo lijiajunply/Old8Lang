@@ -66,7 +66,7 @@ public class LangListExceptMethod : BaseLangListMethod, IIlNativeValueInstanceMe
     {
         if (instance is not ILangList langList || other is not ILangList otherList)
             throw new ArgumentException("实例和参数必须实现 ILangList 接口");
-        return ExceptHelper(langList, otherList).GetItems().Select(IlValueBridge.Unwrap).ToList();
+        return [.. ExceptHelper(langList, otherList).GetItems().Select(IlValueBridge.Unwrap)];
     }
 
     public static ListLangValue ExceptHelper(ILangList langList, ILangList other)

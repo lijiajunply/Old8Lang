@@ -129,7 +129,7 @@ public class PerformanceAnalyzer
         // 分析执行时间稳定性
         bottlenecks.AddRange(AnalyzeExecutionTimeStability(session));
 
-        return bottlenecks.OrderByDescending(b => b.Severity).ToList();
+        return [.. bottlenecks.OrderByDescending(b => b.Severity)];
     }
 
     /// <summary>
@@ -143,7 +143,7 @@ public class PerformanceAnalyzer
             .OrderByDescending(f => f.AverageExecutionTimeMs)
             .ToList();
 
-        return (from func in slowFunctions
+        return [.. (from func in slowFunctions
             let severity = CalculateSeverity(func.AverageExecutionTimeMs, HighExecutionTimeThresholdMs)
             select new PerformanceBottleneck
             {
@@ -160,7 +160,7 @@ public class PerformanceAnalyzer
                     ["max_time_ms"] = func.MaxExecutionTimeMs,
                     ["min_time_ms"] = func.MinExecutionTimeMs
                 }
-            }).ToList();
+            })];
     }
 
     /// <summary>
@@ -254,7 +254,7 @@ public class PerformanceAnalyzer
             .OrderByDescending(f => f.CallCount)
             .ToList();
 
-        return (from func in frequentFunctions
+        return [.. (from func in frequentFunctions
             let severity = CalculateSeverity(func.CallCount, ExcessiveFunctionCallThreshold)
             select new PerformanceBottleneck
             {
@@ -264,7 +264,7 @@ public class PerformanceAnalyzer
                 Severity = severity,
                 Suggestion = "考虑使用缓存、循环优化、减少递归调用，或将频繁调用的代码内联",
                 Metrics = new Dictionary<string, double> { ["call_count"] = func.CallCount, ["total_time_ms"] = func.TotalExecutionTimeMs, ["avg_time_ms"] = func.AverageExecutionTimeMs, ["calls_per_second"] = func.CallCount / (session.DurationMs / 1000.0) }
-            }).ToList();
+            })];
     }
 
     /// <summary>
@@ -279,7 +279,7 @@ public class PerformanceAnalyzer
             .OrderByDescending(CalculateCoefficicientOfVariation)
             .ToList();
 
-        return (from func in unstableFunctions
+        return [.. (from func in unstableFunctions
             let cv = CalculateCoefficicientOfVariation(func)
             let severity = CalculateSeverity(cv, UnstableExecutionTimeThreshold)
             select new PerformanceBottleneck
@@ -297,7 +297,7 @@ public class PerformanceAnalyzer
                     ["median_time_ms"] = func.GetMedian(),
                     ["execution_count"] = func.ExecutionTimes.Count
                 }
-            }).ToList();
+            })];
     }
 
     /// <summary>

@@ -79,7 +79,7 @@ public partial class TupleLangValue : LangValueType, ILangList
     {
         var elements = values.Cast<LangExpression>().ToList();
         var tuple = new TupleLangValue(elements, fieldNames?.ToList(), position);
-        tuple.ItemValues = values.ToList();
+        tuple.ItemValues = [.. values];
         return tuple;
     }
 
@@ -484,7 +484,7 @@ public partial class TupleLangValue : LangValueType, ILangList
         // 既然我们不能直接传值（因为 AST 存的是 Expression），我们需要把 Value 包装成 Expression
         // 或者我们直接 new 一个 TupleLangValue，然后设置它的 ItemValues
 
-        var newTuple = new TupleLangValue(sliceItems.Cast<LangExpression>().ToList());
+        var newTuple = new TupleLangValue([.. sliceItems.Cast<LangExpression>()]);
         newTuple.ItemValues.AddRange(sliceItems); // 预填充值
         return newTuple;
     }
@@ -493,7 +493,7 @@ public partial class TupleLangValue : LangValueType, ILangList
     {
         var result = SliceValueCollector.Collect(ItemValues, start, end, step, this);
 
-        var newTuple = new TupleLangValue(result.Cast<LangExpression>().ToList());
+        var newTuple = new TupleLangValue([.. result.Cast<LangExpression>()]);
         newTuple.ItemValues.AddRange(result);
         return newTuple;
     }

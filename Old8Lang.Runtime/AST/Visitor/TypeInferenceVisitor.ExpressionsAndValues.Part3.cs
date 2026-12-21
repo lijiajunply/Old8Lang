@@ -497,7 +497,7 @@ return node.Value.GetType();
             .ToArray();
         var returnType = typeof(Task<object>);
         return System.Linq.Expressions.Expression.GetDelegateType(
-            parameterTypes!.Cast<Type>().Concat([returnType]).ToArray());
+            [.. parameterTypes!.Cast<Type>(), returnType]);
     }
 
     public Type? VisitNativeAnyLangValue(NativeAnyLangValue node)

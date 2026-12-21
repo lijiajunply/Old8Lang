@@ -27,13 +27,13 @@ public static class ObservedValueConverter
             BoolLangValue boolVal => ObservedValue.Bool(boolVal.Value),
             CharLangValue charVal => ObservedValue.Char(charVal.Value),
             StringLangValue strVal => ObservedValue.String(strVal.Value),
-            ArrayLangValue arrVal => ObservedValue.Array(arrVal.GetItems().Select(FromLangValue).ToArray()),
-            ListLangValue listVal => ObservedValue.List(listVal.GetItems().Select(FromLangValue).ToArray()),
-            TupleLangValue tupleVal => ObservedValue.Tuple(tupleVal.GetItems().Select(FromLangValue).ToArray()),
+            ArrayLangValue arrVal => ObservedValue.Array([.. arrVal.GetItems().Select(FromLangValue)]),
+            ListLangValue listVal => ObservedValue.List([.. listVal.GetItems().Select(FromLangValue)]),
+            TupleLangValue tupleVal => ObservedValue.Tuple([.. tupleVal.GetItems().Select(FromLangValue)]),
             DictionaryLangValue dictVal => ObservedValue.Dictionary(
-                dictVal.Value.Select(kv => new KeyValuePair<ObservedValue, ObservedValue>(
+                [.. dictVal.Value.Select(kv => new KeyValuePair<ObservedValue, ObservedValue>(
                     FromLangValue(kv.Key),
-                    FromLangValue(kv.Value))).ToArray()),
+                    FromLangValue(kv.Value)))]),
             _ => ObservedValue.Object(value.TypeToString(), value.ToDisplayString())
         };
     }
@@ -61,12 +61,12 @@ public static class ObservedValueConverter
             bool flag => ObservedValue.Bool(flag),
             char c => ObservedValue.Char(c),
             string str => ObservedValue.String(str),
-            object?[] arr => ObservedValue.Array(arr.Select(FromVmObject).ToArray()),
-            List<object?> list => ObservedValue.List(list.Select(FromVmObject).ToArray()),
+            object?[] arr => ObservedValue.Array([.. arr.Select(FromVmObject)]),
+            List<object?> list => ObservedValue.List([.. list.Select(FromVmObject)]),
             IDictionary dict => ConvertDictionary(dict),
             System.Runtime.CompilerServices.ITuple tuple => ConvertTuple(tuple),
-            Array clrArray => ObservedValue.Array(clrArray.Cast<object?>().Select(FromVmObject).ToArray()),
-            IList clrList => ObservedValue.List(clrList.Cast<object?>().Select(FromVmObject).ToArray()),
+            Array clrArray => ObservedValue.Array([.. clrArray.Cast<object?>().Select(FromVmObject)]),
+            IList clrList => ObservedValue.List([.. clrList.Cast<object?>().Select(FromVmObject)]),
             _ => ObservedValue.Object(value.GetType().Name, value.ToString() ?? "")
         };
     }
@@ -89,7 +89,7 @@ public static class ObservedValueConverter
         // VM 的多元素元组是右嵌套 Tuple；按登记的语言层元素展开，避免读到嵌套结构。
         if (TupleElementStore.TryGetElements(tuple, out var flat))
         {
-            return ObservedValue.Tuple(flat.Select(FromVmObject).ToArray());
+            return ObservedValue.Tuple([.. flat.Select(FromVmObject)]);
         }
 
         var items = new ObservedValue[tuple.Length];

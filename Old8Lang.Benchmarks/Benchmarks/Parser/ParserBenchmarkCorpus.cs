@@ -104,7 +104,7 @@ internal static class ParserBenchmarkCorpus
                 $"成功语料统计不一致：{files.Count}/{successTokens} != {expectedSuccess}/{expectedSuccessTokens}。");
         }
 
-        return files.ToArray();
+        return [.. files];
     }
 
     private static Dictionary<string, BenchmarkInput> LoadInputsCore()

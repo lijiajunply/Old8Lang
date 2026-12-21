@@ -350,7 +350,7 @@ public sealed class ChangeSignatureImpactHandler(
                     Name = analysis.Target.Name,
                     Kind = analysis.Target.Kind.ToString(),
                     Range = ToRange(analysis.Target.Location),
-                    Parameters = analysis.Target.Parameters.Select(p => p.Name).ToList(),
+                    Parameters = [.. analysis.Target.Parameters.Select(p => p.Name)],
                     IsPublic = analysis.IsExported,
                     IsMethod = analysis.Target.Kind == SymbolKind.Method,
                     IsTopLevel = analysis.Target.IsTopLevel,
@@ -572,9 +572,7 @@ public sealed class ChangeSignatureImpactHandler(
             }
         }
 
-        return merged.Values
-            .OrderBy(file => file.Uri, StringComparer.Ordinal)
-            .ToList();
+        return [.. merged.Values.OrderBy(file => file.Uri, StringComparer.Ordinal)];
     }
 
     private static ChangeSignatureImpactItem ToItem(SignatureLocation entry)

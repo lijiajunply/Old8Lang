@@ -209,7 +209,7 @@ public class CallFrame
     internal void ClearForPool()
     {
         Function = null!;
-        Locals = Array.Empty<VmValue>();
+        Locals = [];
         LocalCount = 0;
         UsesPooledLocals = false;
         Arguments = null;

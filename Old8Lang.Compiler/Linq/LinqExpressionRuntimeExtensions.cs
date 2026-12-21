@@ -43,9 +43,9 @@ internal static partial class LinqExpressionRuntimeExtensions
         var names = node.BodyClauses.SelectMany(clause => clause switch
         {
             LetClause let => new[] { let.Variable },
-            JoinClause join when join.GroupVariable != null => new[] { join.RangeVariable, join.GroupVariable },
-            JoinClause join => new[] { join.RangeVariable },
-            _ => Array.Empty<string>()
+            JoinClause join when join.GroupVariable != null => [join.RangeVariable, join.GroupVariable],
+            JoinClause join => [join.RangeVariable],
+            _ => []
         }).Prepend(node.FromClause.RangeVariable).Distinct(StringComparer.Ordinal).ToArray();
         var oldLocals = names.ToDictionary(name => name, local.GetLocalVar);
         var oldTypes = names.Where(local.LocalVarTypes.ContainsKey).ToDictionary(name => name, name => local.LocalVarTypes[name]);

@@ -63,7 +63,7 @@ public sealed class TestRunRecorder : IDisposable
         _runId = string.IsNullOrWhiteSpace(runId) ? Guid.NewGuid().ToString("N") : runId;
         _relativePath = relativePath.Replace('\\', '/');
         _filters = filters;
-        _discovered = TestDiscovery.Discover(code).ToList();
+        _discovered = [.. TestDiscovery.Discover(code)];
 
         if (!string.IsNullOrWhiteSpace(eventsPath))
         {

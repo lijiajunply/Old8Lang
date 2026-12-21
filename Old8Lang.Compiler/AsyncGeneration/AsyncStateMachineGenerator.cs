@@ -239,7 +239,7 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
     private readonly HashSet<TryStatement> _asyncFinallyTryStatements = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<TryStatement, object> _finallyGuardRegionKeys = new(ReferenceEqualityComparer.Instance);
     private readonly Stack<(string ReasonFieldName, Label FinallyLabel)> _asyncFinallyStack = new();
-    private bool _analysisComplete;
+    private readonly bool _analysisComplete;
 
     // 当前正在生成的 MoveNext ILGenerator
     private ILGenerator? MoveNextIl;
@@ -294,7 +294,7 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
     private HashSet<string> ComputeCaptureCellNames(BlockStatement blockStatement)
     {
         var analyzer = new ClosureCaptureAnalyzer();
-        analyzer.AnalyzeCaptures(blockStatement, LocalManager.LocalVar.Keys.ToList());
+        analyzer.AnalyzeCaptures(blockStatement, [.. LocalManager.LocalVar.Keys]);
 
         var names = new HashSet<string>(StringComparer.Ordinal);
         foreach (var name in analyzer.NamesNeededByNestedClosures)

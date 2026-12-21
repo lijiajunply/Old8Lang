@@ -386,7 +386,7 @@ public class ParserContext
     /// 注意：保留空行以确保行号正确匹配
     /// </summary>
     public string[] SourceLines => _sourceLines ??=
-        string.IsNullOrEmpty(SourceCode) ? Array.Empty<string>() : SourceCode.Split('\n');
+        string.IsNullOrEmpty(SourceCode) ? [] : SourceCode.Split('\n');
 
     private int[]? _containerDepthBefore;
 

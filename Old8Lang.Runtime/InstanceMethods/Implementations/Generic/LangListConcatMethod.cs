@@ -54,7 +54,7 @@ public class LangListConcatMethod : BaseLangListMethod, IIlNativeValueInstanceMe
     {
         if (instance is not ILangList langList || other is not ILangList otherList)
             throw new ArgumentException("实例和参数必须实现 ILangList 接口");
-        return ConcatHelper(langList, otherList).GetItems().Select(IlValueBridge.Unwrap).ToList();
+        return [.. ConcatHelper(langList, otherList).GetItems().Select(IlValueBridge.Unwrap)];
     }
 
     public static ListLangValue ConcatHelper(ILangList langList, ILangList other)

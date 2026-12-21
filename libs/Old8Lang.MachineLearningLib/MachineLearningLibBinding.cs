@@ -193,7 +193,7 @@ public static class MachineLearningLibBinding
         if (columnType.RawType == typeof(bool))
             return data;
 
-        if (columnType is not NumberDataViewType && columnType is not TextDataViewType)
+        if (columnType is not NumberDataViewType and not TextDataViewType)
             throw new ArgumentException(
                 $"{methodName} 的标签列 '{labelColumn}' 类型为 {columnType}，无法按布尔语义规范化；" +
                 "请使用 0/1 数值标签或 \"true\"/\"false\" 文本标签", nameof(labelColumn));

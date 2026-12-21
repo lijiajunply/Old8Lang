@@ -62,7 +62,7 @@ public class MemoryStabilityTests
         var memoryGrowthMB = memoryGrowthBytes / (1024.0 * 1024.0);
 
         // 允许最多 50MB 的内存增长（考虑到 .NET 运行时的内存管理）
-        Assert.Equal(true, memoryGrowthMB < 50);
+        Assert.True(memoryGrowthMB < 50);
     }
 
     [Fact]
@@ -91,9 +91,9 @@ public class MemoryStabilityTests
         var metrics = monitor.GetMetrics();
 
         // Assert - 对象池统计应该存在
-        Assert.NotNull(metrics); Assert.NotSame(null, metrics);
-        Assert.NotNull(metrics.ObjectPoolStats); Assert.NotSame(null, metrics.ObjectPoolStats);
-        Assert.Equal(true, metrics.ObjectPoolStats.Count > 0);
+        Assert.NotNull(metrics); Assert.NotNull(metrics);
+        Assert.NotNull(metrics.ObjectPoolStats); Assert.NotNull(metrics.ObjectPoolStats);
+        Assert.True(metrics.ObjectPoolStats.Count > 0);
 
         // 验证对象池有分配记录
         var totalAllocations = 0L;
@@ -101,7 +101,7 @@ public class MemoryStabilityTests
         {
             totalAllocations += poolStats.TotalAllocations;
         }
-        Assert.Equal(true, totalAllocations > 0);
+        Assert.True(totalAllocations > 0);
     }
 
     [Fact]
@@ -147,6 +147,6 @@ public class MemoryStabilityTests
         var memoryGrowthMB = Math.Max(0, finalMemory - baselineMemory) / (1024.0 * 1024.0);
 
         // 允许最多 100MB 的内存增长
-        Assert.Equal(true, memoryGrowthMB < 100);
+        Assert.True(memoryGrowthMB < 100);
     }
 }

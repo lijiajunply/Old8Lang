@@ -283,7 +283,7 @@ public sealed class InterpreterSessionProcess : IDisposable
         }
         catch (Old8Exception ex)
         {
-            var adjustedLine = ex.Position.Line > 0 && ex.Position.Line < 100000
+            var adjustedLine = ex.Position.Line is > 0 and < 100000
                 ? ex.Position.Line + _currentLineOffset
                 : ex.Position.Line;
             Emit(new SessionEvent

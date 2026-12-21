@@ -36,10 +36,9 @@ public sealed class UnionTypeInfo : ITypeInfo
             }
         }
 
-        Members = flattened
+        Members = [.. flattened
             .GroupBy(member => member.Name, StringComparer.Ordinal)
-            .Select(group => group.First())
-            .ToList();
+            .Select(group => group.First())];
 
         Name = string.Join(" | ", Members.Select(member => member.Name));
         BaseType = null;
@@ -77,7 +76,7 @@ public sealed class UnionTypeInfo : ITypeInfo
     public bool IsCompatibleWith(ITypeInfo other)
     {
         if (other.Name == Name) return true;
-        if (other is AnyTypeInfo || other is NullTypeInfo) return true;
+        if (other is AnyTypeInfo or NullTypeInfo) return true;
         return Members.Any(member => member.IsCompatibleWith(other));
     }
 

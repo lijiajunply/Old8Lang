@@ -334,7 +334,7 @@ public static class LangErrorBridge
             return value;
         }
 
-        if (value is Old8Exception old8 && value is not LangErrorException)
+        if (value is Old8Exception old8 and not LangErrorException)
         {
             var previous = LangErrorRuntime.FromException(old8).Record;
             var languageException = LangErrorRuntime.ThrowLanguageError(

@@ -49,7 +49,7 @@ public class DiagnosticsSchedulerTests
 
         Assert.Equal("x <- 42\nPrintLine(x)\n", completed.Text);
         Assert.Empty(completed.Diagnostics);
-        Assert.Equal(true, published.Count <= 2);
+        Assert.True(published.Count <= 2);
     }
 
     [Fact]
@@ -67,15 +67,15 @@ public class DiagnosticsSchedulerTests
 
         // 触发防抖更新（500ms 后才会在后台发布诊断）
         await scheduler.ScheduleAsync(uri, "newVar <- 99\n", (_, _) => { });
-        Assert.Equal(true, documentManager.HasPendingUpdate(uri));
+        Assert.True(documentManager.HasPendingUpdate(uri));
 
         // 立即请求文档（模拟补全/悬停在防抖窗口内到达）应立刻拿到最新符号
         var latest = documentManager.GetDocument(uri);
-        Assert.NotNull(latest); Assert.NotSame(null, latest);
-        Assert.NotNull(latest.SymbolTable); Assert.NotSame(null, latest.SymbolTable);
-        Assert.Equal(true, latest.SymbolTable.ContainsKey("newVar"));
-        Assert.Equal(false, latest.SymbolTable.ContainsKey("oldVar"));
-        Assert.Equal(false, documentManager.HasPendingUpdate(uri));
+        Assert.NotNull(latest); Assert.NotNull(latest);
+        Assert.NotNull(latest.SymbolTable); Assert.NotNull(latest.SymbolTable);
+        Assert.True(latest.SymbolTable.ContainsKey("newVar"));
+        Assert.False(latest.SymbolTable.ContainsKey("oldVar"));
+        Assert.False(documentManager.HasPendingUpdate(uri));
     }
 
     [Fact]
@@ -134,7 +134,7 @@ public class DiagnosticsSchedulerTests
         await Task.Delay(200);
 
         var list = published.ToArray();
-        Assert.Equal(true, list.Length >= 2);
+        Assert.True(list.Length >= 2);
         Assert.Empty(list[^1].Diagnostics);
         Assert.Null(documentManager.GetDocument(uri.ToString()));
     }
@@ -220,7 +220,7 @@ public class DiagnosticsSchedulerTests
 
         // 文档最新内容仍保持 v3
         var doc = documentManager.GetDocument(uri.ToString());
-        Assert.NotNull(doc); Assert.NotSame(null, doc);
+        Assert.NotNull(doc); Assert.NotNull(doc);
         Assert.Equal(3, doc.DocumentVersion);
         Assert.Equal("x <- 100\nPrintLine(x)\n", doc.Text);
     }
@@ -257,7 +257,7 @@ public class DiagnosticsSchedulerTests
             }
         }, documentVersion: 2);
 
-        Assert.Equal(true, v2Publishing.Wait(TimeSpan.FromSeconds(5)));
+        Assert.True(v2Publishing.Wait(TimeSpan.FromSeconds(5)));
 
         await scheduler.ScheduleAsync(uri, "x <- 100\nPrintLine(x)\n", (_, result) =>
         {
@@ -281,7 +281,7 @@ public class DiagnosticsSchedulerTests
         List<(int? Version, int DiagnosticCount)> list;
         lock (published)
         {
-            list = published.ToList();
+            list = [.. published];
         }
 
         Assert.NotEmpty(list);

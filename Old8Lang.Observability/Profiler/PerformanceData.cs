@@ -430,10 +430,9 @@ public class ProfilingSession
     /// <returns>热点函数列表</returns>
     public List<FunctionPerformanceStats> GetHotspotFunctions(int topCount = 10)
     {
-        return FunctionStats.Values
+        return [.. FunctionStats.Values
             .OrderByDescending(f => f.TotalExecutionTimeMs)
-            .Take(topCount)
-            .ToList();
+            .Take(topCount)];
     }
 
     /// <summary>
@@ -443,10 +442,9 @@ public class ProfilingSession
     /// <returns>函数列表</returns>
     public List<FunctionPerformanceStats> GetMostFrequentFunctions(int topCount = 10)
     {
-        return FunctionStats.Values
+        return [.. FunctionStats.Values
             .OrderByDescending(f => f.CallCount)
-            .Take(topCount)
-            .ToList();
+            .Take(topCount)];
     }
 
     /// <summary>
@@ -456,10 +454,9 @@ public class ProfilingSession
     /// <returns>函数列表</returns>
     public List<FunctionPerformanceStats> GetSlowestFunctions(int topCount = 10)
     {
-        return FunctionStats.Values
+        return [.. FunctionStats.Values
             .Where(f => f.CallCount > 0)
             .OrderByDescending(f => f.AverageExecutionTimeMs)
-            .Take(topCount)
-            .ToList();
+            .Take(topCount)];
     }
 }

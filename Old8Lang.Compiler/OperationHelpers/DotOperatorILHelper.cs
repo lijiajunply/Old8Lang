@@ -529,7 +529,7 @@ public static partial class DotOperatorILHelper
         if (type is null) return null;
         var names = isWrite
             ? new[] { Old8Lang.AST.PropertyRuntime.SetterName(memberName), Old8Lang.AST.PropertyRuntime.InitSetterName(memberName) }
-            : new[] { Old8Lang.AST.PropertyRuntime.GetterName(memberName) };
+            : [Old8Lang.AST.PropertyRuntime.GetterName(memberName)];
         foreach (var name in names)
         {
             MethodInfo? match = null;

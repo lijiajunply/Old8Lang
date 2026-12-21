@@ -97,7 +97,7 @@ public class ListGroupAdjacentMethod : BaseInstanceMethod
         }
         else if (instance is object?[] array)
         {
-            return GroupAdjacentHelper(array.ToList());
+            return GroupAdjacentHelper([.. array]);
         }
 
         throw new ArgumentException("实例必须是 List<object?> 或 object?[] 类型");

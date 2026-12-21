@@ -349,12 +349,12 @@ public static class Program
 
             functions.Add(new VmFunctionDto(
                 func.Name,
-                func.Parameters.ToArray(),
+                [.. func.Parameters],
                 func.LocalCount,
                 func.MaxStackSize,
                 func.IsAsync,
                 func.IsGenerator,
-                structured.Select(i => new VmInstructionDto(
+                [.. structured.Select(i => new VmInstructionDto(
                     i.Index,
                     i.OpCode,
                     i.OperandDisplay,
@@ -362,7 +362,7 @@ public static class Program
                     i.SourceFile ?? entryPath,
                     i.SourceLine,
                     i.SourceColumn,
-                    i.HasSourceMapping)).ToArray()));
+                    i.HasSourceMapping))]));
         }
 
         var constants = new List<VmConstantDto>(bytecodeFile.ConstantPool.Count);
@@ -386,7 +386,7 @@ public static class Program
             exportedPath,
             functions,
             constants,
-            bytecodeFile.GlobalVariables.ToArray(),
+            [.. bytecodeFile.GlobalVariables],
             classes,
             totalInstructions);
     }
@@ -427,7 +427,7 @@ public static class Program
                 structured.IlReadStatus,
                 structured.DiagnosticMessage,
                 structured.IlByteLength,
-                structured.Instructions.Select(i => new IlInstructionDto(
+                [.. structured.Instructions.Select(i => new IlInstructionDto(
                     i.Offset,
                     i.OffsetHex,
                     i.OpCode,
@@ -436,7 +436,7 @@ public static class Program
                     i.SourceFile ?? entryPath,
                     i.SourceLine,
                     i.SourceColumn,
-                    i.HasSourceMapping)).ToArray()));
+                    i.HasSourceMapping))]));
         }
 
         var notes = new List<string>

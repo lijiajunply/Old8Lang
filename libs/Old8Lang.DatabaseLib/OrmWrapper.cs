@@ -312,8 +312,8 @@ public class OrmWrapper : IDisposable
     {
         return typeof(T).GetProperties()
             .FirstOrDefault(p => p.GetCustomAttributes()
-                .Any(a => a is System.ComponentModel.DataAnnotations.KeyAttribute || 
-                          a is System.ComponentModel.DataAnnotations.Schema.DatabaseGeneratedAttribute));
+                .Any(a => a is System.ComponentModel.DataAnnotations.KeyAttribute or
+                          System.ComponentModel.DataAnnotations.Schema.DatabaseGeneratedAttribute));
     }
 
     /// <summary>
@@ -322,8 +322,8 @@ public class OrmWrapper : IDisposable
     private static bool IsPrimaryKey(PropertyInfo property)
     {
         return property.GetCustomAttributes()
-            .Any(a => a is System.ComponentModel.DataAnnotations.KeyAttribute ||
-                      a is System.ComponentModel.DataAnnotations.Schema.DatabaseGeneratedAttribute);
+            .Any(a => a is System.ComponentModel.DataAnnotations.KeyAttribute or
+                      System.ComponentModel.DataAnnotations.Schema.DatabaseGeneratedAttribute);
     }
 
     /// <summary>

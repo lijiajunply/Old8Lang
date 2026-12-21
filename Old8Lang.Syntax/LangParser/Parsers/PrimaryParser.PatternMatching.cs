@@ -44,7 +44,7 @@ public partial class PrimaryParser
 
         // 解析所有 case 分支
         var cases = new List<MatchCase>();
-        while (CurrentToken.Type == LangTokenType.Case || CurrentToken.Type == LangTokenType.Default)
+        while (CurrentToken.Type is LangTokenType.Case or LangTokenType.Default)
         {
             // 处理 default 分支 (相当于通配符)
             if (CurrentToken.Type == LangTokenType.Default)

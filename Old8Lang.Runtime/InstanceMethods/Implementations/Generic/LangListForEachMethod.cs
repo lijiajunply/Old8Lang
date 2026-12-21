@@ -66,11 +66,11 @@ public class LangListForEachMethod : BaseLangListMethod, IIlNativeValueInstanceM
         foreach (var item in list.GetItems())
             function.Run(manager, [item]);
 
-        return list.GetItems().Select(IlValueBridge.Unwrap).ToList();
+        return [.. list.GetItems().Select(IlValueBridge.Unwrap)];
     }
 
     public static object?[] ForEachArrayHelper(LangValueType instance, LangValueType action) =>
-        ForEachHelper(instance, action).ToArray();
+        [.. ForEachHelper(instance, action)];
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
     {
@@ -83,11 +83,11 @@ public class LangListForEachMethod : BaseLangListMethod, IIlNativeValueInstanceM
         List<object?> items;
         if (instance is ILangList langList)
         {
-            items = langList.GetItems().Cast<object?>().ToList();
+            items = [.. langList.GetItems().Cast<object?>()];
         }
         else if (instance is System.Collections.IList list)
         {
-            items = list.Cast<object?>().ToList();
+            items = [.. list.Cast<object?>()];
         }
         else
         {

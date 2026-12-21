@@ -88,7 +88,7 @@ public partial class SemanticAnalyzer
             return current;
         }
 
-        var list = additional as IList<string> ?? additional.ToList();
+        var list = additional as IList<string> ?? [.. additional];
         if (list.Count == 0)
         {
             return current;

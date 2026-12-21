@@ -149,7 +149,7 @@ internal static class ControlFlowTypeAnalyzer
             return;
         }
 
-        PrecomputeBranchSlots(new[] { (OldStatement?)body }, local, ilGenerator, preserveOldValue: true);
+        PrecomputeBranchSlots([(OldStatement?)body], local, ilGenerator, preserveOldValue: true);
     }
 
     private static void CollectBranchAssignments(OldStatement statement, LocalManager local,

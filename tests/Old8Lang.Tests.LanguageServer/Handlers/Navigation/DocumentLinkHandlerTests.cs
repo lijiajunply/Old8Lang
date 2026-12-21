@@ -37,7 +37,7 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         var links = result.ToList();
 
         testOutputHelper.WriteLine($"Found {links.Count} document links");
@@ -78,7 +78,7 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         var links = result.ToList();
 
         testOutputHelper.WriteLine($"Found {links.Count} document links for local file");
@@ -113,7 +113,7 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         var links = result.ToList();
 
         testOutputHelper.WriteLine($"Document with no imports has {links.Count} links");
@@ -148,7 +148,7 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         var links = result.ToList();
 
         testOutputHelper.WriteLine($"Found {links.Count} links for multiple imports");
@@ -178,7 +178,7 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         Assert.Empty(result);
 
         testOutputHelper.WriteLine("Empty document has no links");
@@ -198,9 +198,9 @@ func test() -> void {
         );
 
         // Assert
-        Assert.NotNull(options); Assert.NotSame(null, options);
-        Assert.NotNull(options.DocumentSelector); Assert.NotSame(null, options.DocumentSelector);
-        Assert.Equal(false, options.ResolveProvider);
+        Assert.NotNull(options); Assert.IsAssignableFrom<object>(options);
+        Assert.NotNull(options.DocumentSelector); Assert.IsAssignableFrom<object>(options.DocumentSelector);
+        Assert.False(options.ResolveProvider);
 
         testOutputHelper.WriteLine($"Document link options: ResolveProvider={options.ResolveProvider}");
     }
@@ -229,7 +229,7 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
         var links = result.ToList();
 
         testOutputHelper.WriteLine($"From syntax: found {links.Count} links");

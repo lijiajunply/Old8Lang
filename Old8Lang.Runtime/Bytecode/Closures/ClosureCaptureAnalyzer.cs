@@ -64,9 +64,7 @@ public class ClosureCaptureAnalyzer
         AnalyzeNode(functionBody);
 
         // 返回捕获的变量（排除参数和局部变量）
-        return _capturedVariables
-            .Where(v => !_parameters.Contains(v) && !_localVariables.Contains(v))
-            .ToList();
+        return [.. _capturedVariables.Where(v => !_parameters.Contains(v) && !_localVariables.Contains(v))];
     }
 
     /// <summary>
@@ -331,7 +329,7 @@ public class ClosureCaptureAnalyzer
         if (node is LambdaExpression lambdaExpression)
         {
             AnalyzeNestedFunction(
-                lambdaExpression.Parameters.Select(id => id.IdName).ToList(),
+                [.. lambdaExpression.Parameters.Select(id => id.IdName)],
                 lambdaExpression.Body);
             return;
         }

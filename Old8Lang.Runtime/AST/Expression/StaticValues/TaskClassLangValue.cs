@@ -148,7 +148,7 @@ public partial class TaskClassLangValue : LangValueType
         {
             try
             {
-                Task.WaitAll(clrTasks.ToArray());
+                Task.WaitAll([.. clrTasks]);
             }
             catch (AggregateException ex)
             {
@@ -196,7 +196,7 @@ public partial class TaskClassLangValue : LangValueType
             return new IntLangValue(-1, position);
         }
 
-        var completedIndex = Task.WaitAny(clrTasks.ToArray());
+        var completedIndex = Task.WaitAny([.. clrTasks]);
         return new IntLangValue(completedIndex, position);
     }
 

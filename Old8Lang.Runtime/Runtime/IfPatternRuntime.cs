@@ -16,7 +16,7 @@ public static class IfPatternRuntime
     public static bool TryMatch(PatternConditionExpression node, object? value, VariateManager? manager,
         out object?[] bindings)
     {
-        bindings = Array.Empty<object?>();
+        bindings = [];
         if (node.Structure is not null)
         {
             var matched = StructuralPatternRuntime.TryMatch(node.Structure, value);
@@ -58,14 +58,14 @@ public static class IfPatternRuntime
                 return null;
             if (!string.IsNullOrEmpty(bindingName) && bindingName != "_")
                 return [value];
-            return Array.Empty<object?>();
+            return [];
         }
         return null;
     }
 
     public static bool TryMatchById(int id, object? value, out object?[] bindings)
     {
-        bindings = Array.Empty<object?>();
+        bindings = [];
         var node = IfPatternRegistry.Get(id);
         if (node is null)
             return false;
@@ -90,10 +90,10 @@ public static class IfPatternRuntime
             case "bool": return raw is bool or BoolLangValue;
             case "char": return raw is char or CharLangValue;
             case "list":
-                return raw is ListLangValue ||
-                       (raw is IList && raw is not Array);
+                return raw is ListLangValue or
+                       IList and not Array;
             case "array":
-                return raw is ArrayLangValue || raw is Array;
+                return raw is ArrayLangValue or Array;
             case "dictionary":
             case "dict": return raw is DictionaryLangValue or IDictionary;
             case "tuple": return raw is Tuple<object?, object?> || VmTupleShape.TryGetElements(raw, out _);

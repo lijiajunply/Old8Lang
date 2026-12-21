@@ -93,7 +93,7 @@ public class ListPermutationsMethod : BaseInstanceMethod
         }
         else if (instance is object?[] array)
         {
-            return PermutationsHelper(array.ToList());
+            return PermutationsHelper([.. array]);
         }
 
         throw new ArgumentException("实例必须是 List<object?> 或 object?[] 类型");

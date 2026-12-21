@@ -381,7 +381,7 @@ public class CodeActionHandler : ICodeActionHandler
             Title = fix.Title,
             Kind = CodeActionKind.QuickFix,
             Diagnostics = new Container<Diagnostic>(incoming),
-            Edit = CreateWorkspaceEdit(document, edits.ToArray()),
+            Edit = CreateWorkspaceEdit(document, [.. edits]),
             IsPreferred = preferredSupport
         };
         actions.Add(action);

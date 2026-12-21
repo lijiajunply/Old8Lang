@@ -38,7 +38,7 @@ public class StaticSemanticTests
             }
             """;
         var result = Analyze(source);
-        Assert.Equal(true, !result.HasErrors);
+        Assert.True(!result.HasErrors);
         var lambdaParams = result.Evidence.Where(e => e.Kind == "lambda-parameter" && e.Name == "u").ToList();
         Assert.NotEmpty(lambdaParams);
         Assert.All(lambdaParams, e => Assert.Equal("User", e.TypeName));
@@ -83,7 +83,7 @@ public class StaticSemanticTests
             }
             """;
         var result = Analyze(source);
-        Assert.Equal(true, !result.HasErrors);
+        Assert.True(!result.HasErrors);
     }
 
     [Fact]
@@ -192,7 +192,7 @@ public class StaticSemanticTests
         var result = Analyze(source);
         Assert.Contains(result.Diagnostics, d => d.Code == StaticDiagnosticCodes.NonExhaustive);
         var coverage = Assert.Single(result.BranchCoverage);
-        Assert.Equal(false, coverage.DomainClosed);
+        Assert.False(coverage.DomainClosed);
     }
 
     [Fact]
@@ -220,7 +220,7 @@ public class StaticSemanticTests
             """;
         var result = Analyze(source, TypeCheckLevel.Dynamic);
         Assert.DoesNotContain(result.Diagnostics, d => d.Code == StaticDiagnosticCodes.TypeMismatch);
-        Assert.Equal(false, result.HasErrors);
+        Assert.False(result.HasErrors);
     }
 
     [Fact]
@@ -234,7 +234,7 @@ public class StaticSemanticTests
         var result = Analyze(source, TypeCheckLevel.Checked);
         var diag = Assert.Single(result.Diagnostics, d => d.Code == StaticDiagnosticCodes.TypeMismatch);
         Assert.Equal(StaticSemanticDiagnosticSeverity.Warning, diag.Severity);
-        Assert.Equal(false, result.HasErrors);
+        Assert.False(result.HasErrors);
     }
 
     [Fact]
@@ -266,8 +266,8 @@ public class StaticSemanticTests
             """;
         var explicitResult = Analyze(explicitSource);
         var omittedResult = Analyze(omittedSource);
-        Assert.Equal(true, !explicitResult.HasErrors);
-        Assert.Equal(true, !omittedResult.HasErrors);
+        Assert.True(!explicitResult.HasErrors);
+        Assert.True(!omittedResult.HasErrors);
         Assert.Equal(
             explicitResult.Evidence.First(e => e.Kind == "lambda-result" && e.TypeName == "(User) -> string").TypeName,
             omittedResult.Evidence.First(e => e.Kind == "lambda-result" && e.TypeName == "(User) -> string").TypeName);
@@ -324,8 +324,8 @@ public class StaticSemanticTests
         var result = Analyze(source);
         Assert.DoesNotContain(result.Diagnostics, d => d.Code == StaticDiagnosticCodes.NonExhaustive);
         var coverage = Assert.Single(result.BranchCoverage);
-        Assert.Equal(true, coverage.IsExhaustive);
-        Assert.Equal(false, coverage.DomainClosed);
+        Assert.True(coverage.IsExhaustive);
+        Assert.False(coverage.DomainClosed);
     }
 
     [Fact]

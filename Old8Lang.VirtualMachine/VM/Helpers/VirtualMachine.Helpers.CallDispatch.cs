@@ -244,7 +244,7 @@ public partial class VirtualMachine
         var position = GetPosition(instruction);
 
         // 无命名参数: [argCount, funcName] / [argCount, funcName, funcIndex]
-        if (operands.Length == 2 || operands.Length == 3)
+        if (operands.Length is 2 or 3)
         {
             int argCount = (int)operands[0];
             string funcName = (string)operands[1];
@@ -525,7 +525,7 @@ public partial class VirtualMachine
                 continue;
             }
 
-            result = overload.ExecuteInVM(ordered.ToArray());
+            result = overload.ExecuteInVM([.. ordered]);
             return true;
         }
 

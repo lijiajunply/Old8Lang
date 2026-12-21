@@ -127,6 +127,6 @@ public sealed class InvokeMethodFunction : BaseGlobalFunction
         }
 
         // 调用方法
-        return vm.ExecuteFunctionAndGetResult(method.Function, methodArgs.ToArray());
+        return vm.ExecuteFunctionAndGetResult(method.Function, [.. methodArgs]);
     }
 }

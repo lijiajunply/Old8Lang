@@ -27,9 +27,8 @@ public class LangListSelectManyMethod : BaseLangListMethod, IIlNativeValueInstan
         VariateManager manager, SourcePosition position)
     {
         var items = GetItems(instance);
-        var selector = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager)) as FuncLangValue;
 
-        if (selector == null)
+        if (parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager)) is not FuncLangValue selector)
         {
             throw new ArgumentError(position, "selector 参数必须是函数类型");
         }
@@ -39,8 +38,7 @@ public class LangListSelectManyMethod : BaseLangListMethod, IIlNativeValueInstan
         // 如果有第二个参数（resultSelector）
         if (parameters.Count > 1)
         {
-            var resultSelector = parameters[1].Accept(RuntimeVisitors.CreateInterpreter(manager)) as FuncLangValue;
-            if (resultSelector == null)
+            if (parameters[1].Accept(RuntimeVisitors.CreateInterpreter(manager)) is not FuncLangValue resultSelector)
             {
                 throw new ArgumentError(position, "resultSelector 参数必须是函数类型");
             }

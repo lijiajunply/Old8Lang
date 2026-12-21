@@ -478,7 +478,7 @@ public static class Phase5WorkloadRunner
             return result;
         }
 
-        if (value is System.Collections.IEnumerable enumerable && value is not string)
+        if (value is System.Collections.IEnumerable enumerable and not string)
         {
             foreach (var item in enumerable)
             {
@@ -936,7 +936,7 @@ public static class Phase5WorkloadRunner
                                           ?? asm.EntryPoint!;
                         Action invokeDelegate = entryMethod.GetParameters().Length == 0
                             ? (Action)entryMethod.CreateDelegate(typeof(Action))
-                            : () => ((Action<string[]>)entryMethod.CreateDelegate(typeof(Action<string[]>)))(Array.Empty<string>());
+                            : () => ((Action<string[]>)entryMethod.CreateDelegate(typeof(Action<string[]>)))([]);
                         invokeDelegate();
                         sw.Stop();
                         dllLoadExecTimes[i] = sw.Elapsed.TotalMilliseconds;
@@ -1036,10 +1036,9 @@ public static class Phase5WorkloadRunner
 
         if (steadyForced.Length < 2)
         {
-            steadyForced = samples
+            steadyForced = [.. samples
                 .Where(static s => s.ElapsedSec > 0 && s.ForcedLiveMb.HasValue)
-                .Select(static s => s.ForcedLiveMb!.Value)
-                .ToArray();
+                .Select(static s => s.ForcedLiveMb!.Value)];
         }
 
         double firstMedian = 0;

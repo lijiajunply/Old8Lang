@@ -88,11 +88,10 @@ partial class MainWindow
                 snapshot = null;
             }
 
-            _overlayRenderer.Diagnostics = tab.Diagnostics.ToArray();
-            _overlayRenderer.BreakpointLines = _vm.Debug.Breakpoints
+            _overlayRenderer.Diagnostics = [.. tab.Diagnostics];
+            _overlayRenderer.BreakpointLines = [.. _vm.Debug.Breakpoints
                 .Where(b => b.Enabled && string.Equals(b.FilePath, tab.FilePath, StringComparison.OrdinalIgnoreCase))
-                .Select(b => b.Line)
-                .ToHashSet();
+                .Select(b => b.Line)];
 
             _overlayRenderer.DebugStoppedLine =
                 _vm.Debug.IsPaused &&

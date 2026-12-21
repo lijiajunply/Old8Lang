@@ -271,7 +271,7 @@ public static class ContractBinder
             ReturnKind = returnKind.Value,
             Parameters = parameters,
             Clauses = clauses,
-            UsedParameterIndices = usedParameters.ToList(),
+            UsedParameterIndices = [.. usedParameters],
             HasImplicitThis = classModel is not null && !isStaticMethod,
             OwnerClassName = classModel?.ClassName,
             IsConstructor = isConstructor,
@@ -1100,14 +1100,13 @@ public static class ContractBinder
                     Throw(operation.Position, "规约谓词中的成员访问只允许直接读取本类私有标量字段（this.field）");
                 }
 
-                var memberId = operation.Right as LangId;
-                if (memberId is null)
-                {
-                    Throw(operation.Position, "规约谓词中的成员访问只允许直接读取本类私有标量字段（this.field）");
-                    return default;
-                }
+                    if (operation.Right is not LangId memberId)
+                    {
+                        Throw(operation.Position, "规约谓词中的成员访问只允许直接读取本类私有标量字段（this.field）");
+                        return default;
+                    }
 
-                var field = ValidateFieldAccess(classModel, memberId.IdName, operation.Position);
+                    var field = ValidateFieldAccess(classModel, memberId.IdName, operation.Position);
                 var fieldKind = field.Kind!.Value;
                 return (new ContractFieldPredicate(memberId.IdName, fieldKind, operation.Position), fieldKind);
             }

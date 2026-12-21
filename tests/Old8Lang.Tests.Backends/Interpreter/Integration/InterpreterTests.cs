@@ -16,7 +16,7 @@ public class InterpreterTests
         var result = interpreter.Build(code);
         
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.NotNull(result);
         Assert.IsType<BlockStatement>(result);
     }
     
@@ -31,7 +31,7 @@ public class InterpreterTests
         var result = interpreter.Build(code);
         
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.NotNull(result);
         Assert.IsType<BlockStatement>(result);
         Assert.Equal(0, result.Count);
     }
@@ -46,7 +46,7 @@ public class InterpreterTests
         var result = LangInterpreter.Tokenize(code);
         
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.NotNull(result);
         Assert.NotEmpty(result);
     }
     
@@ -60,7 +60,7 @@ public class InterpreterTests
         var result = LangInterpreter.Tokenize(code);
         
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.NotNull(result);
         Assert.Empty(result);
     }
     
@@ -75,7 +75,7 @@ public class InterpreterTests
         var result = interpreter.GetSourceContext(position);
         
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.NotNull(result);
         Assert.Empty(result);
     }
     
@@ -89,7 +89,7 @@ public class InterpreterTests
         var result = interpreter.OutputProvider;
         
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.NotNull(result);
         Assert.IsType<ConsoleOutputProvider>(result);
     }
     
@@ -103,7 +103,7 @@ public class InterpreterTests
         var result = interpreter.IsCompileOptimization;
         
         // Assert
-        Assert.Equal(false, result);
+        Assert.False(result);
     }
     
     [Fact]
@@ -116,6 +116,6 @@ public class InterpreterTests
         interpreter.IsCompileOptimization = true;
         
         // Assert
-        Assert.Equal(true, interpreter.IsCompileOptimization);
+        Assert.True(interpreter.IsCompileOptimization);
     }
 }

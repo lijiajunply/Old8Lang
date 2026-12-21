@@ -70,11 +70,11 @@ public class LangListDistinctMethod : BaseLangListMethod, IIlNativeValueInstance
             }
         }
 
-        return distinctItems.Select(IlValueBridge.Unwrap).ToList();
+        return [.. distinctItems.Select(IlValueBridge.Unwrap)];
     }
 
     /// <summary>IL 模式下数组去重并保持数组返回表示。</summary>
-    public static object?[] DistinctArrayHelper(LangValueType instance) => DistinctHelper(instance).ToArray();
+    public static object?[] DistinctArrayHelper(LangValueType instance) => [.. DistinctHelper(instance)];
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
     {

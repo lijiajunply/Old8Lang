@@ -82,14 +82,14 @@ public static class ContractCodec
         QualifiedName = contract.QualifiedName,
         ReturnType = contract.ReturnType,
         ReturnKind = contract.ReturnKind,
-        Parameters = contract.Parameters.Select(p => new ParameterDto
+        Parameters = [.. contract.Parameters.Select(p => new ParameterDto
         {
             Name = p.Name,
             Kind = p.Kind,
             Index = p.Index
-        }).ToList(),
-        Clauses = contract.Clauses.Select(ToDto).ToList(),
-        UsedParameterIndices = contract.UsedParameterIndices.ToList(),
+        })],
+        Clauses = [.. contract.Clauses.Select(ToDto)],
+        UsedParameterIndices = [.. contract.UsedParameterIndices],
         HasImplicitThis = contract.HasImplicitThis,
         OwnerClassName = contract.OwnerClassName,
         IsConstructor = contract.IsConstructor,
@@ -100,7 +100,7 @@ public static class ContractCodec
     private static ClassContractDto ToDto(BoundClassContract contract) => new()
     {
         ClassName = contract.ClassName,
-        Invariants = contract.Invariants.Select(ToDto).ToList(),
+        Invariants = [.. contract.Invariants.Select(ToDto)],
         FieldKinds = contract.FieldKinds.ToDictionary(p => p.Key, p => p.Value),
         Declaration = ToDto(contract.DeclarationPosition)
     };
@@ -276,9 +276,9 @@ public static class ContractCodec
         QualifiedName = dto.QualifiedName ?? dto.FunctionName ?? string.Empty,
         ReturnType = dto.ReturnType ?? ContractScalar.KindName(dto.ReturnKind),
         ReturnKind = dto.ReturnKind,
-        Parameters = (dto.Parameters ?? []).Select(p => new ContractParameterInfo(
-            p.Name ?? string.Empty, p.Kind, p.Index)).ToList(),
-        Clauses = (dto.Clauses ?? []).Select(FromDto).ToList(),
+        Parameters = [.. (dto.Parameters ?? []).Select(p => new ContractParameterInfo(
+            p.Name ?? string.Empty, p.Kind, p.Index))],
+        Clauses = [.. (dto.Clauses ?? []).Select(FromDto)],
         UsedParameterIndices = dto.UsedParameterIndices ?? [],
         HasImplicitThis = dto.HasImplicitThis,
         OwnerClassName = dto.OwnerClassName,
@@ -290,7 +290,7 @@ public static class ContractCodec
     private static BoundClassContract FromDto(ClassContractDto dto) => new()
     {
         ClassName = dto.ClassName ?? string.Empty,
-        Invariants = (dto.Invariants ?? []).Select(FromDto).ToList(),
+        Invariants = [.. (dto.Invariants ?? []).Select(FromDto)],
         FieldKinds = dto.FieldKinds ?? new Dictionary<string, ContractScalarKind>(StringComparer.Ordinal),
         DeclarationPosition = ToPosition(dto.Declaration)
     };

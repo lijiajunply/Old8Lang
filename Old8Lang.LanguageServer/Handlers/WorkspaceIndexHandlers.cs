@@ -92,7 +92,7 @@ public sealed class WorkspaceIndexStatusHandler(
     {
         return new WorkspaceIndexStatusResponse
         {
-            Roots = status.Roots.ToList(),
+            Roots = [.. status.Roots],
             FileBudget = status.FileBudget,
             DiskFileCount = status.DiskFileCount,
             OpenDocumentCount = status.OpenDocumentCount,

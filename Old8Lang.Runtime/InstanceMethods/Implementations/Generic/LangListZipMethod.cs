@@ -86,11 +86,11 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
         List<object?> items;
         if (instance is ILangList langList)
         {
-            items = langList.GetItems().Cast<object?>().ToList();
+            items = [.. langList.GetItems().Cast<object?>()];
         }
         else if (instance is System.Collections.IList list)
         {
-            items = list.Cast<object?>().ToList();
+            items = [.. list.Cast<object?>()];
         }
         else
         {
@@ -106,11 +106,11 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
         List<object?> otherItems;
         if (arguments[0] is ILangList otherLangList)
         {
-            otherItems = otherLangList.GetItems().Cast<object?>().ToList();
+            otherItems = [.. otherLangList.GetItems().Cast<object?>()];
         }
         else if (arguments[0] is System.Collections.IList otherList)
         {
-            otherItems = otherList.Cast<object?>().ToList();
+            otherItems = [.. otherList.Cast<object?>()];
         }
         else
         {

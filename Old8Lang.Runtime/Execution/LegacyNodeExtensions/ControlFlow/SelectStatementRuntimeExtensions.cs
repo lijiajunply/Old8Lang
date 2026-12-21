@@ -12,10 +12,12 @@ namespace Old8Lang.AST.Statement;
 /// </summary>
 internal static class SelectStatementRuntimeExtensions
 {
+    extension(SelectStatement node)
+    {
     /// <summary>
     /// 标准模式执行（非生成器）
     /// </summary>
-    internal static void RunStandard(this SelectStatement node, VariateManager manager)
+    internal void RunStandard(VariateManager manager)
     {
         // 使用轮询策略实现多路选择
         while (true)
@@ -127,7 +129,7 @@ internal static class SelectStatementRuntimeExtensions
     /// <summary>
     /// 生成器上下文模式执行
     /// </summary>
-    internal static void RunWithGeneratorContext(this SelectStatement node, VariateManager manager)
+    internal void RunWithGeneratorContext(VariateManager manager)
     {
         var context = manager.GeneratorContext!;
 
@@ -156,5 +158,6 @@ internal static class SelectStatementRuntimeExtensions
                 context.ExecutionPath = oldPath;
             }
         }
+    }
     }
 }

@@ -72,7 +72,7 @@ public sealed record LspWorkspaceEdit(
     public IReadOnlyList<LspTextDocumentEdit> EffectiveDocumentChanges =>
         DocumentChanges is { Count: > 0 }
             ? DocumentChanges
-            : Changes.Select(pair => new LspTextDocumentEdit(pair.Key, null, pair.Value)).ToList();
+            : [.. Changes.Select(pair => new LspTextDocumentEdit(pair.Key, null, pair.Value))];
 
     public int AffectedFileCount =>
         DocumentChanges is { Count: > 0 } ? DocumentChanges.Count : Changes.Count;

@@ -98,7 +98,7 @@ public class CacheManager
     {
         lock (_cacheLock)
         {
-            return _moduleCache.Keys.ToList();
+            return [.. _moduleCache.Keys];
         }
     }
 }

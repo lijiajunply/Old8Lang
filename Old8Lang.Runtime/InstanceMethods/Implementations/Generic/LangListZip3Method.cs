@@ -147,7 +147,7 @@ public class LangListZip3Method : BaseLangListMethod, IIlNativeValueInstanceMeth
     /// </summary>
     private static TupleLangValue CreateTupleWithValues(params LangValueType[] values)
     {
-        var tuple = new TupleLangValue(values.Cast<LangExpression>().ToList());
+        var tuple = new TupleLangValue([.. values.Cast<LangExpression>()]);
         foreach (var value in values)
         {
             tuple.ItemValues.Add(value);

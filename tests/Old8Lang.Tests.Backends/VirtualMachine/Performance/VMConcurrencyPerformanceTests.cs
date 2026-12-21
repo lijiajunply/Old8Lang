@@ -25,8 +25,8 @@ public class VMConcurrencyPerformanceTests
         ";
 
         var (result, elapsed) = ExecuteWithTiming(code);
-        Assert.Equal(true, GetIntValue(result) > 0);
-        Assert.Equal(true, elapsed.TotalSeconds < 8);
+        Assert.True(GetIntValue(result) > 0);
+        Assert.True(elapsed.TotalSeconds < 8);
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public class VMConcurrencyPerformanceTests
 
         var (result, elapsed) = ExecuteWithTiming(code);
         Assert.Equal(2000, GetIntValue(result));
-        Assert.Equal(true, elapsed.TotalSeconds < 8);
+        Assert.True(elapsed.TotalSeconds < 8);
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public class VMConcurrencyPerformanceTests
 
         var (result, elapsed) = ExecuteWithTiming(code);
         Assert.Equal(80000, GetIntValue(result));
-        Assert.Equal(true, elapsed.TotalSeconds < 10);
+        Assert.True(elapsed.TotalSeconds < 10);
     }
 
     private static (object? result, TimeSpan elapsed) ExecuteWithTiming(string code)

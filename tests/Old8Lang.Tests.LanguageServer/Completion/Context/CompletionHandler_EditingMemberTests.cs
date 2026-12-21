@@ -62,6 +62,6 @@ public class CompletionHandler_EditingMemberTests
             TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) },
             Position = new Position(line, column)
         }, CancellationToken.None);
-        return result.Items.ToList();
+        return [.. result.Items];
     }
 }

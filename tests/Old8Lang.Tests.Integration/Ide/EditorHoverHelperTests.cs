@@ -23,10 +23,10 @@ public class EditorHoverHelperTests
         var resolved = EditorHoverHelper.ResolveEffectiveRange(lspRange, "myLogger.Info(\"hi\")", 2, 3);
 
         Assert.Equal(lspRange, resolved);
-        Assert.Equal(true, EditorHoverHelper.ContainsPosition(resolved, 2, 0));
-        Assert.Equal(true, EditorHoverHelper.ContainsPosition(resolved, 2, 7));
-        Assert.Equal(false, EditorHoverHelper.ContainsPosition(resolved, 2, 8));
-        Assert.Equal(false, EditorHoverHelper.ContainsPosition(resolved, 1, 3));
+        Assert.True(EditorHoverHelper.ContainsPosition(resolved, 2, 0));
+        Assert.True(EditorHoverHelper.ContainsPosition(resolved, 2, 7));
+        Assert.False(EditorHoverHelper.ContainsPosition(resolved, 2, 8));
+        Assert.False(EditorHoverHelper.ContainsPosition(resolved, 1, 3));
     }
 
     [Fact]
@@ -58,14 +58,14 @@ public class EditorHoverHelperTests
     public void ContainsPosition_HandlesMultiLineAndEmptyRange()
     {
         var multiLine = new LspRange(new LspPosition(1, 5), new LspPosition(3, 2));
-        Assert.Equal(false, EditorHoverHelper.ContainsPosition(multiLine, 1, 4));
-        Assert.Equal(true, EditorHoverHelper.ContainsPosition(multiLine, 1, 5));
-        Assert.Equal(true, EditorHoverHelper.ContainsPosition(multiLine, 2, 0));
-        Assert.Equal(true, EditorHoverHelper.ContainsPosition(multiLine, 3, 1));
-        Assert.Equal(false, EditorHoverHelper.ContainsPosition(multiLine, 3, 2));
+        Assert.False(EditorHoverHelper.ContainsPosition(multiLine, 1, 4));
+        Assert.True(EditorHoverHelper.ContainsPosition(multiLine, 1, 5));
+        Assert.True(EditorHoverHelper.ContainsPosition(multiLine, 2, 0));
+        Assert.True(EditorHoverHelper.ContainsPosition(multiLine, 3, 1));
+        Assert.False(EditorHoverHelper.ContainsPosition(multiLine, 3, 2));
 
         var singlePoint = new LspRange(new LspPosition(4, 3), new LspPosition(4, 3));
-        Assert.Equal(true, EditorHoverHelper.ContainsPosition(singlePoint, 4, 3));
-        Assert.Equal(false, EditorHoverHelper.ContainsPosition(singlePoint, 4, 4));
+        Assert.True(EditorHoverHelper.ContainsPosition(singlePoint, 4, 3));
+        Assert.False(EditorHoverHelper.ContainsPosition(singlePoint, 4, 4));
     }
 }

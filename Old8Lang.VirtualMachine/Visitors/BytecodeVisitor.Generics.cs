@@ -163,14 +163,14 @@ public partial class BytecodeVisitor
                     typeTemplate.ImplementsNames, typeTemplate.MixinNames, typeTemplate.Position,
                     isRecord: typeTemplate.IsRecord,
                     recordFields: typeTemplate.IsRecord
-                        ? typeTemplate.RecordFields.Select(f => new RecordFieldMetadata
-                            { Name = f.Name, TypeName = ReplaceTypeParameters(f.Type, typeMapping) }).ToList()
+                        ? [.. typeTemplate.RecordFields.Select(f => new RecordFieldMetadata
+                            { Name = f.Name, TypeName = ReplaceTypeParameters(f.Type, typeMapping) })]
                         : null,
                     isUnion: typeTemplate.IsUnion,
                     unionTags: typeTemplate.IsUnion ? ToUnionTagMetadata(typeTemplate.UnionTags, typeMapping) : null,
                     unionDeclarationName: typeTemplate.IsUnion ? typeTemplate.ClassName : null,
                     unionIdentity: typeTemplate.DeclarationIdentity,
-                    unionTypeArguments: typeTemplate.IsUnion ? typeArguments.ToList() : null);
+                    unionTypeArguments: typeTemplate.IsUnion ? [.. typeArguments] : null);
             }
             finally
             {
@@ -293,27 +293,27 @@ public partial class BytecodeVisitor
     /// </summary>
     private List<string> ResolveGenericTypeArgumentNames(IReadOnlyList<string> typeArguments)
     {
-        return typeArguments.Select(typeArg =>
+        return [.. typeArguments.Select(typeArg =>
         {
             var resolvedType = ResolveSimpleTypeName(typeArg);
             return _compiler.CurrentTypeParameterMapping.GetValueOrDefault(resolvedType, resolvedType);
-        }).ToList();
+        })];
     }
 
     private List<UnionTagMetadata> ToUnionTagMetadata(
         IEnumerable<Old8Lang.AST.Statement.UnionTagSyntax> tags,
         Dictionary<string, string>? typeMapping = null) =>
-        tags.Select(tag => new UnionTagMetadata
+        [.. tags.Select(tag => new UnionTagMetadata
         {
             Name = tag.Name,
-            Fields = tag.Fields.Select(field => new UnionTagFieldMetadata
+            Fields = [.. tag.Fields.Select(field => new UnionTagFieldMetadata
             {
                 Name = field.Name,
                 TypeName = typeMapping is { Count: > 0 }
                     ? ReplaceTypeParameters(field.Type, typeMapping)
                     : field.Type
-            }).ToList()
-        }).ToList();
+            })]
+        })];
 
     /// <summary>
     /// 确保泛型类的某个特化版本已生成，返回特化类名（ClassName$Type1_Type2_...）。
@@ -1047,7 +1047,7 @@ public partial class BytecodeVisitor
 
         try
         {
-            GenerateSpecializedFunction(genericFunc, typeArguments.ToList(), specializedFuncName,
+            GenerateSpecializedFunction(genericFunc, [.. typeArguments], specializedFuncName,
                 skipConstraintValidation);
         }
         finally
@@ -1369,7 +1369,7 @@ public partial class BytecodeVisitor
         var mapping = inference.InferTypeArgumentsFromSyntax(
             genericParameters,
             parameterIds,
-            arguments.ToList(),
+            [.. arguments],
             null,
             fallbackTypes);
         if (mapping is null)

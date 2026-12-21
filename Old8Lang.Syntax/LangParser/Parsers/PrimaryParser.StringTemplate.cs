@@ -117,9 +117,9 @@ public partial class PrimaryParser
         for (var i = 0; i < body.Length; i++)
         {
             var ch = body[i];
-            if (ch == '\r' || ch == '\n')
+            if (ch is '\r' or '\n')
             {
-                segments.Add(new string(current.ToArray()));
+                segments.Add(new string([.. current]));
                 lineNumbers.Add(currentLine);
                 current.Clear();
                 if (ch == '\r' && i + 1 < body.Length && body[i + 1] == '\n') i++;
@@ -131,7 +131,7 @@ public partial class PrimaryParser
             }
         }
 
-        segments.Add(new string(current.ToArray()));
+        segments.Add(new string([.. current]));
         lineNumbers.Add(currentLine);
 
         if (segments.Count == 1)
@@ -286,7 +286,7 @@ public partial class PrimaryParser
                         continue;
                     }
 
-                    if (c == '"' || c == '\'')
+                    if (c is '"' or '\'')
                     {
                         inString = true;
                         stringChar = c;
@@ -511,7 +511,7 @@ public partial class PrimaryParser
         if (index == text.Length) return false;
         for (; index < text.Length; index++)
         {
-            if (text[index] < '0' || text[index] > '9') return false;
+            if (text[index] is < '0' or > '9') return false;
         }
 
         return true;

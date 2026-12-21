@@ -18,7 +18,7 @@ public class LocalManagerTests
         var result = localManager.New();
         
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.NotNull(result);
         Assert.NotSame(localManager, result);
         Assert.Equal("test.old8", result.FilePath);
     }
@@ -33,7 +33,7 @@ public class LocalManagerTests
         var result = localManager.Clone();
         
         // Assert
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.NotNull(result);
         Assert.NotSame(localManager, result);
         Assert.Equal(localManager.FilePath, result.FilePath);
         Assert.Equal(localManager.InClassEnv, result.InClassEnv);
@@ -51,7 +51,7 @@ public class LocalManagerTests
         var result = localManager.IsHasVar("nonExistentVar");
         
         // Assert
-        Assert.Equal(false, result);
+        Assert.False(result);
     }
     
     [Fact]
@@ -90,7 +90,7 @@ public class LocalManagerTests
         var result = localManager.IsInFinallyBlock;
         
         // Assert
-        Assert.Equal(false, result);
+        Assert.False(result);
     }
     
     [Fact]
@@ -103,7 +103,7 @@ public class LocalManagerTests
         localManager.IsInFinallyBlock = true;
         
         // Assert
-        Assert.Equal(true, localManager.IsInFinallyBlock);
+        Assert.True(localManager.IsInFinallyBlock);
     }
     
     [Fact]
@@ -119,7 +119,7 @@ public class LocalManagerTests
         localManager.AddLocalVar("testVar", localBuilder);
         
         // Assert
-        Assert.Equal(true, localManager.IsHasVar("testVar"));
+        Assert.True(localManager.IsHasVar("testVar"));
         Assert.Equal(1, localManager.GetCount());
         Assert.Equal(localBuilder, localManager.GetLocalVar("testVar"));
         
@@ -127,7 +127,7 @@ public class LocalManagerTests
         localManager.RemoveLocalVar("testVar");
         
         // Assert
-        Assert.Equal(false, localManager.IsHasVar("testVar"));
+        Assert.False(localManager.IsHasVar("testVar"));
         Assert.Equal(0, localManager.GetCount());
         Assert.Null(localManager.GetLocalVar("testVar"));
     }
@@ -152,8 +152,8 @@ public class LocalManagerTests
         
         // Assert
         Assert.Equal("cloned.old8", localManager.FilePath);
-        Assert.Equal(true, localManager.IsHasVar("testVar"));
-        Assert.Equal(true, localManager.IsHasVar("newVar"));
+        Assert.True(localManager.IsHasVar("testVar"));
+        Assert.True(localManager.IsHasVar("newVar"));
         Assert.Equal(2, localManager.GetCount());
     }
     
@@ -165,8 +165,8 @@ public class LocalManagerTests
         var position = new SourcePosition(1, 1);
         
         // Act & Assert
-        Assert.Equal(true, localManager.ValidateType(typeof(object), typeof(string), position));
-        Assert.Equal(true, localManager.ValidateType(typeof(int), typeof(int), position));
+        Assert.True(localManager.ValidateType(typeof(object), typeof(string), position));
+        Assert.True(localManager.ValidateType(typeof(int), typeof(int), position));
     }
     
     [Fact]
@@ -180,7 +180,7 @@ public class LocalManagerTests
         localManager.FuncParameters["testFunc"] = parameters;
         
         // Assert
-        Assert.Equal(true, localManager.FuncParameters.ContainsKey("testFunc"));
+        Assert.True(localManager.FuncParameters.ContainsKey("testFunc"));
         Assert.Equal(2, localManager.FuncParameters["testFunc"].Count);
         Assert.Equal("param1", localManager.FuncParameters["testFunc"][0].IdName);
         Assert.Equal("param2", localManager.FuncParameters["testFunc"][1].IdName);
@@ -196,7 +196,7 @@ public class LocalManagerTests
         localManager.ClassVar["TestClass"] = typeof(int);
         
         // Assert
-        Assert.Equal(true, localManager.ClassVar.ContainsKey("TestClass"));
+        Assert.True(localManager.ClassVar.ContainsKey("TestClass"));
         Assert.Equal(typeof(int), localManager.ClassVar["TestClass"]);
     }
     
@@ -211,7 +211,7 @@ public class LocalManagerTests
         localManager.FieldVar["testField"] = fieldInfo;
         
         // Assert
-        Assert.Equal(true, localManager.FieldVar.ContainsKey("testField"));
+        Assert.True(localManager.FieldVar.ContainsKey("testField"));
         Assert.Equal(fieldInfo, localManager.FieldVar["testField"]);
     }
     
@@ -226,7 +226,7 @@ public class LocalManagerTests
         localManager.DelegateVar["testDelegate"] = methodInfo;
         
         // Assert
-        Assert.Equal(true, localManager.DelegateVar.ContainsKey("testDelegate"));
+        Assert.True(localManager.DelegateVar.ContainsKey("testDelegate"));
         Assert.Equal(methodInfo, localManager.DelegateVar["testDelegate"]);
     }
     
@@ -240,7 +240,7 @@ public class LocalManagerTests
         localManager.LocalVarTypes["testVar"] = typeof(int);
         
         // Assert
-        Assert.Equal(true, localManager.LocalVarTypes.ContainsKey("testVar"));
+        Assert.True(localManager.LocalVarTypes.ContainsKey("testVar"));
         Assert.Equal(typeof(int), localManager.LocalVarTypes["testVar"]);
     }
     
@@ -337,8 +337,8 @@ public class LocalManagerTests
 
         // Assert：Restore 替换克隆覆盖的集合，声明注解不在恢复范围内（与原语义一致）
         Assert.Same(localBuilder, source.LocalVar["x"]);
-        Assert.Equal(true, source.DelegateVar.ContainsKey("f"));
-        Assert.Equal(false, source.DelegateVar.ContainsKey("g"));
+        Assert.True(source.DelegateVar.ContainsKey("f"));
+        Assert.False(source.DelegateVar.ContainsKey("g"));
         Assert.Equal(typeof(int), source.ClassVar["C"]);
         Assert.Equal("changed", source.LocalVarAnnotations["x"]);
     }

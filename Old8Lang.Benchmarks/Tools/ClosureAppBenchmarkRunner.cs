@@ -88,9 +88,7 @@ public static class ClosureAppBenchmarkRunner
         var scenarios = GetScenarios();
         if (!string.IsNullOrWhiteSpace(filter))
         {
-            scenarios = scenarios
-                .Where(s => s.Name.Contains(filter, StringComparison.OrdinalIgnoreCase))
-                .ToArray();
+            scenarios = [.. scenarios.Where(s => s.Name.Contains(filter, StringComparison.OrdinalIgnoreCase))];
         }
 
         var metrics = new List<BackendMetric>();

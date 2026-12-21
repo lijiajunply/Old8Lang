@@ -300,6 +300,6 @@ public class CompletionHandler_StandardLibraryInstanceTests
             TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) },
             Position = position
         }, CancellationToken.None);
-        return result.Items.ToList();
+        return [.. result.Items];
     }
 }

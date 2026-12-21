@@ -1150,8 +1150,7 @@ public class ModulesTypesConformanceTests
     /// 环境门控用例（如 Python 运行时）不进入默认 Theory；缺失环境时列入 test.md 的未执行清单。
     /// </summary>
     public static IReadOnlyList<ConformanceCase> ExecutableCases { get; } =
-        Cases.Where(c => c.EnvironmentDependencies.All(d => DefaultEnvironmentProbe.Instance.IsAvailable(d)))
-            .ToList();
+        [.. Cases.Where(c => c.EnvironmentDependencies.All(d => DefaultEnvironmentProbe.Instance.IsAvailable(d)))];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(ExecutableCases);
 

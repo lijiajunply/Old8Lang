@@ -22,17 +22,17 @@ internal static class VmCollectionBridge
     {
         if (instance is ILangList langList)
         {
-            return langList.GetItems().Cast<object?>().ToList();
+            return [.. langList.GetItems().Cast<object?>()];
         }
 
         if (instance is IList list)
         {
-            return list.Cast<object?>().ToList();
+            return [.. list.Cast<object?>()];
         }
 
         if (instance is System.Runtime.CompilerServices.ITuple tuple)
         {
-            return Enumerable.Range(0, tuple.Length).Select(i => tuple[i]).ToList();
+            return [.. Enumerable.Range(0, tuple.Length).Select(i => tuple[i])];
         }
 
         throw new ArgumentException($"{methodName} 方法的实例必须是列表类型，当前类型：{instance?.GetType().Name ?? "null"}");

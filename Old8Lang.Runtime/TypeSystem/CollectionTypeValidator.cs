@@ -41,7 +41,7 @@ public static class CollectionTypeValidator
         }
 
         var baseType = parsedAnnotation.BaseType.ToLower();
-        if (baseType != "list" && baseType != "array" && baseType != "dict")
+        if (baseType is not "list" and not "array" and not "dict")
         {
             return; // 非集合类型,不需要验证
         }
@@ -245,9 +245,7 @@ public static class CollectionTypeValidator
             DictionaryLangValue runtime => runtime.Tuples
                 .Select(tuple => (tuple.Elements[0], tuple.Elements[1]))
                 .ToList(),
-            DictionaryLiteralExpression literal => literal.Entries
-                .Select(entry => (entry.Key, entry.Value))
-                .ToList(),
+            DictionaryLiteralExpression literal => [.. literal.Entries.Select(entry => (entry.Key, entry.Value))],
             _ => null
         };
 

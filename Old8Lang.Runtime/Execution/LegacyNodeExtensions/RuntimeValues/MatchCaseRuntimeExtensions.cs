@@ -361,6 +361,6 @@ internal static class MatchCaseRuntimeExtensions
     /// </summary>
     private static List<LangValueType> FlattenTuple(TupleLangValue tuple)
     {
-        return tuple.GetItems().ToList();
+        return [.. tuple.GetItems()];
     }
 }

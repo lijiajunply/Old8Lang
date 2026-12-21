@@ -120,7 +120,7 @@ public class RegexLib
         {
             var options = ignoreCase ? RegexOptions.IgnoreCase : RegexOptions.None;
             var matches = Regex.Matches(input, pattern, options);
-            return matches.Select(match => match.Value).ToArray();
+            return [.. matches.Select(match => match.Value)];
         }
         catch (Exception ex)
         {

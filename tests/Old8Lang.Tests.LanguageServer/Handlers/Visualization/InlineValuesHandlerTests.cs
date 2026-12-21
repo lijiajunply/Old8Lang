@@ -167,7 +167,7 @@ public class InlineValuesHandlerTests
                     StoppedLocation = new LspRange(new Position(stoppedLine, 0), new Position(stoppedLine, 20))
                 }
             }, CancellationToken.None);
-            return response!.ToList();
+            return [.. response!];
         }
 
         var outer = await Query(1, 2);
@@ -246,7 +246,7 @@ public class InlineValuesHandlerTests
                     StoppedLocation = new LspRange(new Position(2, 0), new Position(2, 16))
                 }
             }, CancellationToken.None);
-            return response!.ToList();
+            return [.. response!];
         }
 
         Assert.Contains(await Query(), i => i is InlineValueText { Text: "sum = 8" });

@@ -99,8 +99,8 @@ public class FileLibTests
             bool notExists = FileLib.FileExists(nonExistingFile);
             
             // Assert
-            Assert.Equal(true, exists);
-            Assert.Equal(false, notExists);
+            Assert.True(exists);
+            Assert.False(notExists);
         }
         finally
         {
@@ -159,8 +159,8 @@ public class FileLibTests
             string result = FileLib.FileRead(newFile);
             
             // Assert
-            Assert.Equal(false, oldExists);
-            Assert.Equal(true, newExists);
+            Assert.False(oldExists);
+            Assert.True(newExists);
             Assert.Equal(testContent, result);
         }
         finally
@@ -188,7 +188,7 @@ public class FileLibTests
             bool exists = FileLib.FileExists(testFile);
             
             // Assert
-            Assert.Equal(false, exists);
+            Assert.False(exists);
         }
         finally
         {

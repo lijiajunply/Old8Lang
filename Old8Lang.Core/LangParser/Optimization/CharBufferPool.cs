@@ -31,7 +31,7 @@ public static class CharBufferPool
         /// <summary>
         /// 获取缓冲区的 Span 视图
         /// </summary>
-        public Span<char> Span => _buffer != null ? _buffer.AsSpan(0, _length) : Span<char>.Empty;
+        public Span<char> Span => _buffer != null ? _buffer.AsSpan(0, _length) : [];
 
         /// <summary>
         /// 归还缓冲区到池

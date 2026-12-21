@@ -272,8 +272,8 @@ partial class CompilerVisitor
                 local.TryGetClassMethodDefaults(currentType, "init", parameters.Length, out var defaults);
                 candidates.Add(new InitCandidate(
                     method,
-                    parameters.Select(parameter => parameter.ParameterType).ToArray(),
-                    parameters.Select(parameter => parameter.Name ?? string.Empty).ToArray(),
+                    [.. parameters.Select(parameter => parameter.ParameterType)],
+                    [.. parameters.Select(parameter => parameter.Name ?? string.Empty)],
                     defaults.Length == parameters.Length ? defaults : null));
             }
 
@@ -434,7 +434,7 @@ partial class CompilerVisitor
             score += ScoreInitArgumentType(i, positioned[i], candidate);
 
         binding = new InitCallBinding(candidate.Method, candidate.ParameterTypes,
-            slots.Select(slot => slot!).ToArray());
+            [.. slots.Select(slot => slot!)]);
         return true;
     }
 
@@ -681,7 +681,7 @@ partial class CompilerVisitor
             // 否则会落到解释器桥接，而桥接的执行管理器里没有类静态方法的绑定，报 NAME_ERROR。
             if (local.InClassEnv is TypeBuilder namedImplicitType &&
                 local.TryResolveBuildingMethod(namedImplicitType, node.Id.IdName, node.Ids.Count,
-                    node.NamedArgs!.Select(argument => argument.Name).ToArray(), null,
+                    [.. node.NamedArgs!.Select(argument => argument.Name)], null,
                     out _, out _))
             {
                 return DotOperatorILHelper.GenerateInstanceMethodCall(
@@ -900,8 +900,7 @@ partial class CompilerVisitor
             if (local.InClassEnv is TypeBuilder implicitThisType &&
                 local.TryResolveBuildingMethod(implicitThisType, node.Id.IdName, node.Ids.Count,
                     null,
-                    node.Ids.Select(argument => argument.Accept(new TypeInferenceVisitor(local)) ?? typeof(object))
-                        .ToArray(),
+                    [.. node.Ids.Select(argument => argument.Accept(new TypeInferenceVisitor(local)) ?? typeof(object))],
                     out _, out _))
             {
                 var implicitReturnType = DotOperatorILHelper.GenerateInstanceMethodCall(
@@ -958,7 +957,7 @@ partial class CompilerVisitor
 
                             var inferredMapping = initTemplate?.Ids is { } initParameters
                                 ? GenericMethodSpecializer.InferTypeArgumentsFromAnnotations(
-                                    initParameters.Select(parameter => parameter.AssumptionType).ToList(), argumentTypes)
+                                    [.. initParameters.Select(parameter => parameter.AssumptionType)], argumentTypes)
                                 : null;
 
                             if (inferredMapping is not null &&
@@ -970,7 +969,7 @@ partial class CompilerVisitor
                                     .ToList();
 
                                 var instantiation = new GenericInstanceExpression(
-                                    node.Id, typeArgumentNames, node.Ids.ToList(), node.Position);
+                                    node.Id, typeArgumentNames, [.. node.Ids], node.Position);
                                 instantiation.HandleGenericClassInstantiation(ilGenerator, local, node.Id.IdName);
                                 return null;
                             }
@@ -1280,7 +1279,7 @@ partial class CompilerVisitor
                         var invokeMethod = targetParamType.GetMethod("Invoke");
                         if (invokeMethod != null)
                         {
-                            expectedLambdaParams = invokeMethod.GetParameters().Select(p => p.ParameterType).ToArray();
+                            expectedLambdaParams = [.. invokeMethod.GetParameters().Select(p => p.ParameterType)];
                         }
                     }
                 }
@@ -1291,9 +1290,7 @@ partial class CompilerVisitor
                         funcParams[i].AssumptionType, inferredTypeArgumentInfos);
                     if (resolvedParameterTypes is not null)
                     {
-                        expectedLambdaParamTypeInfos = resolvedParameterTypes
-                            .Select(typeName => (ITypeInfo?)new PrimitiveTypeInfo(typeName))
-                            .ToList();
+                        expectedLambdaParamTypeInfos = [.. resolvedParameterTypes.Select(typeName => (ITypeInfo?)new PrimitiveTypeInfo(typeName))];
                     }
                 }
 

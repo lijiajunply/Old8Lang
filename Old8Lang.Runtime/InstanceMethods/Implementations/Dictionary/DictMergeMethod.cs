@@ -25,9 +25,8 @@ public class DictMergeMethod : BaseInstanceMethod
         VariateManager manager, SourcePosition position)
     {
         var dict = (DictionaryLangValue)instance;
-        var otherDict = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager)) as DictionaryLangValue;
 
-        if (otherDict == null)
+        if (parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager)) is not DictionaryLangValue otherDict)
         {
             throw new ArgumentException("参数必须是 Dictionary 类型");
         }

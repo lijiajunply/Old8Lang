@@ -178,7 +178,7 @@ public static class MathLib
     /// </summary>
     public static double Asin(double value)
     {
-        if (value < -1 || value > 1)
+        if (value is < -1 or > 1)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(value),
@@ -194,7 +194,7 @@ public static class MathLib
     /// </summary>
     public static double Acos(double value)
     {
-        if (value < -1 || value > 1)
+        if (value is < -1 or > 1)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(value),
@@ -537,8 +537,8 @@ public static class MathLib
 
         double[][] rows = vectors.Length == 1
             ? HostCollectionConverter.ToDoubleVectors(vectors[0], nameof(vectors))
-            : vectors.Select((vector, index) =>
-                HostCollectionConverter.ToDoubleVector(vector, $"{nameof(vectors)}[{index}]")).ToArray();
+            : [.. vectors.Select((vector, index) =>
+                HostCollectionConverter.ToDoubleVector(vector, $"{nameof(vectors)}[{index}]"))];
 
         int dimension = rows[0].Length;
 

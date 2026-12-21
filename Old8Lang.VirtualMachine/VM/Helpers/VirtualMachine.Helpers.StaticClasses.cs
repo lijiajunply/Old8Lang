@@ -296,7 +296,7 @@ public partial class VirtualMachine
     /// </summary>
     private object? InvokeTaskRetry(object?[] args, SourcePosition position)
     {
-        if (args.Length < 2 || args.Length > 5)
+        if (args.Length is < 2 or > 5)
             throw new ArgumentError(position,
                 $"Task.Retry 期望 2-5 个参数(factory, attempts, delay, shouldRetry, token)，但提供了 {args.Length} 个");
 

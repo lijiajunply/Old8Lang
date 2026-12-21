@@ -30,7 +30,7 @@ public sealed class StructuralObjectPattern(
     IReadOnlyList<StructuralObjectField> fields,
     SourcePosition position = default) : StructuralPattern(position)
 {
-    public IReadOnlyList<StructuralObjectField> Fields { get; } = fields.ToArray();
+    public IReadOnlyList<StructuralObjectField> Fields { get; } = [.. fields];
 }
 
 /// <summary>列表模式末尾的剩余捕获 <c>..name</c> 或 <c>.._</c>。</summary>
@@ -47,7 +47,7 @@ public sealed class StructuralListPattern(
     StructuralRestPattern? rest,
     SourcePosition position = default) : StructuralPattern(position)
 {
-    public IReadOnlyList<StructuralPattern> Elements { get; } = elements.ToArray();
+    public IReadOnlyList<StructuralPattern> Elements { get; } = [.. elements];
     public StructuralRestPattern? Rest { get; } = rest;
 }
 
@@ -79,7 +79,7 @@ public sealed class StructuralUnionPattern : StructuralPattern
     {
         TypeName = typeName;
         TagName = tagName;
-        PayloadPatterns = payloadPatterns.ToArray();
+        PayloadPatterns = [.. payloadPatterns];
         TypeArguments = typeArguments?.ToArray() ?? [];
     }
 

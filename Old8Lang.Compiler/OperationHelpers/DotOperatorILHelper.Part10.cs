@@ -62,8 +62,8 @@ static partial class DotOperatorILHelper
     /// <summary>字典的 <c>Keys</c> / <c>Values</c> 按语言层集合返回原生列表。</summary>
     public static List<object?> GetDictionaryCollection(IDictionary dict, string name) =>
         name == "Keys"
-            ? dict.Keys.Cast<object?>().ToList()
-            : dict.Values.Cast<object?>().ToList();
+            ? [.. dict.Keys.Cast<object?>()]
+            : [.. dict.Values.Cast<object?>()];
 
     /// <summary>
     /// 静态类型为 <see cref="LangValueType"/> 的接收者调用 <c>Count()</c>。

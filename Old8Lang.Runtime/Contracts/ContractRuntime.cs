@@ -24,19 +24,19 @@ public static class ContractRuntime
             case VmValue vm:
                 return TryFromVmValue(vm, expectedKind, out scalar);
             case IntLangValue intValue:
-                if (expectedKind is not null && expectedKind != ContractScalarKind.Int) return false;
+                if (expectedKind is not null and not ContractScalarKind.Int) return false;
                 scalar = ContractScalar.FromInt(intValue.Value);
                 return true;
             case BoolLangValue boolValue:
-                if (expectedKind is not null && expectedKind != ContractScalarKind.Bool) return false;
+                if (expectedKind is not null and not ContractScalarKind.Bool) return false;
                 scalar = ContractScalar.FromBool(boolValue.Value);
                 return true;
             case int i:
-                if (expectedKind is not null && expectedKind != ContractScalarKind.Int) return false;
+                if (expectedKind is not null and not ContractScalarKind.Int) return false;
                 scalar = ContractScalar.FromInt(i);
                 return true;
             case bool b:
-                if (expectedKind is not null && expectedKind != ContractScalarKind.Bool) return false;
+                if (expectedKind is not null and not ContractScalarKind.Bool) return false;
                 scalar = ContractScalar.FromBool(b);
                 return true;
             case long l when l is >= int.MinValue and <= int.MaxValue && expectedKind != ContractScalarKind.Bool:
@@ -53,11 +53,11 @@ public static class ContractRuntime
         switch (value.Kind)
         {
             case VmValueKind.Int:
-                if (expectedKind is not null && expectedKind != ContractScalarKind.Int) return false;
+                if (expectedKind is not null and not ContractScalarKind.Int) return false;
                 scalar = ContractScalar.FromInt(value.AsInt);
                 return true;
             case VmValueKind.Bool:
-                if (expectedKind is not null && expectedKind != ContractScalarKind.Bool) return false;
+                if (expectedKind is not null and not ContractScalarKind.Bool) return false;
                 scalar = ContractScalar.FromBool(value.AsBool);
                 return true;
             case VmValueKind.Object:

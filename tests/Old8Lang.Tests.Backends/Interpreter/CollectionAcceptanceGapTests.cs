@@ -16,6 +16,6 @@ public class CollectionAcceptanceGapTests
         var encoded = (Old8Lang.AST.Expression.Value.StringLangValue)interpreter.Manager.GetValue(new Old8Lang.AST.Expression.LangId("encoded"))!;
         using var expected = System.Text.Json.JsonDocument.Parse(json);
         using var actual = System.Text.Json.JsonDocument.Parse(encoded.Value);
-        Assert.Equal(true, System.Text.Json.JsonElement.DeepEquals(expected.RootElement, actual.RootElement));
+        Assert.True(System.Text.Json.JsonElement.DeepEquals(expected.RootElement, actual.RootElement));
     }
 }

@@ -326,9 +326,8 @@ public static class SignatureImpactPresenter
             return [];
         }
 
-        return source
+        return [.. source
             .Where(edit => edit.Range is not null)
-            .Select(edit => new LspTextEdit(edit.Range!, edit.NewText ?? ""))
-            .ToList();
+            .Select(edit => new LspTextEdit(edit.Range!, edit.NewText ?? ""))];
     }
 }

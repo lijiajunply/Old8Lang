@@ -259,9 +259,9 @@ public partial class VirtualMachine
                 if (Runtime.VmTupleShape.TryGetElements(source, out var tupleShape))
                     elements = tupleShape;
                 else if (source is ILangList langList)
-                    elements = langList.GetItems().Cast<object?>().ToArray();
+                    elements = [.. langList.GetItems().Cast<object?>()];
                 else if (source is IList list)
-                    elements = list.Cast<object?>().ToArray();
+                    elements = [.. list.Cast<object?>()];
                 if (elements is null)
                     throw new TypeError(new SourcePosition(), "元组解构赋值右侧必须是可索引的集合");
                 if (index >= elements.Length)

@@ -97,7 +97,7 @@ public partial class VirtualMachine
     /// </summary>
     private static object BuildVmTuple(List<LangValueType> items)
     {
-        return Runtime.VmTupleShape.FromElements(items.Select(UnwrapToVmValue).ToArray());
+        return Runtime.VmTupleShape.FromElements([.. items.Select(UnwrapToVmValue)]);
     }
 
     /// <summary>
@@ -107,7 +107,7 @@ public partial class VirtualMachine
 
     private List<object?> FlattenTupleHelper(TupleLangValue tuple)
     {
-        return tuple.GetItems().Cast<object?>().ToList();
+        return [.. tuple.GetItems().Cast<object?>()];
     }
 
     /// <summary>

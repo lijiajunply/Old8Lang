@@ -38,8 +38,7 @@ public class ProtobufSerializer : ISerializer
                 $"类型 {type.Name} 没有 Parser 属性。请确保使用 protoc 生成的类。");
         }
 
-        var parser = parserProperty.GetValue(null) as MessageParser;
-        if (parser == null)
+        if (parserProperty.GetValue(null) is not MessageParser parser)
         {
             throw new InvalidOperationException(
                 $"无法获取 {type.Name} 的 Parser。");
@@ -96,8 +95,7 @@ public class ProtobufSerializer : ISerializer
                 $"类型 {type.Name} 没有 Parser 属性。");
         }
 
-        var parser = parserProperty.GetValue(null) as MessageParser;
-        if (parser == null)
+        if (parserProperty.GetValue(null) is not MessageParser parser)
         {
             throw new InvalidOperationException(
                 $"无法获取 {type.Name} 的 Parser。");
@@ -135,8 +133,7 @@ public class ProtobufSerializer : ISerializer
                 $"类型 {type.Name} 没有 Parser 属性。");
         }
 
-        var parser = parserProperty.GetValue(null) as MessageParser;
-        if (parser == null)
+        if (parserProperty.GetValue(null) is not MessageParser parser)
         {
             throw new InvalidOperationException(
                 $"无法获取 {type.Name} 的 Parser。");

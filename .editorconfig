@@ -10,7 +10,7 @@ trim_trailing_whitespace = true
 
 [*.{cs,csx}]
 # 命名空间对齐目录与文件级命名空间
-dotnet_diagnostic.IDE0130.severity = warning
+dotnet_diagnostic.IDE0130.severity = none
 csharp_style_namespace_declarations = file_scoped:error
 dotnet_style_qualification_for_field = false:silent
 dotnet_style_qualification_for_property = false:silent

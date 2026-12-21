@@ -70,10 +70,10 @@ public class MachineLearningBindingContractTests
     {
         MachineLearningLibBinding.InitMlContext(0);
         var context = new MLContext(seed: 0);
-        var data = context.Data.LoadFromEnumerable(new[]
-        {
+        var data = context.Data.LoadFromEnumerable(
+        [
             new TextLabelRow { Feature1 = 1f, Label = "true" }
-        });
+        ]);
 
         var ex = Assert.Throws<ArgumentException>(
             () => MachineLearningLibBinding.TrainLogisticRegression(data, "MissingLabel"));
@@ -85,10 +85,10 @@ public class MachineLearningBindingContractTests
     {
         MachineLearningLibBinding.InitMlContext(0);
         var context = new MLContext(seed: 0);
-        var data = context.Data.LoadFromEnumerable(new[]
-        {
+        var data = context.Data.LoadFromEnumerable(
+        [
             new TextLabelRow { Feature1 = 1f, Label = "true" }
-        });
+        ]);
 
         var ex = Assert.Throws<ArgumentException>(
             () => MachineLearningLibBinding.EvaluateRegression(new List<object?> { 1, 2, 3 }, data, "Label"));

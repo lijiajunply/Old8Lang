@@ -333,7 +333,7 @@ public sealed class ClosureEnvironment
         }
 
         var nameArray = names.ToArray();
-        return new ClosureEnvironment(nameArray, cells.ToArray(), BuildFrozenIndex(nameArray), fallback);
+        return new ClosureEnvironment(nameArray, [.. cells], BuildFrozenIndex(nameArray), fallback);
     }
 
     /// <summary>

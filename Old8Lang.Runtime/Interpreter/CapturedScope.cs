@@ -63,7 +63,7 @@ public class CapturedScope
         StandardLibraryCatalog? standardLibraries = null)
     {
         // 创建作用域的只读包装
-        Scopes = scopes.Select(IReadOnlyDictionary<string, LangValueType> (s) => s.AsReadOnly()).ToList();
+        Scopes = [.. scopes.Select(IReadOnlyDictionary<string, LangValueType> (s) => s.AsReadOnly())];
         ImportInfos = importInfos.AsReadOnly();
         LangInfo = langInfo;
         Path = path;
@@ -84,7 +84,7 @@ public class CapturedScope
         if (copyScopes)
         {
             // 深拷贝作用域（用于需要隔离的场景）
-            scopesCopy = manager.Scopes.Select(s => new Dictionary<string, LangValueType>(s)).ToList();
+            scopesCopy = [.. manager.Scopes.Select(s => new Dictionary<string, LangValueType>(s))];
         }
         else
         {
@@ -96,7 +96,7 @@ public class CapturedScope
         List<ImportInfo> importInfosCopy;
         lock (manager.ImportInfos)
         {
-            importInfosCopy = manager.ImportInfos.ToList();
+            importInfosCopy = [.. manager.ImportInfos];
         }
 
         return new CapturedScope(

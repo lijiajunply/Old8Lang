@@ -62,7 +62,7 @@ public partial class StatementParser
                     var statement = ParseStatement();
 
                     // 只有当语句不是空语句时才添加到列表中
-                    if (!(statement is SetStatement { Id.IdName: "", Value: LangId { IdName: "" } }))
+                    if (statement is not SetStatement { Id.IdName: "", Value: LangId { IdName: "" } })
                     {
                         statements.Add(statement);
                         if (statement is SetStatement assigned && !string.IsNullOrEmpty(assigned.Id?.IdName))

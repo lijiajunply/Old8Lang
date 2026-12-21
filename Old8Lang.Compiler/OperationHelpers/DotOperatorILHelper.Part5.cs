@@ -242,7 +242,7 @@ static partial class DotOperatorILHelper
             }
         }
 
-        return taskList.ToArray();
+        return [.. taskList];
     }
 
     /// <summary>
@@ -410,7 +410,7 @@ static partial class DotOperatorILHelper
         Type? leftType,
         Operation operation)
     {
-        if (left is null || left is SuperExpression)
+        if (left is null or SuperExpression)
             return null;
 
         var methodName = instance.Id.IdName;
@@ -487,7 +487,7 @@ static partial class DotOperatorILHelper
             ilGenerator.Emit(OpCodes.Stelem_Ref);
         }
 
-        var setId = IlSpreadCallRuntime.RegisterSet(candidates.ToArray());
+        var setId = IlSpreadCallRuntime.RegisterSet([.. candidates]);
         ilGenerator.Emit(OpCodes.Ldc_I4, setId);
         if (receiverLocal is not null)
             ilGenerator.Emit(OpCodes.Ldloc, receiverLocal);

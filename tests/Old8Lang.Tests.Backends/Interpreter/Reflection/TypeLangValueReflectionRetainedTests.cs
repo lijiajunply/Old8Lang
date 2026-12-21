@@ -72,14 +72,14 @@ public class TypeLangValueReflectionRetainedTests
         ast.Run(interpreter.Manager);
 
         var typeValue = interpreter.Manager.GetValue(new LangId("personType")) as TypeLangValue;
-        Assert.NotNull(typeValue); Assert.NotSame(null, typeValue);
+        Assert.NotNull(typeValue); Assert.NotNull(typeValue);
 
         var nameArg = new StringLangValue("Alice");
         var args = new List<LangExpression> { nameArg };
         var instance = typeValue.CreateInstance(interpreter.Manager, args);
 
         // Assert
-        Assert.NotNull(instance); Assert.NotSame(null, instance);
+        Assert.NotNull(instance); Assert.NotNull(instance);
         Assert.Equal("Person", instance.ClassId.IdName);
     }
 
@@ -127,12 +127,12 @@ public class TypeLangValueReflectionRetainedTests
         ast.Run(interpreter.Manager);
 
         var typeValue = interpreter.Manager.GetValue(new LangId("drawableType")) as TypeLangValue;
-        Assert.NotNull(typeValue); Assert.NotSame(null, typeValue);
+        Assert.NotNull(typeValue); Assert.NotNull(typeValue);
 
         var isInterface = typeValue.IsInterface(interpreter.Manager);
 
         // Assert
-        Assert.Equal(true, isInterface);
+        Assert.True(isInterface);
     }
 
 

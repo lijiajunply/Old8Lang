@@ -7,7 +7,7 @@ public sealed class ListLiteralExpression(IReadOnlyList<LangExpression> elements
     : LangExpression(position)
 {
     /// <summary>按源码顺序排列的元素表达式。</summary>
-    public IReadOnlyList<LangExpression> Elements { get; } = elements.ToArray();
+    public IReadOnlyList<LangExpression> Elements { get; } = [.. elements];
 
     /// <inheritdoc />
     public override TResult Accept<TResult>(IVisitor<TResult> visitor) => visitor.VisitListLiteralExpression(this);

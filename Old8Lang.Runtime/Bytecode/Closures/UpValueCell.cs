@@ -19,8 +19,6 @@ namespace Old8Lang.Bytecode.Closures;
 /// </remarks>
 public sealed class UpValueCell
 {
-    private VmValue _value;
-
     /// <summary>
     /// 该绑定声明注解的运行期状态是否已被 <c>del</c> 清除。
     /// </summary>
@@ -35,16 +33,16 @@ public sealed class UpValueCell
     public VmValue Value
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        get => _value;
+        get => field;
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        set => _value = value;
+        set => field = value;
     }
 
     /// <summary>盒子里当前值的 <see cref="object"/> 边界视图</summary>
     public object? ObjectValue
     {
-        get => _value.ToObject();
-        set => _value = VmValue.FromObject(value);
+        get => Value.ToObject();
+        set => Value = VmValue.FromObject(value);
     }
 
     /// <summary>
@@ -53,7 +51,7 @@ public sealed class UpValueCell
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public UpValueCell(VmValue value)
     {
-        _value = value;
+        Value = value;
     }
 
     /// <summary>
@@ -61,7 +59,7 @@ public sealed class UpValueCell
     /// </summary>
     public UpValueCell(object? value = null)
     {
-        _value = VmValue.FromObject(value);
+        Value = VmValue.FromObject(value);
     }
 
     /// <summary>

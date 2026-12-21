@@ -340,7 +340,7 @@ partial class CompilerVisitor
                 ilGenerator.Emit(OpCodes.Call,
                     typeof(RestDestructuringRuntime).GetMethod(
                         nameof(RestDestructuringRuntime.StageTupleFixed),
-                        new[] { typeof(object), typeof(int) })!);
+                        [typeof(object), typeof(int)])!);
                 ilGenerator.Emit(OpCodes.Pop);
 
                 // 该路径运行期必定抛出；仍按普通解构声明目标，避免后续引用
@@ -566,8 +566,8 @@ partial class CompilerVisitor
                 var assignedType = node.Value.Accept(new TypeInferenceVisitor(local));
                 // 空列表/空字典字面量由后面的专门分支生成目标容器类型，不在此判断。
                 var isEmptyCollectionLiteral =
-                    node.Value is ListLiteralExpression { Elements.Count: 0 } ||
-                    node.Value is ListLangValue { Value.Count: 0, Values.Count: 0 };
+                    node.Value is ListLiteralExpression { Elements.Count: 0 } or
+                    ListLangValue { Value.Count: 0, Values.Count: 0 };
 
                 if (!isEmptyCollectionLiteral &&
                     annotatedType is not null && assignedType is not null &&
@@ -608,8 +608,8 @@ partial class CompilerVisitor
                     ? null
                     : Nullable.GetUnderlyingType(reboundType) ?? reboundType;
                 var isEmptyCollectionLiteral =
-                    node.Value is ListLiteralExpression { Elements.Count: 0 } ||
-                    node.Value is ListLangValue { Value.Count: 0, Values.Count: 0 };
+                    node.Value is ListLiteralExpression { Elements.Count: 0 } or
+                    ListLangValue { Value.Count: 0, Values.Count: 0 };
 
                 if (!string.IsNullOrEmpty(declaredAnnotation) &&
                     (expectedType.IsValueType || expectedType == typeof(string)) &&
@@ -772,7 +772,7 @@ partial class CompilerVisitor
                     var names = identStrs.Select(s => s.Trim()).ToArray();
                     foreach (var name in names)
                     {
-                        if (name == "null" || name == "_") continue;
+                        if (name is "null" or "_") continue;
                         PrepareDestructuredTargetSlot(name);
                     }
 
@@ -787,7 +787,7 @@ partial class CompilerVisitor
                     ilGenerator.Emit(OpCodes.Call,
                         typeof(Old8Lang.Execution.RestDestructuringRuntime).GetMethod(
                             nameof(Old8Lang.Execution.RestDestructuringRuntime.StageArrayFixed),
-                            new[] { typeof(object), typeof(int) })!);
+                            [typeof(object), typeof(int)])!);
 
                     var stagedLocal = ilGenerator.DeclareLocal(typeof(object[]));
                     ilGenerator.Emit(OpCodes.Stloc, stagedLocal);

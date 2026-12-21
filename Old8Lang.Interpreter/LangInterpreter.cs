@@ -251,7 +251,7 @@ public class LangInterpreter : ILangInterpreter, ISourceContextProvider
         }
 
         // 起始行号按 1 起始回传，供错误渲染器标注真实行号
-        return new SourceContextWindow(contextLines.ToArray(), startLine + 1);
+        return new SourceContextWindow([.. contextLines], startLine + 1);
     }
 
     /// <summary>

@@ -149,7 +149,7 @@ public partial class StatementParser
         }
 
         // 创建一个复合标识符，将所有标识符存储起来
-        return new ForInStatement(identifiers[0], expression, block, position, identifiers.Skip(1).ToList());
+        return new ForInStatement(identifiers[0], expression, block, position, [.. identifiers.Skip(1)]);
     }
 
     // asyncForInStatement = "async" "for" identifier ( "," identifier )* "in" expression block ;
@@ -174,7 +174,7 @@ public partial class StatementParser
         }
 
         // 创建一个复合标识符，将所有标识符存储起来
-        return new AsyncForInStatement(identifiers[0], expression, block, position, identifiers.Skip(1).ToList());
+        return new AsyncForInStatement(identifiers[0], expression, block, position, [.. identifiers.Skip(1)]);
     }
 
     // whileStatement = "while" expression block ;

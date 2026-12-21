@@ -21,7 +21,7 @@ public class PairwiseGenerationTests
 
     private static readonly IReadOnlyList<PairwiseTuple> Tuples = ConstrainedPairwise.Generate(Seed);
     public static IReadOnlyList<ConformanceCase> Cases { get; } =
-        Tuples.Select((tuple, index) => PairwiseCaseFactory.Build(tuple, index, Seed)).ToArray();
+        [.. Tuples.Select((tuple, index) => PairwiseCaseFactory.Build(tuple, index, Seed))];
 
     private static readonly IReadOnlyDictionary<string, PairwiseTuple> TuplesByCaseId =
         Cases.Select((caseDef, index) => (caseDef.CaseId, Tuples[index]))
@@ -136,8 +136,8 @@ internal static class PairwiseDomain
     {
         var pool = tuple.Element == "int"
             ? new[] { "1", "2", "3", "4" }
-            : new[] { "\"a\"", "\"bb\"", "\"c\"", "\"dd\"" };
-        return pool.Take(tuple.Size).ToArray();
+            : ["\"a\"", "\"bb\"", "\"c\"", "\"dd\""];
+        return [.. pool.Take(tuple.Size)];
     }
 
     public static string ExpectedStdout(PairwiseTuple tuple)

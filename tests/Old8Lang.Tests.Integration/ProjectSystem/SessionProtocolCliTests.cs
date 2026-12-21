@@ -435,7 +435,7 @@ public class SessionProtocolCliTests : IDisposable
                             ? lineNumber.GetInt32()
                             : null,
                         Source = root.TryGetProperty("source", out var source) ? source.GetString() : null,
-                        Events = events.ToList()
+                        Events = [.. events]
                     };
                 }
             }

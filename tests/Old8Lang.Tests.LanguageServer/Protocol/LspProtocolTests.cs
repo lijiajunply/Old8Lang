@@ -153,7 +153,7 @@ public class LspProtocolTests : IAsyncLifetime
         var mismatch = Assert.Single(diagnostics, d => d["code"]?.ToString() == DiagnosticCodes.TypeMismatch);
         Assert.Equal(1, mismatch["severity"]!.Value<int>());
         Assert.Equal("Old8Lang Semantic", mismatch["source"]!.ToString());
-        Assert.True(mismatch["range"]?["start"]?["line"]?.Value<int>() == 2);
+        Assert.Equal(2, mismatch["range"]?["start"]?["line"]?.Value<int>());
 
         const string good = "#!typecheck strict\nfunc f(a: int) -> int {\n    return 1\n}\n";
         await _client.SendNotificationAsync("textDocument/didChange", new JObject
@@ -1106,7 +1106,7 @@ public class LspProtocolTests : IAsyncLifetime
                 if (single[0] == (byte)'\n')
                 {
                     if (bytes.Count > 0 && bytes[^1] == (byte)'\r') bytes.RemoveAt(bytes.Count - 1);
-                    return Encoding.ASCII.GetString(bytes.ToArray());
+                    return Encoding.ASCII.GetString([.. bytes]);
                 }
 
                 bytes.Add(single[0]);

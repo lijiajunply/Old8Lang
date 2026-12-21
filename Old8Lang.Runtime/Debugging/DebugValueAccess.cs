@@ -265,7 +265,7 @@ public static class DebugValueAccess
     private static object?[] GetTupleItems(ITuple tuple) =>
         TupleElementStore.TryGetElements(tuple, out var stored)
             ? stored
-            : Enumerable.Range(0, tuple.Length).Select(i => tuple[i]).ToArray();
+            : [.. Enumerable.Range(0, tuple.Length).Select(i => tuple[i])];
 
     /// <summary>按语言类型名判断值是否匹配（用于 <c>is</c> 表达式）。</summary>
     public static bool IsInstanceOf(object? value, string typeName)

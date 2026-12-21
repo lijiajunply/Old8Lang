@@ -339,7 +339,7 @@ public static class IlSpreadCallRuntime
         for (var i = 0; i < paramCount; i++)
             boundArgs.Add(declared[i]);
 
-        args = boundArgs.ToArray();
+        args = [.. boundArgs];
         return true;
     }
 

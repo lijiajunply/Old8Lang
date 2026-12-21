@@ -118,7 +118,7 @@ public partial class BytecodeCompiler
         var result = new HashSet<string>();
         var visited = new HashSet<string>();
         CollectInterfaceMethods(interfaceName, result, visited);
-        return result.ToList();
+        return [.. result];
     }
 
     /// <summary>

@@ -76,7 +76,7 @@ public static class UnionRuntime
         {
             IlUnions.Remove(type);
             IlUnions.Add(type, new IlUnionInfo(
-                identity ?? new object(), className, tags.ToArray(), typeArguments?.ToArray()));
+                identity ?? new object(), className, [.. tags], typeArguments?.ToArray()));
         }
     }
 
@@ -143,7 +143,7 @@ public static class UnionRuntime
     private static UnionTagSyntax[] ParseUnionTags(string json)
     {
         var raw = JsonSerializer.Deserialize<string[][]>(json) ?? [];
-        return raw.Select(parts =>
+        return [.. raw.Select(parts =>
         {
             var name = parts.Length > 0 ? parts[0] : "";
             var fields = parts.Skip(1).Select(part =>
@@ -154,7 +154,7 @@ public static class UnionRuntime
                     : new UnionTagFieldSyntax(part[..separator], part[(separator + 1)..], default);
             }).ToArray();
             return new UnionTagSyntax(name, fields, default);
-        }).ToArray();
+        })];
     }
 
     /// <summary>IL 模式无负载标签值构造：按稳定标签名写入隐藏存储。</summary>
@@ -237,7 +237,7 @@ public static class UnionRuntime
 
             case BytecodeObjectInstance { Metadata: { IsUnion: true } } vm:
                 className = vm.Metadata.UnionDeclarationName ?? vm.Metadata.Name;
-                tags = vm.Metadata.UnionTags.Select(ToSyntaxTag).ToArray();
+                tags = [.. vm.Metadata.UnionTags.Select(ToSyntaxTag)];
                 identity = vm.Metadata.UnionIdentity;
                 typeArguments = vm.Metadata.UnionTypeArguments;
                 var tagBacking = Old8Lang.AST.PropertyRuntime.BackingFieldName(UnionRuntimeSyntax.TagFieldName);
@@ -391,7 +391,7 @@ public static class UnionRuntime
 
     private static UnionTagSyntax ToSyntaxTag(Bytecode.Metadata.UnionTagMetadata tag) =>
         new(tag.Name,
-            tag.Fields.Select(f => new UnionTagFieldSyntax(f.Name, f.TypeName, default)).ToArray(),
+            [.. tag.Fields.Select(f => new UnionTagFieldSyntax(f.Name, f.TypeName, default))],
             default);
 
     /// <summary>
@@ -419,7 +419,7 @@ public static class UnionRuntime
             case BytecodeObjectInstance { Metadata.IsUnion: true } vm:
                 found = true;
                 className = vm.Metadata.UnionDeclarationName ?? vm.Metadata.Name;
-                tags = vm.Metadata.UnionTags.Select(ToSyntaxTag).ToArray();
+                tags = [.. vm.Metadata.UnionTags.Select(ToSyntaxTag)];
                 break;
             case LangObject il when TryGetIlUnion(il.GetType(), out var info):
                 found = true;
@@ -641,7 +641,7 @@ public static class UnionRuntime
     }
 
     public static IReadOnlyList<string> NormalizeExternalTypeArguments(IReadOnlyList<string> typeArguments) =>
-        typeArguments.Select(NormalizeExternalTypeArgument).ToArray();
+        [.. typeArguments.Select(NormalizeExternalTypeArgument)];
 
     public static bool TypeArgumentsMatch(IReadOnlyList<string> patternArguments,
         IReadOnlyList<string> actualArguments)
@@ -710,7 +710,7 @@ public sealed class IlUnionMetadataAttribute : Attribute
     private static UnionTagSyntax[] ParseTags(string json)
     {
         var raw = JsonSerializer.Deserialize<string[][]>(json) ?? [];
-        return raw.Select(parts =>
+        return [.. raw.Select(parts =>
         {
             var name = parts.Length > 0 ? parts[0] : "";
             var fields = parts.Skip(1).Select(part =>
@@ -721,6 +721,6 @@ public sealed class IlUnionMetadataAttribute : Attribute
                     : new UnionTagFieldSyntax(part[..separator], part[(separator + 1)..], default);
             }).ToArray();
             return new UnionTagSyntax(name, fields, default);
-        }).ToArray();
+        })];
     }
 }

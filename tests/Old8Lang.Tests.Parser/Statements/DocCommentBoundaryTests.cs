@@ -17,9 +17,9 @@ public class DocCommentBoundaryTests
         var tokens = LangTokenizer.Tokenize(source);
 
         var docs = tokens.Where(t => t.Type == LangTokenType.DocComment).ToList();
-        Assert.Equal([8, 13, 19], docs.Select(t => t.Line).ToArray());
+        Assert.Equal([8, 13, 19], [.. docs.Select(t => t.Line)]);
         Assert.Equal([" 函数 0 的文档注释", " 函数 1 的文档注释", " 类 0 的文档注释"],
-            docs.Select(t => t.Value).ToArray());
+            [.. docs.Select(t => t.Value)]);
 
         var program = new Old8Lang.LangParser.LangParser(tokens, source).ParseProgram();
         ParserTestAssertions.AssertParsed(program, source);

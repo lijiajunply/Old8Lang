@@ -275,7 +275,7 @@ public class ErrorHandlingRetainedTests
         // 如果失败，应该是内存相关异常
         if (exception != null)
         {
-            Assert.True(exception is OutOfMemoryException || exception is Old8Exception);
+            Assert.True(exception is OutOfMemoryException or Old8Exception);
         }
     }
 

@@ -988,8 +988,7 @@ public class ApiGlobalFunctionsConformanceTests
     /// 环境门控用例不进入默认 Theory；缺失环境时列入 test.md 的未执行清单。
     /// </summary>
     public static IReadOnlyList<ConformanceCase> ExecutableCases { get; } =
-        Cases.Where(c => c.EnvironmentDependencies.All(d => DefaultEnvironmentProbe.Instance.IsAvailable(d)))
-            .ToList();
+        [.. Cases.Where(c => c.EnvironmentDependencies.All(d => DefaultEnvironmentProbe.Instance.IsAvailable(d)))];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(ExecutableCases);
 
@@ -1028,7 +1027,7 @@ public class ApiGlobalFunctionsConformanceTests
     {
         Old8Lang.GlobalFunctions.Core.GlobalFunctionInitializer.EnsureInitialized();
         var registry = Old8Lang.GlobalFunctions.Core.GlobalFunctionRegistry.Instance;
-        Assert.Equal(true, registry.HasFunction("IsNullOrEmpty"));
-        Assert.Equal(true, registry.HasFunction("IsNullOrWhiteSpace"));
+        Assert.True(registry.HasFunction("IsNullOrEmpty"));
+        Assert.True(registry.HasFunction("IsNullOrWhiteSpace"));
     }
 }

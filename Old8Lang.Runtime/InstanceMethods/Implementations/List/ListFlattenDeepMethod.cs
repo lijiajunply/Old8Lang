@@ -60,7 +60,7 @@ public class ListFlattenDeepMethod : BaseInstanceMethod, IIlNativeValueInstanceM
         if (listObj is List<object?> typed)
             return FlattenDeepHelper(typed);
         if (listObj is System.Collections.IList ilist)
-            return FlattenDeepHelper(ilist.Cast<object?>().ToList());
+            return FlattenDeepHelper([.. ilist.Cast<object?>()]);
         throw new ArgumentException($"实例必须是列表类型，实际是 {listObj?.GetType().Name ?? "null"}");
     }
 
@@ -75,7 +75,7 @@ public class ListFlattenDeepMethod : BaseInstanceMethod, IIlNativeValueInstanceM
     {
         foreach (var item in source)
         {
-            if (item is System.Collections.IList innerList && item is not System.Array)
+            if (item is System.Collections.IList innerList and not System.Array)
             {
                 FlattenRecursiveHelper(innerList, result);
             }

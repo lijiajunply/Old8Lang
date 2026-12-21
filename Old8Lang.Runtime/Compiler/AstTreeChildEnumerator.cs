@@ -50,7 +50,7 @@ internal static class AstTreeChildEnumerator
             }
         }
 
-        var created = new MemberSet(filtered.ToArray(), filteredFields.ToArray());
+        var created = new MemberSet([.. filtered], [.. filteredFields]);
         return MemberCache.GetOrAdd(type, created);
     }
 

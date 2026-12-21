@@ -89,7 +89,7 @@ partial class MainWindow
 
             if (fixesOnly)
             {
-                actions = actions.Where(action => action.Kind == "quickfix").ToArray();
+                actions = [.. actions.Where(action => action.Kind == "quickfix")];
             }
 
             if (actions.Count == 0)

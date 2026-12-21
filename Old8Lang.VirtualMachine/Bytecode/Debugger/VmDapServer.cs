@@ -1380,9 +1380,7 @@ public sealed partial class VmDapServer : IDisposable
         {
             vm = _vm;
             debugger = _debugger;
-            lineBps = _lineBreakpoints
-                .SelectMany(pair => pair.Value.Select(bp => (pair.Key, bp)))
-                .ToList();
+            lineBps = [.. _lineBreakpoints.SelectMany(pair => pair.Value.Select(bp => (pair.Key, bp)))];
             funcBps = [.. _functionBreakpoints];
         }
 
@@ -1423,9 +1421,7 @@ public sealed partial class VmDapServer : IDisposable
         lock (_stateLock)
         {
             vm = _vm;
-            lineBps = _lineBreakpoints
-                .SelectMany(pair => pair.Value.Select(bp => (pair.Key, bp)))
-                .ToList();
+            lineBps = [.. _lineBreakpoints.SelectMany(pair => pair.Value.Select(bp => (pair.Key, bp)))];
         }
 
         if (vm is null)
@@ -1720,7 +1716,7 @@ public sealed partial class VmDapServer : IDisposable
                     continue;
                 }
 
-                var lineText = Encoding.ASCII.GetString(headerLine.ToArray());
+                var lineText = Encoding.ASCII.GetString([.. headerLine]);
                 headerLine.Clear();
 
                 if (lineText.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))

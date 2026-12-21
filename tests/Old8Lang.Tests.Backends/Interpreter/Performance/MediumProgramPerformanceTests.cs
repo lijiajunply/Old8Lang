@@ -72,7 +72,7 @@ public class MediumProgramPerformanceTests
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(threadException).Throw();
 
         // Assert
-        Assert.Equal(true, avgTime < TargetExecutionTimeMs);
+        Assert.True(avgTime < TargetExecutionTimeMs);
     }
 
     [Fact]
@@ -124,10 +124,10 @@ public class MediumProgramPerformanceTests
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(threadException).Throw();
 
         // Assert
-        Assert.NotNull(metrics); Assert.NotSame(null, metrics);
-        Assert.Equal(true, metrics!.ExecutionTimeMs > 0);
-        Assert.Equal(true, metrics.VariableLookupCount > 0);
-        Assert.Equal(true, metrics.CacheHitRate >= 0);
+        Assert.NotNull(metrics); Assert.NotNull(metrics);
+        Assert.True(metrics!.ExecutionTimeMs > 0);
+        Assert.True(metrics.VariableLookupCount > 0);
+        Assert.True(metrics.CacheHitRate >= 0);
     }
 
     [Fact]
@@ -178,8 +178,8 @@ public class MediumProgramPerformanceTests
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(threadException).Throw();
 
         // Assert - 中等规模程序应该有良好的缓存命中率
-        Assert.NotNull(metrics); Assert.NotSame(null, metrics);
-        Assert.Equal(true, metrics!.CacheHitRate > 0.70);
+        Assert.NotNull(metrics); Assert.NotNull(metrics);
+        Assert.True(metrics!.CacheHitRate > 0.70);
     }
 
     private static double CalculateAverage(long[] values)

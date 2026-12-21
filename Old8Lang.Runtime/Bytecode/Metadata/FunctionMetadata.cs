@@ -334,7 +334,7 @@ public class FunctionMetadata
             }
         }
 
-        cached = candidates.Count == 0 ? [] : candidates.ToArray();
+        cached = candidates.Count == 0 ? [] : [.. candidates];
         _exceptionDispatchCandidatesByIp[instructionPointer] = cached;
         return cached;
     }
@@ -398,7 +398,7 @@ public class FunctionMetadata
     /// </summary>
     public bool TryGetPositionalFastCallTypeKinds(int argCount, bool allowCustomTypes, out FastParameterTypeKind[] typeKinds)
     {
-        typeKinds = Array.Empty<FastParameterTypeKind>();
+        typeKinds = [];
 
         if (argCount != Parameters.Count || ParamsParameterIndex >= 0 || IsGenerator || IsAsync || GenericTypeMapping is { Count: > 0 })
         {

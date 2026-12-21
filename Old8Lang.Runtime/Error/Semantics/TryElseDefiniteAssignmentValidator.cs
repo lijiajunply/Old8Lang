@@ -926,9 +926,9 @@ private static void ProcessNested(OldStatement? statement, HashSet<string> defin
         }
     }
 
-    private static bool IsOpaqueScope(object node) => node is not LangId && node is not LangValueType &&
-        node is FuncInit or AsyncFuncInit or ClassInit or ClassSyntax or FunctionSyntax or LambdaExpression
-            or SelectStatement or LazyComprehension or AsyncStreamExpression;
+    private static bool IsOpaqueScope(object node) => node is not LangId and not LangValueType and
+        (FuncInit or AsyncFuncInit or ClassInit or ClassSyntax or FunctionSyntax or LambdaExpression
+            or SelectStatement or LazyComprehension or AsyncStreamExpression);
 
     private static void ReportRead(LangId id, ReadState state)
     {

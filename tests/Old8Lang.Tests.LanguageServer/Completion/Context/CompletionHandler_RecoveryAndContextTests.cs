@@ -230,6 +230,6 @@ public class CompletionHandler_RecoveryAndContextTests
             Position = new Position(line, character)
         }, CancellationToken.None);
         Assert.Equal(text, manager.GetDocument(uri)!.Text);
-        return result.Items.ToList();
+        return [.. result.Items];
     }
 }

@@ -32,7 +32,7 @@ public class ForInIdentifierListCharacterizationTests
         var program = ParserTestHost.Parse("for key, value in pairs { PrintLine(key) }");
         var loop = LoopOf<ForInStatement>(program);
 
-        Assert.Equal(new[] { "key", "value" }, loop.Ids.Select(id => id.IdName));
+        Assert.Equal(["key", "value"], loop.Ids.Select(id => id.IdName));
         Assert.Equal(4, loop.Ids[0].Position.Column);
         Assert.Equal(9, loop.Ids[1].Position.Column);
     }
@@ -54,7 +54,7 @@ public class ForInIdentifierListCharacterizationTests
         var program = ParserTestHost.Parse("async for key, value in stream { PrintLine(key) }");
         var loop = LoopOf<AsyncForInStatement>(program);
 
-        Assert.Equal(new[] { "key", "value" }, loop.Ids.Select(id => id.IdName));
+        Assert.Equal(["key", "value"], loop.Ids.Select(id => id.IdName));
         Assert.Equal(10, loop.Ids[0].Position.Column);
         Assert.Equal(15, loop.Ids[1].Position.Column);
     }

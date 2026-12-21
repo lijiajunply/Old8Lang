@@ -16,12 +16,12 @@ public class ArgumentGuardS8Tests
 
     private static object? InvokeNamed(string method, params (string Name, object? Value)[] named) =>
         LangErrorStaticApi.Invoke("ArgumentError", method, [],
-            named.Select(pair => new KeyValuePair<string, object?>(pair.Name, pair.Value)).ToArray(), Pos);
+            [.. named.Select(pair => new KeyValuePair<string, object?>(pair.Name, pair.Value))], Pos);
 
     private static object? InvokeMixed(string method, object?[] positional,
         params (string Name, object? Value)[] named) =>
         LangErrorStaticApi.Invoke("ArgumentError", method, positional,
-            named.Select(pair => new KeyValuePair<string, object?>(pair.Name, pair.Value)).ToArray(), Pos);
+            [.. named.Select(pair => new KeyValuePair<string, object?>(pair.Name, pair.Value))], Pos);
 
     private static ArgumentError AssertArgumentError(Action action, string messageFragment)
     {

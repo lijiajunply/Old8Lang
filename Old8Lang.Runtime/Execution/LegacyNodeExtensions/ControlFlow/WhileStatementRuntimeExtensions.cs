@@ -11,12 +11,14 @@ namespace Old8Lang.AST.Statement;
 /// </summary>
 internal static class WhileStatementRuntimeExtensions
 {
+    extension(WhileStatement node)
+    {
     /// <summary>
     /// 使用新架构运行（基于路径的状态恢复）
     /// </summary>
     /// <param name="node">while 语句</param>
     /// <param name="manager">变量管理器</param>
-    internal static void RunWithGeneratorContext(this WhileStatement node, VariateManager manager)
+    internal void RunWithGeneratorContext(VariateManager manager)
     {
         manager.ControlFlowManager.PushState();
         var context = manager.GeneratorContext!;
@@ -99,6 +101,8 @@ internal static class WhileStatementRuntimeExtensions
         }
     }
 
+    }
+
     /// <summary>
     /// 求值循环条件并要求布尔结果；生成器上下文与标准路径共用。
     /// </summary>
@@ -113,12 +117,13 @@ internal static class WhileStatementRuntimeExtensions
         return varBool.Value;
     }
 
+    extension(WhileStatement node)
+    {
     /// <summary>
     /// 标准 while 循环（非生成器）
     /// </summary>
-    /// <param name="node">while 语句</param>
     /// <param name="manager">变量管理器</param>
-    internal static void RunStandard(this WhileStatement node, VariateManager manager)
+    internal void RunStandard(VariateManager manager)
     {
         // 循环体与 if / for 一样是独立块作用域：
         // 体内首次声明的变量属于循环作用域（整轮循环共享，循环结束后不可见），
@@ -177,5 +182,6 @@ internal static class WhileStatementRuntimeExtensions
             // 退出循环块作用域：体内声明不泄漏到循环之后
             manager.RemoveChildren();
         }
+    }
     }
 }

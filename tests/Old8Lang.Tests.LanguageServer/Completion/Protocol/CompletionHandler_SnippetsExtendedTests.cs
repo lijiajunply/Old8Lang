@@ -29,7 +29,7 @@ public class CompletionHandler_SnippetsExtendedTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         var items = result.Items.ToList();
         var snippets = items.Where(i => i.Kind == CompletionItemKind.Snippet).ToList();
@@ -40,7 +40,7 @@ public class CompletionHandler_SnippetsExtendedTests(ITestOutputHelper output)
             _output.WriteLine($"  - {item.Label}: {item.InsertText}");
         }
 
-        Assert.Equal(true, snippets.Count > 0);
+        Assert.True(snippets.Count > 0);
     }
 
     [Fact]
@@ -59,12 +59,12 @@ public class CompletionHandler_SnippetsExtendedTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         var items = result.Items.ToList();
         var matchSnippet = items.FirstOrDefault(i => i.Label == "match" && i.Kind == CompletionItemKind.Snippet);
 
-        Assert.NotNull(matchSnippet); Assert.NotSame(null, matchSnippet);
+        Assert.NotNull(matchSnippet); Assert.IsAssignableFrom<object>(matchSnippet);
         Assert.Contains("match", matchSnippet.InsertText);
 
         _output.WriteLine($"Match snippet: {matchSnippet.InsertText}");
@@ -86,12 +86,12 @@ public class CompletionHandler_SnippetsExtendedTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         var items = result.Items.ToList();
         var deferSnippet = items.FirstOrDefault(i => i.Label == "defer" && i.Kind == CompletionItemKind.Snippet);
 
-        Assert.NotNull(deferSnippet); Assert.NotSame(null, deferSnippet);
+        Assert.NotNull(deferSnippet); Assert.IsAssignableFrom<object>(deferSnippet);
 
         _output.WriteLine($"Defer snippet: {deferSnippet.InsertText}");
     }
@@ -112,12 +112,12 @@ public class CompletionHandler_SnippetsExtendedTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         var items = result.Items.ToList();
         var forinSnippet = items.FirstOrDefault(i => i.Label == "forin" || i.InsertText?.Contains("for") == true);
 
-        Assert.NotNull(forinSnippet); Assert.NotSame(null, forinSnippet);
+        Assert.NotNull(forinSnippet); Assert.IsAssignableFrom<object>(forinSnippet);
 
         _output.WriteLine($"For-in snippet: {forinSnippet.InsertText}");
     }
@@ -138,12 +138,12 @@ public class CompletionHandler_SnippetsExtendedTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         var items = result.Items.ToList();
         var trySnippet = items.FirstOrDefault(i => i.Label == "try" && i.Kind == CompletionItemKind.Snippet);
 
-        Assert.NotNull(trySnippet); Assert.NotSame(null, trySnippet);
+        Assert.NotNull(trySnippet); Assert.IsAssignableFrom<object>(trySnippet);
         Assert.Contains("try", trySnippet.InsertText);
 
         _output.WriteLine($"Try-catch snippet: {trySnippet.InsertText}");
@@ -165,12 +165,12 @@ public class CompletionHandler_SnippetsExtendedTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         var items = result.Items.ToList();
         var enumSnippet = items.FirstOrDefault(i => i.Label == "enum" && i.Kind == CompletionItemKind.Snippet);
 
-        Assert.NotNull(enumSnippet); Assert.NotSame(null, enumSnippet);
+        Assert.NotNull(enumSnippet); Assert.IsAssignableFrom<object>(enumSnippet);
 
         _output.WriteLine($"Enum snippet: {enumSnippet.InsertText}");
     }
@@ -191,12 +191,12 @@ public class CompletionHandler_SnippetsExtendedTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         var items = result.Items.ToList();
         var interfaceSnippet = items.FirstOrDefault(i => i.Label == "interface" && i.Kind == CompletionItemKind.Snippet);
 
-        Assert.NotNull(interfaceSnippet); Assert.NotSame(null, interfaceSnippet);
+        Assert.NotNull(interfaceSnippet); Assert.IsAssignableFrom<object>(interfaceSnippet);
 
         _output.WriteLine($"Interface snippet: {interfaceSnippet.InsertText}");
     }
@@ -217,12 +217,12 @@ public class CompletionHandler_SnippetsExtendedTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         var items = result.Items.ToList();
         var switchSnippet = items.FirstOrDefault(i => i.Label == "switch" && i.Kind == CompletionItemKind.Snippet);
 
-        Assert.NotNull(switchSnippet); Assert.NotSame(null, switchSnippet);
+        Assert.NotNull(switchSnippet); Assert.IsAssignableFrom<object>(switchSnippet);
 
         _output.WriteLine($"Switch snippet: {switchSnippet.InsertText}");
     }
@@ -243,12 +243,12 @@ public class CompletionHandler_SnippetsExtendedTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         var items = result.Items.ToList();
         var whileSnippet = items.FirstOrDefault(i => i.Label == "while" && i.Kind == CompletionItemKind.Snippet);
 
-        Assert.NotNull(whileSnippet); Assert.NotSame(null, whileSnippet);
+        Assert.NotNull(whileSnippet); Assert.IsAssignableFrom<object>(whileSnippet);
 
         _output.WriteLine($"While snippet: {whileSnippet.InsertText}");
     }
@@ -269,12 +269,12 @@ public class CompletionHandler_SnippetsExtendedTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         var items = result.Items.ToList();
-        var asyncSnippet = items.FirstOrDefault(i => i.Label == "asyncfunc" || i.Label == "async func");
+        var asyncSnippet = items.FirstOrDefault(i => i.Label is "asyncfunc" or "async func");
 
-        Assert.NotNull(asyncSnippet); Assert.NotSame(null, asyncSnippet);
+        Assert.NotNull(asyncSnippet); Assert.IsAssignableFrom<object>(asyncSnippet);
         Assert.Contains("async", asyncSnippet.InsertText);
 
         _output.WriteLine($"Async function snippet: {asyncSnippet.InsertText}");
@@ -296,7 +296,7 @@ public class CompletionHandler_SnippetsExtendedTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         var items = result.Items.ToList();
         var snippets = items.Where(i => i.Kind == CompletionItemKind.Snippet).ToList();
@@ -325,7 +325,7 @@ public class CompletionHandler_SnippetsExtendedTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         var items = result.Items.ToList();
         var snippets = items.Where(i => i.Kind == CompletionItemKind.Snippet).ToList();
@@ -354,15 +354,15 @@ public class CompletionHandler_SnippetsExtendedTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
 
         var items = result.Items.ToList();
         var snippet = items.FirstOrDefault(i => i.Kind == CompletionItemKind.Snippet);
         var keyword = items.FirstOrDefault(i => i.Kind == CompletionItemKind.Keyword && i.Label == "if");
 
-        Assert.NotNull(snippet); Assert.NotSame(null, snippet);
-        Assert.NotNull(keyword); Assert.NotSame(null, keyword);
-        Assert.Equal(true, string.Compare(snippet.SortText, keyword.SortText) < 0);
+        Assert.NotNull(snippet); Assert.IsAssignableFrom<object>(snippet);
+        Assert.NotNull(keyword); Assert.IsAssignableFrom<object>(keyword);
+        Assert.True(string.Compare(snippet.SortText, keyword.SortText) < 0);
 
         _output.WriteLine($"Snippet priority: {snippet.SortText}, Keyword priority: {keyword.SortText}");
     }

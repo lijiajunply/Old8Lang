@@ -197,7 +197,7 @@ public class NativeDelegateFuncLangValue : ImportInfo
         }
 
         // 6. 转换为列表并返回（过滤掉未填充的可选参数）
-        return paramSlots.OfType<LangExpression>().ToList();
+        return [.. paramSlots.OfType<LangExpression>()];
     }
 
     public override string ToString()

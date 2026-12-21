@@ -140,7 +140,7 @@ public class WebSocketClient : IAsyncDisposable
                 {
                     if (result.MessageType == WebSocketMessageType.Text)
                     {
-                        var message = System.Text.Encoding.UTF8.GetString(messageBytes.ToArray());
+                        var message = System.Text.Encoding.UTF8.GetString([.. messageBytes]);
                         InvokeReceiveCallback(() => _textMessageReceivedHandler?.Invoke(message));
                     }
                     else if (result.MessageType == WebSocketMessageType.Binary)

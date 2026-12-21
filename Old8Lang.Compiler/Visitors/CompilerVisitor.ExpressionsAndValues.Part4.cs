@@ -316,7 +316,7 @@ partial class CompilerVisitor
             ilGenerator.Emit(OpCodes.Stelem_Ref);
         }
 
-        var setId = IlSpreadCallRuntime.RegisterSet(candidates.ToArray());
+        var setId = IlSpreadCallRuntime.RegisterSet([.. candidates]);
         ilGenerator.Emit(OpCodes.Ldc_I4, setId);
         ilGenerator.Emit(OpCodes.Ldloc, positionalLocal);
         ilGenerator.Emit(OpCodes.Ldloc, namedNamesLocal);

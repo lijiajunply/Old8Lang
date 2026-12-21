@@ -170,7 +170,7 @@ public class FormattingService
     {
         foreach (var character in text)
         {
-            if (character != ' ' && character != '\t')
+            if (character is not ' ' and not '\t')
             {
                 return false;
             }

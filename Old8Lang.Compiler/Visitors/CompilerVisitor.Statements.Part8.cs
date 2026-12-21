@@ -114,7 +114,7 @@ partial class CompilerVisitor
                     ilGenerator.Emit(OpCodes.Brfalse, caseBlockEnd);
 
                     // Success == true: 设置变量（如果有）并执行块；`_` 是弃元，不建立绑定
-                    if (selectCase.VariableName is not null && selectCase.VariableName != "_")
+                    if (selectCase.VariableName is not null and not "_")
                     {
                         // 获取 receiveResult.Value（通道里承载的原始运行期值，静态类型为 object）
                         ilGenerator.Emit(OpCodes.Ldloca, receiveResultLocal);

@@ -55,10 +55,9 @@ public sealed partial class VmDapServer
     {
         lock (_stateLock)
         {
-            return _interpreterMetrics
+            return [.. _interpreterMetrics
                 .Where(pair => pair.Value.AllocatedBytes > 0)
-                .OrderByDescending(pair => pair.Value.AllocatedBytes)
-                .ToList();
+                .OrderByDescending(pair => pair.Value.AllocatedBytes)];
         }
     }
 

@@ -20,7 +20,7 @@ internal sealed class VmStack
 
     internal VmStack(int initialCapacity = 0)
     {
-        _items = initialCapacity > 0 ? new VmValue[initialCapacity] : Array.Empty<VmValue>();
+        _items = initialCapacity > 0 ? new VmValue[initialCapacity] : [];
         _count = 0;
     }
 

@@ -127,8 +127,8 @@ public class OverloadResolutionTests
         var resolvedTwo = overloadGroup.ResolveOverload(twoParamCall, null);
 
         // Assert
-        Assert.NotNull(resolvedOne); Assert.NotSame(null, resolvedOne);
-        Assert.NotNull(resolvedTwo); Assert.NotSame(null, resolvedTwo);
+        Assert.NotNull(resolvedOne); Assert.NotNull(resolvedOne);
+        Assert.NotNull(resolvedTwo); Assert.NotNull(resolvedTwo);
         Assert.Equal(1, resolvedOne.MinParameterCount);
         Assert.Equal(2, resolvedTwo.MinParameterCount);
     }
@@ -170,8 +170,8 @@ public class OverloadResolutionTests
         {
             // Assert
             var overloadGroup = registry.GetOverloadGroup(typeof(StringLangValue), "TestMethod");
-            Assert.NotNull(overloadGroup); Assert.NotSame(null, overloadGroup);
-            Assert.Equal(true, overloadGroup.Count >= 2);
+            Assert.NotNull(overloadGroup); Assert.NotNull(overloadGroup);
+            Assert.True(overloadGroup.Count >= 2);
         }
         finally
         {
@@ -207,8 +207,8 @@ public class OverloadResolutionTests
             var resolvedTwo = registry.ResolveMethod(typeof(StringLangValue), "TestMethod", twoParamCall, null);
 
             // Assert
-            Assert.NotNull(resolvedOne); Assert.NotSame(null, resolvedOne);
-            Assert.NotNull(resolvedTwo); Assert.NotSame(null, resolvedTwo);
+            Assert.NotNull(resolvedOne); Assert.NotNull(resolvedOne);
+            Assert.NotNull(resolvedTwo); Assert.NotNull(resolvedTwo);
             Assert.Equal(1, resolvedOne.MinParameterCount);
             Assert.Equal(2, resolvedTwo.MinParameterCount);
         }
@@ -231,8 +231,8 @@ public class OverloadResolutionTests
         var canAcceptInvalid = method.CanAccept(invalidCall, null);
 
         // Assert
-        Assert.Equal(true, canAcceptValid);
-        Assert.Equal(false, canAcceptInvalid);
+        Assert.True(canAcceptValid);
+        Assert.False(canAcceptInvalid);
     }
 
     [Fact]
@@ -248,7 +248,7 @@ public class OverloadResolutionTests
         var invalidScore = method.CalculateMatchScore(invalidCall, null);
 
         // Assert
-        Assert.Equal(true, validScore >= 0);
+        Assert.True(validScore >= 0);
         Assert.Equal(-1, invalidScore);
     }
 
@@ -282,7 +282,7 @@ public class OverloadResolutionTests
         var method = registry.TryGetMethod(typeof(StringLangValue), "TestMethod");
 
         // Assert
-        Assert.NotNull(method); Assert.NotSame(null, method);
+        Assert.NotNull(method); Assert.NotNull(method);
         Assert.Equal("TestMethod", method.Names[0]);
     }
 }

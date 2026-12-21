@@ -17,7 +17,7 @@ public class PreprocessorTests
         symbols.DefineSymbol("DEBUG");
 
         // Assert
-        Assert.Equal(true, symbols.IsDefined("DEBUG"));
+        Assert.True(symbols.IsDefined("DEBUG"));
     }
 
     [Fact]
@@ -31,7 +31,7 @@ public class PreprocessorTests
         symbols.UndefineSymbol("DEBUG");
 
         // Assert
-        Assert.Equal(false, symbols.IsDefined("DEBUG"));
+        Assert.False(symbols.IsDefined("DEBUG"));
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public class PreprocessorTests
         var result = symbols.EvaluateCondition("DEBUG");
 
         // Assert
-        Assert.Equal(true, result);
+        Assert.True(result);
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public class PreprocessorTests
         var result = symbols.EvaluateCondition("DEBUG");
 
         // Assert
-        Assert.Equal(false, result);
+        Assert.False(result);
     }
 
     [Fact]
@@ -73,8 +73,8 @@ public class PreprocessorTests
         var result2 = symbols.EvaluateCondition("!RELEASE");
 
         // Assert
-        Assert.Equal(false, result1);
-        Assert.Equal(true, result2);
+        Assert.False(result1);
+        Assert.True(result2);
     }
 
     [Fact]
@@ -90,8 +90,8 @@ public class PreprocessorTests
         var result2 = symbols.EvaluateCondition("DEBUG && FEATURE_B");
 
         // Assert
-        Assert.Equal(true, result1);
-        Assert.Equal(false, result2);
+        Assert.True(result1);
+        Assert.False(result2);
     }
 
     [Fact]
@@ -106,8 +106,8 @@ public class PreprocessorTests
         var result2 = symbols.EvaluateCondition("FEATURE_A || FEATURE_B");
 
         // Assert
-        Assert.Equal(true, result1);
-        Assert.Equal(false, result2);
+        Assert.True(result1);
+        Assert.False(result2);
     }
 
     [Fact]
@@ -122,7 +122,7 @@ public class PreprocessorTests
         var result = symbols.EvaluateCondition("DEBUG && (FEATURE_A || FEATURE_B)");
 
         // Assert
-        Assert.Equal(true, result);
+        Assert.True(result);
     }
 
     [Fact]

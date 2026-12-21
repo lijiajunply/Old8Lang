@@ -34,8 +34,8 @@ public class ProfileCommand : ICommand
         var subCommand = args[0].ToLower();
         return subCommand switch
         {
-            "start" => StartProfiling(args.Skip(1).ToArray()),
-            "stop" => StopProfiling(args.Skip(1).ToArray()),
+            "start" => StartProfiling([.. args.Skip(1)]),
+            "stop" => StopProfiling([.. args.Skip(1)]),
             "status" => ShowStatus(),
             "clear" => ClearSession(),
             _ => InvalidSubCommand(subCommand)

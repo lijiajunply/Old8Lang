@@ -95,9 +95,9 @@ public partial class PrimaryParser
             // 1. Type> - 泛型结束符
             // 2. Type, - 多个类型参数
             // 3. Type? - 可空类型
-            if (nextTokenType == LangTokenType.GreaterThan ||
-                nextTokenType == LangTokenType.Comma ||
-                nextTokenType == LangTokenType.Question)
+            if (nextTokenType is LangTokenType.GreaterThan or
+                LangTokenType.Comma or
+                LangTokenType.Question)
             {
                 // 如果外层是明确的类型名（如 List, Box, int），那么即使内层是小写也是泛型
                 // 例如：List<a> - List是类型名，a是自定义类型参数
@@ -126,15 +126,15 @@ public partial class PrimaryParser
             }
 
             // 强比较证据：这些模式只能是比较运算符
-            if (nextTokenType == LangTokenType.Plus ||
-                nextTokenType == LangTokenType.Minus ||
-                nextTokenType == LangTokenType.Star ||
-                nextTokenType == LangTokenType.Slash ||
-                nextTokenType == LangTokenType.And ||
-                nextTokenType == LangTokenType.Or ||
-                nextTokenType == LangTokenType.RightParen ||
-                nextTokenType == LangTokenType.LeftParen ||
-                nextTokenType == LangTokenType.EndOfFile)
+            if (nextTokenType is LangTokenType.Plus or
+                LangTokenType.Minus or
+                LangTokenType.Star or
+                LangTokenType.Slash or
+                LangTokenType.And or
+                LangTokenType.Or or
+                LangTokenType.RightParen or
+                LangTokenType.LeftParen or
+                LangTokenType.EndOfFile)
             {
                 return false;
             }

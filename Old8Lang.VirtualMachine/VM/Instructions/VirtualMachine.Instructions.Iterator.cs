@@ -151,7 +151,7 @@ public partial class VirtualMachine
                         }
                     }
 
-                    object? resultTuple = Runtime.VmTupleShape.FromElements(slicedList.ToArray());
+                    object? resultTuple = Runtime.VmTupleShape.FromElements([.. slicedList]);
                     Stack.PushObject(resultTuple);
                 }
                 else
@@ -172,14 +172,13 @@ public partial class VirtualMachine
             {
                 var element = Stack.PopObject();
                 var key = Stack.PopObject();
-                var groupDict = Stack.PopObject() as Dictionary<object, List<object?>>;
 
-                if (groupDict == null)
-                {
-                    throw new TypeError(GetPosition(instruction), "AddToGroup 操作需要一个分组字典");
-                }
+                    if (Stack.PopObject() is not Dictionary<object, List<object?>> groupDict)
+                    {
+                        throw new TypeError(GetPosition(instruction), "AddToGroup 操作需要一个分组字典");
+                    }
 
-                var actualKey = key ?? NullGroupKey;
+                    var actualKey = key ?? NullGroupKey;
                 if (!groupDict.ContainsKey(actualKey))
                 {
                     groupDict[actualKey] = [];
@@ -191,14 +190,12 @@ public partial class VirtualMachine
 
             case OpCode.GroupDictToList:
             {
-                var groupDict = Stack.PopObject() as Dictionary<object, List<object?>>;
+                    if (Stack.PopObject() is not Dictionary<object, List<object?>> groupDict)
+                    {
+                        throw new TypeError(GetPosition(instruction), "GroupDictToList 操作需要一个分组字典");
+                    }
 
-                if (groupDict == null)
-                {
-                    throw new TypeError(GetPosition(instruction), "GroupDictToList 操作需要一个分组字典");
-                }
-
-                var resultList = new List<object?>();
+                    var resultList = new List<object?>();
 
                 foreach (var kvp in groupDict)
                 {

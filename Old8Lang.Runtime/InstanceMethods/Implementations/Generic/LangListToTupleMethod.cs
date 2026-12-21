@@ -34,7 +34,7 @@ public class LangListToTupleMethod : BaseLangListMethod
 
         // 用已求值的结果直接构造元组：TupleLangValue 的 Count/ToStr/GetItems 都读 ItemValues，
         // 只塞 Elements 的元组在解释器里会被当作空元组。
-        var tuple = new TupleLangValue(items.Cast<LangExpression>().ToList(), position);
+        var tuple = new TupleLangValue([.. items.Cast<LangExpression>()], position);
         tuple.ItemValues.AddRange(items);
         return tuple;
     }
@@ -61,6 +61,6 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
         }
 
         // 使用基类的辅助方法获取元素列表，再按 VM 的右嵌套编码构造并登记形状
-        return VmTupleShape.FromElements(GetItemsForVM(instance).ToArray());
+        return VmTupleShape.FromElements([.. GetItemsForVM(instance)]);
     }
 }

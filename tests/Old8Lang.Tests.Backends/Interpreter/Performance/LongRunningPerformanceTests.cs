@@ -51,7 +51,7 @@ public class LongRunningPerformanceTests
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(threadException).Throw();
 
         // Assert - 脚本应该在30秒内完成
-        Assert.Equal(true, sw.ElapsedMilliseconds < 30000);
+        Assert.True(sw.ElapsedMilliseconds < 30000);
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public class LongRunningPerformanceTests
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(threadException).Throw();
 
         // Assert - 百万次迭代应该在60秒内完成
-        Assert.Equal(true, sw.ElapsedMilliseconds < 60000);
+        Assert.True(sw.ElapsedMilliseconds < 60000);
     }
 
     [Fact]
@@ -131,10 +131,10 @@ public class LongRunningPerformanceTests
         var metrics = monitor.GetMetrics();
 
         // Assert
-        Assert.NotNull(metrics); Assert.NotSame(null, metrics);
-        Assert.Equal(true, metrics.ExecutionTimeMs >= 0);
-        Assert.Equal(true, metrics.LoopIterationCount > 0);
-        Assert.Equal(true, metrics.VariableLookupCount > 0);
+        Assert.NotNull(metrics); Assert.NotNull(metrics);
+        Assert.True(metrics.ExecutionTimeMs >= 0);
+        Assert.True(metrics.LoopIterationCount > 0);
+        Assert.True(metrics.VariableLookupCount > 0);
     }
 
     [Fact]
@@ -183,7 +183,7 @@ public class LongRunningPerformanceTests
         // 注意：在测试环境中，JIT 预热可能导致第一次运行较慢
         if (avg > 0)
         {
-            Assert.Equal(true, maxDeviation <= avg * 3);
+            Assert.True(maxDeviation <= avg * 3);
         }
     }
 }

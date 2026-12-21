@@ -16,7 +16,7 @@ public class VariableCacheTests
 
         // Act & Assert - 添加和获取
         cache.Set("x", 42, 0);
-        Assert.Equal(true, cache.TryGet("x", out var value));
+        Assert.True(cache.TryGet("x", out var value));
         Assert.Equal(42, value);
 
         // Assert - 缓存命中
@@ -34,7 +34,7 @@ public class VariableCacheTests
         var found = cache.TryGet("nonexistent", out _);
 
         // Assert
-        Assert.Equal(false, found);
+        Assert.False(found);
         Assert.Equal(0, cache.HitCount);
         Assert.Equal(1, cache.MissCount);
     }
@@ -52,10 +52,10 @@ public class VariableCacheTests
         cache.Set("d", 4, 0); // 这会淘汰 "a"
 
         // Assert
-        Assert.Equal(false, cache.TryGet("a", out _)); // "a" 应该被淘汰
-        Assert.Equal(true, cache.TryGet("b", out _));
-        Assert.Equal(true, cache.TryGet("c", out _));
-        Assert.Equal(true, cache.TryGet("d", out _));
+        Assert.False(cache.TryGet("a", out _)); // "a" 应该被淘汰
+        Assert.True(cache.TryGet("b", out _));
+        Assert.True(cache.TryGet("c", out _));
+        Assert.True(cache.TryGet("d", out _));
     }
 
     [Fact]
@@ -71,9 +71,9 @@ public class VariableCacheTests
         cache.ClearScope(1);
 
         // Assert
-        Assert.Equal(true, cache.TryGet("global", out _)); // 全局变量保留
-        Assert.Equal(false, cache.TryGet("local1", out _)); // 作用域1变量被清除
-        Assert.Equal(false, cache.TryGet("local2", out _)); // 作用域2变量被清除
+        Assert.True(cache.TryGet("global", out _)); // 全局变量保留
+        Assert.False(cache.TryGet("local1", out _)); // 作用域1变量被清除
+        Assert.False(cache.TryGet("local2", out _)); // 作用域2变量被清除
     }
 
     [Fact]
@@ -109,14 +109,14 @@ public class VariableCacheTests
         var value = manager.GetValue(id);
 
         // Assert
-        Assert.NotNull(value); Assert.NotSame(null, value);
+        Assert.NotNull(value); Assert.NotNull(value);
         Assert.IsType<AST.Expression.Value.IntLangValue>(value);
         Assert.Equal(42, ((AST.Expression.Value.IntLangValue)value).Value);
 
         // 检查缓存统计
         var (hitCount, missCount, _) = manager.GetCacheStats();
-        Assert.Equal(true, hitCount >= 0);
-        Assert.Equal(true, missCount >= 0);
+        Assert.True(hitCount >= 0);
+        Assert.True(missCount >= 0);
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public class VariableCacheTests
         var value = manager.GetValue(id);
 
         // Assert
-        Assert.NotNull(value); Assert.NotSame(null, value);
+        Assert.NotNull(value); Assert.NotNull(value);
         Assert.IsType<AST.Expression.Value.StringLangValue>(value);
         Assert.Equal("test", ((AST.Expression.Value.StringLangValue)value).Value);
     }

@@ -129,9 +129,7 @@ public static class ClassInheritanceClassifier
                     }
                     else if (hasGenericParameters && resolved.IsGeneric)
                     {
-                        parentGenericTypeParameters = syntax.GenericParameters!
-                            .Select(parameter => parameter.Name)
-                            .ToList();
+                        parentGenericTypeParameters = [.. syntax.GenericParameters!.Select(parameter => parameter.Name)];
                     }
 
                     break;

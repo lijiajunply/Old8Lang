@@ -172,10 +172,10 @@ public partial class BytecodeVisitor
         string funcName, int functionIndex, bool dynamicKind)
     {
         EmitRawCallArguments(args);
-        var named = namedArgs ?? Array.Empty<NamedArgument>();
+        var named = namedArgs ?? [];
         foreach (var namedArg in named)
             namedArg.Value.Accept(this);
-        var namedNames = named.Count > 0 ? named.Select(na => na.Name).ToArray() : Array.Empty<string>();
+        var namedNames = named.Count > 0 ? [.. named.Select(na => na.Name)] : Array.Empty<string>();
         Emit(OpCode.CallSpread, new object[]
         {
             dynamicKind ? 1 : 0, args.Count, named.Count, funcName, namedNames,
@@ -335,7 +335,7 @@ public partial class BytecodeVisitor
                     foreach (var namedArg in node.NamedArgs!)
                         namedArg.Value.Accept(this);
                     var spreadNamedNames = namedCount > 0
-                        ? node.NamedArgs!.Select(na => na.Name).ToArray()
+                        ? [.. node.NamedArgs!.Select(na => na.Name)]
                         : Array.Empty<string>();
                     Emit(OpCode.CallSpread, new object[]
                     {
@@ -436,7 +436,7 @@ public partial class BytecodeVisitor
                             namedArg.Value.Accept(this);
                     }
                     var spreadNamedNames = namedCount > 0
-                        ? node.NamedArgs!.Select(na => na.Name).ToArray()
+                        ? [.. node.NamedArgs!.Select(na => na.Name)]
                         : Array.Empty<string>();
                     Emit(OpCode.CallSpread, new object[]
                     {
@@ -529,7 +529,7 @@ public partial class BytecodeVisitor
                                        namedCount == 0 &&
                                        _compiler.GetFunctionIndex(funcName) < 0
                     ? SpawnFunction.TryCreateBoundMethodLambda(
-                        node.Ids[0], node.Ids.Skip(1).ToList(), node.Position)
+                        node.Ids[0], [.. node.Ids.Skip(1)], node.Position)
                     : null;
 
                 if (CallSpreadRuntime.HasSpread(node.Ids) && boundSpawnTarget is null)
@@ -1248,7 +1248,7 @@ public partial class BytecodeVisitor
     /// </summary>
     private static List<bool>? ComputeDiscardParameters(IReadOnlyList<LangId>? ids) =>
         ids is { Count: > 0 } && ids.Any(id => id.IdName == "_")
-            ? ids.Select(id => id.IdName == "_").ToList()
+            ? [.. ids.Select(id => id.IdName == "_")]
             : null;
 
     private static List<bool>? ComputeDiscardParameters(FuncLangValue node) =>

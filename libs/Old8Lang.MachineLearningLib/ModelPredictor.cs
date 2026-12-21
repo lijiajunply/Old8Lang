@@ -41,7 +41,7 @@ public class ModelPredictor(MLContext mlContext)
     {
         var inputData = mlContext.Data.LoadFromEnumerable(inputs);
         var predictions = model.Transform(inputData);
-        return mlContext.Data.CreateEnumerable<TOutput>(predictions, reuseRowObject: false).ToList();
+        return [.. mlContext.Data.CreateEnumerable<TOutput>(predictions, reuseRowObject: false)];
     }
 
     /// <summary>

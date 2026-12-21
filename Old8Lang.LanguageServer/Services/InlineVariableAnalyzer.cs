@@ -391,9 +391,7 @@ public static class InlineVariableAnalyzer
         List<LangToken> tokens;
         try
         {
-            tokens = LangTokenizer.Tokenize(rhs)
-                .Where(token => token.Type != LangTokenType.EndOfFile && token.Type != LangTokenType.DocComment)
-                .ToList();
+            tokens = [.. LangTokenizer.Tokenize(rhs).Where(token => token.Type is not LangTokenType.EndOfFile and not LangTokenType.DocComment)];
         }
         catch
         {

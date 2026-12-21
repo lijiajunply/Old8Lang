@@ -80,7 +80,7 @@ public partial class BytecodeVisitor
                 Emit(OpCode.JumpIfFalse, -1);
 
                 // Success == true: 设置变量（如果有）并执行块；`_` 是弃元，不建立绑定
-                if (selectCase.VariableName != null && selectCase.VariableName != "_")
+                if (selectCase.VariableName is not null and not "_")
                 {
                     // 获取 Value 字段
                     Emit(OpCode.LoadLocal, resultVarIndex);
@@ -549,7 +549,7 @@ public partial class BytecodeVisitor
             return defaultMethods;
         }
 
-        return defaultMethods.Where(d => !mixinMethodNames.Contains(d.methodName)).ToList();
+        return [.. defaultMethods.Where(d => !mixinMethodNames.Contains(d.methodName))];
     }
 
     /// <summary>

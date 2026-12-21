@@ -686,7 +686,7 @@ public partial class VirtualMachine
         // 4. Null Value Check
         if (val == null)
         {
-            return typeName == "null" || typeName == "any";
+            return typeName is "null" or "any";
         }
 
         // 5. Generic Types (list<T>/List<T>, array<T>/Array<T>, dict<K,V>/Dict<K,V>)
@@ -933,8 +933,8 @@ public partial class VirtualMachine
             if (!hasGenericMapping)
             {
                 var fastTypeKind = function.GetFastParameterTypeKind(i);
-                if (fastTypeKind != FunctionMetadata.FastParameterTypeKind.Other &&
-                    fastTypeKind != FunctionMetadata.FastParameterTypeKind.None)
+                if (fastTypeKind is not FunctionMetadata.FastParameterTypeKind.Other and
+                    not FunctionMetadata.FastParameterTypeKind.None)
                 {
                     if (!FastTypeMatches(fastTypeKind, actualValue))
                     {
@@ -1553,7 +1553,7 @@ public partial class VirtualMachine
     private bool CheckFunctionTypeMatch(string expectedType, object? val)
     {
         // 值必须是函数类型
-        if (val is not FunctionMetadata && val is not ClosureValue)
+        if (val is not FunctionMetadata and not ClosureValue)
         {
             return false;
         }
@@ -1731,7 +1731,7 @@ public partial class VirtualMachine
         }
 
         result.Add(args.Substring(start));
-        return result.ToArray();
+        return [.. result];
     }
 
     /// <summary>
@@ -1755,7 +1755,7 @@ public partial class VirtualMachine
         }
 
         result.Add(args.Substring(start));
-        return result.ToArray();
+        return [.. result];
     }
 
     /// <summary>
@@ -1792,7 +1792,7 @@ public partial class VirtualMachine
             }
         }
         result.Add(str.Substring(start).Trim());
-        return result.ToArray();
+        return [.. result];
     }
 
     private bool CheckCustomType(string typeName, object? val, string? sourceFile = null,
@@ -1904,7 +1904,7 @@ public partial class VirtualMachine
         if (value is List<object?> list) return list;
         if (value is IEnumerable enumerable and not string)
         {
-            return enumerable.Cast<object?>().ToList();
+            return [.. enumerable.Cast<object?>()];
         }
 
         return [value];
@@ -1914,7 +1914,7 @@ public partial class VirtualMachine
     {
         if (value == null) return [];
         if (value is object?[] arr) return arr;
-        if (value is List<object?> listObj) return listObj.ToArray();
-        return value is IEnumerable enumerable and not string ? enumerable.Cast<object?>().ToArray() : ([value]);
+        if (value is List<object?> listObj) return [.. listObj];
+        return value is IEnumerable enumerable and not string ? [.. enumerable.Cast<object?>()] : ([value]);
     }
 }

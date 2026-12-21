@@ -100,7 +100,7 @@ public static class CommandHelper
         if (string.IsNullOrEmpty(input))
             return defaultValue;
 
-        return input == "y" || input == "yes";
+        return input is "y" or "yes";
     }
 
     /// <summary>

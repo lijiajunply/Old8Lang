@@ -93,7 +93,7 @@ public class LangListFilterMethod : BaseLangListMethod, IIlNativeValueInstanceMe
     /// <summary>IL 模式下过滤数组并保持数组返回表示。</summary>
     public static object?[] FilterArrayHelper(LangValueType instance, LangValueType predicate)
     {
-        return FilterHelper(instance, predicate).ToArray();
+        return [.. FilterHelper(instance, predicate)];
     }
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -102,11 +102,11 @@ public class LangListFilterMethod : BaseLangListMethod, IIlNativeValueInstanceMe
         List<object?> items;
         if (instance is ILangList langList)
         {
-            items = langList.GetItems().Cast<object?>().ToList();
+            items = [.. langList.GetItems().Cast<object?>()];
         }
         else if (instance is System.Collections.IList list)
         {
-            items = list.Cast<object?>().ToList();
+            items = [.. list.Cast<object?>()];
         }
         else
         {

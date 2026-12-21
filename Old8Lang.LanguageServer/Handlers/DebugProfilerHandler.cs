@@ -98,13 +98,13 @@ public class StopProfilingHandler(DebugProfilerService service, ILogger<StopProf
                     ParsingTimeMs = parsingTime,
                     CompilationTimeMs = compilationTime,
                     PeakMemoryMb = peakMemory,
-                    HotFunctions = hottestFunctions.Select(f => new HotFunctionInfo
+                    HotFunctions = [.. hottestFunctions.Select(f => new HotFunctionInfo
                     {
                         Name = f.FunctionName,
                         CallCount = (int)f.CallCount,
                         TotalTimeMs = f.TotalExecutionTimeMs,
                         AverageTimeMs = f.AverageExecutionTimeMs
-                    }).ToList()
+                    })]
                 }
             });
         }

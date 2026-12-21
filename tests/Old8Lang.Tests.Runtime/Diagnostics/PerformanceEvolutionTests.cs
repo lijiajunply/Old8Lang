@@ -50,7 +50,7 @@ public class PerformanceEvolutionTests
                 EnableCacheTracking = true
             });
 
-            Assert.Equal(true, monitor.DetailedMonitoringEnabled);
+            Assert.True(monitor.DetailedMonitoringEnabled);
             // 受控分配落在监控窗口内，确保累计分配差值有可验证的来源。
             GC.KeepAlive(new byte[4096]);
             monitor.RecordFunctionCall("hot", 3, 2048);
@@ -60,7 +60,7 @@ public class PerformanceEvolutionTests
             Assert.Throws<InvalidOperationException>(() => monitor.GetMetrics());
 
             monitor.StopMonitoring();
-            Assert.Equal(false, monitor.DetailedMonitoringEnabled);
+            Assert.False(monitor.DetailedMonitoringEnabled);
 
             var metrics = monitor.GetMetrics();
             var hot = Assert.Single(metrics.FunctionMetrics);
@@ -69,7 +69,7 @@ public class PerformanceEvolutionTests
             Assert.Equal(8, hot.TotalTimeMs);
             Assert.Equal(3072, hot.AllocatedBytes);
             Assert.NotEmpty(metrics.MemoryHistory);
-            Assert.Equal(true, metrics.TotalAllocatedBytes > 0);
+            Assert.True(metrics.TotalAllocatedBytes > 0);
         }
         finally
         {
@@ -101,7 +101,7 @@ public class PerformanceEvolutionTests
             monitor.StopMonitoring();
 
             var metrics = monitor.GetMetrics();
-            Assert.Equal(true, metrics.TotalAllocatedBytes > 0);
+            Assert.True(metrics.TotalAllocatedBytes > 0);
         }
     }
 
@@ -115,13 +115,13 @@ public class PerformanceEvolutionTests
 
         var snapshot = manager.CurrentSession.MemoryHistory.Last();
 
-        Assert.Equal(true, snapshot.ManagedMemoryBytes > 0);
+        Assert.True(snapshot.ManagedMemoryBytes > 0);
         // GC 报告的已提交堆在空堆/容器环境下可以合法为 0，只验证字段已被填充。
-        Assert.Equal(true, snapshot.HeapSizeBytes >= 0);
-        Assert.Equal(true, snapshot.TotalAllocatedBytes > 0);
-        Assert.Equal(true, snapshot.UnmanagedMemoryBytes >= 0);
-        Assert.Equal(true, snapshot.GcPauseTimePercentage >= 0);
-        Assert.Equal(true, snapshot.TotalGcCollections >= 0);
+        Assert.True(snapshot.HeapSizeBytes >= 0);
+        Assert.True(snapshot.TotalAllocatedBytes > 0);
+        Assert.True(snapshot.UnmanagedMemoryBytes >= 0);
+        Assert.True(snapshot.GcPauseTimePercentage >= 0);
+        Assert.True(snapshot.TotalGcCollections >= 0);
 
         manager.StopProfiling();
     }
@@ -136,19 +136,19 @@ public class PerformanceEvolutionTests
         var allocatedBefore = GC.GetTotalAllocatedBytes(precise: true);
         GC.KeepAlive(new byte[4096]);
         var allocatedAfter = GC.GetTotalAllocatedBytes(precise: true);
-        Assert.Equal(true, allocatedAfter > allocatedBefore);
+        Assert.True(allocatedAfter > allocatedBefore);
         manager.RecordFunctionStart("noop");
         manager.RecordFunctionEnd("noop");
 
         var summary = manager.StopProfiling();
 
-        Assert.NotNull(summary.Session); Assert.NotSame(null, summary.Session);
-        Assert.Equal(false, summary.Session.IsActive);
-        Assert.Equal(true, summary.OverallScore >= 0);
+        Assert.NotNull(summary.Session); Assert.NotNull(summary.Session);
+        Assert.False(summary.Session.IsActive);
+        Assert.True(summary.OverallScore >= 0);
         Assert.NotEmpty(summary.Session.MemoryHistory);
         var finalSnapshot = summary.Session.MemoryHistory.Last();
-        Assert.Equal(true, finalSnapshot.TotalAllocatedBytes > 0);
-        Assert.Equal(true, finalSnapshot.TotalAllocatedBytes >= allocatedAfter);
+        Assert.True(finalSnapshot.TotalAllocatedBytes > 0);
+        Assert.True(finalSnapshot.TotalAllocatedBytes >= allocatedAfter);
     }
 
     [Fact]
@@ -159,6 +159,6 @@ public class PerformanceEvolutionTests
 
         manager.Dispose();
 
-        Assert.Equal(false, manager.IsProfiling);
+        Assert.False(manager.IsProfiling);
     }
 }

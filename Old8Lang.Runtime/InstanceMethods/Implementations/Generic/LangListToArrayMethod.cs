@@ -48,7 +48,7 @@ public class LangListToArrayMethod : BaseLangListMethod, IIlNativeValueInstanceM
     {
         if (instance is not ILangList langList)
             throw new ArgumentException($"实例必须实现 ILangList 接口，实际是 {instance.GetType().Name}");
-        return ToArrayHelper(langList).GetItems().Select(UnwrapArrayElement).ToArray();
+        return [.. ToArrayHelper(langList).GetItems().Select(UnwrapArrayElement)];
     }
 
     /// <summary>

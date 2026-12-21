@@ -227,7 +227,7 @@ public class VMThreadLifecycleAndReclamationTests
             return !completedRef.TryGetTarget(out _) && !unstartedRef.TryGetTarget(out _);
         }, millisecondsTimeout: 2000);
 
-        Assert.Equal(true, reclaimed);
+        Assert.True(reclaimed);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -258,7 +258,7 @@ public class VMThreadLifecycleAndReclamationTests
         ForceFullGc();
 
         // 即使 wrapper 本身仍被强引用，其执行委托捕获的大对象也应已被释放
-        Assert.Equal(false, capturedRef.TryGetTarget(out _));
+        Assert.False(capturedRef.TryGetTarget(out _));
         GC.KeepAlive(wrapper);
     }
 
@@ -276,16 +276,16 @@ public class VMThreadLifecycleAndReclamationTests
     {
         var id = ResourceManager.CreateThread(() => { });
         ResourceManager.RegisterThreadPayload(id, "dummy-func", [1, 2]);
-        Assert.Equal(true, ResourceManager.TryGetThreadPayload(id, out var funcObj, out var args));
+        Assert.True(ResourceManager.TryGetThreadPayload(id, out var funcObj, out var args));
         Assert.Equal("dummy-func", funcObj);
         Assert.Equal(2, args.Length);
 
         ResourceManager.StartThread(id);
         ResourceManager.JoinThread(id);
-        Assert.Equal(false, ResourceManager.IsThreadAlive(id));
+        Assert.False(ResourceManager.IsThreadAlive(id));
 
         ResourceManager.Shutdown();
-        Assert.Equal(false, ResourceManager.TryGetThreadPayload(id, out _, out _));
+        Assert.False(ResourceManager.TryGetThreadPayload(id, out _, out _));
         Assert.Throws<ArgumentException>(() => ResourceManager.JoinThread(id));
     }
 
@@ -328,6 +328,6 @@ public class VMThreadLifecycleAndReclamationTests
         var deltaBytes = Math.Max(0, afterBytes - baselineBytes);
 
         // 修复前每线程泄漏 ~2.2 KB（2,000 线程 > 4.4 MB）；修复后稳定存活增量应远低于 2 MB 粗阈值
-        Assert.Equal(true, deltaBytes < 2 * 1024 * 1024);
+        Assert.True(deltaBytes < 2 * 1024 * 1024);
     }
 }

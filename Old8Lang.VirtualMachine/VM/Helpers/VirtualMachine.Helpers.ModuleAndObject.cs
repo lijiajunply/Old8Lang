@@ -561,14 +561,14 @@ public partial class VirtualMachine
 
         var layout = new ClassInstanceLayout(
             classMetadata,
-            fieldNames.ToArray(),
+            [.. fieldNames],
             fieldSlotByName,
-            defaultSlots.ToArray(),
-            rawDefaultObjects.ToArray(),
-            mutableIndices.ToArray(),
-            interfaces.ToArray(),
-            mixins.ToArray(),
-            assignableTypes.ToArray());
+            [.. defaultSlots],
+            [.. rawDefaultObjects],
+            [.. mutableIndices],
+            [.. interfaces],
+            [.. mixins],
+            [.. assignableTypes]);
 
         bool requiresPropertyInitGuard = false;
         foreach (var (current, _) in hierarchy)
@@ -595,7 +595,7 @@ public partial class VirtualMachine
             }
         }
 
-        layout.RequiredMarkerSlotIndices = requiredMarkerSlots.Count == 0 ? [] : requiredMarkerSlots.ToArray();
+        layout.RequiredMarkerSlotIndices = requiredMarkerSlots.Count == 0 ? [] : [.. requiredMarkerSlots];
 
         _classLayoutCache[classMetadata] = layout;
         return layout;
@@ -829,7 +829,7 @@ public partial class VirtualMachine
             (entries ??= []).Add(new DeferredFieldDefaultEntry(fieldName, function, classFile.ConstantPool));
         }
 
-        return entries is null ? null : new DeferredFieldDefaultPlan(entries.ToArray());
+        return entries is null ? null : new DeferredFieldDefaultPlan([.. entries]);
     }
 
     private ClassMetadata? FindClassMetadataAcrossFiles(string className)

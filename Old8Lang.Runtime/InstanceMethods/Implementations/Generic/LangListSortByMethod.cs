@@ -44,9 +44,8 @@ public class LangListSortByMethod : BaseLangListMethod, IIlNativeValueInstanceMe
         VariateManager manager, SourcePosition position)
     {
         var items = GetItems(instance);
-        var func = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager)) as FuncLangValue;
 
-        if (func == null)
+        if (parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager)) is not FuncLangValue func)
         {
             throw new ArgumentError(position, "keySelector 参数必须是函数类型");
         }
@@ -164,7 +163,7 @@ public class LangListSortByMethod : BaseLangListMethod, IIlNativeValueInstanceMe
                 var result = func.Run(manager, [a, b]);
                 return result is IntLangValue intResult ? intResult.Value : 0;
             });
-            return sortedItems.Select(IlValueBridge.Unwrap).ToList();
+            return [.. sortedItems.Select(IlValueBridge.Unwrap)];
         }
 
         // key selector 模式：(item) -> key，按键排序
@@ -205,7 +204,7 @@ public class LangListSortByMethod : BaseLangListMethod, IIlNativeValueInstanceMe
         });
 
         // 提取排序后的元素
-        return indexedItems.Select(x => IlValueBridge.Unwrap(x.item)).ToList();
+        return [.. indexedItems.Select(x => IlValueBridge.Unwrap(x.item))];
     }
 
     /// <summary>

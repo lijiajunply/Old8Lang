@@ -677,7 +677,7 @@ public sealed class DapClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
             if (c >= 4 && headerBytes[c - 4] == '\r' && headerBytes[c - 3] == '\n' &&
                 headerBytes[c - 2] == '\r' && headerBytes[c - 1] == '\n')
             {
-                var header = Encoding.ASCII.GetString(headerBytes.ToArray());
+                var header = Encoding.ASCII.GetString([.. headerBytes]);
                 foreach (var line in header.Split("\r\n", StringSplitOptions.RemoveEmptyEntries))
                 {
                     if (line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase) &&
