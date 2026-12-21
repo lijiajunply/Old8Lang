@@ -98,8 +98,15 @@ python3 tests/Tools/run_tests.py --profile performance --configuration Release -
 
 ## 4. 分阶段实测执行记录（随实施进度逐阶段追加）
 
-### 4.1 阶段 P0 实测记录
-- 状态：待执行（将在此记录执行命令、反向注入自测输出、七项目默认档 TRX 摘要与结论）。
+### 4.1 阶段 P0 实测记录（2026-12-21）
+- 状态：已完成（提交 `5133494c`、`0f10ebbe`、`a8acf973`、`adf2d095`、`6c001ea8`、`32d9c0cf`、`c456629b`、`aed85510`）。
+- `python3 tests/Tools/check_layout.py --self-test` → 退出码 0：`13 个注入用例 + 债务只减不增 + 文档断链检测` 全部通过（覆盖 M-01/02/03/04/06/07/08 与文档断链）。
+- `python3 tests/Tools/run_tests.py --self-test --no-build` → 退出码 0：Skip 拒绝、TRX Skipped 解析、布局门禁自测与缺陷登记校验通过。
+- `python3 tests/Tools/check_layout.py` → 退出码 0：`1879 条已登记存量债务，210 个 >600 行存量文件在基线内`；无文档断链。
+- `python3 tools/dev_check.py`（Debug）→ 退出码 0：布局通过、`dotnet build -warnaserror` 0 错误、Architecture 测试 75/75 通过。
+- `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` → 七项目 7,642 用例全部通过（Parser 1417、Conformance 1284、Runtime 405、Backends 2882、Libraries 170、LanguageServer 925、Integration 559），Skipped 0；`reconcile_results.py` 退出码 0；修复证据隔离后 `conformance_report.py` 手工复验通过：`conformance gate passed: 1284 tests, 159 declared unrun entries, scenarios mapped 2752/3044, executed 3017`。
+- 编译基线：`dotnet build Old8Lang.slnx --nologo -v q` 0 错误；CS9107、CS0162、xUnit2013 三个基础告警已清零，剩余 2,374 条均为登记待 P2/P5 清偿的存量 IDE 风格告警（`WarningsNotAsErrors` 保留，`-warnaserror` 门禁通过）。
+- 结论：P0 退出条件全部满足；下一阶段进入 P1。
 
 ### 4.2 阶段 P1 实测记录
 - 状态：待执行。

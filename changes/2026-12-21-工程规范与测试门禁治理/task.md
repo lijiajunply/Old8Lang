@@ -8,24 +8,24 @@
 
 ## 阶段 P0：AI 规则源统一、止血硬门禁与秒级自检通道
 
-- [ ] **P0-01 清理过期误导规则与失效配置文件**
+- [x] **P0-01 清理过期误导规则与失效配置文件**（`5133494c`）
   - 删除根目录 `visitor-codegen-absolute.json`。
   - 重写 `.agents/rules/project_rules.md` 为指向 `AGENTS.md` 的单一入口指针，彻底清除 `Run`/`GenerateIl`/`LoadIlValue` 等已废弃方法描述。
   - 新增根目录 `.rgignore`（排除 `tests/TestFiles/resource-index.json`、`tests/Catalog/scenario-catalog.json`、`tests/Catalog/api-catalog.json`、`archive/` 等多 MB 生成文件），并清理本地未跟踪历史构建残留。
-- [ ] **P0-02 同步更新权威开发与测试文档**
+- [x] **P0-02 同步更新权威开发与测试文档**（`0f10ebbe`）
   - 更新 `AGENTS.md`：更新 36 项目架构表；新增 C# 14（引用 `.agents/skills/modern-csharp/SKILL.md`）、根 `.editorconfig` 零新增警告、新增 `.cs` 单文件 ≤ 600 行、`tools/dev_check.py` 必跑规则；修复第 183 行失效 `changes/` 链接。
   - 更新 `Docs/TESTING_GUIDE.md`、`Docs/DEVELOPMENT_WORKFLOW.md`、`.agents/skills/old8lang-dev/SKILL.md` 与 `tests/Old8Lang.Tests.Conformance/ScenarioInventoryTests.cs`：补齐 IDE/Tooling/GUI 子系统测试目录归属表，废除往 `TestFiles/Backends/` 散放孤立 `.old8` 的旧规，将字段命名规范统一为 `_camelCase`，修复全部失效文档路径。
-- [ ] **P0-03 落地根 `.editorconfig` 与升级根 `Directory.Build.props`**
+- [x] **P0-03 落地根 `.editorconfig` 与升级根 `Directory.Build.props`**（`a8acf973`）
   - 新建根 `.editorconfig`：配置 C# 14 / Rider 代码风格规则（`file_scoped` 命名空间、`IDE0130`、集合表达式 `IDE0300`~`IDE0305`、主构造函数 `IDE0290`、空值模式匹配 `IDE0041`、`readonly` `IDE0044`、命名规范 `_camelCase`、以及 `[tests/**/*.cs]` 下 **`xUnit1004 = error`** 编译期禁 `Skip`）。
   - 更新根 `Directory.Build.props`：统一声明 `LangVersion=14`、`AnalysisLevel=10.0-recommended`、`EnforceCodeStyleInBuild=true`。
-- [ ] **P0-04 升级 `check_layout.py` v2 与 `file-layout.json`**
+- [x] **P0-04 升级 `check_layout.py` v2 与 `file-layout.json`**（`adf2d095`、`6c001ea8`）
   - 将一次性历史迁移账本 `tests/Catalog/migration-map.json`（4.6 MB）与 `dedup-map.json` 归档至 `archive/2026-12-12-测试迁移账本/`。
   - 扩展 `tests/Catalog/file-layout.json`：登记 7 个测试项目各自的 `allowedRootFiles` 与 `allowedTopDirectories`。
   - 在 `tests/Tools/check_layout.py` 实现 R-LAYOUT-01 ~ R-LAYOUT-09（禁根目录测试、一级目录白名单、禁阶段号命名、命名空间匹配、禁 `Backends` 三模式逃逸、禁私自 `Console.SetOut`、延时必标 `Performance`、禁纯 `NotNull`/无断言方法、文件行数上限 + 文档断链检查），并生成“只减不增”存量债务基线 `tests/Catalog/legacy-layout-debt.json` 与 `legacy-large-files.json`，补充 `--self-test` 反向注入自测。
-- [ ] **P0-05 打通 `run_tests.py` v2 一站式闭环并同步 GitHub Actions**
+- [x] **P0-05 打通 `run_tests.py` v2 一站式闭环并同步 GitHub Actions**（`32d9c0cf`、`c456629b`）
   - 更新 `tests/Tools/run_tests.py`：前置自动运行 `check_layout.py`；默认档/严格档下检测到任一项目 `skipped > 0` 判定失败（退出码 1）；全量运行后自动执行 `reconcile_results.py` 与 `conformance_report.py`。
   - 更新 `.github/workflows/conformance-gate.yml` 与 `.github/workflows/ci-cd.yml` 对齐统一门禁入口。
-- [ ] **P0-06 建立 `tools/dev_check.py` 秒级自检脚本与 `.githooks/`**
+- [x] **P0-06 建立 `tools/dev_check.py` 秒级自检脚本与 `.githooks/`**（`aed85510`）
   - 新建 `tools/dev_check.py`（串联 `check_layout.py` + `dotnet build -v q` + `Architecture` 边界测试，可选 `--rider` 调用 `jb inspectcode` 检查变更文件）。
   - 新建 `.githooks/pre-commit` 与 `.githooks/commit-msg`（校验 Conventional Commits 格式，拦截 `123` 等无意义提交信息），并在开发文档补充 `git config core.hooksPath .githooks` 说明。
 
