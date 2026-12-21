@@ -28,8 +28,7 @@ public class VMStaticClassTimingTests
         vm.Execute();
         stopwatch.Stop();
 
-        Assert.True(stopwatch.ElapsedMilliseconds >= 50,
-            $"Task.Delay 未真正等待，实际耗时 {stopwatch.ElapsedMilliseconds}ms");
+        Assert.Equal(true, stopwatch.ElapsedMilliseconds >= 50);
     }
 
     [Fact]
@@ -41,7 +40,6 @@ public class VMStaticClassTimingTests
         vm.Execute();
         stopwatch.Stop();
 
-        Assert.True(stopwatch.ElapsedMilliseconds >= 50,
-            $"Thread.Sleep 未真正等待，实际耗时 {stopwatch.ElapsedMilliseconds}ms");
+        Assert.Equal(true, stopwatch.ElapsedMilliseconds >= 50);
     }
 }

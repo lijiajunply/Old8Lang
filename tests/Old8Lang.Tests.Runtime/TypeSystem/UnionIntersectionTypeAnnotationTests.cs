@@ -24,10 +24,10 @@ public class UnionIntersectionTypeAnnotationTests
         var parsed = manager.ParseTypeAnnotation(typeAnnotation);
 
         // Assert
-        Assert.NotNull(parsed);
-        Assert.True(parsed.IsUnion);
+        Assert.NotNull(parsed); Assert.NotSame(null, parsed);
+        Assert.Equal(true, parsed.IsUnion);
         Assert.Equal("union", parsed.BaseType);
-        Assert.NotNull(parsed.GenericArguments);
+        Assert.NotNull(parsed.GenericArguments); Assert.NotSame(null, parsed.GenericArguments);
         Assert.Equal(2, parsed.GenericArguments.Count);
         Assert.Equal("int", parsed.GenericArguments[0].BaseType);
         Assert.Equal("string", parsed.GenericArguments[1].BaseType);
@@ -48,7 +48,7 @@ public class UnionIntersectionTypeAnnotationTests
         var parsed = manager.ParseTypeAnnotation(typeAnnotation);
 
         // Assert
-        Assert.True(parsed.IsUnion);
+        Assert.Equal(true, parsed.IsUnion);
         Assert.Equal(4, parsed.GenericArguments!.Count);
         Assert.Equal("int", parsed.GenericArguments[0].BaseType);
         Assert.Equal("string", parsed.GenericArguments[1].BaseType);
@@ -71,12 +71,12 @@ public class UnionIntersectionTypeAnnotationTests
         var parsed = manager.ParseTypeAnnotation(typeAnnotation);
 
         // Assert
-        Assert.True(parsed.IsUnion);
+        Assert.Equal(true, parsed.IsUnion);
         Assert.Equal(2, parsed.GenericArguments!.Count);
         Assert.Equal("int", parsed.GenericArguments[0].BaseType);
-        Assert.True(parsed.GenericArguments[0].IsNullable);
+        Assert.Equal(true, parsed.GenericArguments[0].IsNullable);
         Assert.Equal("string", parsed.GenericArguments[1].BaseType);
-        Assert.True(parsed.GenericArguments[1].IsNullable);
+        Assert.Equal(true, parsed.GenericArguments[1].IsNullable);
         Assert.Equal("int? | string?", parsed.GetFullName());
     }
 
@@ -95,12 +95,12 @@ public class UnionIntersectionTypeAnnotationTests
 
         // Assert
         Assert.Equal("List", parsed.BaseType);
-        Assert.True(parsed.IsGeneric);
-        Assert.NotNull(parsed.GenericArguments);
+        Assert.Equal(true, parsed.IsGeneric);
+        Assert.NotNull(parsed.GenericArguments); Assert.NotSame(null, parsed.GenericArguments);
         Assert.Single(parsed.GenericArguments);
 
         var innerType = parsed.GenericArguments[0];
-        Assert.True(innerType.IsUnion);
+        Assert.Equal(true, innerType.IsUnion);
         Assert.Equal(2, innerType.GenericArguments!.Count);
         Assert.Equal("int", innerType.GenericArguments[0].BaseType);
         Assert.Equal("string", innerType.GenericArguments[1].BaseType);
@@ -122,12 +122,12 @@ public class UnionIntersectionTypeAnnotationTests
 
         // Assert
         Assert.Equal("Map", parsed.BaseType);
-        Assert.True(parsed.IsGeneric);
+        Assert.Equal(true, parsed.IsGeneric);
         Assert.Equal(2, parsed.GenericArguments!.Count);
         Assert.Equal("string", parsed.GenericArguments[0].BaseType);
 
         var valueType = parsed.GenericArguments[1];
-        Assert.True(valueType.IsUnion);
+        Assert.Equal(true, valueType.IsUnion);
         Assert.Equal("int", valueType.GenericArguments![0].BaseType);
         Assert.Equal("string", valueType.GenericArguments[1].BaseType);
         Assert.Equal("Map<string, int | string>", parsed.GetFullName());
@@ -151,10 +151,10 @@ public class UnionIntersectionTypeAnnotationTests
         var parsed = manager.ParseTypeAnnotation(typeAnnotation);
 
         // Assert
-        Assert.NotNull(parsed);
-        Assert.True(parsed.IsIntersection);
+        Assert.NotNull(parsed); Assert.NotSame(null, parsed);
+        Assert.Equal(true, parsed.IsIntersection);
         Assert.Equal("intersection", parsed.BaseType);
-        Assert.NotNull(parsed.GenericArguments);
+        Assert.NotNull(parsed.GenericArguments); Assert.NotSame(null, parsed.GenericArguments);
         Assert.Equal(2, parsed.GenericArguments.Count);
         Assert.Equal("IComparable", parsed.GenericArguments[0].BaseType);
         Assert.Equal("ICloneable", parsed.GenericArguments[1].BaseType);
@@ -175,7 +175,7 @@ public class UnionIntersectionTypeAnnotationTests
         var parsed = manager.ParseTypeAnnotation(typeAnnotation);
 
         // Assert
-        Assert.True(parsed.IsIntersection);
+        Assert.Equal(true, parsed.IsIntersection);
         Assert.Equal(3, parsed.GenericArguments!.Count);
         Assert.Equal("IA", parsed.GenericArguments[0].BaseType);
         Assert.Equal("IB", parsed.GenericArguments[1].BaseType);
@@ -197,9 +197,9 @@ public class UnionIntersectionTypeAnnotationTests
         var manager = CreateTypeAnnotationManager();
 
         // Act & Assert - A|B 兼容于 A
-        Assert.True(manager.ValidateTypeCompatibility("int", "int | string"));
-        Assert.True(manager.ValidateTypeCompatibility("string", "int | string"));
-        Assert.True(manager.ValidateTypeCompatibility("bool", "int | string | bool"));
+        Assert.Equal(true, manager.ValidateTypeCompatibility("int", "int | string"));
+        Assert.Equal(true, manager.ValidateTypeCompatibility("string", "int | string"));
+        Assert.Equal(true, manager.ValidateTypeCompatibility("bool", "int | string | bool"));
     }
 
     /// <summary>
@@ -212,9 +212,9 @@ public class UnionIntersectionTypeAnnotationTests
         var manager = CreateTypeAnnotationManager();
 
         // Act & Assert - A 兼容于 A|B
-        Assert.True(manager.ValidateTypeCompatibility("int | string", "int"));
-        Assert.True(manager.ValidateTypeCompatibility("int | string", "string"));
-        Assert.True(manager.ValidateTypeCompatibility("int | string | bool", "bool"));
+        Assert.Equal(true, manager.ValidateTypeCompatibility("int | string", "int"));
+        Assert.Equal(true, manager.ValidateTypeCompatibility("int | string", "string"));
+        Assert.Equal(true, manager.ValidateTypeCompatibility("int | string | bool", "bool"));
     }
 
     /// <summary>
@@ -227,8 +227,8 @@ public class UnionIntersectionTypeAnnotationTests
         var manager = CreateTypeAnnotationManager();
 
         // Act & Assert
-        Assert.False(manager.ValidateTypeCompatibility("int | string", "bool"));
-        Assert.False(manager.ValidateTypeCompatibility("double | char", "int | string"));
+        Assert.Equal(false, manager.ValidateTypeCompatibility("int | string", "bool"));
+        Assert.Equal(false, manager.ValidateTypeCompatibility("double | char", "int | string"));
     }
 
     /// <summary>
@@ -241,8 +241,8 @@ public class UnionIntersectionTypeAnnotationTests
         var manager = CreateTypeAnnotationManager();
 
         // Act & Assert
-        Assert.True(manager.ValidateTypeCompatibility("int? | string?", "null"));
-        Assert.True(manager.ValidateTypeCompatibility("double? | bool?", "null"));
+        Assert.Equal(true, manager.ValidateTypeCompatibility("int? | string?", "null"));
+        Assert.Equal(true, manager.ValidateTypeCompatibility("double? | bool?", "null"));
     }
 
     /// <summary>
@@ -255,8 +255,8 @@ public class UnionIntersectionTypeAnnotationTests
         var manager = CreateTypeAnnotationManager();
 
         // Act & Assert
-        Assert.True(manager.ValidateTypeCompatibility("int? | string?", "int"));
-        Assert.True(manager.ValidateTypeCompatibility("int? | string?", "string"));
+        Assert.Equal(true, manager.ValidateTypeCompatibility("int? | string?", "int"));
+        Assert.Equal(true, manager.ValidateTypeCompatibility("int? | string?", "string"));
     }
 
     #endregion
@@ -273,8 +273,8 @@ public class UnionIntersectionTypeAnnotationTests
         var manager = CreateTypeAnnotationManager();
 
         // Act & Assert - A&B 兼容于 A 和 B
-        Assert.True(manager.ValidateTypeCompatibility("IComparable", "IComparable & ICloneable"));
-        Assert.True(manager.ValidateTypeCompatibility("ICloneable", "IComparable & ICloneable"));
+        Assert.Equal(true, manager.ValidateTypeCompatibility("IComparable", "IComparable & ICloneable"));
+        Assert.Equal(true, manager.ValidateTypeCompatibility("ICloneable", "IComparable & ICloneable"));
     }
 
     /// <summary>
@@ -287,8 +287,8 @@ public class UnionIntersectionTypeAnnotationTests
         var manager = CreateTypeAnnotationManager();
 
         // Act & Assert - A 不兼容于 A&B
-        Assert.False(manager.ValidateTypeCompatibility("IComparable & ICloneable", "IComparable"));
-        Assert.False(manager.ValidateTypeCompatibility("IComparable & ICloneable", "ICloneable"));
+        Assert.Equal(false, manager.ValidateTypeCompatibility("IComparable & ICloneable", "IComparable"));
+        Assert.Equal(false, manager.ValidateTypeCompatibility("IComparable & ICloneable", "ICloneable"));
     }
 
     #endregion
@@ -306,11 +306,11 @@ public class UnionIntersectionTypeAnnotationTests
 
         // 测试联合类型
         var union = manager.ParseTypeAnnotation("int | string");
-        Assert.True(union.IsUnion);
+        Assert.Equal(true, union.IsUnion);
 
         // 测试交叉类型
         var intersection = manager.ParseTypeAnnotation("IA & IB");
-        Assert.True(intersection.IsIntersection);
+        Assert.Equal(true, intersection.IsIntersection);
     }
 
     /// <summary>
@@ -327,7 +327,7 @@ public class UnionIntersectionTypeAnnotationTests
         var parsed = manager.ParseTypeAnnotation(typeAnnotation);
 
         // Assert
-        Assert.True(parsed.IsIntersection);
+        Assert.Equal(true, parsed.IsIntersection);
         Assert.Equal(2, parsed.GenericArguments!.Count);
         Assert.Equal("IComparable", parsed.GenericArguments[0].BaseType);
         Assert.Equal("ISerializable", parsed.GenericArguments[1].BaseType);
@@ -347,9 +347,9 @@ public class UnionIntersectionTypeAnnotationTests
         var manager = CreateTypeAnnotationManager();
 
         // Act & Assert
-        Assert.True(manager.IsTypeCompatible("int | string", "int"));
-        Assert.True(manager.IsTypeCompatible("int", "int | string"));
-        Assert.False(manager.IsTypeCompatible("bool", "int | string"));
+        Assert.Equal(true, manager.IsTypeCompatible("int | string", "int"));
+        Assert.Equal(true, manager.IsTypeCompatible("int", "int | string"));
+        Assert.Equal(false, manager.IsTypeCompatible("bool", "int | string"));
     }
 
     /// <summary>
@@ -362,9 +362,9 @@ public class UnionIntersectionTypeAnnotationTests
         var manager = CreateTypeAnnotationManager();
 
         // Act & Assert
-        Assert.True(manager.IsTypeCompatible("IA & IB", "IA"));
-        Assert.True(manager.IsTypeCompatible("IA & IB", "IB"));
-        Assert.False(manager.IsTypeCompatible("IA", "IA & IB"));
+        Assert.Equal(true, manager.IsTypeCompatible("IA & IB", "IA"));
+        Assert.Equal(true, manager.IsTypeCompatible("IA & IB", "IB"));
+        Assert.Equal(false, manager.IsTypeCompatible("IA", "IA & IB"));
     }
 
     #endregion
@@ -417,7 +417,7 @@ public class UnionIntersectionTypeAnnotationTests
         var parsed = manager.ParseTypeAnnotation(typeAnnotation);
 
         // Assert
-        Assert.True(parsed.IsUnion);
+        Assert.Equal(true, parsed.IsUnion);
         Assert.Equal("int", parsed.GenericArguments![0].BaseType);
         Assert.Equal("string", parsed.GenericArguments[1].BaseType);
     }
@@ -436,7 +436,7 @@ public class UnionIntersectionTypeAnnotationTests
         var parsed = manager.ParseTypeAnnotation(typeAnnotation);
 
         // Assert
-        Assert.True(parsed.IsIntersection);
+        Assert.Equal(true, parsed.IsIntersection);
         Assert.Equal("IA", parsed.GenericArguments![0].BaseType);
         Assert.Equal("IB", parsed.GenericArguments[1].BaseType);
     }
@@ -460,14 +460,14 @@ public class UnionIntersectionTypeAnnotationTests
 
         // Assert
         Assert.Equal("List", parsed.BaseType);
-        Assert.True(parsed.IsGeneric);
+        Assert.Equal(true, parsed.IsGeneric);
 
         var mapType = parsed.GenericArguments![0];
         Assert.Equal("Map", mapType.BaseType);
-        Assert.True(mapType.IsGeneric);
+        Assert.Equal(true, mapType.IsGeneric);
 
         var valueType = mapType.GenericArguments![1];
-        Assert.True(valueType.IsUnion);
+        Assert.Equal(true, valueType.IsUnion);
         Assert.Equal("int | string", valueType.GetFullName());
     }
 
@@ -486,11 +486,11 @@ public class UnionIntersectionTypeAnnotationTests
 
         // Assert
         Assert.Equal("List", parsed.BaseType);
-        Assert.True(parsed.IsNullable);
-        Assert.True(parsed.IsGeneric);
+        Assert.Equal(true, parsed.IsNullable);
+        Assert.Equal(true, parsed.IsGeneric);
 
         var innerType = parsed.GenericArguments![0];
-        Assert.True(innerType.IsUnion);
+        Assert.Equal(true, innerType.IsUnion);
     }
 
     /// <summary>
@@ -511,11 +511,11 @@ public class UnionIntersectionTypeAnnotationTests
         Assert.Equal(2, parsed.GenericArguments!.Count);
 
         var keyType = parsed.GenericArguments[0];
-        Assert.True(keyType.IsUnion);
+        Assert.Equal(true, keyType.IsUnion);
         Assert.Equal("int | string", keyType.GetFullName());
 
         var valueType = parsed.GenericArguments[1];
-        Assert.True(valueType.IsUnion);
+        Assert.Equal(true, valueType.IsUnion);
         Assert.Equal("bool | double", valueType.GetFullName());
     }
 

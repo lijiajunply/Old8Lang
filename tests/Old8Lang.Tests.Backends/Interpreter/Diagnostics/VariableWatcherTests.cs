@@ -30,7 +30,7 @@ public class VariableWatcherTests
         var watch = Watcher.AddWatch("x", VariableManager);
 
         // Assert
-        Assert.NotNull(watch);
+        Assert.NotNull(watch); Assert.NotSame(null, watch);
         Assert.Equal("x", watch.Expression);
         Assert.Equal("x", watch.Name);
         Assert.Equal("10", watch.CurrentValue);
@@ -63,7 +63,7 @@ public class VariableWatcherTests
         var result = Watcher.RemoveWatch("x");
 
         // Assert
-        Assert.True(result);
+        Assert.Equal(true, result);
         Assert.Empty(Watcher.GetAllWatches());
     }
 
@@ -74,7 +74,7 @@ public class VariableWatcherTests
         var result = Watcher.RemoveWatch("nonexistent");
 
         // Assert
-        Assert.False(result);
+        Assert.Equal(false, result);
     }
 
     [Fact]
@@ -107,11 +107,11 @@ public class VariableWatcherTests
         var enableResult = Watcher.SetWatchEnabled("x", true);
 
         // Assert
-        Assert.True(disableResult);
-        Assert.True(enableResult);
+        Assert.Equal(true, disableResult);
+        Assert.Equal(true, enableResult);
         
         var watch = Watcher.GetAllWatches().First();
-        Assert.True(watch.IsEnabled);
+        Assert.Equal(true, watch.IsEnabled);
     }
 
     [Fact]

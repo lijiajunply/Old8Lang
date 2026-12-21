@@ -36,7 +36,7 @@ public class PerformanceAnalyzerTests
         Assert.Single(bottlenecks);
         Assert.Equal(BottleneckType.HighExecutionTime, bottlenecks[0].Type);
         Assert.Contains("slowFunction", bottlenecks[0].Description);
-        Assert.True(bottlenecks[0].Severity >= 2); // 200ms / 100ms = 2
+        Assert.Equal(true, bottlenecks[0].Severity >= 2); // 200ms / 100ms = 2
     }
 
     [Fact]
@@ -61,7 +61,7 @@ public class PerformanceAnalyzerTests
         Assert.Equal(BottleneckType.HighMemoryUsage, bottlenecks[0].Type);
         Assert.Contains("高", bottlenecks[0].Description);
         Assert.Contains("内存", bottlenecks[0].Description);
-        Assert.True(bottlenecks[0].Severity >= 2); // 150MB / 100MB = 1.5
+        Assert.Equal(true, bottlenecks[0].Severity >= 2); // 150MB / 100MB = 1.5
     }
 
     [Fact]
@@ -153,7 +153,7 @@ public class PerformanceAnalyzerTests
         var summary = Analyzer.GenerateSummary(session);
 
         // Assert
-        Assert.NotNull(summary);
+        Assert.NotNull(summary); Assert.NotSame(null, summary);
         Assert.Equal(session, summary.Session);
         Assert.Empty(summary.Bottlenecks); // 没有明显瓶颈
         Assert.Equal(100.0, summary.OverallScore); // 没有瓶颈，应该是100分
@@ -171,7 +171,7 @@ public class PerformanceAnalyzerTests
         var summary = Analyzer.GenerateSummary(session);
 
         // Assert
-        Assert.True(summary.OverallScore < 50); // 严重瓶颈，分数应该很低
+        Assert.Equal(true, summary.OverallScore < 50); // 严重瓶颈，分数应该很低
         Assert.Equal(PerformanceGrade.F, summary.Grade);
         Assert.NotEmpty(summary.Recommendation);
     }
@@ -209,6 +209,6 @@ public class PerformanceAnalyzerTests
 
         // 由于是私有方法，我们通过测试结果来验证逻辑
         var summary = Analyzer.GenerateSummary(session);
-        Assert.NotNull(summary);
+        Assert.NotNull(summary); Assert.NotSame(null, summary);
     }
 }

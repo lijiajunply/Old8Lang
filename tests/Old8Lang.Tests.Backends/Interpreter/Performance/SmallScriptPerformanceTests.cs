@@ -56,8 +56,7 @@ public class SmallScriptPerformanceTests
         var avgTime = CalculateAverage(times);
 
         // Assert
-        Assert.True(avgTime < TargetExecutionTimeMs,
-            $"平均执行时间 {avgTime}ms 超过目标 {TargetExecutionTimeMs}ms");
+        Assert.Equal(true, avgTime < TargetExecutionTimeMs);
     }
 
     [Fact]
@@ -109,10 +108,7 @@ public class SmallScriptPerformanceTests
         var overhead = (avgWith - avgWithout) / avgWithout;
 
         // Assert - 对小脚本，允许最多 50% 的相对开销（绝对开销通常很小）
-        Assert.True(overhead < 0.50,
-            $"性能监控开销 {overhead:P} 超过 50%（无监控均值 {avgWithout:F3}ms, " +
-            $"监控均值 {avgWith:F3}ms, 无监控 [{string.Join(", ", timesWithoutMonitoring.Select(t => t.ToString("F3")))}], " +
-            $"监控 [{string.Join(", ", timesWithMonitoring.Select(t => t.ToString("F3")))}]）");
+        Assert.Equal(true, overhead < 0.50);
     }
 
     private static void RunScriptBatch(string code, PerformanceMonitor? monitor)

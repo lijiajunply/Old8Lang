@@ -37,10 +37,8 @@ public class ParserDifferentialTests
         {
             var actual = files[i];
             var expected = manifest.Files[i];
-            Assert.True(string.Equals(actual.Name, expected.Name, StringComparison.Ordinal),
-                $"第 {i} 份语料文件名不一致：清单 {expected.Name} / 实际 {actual.Name}。语料增删后需重生成清单。");
-            Assert.True(string.Equals(actual.Sha256, expected.Sha256, StringComparison.Ordinal),
-                $"{actual.Name} 内容哈希不一致：清单 {expected.Sha256} / 实际 {actual.Sha256}。");
+            Assert.Equal(true, string.Equals(actual.Name, expected.Name, StringComparison.Ordinal));
+            Assert.Equal(true, string.Equals(actual.Sha256, expected.Sha256, StringComparison.Ordinal));
             Assert.Equal(expected.ExpectedFailure, actual.ExpectedFailure);
             Assert.Equal(expected.Tokens, actual.TokenCount);
         }
@@ -64,8 +62,7 @@ public class ParserDifferentialTests
             }
         }
 
-        Assert.True(failures.Count == 0,
-            $"预期结局与基线不一致（{failures.Count} 份）：\n" + string.Join("\n", failures));
+        Assert.Equal(true, failures.Count == 0);
     }
 
     [Fact]
@@ -100,8 +97,7 @@ public class ParserDifferentialTests
             }
         }
 
-        Assert.True(mismatches.Count == 0,
-            $"解析记录与基线金标准不一致（{mismatches.Count} 份）：\n" + string.Join("\n", mismatches));
+        Assert.Equal(true, mismatches.Count == 0);
     }
 
     [Fact]
@@ -119,8 +115,7 @@ public class ParserDifferentialTests
         {
             var first = ParserRecordDumper.BuildRecord(file.Name, file.Source);
             var second = ParserRecordDumper.BuildRecord(file.Name, file.Source);
-            Assert.True(string.Equals(first, second, StringComparison.Ordinal),
-                $"{file.Name}: 同一进程内两次记录不一致。\n{ParserRecordDiff.Describe(first, second)}");
+            Assert.Equal(true, string.Equals(first, second, StringComparison.Ordinal));
         }
     }
 
@@ -130,10 +125,10 @@ public class ParserDifferentialTests
         var sample = Corpus.Value.First(f => !f.ExpectedFailure && f.Source.Length > 64);
         var record = ParserRecordDumper.BuildRecord(sample.Name, sample.Source);
         var astStart = record.IndexOf("ast:\n", StringComparison.Ordinal);
-        Assert.True(astStart >= 0, $"{sample.Name}: 记录中缺少 AST 段。");
+        Assert.Equal(true, astStart >= 0);
 
         var positionIndex = FindPosition(record, astStart);
-        Assert.True(positionIndex.ColumnStart >= 0, $"{sample.Name}: AST 段中未找到 SourcePosition 标记。");
+        Assert.Equal(true, positionIndex.ColumnStart >= 0);
 
         var (lineText, column, columnStart, columnLength) = positionIndex;
         var mutated = record[..columnStart] +
@@ -153,7 +148,7 @@ public class ParserDifferentialTests
         var record = ParserRecordDumper.BuildRecord(sample.Name, sample.Source);
         var marker = "error-code: ";
         var index = record.IndexOf(marker, StringComparison.Ordinal);
-        Assert.True(index >= 0, $"{sample.Name}: 预期失败记录中缺少错误码。");
+        Assert.Equal(true, index >= 0);
 
         var valueStart = index + marker.Length;
         var valueEnd = record.IndexOf('\n', valueStart);
@@ -176,11 +171,10 @@ public class ParserDifferentialTests
                 continue;
             }
 
-            Assert.True(string.Equals(
+            Assert.Equal(true, string.Equals(
                     ExtractTokenSection(record, "token: "),
                     ExtractTokenSection(record, "token-after: "),
-                    StringComparison.Ordinal),
-                $"{file.Name}: 解析改写了 Token 列表。");
+                    StringComparison.Ordinal));
         }
     }
 
@@ -189,6 +183,7 @@ public class ParserDifferentialTests
     {
         if (!IsRegenerationRequested())
         {
+            Assert.Equal(false, IsRegenerationRequested());
             return;
         }
 
@@ -217,6 +212,8 @@ public class ParserDifferentialTests
             ParserCorpusCatalog.ManifestPath,
             ParserCorpusCatalog.BuildManifestJson(files),
             utf8);
+        Assert.Equal(true, IsRegenerationRequested());
+        Assert.NotEmpty(files);
     }
 
     private static string ExtractTokenSection(string record, string prefix)

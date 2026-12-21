@@ -55,8 +55,8 @@ public class SemanticMatrixTests
             """;
         var explicitResult = Analyze(explicitSource);
         var omittedResult = Analyze(omittedSource);
-        Assert.True(!explicitResult.HasErrors, Dump(explicitResult));
-        Assert.True(!omittedResult.HasErrors, Dump(omittedResult));
+        Assert.Equal(true, !explicitResult.HasErrors);
+        Assert.Equal(true, !omittedResult.HasErrors);
         var omittedParam = Assert.Single(omittedResult.Evidence, e => e.Kind == "lambda-parameter" && e.Name == "v");
         Assert.Equal("int", omittedParam.TypeName);
         Assert.Contains(explicitResult.Evidence, e => e.Kind == "lambda-parameter" && e.Name == "v" && e.TypeName == "int");
@@ -76,7 +76,7 @@ public class SemanticMatrixTests
             d => d.Code == StaticDiagnosticCodes.TypeMismatch && d.Message.Contains("参数 'v'"));
         Assert.Equal(4, diagnostic.Line);
         Assert.Contains("v", diagnostic.Message);
-        Assert.True(diagnostic.Column > 0);
+        Assert.Equal(true, diagnostic.Column > 0);
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public class SemanticMatrixTests
             b <- identity(42)
             """;
         var result = Analyze(source);
-        Assert.True(!result.HasErrors, Dump(result));
+        Assert.Equal(true, !result.HasErrors);
         Assert.Contains(result.Evidence, e => e.Name == "identity" && e.TypeName == "int");
     }
 
@@ -118,7 +118,7 @@ public class SemanticMatrixTests
             r <- choose(1)
             """;
         var result = Analyze(source);
-        Assert.True(!result.HasErrors, Dump(result));
+        Assert.Equal(true, !result.HasErrors);
         Assert.Contains(result.Calls, c => c.Name == "choose" && c.Selected);
         Assert.DoesNotContain(result.Diagnostics, d => d.Code == StaticDiagnosticCodes.AmbiguousCall);
     }
@@ -137,7 +137,7 @@ public class SemanticMatrixTests
             }
             """;
         var result = Analyze(source);
-        Assert.True(!result.HasErrors, Dump(result));
+        Assert.Equal(true, !result.HasErrors);
     }
 
     [Fact]
@@ -196,7 +196,7 @@ public class SemanticMatrixTests
             }
             """;
         var result = Analyze(source);
-        Assert.True(!(result.Diagnostics).Any(d => d.Code == StaticDiagnosticCodes.NullDereference), Dump(result));
+        Assert.Equal(true, !(result.Diagnostics).Any(d => d.Code == StaticDiagnosticCodes.NullDereference));
     }
 
     [Fact]
@@ -211,7 +211,7 @@ public class SemanticMatrixTests
             }
             """;
         var result = Analyze(source);
-        Assert.True(!(result.Diagnostics).Any(d => d.Code == StaticDiagnosticCodes.NullDereference), Dump(result));
+        Assert.Equal(true, !(result.Diagnostics).Any(d => d.Code == StaticDiagnosticCodes.NullDereference));
     }
 
     [Fact]
@@ -226,7 +226,7 @@ public class SemanticMatrixTests
             }
             """;
         var result = Analyze(source);
-        Assert.True((result.Diagnostics).Any(d => d.Code == StaticDiagnosticCodes.NullDereference), Dump(result));
+        Assert.Equal(true, (result.Diagnostics).Any(d => d.Code == StaticDiagnosticCodes.NullDereference));
     }
 
     [Fact]
@@ -243,7 +243,7 @@ public class SemanticMatrixTests
             }
             """;
         var result = Analyze(source);
-        Assert.True(!(result.Diagnostics).Any(d => d.Code == StaticDiagnosticCodes.NullDereference), Dump(result));
+        Assert.Equal(true, !(result.Diagnostics).Any(d => d.Code == StaticDiagnosticCodes.NullDereference));
     }
 
     [Fact]
@@ -263,7 +263,7 @@ public class SemanticMatrixTests
             }
             """;
         var result = Analyze(source);
-        Assert.True((result.Diagnostics).Any(d => d.Code == StaticDiagnosticCodes.NullDereference), Dump(result));
+        Assert.Equal(true, (result.Diagnostics).Any(d => d.Code == StaticDiagnosticCodes.NullDereference));
     }
 
     [Fact]
@@ -283,7 +283,7 @@ public class SemanticMatrixTests
             }
             """;
         var result = Analyze(source);
-        Assert.True((result.Diagnostics).Any(d => d.Code == StaticDiagnosticCodes.NullDereference), Dump(result));
+        Assert.Equal(true, (result.Diagnostics).Any(d => d.Code == StaticDiagnosticCodes.NullDereference));
     }
 
     [Fact]
@@ -309,9 +309,9 @@ public class SemanticMatrixTests
             }
             """;
         var mutable = Analyze(mutableSource);
-        Assert.True((mutable.Diagnostics).Any(d => d.Code == StaticDiagnosticCodes.NullDereference), Dump(mutable));
+        Assert.Equal(true, (mutable.Diagnostics).Any(d => d.Code == StaticDiagnosticCodes.NullDereference));
         var param = Analyze(parameterSource);
-        Assert.True((param.Diagnostics).Any(d => d.Code == StaticDiagnosticCodes.NullDereference), Dump(param));
+        Assert.Equal(true, (param.Diagnostics).Any(d => d.Code == StaticDiagnosticCodes.NullDereference));
     }
 
     [Fact]
@@ -326,9 +326,9 @@ public class SemanticMatrixTests
             }
             """;
         var result = Analyze(source);
-        Assert.True(!result.HasErrors, Dump(result) + "\n" + DumpEvidence(result));
-        Assert.True(result.Evidence.Any(e => e.Name == "a" && e.TypeName.Contains("?")), DumpEvidence(result));
-        Assert.True(result.Evidence.Any(e => e.Name == "c" && !e.TypeName.Contains("?")), DumpEvidence(result));
+        Assert.Equal(true, !result.HasErrors);
+        Assert.Equal(true, result.Evidence.Any(e => e.Name == "a" && e.TypeName.Contains("?")));
+        Assert.Equal(true, result.Evidence.Any(e => e.Name == "c" && !e.TypeName.Contains("?")));
     }
 
     [Fact]
@@ -341,9 +341,9 @@ public class SemanticMatrixTests
             """;
         var result = Analyze(source);
         var diag = Assert.Single(result.Diagnostics, d => d.Code == StaticDiagnosticCodes.NullDereference);
-        Assert.NotNull(diag.Fix);
+        Assert.NotNull(diag.Fix); Assert.NotSame(null, diag.Fix);
         Assert.NotEmpty(diag.Fix!.Edits);
-        Assert.True(diag.Fix.Kind is StaticQuickFixKinds.AddNullGuard or StaticQuickFixKinds.UseSafeAccess);
+        Assert.Equal(true, diag.Fix.Kind is StaticQuickFixKinds.AddNullGuard or StaticQuickFixKinds.UseSafeAccess);
     }
 
     // ---------------- C3 ----------------
@@ -380,7 +380,7 @@ public class SemanticMatrixTests
             }
             """;
         var result = Analyze(source);
-        Assert.True(!(result.Diagnostics).Any(d => d.Code == StaticDiagnosticCodes.NonExhaustive), Dump(result));
+        Assert.Equal(true, !(result.Diagnostics).Any(d => d.Code == StaticDiagnosticCodes.NonExhaustive));
     }
 
     [Fact]
@@ -402,7 +402,7 @@ public class SemanticMatrixTests
         var diag = Assert.Single(result.Diagnostics, d => d.Code == StaticDiagnosticCodes.NonExhaustive);
         Assert.Contains("Blue", diag.Message);
         Assert.Contains("Green", diag.Message);
-        Assert.NotNull(diag.Fix);
+        Assert.NotNull(diag.Fix); Assert.NotSame(null, diag.Fix);
         Assert.Contains(diag.Fix!.Edits, e => e.NewText.Contains("default") || e.NewText.Contains("_"));
     }
 
@@ -423,7 +423,7 @@ public class SemanticMatrixTests
             }
             """;
         var result = Analyze(source);
-        Assert.True(!(result.Diagnostics).Any(d => d.Code == StaticDiagnosticCodes.NonExhaustive), Dump(result));
+        Assert.Equal(true, !(result.Diagnostics).Any(d => d.Code == StaticDiagnosticCodes.NonExhaustive));
     }
 
     [Fact]
@@ -439,7 +439,7 @@ public class SemanticMatrixTests
             }
             """;
         var result = Analyze(source);
-        Assert.True((result.Diagnostics).Any(d => d.Code == StaticDiagnosticCodes.Unreachable), Dump(result));
+        Assert.Equal(true, (result.Diagnostics).Any(d => d.Code == StaticDiagnosticCodes.Unreachable));
     }
 
     [Fact]
@@ -455,8 +455,8 @@ public class SemanticMatrixTests
             }
             """;
         var result = Analyze(source);
-        Assert.True(!result.HasErrors, Dump(result));
-        Assert.True(!result.Diagnostics.Any(d => d.Code == StaticDiagnosticCodes.Unreachable), Dump(result));
+        Assert.Equal(true, !result.HasErrors);
+        Assert.Equal(true, !result.Diagnostics.Any(d => d.Code == StaticDiagnosticCodes.Unreachable));
     }
 
     // ---------------- C4 configuration / levels ----------------
@@ -473,17 +473,17 @@ public class SemanticMatrixTests
         {
             var dynamic = Analyze(source, TypeCheckLevel.Dynamic, mode);
             Assert.DoesNotContain(dynamic.Diagnostics, d => d.Code == StaticDiagnosticCodes.NullDereference);
-            Assert.False(dynamic.HasErrors);
+            Assert.Equal(false, dynamic.HasErrors);
 
             var checkedResult = Analyze(source, TypeCheckLevel.Checked, mode);
             var checkedDiag = Assert.Single(checkedResult.Diagnostics, d => d.Code == StaticDiagnosticCodes.NullDereference);
             Assert.Equal(StaticSemanticDiagnosticSeverity.Warning, checkedDiag.Severity);
-            Assert.False(checkedResult.HasErrors);
+            Assert.Equal(false, checkedResult.HasErrors);
 
             var strict = Analyze(source, TypeCheckLevel.Strict, mode);
             var strictDiag = Assert.Single(strict.Diagnostics, d => d.Code == StaticDiagnosticCodes.NullDereference);
             Assert.Equal(StaticSemanticDiagnosticSeverity.Error, strictDiag.Severity);
-            Assert.True(strict.HasErrors);
+            Assert.Equal(true, strict.HasErrors);
             Assert.Equal(checkedDiag.Line, strictDiag.Line);
             Assert.Equal(checkedDiag.Column, strictDiag.Column);
             Assert.Equal(mode, checkedResult.Mode);
@@ -567,7 +567,7 @@ public class SemanticMatrixTests
     public void C4_InvalidCliOverride_ReportedAndInvalidFlag()
     {
         var result = Analyze("func f() -> int { return 1 }", cliOverride: "wrong");
-        Assert.True(result.TypeCheck.CliOverrideInvalid);
+        Assert.Equal(true, result.TypeCheck.CliOverrideInvalid);
         Assert.Contains(result.Diagnostics, d => d.Code == StaticDiagnosticCodes.Configuration && d.IsError);
     }
 
@@ -592,8 +592,8 @@ public class SemanticMatrixTests
             var bResult = Analyze(File.ReadAllText(bFile), filePath: bFile);
             Assert.Equal(TypeCheckLevel.Strict, aResult.TypeCheck.Level);
             Assert.Equal(TypeCheckLevel.Checked, bResult.TypeCheck.Level);
-            Assert.True(aResult.HasErrors);
-            Assert.False(bResult.HasErrors);
+            Assert.Equal(true, aResult.HasErrors);
+            Assert.Equal(false, bResult.HasErrors);
         }
         finally
         {
@@ -676,7 +676,7 @@ public class SemanticMatrixTests
         var result = Analyze(mainSource, filePath: "/virtual/main.old8",
             moduleProvider: (key, _) => key == "mod" ? resolved : null);
         Assert.Contains("file:///provided/mod.old8", result.AnalyzedModules);
-        Assert.True((result.Diagnostics).Any(d => d.Code == StaticDiagnosticCodes.TypeMismatch), Dump(result));
+        Assert.Equal(true, (result.Diagnostics).Any(d => d.Code == StaticDiagnosticCodes.TypeMismatch));
     }
 
     [Fact]
@@ -708,8 +708,8 @@ public class SemanticMatrixTests
             """;
         var explicitResult = Analyze(explicitSource);
         var omittedResult = Analyze(omittedSource);
-        Assert.True(!explicitResult.HasErrors, Dump(explicitResult));
-        Assert.True(!omittedResult.HasErrors, Dump(omittedResult));
+        Assert.Equal(true, !explicitResult.HasErrors);
+        Assert.Equal(true, !omittedResult.HasErrors);
 
         foreach (var result in new[] { explicitResult, omittedResult })
         {
@@ -718,7 +718,7 @@ public class SemanticMatrixTests
                 .ToList();
             Assert.Equal(2, userParams.Count);
             Assert.Equal(2, userParams.Select(p => p.SymbolIdentity).Distinct().Count());
-            Assert.All(userParams, p => Assert.False(string.IsNullOrEmpty(p.SymbolIdentity)));
+            Assert.All(userParams, p => Assert.Equal(false, string.IsNullOrEmpty(p.SymbolIdentity)));
             Assert.Contains(result.Evidence, e => e.Name == "users" && e.TypeName == "list<User>");
             Assert.Contains(result.Evidence, e => e.Kind == "member" && e.Name.EndsWith(".age", StringComparison.Ordinal));
             Assert.Contains(result.Evidence, e => e.Kind == "member" && e.Name.EndsWith(".name", StringComparison.Ordinal));
@@ -748,7 +748,7 @@ public class SemanticMatrixTests
             r <- each(wrap(["a"]), (row) -> row.Count)
             """;
         var result = Analyze(source);
-        Assert.True(!result.HasErrors, Dump(result) + "\n" + DumpEvidence(result));
+        Assert.Equal(true, !result.HasErrors);
         Assert.Contains(result.Evidence, e => e.Kind == "lambda-parameter" && e.Name == "row" && e.TypeName == "list<string>");
         Assert.Contains(result.Evidence, e => e.Kind == "call-result" && e.Name == "each" && e.TypeName == "list<int>");
     }
@@ -764,7 +764,7 @@ public class SemanticMatrixTests
             }
             """;
         var result = Analyze(source);
-        Assert.True(!result.HasErrors, Dump(result));
+        Assert.Equal(true, !result.HasErrors);
         Assert.Contains(result.Evidence, e => e.Kind == "lambda-parameter" && e.Name == "x" && e.TypeName == "int");
         Assert.Contains(result.Evidence, e => e.Kind == "identifier" && e.Name == "x" && e.TypeName == "string");
     }
@@ -780,12 +780,11 @@ public class SemanticMatrixTests
             }
             """;
         var result = Analyze(source, TypeCheckLevel.Checked);
-        Assert.True(result.Diagnostics.Any(d => d.Code == StaticDiagnosticCodes.AmbiguousCall), Dump(result));
+        Assert.Equal(true, result.Diagnostics.Any(d => d.Code == StaticDiagnosticCodes.AmbiguousCall));
         var evidence = Assert.Single(result.Evidence, e =>
             e.Name == "choose" && e.CandidateDetails is { Count: > 1 });
-        Assert.All(evidence.CandidateDetails!, c => Assert.False(c.Selected));
-        Assert.All(evidence.CandidateDetails!, c => Assert.False(string.IsNullOrWhiteSpace(c.Reason),
-            "候选需给出缺失证据原因"));
+        Assert.All(evidence.CandidateDetails!, c => Assert.Equal(false, c.Selected));
+        Assert.All(evidence.CandidateDetails!, c => Assert.Equal(false, string.IsNullOrWhiteSpace(c.Reason)));
         Assert.DoesNotContain(result.Calls, c => c.Name == "choose" && c.Selected);
     }
 
@@ -848,7 +847,7 @@ public class SemanticMatrixTests
             }
             """;
         var result = Analyze(source);
-        Assert.True(!result.Diagnostics.Any(d => d.Code == StaticDiagnosticCodes.NullDereference), Dump(result));
+        Assert.Equal(true, !result.Diagnostics.Any(d => d.Code == StaticDiagnosticCodes.NullDereference));
     }
 
     [Fact]
@@ -867,7 +866,7 @@ public class SemanticMatrixTests
             }
             """;
         var result = Analyze(source);
-        Assert.True(!result.Diagnostics.Any(d => d.Code == StaticDiagnosticCodes.NonExhaustive), Dump(result));
+        Assert.Equal(true, !result.Diagnostics.Any(d => d.Code == StaticDiagnosticCodes.NonExhaustive));
 
         var missingDefault = """
             enum Color {
@@ -906,7 +905,7 @@ public class SemanticMatrixTests
             }
             """;
         var result = Analyze(source);
-        Assert.True(!result.Diagnostics.Any(d => d.Code is "O8-SYN-001" or "O8-SYN-002"), Dump(result));
+        Assert.Equal(true, !result.Diagnostics.Any(d => d.Code is "O8-SYN-001" or "O8-SYN-002"));
         var diag = Assert.Single(result.Diagnostics, d => d.Code == StaticDiagnosticCodes.NonExhaustive);
         Assert.Contains("Red", diag.Message);
         var fixEdit = Assert.Single(diag.Fix!.Edits);
@@ -914,8 +913,8 @@ public class SemanticMatrixTests
         Assert.Contains("case _", fixEdit.NewText);
         Assert.Contains(result.Evidence, e => e.Kind == "guard");
         var coverage = Assert.Single(result.BranchCoverage);
-        Assert.False(coverage.DomainClosed);
-        Assert.False(coverage.IsExhaustive);
+        Assert.Equal(false, coverage.DomainClosed);
+        Assert.Equal(false, coverage.IsExhaustive);
     }
 
     [Fact]
@@ -998,7 +997,7 @@ public class SemanticMatrixTests
             res <- MapOne(u, (x) -> x.name)
             """;
         var result = Analyze(source);
-        Assert.True(!result.HasErrors, Dump(result) + "\n" + DumpEvidence(result));
+        Assert.Equal(true, !result.HasErrors);
         Assert.Contains(result.Evidence, e => e.Kind == "lambda-parameter" && e.Name == "x" && e.TypeName == "User");
         Assert.Contains(result.Evidence, e => e.Kind == "call-result" && e.Name == "MapOne" && e.TypeName == "string");
     }
@@ -1013,7 +1012,7 @@ public class SemanticMatrixTests
             b <- run((x:string) -> x)
             """;
         var result = Analyze(source);
-        Assert.True(!result.HasErrors, Dump(result) + "\n" + DumpEvidence(result));
+        Assert.Equal(true, !result.HasErrors);
         Assert.DoesNotContain(result.Diagnostics, d => d.Code == StaticDiagnosticCodes.AmbiguousCall);
         Assert.Contains(result.Calls, c => c.Name == "run" && c.Selected);
     }
@@ -1026,7 +1025,7 @@ public class SemanticMatrixTests
             s : const <- "hello"
             """;
         var validResult = Analyze(valid);
-        Assert.True(!validResult.HasErrors, Dump(validResult));
+        Assert.Equal(true, !validResult.HasErrors);
 
         const string mutated = """
             x : const <- 123
@@ -1125,7 +1124,7 @@ public class SemanticMatrixTests
 
         var second = Analyze(edited);
         Assert.DoesNotContain(second.Diagnostics, d => d.Code == StaticDiagnosticCodes.Unreachable);
-        Assert.True(!second.HasErrors, Dump(second));
+        Assert.Equal(true, !second.HasErrors);
         Assert.DoesNotContain(second.Diagnostics, d => d.Severity == StaticSemanticDiagnosticSeverity.Error);
     }
 
@@ -1144,7 +1143,7 @@ public class SemanticMatrixTests
             """;
         var guardedResult = Analyze(guarded);
         Assert.DoesNotContain(guardedResult.Diagnostics, d => d.Code is "O8-SYN-001" or "O8-SYN-002");
-        Assert.True(!guardedResult.HasErrors, Dump(guardedResult));
+        Assert.Equal(true, !guardedResult.HasErrors);
         Assert.Contains(guardedResult.Evidence, e => e.Kind == "guard");
 
         const string withoutDefault = """
@@ -1186,7 +1185,7 @@ public class SemanticMatrixTests
             }
             """;
         var completeResult = Analyze(complete);
-        Assert.True(!completeResult.HasErrors, Dump(completeResult));
+        Assert.Equal(true, !completeResult.HasErrors);
 
         const string badWith = """
             record User(name:string, age:int) {}
@@ -1204,7 +1203,7 @@ public class SemanticMatrixTests
             }
             """;
         var goodResult = Analyze(goodWith);
-        Assert.True(!goodResult.HasErrors, Dump(goodResult));
+        Assert.Equal(true, !goodResult.HasErrors);
     }
 
     [Fact]
@@ -1239,8 +1238,7 @@ public class SemanticMatrixTests
         var diagnostic = Assert.Single(Analyze(source).Diagnostics,
             d => d.Code == StaticDiagnosticCodes.NullDereference);
         Assert.Equal(diagnostic.Line, diagnostic.EndLine);
-        Assert.True(diagnostic.EndColumn > diagnostic.Column,
-            $"Expected non-zero end column, got {diagnostic.Column}..{diagnostic.EndColumn}");
+        Assert.Equal(true, diagnostic.EndColumn > diagnostic.Column);
     }
 
     [Fact]
@@ -1358,7 +1356,7 @@ public class SemanticMatrixTests
         var explicitResult = Analyze(explicitSource);
         foreach (var result in new[] { omittedResult, explicitResult })
         {
-            Assert.True(!result.HasErrors, Dump(result) + "\n" + DumpEvidence(result));
+            Assert.Equal(true, !result.HasErrors);
             Assert.Contains(result.Evidence, e =>
                 e.Kind == "call-result" && e.Name == "MapRev" && e.TypeName == "string");
             Assert.Contains(result.Evidence, e =>
@@ -1404,12 +1402,12 @@ public class SemanticMatrixTests
         Assert.Equal(StaticSemanticDiagnosticSeverity.Warning, strictDiag.Severity);
         Assert.Equal(5, strictDiag.Line);
         Assert.Contains("Color.Red", strictDiag.Message);
-        Assert.False(strict.HasErrors, Dump(strict));
+        Assert.Equal(false, strict.HasErrors);
 
         var checkedResult = Analyze(source, TypeCheckLevel.Checked);
         var checkedDiag = Assert.Single(checkedResult.Diagnostics, d => d.Code == StaticDiagnosticCodes.Unreachable);
         Assert.Equal(StaticSemanticDiagnosticSeverity.Information, checkedDiag.Severity);
-        Assert.False(checkedResult.HasErrors, Dump(checkedResult));
+        Assert.Equal(false, checkedResult.HasErrors);
 
         var dynamic = Analyze(source, TypeCheckLevel.Dynamic);
         Assert.DoesNotContain(dynamic.Diagnostics, d => d.Code == StaticDiagnosticCodes.Unreachable);
@@ -1428,7 +1426,7 @@ public class SemanticMatrixTests
         var guardedFirstResult = Analyze(guardedFirst);
         Assert.DoesNotContain(guardedFirstResult.Diagnostics,
             d => d.Code == StaticDiagnosticCodes.Unreachable);
-        Assert.False(guardedFirstResult.HasErrors, Dump(guardedFirstResult));
+        Assert.Equal(false, guardedFirstResult.HasErrors);
     }
 
     [Fact]
@@ -1481,7 +1479,7 @@ public class SemanticMatrixTests
         var explicitResult = Analyze(explicitSource, TypeCheckLevel.Strict);
         foreach (var result in new[] { omittedResult, explicitResult })
         {
-            Assert.False(result.HasErrors, Dump(result) + "\n" + DumpEvidence(result));
+            Assert.Equal(false, result.HasErrors);
             Assert.Contains(result.Evidence, e =>
                 e.Kind == "identifier" && e.Name == "inc" && e.TypeName == "(int) -> int");
             Assert.Contains(result.Evidence, e =>
@@ -1529,7 +1527,7 @@ public class SemanticMatrixTests
         Assert.Contains("Lambda 参数 'x'", diagnostic.Message);
 
         var dynamic = Analyze(source, TypeCheckLevel.Dynamic);
-        Assert.False(dynamic.HasErrors, Dump(dynamic));
+        Assert.Equal(false, dynamic.HasErrors);
         Assert.DoesNotContain(dynamic.Diagnostics, d => d.Code == StaticDiagnosticCodes.UnknownEvidence);
     }
 }

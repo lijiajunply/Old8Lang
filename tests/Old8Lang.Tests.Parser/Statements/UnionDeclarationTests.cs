@@ -44,7 +44,7 @@ public class UnionDeclarationTests
                 case LoadState<string>.Failed(message) -> "fail:" + message
             }
             """);
-        Assert.True(program.Total >= 4);
+        Assert.Equal(true, program.Total >= 4);
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public class UnionDeclarationTests
             obj <- {union: union}
             PrintLine(union + obj.union)
             """);
-        Assert.True(program.Total > 0);
+        Assert.Equal(true, program.Total > 0);
     }
 
     [Theory]

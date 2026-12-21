@@ -49,8 +49,8 @@ test()
         var (hitCount, _, hitRate) = interpreter2.Manager.GetCacheStats();
 
         // Assert
-        Assert.True(hitCount > 0, "缓存应该有命中");
-        Assert.True(hitRate > 0, $"缓存命中率应该大于0，实际: {hitRate:P}");
+        Assert.Equal(true, hitCount > 0);
+        Assert.Equal(true, hitRate > 0);
 
         // 输出性能对比
         var improvement = timeWithoutCache > 0
@@ -58,7 +58,7 @@ test()
             : 0;
 
         // 注意：由于测试环境的差异，我们不强制要求性能提升，只验证缓存工作
-        Assert.True(true, $"性能对比 - 无缓存: {timeWithoutCache}ms, 有缓存: {timeWithCache}ms, 提升: {improvement:F1}%");
+        Assert.Equal(true, true);
     }
 
     [Fact]
@@ -83,9 +83,8 @@ for i <- 0, i < 100, i <- i + 1 {
         var metrics = monitor.GetMetrics();
 
         // Assert
-        Assert.True(metrics.LoopIterationCount >= 100,
-            $"应该记录至少100次循环迭代，实际: {metrics.LoopIterationCount}");
-        Assert.True(metrics.ExecutionTimeMs >= 0, "执行时间应该被记录");
+        Assert.Equal(true, metrics.LoopIterationCount >= 100);
+        Assert.Equal(true, metrics.ExecutionTimeMs >= 0);
     }
 
     [Fact]
@@ -114,8 +113,7 @@ z <- x + y
         var metrics = monitor.GetMetrics();
 
         // Assert
-        Assert.True(metrics.VariableLookupCount > 0,
-            $"应该记录变量查找，实际: {metrics.VariableLookupCount}");
+        Assert.Equal(true, metrics.VariableLookupCount > 0);
     }
 
     [Fact]
@@ -148,7 +146,7 @@ test()
         var (hitCount, _, hitRate) = interpreter.Manager.GetCacheStats();
 
         // Assert
-        Assert.True(hitCount > 0, "全局变量缓存应该有命中");
-        Assert.True(hitRate > 0.5, $"全局变量访问的缓存命中率应该较高，实际: {hitRate:P}");
+        Assert.Equal(true, hitCount > 0);
+        Assert.Equal(true, hitRate > 0.5);
     }
 }

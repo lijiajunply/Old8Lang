@@ -48,8 +48,7 @@ public class LoopExecutionPerformanceTests
         var avgTime = CalculateAverage(times);
 
         // Assert
-        Assert.True(avgTime < 100,
-            $"简单循环平均执行时间 {avgTime}ms 过长");
+        Assert.Equal(true, avgTime < 100);
     }
 
     [Fact]
@@ -88,8 +87,7 @@ public class LoopExecutionPerformanceTests
         var avgTime = CalculateAverage(times);
 
         // Assert - 嵌套循环应该在合理时间内完成
-        Assert.True(avgTime < 500,
-            $"嵌套循环平均执行时间 {avgTime}ms 过长");
+        Assert.Equal(true, avgTime < 500);
     }
 
     [Fact]
@@ -123,8 +121,7 @@ public class LoopExecutionPerformanceTests
         var metrics = monitor.GetMetrics();
 
         // Assert - 循环迭代计数应该正确
-        Assert.True(metrics.LoopIterationCount >= 1000,
-            $"循环迭代计数 {metrics.LoopIterationCount} 不正确");
+        Assert.Equal(true, metrics.LoopIterationCount >= 1000);
     }
 
     [Fact]
@@ -156,8 +153,7 @@ public class LoopExecutionPerformanceTests
         var metrics = monitor.GetMetrics();
 
         // Assert - 循环内的变量查找应该有很高的缓存命中率
-        Assert.True(metrics.CacheHitRate > 0.90,
-            $"循环内变量查找缓存命中率 {metrics.CacheHitRate:P} 低于 90%");
+        Assert.Equal(true, metrics.CacheHitRate > 0.90);
     }
 
     private static double CalculateAverage(long[] values)

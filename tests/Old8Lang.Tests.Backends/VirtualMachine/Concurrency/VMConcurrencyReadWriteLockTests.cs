@@ -66,8 +66,8 @@ public class VMConcurrencyReadWriteLockTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
-        Assert.True((bool)result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.Equal(true, (bool)result);
     }
 
     [Fact]
@@ -200,7 +200,7 @@ public class VMConcurrencyReadWriteLockTests
 
         // 三个读者均在持有读锁时观察到门闩归零。
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(3, GetIntValue(result));
     }
 
@@ -366,7 +366,7 @@ public class VMConcurrencyReadWriteLockTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(5, GetIntValue(result));
     }
 

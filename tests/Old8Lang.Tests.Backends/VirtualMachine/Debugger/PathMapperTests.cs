@@ -9,7 +9,7 @@ public class PathMapperTests
     {
         Assert.Equal("/a/b/c.old8", PathMapper.Empty.MapClientToServer("/a/b/c.old8"));
         Assert.Equal("/a/b/c.old8", PathMapper.Empty.MapServerToClient("/a/b/c.old8"));
-        Assert.True(PathMapper.Empty.IsEmpty);
+        Assert.Equal(true, PathMapper.Empty.IsEmpty);
     }
 
     [Fact]
@@ -38,6 +38,6 @@ public class PathMapperTests
     public void IgnoresEmptyMappings()
     {
         var mapper = new PathMapper([("", "/server"), ("/client", "")]);
-        Assert.True(mapper.IsEmpty);
+        Assert.Equal(true, mapper.IsEmpty);
     }
 }

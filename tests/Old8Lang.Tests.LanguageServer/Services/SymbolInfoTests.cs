@@ -33,15 +33,15 @@ public partial class SymbolInfoTests
         Assert.Equal("testSymbol", symbol.Name);
         Assert.Equal(SymbolKind.Function, symbol.Kind);
         Assert.Equal("string", symbol.Type);
-        Assert.NotNull(symbol.Location);
+        Assert.NotNull(symbol.Location); Assert.NotSame(null, symbol.Location);
         Assert.Equal("file:///test.old8", symbol.Location.Uri);
         Assert.Equal(10, symbol.Location.Line);
         Assert.Equal(5, symbol.Location.Column);
         Assert.Equal(10, symbol.Location.EndLine);
         Assert.Equal(15, symbol.Location.EndColumn);
         Assert.Equal(AccessModifier.Public, symbol.AccessModifier);
-        Assert.False(symbol.IsStatic);
-        Assert.NotNull(symbol.References);
+        Assert.Equal(false, symbol.IsStatic);
+        Assert.NotNull(symbol.References); Assert.NotSame(null, symbol.References);
         Assert.Empty(symbol.References);
         Assert.Empty(symbol.Members);
     }
@@ -74,9 +74,9 @@ public partial class SymbolInfoTests
         Assert.Equal("staticProperty", symbol.Name);
         Assert.Equal(SymbolKind.Property, symbol.Kind);
         Assert.Equal("int", symbol.Type);
-        Assert.True(symbol.IsStatic);
+        Assert.Equal(true, symbol.IsStatic);
         Assert.Equal(AccessModifier.Public, symbol.AccessModifier);
-        Assert.NotNull(symbol.Location);
+        Assert.NotNull(symbol.Location); Assert.NotSame(null, symbol.Location);
     }
 
     [Fact]
@@ -108,8 +108,8 @@ public partial class SymbolInfoTests
         Assert.Equal(SymbolKind.Method, symbol.Kind);
         Assert.Equal("func privateMethod() -> void", symbol.Type);
         Assert.Equal(AccessModifier.Private, symbol.AccessModifier);
-        Assert.False(symbol.IsStatic);
-        Assert.NotNull(symbol.Location);
+        Assert.Equal(false, symbol.IsStatic);
+        Assert.NotNull(symbol.Location); Assert.NotSame(null, symbol.Location);
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public partial class SymbolInfoTests
         
         foreach (var modifier in allValues)
         {
-            Assert.True(Enum.IsDefined(typeof(AccessModifier), modifier));
+            Assert.Equal(true, Enum.IsDefined(typeof(AccessModifier), modifier));
         }
     }
 
@@ -173,7 +173,7 @@ public partial class SymbolInfoTests
         
         foreach (var kind in allKinds)
         {
-            Assert.True(Enum.IsDefined(typeof(SymbolKind), kind));
+            Assert.Equal(true, Enum.IsDefined(typeof(SymbolKind), kind));
         }
     }
 

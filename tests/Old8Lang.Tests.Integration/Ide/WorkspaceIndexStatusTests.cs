@@ -30,11 +30,11 @@ public class WorkspaceIndexStatusTests
     public void Formatter_ReportsCompleteAndAttentionStates()
     {
         var complete = Status();
-        Assert.False(WorkspaceIndexStatusFormatter.NeedsAttention(complete));
+        Assert.Equal(false, WorkspaceIndexStatusFormatter.NeedsAttention(complete));
         Assert.Equal("索引: 4 个文件", WorkspaceIndexStatusFormatter.FormatBadge(complete));
 
         var truncated = Status(indexed: 2, budget: 2, truncated: true, complete: false);
-        Assert.True(WorkspaceIndexStatusFormatter.NeedsAttention(truncated));
+        Assert.Equal(true, WorkspaceIndexStatusFormatter.NeedsAttention(truncated));
         Assert.Contains("未完成", WorkspaceIndexStatusFormatter.FormatBadge(truncated));
         Assert.Contains("预算 2", WorkspaceIndexStatusFormatter.FormatBadge(truncated));
         Assert.Contains("继续索引", WorkspaceIndexStatusFormatter.FormatTooltip(truncated));
@@ -43,7 +43,7 @@ public class WorkspaceIndexStatusTests
         Assert.Contains("扫描有错误", WorkspaceIndexStatusFormatter.FormatBadge(scanError));
 
         var broken = Status(broken: 2, complete: false);
-        Assert.True(WorkspaceIndexStatusFormatter.NeedsAttention(broken));
+        Assert.Equal(true, WorkspaceIndexStatusFormatter.NeedsAttention(broken));
         Assert.Contains("无法解析", WorkspaceIndexStatusFormatter.FormatBadge(broken));
         Assert.Contains("无法完整解析", WorkspaceIndexStatusFormatter.FormatTooltip(broken));
 
@@ -63,11 +63,11 @@ public class WorkspaceIndexStatusTests
         var connected = new IdeCommandContext { IsLspRunning = true, IsMacOs = true };
 
         var show = registry.Find(IdeCommandRegistry.ServiceShowIndexStatus);
-        Assert.NotNull(show);
-        Assert.True(registry.Evaluate(IdeCommandRegistry.ServiceShowIndexStatus, disconnected).CanExecute);
-        Assert.False(registry.Evaluate(IdeCommandRegistry.ServiceContinueIndex, disconnected).CanExecute);
-        Assert.True(registry.Evaluate(IdeCommandRegistry.ServiceContinueIndex, connected).CanExecute);
-        Assert.False(registry.Evaluate(IdeCommandRegistry.ServiceRebuildIndex, disconnected).CanExecute);
-        Assert.True(registry.Evaluate(IdeCommandRegistry.ServiceRebuildIndex, connected).CanExecute);
+        Assert.NotNull(show); Assert.NotSame(null, show);
+        Assert.Equal(true, registry.Evaluate(IdeCommandRegistry.ServiceShowIndexStatus, disconnected).CanExecute);
+        Assert.Equal(false, registry.Evaluate(IdeCommandRegistry.ServiceContinueIndex, disconnected).CanExecute);
+        Assert.Equal(true, registry.Evaluate(IdeCommandRegistry.ServiceContinueIndex, connected).CanExecute);
+        Assert.Equal(false, registry.Evaluate(IdeCommandRegistry.ServiceRebuildIndex, disconnected).CanExecute);
+        Assert.Equal(true, registry.Evaluate(IdeCommandRegistry.ServiceRebuildIndex, connected).CanExecute);
     }
 }

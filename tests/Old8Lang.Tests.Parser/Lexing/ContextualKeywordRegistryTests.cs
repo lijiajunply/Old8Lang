@@ -26,7 +26,7 @@ public class ContextualKeywordRegistryTests
         Assert.Equal(LangTokenType.Identifier, token.Type);
         Assert.Equal(word, token.Value);
         Assert.Equal(identity, token.ContextualKeyword);
-        Assert.True(ContextualKeywordRegistry.TryGet(word, out var resolved));
+        Assert.Equal(true, ContextualKeywordRegistry.TryGet(word, out var resolved));
         Assert.Equal(identity, resolved);
     }
 
@@ -40,7 +40,7 @@ public class ContextualKeywordRegistryTests
         Assert.Equal(expectedType, token.Type);
         Assert.Equal(word, token.Value);
         Assert.Null(token.ContextualKeyword);
-        Assert.False(ContextualKeywordRegistry.TryGet(word, out _));
+        Assert.Equal(false, ContextualKeywordRegistry.TryGet(word, out _));
         Assert.DoesNotContain(ContextualKeywordRegistry.Definitions, d => d.Spelling == word);
     }
 
@@ -134,7 +134,7 @@ public class ContextualKeywordRegistryTests
         var token = Assert.Single(LangTokenizer.Tokenize("function"), t => t.Type != LangTokenType.EndOfFile);
         Assert.Equal(LangTokenType.Identifier, token.Type);
         Assert.Null(token.ContextualKeyword);
-        Assert.False(ContextualKeywordRegistry.TryGet("function", out _));
+        Assert.Equal(false, ContextualKeywordRegistry.TryGet("function", out _));
     }
 
     [Fact]
@@ -143,7 +143,7 @@ public class ContextualKeywordRegistryTests
         const string typeCode = "func apply(cb:function) -> void {}";
         var typeTokens = LangTokenizer.Tokenize(typeCode);
         var typeProgram = new Old8Lang.LangParser.LangParser(typeTokens, typeCode).ParseProgram();
-        Assert.True(typeProgram.Total > 0);
+        Assert.Equal(true, typeProgram.Total > 0);
 
         const string misuse = "class A { static function f() -> void {} }";
         var misuseTokens = LangTokenizer.Tokenize(misuse);
@@ -178,7 +178,7 @@ public class ContextualKeywordRegistryTests
             """;
         var tokens = LangTokenizer.Tokenize(code);
         var program = new Old8Lang.LangParser.LangParser(tokens, code).ParseProgram();
-        Assert.True(program.Total > 0);
+        Assert.Equal(true, program.Total > 0);
     }
 
     [Theory]
@@ -204,7 +204,7 @@ public class ContextualKeywordRegistryTests
             var error = Assert.Throws<SyntaxError>(() =>
                 new Old8Lang.LangParser.LangParser(tokens, code).ParseProgram());
             Assert.Equal(SyntaxError.ErrorCode, ((Old8Exception)error).ErrorCode);
-            Assert.True(error.Position.Line >= 1, $"{code}: 缺少有效错误行号");
+            Assert.Equal(true, error.Position.Line >= 1);
         }
     }
 

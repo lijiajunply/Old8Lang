@@ -36,7 +36,7 @@ public class CompletionHandler_BoundaryTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.NotEmpty(result.Items);
 
         _output.WriteLine($"空文档补全项数量: {result.Items.Count()}");
@@ -65,7 +65,7 @@ public class CompletionHandler_BoundaryTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.NotEmpty(result.Items);
 
         _output.WriteLine($"空行文档补全项数量: {result.Items.Count()}");
@@ -98,7 +98,7 @@ public class CompletionHandler_BoundaryTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.NotEmpty(result.Items);
 
         _output.WriteLine($"只有注释的文档补全项数量: {result.Items.Count()}");
@@ -127,7 +127,7 @@ public class CompletionHandler_BoundaryTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.NotEmpty(result.Items);
 
         _output.WriteLine($"文件开始位置补全项数量: {result.Items.Count()}");
@@ -156,7 +156,7 @@ public class CompletionHandler_BoundaryTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.NotEmpty(result.Items);
 
         _output.WriteLine($"文件结束位置补全项数量: {result.Items.Count()}");
@@ -189,7 +189,7 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.NotEmpty(result.Items);
 
         _output.WriteLine($"行开始位置补全项数量: {result.Items.Count()}");
@@ -219,7 +219,7 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         // 应该能找到这个超长标识符
         var variables = result.Items.Where(item => item.Kind == CompletionItemKind.Variable).ToList();
@@ -264,7 +264,7 @@ if true {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.NotEmpty(result.Items);
 
         _output.WriteLine($"深层嵌套补全项数量: {result.Items.Count()}");
@@ -299,7 +299,7 @@ func manyParams(a:int, b:int, c:int, d:int, e:int,
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         // 应该能找到这个多参数函数
         var functions = result.Items.Where(item => item.Kind == CompletionItemKind.Function).ToList();
@@ -332,7 +332,7 @@ func manyParams(a:int, b:int, c:int, d:int, e:int,
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         _output.WriteLine($"长字符串场景补全项数量: {result.Items.Count()}");
     }
@@ -367,7 +367,7 @@ func 测试函数() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         _output.WriteLine($"中文注释场景补全项数量: {result.Items.Count()}");
     }
@@ -399,7 +399,7 @@ func test( -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         // 即使有语法错误，补全系统也应该尽力工作
         _output.WriteLine($"语法错误文档补全项数量: {result.Items.Count()}");
@@ -426,7 +426,7 @@ func test( -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         // 不存在的文档应该返回默认补全（关键字等）
         _output.WriteLine($"不存在文档的补全项数量: {result.Items.Count()}");
@@ -455,7 +455,7 @@ func test( -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         // 应该能够处理超出范围的位置
         _output.WriteLine($"超出范围位置补全项数量: {result.Items.Count()}");
@@ -483,7 +483,7 @@ func test( -> void {
         // Act & Assert
         // 应该不抛出异常
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         _output.WriteLine($"负数位置补全项数量: {result.Items.Count()}");
     }
@@ -515,7 +515,7 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.NotEmpty(result.Items);
 
         _output.WriteLine($"只有空格的行补全项数量: {result.Items.Count()}");
@@ -546,7 +546,7 @@ x <- ""line1\nline2\ttab\rcarriage\\backslash\""quote""
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         _output.WriteLine($"转义字符场景补全项数量: {result.Items.Count()}");
     }
@@ -583,12 +583,12 @@ x <- ""line1\nline2\ttab\rcarriage\\backslash\""quote""
         var elapsed = DateTime.Now - startTime;
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         _output.WriteLine($"大量符号表补全项数量: {result.Items.Count()}");
         _output.WriteLine($"补全耗时: {elapsed.TotalMilliseconds} ms");
 
         // 性能要求：应该在 1 秒内完成
-        Assert.True(elapsed.TotalSeconds < 1, "补全响应时间应该在 1 秒内");
+        Assert.Equal(true, elapsed.TotalSeconds < 1);
     }
 }

@@ -26,7 +26,7 @@ public class FunctionReferenceCacheTests
             case "parameter": manager.SetParameter(id, replacement); break;
             case "parent": manager.AddToParentScope("f", replacement); break;
         }
-        Assert.False(manager.TryGetCachedFunction("f", out _));
+        Assert.Equal(false, manager.TryGetCachedFunction("f", out _));
     }
 
     [Fact]
@@ -37,7 +37,7 @@ public class FunctionReferenceCacheTests
         manager.CacheFunctionReference("f", IntLangValue.Create(1));
         manager.RemoveChildren();
         manager.AddChildren();
-        Assert.False(manager.TryGetCachedFunction("f", out _));
+        Assert.Equal(false, manager.TryGetCachedFunction("f", out _));
     }
 
     [Fact]

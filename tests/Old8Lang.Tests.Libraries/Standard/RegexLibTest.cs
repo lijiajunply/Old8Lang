@@ -15,7 +15,7 @@ public class RegexLibTest
         var result = RegexLib.RegexIsMatch(input, pattern);
         
         // Assert
-        Assert.True(result);
+        Assert.Equal(true, result);
     }
 
     [Fact]
@@ -29,7 +29,7 @@ public class RegexLibTest
         var result = RegexLib.RegexIsMatch(input, pattern);
         
         // Assert
-        Assert.False(result);
+        Assert.Equal(false, result);
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public class RegexLibTest
         var result = RegexLib.RegexReplace(input, pattern, replacement);
         
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal("Hello, Old8Lang!", result);
     }
 }

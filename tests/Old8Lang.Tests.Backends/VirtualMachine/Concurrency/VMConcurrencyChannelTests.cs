@@ -65,8 +65,8 @@ public class VMConcurrencyChannelTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
-        Assert.True(Assert.IsType<bool>(result));
+        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.Equal(true, Assert.IsType<bool>(result));
     }
 
     [Fact]
@@ -86,8 +86,8 @@ public class VMConcurrencyChannelTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
-        Assert.True(Assert.IsType<bool>(result));
+        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.Equal(true, Assert.IsType<bool>(result));
     }
 
     [Fact]
@@ -113,7 +113,7 @@ public class VMConcurrencyChannelTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(42, GetIntValue(result));
     }
 
@@ -134,8 +134,8 @@ public class VMConcurrencyChannelTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
-        Assert.True(Assert.IsType<bool>(result));
+        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.Equal(true, Assert.IsType<bool>(result));
     }
 
     [Fact]
@@ -162,7 +162,7 @@ public class VMConcurrencyChannelTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(123, GetIntValue(result));
     }
 
@@ -184,8 +184,8 @@ public class VMConcurrencyChannelTests
 
         // Assert
         var isNull = vm.GetGlobalVariable("isNull");
-        Assert.NotNull(isNull);
-        Assert.True((bool)isNull);
+        Assert.NotNull(isNull); Assert.NotSame(null, isNull);
+        Assert.Equal(true, (bool)isNull);
     }
 
     [Fact]
@@ -248,7 +248,7 @@ public class VMConcurrencyChannelTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(5, GetIntValue(result));
     }
 
@@ -273,8 +273,8 @@ public class VMConcurrencyChannelTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
-        Assert.False(Assert.IsType<bool>(result));
+        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.Equal(false, Assert.IsType<bool>(result));
     }
 
     [Fact]
@@ -335,7 +335,7 @@ public class VMConcurrencyChannelTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(9, GetIntValue(result));
     }
 
@@ -382,7 +382,7 @@ public class VMConcurrencyChannelTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(10, GetIntValue(result));
     }
 
@@ -418,7 +418,7 @@ public class VMConcurrencyChannelTests
         var result3 = vm.GetGlobalVariable("result3");
         Assert.Equal(42, GetIntValue(result1));
         Assert.Equal("hello", result2);
-        Assert.True(Assert.IsType<bool>(result3));
+        Assert.Equal(true, Assert.IsType<bool>(result3));
     }
 
     [Fact]
@@ -475,7 +475,7 @@ public class VMConcurrencyChannelTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(5, GetIntValue(result));
     }
 
@@ -508,6 +508,6 @@ public class VMConcurrencyChannelTests
         vm.Execute();
 
         // Assert
-        Assert.False(Convert.ToBoolean(vm.GetGlobalVariable("alive")));
+        Assert.Equal(false, Convert.ToBoolean(vm.GetGlobalVariable("alive")));
     }
 }

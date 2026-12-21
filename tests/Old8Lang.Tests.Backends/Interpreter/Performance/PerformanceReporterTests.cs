@@ -77,7 +77,7 @@ public class PerformanceReporterTests
 
         // 验证是有效的 JSON
         var parsed = System.Text.Json.JsonDocument.Parse(report);
-        Assert.NotNull(parsed);
+        Assert.NotNull(parsed); Assert.NotSame(null, parsed);
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public class PerformanceReporterTests
         try
         {
             reporter.SaveReport(report, tempFile);
-            Assert.True(File.Exists(tempFile));
+            Assert.Equal(true, File.Exists(tempFile));
             var content = File.ReadAllText(tempFile);
             Assert.Equal(report, content);
         }
@@ -128,7 +128,7 @@ public class PerformanceReporterTests
         try
         {
             reporter.SaveReport(report, tempFile);
-            Assert.True(File.Exists(tempFile));
+            Assert.Equal(true, File.Exists(tempFile));
         }
         finally
         {

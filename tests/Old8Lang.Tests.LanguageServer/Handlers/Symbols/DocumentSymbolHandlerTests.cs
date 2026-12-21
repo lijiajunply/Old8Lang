@@ -38,7 +38,7 @@ func subtract(x:int, y:int) -> int {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var symbols = result.Where(s => s.IsDocumentSymbol).Select(s => s.DocumentSymbol!).ToList();
         testOutputHelper.WriteLine($"Found {symbols.Count} symbols");
@@ -88,7 +88,7 @@ class Animal {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var symbols = result.Where(s => s.IsDocumentSymbol).Select(s => s.DocumentSymbol!).ToList();
         testOutputHelper.WriteLine($"Found {symbols.Count} top-level symbols");
@@ -107,11 +107,11 @@ class Animal {
 
         // 验证类
         var personClass = symbols.FirstOrDefault(s => s.Name == "Person");
-        Assert.NotNull(personClass);
+        Assert.NotNull(personClass); Assert.NotSame(null, personClass);
         Assert.Equal(SymbolKind.Class, personClass.Kind);
 
         var animalClass = symbols.FirstOrDefault(s => s.Name == "Animal");
-        Assert.NotNull(animalClass);
+        Assert.NotNull(animalClass); Assert.NotSame(null, animalClass);
         Assert.Equal(SymbolKind.Class, animalClass.Kind);
 
         // 验证 Person 类的成员
@@ -150,7 +150,7 @@ c <- 3.14
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var symbols = result.Where(s => s.IsDocumentSymbol).Select(s => s.DocumentSymbol!).ToList();
         testOutputHelper.WriteLine($"Found {symbols.Count} variable symbols");
@@ -196,7 +196,7 @@ class Calculator {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var symbols = result.Where(s => s.IsDocumentSymbol).Select(s => s.DocumentSymbol!).ToList();
         testOutputHelper.WriteLine($"Found {symbols.Count} mixed symbols");
@@ -231,7 +231,7 @@ class Calculator {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Empty(result);
         testOutputHelper.WriteLine("Empty document returns no symbols");
     }
@@ -258,7 +258,7 @@ class Calculator {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         testOutputHelper.WriteLine($"Document with only comments has {result.Count()} symbols");
 
         // 注释不应该生成符号
@@ -288,21 +288,21 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var symbols = result.Where(s => s.IsDocumentSymbol).Select(s => s.DocumentSymbol!).ToList();
         var testFunc = symbols.FirstOrDefault(s => s.Name == "test");
 
-        Assert.NotNull(testFunc);
-        Assert.NotNull(testFunc.Range);
-        Assert.NotNull(testFunc.SelectionRange);
+        Assert.NotNull(testFunc); Assert.NotSame(null, testFunc);
+        Assert.NotNull(testFunc.Range); Assert.NotSame(null, testFunc.Range);
+        Assert.NotNull(testFunc.SelectionRange); Assert.NotSame(null, testFunc.SelectionRange);
 
         testOutputHelper.WriteLine($"Function range: {testFunc.Range}");
         testOutputHelper.WriteLine($"Selection range: {testFunc.SelectionRange}");
 
         // Range 应该包含整个函数
-        Assert.True(testFunc.Range.Start.Line >= 0);
-        Assert.True(testFunc.Range.End.Line >= testFunc.Range.Start.Line);
+        Assert.Equal(true, testFunc.Range.Start.Line >= 0);
+        Assert.Equal(true, testFunc.Range.End.Line >= testFunc.Range.Start.Line);
     }
 
     [Fact]
@@ -336,13 +336,13 @@ class OuterClass {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var symbols = result.Where(s => s.IsDocumentSymbol).Select(s => s.DocumentSymbol!).ToList();
         var outerClass = symbols.FirstOrDefault(s => s.Name == "OuterClass");
 
-        Assert.NotNull(outerClass);
-        Assert.NotNull(outerClass.Children);
+        Assert.NotNull(outerClass); Assert.NotSame(null, outerClass);
+        Assert.NotNull(outerClass.Children); Assert.NotSame(null, outerClass.Children);
 
         testOutputHelper.WriteLine($"OuterClass has {outerClass.Children.Count()} children");
 
@@ -371,8 +371,8 @@ class OuterClass {
         );
 
         // Assert
-        Assert.NotNull(options);
-        Assert.NotNull(options.DocumentSelector);
+        Assert.NotNull(options); Assert.NotSame(null, options);
+        Assert.NotNull(options.DocumentSelector); Assert.NotSame(null, options.DocumentSelector);
 
         testOutputHelper.WriteLine($"Document selector: {options.DocumentSelector}");
     }

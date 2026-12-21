@@ -18,18 +18,18 @@ public class IdeEnhancementTests
     [Fact]
     public void DocumentClassifier_RoutesOnlyOld8SourceToLsp()
     {
-        Assert.True(DocumentClassifier.IsOld8Source("/tmp/demo.old8"));
-        Assert.True(DocumentClassifier.IsOld8Source("/tmp/DEMO.OLD8"));
-        Assert.False(DocumentClassifier.IsOld8Source("/tmp/demo.ol"));
-        Assert.False(DocumentClassifier.IsOld8Source("/tmp/demo.json"));
+        Assert.Equal(true, DocumentClassifier.IsOld8Source("/tmp/demo.old8"));
+        Assert.Equal(true, DocumentClassifier.IsOld8Source("/tmp/DEMO.OLD8"));
+        Assert.Equal(false, DocumentClassifier.IsOld8Source("/tmp/demo.ol"));
+        Assert.Equal(false, DocumentClassifier.IsOld8Source("/tmp/demo.json"));
 
         Assert.Equal(IdeDocumentKind.Old8Source, DocumentClassifier.Classify("/tmp/demo.old8"));
         Assert.Equal(IdeDocumentKind.Other, DocumentClassifier.Classify("/tmp/notes.txt"));
 
-        Assert.True(LspClient.IsSyncableDocument("/tmp/demo.old8"));
-        Assert.False(LspClient.IsSyncableDocument("/tmp/demo.ol"));
-        Assert.False(LspClient.IsSyncableDocument("/tmp/o8package.json"));
-        Assert.False(LspClient.IsSyncableDocument("/tmp/.env"));
+        Assert.Equal(true, LspClient.IsSyncableDocument("/tmp/demo.old8"));
+        Assert.Equal(false, LspClient.IsSyncableDocument("/tmp/demo.ol"));
+        Assert.Equal(false, LspClient.IsSyncableDocument("/tmp/o8package.json"));
+        Assert.Equal(false, LspClient.IsSyncableDocument("/tmp/.env"));
     }
 
     [Fact]
@@ -125,19 +125,19 @@ public class IdeEnhancementTests
           }
         }
         """;
-        Assert.True(ProjectConfigValidator.TryValidate(optionalNulls, out var error), error);
+        Assert.Equal(true, ProjectConfigValidator.TryValidate(optionalNulls, out var error));
 
-        Assert.False(ProjectConfigValidator.TryValidate("{\"projectName\": null}", out error));
+        Assert.Equal(false, ProjectConfigValidator.TryValidate("{\"projectName\": null}", out error));
         Assert.Contains("projectName", error);
-        Assert.False(ProjectConfigValidator.TryValidate("{\"version\": null}", out error));
+        Assert.Equal(false, ProjectConfigValidator.TryValidate("{\"version\": null}", out error));
         Assert.Contains("version", error);
-        Assert.False(ProjectConfigValidator.TryValidate("{\"tags\": null}", out error));
-        Assert.False(ProjectConfigValidator.TryValidate("{\"scripts\": null}", out error));
-        Assert.False(ProjectConfigValidator.TryValidate("{\"references\": null}", out error));
-        Assert.False(ProjectConfigValidator.TryValidate("{\"old8lang\": null}", out error));
-        Assert.False(ProjectConfigValidator.TryValidate(
+        Assert.Equal(false, ProjectConfigValidator.TryValidate("{\"tags\": null}", out error));
+        Assert.Equal(false, ProjectConfigValidator.TryValidate("{\"scripts\": null}", out error));
+        Assert.Equal(false, ProjectConfigValidator.TryValidate("{\"references\": null}", out error));
+        Assert.Equal(false, ProjectConfigValidator.TryValidate("{\"old8lang\": null}", out error));
+        Assert.Equal(false, ProjectConfigValidator.TryValidate(
             "{\"old8lang\": {\"environments\": {\"dev\": {\"env\": null}}}}", out error));
-        Assert.False(ProjectConfigValidator.TryValidate(
+        Assert.Equal(false, ProjectConfigValidator.TryValidate(
             "{\"old8lang\": {\"environments\": {\"dev\": {\"debug\": null}}}}", out error));
     }
 
@@ -158,16 +158,16 @@ public class IdeEnhancementTests
     {
         var root = Path.Combine(Path.GetTempPath(), "old8ide", Guid.NewGuid().ToString("N"));
 
-        Assert.True(DocumentClassifier.IsEnvFileName(".env"));
-        Assert.True(DocumentClassifier.IsEnvFileName(".env.local"));
-        Assert.True(DocumentClassifier.IsEnvFileName("prod.env"));
-        Assert.True(DocumentClassifier.IsEnvFileName(".old8env"));
-        Assert.True(DocumentClassifier.IsEnvFileName(".old8env.prod"));
-        Assert.False(DocumentClassifier.IsEnvFileName(".environment"));
+        Assert.Equal(true, DocumentClassifier.IsEnvFileName(".env"));
+        Assert.Equal(true, DocumentClassifier.IsEnvFileName(".env.local"));
+        Assert.Equal(true, DocumentClassifier.IsEnvFileName("prod.env"));
+        Assert.Equal(true, DocumentClassifier.IsEnvFileName(".old8env"));
+        Assert.Equal(true, DocumentClassifier.IsEnvFileName(".old8env.prod"));
+        Assert.Equal(false, DocumentClassifier.IsEnvFileName(".environment"));
 
-        Assert.True(DocumentClassifier.IsOld8EnvFileName(".old8env"));
-        Assert.True(DocumentClassifier.IsOld8EnvFileName(".old8env.dev"));
-        Assert.False(DocumentClassifier.IsOld8EnvFileName(".env"));
+        Assert.Equal(true, DocumentClassifier.IsOld8EnvFileName(".old8env"));
+        Assert.Equal(true, DocumentClassifier.IsOld8EnvFileName(".old8env.dev"));
+        Assert.Equal(false, DocumentClassifier.IsOld8EnvFileName(".env"));
 
         Assert.Equal(EnvFileScope.ProjectCommon,
             DocumentClassifier.ClassifyEnvFile(Path.Combine(root, ".old8env"), root));
@@ -219,7 +219,7 @@ public class IdeEnhancementTests
     {
         var document = EnvDocument.Parse("A=1\nB=2\nA=3\n", isOld8EnvFormat: true);
 
-        Assert.True(document.HasDuplicates);
+        Assert.Equal(true, document.HasDuplicates);
         Assert.Equal([1, 3], document.GetDuplicateLines("A"));
         Assert.Empty(document.GetDuplicateLines("B"));
         Assert.Contains(document.Diagnostics, d => d.Severity == 2 && d.Key == "A");
@@ -244,7 +244,7 @@ public class IdeEnhancementTests
     public void JsonSourceIndex_ReportsDuplicateKeyOffset()
     {
         var index = JsonSourceIndex.Parse("{\n  \"a\": 1,\n  \"a\": 2\n}");
-        Assert.True(index.IsValid);
+        Assert.Equal(true, index.IsValid);
         var duplicate = Assert.Single(index.DuplicateKeys);
         Assert.Equal("a", duplicate.Key);
         Assert.Equal(2, JsonSourceIndex.LineFromOffset("{\n  \"a\": 1,\n  \"a\": 2\n}", duplicate.SecondKeyStart));
@@ -277,12 +277,12 @@ public class IdeEnhancementTests
         Assert.Equal(2, entries.Count);
 
         var dev = Assert.Single(entries, e => e.Name == "dev");
-        Assert.False(dev.IsEnvironmentScript);
+        Assert.Equal(false, dev.IsEnvironmentScript);
         Assert.Equal(3, dev.KeyLine);
         Assert.Equal("run dev", dev.Command);
 
         var deploy = Assert.Single(entries, e => e.Name == "deploy");
-        Assert.True(deploy.IsEnvironmentScript);
+        Assert.Equal(true, deploy.IsEnvironmentScript);
         Assert.Equal("prod", deploy.EnvironmentName);
         Assert.Equal(12, deploy.KeyLine);
 
@@ -301,10 +301,10 @@ public class IdeEnhancementTests
     [Fact]
     public void ProjectScriptIndex_DetectsExplicitEnvFileArguments()
     {
-        Assert.True(ProjectScriptIndex.CommandDeclaresEnvFile("old8 run main.old8 --env .old8env.dev"));
-        Assert.True(ProjectScriptIndex.CommandDeclaresEnvFile("old8 run main.old8 --env=.old8env.dev"));
-        Assert.False(ProjectScriptIndex.CommandDeclaresEnvFile("old8 run main.old8 --verbose"));
-        Assert.False(ProjectScriptIndex.CommandDeclaresEnvFile("echo --environment"));
+        Assert.Equal(true, ProjectScriptIndex.CommandDeclaresEnvFile("old8 run main.old8 --env .old8env.dev"));
+        Assert.Equal(true, ProjectScriptIndex.CommandDeclaresEnvFile("old8 run main.old8 --env=.old8env.dev"));
+        Assert.Equal(false, ProjectScriptIndex.CommandDeclaresEnvFile("old8 run main.old8 --verbose"));
+        Assert.Equal(false, ProjectScriptIndex.CommandDeclaresEnvFile("echo --environment"));
     }
 
     [Fact]
@@ -314,9 +314,9 @@ public class IdeEnhancementTests
                        "    \"description\": \"中文描述\",\r\n" +
                        "    \"note\": \"say \\\"hi\\\"\",\r\n" +
                        "    \"scripts\": {\r\n        \"dev\": \"run old\"\r\n    }\r\n}\r\n";
-        Assert.True(ProjectJsonTextEditor.TryCreate(original, out var editor, out var error), error);
+        Assert.Equal(true, ProjectJsonTextEditor.TryCreate(original, out var editor, out var error));
 
-        Assert.True(editor.TrySetString(["scripts", "dev"], "run new", out var updated, out error), error);
+        Assert.Equal(true, editor.TrySetString(["scripts", "dev"], "run new", out var updated, out error));
         Assert.Contains("\"customField\"", updated);
         Assert.Contains("\"keep\": true", updated);
         Assert.Contains("中文描述", updated);
@@ -327,11 +327,11 @@ public class IdeEnhancementTests
         Assert.DoesNotContain("\n\n", updated.Replace("\r\n", "\n"));
 
         var index = JsonSourceIndex.Parse(updated);
-        Assert.True(index.IsValid, updated);
+        Assert.Equal(true, index.IsValid);
         Assert.Equal("run new", index.FindBySegments("scripts", "dev")?.StringValue);
         Assert.Equal("中文描述", index.FindBySegments("description")?.StringValue);
         Assert.Equal("say \"hi\"", index.FindBySegments("note")?.StringValue);
-        Assert.True(index.FindBySegments("customField", "keep")?.Kind == System.Text.Json.JsonValueKind.True);
+        Assert.Equal(true, index.FindBySegments("customField", "keep")?.Kind == System.Text.Json.JsonValueKind.True);
     }
 
     [Fact]
@@ -341,15 +341,15 @@ public class IdeEnhancementTests
         Assert.Equal("fu", prefix.Text);
         Assert.Equal(4, prefix.StartOffset);
 
-        Assert.True(Old8EditContext.IsInCommentOrString("a // x", 5));
-        Assert.True(Old8EditContext.IsInCommentOrString("a = \"str\"", 7));
-        Assert.False(Old8EditContext.IsInCommentOrString("a = \"str\"", 9));
-        Assert.False(Old8EditContext.IsInCommentOrString("let value = 1", 6));
+        Assert.Equal(true, Old8EditContext.IsInCommentOrString("a // x", 5));
+        Assert.Equal(true, Old8EditContext.IsInCommentOrString("a = \"str\"", 7));
+        Assert.Equal(false, Old8EditContext.IsInCommentOrString("a = \"str\"", 9));
+        Assert.Equal(false, Old8EditContext.IsInCommentOrString("let value = 1", 6));
 
-        Assert.True(Old8EditContext.IsAfterMemberAccessDot("a.", 2));
-        Assert.False(Old8EditContext.IsAfterMemberAccessDot("a.b", 3));
-        Assert.True(Old8EditContext.IsDecimalPoint("3.", 2));
-        Assert.False(Old8EditContext.IsDecimalPoint("a.", 2));
+        Assert.Equal(true, Old8EditContext.IsAfterMemberAccessDot("a.", 2));
+        Assert.Equal(false, Old8EditContext.IsAfterMemberAccessDot("a.b", 3));
+        Assert.Equal(true, Old8EditContext.IsDecimalPoint("3.", 2));
+        Assert.Equal(false, Old8EditContext.IsDecimalPoint("a.", 2));
     }
 
     [Fact]
@@ -460,48 +460,48 @@ public class IdeEnhancementTests
     public void ProjectJsonTextEditor_AddsAndRemovesPropertiesAndArrayItems()
     {
         const string threeProps = "{\n  \"a\": 1,\n  \"b\": 2,\n  \"c\": 3\n}";
-        Assert.True(ProjectJsonTextEditor.TryCreate(threeProps, out var editor, out var error), error);
+        Assert.Equal(true, ProjectJsonTextEditor.TryCreate(threeProps, out var editor, out var error));
 
-        Assert.True(editor.TryAddProperty([], "scripts", "{}", out var withScripts, out error), error);
+        Assert.Equal(true, editor.TryAddProperty([], "scripts", "{}", out var withScripts, out error));
         var added = JsonSourceIndex.Parse(withScripts);
-        Assert.True(added.IsValid, withScripts);
+        Assert.Equal(true, added.IsValid);
         Assert.Equal(JsonValueKind.Object, added.FindBySegments("scripts")?.Kind);
         Assert.Equal(JsonValueKind.Number, added.FindBySegments("a")?.Kind);
 
         // 键名中的引号与反斜杠必须转义，旧实现会写入空键。
-        Assert.True(ProjectJsonTextEditor.TryCreate(withScripts, out var escapingEditor, out error), error);
-        Assert.True(escapingEditor.TryAddProperty([], "a\"b\\c", "1", out var escapedKey, out error), error);
+        Assert.Equal(true, ProjectJsonTextEditor.TryCreate(withScripts, out var escapingEditor, out error));
+        Assert.Equal(true, escapingEditor.TryAddProperty([], "a\"b\\c", "1", out var escapedKey, out error));
         var escapedIndex = JsonSourceIndex.Parse(escapedKey);
-        Assert.True(escapedIndex.IsValid, escapedKey);
+        Assert.Equal(true, escapedIndex.IsValid);
         Assert.Equal(JsonValueKind.Number, escapedIndex.FindBySegments("a\"b\\c")?.Kind);
 
         // 删除中间项：前一项的逗号保留，后续项仍可解析。
-        Assert.True(editor.TryRemoveProperty([], "b", out var removedMiddle, out error), error);
+        Assert.Equal(true, editor.TryRemoveProperty([], "b", out var removedMiddle, out error));
         Assert.Equal("{\n  \"a\": 1,\n  \"c\": 3\n}", removedMiddle);
-        Assert.True(JsonSourceIndex.Parse(removedMiddle).IsValid, removedMiddle);
+        Assert.Equal(true, JsonSourceIndex.Parse(removedMiddle).IsValid);
 
         // 删除末尾项：前一项的逗号要一并移除，不留下尾随逗号。
-        Assert.True(ProjectJsonTextEditor.TryCreate(removedMiddle, out var tailEditor, out error), error);
-        Assert.True(tailEditor.TryRemoveProperty([], "c", out var removedLast, out error), error);
+        Assert.Equal(true, ProjectJsonTextEditor.TryCreate(removedMiddle, out var tailEditor, out error));
+        Assert.Equal(true, tailEditor.TryRemoveProperty([], "c", out var removedLast, out error));
         Assert.Equal("{\n  \"a\": 1\n}", removedLast);
-        Assert.True(JsonSourceIndex.Parse(removedLast).IsValid, removedLast);
+        Assert.Equal(true, JsonSourceIndex.Parse(removedLast).IsValid);
 
         const string arrayJson = "{\n  \"tags\": [\n    \"a\",\n    \"b\",\n    \"c\"\n  ]\n}";
-        Assert.True(ProjectJsonTextEditor.TryCreate(arrayJson, out var arrayEditor, out error), error);
-        Assert.True(arrayEditor.TryAddArrayItem("tags", "\"d\"", out var addedItem, out error), error);
+        Assert.Equal(true, ProjectJsonTextEditor.TryCreate(arrayJson, out var arrayEditor, out error));
+        Assert.Equal(true, arrayEditor.TryAddArrayItem("tags", "\"d\"", out var addedItem, out error));
         var addedItemIndex = JsonSourceIndex.Parse(addedItem);
-        Assert.True(addedItemIndex.IsValid, addedItem);
+        Assert.Equal(true, addedItemIndex.IsValid);
         Assert.Equal(4, addedItemIndex.FindBySegments("tags")?.Children.Count);
 
-        Assert.True(arrayEditor.TryRemoveArrayItem("tags", 0, out var removedHead, out error), error);
+        Assert.Equal(true, arrayEditor.TryRemoveArrayItem("tags", 0, out var removedHead, out error));
         var removedHeadTags = JsonSourceIndex.Parse(removedHead).FindBySegments("tags");
-        Assert.True(JsonSourceIndex.Parse(removedHead).IsValid, removedHead);
+        Assert.Equal(true, JsonSourceIndex.Parse(removedHead).IsValid);
         Assert.Equal(2, removedHeadTags?.Children.Count);
         Assert.Equal("b", removedHeadTags?.Children[0].StringValue);
 
-        Assert.True(arrayEditor.TryRemoveArrayItem("tags", 2, out var removedTail, out error), error);
+        Assert.Equal(true, arrayEditor.TryRemoveArrayItem("tags", 2, out var removedTail, out error));
         var removedTailIndex = JsonSourceIndex.Parse(removedTail);
-        Assert.True(removedTailIndex.IsValid, removedTail);
+        Assert.Equal(true, removedTailIndex.IsValid);
         Assert.Equal(2, removedTailIndex.FindBySegments("tags")?.Children.Count);
         Assert.Equal("b", removedTailIndex.FindBySegments("tags")?.Children[1].StringValue);
     }
@@ -509,28 +509,28 @@ public class IdeEnhancementTests
     [Fact]
     public void ProjectConfigValidator_RejectsBrokenStructuresOnSave()
     {
-        Assert.True(ProjectConfigValidator.TryValidate("{\"projectName\":\"demo\",\"unknown\":1}", out var error), error);
+        Assert.Equal(true, ProjectConfigValidator.TryValidate("{\"projectName\":\"demo\",\"unknown\":1}", out var error));
         Assert.Null(error);
 
-        Assert.False(ProjectConfigValidator.TryValidate("{", out error));
+        Assert.Equal(false, ProjectConfigValidator.TryValidate("{", out error));
         Assert.Contains("JSON 无效", error);
 
-        Assert.False(ProjectConfigValidator.TryValidate("{\n  \"a\": 1,\n  \"a\": 2\n}", out error));
+        Assert.Equal(false, ProjectConfigValidator.TryValidate("{\n  \"a\": 1,\n  \"a\": 2\n}", out error));
         Assert.Contains("重复的键", error);
 
-        Assert.False(ProjectConfigValidator.TryValidate("{\"main\": 42}", out error));
+        Assert.Equal(false, ProjectConfigValidator.TryValidate("{\"main\": 42}", out error));
         Assert.Contains("main", error);
 
-        Assert.False(ProjectConfigValidator.TryValidate("{\"references\": {}}", out error));
+        Assert.Equal(false, ProjectConfigValidator.TryValidate("{\"references\": {}}", out error));
         Assert.Contains("references", error);
 
-        Assert.False(ProjectConfigValidator.TryValidate("{\"references\": [{\"packageId\": 1}]}", out error));
+        Assert.Equal(false, ProjectConfigValidator.TryValidate("{\"references\": [{\"packageId\": 1}]}", out error));
         Assert.Contains("packageId", error);
 
-        Assert.False(ProjectConfigValidator.TryValidate("{\"old8lang\": {\"environments\": {\"prod\": []}}}", out error));
+        Assert.Equal(false, ProjectConfigValidator.TryValidate("{\"old8lang\": {\"environments\": {\"prod\": []}}}", out error));
         Assert.Contains("prod", error);
 
-        Assert.False(ProjectConfigValidator.TryValidate("[]", out error));
+        Assert.Equal(false, ProjectConfigValidator.TryValidate("[]", out error));
         Assert.Contains("JSON 对象", error);
     }
 
@@ -555,11 +555,11 @@ public class IdeEnhancementTests
     [Fact]
     public void Old8EditContext_DistinguishesDecimalFromIdentifierMemberAccess()
     {
-        Assert.True(Old8EditContext.IsDecimalPoint("3.14", 2));
-        Assert.True(Old8EditContext.IsDecimalPoint("1_000.", 6));
-        Assert.False(Old8EditContext.IsDecimalPoint("user1.", 6));
-        Assert.False(Old8EditContext.IsDecimalPoint("foo_1.", 6));
-        Assert.False(Old8EditContext.IsDecimalPoint("a.", 2));
+        Assert.Equal(true, Old8EditContext.IsDecimalPoint("3.14", 2));
+        Assert.Equal(true, Old8EditContext.IsDecimalPoint("1_000.", 6));
+        Assert.Equal(false, Old8EditContext.IsDecimalPoint("user1.", 6));
+        Assert.Equal(false, Old8EditContext.IsDecimalPoint("foo_1.", 6));
+        Assert.Equal(false, Old8EditContext.IsDecimalPoint("a.", 2));
     }
 
     [Fact]
@@ -569,17 +569,17 @@ public class IdeEnhancementTests
         try
         {
             var tab = new DocumentTabViewModel(path, "v1", workspaceRoot: directory);
-            Assert.False(tab.CheckExternalModification());
+            Assert.Equal(false, tab.CheckExternalModification());
 
             // 时间戳回退、同秒覆盖都要靠内容哈希检出。
             File.WriteAllText(path, "v2");
             File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddMinutes(-10));
-            Assert.True(tab.CheckExternalModification());
+            Assert.Equal(true, tab.CheckExternalModification());
 
             tab.MarkDiskContent("v2");
-            Assert.False(tab.HasExternalConflict);
-            Assert.False(tab.IsDirty);
-            Assert.False(tab.CheckExternalModification());
+            Assert.Equal(false, tab.HasExternalConflict);
+            Assert.Equal(false, tab.IsDirty);
+            Assert.Equal(false, tab.CheckExternalModification());
         }
         finally
         {
@@ -616,7 +616,7 @@ public class IdeEnhancementTests
         var hierarchyItem = new LspHierarchyItem("x", 12, "file:///tmp/o8package.json", range, range, default);
         Assert.Empty(await client.RequestIncomingCallsAsync(hierarchyItem));
         Assert.Empty(await client.RequestOutgoingCallsAsync(hierarchyItem));
-        Assert.False(await client.UpdateDebugSnapshotAsync(json, 0, 0, null, clear: true));
+        Assert.Equal(false, await client.UpdateDebugSnapshotAsync(json, 0, 0, null, clear: true));
 
         await client.DidOpenAsync(json, "{}", 1);
         await client.DidChangeAsync(json, "{}", 2);
@@ -633,7 +633,7 @@ public class IdeEnhancementTests
         try
         {
             var tab = new DocumentTabViewModel(path, original, workspaceRoot: directory);
-            Assert.True(tab.IsProjectConfig);
+            Assert.Equal(true, tab.IsProjectConfig);
             var form = new ProjectFormViewModel(tab);
 
             form.NewScriptName = "dev";
@@ -641,7 +641,7 @@ public class IdeEnhancementTests
             form.AddScriptCommand.Execute(null);
 
             var afterScript = JsonSourceIndex.Parse(tab.Document.Text);
-            Assert.True(afterScript.IsValid, tab.Document.Text);
+            Assert.Equal(true, afterScript.IsValid);
             Assert.Equal("old8 run dev", afterScript.FindBySegments("scripts", "dev")?.StringValue);
             Assert.Equal("", form.NewScriptName);
 
@@ -701,7 +701,7 @@ public class IdeEnhancementTests
             var tab = new DocumentTabViewModel(path, original + "\n", workspaceRoot: directory);
             var form = new ProjectFormViewModel(tab);
 
-            Assert.True(form.HasSelectedEnvironment);
+            Assert.Equal(true, form.HasSelectedEnvironment);
             Assert.Equal("prod", form.SelectedEnvironment);
 
             form.EnvRuntime = "vm";
@@ -711,12 +711,12 @@ public class IdeEnhancementTests
 
             var variable = Assert.Single(form.EnvironmentVariables);
             variable.ToggleRevealCommand.Execute(null);
-            Assert.True(variable.IsRevealed);
+            Assert.Equal(true, variable.IsRevealed);
             form.MaskAllRevealed();
-            Assert.False(variable.IsRevealed);
+            Assert.Equal(false, variable.IsRevealed);
 
             form.SelectedEnvironment = null;
-            Assert.False(form.HasSelectedEnvironment);
+            Assert.Equal(false, form.HasSelectedEnvironment);
             var before = tab.Document.Text;
             form.EnvRuntime = "il";
             form.EnvLogLevel = "debug";
@@ -737,16 +737,16 @@ public class IdeEnhancementTests
         try
         {
             var tab = new DocumentTabViewModel(path, content, workspaceRoot: directory);
-            Assert.True(tab.IsEnvFile);
+            Assert.Equal(true, tab.IsEnvFile);
             var form = new EnvFormViewModel(tab, directory);
             tab.EnvForm = form;
 
             var row = form.Rows[0];
             row.ToggleRevealCommand.Execute(null);
-            Assert.True(row.IsRevealed);
+            Assert.Equal(true, row.IsRevealed);
 
             form.MaskAllRevealed();
-            Assert.False(row.IsRevealed);
+            Assert.Equal(false, row.IsRevealed);
         }
         finally
         {
@@ -766,20 +766,20 @@ public class IdeEnhancementTests
 
             // 创建目录与嵌套文件
             var dirPath = ws.CreateDirectory(root, "src/utils");
-            Assert.True(Directory.Exists(dirPath));
+            Assert.Equal(true, Directory.Exists(dirPath));
 
             var filePath = ws.CreateFile(dirPath, "helper.old8", "PrintLine(\"hi\")\n");
-            Assert.True(File.Exists(filePath));
+            Assert.Equal(true, File.Exists(filePath));
             Assert.Equal("PrintLine(\"hi\")\n", File.ReadAllText(filePath));
 
             // 重命名文件与目录
             var renamedFile = ws.RenamePath(filePath, "math.old8");
-            Assert.False(File.Exists(filePath));
-            Assert.True(File.Exists(renamedFile));
+            Assert.Equal(false, File.Exists(filePath));
+            Assert.Equal(true, File.Exists(renamedFile));
 
             var renamedDir = ws.RenamePath(dirPath, "common");
-            Assert.False(Directory.Exists(dirPath));
-            Assert.True(File.Exists(Path.Combine(renamedDir, "math.old8")));
+            Assert.Equal(false, Directory.Exists(dirPath));
+            Assert.Equal(true, File.Exists(Path.Combine(renamedDir, "math.old8")));
 
             // 禁止路径逃逸、重名覆盖与删除/重命名工作区根
             Assert.Throws<ArgumentException>(() => ws.CreateFile(root, "../escape.old8"));
@@ -789,7 +789,7 @@ public class IdeEnhancementTests
 
             // 删除目录
             ws.DeletePath(renamedDir);
-            Assert.False(Directory.Exists(renamedDir));
+            Assert.Equal(false, Directory.Exists(renamedDir));
         }
         finally
         {

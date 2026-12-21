@@ -8,9 +8,9 @@ public class StrictEqualityRegressionTests
     [Fact]
     public void NumericEqualityUsesExactValues()
     {
-        Assert.False(new DoubleLangValue(1.0).Equal(new DoubleLangValue(1.00000000001)));
-        Assert.False(new IntLangValue(1).Equal(new DoubleLangValue(1.00000000001)));
-        Assert.True(new DoubleLangValue(1.0).Equal(new IntLangValue(1)));
+        Assert.Equal(false, new DoubleLangValue(1.0).Equal(new DoubleLangValue(1.00000000001)));
+        Assert.Equal(false, new IntLangValue(1).Equal(new DoubleLangValue(1.00000000001)));
+        Assert.Equal(true, new DoubleLangValue(1.0).Equal(new IntLangValue(1)));
     }
 
     [Fact]

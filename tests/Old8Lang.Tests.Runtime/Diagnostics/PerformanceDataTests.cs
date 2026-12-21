@@ -24,7 +24,7 @@ public class PerformanceDataTests
         Assert.Equal(PerformanceCounterType.ExecutionTime, dataPoint.Type);
         Assert.Equal(100.5, dataPoint.Value);
         Assert.Equal("ms", dataPoint.Unit);
-        Assert.True(dataPoint.Timestamp <= DateTime.Now);
+        Assert.Equal(true, dataPoint.Timestamp <= DateTime.Now);
     }
 
     [Fact]
@@ -134,7 +134,7 @@ public class PerformanceDataTests
         var stdDev = stats.GetStandardDeviation();
 
         // Assert
-        Assert.True(stdDev is > 14 and < 15); // 标准差约为 14.14
+        Assert.Equal(true, stdDev is > 14 and < 15); // 标准差约为 14.14
     }
 
     [Fact]
@@ -144,7 +144,7 @@ public class PerformanceDataTests
         var stats = new MemoryUsageStats();
 
         // Assert
-        Assert.True(stats.Timestamp <= DateTime.Now);
+        Assert.Equal(true, stats.Timestamp <= DateTime.Now);
         Assert.Equal(0, stats.ManagedMemoryBytes);
         Assert.Equal(0, stats.UnmanagedMemoryBytes);
         Assert.Equal(0, stats.Gen0Collections);
@@ -196,9 +196,9 @@ public class PerformanceDataTests
         Assert.Equal("testSession", session.Name);
         Assert.Equal("test.old8", session.SourceFilePath);
         Assert.Equal("解释模式", session.ExecutionMode);
-        Assert.True(session.IsActive);
-        Assert.True(session.StartTime <= DateTime.Now);
-        Assert.False(session.EndTime.HasValue);
+        Assert.Equal(true, session.IsActive);
+        Assert.Equal(true, session.StartTime <= DateTime.Now);
+        Assert.Equal(false, session.EndTime.HasValue);
         Assert.Empty(session.FunctionStats);
         Assert.Empty(session.MemoryHistory);
         Assert.Empty(session.DataPoints);
@@ -213,13 +213,14 @@ public class PerformanceDataTests
         var startTime = session.StartTime;
 
         // Act
-        Assert.True(session.IsActive);
+        Assert.Equal(true, session.IsActive);
         session.EndSession();
 
         // Assert
-        Assert.False(session.IsActive);
-        Assert.True(session.EndTime.HasValue);
-        Assert.True(session.EndTime.Value >= startTime);
+        Assert.Equal(false, session.IsActive);
+        Assert.NotNull(session.EndTime);
+        Assert.NotSame(null, session.EndTime);
+        Assert.Equal(true, session.EndTime.Value >= startTime);
     }
 
     [Fact]
@@ -248,8 +249,8 @@ public class PerformanceDataTests
 
         // Assert
         Assert.Equal(2, session.FunctionStats.Count);
-        Assert.True(session.FunctionStats.ContainsKey("func1"));
-        Assert.True(session.FunctionStats.ContainsKey("func2"));
+        Assert.Equal(true, session.FunctionStats.ContainsKey("func1"));
+        Assert.Equal(true, session.FunctionStats.ContainsKey("func2"));
         
         var func1Stats = session.FunctionStats["func1"];
         Assert.Equal(2, func1Stats.CallCount);

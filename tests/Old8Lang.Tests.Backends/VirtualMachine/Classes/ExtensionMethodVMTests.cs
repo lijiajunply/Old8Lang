@@ -32,7 +32,7 @@ public class ExtensionMethodVMTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(10, result);
     }
 
@@ -61,7 +61,7 @@ public class ExtensionMethodVMTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(15, result);
     }
 
@@ -96,7 +96,7 @@ public class ExtensionMethodVMTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal("HelloHelloHello", result);
     }
 
@@ -129,7 +129,7 @@ public class ExtensionMethodVMTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(15, result);
     }
 
@@ -152,7 +152,7 @@ public class ExtensionMethodVMTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(15, result);
     }
 
@@ -175,7 +175,7 @@ public class ExtensionMethodVMTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(11.0, result);
     }
 
@@ -219,7 +219,7 @@ public class ExtensionMethodVMTests
 
         Assert.Equal(10, doubled);
         Assert.Equal(15, tripled);
-        Assert.False((bool)isEven!);
+        Assert.Equal(false, (bool)isEven!);
     }
 
     /// <summary>
@@ -251,7 +251,7 @@ public class ExtensionMethodVMTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(16, result); // (5 + 3) * 2 = 16
     }
 
@@ -319,8 +319,8 @@ public class ExtensionMethodVMTests
         var result1 = vm.GetGlobalVariable("result1");
         var result2 = vm.GetGlobalVariable("result2");
 
-        Assert.True((bool)result1!);
-        Assert.False((bool)result2!);
+        Assert.Equal(true, (bool)result1!);
+        Assert.Equal(false, (bool)result2!);
     }
 
     /// <summary>
@@ -356,7 +356,7 @@ public class ExtensionMethodVMTests
         var positive = vm.GetGlobalVariable("positive");
 
         Assert.Equal("42", str);
-        Assert.True((bool)positive!);
+        Assert.Equal(true, (bool)positive!);
     }
 
     /// <summary>
@@ -429,7 +429,7 @@ public class ExtensionMethodVMTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(120, result); // 5! = 120
     }
 
@@ -462,7 +462,7 @@ public class ExtensionMethodVMTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(10, result);
     }
 
@@ -531,7 +531,7 @@ public class ExtensionMethodVMTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(55, result); // 1+2+3+...+10 = 55
     }
 
@@ -600,7 +600,7 @@ public class ExtensionMethodVMTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(0, result);
     }
 
@@ -629,7 +629,7 @@ public class ExtensionMethodVMTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(42, result);
     }
 }

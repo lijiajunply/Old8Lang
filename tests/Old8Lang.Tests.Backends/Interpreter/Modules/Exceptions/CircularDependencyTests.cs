@@ -25,7 +25,7 @@ public class CircularDependencyTests(ITestOutputHelper output) : ModuleImportTes
         // Assert
         Assert.Null(exception);
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
     }
 
     [Fact]
@@ -76,7 +76,7 @@ result <- a.funcA() + b.funcB()
         {
             // 如果没有异常，应该有合理的结果
             var result = interpreter.Manager.GetValue(new LangId("result"));
-            Assert.NotNull(result);
+            Assert.NotNull(result); Assert.NotSame(null, result);
         }
     }
 
@@ -120,8 +120,8 @@ result <- a.getA()
 
         // Assert
         // 间接循环依赖应该被检测到并抛出异常
-        Assert.NotNull(exception);
-        Assert.True(exception.Message.Contains("circular", StringComparison.OrdinalIgnoreCase) ||
+        Assert.NotNull(exception); Assert.NotSame(null, exception);
+        Assert.Equal(true, exception.Message.Contains("circular", StringComparison.OrdinalIgnoreCase) ||
                    exception.Message.Contains("循环依赖"));
     }
 
@@ -149,10 +149,9 @@ result <- self.getValue()
 
         // Assert
         // 自依赖应该被检测并拒绝
-        if (exception != null)
-        {
-            Output.WriteLine($"自依赖被正确检测: {exception.Message}");
-        }
+        Assert.NotNull(exception);
+        Assert.NotSame(null, exception);
+        Assert.Contains("circular", exception.Message.ToLowerInvariant());
     }
 
     [Fact]
@@ -310,8 +309,8 @@ result <- core.initialize()
 
         // Assert
         // 复杂的循环依赖网络应该被检测到并抛出异常
-        Assert.NotNull(exception);
-        Assert.True(exception.Message.Contains("circular", StringComparison.OrdinalIgnoreCase) ||
+        Assert.NotNull(exception); Assert.NotSame(null, exception);
+        Assert.Equal(true, exception.Message.Contains("circular", StringComparison.OrdinalIgnoreCase) ||
                    exception.Message.Contains("循环依赖"));
     }
 
@@ -359,8 +358,8 @@ result <- a.ClassA()
 
         // Assert
         // 类相关的循环依赖应该被检测到并抛出异常
-        Assert.NotNull(exception);
-        Assert.True(exception.Message.Contains("circular", StringComparison.OrdinalIgnoreCase) ||
+        Assert.NotNull(exception); Assert.NotSame(null, exception);
+        Assert.Equal(true, exception.Message.Contains("circular", StringComparison.OrdinalIgnoreCase) ||
                    exception.Message.Contains("循环依赖"));
     }
 
@@ -401,7 +400,7 @@ try {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         if (result is AST.Expression.Value.StringLangValue stringResult)
         {
@@ -409,7 +408,7 @@ try {
             if (message.Contains("Circular"))
             {
                 Output.WriteLine($"循环依赖错误消息: {message}");
-                Assert.True(message.Length > 20, "错误消息应该提供有用的信息");
+                Assert.Equal(true, message.Length > 20);
             }
         }
     }

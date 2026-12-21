@@ -72,8 +72,7 @@ public class MediumProgramPerformanceTests
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(threadException).Throw();
 
         // Assert
-        Assert.True(avgTime < TargetExecutionTimeMs,
-            $"平均执行时间 {avgTime}ms 超过目标 {TargetExecutionTimeMs}ms");
+        Assert.Equal(true, avgTime < TargetExecutionTimeMs);
     }
 
     [Fact]
@@ -125,10 +124,10 @@ public class MediumProgramPerformanceTests
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(threadException).Throw();
 
         // Assert
-        Assert.NotNull(metrics);
-        Assert.True(metrics!.ExecutionTimeMs > 0, "执行时间应该被记录");
-        Assert.True(metrics.VariableLookupCount > 0, "变量查找次数应该被记录");
-        Assert.True(metrics.CacheHitRate >= 0, "缓存命中率应该被计算");
+        Assert.NotNull(metrics); Assert.NotSame(null, metrics);
+        Assert.Equal(true, metrics!.ExecutionTimeMs > 0);
+        Assert.Equal(true, metrics.VariableLookupCount > 0);
+        Assert.Equal(true, metrics.CacheHitRate >= 0);
     }
 
     [Fact]
@@ -179,9 +178,8 @@ public class MediumProgramPerformanceTests
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(threadException).Throw();
 
         // Assert - 中等规模程序应该有良好的缓存命中率
-        Assert.NotNull(metrics);
-        Assert.True(metrics!.CacheHitRate > 0.70,
-            $"缓存命中率 {metrics.CacheHitRate:P} 低于 70%");
+        Assert.NotNull(metrics); Assert.NotSame(null, metrics);
+        Assert.Equal(true, metrics!.CacheHitRate > 0.70);
     }
 
     private static double CalculateAverage(long[] values)

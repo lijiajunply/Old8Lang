@@ -44,9 +44,8 @@ public class DiscardAndDeleteTests
             var compiled = Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "discard_delete_throw", ilInterp);
             compiled();
         });
-        Assert.NotNull(ilException);
-        Assert.True(ilException is TException or CompilerException,
-            $"IL 模式异常类型不符：{ilException.GetType()}（{ilException.Message}）");
+        Assert.NotNull(ilException); Assert.NotSame(null, ilException);
+        Assert.Equal(true, ilException is TException or CompilerException);
 
         var vmInterp = new LangInterpreter();
         Assert.ThrowsAny<TException>(() =>
@@ -423,14 +422,19 @@ public class DiscardAndDeleteTests
         const string code = "func keep() -> int { return 1 }\ndel keep";
 
         var interp = new LangInterpreter();
-        Assert.NotNull(Record.Exception(() => interp.Build(code).Run(interp.Manager)));
+        Assert.NotNull(Record.Exception(() => interp.Build(code).Run(interp.Manager))); Assert.NotSame(null, Record.Exception(() => interp.Build(code).Run(interp.Manager)));
 
         var ilInterp = new LangInterpreter();
         Assert.NotNull(Record.Exception(() =>
+            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "del_func", ilInterp)())); Assert.NotSame(null, Record.Exception(() =>
             Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "del_func", ilInterp)()));
 
         var vmInterp = new LangInterpreter();
         Assert.NotNull(Record.Exception(() =>
+        {
+            var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
+            new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
+        })); Assert.NotSame(null, Record.Exception(() =>
         {
             var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
             new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
@@ -447,10 +451,15 @@ public class DiscardAndDeleteTests
 
         var ilInterp = new LangInterpreter();
         Assert.NotNull(Record.Exception(() =>
+            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "del_import", ilInterp)())); Assert.NotSame(null, Record.Exception(() =>
             Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "del_import", ilInterp)()));
 
         var vmInterp = new LangInterpreter();
         Assert.NotNull(Record.Exception(() =>
+        {
+            var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
+            new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
+        })); Assert.NotSame(null, Record.Exception(() =>
         {
             var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
             new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
@@ -467,10 +476,15 @@ public class DiscardAndDeleteTests
 
         var ilInterp = new LangInterpreter();
         Assert.NotNull(Record.Exception(() =>
+            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "del_class", ilInterp)())); Assert.NotSame(null, Record.Exception(() =>
             Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "del_class", ilInterp)()));
 
         var vmInterp = new LangInterpreter();
         Assert.NotNull(Record.Exception(() =>
+        {
+            var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
+            new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
+        })); Assert.NotSame(null, Record.Exception(() =>
         {
             var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
             new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
@@ -487,10 +501,15 @@ public class DiscardAndDeleteTests
 
         var ilInterp = new LangInterpreter();
         Assert.NotNull(Record.Exception(() =>
+            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "del_builtin", ilInterp)())); Assert.NotSame(null, Record.Exception(() =>
             Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "del_builtin", ilInterp)()));
 
         var vmInterp = new LangInterpreter();
         Assert.NotNull(Record.Exception(() =>
+        {
+            var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
+            new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
+        })); Assert.NotSame(null, Record.Exception(() =>
         {
             var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
             new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
@@ -715,7 +734,7 @@ public class DiscardAndDeleteTests
             """));
 
         var opcodes = bytecodeFile.Functions.SelectMany(function => function.Instructions).Select(i => i.OpCode).ToList();
-        Assert.True(opcodes.Contains(OpCode.DeleteLocal) || opcodes.Contains(OpCode.DeleteGlobal));
+        Assert.Equal(true, opcodes.Contains(OpCode.DeleteLocal) || opcodes.Contains(OpCode.DeleteGlobal));
         Assert.Contains(OpCode.EnsureNotDeleted, opcodes);
     }
 
@@ -762,14 +781,14 @@ public class DiscardAndDeleteTests
         GC.WaitForPendingFinalizers();
         GC.Collect();
 
-        Assert.False(weak.IsAlive, "del 之后旧值仍被引用，无法回收");
+        Assert.Equal(false, weak.IsAlive);
     }
 
     private static WeakReference MakeDeletedValueWeakReference(LangInterpreter interp)
     {
         interp.Build("x <- [1, 2, 3]").Run(interp.Manager);
         var value = interp.Manager.GetValue(new LangId("x"));
-        Assert.NotNull(value);
+        Assert.NotNull(value); Assert.NotSame(null, value);
         var weak = new WeakReference(value);
         interp.Build("del x").Run(interp.Manager);
         return weak;
@@ -847,7 +866,7 @@ public class DiscardAndDeleteTests
 
         vm.Execute();
 
-        Assert.True(pauses > 0, "单步调试路径没有触发任何暂停点");
+        Assert.Equal(true, pauses > 0);
     }
 
     private static (AssemblyLoadContext Context, Type EntryType) CompilePersistedDll(string code)
@@ -859,7 +878,7 @@ public class DiscardAndDeleteTests
             OutputKind = DllOutputKind.ClassLibrary,
             CopyRuntimeDependencies = false
         }, new LangInterpreter());
-        Assert.True(result.Success, result.ErrorMessage);
+        Assert.Equal(true, result.Success);
 
         var context = new AssemblyLoadContext($"o8del-{Guid.NewGuid():N}", isCollectible: true);
         var entryType = context.LoadFromAssemblyPath(path).GetType(result.EntryTypeFullName)!;

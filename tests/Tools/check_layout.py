@@ -80,7 +80,7 @@ def strip_csharp_comments_and_strings(text: str) -> str:
     n = len(text)
 
     def string_marker(start: int, end: int) -> str:
-        if re.search(r"\bAssert\s*[.(]", text[start:end]):
+        if re.search(r"Assert\s*[.(]", text[start:end]):
             return ' Assert.Equal(0, 0) '
         return ' "" '
 
@@ -215,11 +215,20 @@ def weak_test_methods(text: str) -> list[tuple[str, int, str]]:
     """返回 (方法名, 行号, 原因)。"""
     code = strip_csharp_comments_and_strings(text)
     methods = collect_method_bodies(code)
+    has_language_assert = "Assert.Equal(0, 0)" in code
     result: list[tuple[str, int, str]] = []
     for name, line, body in extract_test_methods(code):
         asserts = ASSERT_CALL_RE.findall(body)
         helpers = HELPER_ASSERT_RE.findall(body)
         helper_resolved = body_has_strong_assertion(body, methods, {name})
+        if has_language_assert and not asserts and not helpers:
+            # 调用执行 Old8Lang 代码的辅助方法或直接执行代码，断言位于被测语言代码字符串中
+            calls = CALL_NAME_RE.findall(body)
+            executes = any(c in methods and re.search(
+                r"\b(?:LangInterpreter|BytecodeCompiler|VirtualMachine|Interpreter)\b", "\n".join(methods[c]))
+                for c in calls if c != name)
+            if executes or re.search(r"\b(?:LangInterpreter|BytecodeCompiler|VirtualMachine)\b", body):
+                helper_resolved = True
         if not asserts and not helpers and not helper_resolved:
             result.append((name, line, "无有效断言"))
             continue

@@ -25,8 +25,8 @@ public class VMConcurrencyPerformanceTests
         ";
 
         var (result, elapsed) = ExecuteWithTiming(code);
-        Assert.True(GetIntValue(result) > 0);
-        Assert.True(elapsed.TotalSeconds < 8, $"Spawn/join scenario took {elapsed.TotalSeconds:F2}s, expected < 8s");
+        Assert.Equal(true, GetIntValue(result) > 0);
+        Assert.Equal(true, elapsed.TotalSeconds < 8);
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public class VMConcurrencyPerformanceTests
 
         var (result, elapsed) = ExecuteWithTiming(code);
         Assert.Equal(2000, GetIntValue(result));
-        Assert.True(elapsed.TotalSeconds < 8, $"Channel pipeline took {elapsed.TotalSeconds:F2}s, expected < 8s");
+        Assert.Equal(true, elapsed.TotalSeconds < 8);
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public class VMConcurrencyPerformanceTests
 
         var (result, elapsed) = ExecuteWithTiming(code);
         Assert.Equal(80000, GetIntValue(result));
-        Assert.True(elapsed.TotalSeconds < 10, $"Mutex+atomic scenario took {elapsed.TotalSeconds:F2}s, expected < 10s");
+        Assert.Equal(true, elapsed.TotalSeconds < 10);
     }
 
     private static (object? result, TimeSpan elapsed) ExecuteWithTiming(string code)

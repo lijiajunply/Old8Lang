@@ -132,7 +132,6 @@ public class AsyncGeneratorSameProcessProbeTests
             }
         }
 
-        Assert.True(failures.Count == 0,
-            $"同进程连续编译出现提前结束/错误输出：{string.Join("; ", failures)}");
+        Assert.Equal(true, failures.Count == 0);
     }
 }

@@ -99,8 +99,8 @@ public class FileLibTests
             bool notExists = FileLib.FileExists(nonExistingFile);
             
             // Assert
-            Assert.True(exists);
-            Assert.False(notExists);
+            Assert.Equal(true, exists);
+            Assert.Equal(false, notExists);
         }
         finally
         {
@@ -159,8 +159,8 @@ public class FileLibTests
             string result = FileLib.FileRead(newFile);
             
             // Assert
-            Assert.False(oldExists);
-            Assert.True(newExists);
+            Assert.Equal(false, oldExists);
+            Assert.Equal(true, newExists);
             Assert.Equal(testContent, result);
         }
         finally
@@ -188,7 +188,7 @@ public class FileLibTests
             bool exists = FileLib.FileExists(testFile);
             
             // Assert
-            Assert.False(exists);
+            Assert.Equal(false, exists);
         }
         finally
         {
@@ -301,7 +301,7 @@ public class FileLibTests
             var result = FileLib.ReadYaml(testFile);
             
             // Assert
-            Assert.NotNull(result);
+            Assert.NotNull(result); Assert.NotSame(null, result);
             // 注意：动态类型的断言在单元测试中可能不可靠
             // 这里只验证基本功能正常
         }

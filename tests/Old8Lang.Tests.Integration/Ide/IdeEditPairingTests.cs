@@ -21,17 +21,17 @@ public class IdeEditPairingTests
     [InlineData('"', "\"\"x")]
     public void ClosingSymbolOnlySkipsWhenNextCharacterMatches(char typed, string text)
     {
-        Assert.True(EditPairingRules.ShouldSkipClosing(text, 1, typed));
-        Assert.False(EditPairingRules.ShouldSkipClosing(text, 1, typed, hasSelection: true));
-        Assert.False(EditPairingRules.ShouldSkipClosing("abc", 1, typed));
-        Assert.False(EditPairingRules.ShouldSkipClosing("", 0, typed));
-        Assert.False(EditPairingRules.ShouldSkipClosing(text, 2, typed));
+        Assert.Equal(true, EditPairingRules.ShouldSkipClosing(text, 1, typed));
+        Assert.Equal(false, EditPairingRules.ShouldSkipClosing(text, 1, typed, hasSelection: true));
+        Assert.Equal(false, EditPairingRules.ShouldSkipClosing("abc", 1, typed));
+        Assert.Equal(false, EditPairingRules.ShouldSkipClosing("", 0, typed));
+        Assert.Equal(false, EditPairingRules.ShouldSkipClosing(text, 2, typed));
     }
 
     [Fact]
     public void NonClosingSymbolNeverSkips()
     {
-        Assert.False(EditPairingRules.ShouldSkipClosing("abc", 0, 'a'));
-        Assert.False(EditPairingRules.ShouldSkipClosing("((", 0, '('));
+        Assert.Equal(false, EditPairingRules.ShouldSkipClosing("abc", 0, 'a'));
+        Assert.Equal(false, EditPairingRules.ShouldSkipClosing("((", 0, '('));
     }
 }

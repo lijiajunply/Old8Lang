@@ -177,8 +177,8 @@ public class VMResourceCleanupTests
         var disposeIndex2 = lines.FindIndex(l => l.Contains("Resource 2 disposed"));
         var disposeIndex1 = lines.FindIndex(l => l.Contains("Resource 1 disposed"));
         
-        Assert.True(disposeIndex3 < disposeIndex2, "Resource 3 should dispose before Resource 2");
-        Assert.True(disposeIndex2 < disposeIndex1, "Resource 2 should dispose before Resource 1");
+        Assert.Equal(true, disposeIndex3 < disposeIndex2);
+        Assert.Equal(true, disposeIndex2 < disposeIndex1);
     }
 
     [Fact]
@@ -347,8 +347,8 @@ public class VMResourceCleanupTests
         var defer2Index = lines.FindIndex(l => l.Contains("Defer 2"));
         var defer3Index = lines.FindIndex(l => l.Contains("Defer 3"));
         
-        Assert.True(defer1Index < defer2Index, "Defer 1 should execute before Defer 2");
-        Assert.True(defer2Index < defer3Index, "Defer 2 should execute before Defer 3");
+        Assert.Equal(true, defer1Index < defer2Index);
+        Assert.Equal(true, defer2Index < defer3Index);
     }
 
     #endregion

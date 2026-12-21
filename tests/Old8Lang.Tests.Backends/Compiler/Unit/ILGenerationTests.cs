@@ -26,7 +26,7 @@ public class IlGenerationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test.old8", interpreter);
 
         // Assert
-        Assert.NotNull(compiledAction);
+        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
     }
 
     /// <summary>
@@ -53,7 +53,7 @@ public class IlGenerationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test.old8", interpreter);
 
         // Assert
-        Assert.NotNull(compiledAction);
+        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
     }
 
     /// <summary>
@@ -80,7 +80,7 @@ public class IlGenerationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test.old8", interpreter);
 
         // Assert
-        Assert.NotNull(compiledAction);
+        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
     }
 
     /// <summary>
@@ -104,7 +104,7 @@ public class IlGenerationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test.old8", interpreter);
 
         // Assert
-        Assert.NotNull(compiledAction);
+        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
     }
 
     /// <summary>
@@ -129,7 +129,7 @@ public class IlGenerationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test.old8", interpreter);
 
         // Assert
-        Assert.NotNull(compiledAction);
+        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
     }
 
     /// <summary>
@@ -163,7 +163,7 @@ public class IlGenerationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test.old8", interpreter);
 
         // Assert
-        Assert.NotNull(compiledAction);
+        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
     }
 
     /// <summary>
@@ -186,7 +186,7 @@ public class IlGenerationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test.old8", interpreter);
 
         // Assert
-        Assert.NotNull(compiledAction);
+        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
     }
 
     /// <summary>
@@ -208,7 +208,7 @@ public class IlGenerationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test.old8", interpreter);
 
         // Assert
-        Assert.NotNull(compiledAction);
+        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
     }
 
     /// <summary>
@@ -232,7 +232,7 @@ public class IlGenerationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test.old8", interpreter);
 
         // Assert
-        Assert.NotNull(compiledAction);
+        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
     }
 
     /// <summary>
@@ -257,7 +257,7 @@ public class IlGenerationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test.old8", interpreter);
 
         // Assert
-        Assert.NotNull(compiledAction);
+        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
     }
 
     /// <summary>
@@ -289,7 +289,7 @@ public class IlGenerationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test.old8", interpreter);
 
         // Assert
-        Assert.NotNull(compiledAction);
+        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
     }
 
     /// <summary>
@@ -313,6 +313,6 @@ public class IlGenerationTests
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test.old8", interpreter);
 
         // Assert
-        Assert.NotNull(compiledAction);
+        Assert.NotNull(compiledAction); Assert.NotSame(null, compiledAction);
     }
 }

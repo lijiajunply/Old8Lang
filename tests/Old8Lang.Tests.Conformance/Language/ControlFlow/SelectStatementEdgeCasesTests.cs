@@ -32,7 +32,7 @@ select {
         var ast = interpreter.Build(code);
 
         // Assert - 应该不抛出异常
-        Assert.NotNull(ast);
+        Assert.NotNull(ast); Assert.NotSame(null, ast);
         ast.Run(interpreter.Manager);
     }
 
@@ -57,7 +57,7 @@ select {
         ast.Run(interpreter.Manager);
 
         // Assert
-        Assert.NotNull(ast);
+        Assert.NotNull(ast); Assert.NotSame(null, ast);
     }
 
     /// <summary>
@@ -95,10 +95,10 @@ result <- 0
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<IntLangValue>(result);
         // 应该执行其中一个 case
-        Assert.True(((IntLangValue)result).Value >= 0 && ((IntLangValue)result).Value < 20);
+        Assert.Equal(true, ((IntLangValue)result).Value >= 0 && ((IntLangValue)result).Value < 20);
     }
 
     /// <summary>
@@ -135,9 +135,9 @@ select {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<IntLangValue>(result);
-        Assert.True(((IntLangValue)result).Value >= 1 && ((IntLangValue)result).Value <= 3);
+        Assert.Equal(true, ((IntLangValue)result).Value >= 1 && ((IntLangValue)result).Value <= 3);
     }
 
     /// <summary>
@@ -173,7 +173,7 @@ select {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(123, ((IntLangValue)result).Value);
     }
@@ -209,7 +209,7 @@ select {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<IntLangValue>(result);
         // 已关闭的 channel 应该执行 default
         Assert.Equal(2, ((IntLangValue)result).Value);
@@ -242,7 +242,7 @@ select {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(2, ((IntLangValue)result).Value);
     }
@@ -273,7 +273,7 @@ select {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(2, ((IntLangValue)result).Value);
     }
@@ -310,7 +310,7 @@ for i in [1~10] {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(5, ((IntLangValue)result).Value);
     }
@@ -343,7 +343,7 @@ for i in [1~5] {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(12, ((IntLangValue)result).Value); // 1+2+4+5 = 12
     }
@@ -376,9 +376,9 @@ result <- testReturn()";
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<IntLangValue>(result);
-        Assert.True(((IntLangValue)result).Value == 77 || ((IntLangValue)result).Value == 88);
+        Assert.Equal(true, ((IntLangValue)result).Value == 77 || ((IntLangValue)result).Value == 88);
     }
 
     #endregion
@@ -414,9 +414,9 @@ try {
 
         // Assert
         var errorCaught = interpreter.Manager.GetValue(new LangId("errorCaught"));
-        Assert.NotNull(errorCaught);
+        Assert.NotNull(errorCaught); Assert.NotSame(null, errorCaught);
         Assert.IsType<BoolLangValue>(errorCaught);
-        Assert.True(((BoolLangValue)errorCaught).Value);
+        Assert.Equal(true, ((BoolLangValue)errorCaught).Value);
     }
 
     /// <summary>
@@ -453,9 +453,9 @@ try {
 
         // Assert
         var errorCaught = interpreter.Manager.GetValue(new LangId("errorCaught"));
-        Assert.NotNull(errorCaught);
+        Assert.NotNull(errorCaught); Assert.NotSame(null, errorCaught);
         Assert.IsType<BoolLangValue>(errorCaught);
-        Assert.True(((BoolLangValue)errorCaught).Value);
+        Assert.Equal(true, ((BoolLangValue)errorCaught).Value);
     }
 
     #endregion
@@ -490,9 +490,9 @@ select {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<IntLangValue>(result);
-        Assert.True(((IntLangValue)result).Value == 0 || ((IntLangValue)result).Value == 1);
+        Assert.Equal(true, ((IntLangValue)result).Value == 0 || ((IntLangValue)result).Value == 1);
     }
 
     /// <summary>
@@ -521,9 +521,9 @@ select {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<IntLangValue>(result);
-        Assert.True(((IntLangValue)result).Value == 1 || ((IntLangValue)result).Value == 2);
+        Assert.Equal(true, ((IntLangValue)result).Value == 1 || ((IntLangValue)result).Value == 2);
     }
 
     #endregion
@@ -554,7 +554,7 @@ select {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(42, ((IntLangValue)result).Value);
     }
@@ -588,10 +588,10 @@ select {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<IntLangValue>(result);
         // 应该是 10 或 40
-        Assert.True(((IntLangValue)result).Value == 10 || ((IntLangValue)result).Value == 40);
+        Assert.Equal(true, ((IntLangValue)result).Value == 10 || ((IntLangValue)result).Value == 40);
     }
 
     #endregion
@@ -626,7 +626,7 @@ for i in [1~5] {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(5, ((IntLangValue)result).Value);
     }
@@ -663,7 +663,7 @@ select {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(0, ((IntLangValue)result).Value);
     }
@@ -693,7 +693,7 @@ select {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(5, ((IntLangValue)result).Value);
     }
@@ -723,7 +723,7 @@ select {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(6, ((IntLangValue)result).Value);
     }
@@ -762,7 +762,7 @@ select {{
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(30, ((IntLangValue)result).Value);
     }
@@ -798,9 +798,9 @@ using ch <- ChannelCreate() {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<IntLangValue>(result);
-        Assert.True(((IntLangValue)result).Value == 0 || ((IntLangValue)result).Value == 1);
+        Assert.Equal(true, ((IntLangValue)result).Value == 0 || ((IntLangValue)result).Value == 1);
     }
 
     #endregion
@@ -834,7 +834,7 @@ MutexDispose(mutex)";
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(1, ((IntLangValue)result).Value);
     }

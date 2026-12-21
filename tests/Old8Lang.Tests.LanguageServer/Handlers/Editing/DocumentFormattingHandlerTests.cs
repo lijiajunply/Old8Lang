@@ -41,7 +41,7 @@ b <- 20
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var edits = result.ToList();
 
         testOutputHelper.WriteLine($"Found {edits.Count} formatting edits");
@@ -60,7 +60,7 @@ b <- 20
             Assert.Equal("    ", edit.NewText);
         });
         Assert.Equal(new[] { 2, 3 }, edits.Select(edit => (int)edit.Range.Start.Line).ToArray());
-        Assert.All(edits, edit => Assert.True(edit.Range.End.Line <= code.Split('\n').Length - 1));
+        Assert.All(edits, edit => Assert.Equal(true, edit.Range.End.Line <= code.Split('\n').Length - 1));
     }
 
     [Fact]
@@ -98,7 +98,7 @@ c <- 30
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var edits = result.ToList();
 
         testOutputHelper.WriteLine($"Found {edits.Count} range formatting edits");
@@ -142,7 +142,7 @@ a <- 10
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var edits = result.ToList();
 
         testOutputHelper.WriteLine($"Found {edits.Count} edits with tabs");
@@ -175,7 +175,7 @@ a <- 10
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert - 空文档返回空编辑列表
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Empty(result.ToList());
     }
 
@@ -212,7 +212,7 @@ a <- 10
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var edits = result.ToList();
 
         testOutputHelper.WriteLine($"Found {edits.Count} edits for nested blocks");
@@ -228,8 +228,8 @@ a <- 10
         Assert.Equal(12, byLine[4].Length);
         Assert.Equal(8, byLine[5].Length);
         Assert.Equal(4, byLine[6].Length);
-        Assert.False(byLine.ContainsKey(7));
-        Assert.All(edits, edit => Assert.True(edit.Range.End.Line <= 7));
+        Assert.Equal(false, byLine.ContainsKey(7));
+        Assert.All(edits, edit => Assert.Equal(true, edit.Range.End.Line <= 7));
     }
 
     [Fact]
@@ -247,8 +247,8 @@ a <- 10
         );
 
         // Assert
-        Assert.NotNull(options);
-        Assert.NotNull(options.DocumentSelector);
+        Assert.NotNull(options); Assert.NotSame(null, options);
+        Assert.NotNull(options.DocumentSelector); Assert.NotSame(null, options.DocumentSelector);
 
         testOutputHelper.WriteLine($"Full document formatting options: {options.DocumentSelector}");
     }
@@ -268,8 +268,8 @@ a <- 10
         );
 
         // Assert
-        Assert.NotNull(options);
-        Assert.NotNull(options.DocumentSelector);
+        Assert.NotNull(options); Assert.NotSame(null, options);
+        Assert.NotNull(options.DocumentSelector); Assert.NotSame(null, options.DocumentSelector);
 
         testOutputHelper.WriteLine($"Range formatting options: {options.DocumentSelector}");
     }
@@ -303,13 +303,13 @@ return a + b
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var edits = result.ToList();
 
         testOutputHelper.WriteLine($"Found {edits.Count} edits");
 
         Assert.Single(edits);
-        Assert.All(edits, edit => Assert.True(string.IsNullOrWhiteSpace(edit.NewText)
+        Assert.All(edits, edit => Assert.Equal(true, string.IsNullOrWhiteSpace(edit.NewText)
             ? true
             : edit.NewText.All(c => c == ' ' || c == '\t')));
         Assert.Equal("    ", edits[0].NewText);

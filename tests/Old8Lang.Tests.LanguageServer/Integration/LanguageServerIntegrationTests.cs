@@ -54,9 +54,9 @@ pi <- Calculator.PI
         }, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(functionCompletion);
-        Assert.NotNull(classCompletion);
-        Assert.NotNull(variableCompletion);
+        Assert.NotNull(functionCompletion); Assert.NotSame(null, functionCompletion);
+        Assert.NotNull(classCompletion); Assert.NotSame(null, classCompletion);
+        Assert.NotNull(variableCompletion); Assert.NotSame(null, variableCompletion);
 
         testOutputHelper.WriteLine($"Function completion items: {functionCompletion.Items.Count()}");
         testOutputHelper.WriteLine($"Class completion items: {classCompletion.Items.Count()}");
@@ -124,9 +124,9 @@ reference <- testFunction()
         }, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(functionDefinition);
-        Assert.NotNull(classDefinition);
-        Assert.NotNull(variableDefinition);
+        Assert.NotNull(functionDefinition); Assert.NotSame(null, functionDefinition);
+        Assert.NotNull(classDefinition); Assert.NotSame(null, classDefinition);
+        Assert.NotNull(variableDefinition); Assert.NotSame(null, variableDefinition);
 
         // Function definition should point to function declaration
         var funcLocation = functionDefinition.First().Location!;
@@ -180,8 +180,8 @@ class ValueHolder {
         }, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(functionHover);
-        Assert.NotNull(classHover);
+        Assert.NotNull(functionHover); Assert.NotSame(null, functionHover);
+        Assert.NotNull(classHover); Assert.NotSame(null, classHover);
 
         // Function hover should contain signature and documentation
         var funcContent = functionHover.Contents.MarkupContent!.Value;
@@ -230,10 +230,10 @@ result2 <- originalVar + 1
         }, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(functionRename);
-        Assert.NotNull(variableRename);
-        Assert.NotNull(functionRename.Changes);
-        Assert.NotNull(variableRename.Changes);
+        Assert.NotNull(functionRename); Assert.NotSame(null, functionRename);
+        Assert.NotNull(variableRename); Assert.NotSame(null, variableRename);
+        Assert.NotNull(functionRename.Changes); Assert.NotSame(null, functionRename.Changes);
+        Assert.NotNull(variableRename.Changes); Assert.NotSame(null, variableRename.Changes);
 
         // Function rename should have 2 edits (definition + usage)
         var funcChanges = functionRename.Changes[new Uri(uri)];
@@ -246,7 +246,7 @@ result2 <- originalVar + 1
         // Check that all edits use the new name
         foreach (var edit in funcChanges.Concat(varChanges))
         {
-            Assert.True(edit.NewText == "newFunctionName" || edit.NewText == "newVarName");
+            Assert.Equal(true, edit.NewText == "newFunctionName" || edit.NewText == "newVarName");
         }
 
         testOutputHelper.WriteLine($"Function rename edits: {funcChanges.Count()}");
@@ -274,15 +274,15 @@ result2 <- originalVar + 1
         documentManager.CloseDocument(uri2);
 
         // Assert
-        Assert.NotNull(result1);
-        Assert.NotNull(result2);
-        Assert.NotNull(result1Updated);
+        Assert.NotNull(result1); Assert.NotSame(null, result1);
+        Assert.NotNull(result2); Assert.NotSame(null, result2);
+        Assert.NotNull(result1Updated); Assert.NotSame(null, result1Updated);
 
         // Check document contents
         var stored1 = documentManager.GetDocument(uri1);
         var stored2 = documentManager.GetDocument(uri2);
 
-        Assert.NotNull(stored1);
+        Assert.NotNull(stored1); Assert.NotSame(null, stored1);
         Assert.Equal("func updated1() -> int { return 10 }", stored1.Text);
         Assert.Null(stored2); // Should be closed
 
@@ -320,37 +320,37 @@ localVar <- ""local""
         var result = documentManager.UpdateDocument("file:///complex.old8", complexCode);
 
         // Assert
-        Assert.NotNull(result.SymbolTable);
-        Assert.True(result.SymbolTable.Count >= 4); // globalFunction, GlobalClass, globalVar, localVar
+        Assert.NotNull(result.SymbolTable); Assert.NotSame(null, result.SymbolTable);
+        Assert.Equal(true, result.SymbolTable.Count >= 4); // globalFunction, GlobalClass, globalVar, localVar
 
         // Check function symbol
-        Assert.True(result.SymbolTable.ContainsKey("globalFunction"));
+        Assert.Equal(true, result.SymbolTable.ContainsKey("globalFunction"));
         var funcSymbol = result.SymbolTable["globalFunction"];
         Assert.Equal(Old8Lang.LanguageServer.Models.SymbolKind.Function, funcSymbol.Kind);
 
         // Check class symbol
-        Assert.True(result.SymbolTable.ContainsKey("GlobalClass"));
+        Assert.Equal(true, result.SymbolTable.ContainsKey("GlobalClass"));
         var classSymbol = result.SymbolTable["GlobalClass"];
         Assert.Equal(Old8Lang.LanguageServer.Models.SymbolKind.Class, classSymbol.Kind);
         Assert.Equal(3, classSymbol.Members.Count); // CONST, instanceMethod, staticMethod
 
         // Check class members
-        Assert.True(classSymbol.Members.ContainsKey("CONST"));
-        Assert.True(classSymbol.Members.ContainsKey("instanceMethod"));
-        Assert.True(classSymbol.Members.ContainsKey("staticMethod"));
+        Assert.Equal(true, classSymbol.Members.ContainsKey("CONST"));
+        Assert.Equal(true, classSymbol.Members.ContainsKey("instanceMethod"));
+        Assert.Equal(true, classSymbol.Members.ContainsKey("staticMethod"));
 
         var constMember = classSymbol.Members["CONST"];
-        Assert.True(constMember.IsStatic);
+        Assert.Equal(true, constMember.IsStatic);
 
         var instanceMember = classSymbol.Members["instanceMethod"];
-        Assert.False(instanceMember.IsStatic);
+        Assert.Equal(false, instanceMember.IsStatic);
 
         var staticMember = classSymbol.Members["staticMethod"];
-        Assert.True(staticMember.IsStatic);
+        Assert.Equal(true, staticMember.IsStatic);
 
         // Check variables
-        Assert.True(result.SymbolTable.ContainsKey("globalVar"));
-        Assert.True(result.SymbolTable.ContainsKey("localVar"));
+        Assert.Equal(true, result.SymbolTable.ContainsKey("globalVar"));
+        Assert.Equal(true, result.SymbolTable.ContainsKey("localVar"));
 
         testOutputHelper.WriteLine($"Symbol table entries: {result.SymbolTable.Count}");
         foreach (var (name, symbol) in result.SymbolTable)
@@ -378,20 +378,20 @@ result3 <- undefinedVar + 1
         var result = documentManager.UpdateDocument("file:///errors.old8", codeWithErrors);
 
         // Assert
-        Assert.NotNull(result.Diagnostics);
+        Assert.NotNull(result.Diagnostics); Assert.NotSame(null, result.Diagnostics);
 
         // Should have semantic errors for undefined symbols
         var semanticErrors = result.Diagnostics.Where(d =>
             d.Severity == Old8Lang.LanguageServer.Models.DiagnosticSeverity.Error &&
             d.Source == "Old8Lang Semantic").ToList();
 
-        Assert.True(semanticErrors.Count >= 2); // undefinedFunction and undefinedVar
+        Assert.Equal(true, semanticErrors.Count >= 2); // undefinedFunction and undefinedVar
 
         var undefinedFunctionError = semanticErrors.FirstOrDefault(d => d.Message.Contains("undefinedFunction"));
         var undefinedVarError = semanticErrors.FirstOrDefault(d => d.Message.Contains("undefinedVar"));
 
-        Assert.NotNull(undefinedFunctionError);
-        Assert.NotNull(undefinedVarError);
+        Assert.NotNull(undefinedFunctionError); Assert.NotSame(null, undefinedFunctionError);
+        Assert.NotNull(undefinedVarError); Assert.NotSame(null, undefinedVarError);
 
         testOutputHelper.WriteLine($"Semantic errors found: {semanticErrors.Count}");
         foreach (var error in semanticErrors)
@@ -415,7 +415,7 @@ func testFunction() -> int {
         var result = documentManager.UpdateDocument("file:///invalid.old8", invalidCode);
 
         // Assert
-        Assert.NotNull(result.Diagnostics);
+        Assert.NotNull(result.Diagnostics); Assert.NotSame(null, result.Diagnostics);
         Assert.NotEmpty(result.Diagnostics);
 
         // Should have syntax errors from parser
@@ -482,8 +482,8 @@ result3 <- InnerClass.getStaticValue()
         }, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(instanceMethodCompletion);
-        Assert.NotNull(staticMethodCompletion);
+        Assert.NotNull(instanceMethodCompletion); Assert.NotSame(null, instanceMethodCompletion);
+        Assert.NotNull(staticMethodCompletion); Assert.NotSame(null, staticMethodCompletion);
 
         // Should include instance method
         Assert.Contains(instanceMethodCompletion.Items, item => item.Label == "getValue");

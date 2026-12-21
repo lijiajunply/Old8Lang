@@ -21,17 +21,17 @@ func testFunction() -> int {
         var result = documentManager.UpdateDocument(uri, code);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(uri, result.Uri);
         Assert.Equal(code, result.Text);
-        Assert.NotNull(result.Tokens);
-        Assert.NotNull(result.Ast);
-        Assert.NotNull(result.SymbolTable);
-        Assert.NotNull(result.Diagnostics);
+        Assert.NotNull(result.Tokens); Assert.NotSame(null, result.Tokens);
+        Assert.NotNull(result.Ast); Assert.NotSame(null, result.Ast);
+        Assert.NotNull(result.SymbolTable); Assert.NotSame(null, result.SymbolTable);
+        Assert.NotNull(result.Diagnostics); Assert.NotSame(null, result.Diagnostics);
 
         // Verify document is stored
         var storedDocument = documentManager.GetDocument(uri);
-        Assert.NotNull(storedDocument);
+        Assert.NotNull(storedDocument); Assert.NotSame(null, storedDocument);
         Assert.Equal(code, storedDocument.Text);
     }
 
@@ -45,7 +45,7 @@ func testFunction() -> int {
         
         // First update
         var result1 = documentManager.UpdateDocument(uri, initialCode);
-        Assert.NotNull(result1);
+        Assert.NotNull(result1); Assert.NotSame(null, result1);
 
         var newCode = "func updated() -> int { return 2 }";
 
@@ -53,13 +53,13 @@ func testFunction() -> int {
         var result2 = documentManager.UpdateDocument(uri, newCode);
 
         // Assert
-        Assert.NotNull(result2);
+        Assert.NotNull(result2); Assert.NotSame(null, result2);
         Assert.Equal(uri, result2.Uri);
         Assert.Equal(newCode, result2.Text);
 
         // Verify document is updated
         var storedDocument = documentManager.GetDocument(uri);
-        Assert.NotNull(storedDocument);
+        Assert.NotNull(storedDocument); Assert.NotSame(null, storedDocument);
         Assert.Equal(newCode, storedDocument.Text);
         Assert.NotEqual(initialCode, storedDocument.Text);
     }
@@ -80,9 +80,9 @@ func testFunction() -> int {
         var result = documentManager.UpdateDocument(uri, invalidCode);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(invalidCode, result.Text);
-        Assert.NotNull(result.Tokens);
+        Assert.NotNull(result.Tokens); Assert.NotSame(null, result.Tokens);
         // When syntax error occurs, AST and SymbolTable may be null
         // This is expected behavior as parsing failed
 
@@ -103,13 +103,13 @@ func testFunction() -> int {
         var result = documentManager.UpdateDocument(uri, emptyCode);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(uri, result.Uri);
         Assert.Equal(emptyCode, result.Text);
-        Assert.NotNull(result.Tokens);
-        Assert.NotNull(result.Ast);
-        Assert.NotNull(result.SymbolTable);
-        Assert.NotNull(result.Diagnostics);
+        Assert.NotNull(result.Tokens); Assert.NotSame(null, result.Tokens);
+        Assert.NotNull(result.Ast); Assert.NotSame(null, result.Ast);
+        Assert.NotNull(result.SymbolTable); Assert.NotSame(null, result.SymbolTable);
+        Assert.NotNull(result.Diagnostics); Assert.NotSame(null, result.Diagnostics);
     }
 
     [Fact]
@@ -126,7 +126,7 @@ func testFunction() -> int {
         var result = documentManager.GetDocument(uri);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(uri, result.Uri);
         Assert.Equal(code, result.Text);
     }
@@ -154,7 +154,7 @@ func testFunction() -> int {
         var code = "func test() -> int { return 42 }";
         
         documentManager.UpdateDocument(uri, code);
-        Assert.NotNull(documentManager.GetDocument(uri)); // Verify it exists
+        Assert.NotNull(documentManager.GetDocument(uri)); Assert.NotSame(null, documentManager.GetDocument(uri)); // Verify it exists
 
         // Act
         documentManager.CloseDocument(uri);
@@ -194,14 +194,14 @@ func testFunction() -> int {
         var result2 = documentManager.UpdateDocument(uri2, code2);
 
         // Assert
-        Assert.NotNull(result1);
-        Assert.NotNull(result2);
+        Assert.NotNull(result1); Assert.NotSame(null, result1);
+        Assert.NotNull(result2); Assert.NotSame(null, result2);
 
         var stored1 = documentManager.GetDocument(uri1);
         var stored2 = documentManager.GetDocument(uri2);
 
-        Assert.NotNull(stored1);
-        Assert.NotNull(stored2);
+        Assert.NotNull(stored1); Assert.NotSame(null, stored1);
+        Assert.NotNull(stored2); Assert.NotSame(null, stored2);
 
         Assert.Equal(code1, stored1.Text);
         Assert.Equal(code2, stored2.Text);
@@ -214,13 +214,13 @@ func testFunction() -> int {
         var documentManager = new DocumentManager();
 
         // Act & Assert
-        Assert.False(documentManager.DebugModeEnabled);
+        Assert.Equal(false, documentManager.DebugModeEnabled);
 
         documentManager.DebugModeEnabled = true;
-        Assert.True(documentManager.DebugModeEnabled);
+        Assert.Equal(true, documentManager.DebugModeEnabled);
 
         documentManager.DebugModeEnabled = false;
-        Assert.False(documentManager.DebugModeEnabled);
+        Assert.Equal(false, documentManager.DebugModeEnabled);
     }
 
     [Fact]
@@ -230,13 +230,13 @@ func testFunction() -> int {
         var documentManager = new DocumentManager();
 
         // Act & Assert
-        Assert.False(documentManager.ProfilingEnabled);
+        Assert.Equal(false, documentManager.ProfilingEnabled);
 
         documentManager.ProfilingEnabled = true;
-        Assert.True(documentManager.ProfilingEnabled);
+        Assert.Equal(true, documentManager.ProfilingEnabled);
 
         documentManager.ProfilingEnabled = false;
-        Assert.False(documentManager.ProfilingEnabled);
+        Assert.Equal(false, documentManager.ProfilingEnabled);
     }
 
     [Fact]
@@ -253,8 +253,8 @@ func testFunction() -> int {
         var result = documentManager.UpdateDocument(uri, code);
 
         // Assert
-        Assert.NotNull(result);
-        Assert.NotNull(result.Diagnostics);
+        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result.Diagnostics); Assert.NotSame(null, result.Diagnostics);
         
         // Should have debug mode information
         Assert.Contains(result.Diagnostics, d => 
@@ -276,8 +276,8 @@ func testFunction() -> int {
         var result = documentManager.UpdateDocument(uri, code);
 
         // Assert
-        Assert.NotNull(result);
-        Assert.NotNull(result.Diagnostics);
+        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result.Diagnostics); Assert.NotSame(null, result.Diagnostics);
         
         // Should have profiling information
         Assert.Contains(result.Diagnostics, d => 
@@ -300,8 +300,8 @@ func testFunction() -> int {
         var result = documentManager.UpdateDocument(uri, code);
 
         // Assert
-        Assert.NotNull(result);
-        Assert.NotNull(result.Diagnostics);
+        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result.Diagnostics); Assert.NotSame(null, result.Diagnostics);
         
         // Should have both debug and profiling information
         var infoDiagnostics = result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Information).ToList();
@@ -337,28 +337,28 @@ scores <- {90, 85, 95}
         var result = documentManager.UpdateDocument(uri, complexCode);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(complexCode, result.Text);
-        Assert.NotNull(result.Tokens);
-        Assert.NotNull(result.Ast);
-        Assert.NotNull(result.SymbolTable);
+        Assert.NotNull(result.Tokens); Assert.NotSame(null, result.Tokens);
+        Assert.NotNull(result.Ast); Assert.NotSame(null, result.Ast);
+        Assert.NotNull(result.SymbolTable); Assert.NotSame(null, result.SymbolTable);
         
         // Should have symbols for class, functions, and variables
-        Assert.True(result.SymbolTable.Count >= 4); // MathUtil, main, counter, name, scores
+        Assert.Equal(true, result.SymbolTable.Count >= 4); // MathUtil, main, counter, name, scores
         
         // Check class symbol
-        Assert.True(result.SymbolTable.ContainsKey("MathUtil"));
+        Assert.Equal(true, result.SymbolTable.ContainsKey("MathUtil"));
         var mathUtilSymbol = result.SymbolTable["MathUtil"];
         Assert.Equal(SymbolKind.Class, mathUtilSymbol.Kind);
         
         // Check class members
-        Assert.True(mathUtilSymbol.Members.ContainsKey("PI"));
-        Assert.True(mathUtilSymbol.Members.ContainsKey("circleArea"));
+        Assert.Equal(true, mathUtilSymbol.Members.ContainsKey("PI"));
+        Assert.Equal(true, mathUtilSymbol.Members.ContainsKey("circleArea"));
         
         var piSymbol = mathUtilSymbol.Members["PI"];
-        Assert.True(piSymbol.IsStatic);
+        Assert.Equal(true, piSymbol.IsStatic);
         
         var circleAreaSymbol = mathUtilSymbol.Members["circleArea"];
-        Assert.True(circleAreaSymbol.IsStatic);
+        Assert.Equal(true, circleAreaSymbol.IsStatic);
     }
 }

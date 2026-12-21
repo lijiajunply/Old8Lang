@@ -32,7 +32,7 @@ func TestFunc() {
 
         var result = await handler.Handle(request, CancellationToken.None);
 
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var items = result.Items.ToList();
         Assert.NotEmpty(items);
         _output.WriteLine($"Completions at position (3, 4): {items.Count} items");
@@ -63,9 +63,9 @@ func TestFunc() {
 
         var result = await handler.Handle(request, CancellationToken.None);
 
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var items = result.Items.ToList();
-        Assert.NotNull(items);
+        Assert.NotNull(items); Assert.NotSame(null, items);
         _output.WriteLine($"Completions at ({line}, {character}): {items.Count} items");
     }
 
@@ -102,7 +102,7 @@ class TestClass {{
 
         var result = await handler.Handle(request, CancellationToken.None);
 
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         _output.WriteLine($"Trigger '{triggerChar}': {result.Items.Count()} completions");
     }
 
@@ -128,14 +128,14 @@ func TestFunc() {
 
         var result = await handler.Handle(request, CancellationToken.None);
 
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var items = result.Items.ToList();
         Assert.NotEmpty(items);
 
         foreach (var item in items.Take(5))
         {
-            Assert.NotNull(item.Label);
-            Assert.False(string.IsNullOrWhiteSpace(item.Label));
+            Assert.NotNull(item.Label); Assert.NotSame(null, item.Label);
+            Assert.Equal(false, string.IsNullOrWhiteSpace(item.Label));
             _output.WriteLine($"Item: {item.Label}, Kind: {item.Kind}");
         }
     }
@@ -166,7 +166,7 @@ func TestFunc() {
 
         var result = await handler.Handle(request, CancellationToken.None);
 
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var items = result.Items.ToList();
         Assert.NotEmpty(items);
 
@@ -174,7 +174,7 @@ func TestFunc() {
         var hasKeyword = items.Any(i => i.Kind == CompletionItemKind.Keyword);
         var hasSnippet = items.Any(i => i.Kind == CompletionItemKind.Snippet);
 
-        Assert.True(hasKeyword || hasSnippet, "Expected keywords or snippets in completions");
+        Assert.Equal(true, hasKeyword || hasSnippet);
         _output.WriteLine($"Functions: {hasFunction}, Keywords: {hasKeyword}, Snippets: {hasSnippet}");
     }
 
@@ -201,7 +201,7 @@ func TestFunc() {
 
         var result = await handler.Handle(request, CancellationToken.None);
 
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         _output.WriteLine($"URI format: {uri}");
     }
 
@@ -250,7 +250,7 @@ func TestFunc() {
 
         var result = await handler.Handle(request, CancellationToken.None);
 
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var items = result.Items.ToList();
         Assert.NotEmpty(items);
         _output.WriteLine($"Empty document: {items.Count} completions");
@@ -278,7 +278,7 @@ func 测试函数() {
 
         var result = await handler.Handle(request, CancellationToken.None);
 
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         _output.WriteLine($"Multibyte chars: {result.Items.Count()} completions");
     }
 
@@ -307,7 +307,7 @@ func TestFunc() {{
 
         var result = await handler.Handle(request, CancellationToken.None);
 
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var items = result.Items.ToList();
         var hasMatches = items.Any(i =>
             i.Label.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
@@ -342,7 +342,7 @@ func TestFunc() {
 
         var result = await handler.Handle(request, CancellationToken.None);
 
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         _output.WriteLine($"With context: {result.Items.Count()} completions");
     }
 
@@ -375,8 +375,8 @@ func TestFunc() {
         var result1 = await handler.Handle(request1, CancellationToken.None);
         var result2 = await handler.Handle(request2, CancellationToken.None);
 
-        Assert.NotNull(result1);
-        Assert.NotNull(result2);
+        Assert.NotNull(result1); Assert.NotSame(null, result1);
+        Assert.NotNull(result2); Assert.NotSame(null, result2);
         var count1 = result1.Items.Count();
         var count2 = result2.Items.Count();
 
@@ -416,8 +416,8 @@ func NewFunc() {
 
         var result2 = await handler.Handle(request, CancellationToken.None);
 
-        Assert.NotNull(result1);
-        Assert.NotNull(result2);
+        Assert.NotNull(result1); Assert.NotSame(null, result1);
+        Assert.NotNull(result2); Assert.NotSame(null, result2);
 
         _output.WriteLine($"Before update: {result1.Items.Count()}, After update: {result2.Items.Count()}");
     }

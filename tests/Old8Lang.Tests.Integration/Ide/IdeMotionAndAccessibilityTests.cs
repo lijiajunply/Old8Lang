@@ -9,7 +9,7 @@ public class IdeMotionAndAccessibilityTests
     public void MotionRules_MatchDesignSpecAndReducedMotionLimits()
     {
         var normal = MotionRules.GetMetrics(reducedMotion: false);
-        Assert.False(normal.IsReducedMotion);
+        Assert.Equal(false, normal.IsReducedMotion);
         Assert.Equal(100, normal.HoverMs);
         Assert.Equal(60, normal.PressedMs);
         Assert.Equal(100, normal.SelectionMs);
@@ -19,10 +19,10 @@ public class IdeMotionAndAccessibilityTests
         Assert.Equal(140, normal.PanelCloseMs);
         Assert.Equal(0, normal.SplitterMs);
         Assert.Equal(0, normal.CodeJumpMs);
-        Assert.True(normal.AllowPopupTranslation);
+        Assert.Equal(true, normal.AllowPopupTranslation);
 
         var reduced = MotionRules.GetMetrics(reducedMotion: true);
-        Assert.True(reduced.IsReducedMotion);
+        Assert.Equal(true, reduced.IsReducedMotion);
         Assert.InRange(reduced.HoverMs, 0, 50);
         Assert.InRange(reduced.PressedMs, 0, 50);
         Assert.InRange(reduced.SelectionMs, 0, 50);
@@ -32,21 +32,21 @@ public class IdeMotionAndAccessibilityTests
         Assert.Equal(0, reduced.PanelCloseMs);
         Assert.Equal(0, reduced.SplitterMs);
         Assert.Equal(0, reduced.CodeJumpMs);
-        Assert.False(reduced.AllowPopupTranslation);
+        Assert.Equal(false, reduced.AllowPopupTranslation);
 
-        Assert.True(MotionRules.ResolveReducedMotion(UiMotionPreference.System, systemPrefersReducedMotion: true));
-        Assert.False(MotionRules.ResolveReducedMotion(UiMotionPreference.System, systemPrefersReducedMotion: false));
-        Assert.True(MotionRules.ResolveReducedMotion(UiMotionPreference.Reduced, systemPrefersReducedMotion: false));
-        Assert.False(MotionRules.ResolveReducedMotion(UiMotionPreference.Normal, systemPrefersReducedMotion: true));
+        Assert.Equal(true, MotionRules.ResolveReducedMotion(UiMotionPreference.System, systemPrefersReducedMotion: true));
+        Assert.Equal(false, MotionRules.ResolveReducedMotion(UiMotionPreference.System, systemPrefersReducedMotion: false));
+        Assert.Equal(true, MotionRules.ResolveReducedMotion(UiMotionPreference.Reduced, systemPrefersReducedMotion: false));
+        Assert.Equal(false, MotionRules.ResolveReducedMotion(UiMotionPreference.Normal, systemPrefersReducedMotion: true));
     }
 
     [Fact]
     public void Transparency_DegradesToSolidWhenHighContrastReducedMotionOrSystemRequestsIt()
     {
-        Assert.True(MotionRules.ShouldUseTransparency(highContrast: false, reducedMotion: false, systemReduceTransparency: false));
-        Assert.False(MotionRules.ShouldUseTransparency(highContrast: true, reducedMotion: false, systemReduceTransparency: false));
-        Assert.False(MotionRules.ShouldUseTransparency(highContrast: false, reducedMotion: true, systemReduceTransparency: false));
-        Assert.False(MotionRules.ShouldUseTransparency(highContrast: false, reducedMotion: false, systemReduceTransparency: true));
+        Assert.Equal(true, MotionRules.ShouldUseTransparency(highContrast: false, reducedMotion: false, systemReduceTransparency: false));
+        Assert.Equal(false, MotionRules.ShouldUseTransparency(highContrast: true, reducedMotion: false, systemReduceTransparency: false));
+        Assert.Equal(false, MotionRules.ShouldUseTransparency(highContrast: false, reducedMotion: true, systemReduceTransparency: false));
+        Assert.Equal(false, MotionRules.ShouldUseTransparency(highContrast: false, reducedMotion: false, systemReduceTransparency: true));
     }
 
     [Fact]
@@ -64,30 +64,30 @@ public class IdeMotionAndAccessibilityTests
                 foreach (var tk in textKeys)
                 {
                     var ratio = HighContrastPalette.ComputeContrastRatio(palette[tk], bg);
-                    Assert.True(ratio >= 7.0, $"HighContrast {tk} on {surface} contrast {ratio:F2} < 7.0");
+                    Assert.Equal(true, ratio >= 7.0);
                 }
 
                 foreach (var sk in statusKeys)
                 {
                     var ratio = HighContrastPalette.ComputeContrastRatio(palette[sk], bg);
-                    Assert.True(ratio >= 7.0, $"HighContrast {sk} on {surface} contrast {ratio:F2} < 7.0");
+                    Assert.Equal(true, ratio >= 7.0);
                 }
 
                 var accentRatio = HighContrastPalette.ComputeContrastRatio(palette["Accent"], bg);
-                Assert.True(accentRatio >= 4.5, $"HighContrast Accent on {surface} contrast {accentRatio:F2} < 4.5");
+                Assert.Equal(true, accentRatio >= 4.5);
 
                 var borderRatio = HighContrastPalette.ComputeContrastRatio(palette["Border.Default"], bg);
-                Assert.True(borderRatio >= 4.5, $"HighContrast Border.Default on {surface} contrast {borderRatio:F2} < 4.5");
+                Assert.Equal(true, borderRatio >= 4.5);
             }
 
             var onAccent = HighContrastPalette.ComputeContrastRatio(palette["Text.OnAccent"], palette["Accent"]);
-            Assert.True(onAccent >= 7.0, $"HighContrast Text.OnAccent on Accent contrast {onAccent:F2} < 7.0");
+            Assert.Equal(true, onAccent >= 7.0);
 
-            Assert.True(palette.ContainsKey("Surface.Frame"));
-            Assert.True(palette.ContainsKey("Surface.Capsule"));
-            Assert.True(palette.ContainsKey("Border.GlassHighlight"));
+            Assert.Equal(true, palette.ContainsKey("Surface.Frame"));
+            Assert.Equal(true, palette.ContainsKey("Surface.Capsule"));
+            Assert.Equal(true, palette.ContainsKey("Border.GlassHighlight"));
             var frameBorderRatio = HighContrastPalette.ComputeContrastRatio(palette["Border.Default"], palette["Surface.Frame"]);
-            Assert.True(frameBorderRatio >= 4.5, $"HighContrast Border.Default on Surface.Frame contrast {frameBorderRatio:F2} < 4.5");
+            Assert.Equal(true, frameBorderRatio >= 4.5);
         }
     }
 
@@ -105,13 +105,13 @@ public class IdeMotionAndAccessibilityTests
         };
 
         prefs.ApplyToSession(session);
-        Assert.True(session.HighContrastEnabled);
+        Assert.Equal(true, session.HighContrastEnabled);
         Assert.Equal("reduced", session.MotionPreference);
-        Assert.False(session.DoubleShiftSearchEnabled);
+        Assert.Equal(false, session.DoubleShiftSearchEnabled);
 
         var loaded = IdeUiPreferences.FromSession(session);
-        Assert.True(loaded.HighContrast);
+        Assert.Equal(true, loaded.HighContrast);
         Assert.Equal(UiMotionPreference.Reduced, loaded.Motion);
-        Assert.False(loaded.DoubleShiftSearchEnabled);
+        Assert.Equal(false, loaded.DoubleShiftSearchEnabled);
     }
 }

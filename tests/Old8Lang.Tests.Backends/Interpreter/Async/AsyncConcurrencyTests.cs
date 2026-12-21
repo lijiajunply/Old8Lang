@@ -49,9 +49,9 @@ t3 <- task3()";
         var t2 = interpreter.Manager.GetValue(new LangId("t2"));
         var t3 = interpreter.Manager.GetValue(new LangId("t3"));
 
-        Assert.NotNull(t1);
-        Assert.NotNull(t2);
-        Assert.NotNull(t3);
+        Assert.NotNull(t1); Assert.NotSame(null, t1);
+        Assert.NotNull(t2); Assert.NotSame(null, t2);
+        Assert.NotNull(t3); Assert.NotSame(null, t3);
     }
 
     /// <summary>
@@ -90,7 +90,7 @@ result <- main()";
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
     }
 
     #endregion
@@ -176,7 +176,7 @@ result <- pipeline()";
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
     }
 
     #endregion
@@ -219,7 +219,7 @@ task <- main()";
 
         // Assert
         var task = interpreter.Manager.GetValue(new LangId("task"));
-        Assert.NotNull(task);
+        Assert.NotNull(task); Assert.NotSame(null, task);
     }
 
     #endregion
@@ -304,7 +304,7 @@ result <- level1()";
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
     }
 
     /// <summary>
@@ -343,7 +343,7 @@ result <- parent()";
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
     }
 
     #endregion
@@ -379,7 +379,7 @@ result <- main()";
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
     }
 
     /// <summary>
@@ -411,7 +411,7 @@ result <- main()";
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
     }
 
     #endregion
@@ -452,7 +452,7 @@ result <- main()";
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
     }
 
     #endregion

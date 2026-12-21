@@ -221,10 +221,12 @@ public class VMTaskStaticApiTests
             cts <- CancellationTokenSource()
             token <- cts.Token
             await Task.Delay(1, token)
+            result <- 42
             """);
         var vm = new VM(bytecodeFile);
 
         vm.Execute();
+        Assert.Equal(42, ToInt(vm.GetGlobalVariable("result")));
     }
 
     [Fact]

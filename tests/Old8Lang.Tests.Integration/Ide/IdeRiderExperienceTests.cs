@@ -65,17 +65,17 @@ public class IdeRiderExperienceTests
         history.RecordVisit(a);
         history.RecordVisit(b);
         history.RecordVisit(c);
-        Assert.True(history.GoBack(out var back));
+        Assert.Equal(true, history.GoBack(out var back));
         Assert.Equal(b.FilePath, back!.FilePath);
         Assert.Equal(b.Selection, back.Selection);
-        Assert.True(history.GoBack(out back));
+        Assert.Equal(true, history.GoBack(out back));
         Assert.Equal(a.FilePath, back!.FilePath);
-        Assert.True(history.GoForward(out var forward));
+        Assert.Equal(true, history.GoForward(out var forward));
         Assert.Equal(b.FilePath, forward!.FilePath);
 
         var d = new NavigationLocation("/tmp/d.old8", 9, 2);
         history.RecordVisit(d);
-        Assert.False(history.GoForward(out _));
+        Assert.Equal(false, history.GoForward(out _));
 
         history.RecordEdit(a);
         history.RecordEdit(b);
@@ -83,7 +83,7 @@ public class IdeRiderExperienceTests
         history.RecordEdit(a);
         Assert.Equal(a.FilePath, history.LastEdit!.FilePath);
         Assert.Equal(2, history.EditHistory.Count);
-        Assert.True(history.RecentLocations.Count <= 3);
+        Assert.Equal(true, history.RecentLocations.Count <= 3);
     }
 
     [Fact]
@@ -92,21 +92,21 @@ public class IdeRiderExperienceTests
         var coordinator = new LspRequestCoordinator();
         var (firstTicket, firstToken) = coordinator.Begin("inlay", "file:///a.old8", 1);
         var (secondTicket, _) = coordinator.Begin("inlay", "file:///a.old8", 2);
-        Assert.True(firstToken.IsCancellationRequested);
-        Assert.False(coordinator.IsCurrent(firstTicket));
-        Assert.True(coordinator.IsCurrent(secondTicket));
-        Assert.False(coordinator.IsValidForVersion(secondTicket, 1));
-        Assert.True(coordinator.IsValidForVersion(secondTicket, 2));
+        Assert.Equal(true, firstToken.IsCancellationRequested);
+        Assert.Equal(false, coordinator.IsCurrent(firstTicket));
+        Assert.Equal(true, coordinator.IsCurrent(secondTicket));
+        Assert.Equal(false, coordinator.IsValidForVersion(secondTicket, 1));
+        Assert.Equal(true, coordinator.IsValidForVersion(secondTicket, 2));
 
         var (otherFeature, _) = coordinator.Begin("highlight", "file:///a.old8", 2);
-        Assert.True(coordinator.IsCurrent(secondTicket));
+        Assert.Equal(true, coordinator.IsCurrent(secondTicket));
         coordinator.Invalidate("inlay", "file:///a.old8");
-        Assert.False(coordinator.IsCurrent(secondTicket));
-        Assert.True(coordinator.IsCurrent(otherFeature));
+        Assert.Equal(false, coordinator.IsCurrent(secondTicket));
+        Assert.Equal(true, coordinator.IsCurrent(otherFeature));
 
         coordinator.OnServiceRestarted();
-        Assert.False(coordinator.IsCurrent(otherFeature));
-        Assert.True(coordinator.ServiceGeneration >= 1);
+        Assert.Equal(false, coordinator.IsCurrent(otherFeature));
+        Assert.Equal(true, coordinator.ServiceGeneration >= 1);
     }
 
     [Fact]
@@ -135,7 +135,7 @@ public class IdeRiderExperienceTests
         ], 10);
         Assert.Equal(2, composed.Count);
         Assert.Equal("参数: value · 类型: text", composed[0].Label);
-        Assert.True(composed[1].IsDebugValue);
+        Assert.Equal(true, composed[1].IsDebugValue);
         Assert.Equal("value = 42", composed[1].Label);
     }
 
@@ -175,7 +175,7 @@ public class IdeRiderExperienceTests
         Assert.Null(SemanticTokenPalette.ResolveColor(token, enabled: false));
         Assert.Equal(SemanticTokenPalette.DefaultColors["function"],
             SemanticTokenPalette.ResolveColor(token, enabled: true));
-        Assert.NotNull(SemanticTokenPalette.ResolveColor(token, enabled: true, highContrast: true));
+        Assert.NotNull(SemanticTokenPalette.ResolveColor(token, enabled: true, highContrast: true)); Assert.NotSame(null, SemanticTokenPalette.ResolveColor(token, enabled: true, highContrast: true));
 
         var editor = new EditorSettings
         {
@@ -188,13 +188,13 @@ public class IdeRiderExperienceTests
             SemanticTokens = false,
             DiagnosticsLevel = "warn"
         }.Normalize();
-        Assert.False(editor.ParameterHints);
-        Assert.True(editor.InferredTypeHints);
-        Assert.False(editor.CodeLensReferences);
-        Assert.False(editor.DocumentHighlights);
-        Assert.False(editor.Folding);
-        Assert.False(editor.DocumentLinks);
-        Assert.False(editor.SemanticTokens);
+        Assert.Equal(false, editor.ParameterHints);
+        Assert.Equal(true, editor.InferredTypeHints);
+        Assert.Equal(false, editor.CodeLensReferences);
+        Assert.Equal(false, editor.DocumentHighlights);
+        Assert.Equal(false, editor.Folding);
+        Assert.Equal(false, editor.DocumentLinks);
+        Assert.Equal(false, editor.SemanticTokens);
         Assert.Equal("warning", editor.DiagnosticsLevel);
 
         Assert.Contains(SettingsSearchIndex.Search("参数"), entry => entry.Id == "editor.parameterHints");
@@ -240,8 +240,8 @@ public class IdeRiderExperienceTests
         store.ReplaceRoot(root, result);
 
         var rootState = store.GetSummary(root);
-        Assert.NotNull(rootState);
-        Assert.True(rootState!.IsPartial);
+        Assert.NotNull(rootState); Assert.NotSame(null, rootState);
+        Assert.Equal(true, rootState!.IsPartial);
         Assert.Equal(3, rootState.Total);
         Assert.Equal(2, rootState.Analyzed);
         Assert.Equal(0, rootState.Skipped);
@@ -255,9 +255,9 @@ public class IdeRiderExperienceTests
         Assert.Equal(4, effective[0].Line);
         Assert.Equal(1, effective[0].Column);
 
-        Assert.True(ProjectInspectionStore.MatchesProblemFilter("错误", "项目检查", disk, "全部", "项目检查", "全部", root));
-        Assert.False(ProjectInspectionStore.MatchesProblemFilter("警告", "项目检查", disk, "错误", "项目检查", "全部", root));
-        Assert.False(ProjectInspectionStore.MatchesProblemFilter("错误", "项目检查", disk, "全部", "语言服务", "全部", root));
+        Assert.Equal(true, ProjectInspectionStore.MatchesProblemFilter("错误", "项目检查", disk, "全部", "项目检查", "全部", root));
+        Assert.Equal(false, ProjectInspectionStore.MatchesProblemFilter("警告", "项目检查", disk, "错误", "项目检查", "全部", root));
+        Assert.Equal(false, ProjectInspectionStore.MatchesProblemFilter("错误", "项目检查", disk, "全部", "语言服务", "全部", root));
 
         store.RemoveFile(disk);
         Assert.Empty(store.GetEffectiveIssues([open]));
@@ -280,9 +280,9 @@ public class IdeRiderExperienceTests
         using var doc = JsonDocument.Parse(json);
         var project = doc.RootElement.GetProperty("projects")[0];
         Assert.Equal("il", project.GetProperty("mode").GetString());
-        Assert.False(project.GetProperty("parameterHints").GetBoolean());
-        Assert.True(project.GetProperty("inferredTypes").GetBoolean());
-        Assert.False(project.GetProperty("codeLensReferences").GetBoolean());
+        Assert.Equal(false, project.GetProperty("parameterHints").GetBoolean());
+        Assert.Equal(true, project.GetProperty("inferredTypes").GetBoolean());
+        Assert.Equal(false, project.GetProperty("codeLensReferences").GetBoolean());
         Assert.Equal("error", project.GetProperty("diagnosticsLevel").GetString());
         Assert.Equal("warning", project.GetProperty("rules").GetProperty("G2").GetString());
         Assert.DoesNotContain("TOKEN", json, StringComparison.Ordinal);
@@ -323,8 +323,8 @@ public class IdeRiderExperienceTests
                     return Task.FromResult(true);
                 };
 
-                Assert.False(await vm.ApplyWorkspaceEditSafelyAsync(edit));
-                Assert.True(vm.LastWorkspaceEditResult!.Conflict);
+                Assert.Equal(false, await vm.ApplyWorkspaceEditSafelyAsync(edit));
+                Assert.Equal(true, vm.LastWorkspaceEditResult!.Conflict);
                 Assert.Equal(9, previews.Count);
                 Assert.Contains(previews, item => item.FilePath.EndsWith("file9.old8", StringComparison.Ordinal));
                 Assert.Contains("- value8", previews[8].DiffText, StringComparison.Ordinal);
@@ -343,7 +343,7 @@ public class IdeRiderExperienceTests
                     previews.AddRange(items);
                     return Task.FromResult(true);
                 };
-                Assert.True(await vm.ApplyWorkspaceEditSafelyAsync(edit));
+                Assert.Equal(true, await vm.ApplyWorkspaceEditSafelyAsync(edit));
                 Assert.Equal(9, previews.Count);
                 for (var i = 0; i < 9; i++)
                 {
@@ -452,11 +452,11 @@ public class IdeRiderExperienceTests
         Assert.Equal(3, incoming[0].Column);
         Assert.Equal(2, incoming[0].CallSites.Count);
         Assert.Equal("调用位置 2:3", incoming[0].CallSites[0].Label);
-        Assert.True(incoming[0].Ancestors.Contains(root.Identity));
-        Assert.True(incoming[0].CanExpandHint);
-        Assert.True(incoming[1].IsCycle);
+        Assert.Equal(true, incoming[0].Ancestors.Contains(root.Identity));
+        Assert.Equal(true, incoming[0].CanExpandHint);
+        Assert.Equal(true, incoming[1].IsCycle);
         Assert.Contains("递归", incoming[1].Label);
-        Assert.False(incoming[1].CanExpandHint);
+        Assert.Equal(false, incoming[1].CanExpandHint);
 
         var outgoing = HierarchyTreeBuilder.BuildCallChildren(root, [
             new LspCallHierarchyEdge(callee, [
@@ -479,7 +479,7 @@ public class IdeRiderExperienceTests
         var supers = HierarchyTreeBuilder.BuildTypeChildren(root, [baseType, rootItem], supertypes: true);
         Assert.Equal(HierarchyNodeRole.Supertype, supers[0].Role);
         Assert.Equal("父类型 · Base", supers[0].Label);
-        Assert.True(supers[1].IsCycle);
+        Assert.Equal(true, supers[1].IsCycle);
         Assert.Contains("递归", supers[1].Label);
         var subs = HierarchyTreeBuilder.BuildTypeChildren(root, [subType], supertypes: false);
         Assert.Equal(HierarchyNodeRole.Subtype, subs[0].Role);
@@ -544,15 +544,15 @@ public class IdeRiderExperienceTests
 
                 await vm.ShowCallHierarchyAsync();
                 Assert.Equal(7, vm.BottomTabIndex);
-                Assert.True(vm.IsBottomHierarchySelected);
+                Assert.Equal(true, vm.IsBottomHierarchySelected);
                 Assert.Equal("调用层次", vm.HierarchyTitle);
                 var root = Assert.Single(vm.HierarchyRoots);
                 Assert.Equal("main", root.Label);
-                Assert.True(root.CanExpand);
+                Assert.Equal(true, root.CanExpand);
                 Assert.Contains(root.Children, child => child.IsPlaceholder);
 
                 await vm.ExpandHierarchyNodeAsync(root);
-                Assert.True(root.IsLoaded);
+                Assert.Equal(true, root.IsLoaded);
                 Assert.Equal(1, incomingCalls);
                 Assert.Equal(1, outgoingCalls);
                 Assert.Equal(2, root.Children.Count);
@@ -633,14 +633,14 @@ public class IdeRiderExperienceTests
     {
         var gate = new CodeActionMenuRequestGate();
         var first = gate.Begin();
-        Assert.True(gate.IsCurrent(first));
+        Assert.Equal(true, gate.IsCurrent(first));
 
         var second = gate.Begin();
-        Assert.False(gate.IsCurrent(first));
-        Assert.True(gate.IsCurrent(second));
+        Assert.Equal(false, gate.IsCurrent(first));
+        Assert.Equal(true, gate.IsCurrent(second));
 
         gate.Invalidate();
-        Assert.False(gate.IsCurrent(second));
+        Assert.Equal(false, gate.IsCurrent(second));
     }
 
 }

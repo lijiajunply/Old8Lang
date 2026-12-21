@@ -39,7 +39,7 @@ result <- testFunction(1, 2)
         var symbol = SymbolFinder.FindSymbolAtPosition(document, 1, 5); // Line 2, column 6 (testFunction)
 
         // Assert
-        Assert.NotNull(symbol);
+        Assert.NotNull(symbol); Assert.NotSame(null, symbol);
         Assert.Equal("testFunction", symbol.Name);
         Assert.Equal(SymbolKind.Function, symbol.Kind);
     }
@@ -76,7 +76,7 @@ result <- testFunction(1, 2)
         var symbol = SymbolFinder.FindSymbolAtPosition(document, 5, 10); // Line 6, column 11 (testFunction call)
 
         // Assert
-        Assert.NotNull(symbol);
+        Assert.NotNull(symbol); Assert.NotSame(null, symbol);
         Assert.Equal("testFunction", symbol.Name);
         Assert.Equal(SymbolKind.Function, symbol.Kind);
     }
@@ -110,7 +110,7 @@ result <- myVariable + 10
         var symbol = SymbolFinder.FindSymbolAtPosition(document, 1, 0); // Line 2, column 1 (myVariable)
 
         // Assert
-        Assert.NotNull(symbol);
+        Assert.NotNull(symbol); Assert.NotSame(null, symbol);
         Assert.Equal("myVariable", symbol.Name);
         Assert.Equal(SymbolKind.Variable, symbol.Kind);
     }
@@ -144,7 +144,7 @@ result <- myVariable + 10
         var symbol = SymbolFinder.FindSymbolAtPosition(document, 2, 10); // Line 3, column 11 (myVariable usage)
 
         // Assert
-        Assert.NotNull(symbol);
+        Assert.NotNull(symbol); Assert.NotSame(null, symbol);
         Assert.Equal("myVariable", symbol.Name);
         Assert.Equal(SymbolKind.Variable, symbol.Kind);
     }
@@ -188,7 +188,7 @@ instance <- TestClass()
         var symbol = SymbolFinder.FindSymbolAtPosition(document, 1, 7); // LSP position (1, 7) for 'TestClass'
 
         // Assert
-        Assert.NotNull(symbol);
+        Assert.NotNull(symbol); Assert.NotSame(null, symbol);
         Assert.Equal("TestClass", symbol.Name);
         Assert.Equal(SymbolKind.Class, symbol.Kind);
     }
@@ -267,12 +267,12 @@ result <- user.getName()
         var memberSymbol = SymbolFinder.FindSymbolAtPosition(document, 10, 15); // Line 11 (0-based: 10), column 15 (getName in user.getName())
 
         // Assert
-        Assert.NotNull(memberSymbol);
+        Assert.NotNull(memberSymbol); Assert.NotSame(null, memberSymbol);
         Assert.Equal("getName", memberSymbol.Name);
         Assert.Equal(SymbolKind.Method, memberSymbol.Kind);
 
         // Should have parent information
-        Assert.NotNull(memberSymbol.Parent);
+        Assert.NotNull(memberSymbol.Parent); Assert.NotSame(null, memberSymbol.Parent);
         Assert.Equal("User", memberSymbol.Parent.Name);
     }
 
@@ -309,12 +309,12 @@ result <- user.name
         var symbol = SymbolFinder.FindSymbolAtPosition(document, 6, 15); // Line 7 (0-based: 6), column 15 (name in user.name)
 
         // Assert
-        Assert.NotNull(symbol);
+        Assert.NotNull(symbol); Assert.NotSame(null, symbol);
         Assert.Equal("name", symbol.Name);
         Assert.Equal(SymbolKind.Property, symbol.Kind);
 
         // Should have parent information
-        Assert.NotNull(symbol.Parent);
+        Assert.NotNull(symbol.Parent); Assert.NotSame(null, symbol.Parent);
         Assert.Equal("User", symbol.Parent.Name);
     }
 
@@ -529,7 +529,9 @@ func testFunction(a:int, b:int) -> int {
 result <- testFunction(1, 2)
 ";
         var tokens = LangTokenizer.Tokenize(code);
-        
+        Assert.NotEmpty(tokens);
+        Assert.Equal("func", tokens[0].Value);
+
         testOutputHelper.WriteLine("Code lines:");
         var lines = code.Split('\n');
         for (int i = 0; i < lines.Length; i++)

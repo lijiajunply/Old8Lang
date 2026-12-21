@@ -77,9 +77,9 @@ public class HostModuleIsolationTests
         var configured = CreateHostWithTestModule().Build();
         var other = CreateEmptyHost().Build();
 
-        Assert.True(configured.StandardLibraries.IsStandardLibrary(HostModuleName));
-        Assert.False(other.StandardLibraries.IsStandardLibrary(HostModuleName));
-        Assert.False(StandardLibraryRegistry.IsStandardLibrary(HostModuleName));
+        Assert.Equal(true, configured.StandardLibraries.IsStandardLibrary(HostModuleName));
+        Assert.Equal(false, other.StandardLibraries.IsStandardLibrary(HostModuleName));
+        Assert.Equal(false, StandardLibraryRegistry.IsStandardLibrary(HostModuleName));
     }
 
     [Fact]
@@ -220,10 +220,10 @@ public class HostModuleIsolationTests
     [Fact]
     public void CatalogDependentDefaults_DoNotReadProcessDefault()
     {
-        Assert.False(StandardLibraryLoader.ValidateStandardLibrary("Math", out var error));
+        Assert.Equal(false, StandardLibraryLoader.ValidateStandardLibrary("Math", out var error));
         Assert.Contains("不是已注册的标准库", error);
 
         var resolution = new ModuleResolver().ResolveModule("Math", null);
-        Assert.False(resolution.IsSuccess);
+        Assert.Equal(false, resolution.IsSuccess);
     }
 }

@@ -18,8 +18,8 @@ public class ProfilerManagerTests
 
         // Assert
         Assert.NotEqual(Guid.Empty, sessionId);
-        Assert.True(_profiler.IsProfiling);
-        Assert.NotNull(_profiler.CurrentSession);
+        Assert.Equal(true, _profiler.IsProfiling);
+        Assert.NotNull(_profiler.CurrentSession); Assert.NotSame(null, _profiler.CurrentSession);
         Assert.Equal("test-session", _profiler.CurrentSession.Name);
         Assert.Equal("test.old8", _profiler.CurrentSession.SourceFilePath);
         Assert.Equal("解释模式", _profiler.CurrentSession.ExecutionMode);
@@ -46,10 +46,10 @@ public class ProfilerManagerTests
         var summary = _profiler.StopProfiling();
 
         // Assert
-        Assert.NotNull(summary);
+        Assert.NotNull(summary); Assert.NotSame(null, summary);
         Assert.Equal("test-session", summary.Session.Name);
-        Assert.True(summary.OverallScore > 0);
-        Assert.False(_profiler.IsProfiling);
+        Assert.Equal(true, summary.OverallScore > 0);
+        Assert.Equal(false, _profiler.IsProfiling);
         Assert.Null(_profiler.CurrentSession);
     }
 
@@ -73,10 +73,10 @@ public class ProfilerManagerTests
         var summary = _profiler.StopProfiling();
 
         // Assert
-        Assert.True(summary.Session.FunctionStats.ContainsKey("testFunction"));
+        Assert.Equal(true, summary.Session.FunctionStats.ContainsKey("testFunction"));
         var stats = summary.Session.FunctionStats["testFunction"];
         Assert.Equal(1, stats.CallCount);
-        Assert.True(stats.TotalExecutionTimeMs > 0);
+        Assert.Equal(true, stats.TotalExecutionTimeMs > 0);
     }
 
     [Fact]
@@ -89,11 +89,11 @@ public class ProfilerManagerTests
         var status = _profiler.GetSessionStatus();
 
         // Assert
-        Assert.True((bool)status["isProfiling"]);
-        Assert.True((bool)status["hasSession"]);
-        Assert.NotNull(status["sessionId"]);
-        Assert.NotNull(status["sessionName"]);
-        Assert.NotNull(status["durationMs"]);
+        Assert.Equal(true, (bool)status["isProfiling"]);
+        Assert.Equal(true, (bool)status["hasSession"]);
+        Assert.NotNull(status["sessionId"]); Assert.NotSame(null, status["sessionId"]);
+        Assert.NotNull(status["sessionName"]); Assert.NotSame(null, status["sessionName"]);
+        Assert.NotNull(status["durationMs"]); Assert.NotSame(null, status["durationMs"]);
     }
 
     [Fact]
@@ -103,8 +103,8 @@ public class ProfilerManagerTests
         var status = _profiler.GetSessionStatus();
 
         // Assert
-        Assert.False((bool)status["isProfiling"]);
-        Assert.False((bool)status["hasSession"]);
+        Assert.Equal(false, (bool)status["isProfiling"]);
+        Assert.Equal(false, (bool)status["hasSession"]);
     }
 
     [Fact]
@@ -112,13 +112,13 @@ public class ProfilerManagerTests
     {
         // Arrange
         _profiler.StartProfiling("test", "test.old8", "解释模式");
-        Assert.True(_profiler.IsProfiling);
+        Assert.Equal(true, _profiler.IsProfiling);
         
         // Act
         _profiler.ClearSession();
 
         // Assert
-        Assert.False(_profiler.IsProfiling);
+        Assert.Equal(false, _profiler.IsProfiling);
         Assert.Null(_profiler.CurrentSession);
     }
 }

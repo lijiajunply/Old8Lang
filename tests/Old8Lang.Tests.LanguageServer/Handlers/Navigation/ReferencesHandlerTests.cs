@@ -18,8 +18,8 @@ public class ScopedReferencesHandlerTests
         var handler = new ReferencesHandler(new DocumentManager());
         var options = handler.GetRegistrationOptions(new ReferenceCapability(), new ClientCapabilities());
 
-        Assert.NotNull(options);
-        Assert.NotNull(options.DocumentSelector);
+        Assert.NotNull(options); Assert.NotSame(null, options);
+        Assert.NotNull(options.DocumentSelector); Assert.NotSame(null, options.DocumentSelector);
     }
 
     [Fact]
@@ -120,7 +120,7 @@ public class ScopedReferencesHandlerTests
             Context = new ReferenceContext { IncludeDeclaration = true }
         }, CancellationToken.None);
 
-        Assert.NotNull(onNumber);
+        Assert.NotNull(onNumber); Assert.NotSame(null, onNumber);
         Assert.Empty(onNumber!);
     }
 }

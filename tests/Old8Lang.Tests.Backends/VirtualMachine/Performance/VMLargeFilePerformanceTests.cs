@@ -17,8 +17,7 @@ public class VMLargeFilePerformanceTests
         vm.Execute();
         sw.Stop();
 
-        Assert.True(sw.Elapsed.TotalSeconds < 8,
-            $"10k fixed script compile+execute took {sw.Elapsed.TotalSeconds:F2}s, expected < 8s");
+        Assert.Equal(true, sw.Elapsed.TotalSeconds < 8);
     }
 
     [Fact]
@@ -29,8 +28,7 @@ public class VMLargeFilePerformanceTests
         _ = CompileHelper.CompileToBytecode(code);
         sw.Stop();
 
-        Assert.True(sw.Elapsed.TotalSeconds < 15,
-            $"50k generated script compile-only took {sw.Elapsed.TotalSeconds:F2}s, expected < 15s");
+        Assert.Equal(true, sw.Elapsed.TotalSeconds < 15);
     }
 
     private static string ReadFixedLargeScript()

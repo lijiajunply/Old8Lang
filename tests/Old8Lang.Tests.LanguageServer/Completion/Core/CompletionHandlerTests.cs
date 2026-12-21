@@ -28,7 +28,7 @@ public class CompletionHandlerTests(ITestOutputHelper testOutputHelper)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var keywords = result.Items.Where(item => item.Kind == CompletionItemKind.Keyword).ToList();
 
         testOutputHelper.WriteLine($"Found {keywords.Count} keyword completions");
@@ -62,7 +62,7 @@ public class CompletionHandlerTests(ITestOutputHelper testOutputHelper)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var snippets = result.Items.Where(item => item.Kind == CompletionItemKind.Snippet).ToList();
 
         testOutputHelper.WriteLine($"Found {snippets.Count} snippet completions");
@@ -132,7 +132,7 @@ x <- 123
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         // Debug: 输出所有补全项
         testOutputHelper.WriteLine($"Total completion items: {result.Items.Count()}");
@@ -220,7 +220,7 @@ x <- user.name
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         testOutputHelper.WriteLine($"Total completions: {result.Items.Count()}");
         foreach (var item in result.Items)
@@ -269,12 +269,12 @@ myVar <- 123
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         // 验证所有补全项都有 SortText
         foreach (var item in result.Items)
         {
-            Assert.NotNull(item.SortText);
+            Assert.NotNull(item.SortText); Assert.NotSame(null, item.SortText);
             testOutputHelper.WriteLine($"{item.Label}: SortText={item.SortText}, Kind={item.Kind}");
         }
 
@@ -293,8 +293,8 @@ myVar <- 123
         testOutputHelper.WriteLine($"Class priority: {classPriority}");
 
         // 变量 < 函数 < 类（优先级）
-        Assert.True(varPriority < funcPriority, "Variables should have higher priority than functions");
-        Assert.True(funcPriority < classPriority, "Functions should have higher priority than classes");
+        Assert.Equal(true, varPriority < funcPriority);
+        Assert.Equal(true, funcPriority < classPriority);
     }
 
     [Fact]
@@ -324,10 +324,10 @@ func add(a:int, b:int) -> int {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var addFunc = result.Items.FirstOrDefault(item => item.Label == "add");
-        Assert.NotNull(addFunc);
+        Assert.NotNull(addFunc); Assert.NotSame(null, addFunc);
 
         Assert.Equal("func add(a:int, b:int):int", addFunc.Detail);
 

@@ -51,8 +51,8 @@ public class VMConcurrencyCountDownLatchTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
-        Assert.True((bool)result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.Equal(true, (bool)result);
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public class VMConcurrencyCountDownLatchTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(5, result);
     }
 
@@ -94,7 +94,7 @@ public class VMConcurrencyCountDownLatchTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(2, result);
     }
 
@@ -152,8 +152,8 @@ public class VMConcurrencyCountDownLatchTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
-        Assert.True((bool)result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.Equal(true, (bool)result);
     }
 
     [Fact]
@@ -173,8 +173,8 @@ public class VMConcurrencyCountDownLatchTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
-        Assert.False((bool)result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.Equal(false, (bool)result);
     }
 
     [Fact]
@@ -255,7 +255,7 @@ public class VMConcurrencyCountDownLatchTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(0, result);
     }
 
@@ -292,7 +292,7 @@ public class VMConcurrencyCountDownLatchTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(3, result);
     }
 
@@ -328,7 +328,7 @@ public class VMConcurrencyCountDownLatchTests
 
         // Assert
         var result = vm.GetGlobalVariable("result");
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.Equal(3, result);
     }
 }

@@ -25,7 +25,7 @@ public class DynamicImportTests(ITestOutputHelper output) : ModuleImportTestBase
         // Assert
         Assert.Null(exception);
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<AST.Expression.Value.DoubleLangValue>(result);
         Assert.Equal(4.0, ((AST.Expression.Value.DoubleLangValue)result).Value);
     }
@@ -190,7 +190,7 @@ try {
         if (exception == null)
         {
             var result = interpreter.Manager.GetValue(new LangId("result"));
-            Assert.NotNull(result);
+            Assert.NotNull(result); Assert.NotSame(null, result);
         }
         else
         {

@@ -27,11 +27,11 @@ public class CompletionHandler_ExternTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         var externKeyword = items.FirstOrDefault(i => i.Label == "extern");
-        Assert.NotNull(externKeyword);
+        Assert.NotNull(externKeyword); Assert.NotSame(null, externKeyword);
         Assert.Equal(CompletionItemKind.Keyword, externKeyword.Kind);
 
         output.WriteLine($"Found {items.Count} items");
@@ -55,11 +55,11 @@ public class CompletionHandler_ExternTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         var importKeyword = items.FirstOrDefault(i => i.Label == "import");
-        Assert.NotNull(importKeyword);
+        Assert.NotNull(importKeyword); Assert.NotSame(null, importKeyword);
         Assert.Equal(CompletionItemKind.Keyword, importKeyword.Kind);
 
         output.WriteLine($"Found {items.Count} items");
@@ -81,11 +81,11 @@ public class CompletionHandler_ExternTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         var fromKeyword = items.FirstOrDefault(i => i.Label == "from");
-        Assert.NotNull(fromKeyword);
+        Assert.NotNull(fromKeyword); Assert.NotSame(null, fromKeyword);
         Assert.Equal(CompletionItemKind.Keyword, fromKeyword.Kind);
 
         output.WriteLine($"Found {items.Count} items");
@@ -107,11 +107,11 @@ public class CompletionHandler_ExternTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         var asKeyword = items.FirstOrDefault(i => i.Label == "as");
-        Assert.NotNull(asKeyword);
+        Assert.NotNull(asKeyword); Assert.NotSame(null, asKeyword);
         Assert.Equal(CompletionItemKind.Keyword, asKeyword.Kind);
 
         output.WriteLine($"Found {items.Count} items");
@@ -133,7 +133,7 @@ public class CompletionHandler_ExternTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         var importKeywords = new[] { "import", "from", "as", "extern" };
@@ -145,7 +145,8 @@ public class CompletionHandler_ExternTests(ITestOutputHelper output)
             {
                 output.WriteLine($"Keyword '{keyword}' not found in completions");
             }
-            Assert.True(keywordItem != null, $"Keyword '{keyword}' should be available");
+            Assert.NotNull(keywordItem);
+            Assert.NotSame(null, keywordItem);
             Assert.Equal(CompletionItemKind.Keyword, keywordItem.Kind);
         }
 
@@ -173,7 +174,7 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
 
@@ -207,11 +208,11 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         var cprintFunc = items.FirstOrDefault(i => i.Label == "CPrint");
-        Assert.NotNull(cprintFunc);
+        Assert.NotNull(cprintFunc); Assert.NotSame(null, cprintFunc);
         Assert.Equal(CompletionItemKind.Function, cprintFunc.Kind);
 
         output.WriteLine($"Found {items.Count} items");
@@ -238,11 +239,11 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         var mathVar = items.FirstOrDefault(i => i.Label == "math");
-        Assert.NotNull(mathVar);
+        Assert.NotNull(mathVar); Assert.NotSame(null, mathVar);
         Assert.Equal(CompletionItemKind.Variable, mathVar.Kind);
 
         output.WriteLine($"Found {items.Count} items");
@@ -270,7 +271,7 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
 
@@ -301,11 +302,11 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         var globalCounterVar = items.FirstOrDefault(i => i.Label == "counter" || i.Label == "getGlobalCounter");
-        Assert.NotNull(globalCounterVar);
+        Assert.NotNull(globalCounterVar); Assert.NotSame(null, globalCounterVar);
 
         output.WriteLine($"Found {items.Count} items");
     }

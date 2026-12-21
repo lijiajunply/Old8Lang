@@ -22,7 +22,7 @@ public class DebugExpressionEvaluatorTests
     {
         var provider = new DictionaryDebugVariableProvider(variables ?? CreateVariables());
         var succeeded = DebugExpressionEvaluator.Shared.TryEvaluate(expression, provider, out var result, out var error);
-        Assert.True(succeeded, error);
+        Assert.Equal(true, succeeded);
         return result;
     }
 
@@ -61,13 +61,13 @@ public class DebugExpressionEvaluatorTests
     {
         Assert.Equal(3L, Convert.ToInt64(Eval("arr[-1]")));
         Assert.Equal("v", Eval("dict[\"k\"]"));
-        Assert.True((bool)Eval("s.StartsWith(\"ok\")")!);
+        Assert.Equal(true, (bool)Eval("s.StartsWith(\"ok\")")!);
         Assert.Equal("k!", Eval("s.Substring(1, 2)"));
         Assert.Equal("OK!", Eval("s.ToUpper()"));
         Assert.Equal(3L, Convert.ToInt64(Eval("Len(arr)")));
         Assert.Equal(3L, Convert.ToInt64(Eval("arr.Count()")));
-        Assert.True((bool)Eval("dict.ContainsKey(\"k\")")!);
-        Assert.True((bool)Eval("\"bc\" in \"abcd\"")!);
+        Assert.Equal(true, (bool)Eval("dict.ContainsKey(\"k\")")!);
+        Assert.Equal(true, (bool)Eval("\"bc\" in \"abcd\"")!);
 
         var slice = Assert.IsAssignableFrom<IReadOnlyList<object?>>(Eval("arr[1:3]"));
         Assert.Equal(new object?[] { 2L, 3L }, slice);
@@ -128,20 +128,20 @@ public class DebugExpressionEvaluatorTests
         var provider = new DictionaryDebugVariableProvider(CreateVariables());
         var succeeded = DebugExpressionEvaluator.Shared.TryEvaluate(expression, provider, out _, out var error);
 
-        Assert.False(succeeded);
-        Assert.False(string.IsNullOrWhiteSpace(error));
+        Assert.Equal(false, succeeded);
+        Assert.Equal(false, string.IsNullOrWhiteSpace(error));
     }
 
     [Fact]
     public void SuccessfulNullResult_RemainsDistinctFromEvaluationFailure()
     {
         var provider = new DictionaryDebugVariableProvider(CreateVariables());
-        Assert.True(DebugExpressionEvaluator.Shared.TryEvaluate("null", provider, out var result, out var error));
+        Assert.Equal(true, DebugExpressionEvaluator.Shared.TryEvaluate("null", provider, out var result, out var error));
         Assert.Null(result);
         Assert.Null(error);
 
-        Assert.False(DebugExpressionEvaluator.Shared.TryEvaluate("missing + 1", provider, out _, out error));
-        Assert.False(string.IsNullOrWhiteSpace(error));
+        Assert.Equal(false, DebugExpressionEvaluator.Shared.TryEvaluate("missing + 1", provider, out _, out error));
+        Assert.Equal(false, string.IsNullOrWhiteSpace(error));
     }
 
     [Fact]
@@ -150,7 +150,7 @@ public class DebugExpressionEvaluatorTests
         var variables = CreateVariables();
         var provider = new DictionaryDebugVariableProvider(variables);
 
-        Assert.True(DebugExpressionEvaluator.Shared.TryEvaluate("a + 1", provider, out var result, out _));
+        Assert.Equal(true, DebugExpressionEvaluator.Shared.TryEvaluate("a + 1", provider, out var result, out _));
         Assert.Equal(4L, Convert.ToInt64(result));
         Assert.Equal(3L, variables["a"]);
     }

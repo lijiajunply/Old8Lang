@@ -13,7 +13,7 @@ public class TypeConversionTests
         var result = LangValueType.ObjToValue(null);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<NullLangValue>(result);
     }
 
@@ -24,7 +24,7 @@ public class TypeConversionTests
         var result = LangValueType.ObjToValue(42);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(42, ((IntLangValue)result).Value);
     }
@@ -36,7 +36,7 @@ public class TypeConversionTests
         var result = LangValueType.ObjToValue("test");
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<StringLangValue>(result);
         Assert.Equal("test", ((StringLangValue)result).Value);
     }
@@ -48,7 +48,7 @@ public class TypeConversionTests
         var result = LangValueType.ObjToValue(3.14);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<DoubleLangValue>(result);
         Assert.Equal(3.14, ((DoubleLangValue)result).Value);
     }
@@ -61,13 +61,13 @@ public class TypeConversionTests
         var result2 = LangValueType.ObjToValue(false);
 
         // Assert
-        Assert.NotNull(result1);
+        Assert.NotNull(result1); Assert.NotSame(null, result1);
         Assert.IsType<BoolLangValue>(result1);
-        Assert.True(((BoolLangValue)result1).Value);
+        Assert.Equal(true, ((BoolLangValue)result1).Value);
 
-        Assert.NotNull(result2);
+        Assert.NotNull(result2); Assert.NotSame(null, result2);
         Assert.IsType<BoolLangValue>(result2);
-        Assert.False(((BoolLangValue)result2).Value);
+        Assert.Equal(false, ((BoolLangValue)result2).Value);
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public class TypeConversionTests
         var result = a.Plus(b);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(30, ((IntLangValue)result).Value);
     }
@@ -97,7 +97,7 @@ public class TypeConversionTests
         var result = a.Minus(b);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(20, ((IntLangValue)result).Value);
     }
@@ -113,7 +113,7 @@ public class TypeConversionTests
         var result = a.Times(b);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(30, ((IntLangValue)result).Value);
     }
@@ -129,7 +129,7 @@ public class TypeConversionTests
         var result = a.Plus(b);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<StringLangValue>(result);
         Assert.Equal("hello world", ((StringLangValue)result).Value);
     }
@@ -145,7 +145,7 @@ public class TypeConversionTests
         var result = a.Equal(b);
 
         // Assert
-        Assert.True(result);
+        Assert.Equal(true, result);
     }
 
     [Fact]
@@ -159,7 +159,7 @@ public class TypeConversionTests
         var result = a.Equal(b);
 
         // Assert
-        Assert.False(result);
+        Assert.Equal(false, result);
     }
 
     [Fact]
@@ -252,7 +252,7 @@ public class TypeConversionTests
         var result = LangValueType.ValueToObj(langValue);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<int>(result);
         Assert.Equal(42, result);
     }
@@ -267,7 +267,7 @@ public class TypeConversionTests
         var result = LangValueType.ValueToObj(langValue);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<string>(result);
         Assert.Equal("test", result);
     }
@@ -282,7 +282,7 @@ public class TypeConversionTests
         var result = LangValueType.ValueToObj(langValue);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<double>(result);
         Assert.Equal(3.14, result);
     }
@@ -299,13 +299,13 @@ public class TypeConversionTests
         var falseResult = LangValueType.ValueToObj(falseLangValue);
 
         // Assert
-        Assert.NotNull(trueResult);
+        Assert.NotNull(trueResult); Assert.NotSame(null, trueResult);
         Assert.IsType<bool>(trueResult);
-        Assert.True((bool)trueResult);
+        Assert.Equal(true, (bool)trueResult);
 
-        Assert.NotNull(falseResult);
+        Assert.NotNull(falseResult); Assert.NotSame(null, falseResult);
         Assert.IsType<bool>(falseResult);
-        Assert.False((bool)falseResult);
+        Assert.Equal(false, (bool)falseResult);
     }
 
     [Fact]
@@ -334,7 +334,7 @@ public class TypeConversionTests
         var result = LangValueType.ValueToObj(listVal);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<List<object>>(result);
         var list = (List<object>)result;
         Assert.Equal(3, list.Count);
@@ -362,7 +362,7 @@ public class TypeConversionTests
         var result = LangValueType.ValueToObj(arrayVal);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<object[]>(result);
         var array = (object[])result;
         Assert.Equal(3, array.Length);
@@ -383,7 +383,7 @@ public class TypeConversionTests
         var result = LangValueType.ValueToObj(dictVal);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<Dictionary<object, object>>(result);
         var dict = (Dictionary<object, object>)result;
         Assert.Equal(2, dict.Count);
@@ -398,18 +398,17 @@ public class TypeConversionTests
         var originalTuple = new Tuple<object, object>(1, "test");
         var langTuple = LangValueType.ObjToValue(originalTuple) as TupleLangValue;
 
-        Assert.NotNull(langTuple);
+        Assert.NotNull(langTuple); Assert.NotSame(null, langTuple);
 
         // Act
         var result = LangValueType.ValueToObj(langTuple);
 
         // Assert
         // Old8Lang 内部使用 ValueTuple，所以返回的是 ValueTuple 而不是 Tuple
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         // ValueTuple 是值类型，需要使用动态类型检查
         var resultType = result.GetType();
-        Assert.True(resultType.FullName?.StartsWith("System.ValueTuple") == true,
-            $"Expected ValueTuple but got {resultType.FullName}");
+        Assert.Equal(true, resultType.FullName?.StartsWith("System.ValueTuple") == true);
 
         // 使用 ITuple 接口访问元素
         var ituple = (System.Runtime.CompilerServices.ITuple)result;
@@ -428,7 +427,7 @@ public class TypeConversionTests
         var roundTripValue = LangValueType.ValueToObj(langValue);
 
         // Assert
-        Assert.NotNull(roundTripValue);
+        Assert.NotNull(roundTripValue); Assert.NotSame(null, roundTripValue);
         Assert.IsType<int>(roundTripValue);
         Assert.Equal(originalValue, roundTripValue);
     }
@@ -444,7 +443,7 @@ public class TypeConversionTests
         var roundTripValue = LangValueType.ValueToObj(langValue);
 
         // Assert
-        Assert.NotNull(roundTripValue);
+        Assert.NotNull(roundTripValue); Assert.NotSame(null, roundTripValue);
         Assert.IsType<string>(roundTripValue);
         Assert.Equal(originalValue, roundTripValue);
     }
@@ -460,7 +459,7 @@ public class TypeConversionTests
         var roundTripValue = LangValueType.ValueToObj(langValue);
 
         // Assert
-        Assert.NotNull(roundTripValue);
+        Assert.NotNull(roundTripValue); Assert.NotSame(null, roundTripValue);
         Assert.IsType<double>(roundTripValue);
         Assert.Equal(originalValue, roundTripValue);
     }
@@ -476,7 +475,7 @@ public class TypeConversionTests
         var roundTripValue = LangValueType.ValueToObj(langValue);
 
         // Assert
-        Assert.NotNull(roundTripValue);
+        Assert.NotNull(roundTripValue); Assert.NotSame(null, roundTripValue);
         Assert.IsType<bool>(roundTripValue);
         Assert.Equal(originalValue, roundTripValue);
     }
@@ -506,7 +505,7 @@ public class TypeConversionTests
         var roundTripValue = LangValueType.ValueToObj(langValue);
 
         // Assert
-        Assert.NotNull(roundTripValue);
+        Assert.NotNull(roundTripValue); Assert.NotSame(null, roundTripValue);
         Assert.IsType<List<object>>(roundTripValue);
         var resultList = (List<object>)roundTripValue;
         Assert.Equal(3, resultList.Count);
@@ -533,7 +532,7 @@ public class TypeConversionTests
         var roundTripValue = LangValueType.ValueToObj(langValue);
 
         // Assert
-        Assert.NotNull(roundTripValue);
+        Assert.NotNull(roundTripValue); Assert.NotSame(null, roundTripValue);
         Assert.IsType<Dictionary<object, object>>(roundTripValue);
         var resultDict = (Dictionary<object, object>)roundTripValue;
         Assert.Equal(3, resultDict.Count);
@@ -554,10 +553,9 @@ public class TypeConversionTests
 
         // Assert
         // Old8Lang 内部使用 ValueTuple，所以返回的是 ValueTuple 而不是 Tuple
-        Assert.NotNull(roundTripValue);
+        Assert.NotNull(roundTripValue); Assert.NotSame(null, roundTripValue);
         var resultType = roundTripValue.GetType();
-        Assert.True(resultType.FullName?.StartsWith("System.ValueTuple") == true,
-            $"Expected ValueTuple but got {resultType.FullName}");
+        Assert.Equal(true, resultType.FullName?.StartsWith("System.ValueTuple") == true);
 
         // 使用 ITuple 接口访问元素
         var ituple = (System.Runtime.CompilerServices.ITuple)roundTripValue;
@@ -581,7 +579,7 @@ public class TypeConversionTests
         var roundTripValue = LangValueType.ValueToObj(langValue);
 
         // Assert
-        Assert.NotNull(roundTripValue);
+        Assert.NotNull(roundTripValue); Assert.NotSame(null, roundTripValue);
         Assert.IsType<List<object>>(roundTripValue);
         var resultList = (List<object>)roundTripValue;
         Assert.Equal(3, resultList.Count);
@@ -639,7 +637,7 @@ public class TypeConversionTests
         var result = LangValueType.ObjToValue(customObj);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         Assert.IsType<AST.Expression.Intermediates.NativeAnyLangValue>(result);
 
         var nativeValue = (AST.Expression.Intermediates.NativeAnyLangValue)result;
@@ -663,7 +661,7 @@ public class TypeConversionTests
         var roundTripObj = LangValueType.ValueToObj(langValue);
 
         // Assert
-        Assert.NotNull(roundTripObj);
+        Assert.NotNull(roundTripObj); Assert.NotSame(null, roundTripObj);
         Assert.IsType<TestCustomClass>(roundTripObj);
         var result = (TestCustomClass)roundTripObj;
 
@@ -688,7 +686,7 @@ public class TypeConversionTests
         };
         var langValue = LangValueType.ObjToValue(customObj) as AST.Expression.Intermediates.NativeAnyLangValue;
 
-        Assert.NotNull(langValue);
+        Assert.NotNull(langValue); Assert.NotSame(null, langValue);
 
         // Act - 访问属性
         var idValue = langValue.Dot(new LangId("Id"), new Old8Lang.Interpreter.VariateManager());
@@ -720,7 +718,7 @@ public class TypeConversionTests
         var langValue = LangValueType.ObjToValue(customList);
 
         // Assert
-        Assert.NotNull(langValue);
+        Assert.NotNull(langValue); Assert.NotSame(null, langValue);
         Assert.IsType<ListLangValue>(langValue);
 
         var listVal = (ListLangValue)langValue;

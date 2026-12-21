@@ -35,7 +35,7 @@ PrintLine(x)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var highlights = result.ToList();
 
         testOutputHelper.WriteLine($"Found {highlights.Count} highlights for variable 'x'");
@@ -46,7 +46,7 @@ PrintLine(x)
         }
 
         // 应该高亮所有 x 的出现
-        Assert.True(highlights.Count >= 4, "Should find at least 4 occurrences of 'x'");
+        Assert.Equal(true, highlights.Count >= 4);
     }
 
     [Fact]
@@ -76,7 +76,7 @@ value <- calculate(20)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var highlights = result.ToList();
 
         testOutputHelper.WriteLine($"Found {highlights.Count} highlights for function 'calculate'");
@@ -87,7 +87,7 @@ value <- calculate(20)
         }
 
         // 应该包含定义和两次调用
-        Assert.True(highlights.Count >= 3);
+        Assert.Equal(true, highlights.Count >= 3);
     }
 
     [Fact]
@@ -114,7 +114,7 @@ y <- x
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var highlights = result.ToList();
 
         testOutputHelper.WriteLine($"Found {highlights.Count} highlights");
@@ -166,7 +166,7 @@ class Person {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var highlights = result.ToList();
 
         testOutputHelper.WriteLine($"Found {highlights.Count} highlights for 'name' member");
@@ -177,7 +177,7 @@ class Person {
         }
 
         // 应该高亮 name 的所有出现（定义和引用）
-        Assert.True(highlights.Count >= 3);
+        Assert.Equal(true, highlights.Count >= 3);
     }
 
     [Fact]
@@ -236,7 +236,7 @@ func add(a:int, b:int) -> int {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var highlights = result.ToList();
 
         testOutputHelper.WriteLine($"Found {highlights.Count} highlights for parameter 'a'");
@@ -247,7 +247,7 @@ func add(a:int, b:int) -> int {
         }
 
         // 应该高亮参数定义和使用
-        Assert.True(highlights.Count >= 2);
+        Assert.Equal(true, highlights.Count >= 2);
     }
 
     [Fact]
@@ -276,13 +276,13 @@ PrintLine(count)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var highlights = result.ToList();
 
         testOutputHelper.WriteLine($"Found {highlights.Count} highlights for 'count'");
 
         // 应该高亮所有 count 的出现
-        Assert.True(highlights.Count >= 8); // 每行有2个count，共4行，加上最后一行
+        Assert.Equal(true, highlights.Count >= 8); // 每行有2个count，共4行，加上最后一行
     }
 
     [Fact]
@@ -293,7 +293,7 @@ PrintLine(count)
         var handler = new DocumentHighlightHandler(documentManager);
 
         // Assert - 能够创建Handler说明配置正确
-        Assert.NotNull(handler);
+        Assert.NotNull(handler); Assert.NotSame(null, handler);
 
         testOutputHelper.WriteLine("Document highlight handler configured correctly");
     }

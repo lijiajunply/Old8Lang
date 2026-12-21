@@ -68,8 +68,7 @@ public class PropertyBasedConformanceTests
             Assert.InRange(caseDef.Right, -500, 500);
             if (caseDef.Operator == "%")
             {
-                Assert.True(caseDef.Left >= 0 && caseDef.Right > 0,
-                    $"% 前提被破坏: {caseDef.CaseId} ({caseDef.Left} % {caseDef.Right})");
+                Assert.Equal(true, caseDef.Left >= 0 && caseDef.Right > 0);
             }
             if (caseDef.Shape == PropertyDomain.StringShape)
             {
@@ -84,7 +83,7 @@ public class PropertyBasedConformanceTests
     [MemberData(nameof(CaseData))]
     public void PropertyCase_PassesThreeModesWithIndependentExpectation(string caseId, ConformanceCase caseDef)
     {
-        Assert.True(CasesById.ContainsKey(caseId), $"未登记的生成用例: {caseId}");
+        Assert.Equal(true, CasesById.ContainsKey(caseId));
         try
         {
             ConformanceHarness.Verify(caseDef, Runner);
@@ -104,13 +103,11 @@ public class PropertyBasedConformanceTests
         static bool Fails(PropertyCase candidate) => candidate.Left + candidate.Right > 100;
 
         var minimal = PropertyShrinker.Minimize(origin, Fails);
-        Assert.True(Fails(minimal));
-        Assert.True(minimal.Left + minimal.Right <= 101,
-            $"未缩小到边界: {minimal.Left} + {minimal.Right}");
+        Assert.Equal(true, Fails(minimal));
+        Assert.Equal(true, minimal.Left + minimal.Right <= 101);
         foreach (var candidate in PropertyShrinker.OneStepCandidates(minimal))
         {
-            Assert.False(Fails(candidate),
-                $"还能继续缩小: {minimal.Left}+{minimal.Right} -> {candidate.Left}+{candidate.Right}");
+            Assert.Equal(false, Fails(candidate));
         }
     }
 
@@ -124,15 +121,15 @@ public class PropertyBasedConformanceTests
             CommonExpectation = ModeExpectation.Success(stdout: "definitely-not-the-sum\n")
         };
         var predicate = (PropertyCase candidate) => !Runner.Run(Sabotaged(candidate)).RawPassed;
-        Assert.True(predicate(origin));
+        Assert.Equal(true, predicate(origin));
 
         var minimal = PropertyShrinker.Minimize(origin, predicate);
-        Assert.True(predicate(minimal));
+        Assert.Equal(true, predicate(minimal));
 
         var path = PropertyFailureArtifacts.Write(origin, minimal, Sabotaged(minimal), Runner,
             "独立预期被故意篡改，用于验证缩小与复现证据，不是产品缺陷。");
-        Assert.True(File.Exists(path));
-        Assert.True(File.Exists(Path.ChangeExtension(path, ".old8")));
+        Assert.Equal(true, File.Exists(path));
+        Assert.Equal(true, File.Exists(Path.ChangeExtension(path, ".old8")));
         var text = File.ReadAllText(path);
         Assert.Contains("coordinate-binary-search", text, StringComparison.Ordinal);
         Assert.Contains("原始用例", text, StringComparison.Ordinal);

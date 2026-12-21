@@ -30,7 +30,7 @@ public class CompletionHandler_DirectivesTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         _output.WriteLine($"Found {items.Count} items");
@@ -58,7 +58,7 @@ public class CompletionHandler_DirectivesTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         _output.WriteLine($"Found {items.Count} items");
@@ -81,7 +81,7 @@ public class CompletionHandler_DirectivesTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         _output.WriteLine($"Found {items.Count} items");
@@ -104,7 +104,7 @@ public class CompletionHandler_DirectivesTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         _output.WriteLine($"Found {items.Count} items");
@@ -127,7 +127,7 @@ public class CompletionHandler_DirectivesTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         _output.WriteLine($"Found {items.Count} items");
@@ -150,7 +150,7 @@ public class CompletionHandler_DirectivesTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         _output.WriteLine($"Found {items.Count} items");
@@ -173,7 +173,7 @@ public class CompletionHandler_DirectivesTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         _output.WriteLine($"Found {items.Count} items");
@@ -196,7 +196,7 @@ public class CompletionHandler_DirectivesTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         _output.WriteLine($"Found {items.Count} items");
@@ -219,7 +219,7 @@ public class CompletionHandler_DirectivesTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         _output.WriteLine($"Found {items.Count} items");
@@ -242,7 +242,7 @@ public class CompletionHandler_DirectivesTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         _output.WriteLine($"Found {items.Count} items");
@@ -271,7 +271,7 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
 
@@ -297,7 +297,7 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
 
@@ -328,7 +328,7 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         _output.WriteLine($"Found {items.Count} items");
@@ -360,7 +360,7 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         _output.WriteLine($"Found {items.Count} items");
@@ -398,7 +398,7 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         _output.WriteLine($"Found {items.Count} items");

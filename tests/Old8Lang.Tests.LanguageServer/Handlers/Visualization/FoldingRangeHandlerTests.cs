@@ -35,7 +35,7 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var foldingRanges = result.ToList();
 
         testOutputHelper.WriteLine($"Found {foldingRanges.Count} folding ranges");
@@ -77,7 +77,7 @@ class Person {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var foldingRanges = result.ToList();
 
         testOutputHelper.WriteLine($"Found {foldingRanges.Count} folding ranges in class");
@@ -88,7 +88,7 @@ class Person {
         }
 
         // 应该包含类的折叠和方法的折叠
-        Assert.True(foldingRanges.Count >= 2);
+        Assert.Equal(true, foldingRanges.Count >= 2);
     }
 
     [Fact]
@@ -118,7 +118,7 @@ func outer() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var foldingRanges = result.ToList();
 
         testOutputHelper.WriteLine($"Found {foldingRanges.Count} folding ranges in nested blocks");
@@ -129,7 +129,7 @@ func outer() -> void {
         }
 
         // 应该有多个嵌套的折叠区域（func, if, for）
-        Assert.True(foldingRanges.Count >= 3);
+        Assert.Equal(true, foldingRanges.Count >= 3);
     }
 
     [Fact]
@@ -159,7 +159,7 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var foldingRanges = result.ToList();
 
         testOutputHelper.WriteLine($"Found {foldingRanges.Count} folding ranges including comments");
@@ -205,7 +205,7 @@ for i in Range(0, 10, 1) {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var foldingRanges = result.ToList();
 
         testOutputHelper.WriteLine($"Found {foldingRanges.Count} folding ranges for multiple statements");
@@ -216,7 +216,7 @@ for i in Range(0, 10, 1) {
         }
 
         // 应该为每个控制流语句创建折叠
-        Assert.True(foldingRanges.Count >= 3);
+        Assert.Equal(true, foldingRanges.Count >= 3);
     }
 
     [Fact]
@@ -307,7 +307,7 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var foldingRanges = result.ToList();
 
         testOutputHelper.WriteLine($"Found {foldingRanges.Count} folding ranges for try-catch-finally");
@@ -318,7 +318,7 @@ func test() -> void {
         }
 
         // 应该包含 func, try, catch, finally 的折叠
-        Assert.True(foldingRanges.Count >= 4);
+        Assert.Equal(true, foldingRanges.Count >= 4);
     }
 
     [Fact]
@@ -352,7 +352,7 @@ switch value {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var foldingRanges = result.ToList();
 
         testOutputHelper.WriteLine($"Found {foldingRanges.Count} folding ranges for switch");
@@ -363,7 +363,7 @@ switch value {
         }
 
         // 应该包含 switch 和每个 case 的折叠
-        Assert.True(foldingRanges.Count >= 4);
+        Assert.Equal(true, foldingRanges.Count >= 4);
     }
 
     [Fact]
@@ -374,7 +374,7 @@ switch value {
         var handler = new FoldingRangeHandler(documentManager);
 
         // Assert - 能够创建Handler说明配置正确
-        Assert.NotNull(handler);
+        Assert.NotNull(handler); Assert.NotSame(null, handler);
 
         testOutputHelper.WriteLine("Folding range handler configured correctly");
     }

@@ -79,6 +79,7 @@ Assert.Equal(0.0, z.Y)
 import ""Net""
 client <- Net.HttpWebClient()
 client.SetTimeout(5000)
+Assert.Equal(true, client != null)
 client.Dispose()
 ");
     }

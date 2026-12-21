@@ -42,6 +42,8 @@ public class FunctionKeywordMemberRejectedTests
             a <- A()
             PrintLine(a.poke())
             PrintLine(A.f() + 1)
+            Assert.Equal(8, a.poke())
+            Assert.Equal(8, A.f() + 1)
             """;
 
         var interpreter = new LangInterpreter();

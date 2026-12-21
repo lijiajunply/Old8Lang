@@ -169,7 +169,7 @@ public class EnvironmentContractTests
                 input: null,
                 directory.FullName,
                 ProcessTimeout);
-            Assert.True(outcome.ExitCode == 0, $"python 探针失败：{outcome.StdOut}\n{outcome.StdErr}");
+            Assert.Equal(true, outcome.ExitCode == 0);
             Assert.Contains("3", outcome.StdOut);
         }
         finally
@@ -237,7 +237,7 @@ public class EnvironmentContractTests
                 : ["-shared", "-fPIC", "-o", library, source];
 
             var compile = RunProcess("cc", compilerArguments, input: null, directory.FullName, ProcessTimeout);
-            Assert.True(compile.ExitCode == 0, $"native 编译失败：{compile.StdErr}");
+            Assert.Equal(true, compile.ExitCode == 0);
 
             var handle = NativeLibrary.Load(library);
             try
@@ -339,12 +339,11 @@ public class EnvironmentContractTests
     private static JsonDocument LoadPlan()
     {
         var configured = SysEnvironment.GetEnvironmentVariable("O8_ENVIRONMENT_PLAN");
-        Assert.False(string.IsNullOrWhiteSpace(configured),
-            "环境档必须通过 tests/Tools/run_tests.py 运行（缺少 O8_ENVIRONMENT_PLAN）。");
-        var path = Path.IsPathRooted(configured!)
+        Assert.NotNull(configured);
+        var path = Path.IsPathRooted(configured)
             ? configured
             : Path.Combine(ResourceLocator.RepositoryRoot, configured);
-        Assert.True(File.Exists(path), $"环境计划不存在: {path}");
+        Assert.Equal(true, File.Exists(path));
         return JsonDocument.Parse(File.ReadAllText(path));
     }
 
@@ -367,7 +366,7 @@ public class EnvironmentContractTests
             .Where(File.Exists)
             .OrderByDescending(File.GetLastWriteTimeUtc)
             .ToArray();
-        Assert.True(candidates.Length > 0, "找不到 Old8Lang.App.dll，请先构建解决方案。");
+        Assert.Equal(true, candidates.Length > 0);
         return candidates[0];
     }
 

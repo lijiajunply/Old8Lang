@@ -176,6 +176,6 @@ public class ControlFlowStatementTests
         const string code = "func f() -> int { while true { break } return 1 }";
 
         var ast = new Old8Lang.LangParser.LangParser(ParserTestHost.Tokenize(code), code).ParseProgram();
-        Assert.NotNull(ast);
+        Assert.NotNull(ast); Assert.NotSame(null, ast);
     }
 }

@@ -29,7 +29,7 @@ public class CompletionHandler_UnionTypesTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         output.WriteLine($"Found {items.Count} items");
@@ -56,7 +56,7 @@ public class CompletionHandler_UnionTypesTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         output.WriteLine($"Found {items.Count} items");
@@ -80,7 +80,7 @@ public class CompletionHandler_UnionTypesTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         output.WriteLine($"Found {items.Count} items");
@@ -104,7 +104,7 @@ public class CompletionHandler_UnionTypesTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         output.WriteLine($"Found {items.Count} items");
@@ -131,7 +131,7 @@ public class CompletionHandler_UnionTypesTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         output.WriteLine($"Found {items.Count} items");
@@ -155,7 +155,7 @@ public class CompletionHandler_UnionTypesTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         output.WriteLine($"Found {items.Count} items");
@@ -183,7 +183,7 @@ public class CompletionHandler_UnionTypesTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         output.WriteLine($"Found {items.Count} items");
@@ -208,7 +208,7 @@ public class CompletionHandler_UnionTypesTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         output.WriteLine($"Found {items.Count} items");
@@ -232,7 +232,7 @@ public class CompletionHandler_UnionTypesTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         output.WriteLine($"Found {items.Count} items");
@@ -255,7 +255,7 @@ public class CompletionHandler_UnionTypesTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         output.WriteLine($"Found {items.Count} items");
@@ -278,7 +278,7 @@ public class CompletionHandler_UnionTypesTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         output.WriteLine($"Found {items.Count} items");
@@ -304,7 +304,7 @@ public class CompletionHandler_UnionTypesTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         output.WriteLine($"Found {items.Count} items");
@@ -326,12 +326,12 @@ public class CompletionHandler_UnionTypesTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         var pipeChar = items.FirstOrDefault(i => i.Label == "|");
 
-        Assert.NotNull(pipeChar);
+        Assert.NotNull(pipeChar); Assert.NotSame(null, pipeChar);
         Assert.Equal(CompletionItemKind.Operator, pipeChar.Kind);
 
         output.WriteLine($"Found {items.Count} items");
@@ -354,12 +354,12 @@ public class CompletionHandler_UnionTypesTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
 
         var items = result.Items.ToList();
         var ampersandChar = items.FirstOrDefault(i => i.Label == "&");
 
-        Assert.NotNull(ampersandChar);
+        Assert.NotNull(ampersandChar); Assert.NotSame(null, ampersandChar);
         Assert.Equal(CompletionItemKind.Operator, ampersandChar.Kind);
 
         output.WriteLine($"Found {items.Count} items");

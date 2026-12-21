@@ -51,7 +51,7 @@ public class RecursiveCallPerformanceTests
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(threadException).Throw();
 
         // 如果执行到这里，说明递归深度支持正常
-        Assert.True(true, "递归调用成功完成");
+        Assert.Equal(true, true);
     }
 
     [Fact]
@@ -110,8 +110,7 @@ public class RecursiveCallPerformanceTests
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(threadException).Throw();
 
         // Assert - 递归调用应该在合理时间内完成 (1秒)
-        Assert.True(avgTime < 1000,
-            $"递归调用平均执行时间 {avgTime}ms 过长");
+        Assert.Equal(true, avgTime < 1000);
     }
 
     [Fact]
@@ -152,8 +151,7 @@ public class RecursiveCallPerformanceTests
         var avgTime = CalculateAverage(times);
 
         // Assert - 简单递归应该很快 (50ms)
-        Assert.True(avgTime < 50,
-            $"简单递归平均执行时间 {avgTime}ms 过长");
+        Assert.Equal(true, avgTime < 50);
     }
 
     [Fact]
@@ -187,7 +185,7 @@ public class RecursiveCallPerformanceTests
         var metrics = monitor.GetMetrics();
 
         // Assert
-        Assert.True(metrics.ExecutionTimeMs >= 0, "执行时间应该被记录");
+        Assert.Equal(true, metrics.ExecutionTimeMs >= 0);
         // 注意: FunctionMetrics 需要在详细监控模式下才会收集
     }
 

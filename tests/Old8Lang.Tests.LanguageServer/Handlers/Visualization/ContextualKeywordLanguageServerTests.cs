@@ -137,7 +137,7 @@ public class ContextualKeywordLanguageServerTests
     {
         const string marker = "<CURSOR>";
         var index = sourceWithMarker.IndexOf(marker, StringComparison.Ordinal);
-        Assert.True(index >= 0);
+        Assert.Equal(true, index >= 0);
         var source = sourceWithMarker.Remove(index, marker.Length);
         var before = source[..Math.Min(index, source.Length)];
         var line = before.Count(c => c == '\n');
@@ -177,7 +177,7 @@ public class ContextualKeywordLanguageServerTests
             TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) }
         }, CancellationToken.None);
 
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         var tokens = Decode(result.Data);
 
         Assert.Contains(tokens, t => t is { Line: 0, Start: 0, Length: 6, Type: KeywordTokenType });
@@ -211,14 +211,14 @@ public class ContextualKeywordLanguageServerTests
         var tokens = await GetSemanticTokensAsync(code, "file:///contextual_syntax.old8");
         var lines = code.Replace("\r\n", "\n").Split('\n');
 
-        Assert.True(IsKeywordAt(tokens, lines, 3, "get"));
-        Assert.True(IsKeywordAt(tokens, lines, 4, "set"));
-        Assert.False(IsKeywordAt(tokens, lines, 6, "nameof"));
-        Assert.False(IsKeywordAt(tokens, lines, 7, "nameof"));
-        Assert.True(IsKeywordAt(tokens, lines, 10, "nameof"));
-        Assert.True(IsKeywordAt(tokens, lines, 11, "cdecl"));
-        Assert.True(IsKeywordAt(tokens, lines, 12, "stdcall"));
-        Assert.True(IsKeywordAt(tokens, lines, 13, "cdecl"));
+        Assert.Equal(true, IsKeywordAt(tokens, lines, 3, "get"));
+        Assert.Equal(true, IsKeywordAt(tokens, lines, 4, "set"));
+        Assert.Equal(false, IsKeywordAt(tokens, lines, 6, "nameof"));
+        Assert.Equal(false, IsKeywordAt(tokens, lines, 7, "nameof"));
+        Assert.Equal(true, IsKeywordAt(tokens, lines, 10, "nameof"));
+        Assert.Equal(true, IsKeywordAt(tokens, lines, 11, "cdecl"));
+        Assert.Equal(true, IsKeywordAt(tokens, lines, 12, "stdcall"));
+        Assert.Equal(true, IsKeywordAt(tokens, lines, 13, "cdecl"));
     }
 
     [Fact]
@@ -246,17 +246,17 @@ public class ContextualKeywordLanguageServerTests
         var tokens = await GetSemanticTokensAsync(code, "file:///contextual_non_keywords.old8");
         var lines = code.Replace("\r\n", "\n").Split('\n');
 
-        Assert.False(IsKeywordAt(tokens, lines, 2, "init"));
-        Assert.False(IsKeywordAt(tokens, lines, 5, "get"));
-        Assert.False(IsKeywordAt(tokens, lines, 7, "cdecl"));
-        Assert.False(IsKeywordAt(tokens, lines, 8, "stdcall"));
-        Assert.False(IsKeywordAt(tokens, lines, 9, "winapi"));
-        Assert.False(IsKeywordAt(tokens, lines, 11, "init"));
-        Assert.False(IsKeywordAt(tokens, lines, 12, "get"));
-        Assert.False(IsKeywordAt(tokens, lines, 13, "cdecl"));
-        Assert.False(IsKeywordAt(tokens, lines, 14, "stdcall"));
-        Assert.False(IsKeywordAt(tokens, lines, 15, "winapi"));
-        Assert.False(IsKeywordAt(tokens, lines, 16, "init"));
+        Assert.Equal(false, IsKeywordAt(tokens, lines, 2, "init"));
+        Assert.Equal(false, IsKeywordAt(tokens, lines, 5, "get"));
+        Assert.Equal(false, IsKeywordAt(tokens, lines, 7, "cdecl"));
+        Assert.Equal(false, IsKeywordAt(tokens, lines, 8, "stdcall"));
+        Assert.Equal(false, IsKeywordAt(tokens, lines, 9, "winapi"));
+        Assert.Equal(false, IsKeywordAt(tokens, lines, 11, "init"));
+        Assert.Equal(false, IsKeywordAt(tokens, lines, 12, "get"));
+        Assert.Equal(false, IsKeywordAt(tokens, lines, 13, "cdecl"));
+        Assert.Equal(false, IsKeywordAt(tokens, lines, 14, "stdcall"));
+        Assert.Equal(false, IsKeywordAt(tokens, lines, 15, "winapi"));
+        Assert.Equal(false, IsKeywordAt(tokens, lines, 16, "init"));
     }
 
     [Fact]
@@ -277,9 +277,9 @@ public class ContextualKeywordLanguageServerTests
             NewName = "init"
         }, CancellationToken.None);
 
-        Assert.NotNull(result);
-        Assert.NotNull(result.Changes);
-        Assert.True(result.Changes.ContainsKey(new Uri(uri)));
+        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result.Changes); Assert.NotSame(null, result.Changes);
+        Assert.Equal(true, result.Changes.ContainsKey(new Uri(uri)));
         Assert.NotEmpty(result.Changes[new Uri(uri)]);
     }
 
@@ -356,9 +356,9 @@ public class ContextualKeywordLanguageServerTests
         var tokens = await GetSemanticTokensAsync(code, "file:///union_semantic.old8");
         var lines = code.Replace("\r\n", "\n").Split('\n');
 
-        Assert.True(IsKeywordAt(tokens, lines, 0, "union"));
-        Assert.False(IsKeywordAt(tokens, lines, 10, "union"));
-        Assert.False(IsKeywordAt(tokens, lines, 11, "union"));
+        Assert.Equal(true, IsKeywordAt(tokens, lines, 0, "union"));
+        Assert.Equal(false, IsKeywordAt(tokens, lines, 10, "union"));
+        Assert.Equal(false, IsKeywordAt(tokens, lines, 11, "union"));
     }
 
     [Fact]
@@ -385,16 +385,16 @@ public class ContextualKeywordLanguageServerTests
         var tokens = await GetSemanticTokensAsync(code, "file:///contract_semantic.old8");
         var lines = code.Replace("\r\n", "\n").Split('\n');
 
-        Assert.True(IsKeywordAt(tokens, lines, 1, "requires"));
-        Assert.True(IsKeywordAt(tokens, lines, 2, "ensures"));
-        Assert.True(IsKeywordAt(tokens, lines, 2, "result"));
-        Assert.False(IsKeywordAt(tokens, lines, 4, "result"));
-        Assert.False(IsKeywordAt(tokens, lines, 5, "result"));
-        Assert.True(IsKeywordAt(tokens, lines, 9, "invariant"));
-        Assert.False(IsKeywordAt(tokens, lines, 11, "requires"));
-        Assert.False(IsKeywordAt(tokens, lines, 12, "ensures"));
-        Assert.False(IsKeywordAt(tokens, lines, 13, "invariant"));
-        Assert.False(IsKeywordAt(tokens, lines, 14, "result"));
+        Assert.Equal(true, IsKeywordAt(tokens, lines, 1, "requires"));
+        Assert.Equal(true, IsKeywordAt(tokens, lines, 2, "ensures"));
+        Assert.Equal(true, IsKeywordAt(tokens, lines, 2, "result"));
+        Assert.Equal(false, IsKeywordAt(tokens, lines, 4, "result"));
+        Assert.Equal(false, IsKeywordAt(tokens, lines, 5, "result"));
+        Assert.Equal(true, IsKeywordAt(tokens, lines, 9, "invariant"));
+        Assert.Equal(false, IsKeywordAt(tokens, lines, 11, "requires"));
+        Assert.Equal(false, IsKeywordAt(tokens, lines, 12, "ensures"));
+        Assert.Equal(false, IsKeywordAt(tokens, lines, 13, "invariant"));
+        Assert.Equal(false, IsKeywordAt(tokens, lines, 14, "result"));
     }
 
     [Fact]
@@ -439,11 +439,11 @@ public class ContextualKeywordLanguageServerTests
             NewName = "LoadResult"
         }, CancellationToken.None);
 
-        Assert.NotNull(result);
-        Assert.NotNull(result.Changes);
-        Assert.True(result.Changes.ContainsKey(new Uri(uri)));
+        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.NotNull(result.Changes); Assert.NotSame(null, result.Changes);
+        Assert.Equal(true, result.Changes.ContainsKey(new Uri(uri)));
         var edits = result.Changes[new Uri(uri)].ToList();
-        Assert.True(edits.Count >= 5, $"edits={edits.Count}");
+        Assert.Equal(true, edits.Count >= 5);
         Assert.All(edits, edit => Assert.Equal("LoadResult", edit.NewText));
         var positions = edits.Select(e => (e.Range.Start.Line, e.Range.Start.Character)).ToHashSet();
         Assert.Contains((0, 6), positions);
@@ -463,7 +463,7 @@ public class ContextualKeywordLanguageServerTests
         {
             TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) }
         }, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotSame(null, result);
         return Decode(result.Data);
     }
 
@@ -471,7 +471,7 @@ public class ContextualKeywordLanguageServerTests
         List<(int Line, int Start, int Length, int Type)> tokens, string[] lines, int line, string text)
     {
         var start = lines[line].IndexOf(text, StringComparison.Ordinal);
-        Assert.True(start >= 0, $"token '{text}' not found on line {line}");
+        Assert.Equal(true, start >= 0);
         return tokens.Any(t =>
             t.Line == line && t.Start == start && t.Length == text.Length && t.Type == KeywordTokenType);
     }

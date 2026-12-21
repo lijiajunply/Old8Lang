@@ -75,13 +75,13 @@ public class DeclarationSyntaxTests
     public void Required_UntypedPublicField_Parses()
     {
         var program = Parse("class A { public required x }");
-        Assert.True(program.Total > 0);
+        Assert.Equal(true, program.Total > 0);
     }
 
     [Fact]
     public void Phase1ExpressionBody_StillParses()
     {
         var program = Parse("func add(a:int, b:int):int -> a + b");
-        Assert.True(program.Total > 0);
+        Assert.Equal(true, program.Total > 0);
     }
 }

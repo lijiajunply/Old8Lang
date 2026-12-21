@@ -26,7 +26,7 @@ public class AggregateErrorS9Tests
         var second = Body("TypeError", "b");
         var agg = Aggregate("many", first, second);
 
-        Assert.True(agg.IsAggregate);
+        Assert.Equal(true, agg.IsAggregate);
         Assert.Equal("AggregateError", agg.TypeName);
         Assert.Equal("AGGREGATE_ERROR", agg.ErrorCode);
         Assert.Equal("many", agg.Message);
@@ -35,7 +35,7 @@ public class AggregateErrorS9Tests
         Assert.Same(second, agg.Errors[1]);
 
         var single = Aggregate("one", first);
-        Assert.True(single.IsAggregate);
+        Assert.Equal(true, single.IsAggregate);
         Assert.Single(single.Errors);
 
         var named = LangErrorFactory.Create("AggregateError", [],
@@ -137,7 +137,7 @@ public class AggregateErrorS9Tests
         var flat = LangErrorAccess.ReadOrInvoke(outerCapture, "Flatten", [], Pos);
         Assert.Equal(LangErrorMemberKind.Capture, flat.Kind);
         var flatCapture = Assert.IsType<CapturedLangError>(flat.Value);
-        Assert.True(flatCapture.Body.IsAggregate);
+        Assert.Equal(true, flatCapture.Body.IsAggregate);
         Assert.Equal("outer", flatCapture.Body.Message);
         Assert.Equal(4, flatCapture.Body.Errors.Count);
         Assert.Same(v1, flatCapture.Body.Errors[0]);
@@ -172,10 +172,10 @@ public class AggregateErrorS9Tests
     [Fact]
     public void CatchHierarchy_MatchesExceptionOnly()
     {
-        Assert.True(LangErrorTypes.IsSameOrSubtype("AggregateError", "AggregateError"));
-        Assert.True(LangErrorTypes.IsSameOrSubtype("AggregateError", "Exception"));
-        Assert.False(LangErrorTypes.IsSameOrSubtype("AggregateError", "RuntimeError"));
-        Assert.False(LangErrorTypes.IsSameOrSubtype("ValueError", "AggregateError"));
+        Assert.Equal(true, LangErrorTypes.IsSameOrSubtype("AggregateError", "AggregateError"));
+        Assert.Equal(true, LangErrorTypes.IsSameOrSubtype("AggregateError", "Exception"));
+        Assert.Equal(false, LangErrorTypes.IsSameOrSubtype("AggregateError", "RuntimeError"));
+        Assert.Equal(false, LangErrorTypes.IsSameOrSubtype("ValueError", "AggregateError"));
     }
 
     private sealed class CountingSequence(LangErrorBody item) : IEnumerable<object?>

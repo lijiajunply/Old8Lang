@@ -16,11 +16,8 @@ public class VMEdgePerformanceTests
         // 因此把执行体放到独立子进程里的 16MB 专用线程（VmDeepRecursionChildTests），
         // 父测试只断言子进程退出码与结果摘要；崩溃只会让本用例失败，不会拖垮测试宿主。
         var (exitCode, output) = RunDeepRecursionChildProcess();
-        Assert.True(exitCode == 0,
-            $"深递归子进程失败 (exit={exitCode}, {RuntimeInformation.RuntimeIdentifier}, " +
-            $"{RuntimeInformation.FrameworkDescription})：\n{output}");
-        Assert.True(Regex.IsMatch(output, @"Failed:\s+0,") && Regex.IsMatch(output, @"Passed:\s+1,"),
-            $"深递归子进程未报告一条通过的用例：\n{output}");
+        Assert.Equal(true, exitCode == 0);
+        Assert.Equal(true, Regex.IsMatch(output, @"Failed:\s+0,") && Regex.IsMatch(output, @"Passed:\s+1,"));
     }
 
     [Fact]
@@ -42,8 +39,8 @@ public class VMEdgePerformanceTests
         ";
 
         var (result, elapsed) = ExecuteWithTiming(code);
-        Assert.NotNull(result);
-        Assert.True(elapsed.TotalSeconds < 5, $"Heavy try/catch took {elapsed.TotalSeconds:F2}s, expected < 5s");
+        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.Equal(true, elapsed.TotalSeconds < 5);
     }
 
     [Fact]
@@ -68,8 +65,8 @@ public class VMEdgePerformanceTests
         ";
 
         var (result, elapsed) = ExecuteWithTiming(code);
-        Assert.NotNull(result);
-        Assert.True(elapsed.TotalSeconds < 6, $"High arg count + named args took {elapsed.TotalSeconds:F2}s, expected < 6s");
+        Assert.NotNull(result); Assert.NotSame(null, result);
+        Assert.Equal(true, elapsed.TotalSeconds < 6);
     }
 
     /// <summary>

@@ -22,7 +22,7 @@ public class BreakpointManagerTests
         var bpId = Manager.AddLineBreakpoint(filePath, line);
 
         // Assert
-        Assert.True(bpId > 0);
+        Assert.Equal(true, bpId > 0);
         var breakpoints = Manager.GetAllBreakpoints();
         Assert.Single(breakpoints);
         Assert.Equal(BreakpointType.Line, breakpoints[0].Type);
@@ -42,7 +42,7 @@ public class BreakpointManagerTests
         var bpId = Manager.AddLineBreakpoint(filePath, line, condition);
 
         // Assert
-        Assert.True(bpId > 0);
+        Assert.Equal(true, bpId > 0);
         var breakpoints = Manager.GetAllBreakpoints();
         Assert.Single(breakpoints);
         Assert.Equal(BreakpointType.Conditional, breakpoints[0].Type);
@@ -59,7 +59,7 @@ public class BreakpointManagerTests
         var bpId = Manager.AddFunctionBreakpoint(functionName);
 
         // Assert
-        Assert.True(bpId > 0);
+        Assert.Equal(true, bpId > 0);
         var breakpoints = Manager.GetAllBreakpoints();
         Assert.Single(breakpoints);
         Assert.Equal(BreakpointType.Function, breakpoints[0].Type);
@@ -76,7 +76,7 @@ public class BreakpointManagerTests
         var result = Manager.RemoveBreakpoint(bpId);
 
         // Assert
-        Assert.True(result);
+        Assert.Equal(true, result);
         Assert.Empty(Manager.GetAllBreakpoints());
     }
 
@@ -87,7 +87,7 @@ public class BreakpointManagerTests
         var result = Manager.RemoveBreakpoint(999);
 
         // Assert
-        Assert.False(result);
+        Assert.Equal(false, result);
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public class BreakpointManagerTests
         var hitBreakpoint = Manager.CheckBreakpoint(position, filePath, null, VariableManager);
 
         // Assert
-        Assert.NotNull(hitBreakpoint);
+        Assert.NotNull(hitBreakpoint); Assert.NotSame(null, hitBreakpoint);
         Assert.Equal(filePath, hitBreakpoint.FilePath);
         Assert.Equal(line, hitBreakpoint.Line);
         Assert.Equal(1, hitBreakpoint.HitCount);
@@ -121,7 +121,7 @@ public class BreakpointManagerTests
         var hitBreakpoint = Manager.CheckBreakpoint(position, "test.old8", functionName, VariableManager);
 
         // Assert
-        Assert.NotNull(hitBreakpoint);
+        Assert.NotNull(hitBreakpoint); Assert.NotSame(null, hitBreakpoint);
         Assert.Equal(functionName, hitBreakpoint.FunctionName);
         Assert.Equal(1, hitBreakpoint.HitCount);
     }
@@ -137,11 +137,11 @@ public class BreakpointManagerTests
         var enableResult = Manager.SetBreakpointEnabled(bpId, true);
 
         // Assert
-        Assert.True(disableResult);
-        Assert.True(enableResult);
+        Assert.Equal(true, disableResult);
+        Assert.Equal(true, enableResult);
         
         var breakpoint = Manager.GetAllBreakpoints().First();
-        Assert.True(breakpoint.IsEnabled);
+        Assert.Equal(true, breakpoint.IsEnabled);
     }
 
     [Fact]
