@@ -320,6 +320,8 @@ def main() -> int:
             **os.environ,
             "O8_TEST_RUN_ID": run_id,
             "O8_CONFORMANCE_RUN_ID": run_id,
+            "O8_CONFORMANCE_EVIDENCE_FILE": str((run_root / "evidence").relative_to(REPO)),
+            "O8_CONFORMANCE_INVENTORY_FILE": str((run_root / "inventory.json").relative_to(REPO)),
         }
         if env_plan is not None:
             pydll = (env_plan.get("resources") or {}).get("pythonPydll")
@@ -423,6 +425,8 @@ def main() -> int:
                     "--trx", str(run_root / "Conformance" / "results.trx"),
                     "--app", str(app_dll),
                     "--output", str(REPO / "conformance-artifacts"),
+                    "--inventory", str(run_root / "inventory.json"),
+                    "--evidence", str(run_root / "evidence"),
                     "--run-id", run_id,
                 ]
                 if args.gate == "strict":
