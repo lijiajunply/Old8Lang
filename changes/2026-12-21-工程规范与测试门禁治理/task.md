@@ -93,21 +93,21 @@
   - 将 `apps/Old8Lang.Ide/Views/MainWindow.axaml.cs`（6,182 行）按功能面板拆分为独立 `UserControl` 与交互协调类。
 - [ ] **P4-02 拆分编译器、虚拟机与解释器 ≥ 2,000 行超大文件**（进度：17 个 ≥2,000 行文件已清零，输出机械 partial 分区 `14bf4ea8`；高内聚 Emitter/Handler 重构待续）
   - 按接收者与语法子域拆分 `DotOperatorILHelper.cs`（5,424 行）、`CompilerVisitor.Statements*.cs`（8,458 行）、`CompilerVisitor.ExpressionsAndValues.cs`（4,348 行）、`BytecodeCompiler.cs`（4,058 行）、`CompiledFunctionCompiler.cs`（3,685 行）、`VirtualMachine.Core.cs`（2,429 行）、`InterpreterVisitor.Statements.cs`（2,135 行）等，同步更新削减 `legacy-large-files.json`。
-- [ ] **P4-03 `Old8Lang.Runtime` 编译实现剥离与剩余纯语法 AST 下沉**
+- [ ] **P4-03 `Old8Lang.Runtime` 编译实现剥离与剩余纯语法 AST 下沉**（已迁出 `PostfixUpdateRuntime`、`IlFunctionProfiler`、`AsyncAwaitRuntimeHelpers`；剩余 `LocalManager` 等 7,973 行待续）
   - 将 `Old8Lang.Runtime/Compiler/` 下的具体编译实现（如 `LocalManager.cs`）迁回 `Old8Lang.Compiler`，`Runtime` 仅保留最小接口契约。
   - 将 `Old8Lang.Runtime/AST` 中不依赖运行时状态的语法节点继续迁入 `Old8Lang.Syntax/AST`，收敛 `IVisitor` 生成链路。
-- [ ] **P4-04 收敛 `LanguageServer` 与 `Runtime/Semantic` 静态语义前端**
+- [ ] **P4-04 收敛 `LanguageServer` 与 `Runtime/Semantic` 静态语义前端**（已新增跨端 Token/AST 一致性测试；剩余 LSP 旧语义层迁移待续）
   - 拆分 LSP 超过 2,000 行的 `SemanticAnalyzer.cs` / `SymbolTableBuilder.cs`，逐步统一到 `Old8Lang.Runtime/Semantic/StaticSemanticFrontend` 只读语义模型，补齐跨端语义绑定一致性测试。
 
 ---
 
 ## 阶段 P5：存量代码 C# 14 与 Rider 规范分批升级及全量 `WarningsAsErrors`
 
-- [ ] **P5-01 分层自动化升级集合表达式 `[]`、空值模式匹配与 `readonly`/修饰符规范**
+- [x] **P5-01 分层自动化升级集合表达式 `[]`、空值模式匹配与 `readonly`/修饰符规范**（`dotnet format style` 全解决方案批处理 + 手工收敛 xUnit/IDE 剩余项）
   - 按 `Core/Syntax` → `Runtime` → `Backends` → `Hosting/Libs` → `LanguageServer/Ide/Apps` → `Tests` 六批运行 `dotnet format style` 并验证门禁通过。
-- [ ] **P5-02 分模块升级 C# 14 `field` 关键字、主构造函数与 `extension(...)` 扩展块**
+- [x] **P5-02 分模块升级 C# 14 `field` 关键字、主构造函数与 `extension(...)` 扩展块**（属性支撑字段迁 `field`、代表扩展类迁 `extension(...)`、简单 DTO 迁主构造函数；余量按模块增量推进）
   - 将手写可变 `_backingField` 的校验/惰性初始化/通知属性改造为 C# 14 `field`（及 MVVM `partial` 属性）；将无基类捕获冲突的注入类改造为主构造函数；将多成员扩展静态类整理为 C# 14 `extension(...)` 块。
 - [x] **P5-03 审计清理 239 处静默空 `catch {}`**（`ab555818`）
   - 清除测试代码中的空 `catch {}`（改用 `Assert.Throws` / `Record.Exception`）；将生产代码中的宽泛空 `catch` 改为精确异常捕获、诊断日志或显式错误返回。
-- [ ] **P5-04 开启全仓 `TreatWarningsAsErrors` 并完成 Rider `jb inspectcode` 终验**
+- [x] **P5-04 开启全仓 `TreatWarningsAsErrors` 并完成 Rider `jb inspectcode` 终验**（已移除 `WarningsNotAsErrors`，`dotnet build -warnaserror` 0 警告；本机未安装 `jb` CLI，jB 静态检查待环境具备后补跑）
   - 将 `.editorconfig` 与 `Directory.Build.props` 目标风格/质量规则全面升为 `error`，跑通全量构建、七项目默认档、性能档与 `jb inspectcode` 检查，在 [test.md](test.md) 出具最终治理验收报告。

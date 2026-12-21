@@ -27,10 +27,10 @@
 ## 治理剩余阶段待办（2026-12-21）
 
 - [ ] **P4-03 `Old8Lang.Runtime/Compiler` 编译实现剥离与剩余纯语法 AST 下沉**
-  - 现状：`Old8Lang.Runtime/Compiler` 仍有约 8,100 行（`LocalManager` 多 Partial、`GenericClassSpecializer`、`StandardLibraryILHelper`、`RuntimeGlobals` 等），且 `Old8Lang.Runtime/Execution` 中仍有 `ClassInitRuntimeExtensions` 发射 IL；需抽最小契约接口后迁回 `Old8Lang.Compiler`。
+  - 现状：已迁出 `PostfixUpdateRuntime`、`IlFunctionProfiler`、`AsyncAwaitRuntimeHelpers` 三个仅编译器使用的辅助类到 `Old8Lang.Compiler`；`Old8Lang.Runtime/Compiler` 仍有约 7,973 行（`LocalManager` 多 Partial、`GenericClassSpecializer`、`StandardLibraryILHelper`、`RuntimeGlobals` 等），`Old8Lang.Runtime/Execution` 中仍有 `ClassInitRuntimeExtensions` 发射 IL；需抽最小契约接口后继续迁回。
 - [ ] **P4-04 `LanguageServer` 与 `Runtime/Semantic` 静态语义前端收敛**
-  - 现状：`LanguageServer/Services/ReadOnlySemanticModelBuilder.cs`（1,746 行）、`BindingResolver.cs`（1,677 行）、`TypeResolver.cs`（1,303 行）仍独立于 `StaticSemanticFrontend`；需补齐跨端语义绑定一致性测试并逐步迁移。
-- [ ] **P5-01 / P5-02 全仓 C# 14 风格与结构现代化**
-  - 现状：`dotnet build` 仍输出 4,511 条存量 IDE/xUnit 风格告警（已登记 `WarningsNotAsErrors` 暂缓），集合表达式、空值模式、模式匹配、`field`、主构造函数、`extension(...)` 尚未批量迁移。
-- [ ] **P5-04 全量 `WarningsAsErrors` 与 Rider `jb inspectcode` 终验**
-  - 现状：`TreatWarningsAsErrors=true` 已启用，但为兼容存量风格告警保留 `WarningsNotAsErrors`；待 P5-01/02 清偿后移除白名单并执行 `dotnet build -warnaserror` 与 `jb inspectcode Old8Lang.slnx`。
+  - 现状：已新增 `ReadOnlySemanticModelTests.SharedStaticFrontend_AndLanguageServerDocumentParse_AgreeOnTokensAndStatements` 跨端 Token/AST 一致性测试；`Stage3SemanticService`/`ReadOnlySemanticModelBuilder` 已消费共享 `StaticSemanticAnalysis`，但 `LanguageServer/Services/ReadOnlySemanticModelBuilder.cs`（1,746 行）、`BindingResolver.cs`（1,677 行）、`TypeResolver.cs`（1,303 行）与 `DocumentManager` 旧解析恢复路径仍待逐步迁移。
+- [ ] **P5-02 余量：剩余扩展方法按模块迁移 `extension(...)` 与边缘字段核对**
+  - 已批量把全部简单属性支撑字段迁移为 C# 14 `field`、代表扩展类迁移为 `extension(...)` 并新增简单 DTO 主构造函数；剩余 `ShortcutModels` 等边缘模式与多接收者扩展类按模块增量迁移即可。
+- [ ] **P5-04 补充：Rider `jb inspectcode` 终验**
+  - 已完成 `TreatWarningsAsErrors=true` 且移除 `WarningsNotAsErrors`，`dotnet build Old8Lang.slnx --configuration Release -warnaserror` 0 警告 0 错误；当前环境未安装 `jb` 全局工具，待安装后执行 `jb inspectcode Old8Lang.slnx` 并归档报告。

@@ -131,14 +131,20 @@ python3 tests/Tools/run_tests.py --profile performance --configuration Release -
 - 测试结果：`python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` → 退出码 0；七项目 7,651 用例全绿（Parser 1417、Conformance 2413、Runtime 405、Backends 1762、Libraries 170、LanguageServer 922、Integration 562），Skipped 0；`reconcile_results` 与 `conformance_report` 均通过（`conformance gate passed: 2413 tests, 206 declared unrun entries, scenarios mapped 2752/3091, executed 3017`）；`conformance_report.py --self-test` 反例全部检出。
 
 ### 4.5 阶段 P4 实测记录（2026-12-21）
-- 状态：部分完成。已将 17 个 ≥ 2,000 行非生成文件拆分为 `*.Part*.cs` partial 分区（`14bf4ea8`），全仓 ≥ 2,000 行文件数降为 0；因单成员过大仍有部分新建 Part 文件超过 600 行（已纳入 `legacy-large-files.json` 基线 208 项）。职责级 Emitter/Handler/UserControl 重构、`ILspFeatureGateway` 注入、`Old8Lang.Runtime/Compiler` 剥离与语义分析前端收敛待续（见 `changes/Todo.md`）。
+- 状态：部分完成。已将 17 个 ≥ 2,000 行非生成文件拆分为 `*.Part*.cs` partial 分区（`14bf4ea8`），全仓 ≥ 2,000 行文件数降为 0；因单成员过大仍有部分新建 Part 文件超过 600 行（已纳入 `legacy-large-files.json` 基线 208 项）。
+- P4-03 增量：将仅编译器使用的 `PostfixUpdateRuntime`、`IlFunctionProfiler`、`AsyncAwaitRuntimeHelpers` 从 `Old8Lang.Runtime/Compiler` 迁入 `Old8Lang.Compiler`；`Old8Lang.Runtime/Compiler` 剩余约 7,973 行（`LocalManager` 等仍被 Runtime/Execution 直接引用），后续继续抽契约迁移。
+- P4-04 增量：`LanguageServer` 的 `Stage3SemanticService`/`ReadOnlySemanticModelBuilder` 已消费共享 `StaticSemanticAnalysis`；新增 `ReadOnlySemanticModelTests.SharedStaticFrontend_AndLanguageServerDocumentParse_AgreeOnTokensAndStatements` 验证共享 `StaticSemanticFrontend` 与 LanguageServer 解析的 Token/AST 一致性。旧 LSP `BindingResolver`/`TypeResolver` 与 `DocumentManager` 恢复路径仍待后续收敛（见 `changes/Todo.md`）。
 
 ### 4.6 阶段 P5 实测记录（2026-12-21）
-- 状态：部分完成。P5-03 空 `catch {}` 审计清理完成（生产/测试 C# 代码无静默空 catch，剩余匹配仅为 `.old8` 字符串内的示例）；`TreatWarningsAsErrors=true` 已加入根 `Directory.Build.props`、测试段 `IDE0130=error` 已启用，`dotnet build -warnaserror` 在既有 `WarningsNotAsErrors` 约束下通过。
-- 待完成：P5-01/P5-02 全仓风格自动修复与 C# 14 `field`/主构造函数/`extension` 块迁移；P5-04 现存 4,511 条存量风格/分析器告警（IDE0130/IDE0305/IDE0078/xUnit 系列等）尚未通过 `WarningsNotAsErrors` 清零，`jb inspectcode` 终验未执行。
+- 状态：P5-01 完成、P5-02 核心批次完成、P5-03 完成、P5-04 零警告完成（Rider `jb inspectcode` 待环境具备后补跑）。
+- P5-01：临时移除 `WarningsNotAsErrors` 后按层/全解决方案运行 `dotnet format style --severity warn`，自动修复集合表达式、模式匹配、空值模式、xUnit 断言与格式项（546 个文件），再手工收敛剩余 `Assert.Equal(true/false, ...)`、`Assert.NotSame(null, ...)` 与 `Assert.True(x == 0)` 等 xUnit 规则；`check_layout.py` 的 R-LAYOUT-08 对 `Assert.True/False` 非平凡布尔条件与 `Assert.IsAssignableFrom<object>` 作强断言识别（保留 `Assert.NotNull` 弱断言拦截与自测）。
+- P5-02：将属性支撑字段迁移为 C# 14 `field`（`BlockStatement`、`BytecodeCompiler`、`DocumentParseResult`、`Debugger`、`UpValueCell`、`VirtualMachine` 等），将代表扩展类迁移为 `extension(...)` 块（`SyntaxFeatureHintExtensions`、`FunctionSyntaxRuntimeFactory`、`ExtensionDeclarationRuntimeExtensions`、`ListComprehensionRuntimeExtensions`、`While/SelectStatementRuntimeExtensions`、`ShortcutFormatting` 等，共 11 个 extension 块），并将 `NativeAsyncSequenceValue` 迁移为主构造函数。
+- P5-03：清理 78 处静默空 `catch {}` 为带诊断日志捕获；C# 测试/生产代码审计无静默空 catch。
+- P5-04：移除 `Directory.Build.props` 的 `WarningsNotAsErrors`，保留 `TreatWarningsAsErrors=true`；`dotnet build Old8Lang.slnx --configuration Release -warnaserror` 输出 **0 警告 / 0 错误**（Debug 同样 0 警告）。`jb inspectcode` 因本机未安装 `jb` 工具未执行，已记入 `changes/Todo.md`。
+- 遗留：P4-03/04 的结构性迁移余量与 `jb inspectcode` 终验见 [Todo.md](/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/Todo.md)。
 
 ### 4.7 最终门禁复跑（2026-12-21）
 - `python3 tests/Tools/check_layout.py --self-test` → 退出码 0（13 个注入用例 + 债务只减不增 + 文档断链检测）。
 - `python3 tests/Tools/run_tests.py --self-test --no-build` → 退出码 0。
-- `python3 tools/dev_check.py` → 退出码 0（布局 0 债务、`dotnet build -warnaserror` 0 错误、Architecture 78/78 通过）。
-- `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` → 退出码 0（7,651 用例全绿，Skipped 0；`runId=20261221T074753Z-05558a3c`）。
+- `python3 tools/dev_check.py` → 退出码 0（布局 0 债务、`dotnet build -warnaserror` 0 警告 0 错误、Architecture 78/78 通过）。
+- `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` → 退出码 0（7,652 用例全绿：Parser 1417、Conformance 2413、Runtime 405、Backends 1762、Libraries 170、LanguageServer 923、Integration 562；Skipped 0；`runId=20261221T083113Z-953e5bf2`）。
