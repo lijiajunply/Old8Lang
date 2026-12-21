@@ -108,86 +108,30 @@ partial class MainWindow
         return result;
     }
 
-    private async void OnOutlineSelectionChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (_vm?.ActiveTab is null || sender is not TreeView tv) return;
-        if (tv.SelectedItem is LspDocumentSymbol sym)
-        {
-            await _vm.JumpToSourceAsync(_vm.ActiveTab.FilePath, sym.SelectionRange.Start.Line + 1, sym.SelectionRange.Start.Character + 1);
-        }
-    }
+    private async void OnOutlineSelectionChanged(object? sender, SelectionChangedEventArgs e) =>
+        await _panelInteractions.HandleOutlineSelectionAsync(sender, _vm);
 
-    private async void OnSearchMatchSelected(object? sender, SelectionChangedEventArgs e)
-    {
-        if (_vm is null || sender is not ListBox lb) return;
-        if (lb.SelectedItem is TextSearchMatch match)
-        {
-            await _vm.JumpToSourceAsync(match.FilePath, match.Line, match.Column + 1);
-        }
-    }
+    private async void OnSearchMatchSelected(object? sender, SelectionChangedEventArgs e) =>
+        await _panelInteractions.HandleSearchMatchSelectionAsync(sender, _vm);
 
-    private async void OnAstNodeSelected(object? sender, SelectionChangedEventArgs e)
-    {
-        if (_vm?.ActiveTab is null || sender is not TreeView tv) return;
-        if (tv.SelectedItem is AstTreeItemViewModel { Location: { } loc })
-        {
-            await _vm.JumpToSourceAsync(loc.FilePath ?? _vm.ActiveTab.FilePath, loc.Line, loc.Column + 1);
-        }
-    }
+    private async void OnAstNodeSelected(object? sender, SelectionChangedEventArgs e) =>
+        await _panelInteractions.HandleAstNodeSelectionAsync(sender, _vm);
 
-    private async void OnVmInstructionSelected(object? sender, SelectionChangedEventArgs e)
-    {
-        if (_vm is null || sender is not ListBox lb) return;
-        if (lb.SelectedItem is VmInstructionDto { HasSourceMapping: true } inst)
-        {
-            await _vm.JumpToSourceAsync(inst.SourceFile, inst.SourceLine, inst.SourceColumn + 1);
-        }
-    }
+    private async void OnVmInstructionSelected(object? sender, SelectionChangedEventArgs e) =>
+        await _panelInteractions.HandleVmInstructionSelectionAsync(sender, _vm);
 
-    private async void OnIlInstructionSelected(object? sender, SelectionChangedEventArgs e)
-    {
-        if (_vm is null || sender is not ListBox lb) return;
-        if (lb.SelectedItem is IlInstructionDto { HasSourceMapping: true } inst)
-        {
-            await _vm.JumpToSourceAsync(inst.SourceFile, inst.SourceLine, inst.SourceColumn + 1);
-        }
-    }
+    private async void OnIlInstructionSelected(object? sender, SelectionChangedEventArgs e) =>
+        await _panelInteractions.HandleIlInstructionSelectionAsync(sender, _vm);
 
-    private async void OnProblemSelected(object? sender, SelectionChangedEventArgs e)
-    {
-        if (_vm is null || sender is not ListBox lb) return;
-        if (lb.SelectedItem is ProblemItemViewModel p)
-        {
-            await _vm.JumpToSourceAsync(p.FilePath, p.Line, p.Column);
-        }
-    }
+    private async void OnProblemSelected(object? sender, SelectionChangedEventArgs e) =>
+        await _panelInteractions.HandleProblemSelectionAsync(sender, _vm);
 
-    private async void OnTestCaseSelected(object? sender, SelectionChangedEventArgs e)
-    {
-        if (_vm is null || sender is not ListBox lb) return;
-        if (lb.SelectedItem is TestCaseRowViewModel testCase && testCase.Line > 0)
-        {
-            await _vm.JumpToSourceAsync(testCase.FilePath, testCase.Line, testCase.Column + 1);
-        }
-    }
 
-    private async void OnDebugFrameSelected(object? sender, SelectionChangedEventArgs e)
-    {
-        if (_vm is null || sender is not ListBox lb) return;
-        if (lb.SelectedItem is DapStackFrame frame)
-        {
-            await _vm.SelectDebugFrameAsync(frame);
-        }
-    }
 
-    private async void OnProfiledFunctionSelected(object? sender, SelectionChangedEventArgs e)
-    {
-        if (_vm is null || sender is not ListBox lb) return;
-        if (lb.SelectedItem is FunctionBarItem item)
-        {
-            await _vm.JumpToProfiledFunctionAsync(item);
-        }
-    }
+    private async void OnDebugFrameSelected(object? sender, SelectionChangedEventArgs e) =>
+        await _panelInteractions.HandleDebugFrameSelectionAsync(sender, _vm);
+
+
 
     private sealed class Old8CompletionData(
         string text,

@@ -30,6 +30,7 @@ using Old8Lang.Ide.Core.Ui;
 using Old8Lang.Ide.Core.Workspace;
 using Old8Lang.Ide.Editor;
 using Old8Lang.Ide.ViewModels;
+using Old8Lang.Ide.Views.Shell;
 using Old8Lang.Tooling.Protocol;
 using TextMateSharp.Grammars;
 
@@ -75,6 +76,7 @@ public partial class MainWindow : Window
     private LspRange? _activeHoverRange;
     private bool _suppressTextChanged;
     private MainViewModel? _vm;
+    private readonly IdePanelInteractionCoordinator _panelInteractions = new();
     private int _hoverLine = -1;
     private int _hoverColumn = -1;
     private WorkspaceLayoutPlan? _lastLayoutPlan;
@@ -131,7 +133,6 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        HierarchyTree.AddHandler(TreeViewItem.ExpandedEvent, OnHierarchyNodeExpanded);
 
         _shortcutDispatcher = new ShortcutDispatcher(ShortcutBindingTable.Default, ResolveShortcutTitle);
         _shortcutSequenceTimer.Interval = TimeSpan.FromMilliseconds(_shortcutDispatcher.SequenceTimeoutMs);

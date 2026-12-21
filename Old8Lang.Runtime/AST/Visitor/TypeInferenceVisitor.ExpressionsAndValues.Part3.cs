@@ -396,7 +396,7 @@ return node.Value.GetType();
         {
             // 泛型类实例化：返回特化后的类型
             var typeMapping = node.CreateTypeMapping(typeTemplate.GenericParameters, local);
-            var specializedType = GenericClassSpecializer.CreateSpecialization(typeTemplate, typeMapping, local);
+            var specializedType = CompilerIlSpecialization.CreateGenericClassSpecialization(typeTemplate, typeMapping, local);
             return specializedType;
         }
 
@@ -405,7 +405,7 @@ return node.Value.GetType();
             // 泛型函数调用：返回类型与特化方法声明共用同一入口（含无注解时的函数体推断）。
             var typeMapping = node.CreateTypeMapping(genericFunc.GenericParameters, local);
             var resolver = new GenericTypeResolver(typeMapping, local, local.Interpreter);
-            var genericReturnType = GenericMethodSpecializer.ResolveSpecializedReturnType(genericFunc, resolver, local);
+            var genericReturnType = CompilerIlSpecialization.ResolveSpecializedReturnType(genericFunc, resolver, local);
             return genericReturnType;
         }
 

@@ -154,13 +154,13 @@ internal static class GenericInstanceExpressionRuntimeExtensions
                 ? sourceName
                 : resolver.ResolveType(t)?.Name ?? "Object")
             .ToArray();
-        var specializationKey = GenericMethodSpecializer.BuildSpecializationKey(funcName, typeArgNames);
+        var specializationKey = CompilerIlSpecialization.BuildSpecializationKey(funcName, typeArgNames);
 
         // 检查是否已经存在特化方法
         if (!local.GenericSpecializations.TryGetValue(specializationKey, out var specializedMethod))
         {
             // 创建新的特化方法
-            specializedMethod = GenericMethodSpecializer.CreateSpecialization(
+            specializedMethod = CompilerIlSpecialization.CreateSpecialization(
                 genericFunc, typeMapping, local, sourceTypeNames);
         }
 
@@ -381,7 +381,7 @@ internal static class GenericInstanceExpressionRuntimeExtensions
         var typeMapping = node.CreateTypeMapping(typeTemplate.GenericParameters, local);
 
         // 创建或获取特化类型
-        var specializedType = GenericClassSpecializer.CreateSpecialization(typeTemplate, typeMapping, local);
+        var specializedType = CompilerIlSpecialization.CreateGenericClassSpecialization(typeTemplate, typeMapping, local);
 
         // 创建实例
         var constructor = specializedType is TypeBuilder

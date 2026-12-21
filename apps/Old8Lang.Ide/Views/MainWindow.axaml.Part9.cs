@@ -457,42 +457,13 @@ partial class MainWindow
         return chosen;
     }
 
-    private void OnReferenceSelected(object? sender, SelectionChangedEventArgs e)
-    {
-        if (_vm is null || sender is not ListBox { SelectedItem: ReferenceItemViewModel item }) return;
-        _ = _vm.OpenReferenceAsync(item);
-    }
 
-    private void OnHierarchyNodeExpanded(object? sender, RoutedEventArgs e)
-    {
-        if (_vm is null) return;
-        var treeItem = e.Source as TreeViewItem
-            ?? (e.Source as Visual)?.FindAncestorOfType<TreeViewItem>(includeSelf: true);
-        if (treeItem?.DataContext is HierarchyNodeViewModel node)
-        {
-            _ = _vm.ExpandHierarchyNodeAsync(node);
-        }
-    }
 
-    private async void OnHierarchyTreeDoubleTapped(object? sender, TappedEventArgs e)
-    {
-        if (_vm is null || sender is not TreeView tv) return;
-        if (tv.SelectedItem is HierarchyNodeViewModel { IsPlaceholder: false } node)
-        {
-            e.Handled = true;
-            await _vm.JumpToHierarchyNodeAsync(node);
-        }
-    }
 
-    private async void OnHierarchyTreeKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (_vm is null || sender is not TreeView tv || e.Key != Key.Enter) return;
-        if (tv.SelectedItem is HierarchyNodeViewModel { IsPlaceholder: false } node)
-        {
-            e.Handled = true;
-            await _vm.JumpToHierarchyNodeAsync(node);
-        }
-    }
+
+
+
+
 
     private void OnNavigateToLocation(string filePath, int line, int column)
     {

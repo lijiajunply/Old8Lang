@@ -299,7 +299,7 @@ public partial class TypeInferenceVisitor
                             typeMapping[paramName] = t;
                         }
                     }
-                    return GenericClassSpecializer.CreateSpecialization(typeTemplate, typeMapping, local);
+                    return CompilerIlSpecialization.CreateGenericClassSpecialization(typeTemplate, typeMapping, local);
                 }
             }
 
@@ -481,12 +481,12 @@ public partial class TypeInferenceVisitor
         var isThisField = node.Opera == LangTokenType.Dot &&
                           (node.Left is LangId { IdName: "this" } || node.Left is ThisExpression) && right is LangId;
         if (!isThisField && OperationTypeCache.Get(local, node) is { } cachedType) return cachedType;
-        if (node.Opera == LangTokenType.Dot && StandardLibraryILHelper.TryResolve(node.Left, right, local, out var library, out var libraryCall))
-            return StandardLibraryILHelper.GetReturnType(library, libraryCall);
-        if (node.Opera == LangTokenType.Dot && StandardLibraryILHelper.TryResolveStaticMember(node.Left, right, local, out _, out _))
+        if (node.Opera == LangTokenType.Dot && CompilerIlSpecialization.TryResolveStandardLibrary(node.Left, right, local, out var library, out var libraryCall))
+            return CompilerIlSpecialization.GetStandardLibraryReturnType(library, libraryCall);
+        if (node.Opera == LangTokenType.Dot && CompilerIlSpecialization.TryResolveStandardLibraryStaticMember(node.Left, right, local, out _, out _))
             return typeof(object);
         // 模块链 / 模块别名链 / 选择性导入的原生类静态成员与方法统一按 object 处理
-        if (node.Opera == LangTokenType.Dot && StandardLibraryILHelper.TryResolveNativeClass(node.Left, local, out _))
+        if (node.Opera == LangTokenType.Dot && CompilerIlSpecialization.TryResolveStandardLibraryNativeClass(node.Left, local, out _))
             return typeof(object);
         if (node.Opera == LangTokenType.Dot && node.Left is LangId { IdName: "Thread" } &&
             (right is LangId { IdName: "CurrentThread" } ||

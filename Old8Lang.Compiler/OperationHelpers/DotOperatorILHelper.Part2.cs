@@ -287,7 +287,7 @@ static partial class DotOperatorILHelper
         // 特殊处理Assert静态方法调用
         if (left is LangId { IdName: "Assert" })
         {
-            return GenerateAssertMethodCall(instance, ilGenerator, local, operation);
+            return AssertIlEmitter.GenerateAssertMethodCall(instance, ilGenerator, local, operation);
         }
 
         // 特殊处理Task静态方法调用
@@ -300,7 +300,7 @@ static partial class DotOperatorILHelper
         // 不能走「把类名当 CLR 类型反射」的通用路径，否则运行期报 RuntimeType 找不到方法。
         if (left is LangId { IdName: "TestRunner" })
         {
-            return GenerateTestRunnerStaticMethodCall(instance, ilGenerator, local, operation);
+            return TestRunnerIlEmitter.GenerateTestRunnerStaticMethodCall(instance, ilGenerator, local, operation);
         }
 
         // 尝试使用StaticClassCompiler处理全局静态类方法调用

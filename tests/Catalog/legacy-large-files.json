@@ -36,11 +36,11 @@
     },
     {
       "path": "Old8Lang.Compiler/Visitors/CompilerVisitor.ExpressionsAndValues.Part3.cs",
-      "lines": 1456
+      "lines": 1457
     },
     {
       "path": "Old8Lang.Compiler/Visitors/CompilerVisitor.Statements.Part4.cs",
-      "lines": 1579
+      "lines": 1581
     },
     {
       "path": "Old8Lang.Concurrency/Concurrency/ResourceManager.cs",
@@ -120,27 +120,19 @@
     },
     {
       "path": "Old8Lang.Runtime/AST/Expression/Value/Async/TaskLangValue.cs",
-      "lines": 658
+      "lines": 659
     },
     {
       "path": "Old8Lang.Runtime/AST/Expression/Value/Async/ThreadLangValue.cs",
-      "lines": 789
+      "lines": 790
     },
     {
       "path": "Old8Lang.Runtime/AST/Visitor/TypeInferenceVisitor.ExpressionsAndValues.cs",
       "lines": 1091
     },
     {
-      "path": "Old8Lang.Runtime/Compiler/Specialization/GenericClassSpecializer.cs",
-      "lines": 885
-    },
-    {
-      "path": "Old8Lang.Runtime/Compiler/Specialization/GenericMethodSpecializer.cs",
-      "lines": 715
-    },
-    {
       "path": "Old8Lang.Runtime/Contracts/ContractBinder.cs",
-      "lines": 1253
+      "lines": 1254
     },
     {
       "path": "Old8Lang.Runtime/Debugging/DebugExpressionEvaluator.cs",
@@ -156,7 +148,7 @@
     },
     {
       "path": "Old8Lang.Runtime/Error/Enhanced/LangErrorFactory.cs",
-      "lines": 912
+      "lines": 913
     },
     {
       "path": "Old8Lang.Runtime/Error/Semantics/TryElseDefiniteAssignmentValidator.cs",
@@ -200,11 +192,11 @@
     },
     {
       "path": "Old8Lang.Runtime/InstanceMethods/Core/ExtensionMethodWrapper.cs",
-      "lines": 820
+      "lines": 821
     },
     {
       "path": "Old8Lang.Runtime/InstanceMethods/Core/IlNativeCollectionBridge.cs",
-      "lines": 657
+      "lines": 658
     },
     {
       "path": "Old8Lang.Runtime/InstanceMethods/Core/IlValueBridge.cs",
@@ -228,7 +220,7 @@
     },
     {
       "path": "Old8Lang.Runtime/Runtime/AsyncSequenceRuntime.cs",
-      "lines": 663
+      "lines": 664
     },
     {
       "path": "Old8Lang.Runtime/Runtime/NativeLazySequenceValue.cs",
@@ -305,26 +297,6 @@
     {
       "path": "Old8Lang.VirtualMachine/VM/VirtualMachine.Core.Part2.cs",
       "lines": 1451
-    },
-    {
-      "path": "apps/Old8Lang.App/Commands/NewCommand.cs",
-      "lines": 694
-    },
-    {
-      "path": "apps/Old8Lang.Ide/ViewModels/MainViewModel.RiderExperience.cs",
-      "lines": 1081
-    },
-    {
-      "path": "apps/Old8Lang.Ide/ViewModels/ProjectFormViewModel.cs",
-      "lines": 896
-    },
-    {
-      "path": "apps/Old8Lang.Ide/ViewModels/SettingsViewModel.cs",
-      "lines": 986
-    },
-    {
-      "path": "apps/Old8Lang.Ide/Views/MainWindow.axaml.Part7.cs",
-      "lines": 893
     },
     {
       "path": "libs/Old8Lang.NetLib/WebApiHttpServer.cs",
@@ -436,7 +408,7 @@
     },
     {
       "path": "tests/Old8Lang.Tests.Conformance/Language/ControlFlow/DiscardAndDeleteTests.cs",
-      "lines": 947
+      "lines": 948
     },
     {
       "path": "tests/Old8Lang.Tests.Conformance/Language/ControlFlow/FunctionsConformanceTests.cs",
@@ -576,7 +548,7 @@
     },
     {
       "path": "tests/Old8Lang.Tests.LanguageServer/Services/ReadOnlySemanticModelTests.cs",
-      "lines": 1183
+      "lines": 1217
     },
     {
       "path": "tests/Old8Lang.Tests.Parser/Declarations/InterfaceAbstractClassInteractionTests.cs",

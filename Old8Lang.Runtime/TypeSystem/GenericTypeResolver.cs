@@ -114,7 +114,7 @@ public class GenericTypeResolver(
             {
                 mapping[template.GenericParameters[i].Name] = ResolveType(arguments[i]);
             }
-            return GenericClassSpecializer.CreateSpecialization(template, mapping, local);
+            return CompilerIlSpecialization.CreateGenericClassSpecialization(template, mapping, local);
         }
 
         // 否则尝试从类型注解管理器获取

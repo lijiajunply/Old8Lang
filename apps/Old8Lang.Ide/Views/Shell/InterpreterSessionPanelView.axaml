@@ -1,0 +1,29 @@
+<UserControl
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:models="using:Old8Lang.Ide.Models"
+        xmlns:vm="using:Old8Lang.Ide.ViewModels"
+        xmlns:prof="using:Old8Lang.Ide.Core.Profiler"
+        x:Class="Old8Lang.Ide.Views.Shell.InterpreterSessionPanelView"
+        x:DataType="vm:MainViewModel">
+
+<DockPanel IsVisible="{Binding IsBottomSessionSelected}">
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="2,0,0,6">
+        <TextBlock Text="{Binding SessionStatusText}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <Button Classes="xcode-subtle-btn" Content="运行选区/当前语句" Command="{Binding RunSelectionInSessionCommand}" />
+        <Button Classes="xcode-subtle-btn" Content="取消当前执行" Command="{Binding CancelSessionExecutionCommand}" />
+        <Button Classes="xcode-subtle-btn" Content="重置会话" Command="{Binding ResetInterpreterSessionCommand}" />
+        <Button Classes="xcode-subtle-btn" Content="停止会话" Command="{Binding StopInterpreterSessionCommand}" />
+        <TextBlock Text="会话按项目/环境/工具复用；标准输入取自输出控制台的 stdin 输入框"
+                   FontSize="11.5" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" />
+    </StackPanel>
+    <TextBox IsReadOnly="True"
+             AcceptsReturn="True"
+             TextWrapping="Wrap"
+             Background="Transparent"
+             BorderThickness="0"
+             FontFamily="{DynamicResource Typography.CodeFontFamily}"
+             FontSize="12"
+             Text="{Binding SessionOutputText}" />
+</DockPanel>
+</UserControl>

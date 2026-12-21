@@ -214,8 +214,8 @@ return typeof(object);
             !LangErrorBridge.IsUserShadowed(local, node.Id.IdName))
             return typeof(object);
 
-        if (StandardLibraryILHelper.TryResolveFunction(node, local, out var importedFunction, out _))
-            return StandardLibraryILHelper.GetFunctionReturnType(importedFunction);
+        if (CompilerIlSpecialization.TryResolveStandardLibraryFunction(node, local, out var importedFunction, out _))
+            return CompilerIlSpecialization.GetStandardLibraryFunctionReturnType(importedFunction);
 
 
         // 首先尝试通过全局函数注册器获取返回类型
@@ -246,7 +246,7 @@ return typeof(object);
         {
             // 注意：OutputType 不应该有副作用，也不应该修改 AST
             // 我们只需要推断返回类型
-            var inferred = GenericMethodSpecializer.InferTypeArgumentsDetailed(genericFunc, node.Ids, local);
+            var inferred = CompilerIlSpecialization.InferTypeArgumentsDetailed(genericFunc, node.Ids, local);
 
             if (inferred != null)
             {
@@ -254,7 +254,7 @@ return typeof(object);
                 // GenericMethodSpecializer 决定，这里必须与发射端一致。
                 var resolver = new GenericTypeResolver(
                     inferred.Types, local, local.Interpreter, inferred.SourceNames);
-                var returnType = GenericMethodSpecializer.ResolveSpecializedReturnType(genericFunc, resolver, local);
+                var returnType = CompilerIlSpecialization.ResolveSpecializedReturnType(genericFunc, resolver, local);
 
                 // 发射端在 void 调用点补压 VoidLangValue 单例（语言层 void 是值，不是空栈），
                 // 推断若仍报 void，语句丢弃就不会 pop，求值栈残留一个值。
