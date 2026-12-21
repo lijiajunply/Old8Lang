@@ -1,0 +1,4 @@
+#!/bin/sh
+# 提交前运行快速布局门禁（版本化钩子：git config core.hooksPath .githooks）
+set -e
+python3 tools/dev_check.py --fast

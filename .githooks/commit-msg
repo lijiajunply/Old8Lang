@@ -1,0 +1,11 @@
+#!/bin/sh
+# 校验 Conventional Commits：<type>(<scope>): <subject> 或 <type>: <subject>
+msg_file="$1"
+first_line=$(head -n 1 "$msg_file")
+pattern='^(feat|fix|docs|style|refactor|perf|test|chore|build|ci|revert)(\([A-Za-z0-9._/-]+\))?: .+'
+if ! printf '%s' "$first_line" | grep -Eq "$pattern"; then
+  echo "提交信息被拒绝：$first_line" >&2
+  echo "请使用 Conventional Commits 格式，例如：feat(gate): 新增检查或 fix: 修复问题" >&2
+  echo "允许类型：feat|fix|docs|style|refactor|perf|test|chore|build|ci|revert" >&2
+  exit 1
+fi
