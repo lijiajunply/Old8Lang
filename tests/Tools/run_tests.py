@@ -13,6 +13,7 @@ import platform
 import re
 import subprocess
 import sys
+import tempfile
 import uuid
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
@@ -122,6 +123,57 @@ def match_known_defect(result: dict, defects: list[dict], platform_id: str) -> d
     return None
 
 
+def should_fail_on_skips(profile: str, gate: str) -> bool:
+    """默认档或严格档下任何 Skipped 都必须判定失败。"""
+    return profile == "default" or gate == "strict"
+
+
+def run_self_test() -> int:
+    """门禁反向注入自测（不运行真实测试，不污染工作树）。"""
+    problems: list[str] = []
+    layout = subprocess.run(
+        [sys.executable, str(TESTS / "Tools" / "check_layout.py"), "--self-test"],
+        capture_output=True, text=True,
+    )
+    if layout.returncode != 0:
+        problems.append(f"check_layout --self-test 失败: {layout.stdout}{layout.stderr}")
+    if not should_fail_on_skips("default", "pr"):
+        problems.append("默认档未启用 Skip 拒绝")
+    if not should_fail_on_skips("performance", "strict"):
+        problems.append("严格档未启用 Skip 拒绝")
+    trx = """<?xml version="1.0" encoding="utf-8"?>
+<TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Results>
+    <UnitTestResult testName="Fake.Tests.SkippedCase" outcome="NotExecuted" testId="1" executionId="1">
+      <Output><ErrorInfo><Message>Skipped by mutation self-test</Message></ErrorInfo></Output>
+    </UnitTestResult>
+  </Results>
+  <ResultSummary><Counters total="1" executed="0" passed="0" failed="0" notExecuted="1" /></ResultSummary>
+</TestRun>
+"""
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "skip.trx"
+        path.write_text(trx, encoding="utf-8")
+        results, errors = parse_trx(path)
+        if errors:
+            problems.append(f"合成 TRX 解析失败: {errors}")
+        skipped = [r for r in results if r["outcome"] in {"NotExecuted", "Skipped", "Inconclusive"}]
+        if len(skipped) != 1:
+            problems.append("合成 TRX 的 Skipped 用例未被识别")
+    known_path = TESTS / "Catalog" / "known-defects.json"
+    if known_path.exists():
+        for entry in load_json(known_path).get("entries", []):
+            if not entry.get("defectId") or not entry.get("testId"):
+                problems.append(f"已知缺陷条目缺少稳定标识: {entry}")
+    if problems:
+        print("run_tests.py 自测失败：", file=sys.stderr)
+        for problem in problems:
+            print(f"- {problem}", file=sys.stderr)
+        return 2
+    print("run_tests.py 反向注入自测通过：Skip 拒绝、TRX 解析、布局门禁与缺陷登记校验。")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--profile", choices=sorted(PROFILES), default="default")
@@ -132,7 +184,11 @@ def main() -> int:
     parser.add_argument("--run-id")
     parser.add_argument("--no-build", action="store_true")
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--skip-conformance-report", action="store_true", help="跳过契约报告（仅建议单项目诊断时使用）")
     args = parser.parse_args()
+
+    if args.self_test:
+        return run_self_test()
 
     selected = args.projects or PROJECTS
     unknown = [p for p in selected if p not in PROJECTS]
@@ -146,6 +202,15 @@ def main() -> int:
         if not project_path(project).exists():
             print(f"项目缺失: {project_path(project)}", file=sys.stderr)
             return 2
+
+    # 前置布局与规范门禁：失败直接退出，省去无效构建。
+    layout_check = subprocess.run(
+        [sys.executable, str(TESTS / "Tools" / "check_layout.py")],
+        cwd=REPO,
+    )
+    if layout_check.returncode != 0:
+        print("布局门禁未通过，终止测试运行。", file=sys.stderr)
+        return 2
 
     run_id = args.run_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8]
     platform_id = f"{sys.platform}-{platform.machine()}".lower().replace("/", "-")
@@ -232,6 +297,7 @@ def main() -> int:
         "knownDefectRecovered": [],
         "emptyProjects": [],
         "infrastructureErrors": [],
+        "skippedFailures": [],
     }
 
     for project in selected:
@@ -250,7 +316,11 @@ def main() -> int:
         if args.profile == "environment" and services:
             service_filter = "|".join(f"Service={service}" for service in ["plan", *services])
             command.extend(["--filter", f"({service_filter})"])
-        test_environment = {**os.environ, "O8_TEST_RUN_ID": run_id}
+        test_environment = {
+            **os.environ,
+            "O8_TEST_RUN_ID": run_id,
+            "O8_CONFORMANCE_RUN_ID": run_id,
+        }
         if env_plan is not None:
             pydll = (env_plan.get("resources") or {}).get("pythonPydll")
             if pydll and not test_environment.get("PYTHONNET_PYDLL"):
@@ -302,6 +372,9 @@ def main() -> int:
             "knownFailure": len(project_known),
             "unregisteredFailure": len(project_new),
         }
+        if skipped and should_fail_on_skips(args.profile, args.gate):
+            for result in skipped:
+                summary["skippedFailures"].append(f"{project}: {result['testName']}")
 
     for defect in applicable_defects:
         if defect["defectId"] in matched_defect_ids:
@@ -320,24 +393,45 @@ def main() -> int:
     (run_root / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=2))
 
-    if args.self_test:
-        problems = []
-        if set(PROJECTS) != set(selected):
-            problems.append("默认项目集合不等于七项目")
-        for entry in known_entries:
-            if not entry.get("defectId") or not entry.get("testId"):
-                problems.append(f"已知缺陷条目缺少稳定标识: {entry}")
-        if problems:
-            print("\n".join(problems), file=sys.stderr)
-            return 2
-
+    exit_code = 0
     if summary["infrastructureErrors"]:
-        return 2
-    if summary["failures"] or summary["knownDefectRecovered"]:
-        return 1
-    if args.gate == "strict" and summary["knownFailures"]:
-        return 1
-    return 0
+        exit_code = 2
+    elif summary["skippedFailures"]:
+        exit_code = 1
+    elif summary["failures"] or summary["knownDefectRecovered"]:
+        exit_code = 1
+    elif args.gate == "strict" and summary["knownFailures"]:
+        exit_code = 1
+
+    if args.projects:
+        print("提示：单项目诊断不算完整门禁通过。", file=sys.stderr)
+    elif exit_code == 0 and args.profile in {"default", "extended"}:
+        reconcile = subprocess.run(
+            [sys.executable, str(TESTS / "Tools" / "reconcile_results.py"), "--run-dir", str(run_root)],
+            cwd=REPO,
+        )
+        if reconcile.returncode != 0:
+            print("reconcile_results 对账失败。", file=sys.stderr)
+            exit_code = 2
+        if args.profile == "default":
+            if args.skip_conformance_report:
+                print("提示：已跳过 conformance_report，因此不算完整门禁通过。", file=sys.stderr)
+            elif exit_code == 0:
+                app_dll = REPO / "apps" / "Old8Lang.App" / "bin" / args.configuration / "net10.0" / "Old8Lang.App.dll"
+                report_cmd = [
+                    sys.executable, str(TESTS / "Tools" / "conformance_report.py"),
+                    "--trx", str(run_root / "Conformance" / "results.trx"),
+                    "--app", str(app_dll),
+                    "--output", str(REPO / "conformance-artifacts"),
+                    "--run-id", run_id,
+                ]
+                if args.gate == "strict":
+                    report_cmd.append("--strict")
+                report = subprocess.run(report_cmd, cwd=REPO)
+                if report.returncode != 0:
+                    print("conformance_report 契约门禁失败。", file=sys.stderr)
+                    exit_code = 1
+    return exit_code
 
 
 if __name__ == "__main__":

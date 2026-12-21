@@ -38,7 +38,7 @@ jobs:
           fi
           echo "PYTHONNET_PYDLL=$PYDLL" >> "$GITHUB_ENV"
           echo "Detected PYTHONNET_PYDLL=$PYDLL"
-      - name: Run strict default gate
+      - name: Build and run unified strict default gate
         id: gate
         run: python tests/Tools/run_tests.py --profile default --configuration Release --gate strict --no-build --run-id "${O8_CONFORMANCE_RUN_ID}"
       - name: CLI acceptance (real launch per mode)

@@ -37,15 +37,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Run seven-project default gate
+      - name: Run seven-project default gate (layout + build + tests + reconcile + conformance report)
         run: python tests/Tools/run_tests.py --profile default --configuration Release --gate pr --run-id "${O8_CONFORMANCE_RUN_ID}"
-      - name: Contract coverage and declared-difference gates
-        run: >-
-          python tests/Tools/conformance_report.py
-          --trx "tests/artifacts/${O8_CONFORMANCE_RUN_ID}/Conformance/results.trx"
-          --app apps/Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll
-          --output conformance-artifacts
-          --self-test
       - name: Upload conformance evidence
         if: always()
         uses: actions/upload-artifact@v4
