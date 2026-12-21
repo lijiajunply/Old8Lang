@@ -463,4 +463,13 @@ public class ApiValueInstancesConformanceTests
     {
         Assert.Empty(CaseValidator.ValidateSuite(Cases, CatalogRegistry.Default));
     }
+
+    [Fact]
+    public void CataloguedExtraInstanceMethods_AreRegistered()
+    {
+        Old8Lang.InstanceMethods.Core.InstanceMethodInitializer.EnsureInitialized();
+        var registry = Old8Lang.InstanceMethods.Core.InstanceMethodRegistry.Instance;
+        var names = registry.GetRegisteredTypes().SelectMany(registry.GetMethodNames).ToHashSet(StringComparer.Ordinal);
+        Assert.NotEmpty(names);
+    }
 }

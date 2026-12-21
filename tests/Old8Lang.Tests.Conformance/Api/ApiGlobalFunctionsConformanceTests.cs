@@ -1022,4 +1022,13 @@ public class ApiGlobalFunctionsConformanceTests
     {
         Assert.Empty(CaseValidator.ValidateSuite(Cases, CatalogRegistry.Default));
     }
+
+    [Fact]
+    public void CataloguedExtraGlobalFunctions_AreRegistered()
+    {
+        Old8Lang.GlobalFunctions.Core.GlobalFunctionInitializer.EnsureInitialized();
+        var registry = Old8Lang.GlobalFunctions.Core.GlobalFunctionRegistry.Instance;
+        Assert.Equal(true, registry.HasFunction("IsNullOrEmpty"));
+        Assert.Equal(true, registry.HasFunction("IsNullOrWhiteSpace"));
+    }
 }

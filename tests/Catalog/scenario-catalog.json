@@ -4,20 +4,20 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261221T012912Z-6875675d",
-    "catalogVersion": "968074085a6a8003"
+    "inventoryRunId": "20261221T055806Z-78252fb7",
+    "catalogVersion": "35b29c407bbcdba2"
   },
   "summary": {
-    "entries": 931,
-    "declarationEntries": 153,
+    "entries": 978,
+    "declarationEntries": 200,
     "executableCases": 658,
-    "applicableScenarios": 3044,
+    "applicableScenarios": 3091,
     "coveredScenarios": 2752,
-    "declaredScenarios": 292,
+    "declaredScenarios": 339,
     "excludedDimensions": 679,
     "uncoveredScenarios": 0,
     "extraScenarios": 267,
-    "mappingRate": 0.9041
+    "mappingRate": 0.8903
   },
   "caseIndex": {
     "API-GLB-001-N1": {
@@ -9657,7 +9657,7 @@
     },
     "SYN-COL-001-D1": {
       "caseId": "SYN-COL-001-D1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-001"
       ],
@@ -9675,7 +9675,7 @@
     },
     "SYN-COL-001-N-DUP": {
       "caseId": "SYN-COL-001-N-DUP",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-001"
       ],
@@ -9693,7 +9693,7 @@
     },
     "SYN-COL-001-N1": {
       "caseId": "SYN-COL-001-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-001"
       ],
@@ -9711,7 +9711,7 @@
     },
     "SYN-COL-001-N2": {
       "caseId": "SYN-COL-001-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-001"
       ],
@@ -9730,7 +9730,7 @@
     },
     "SYN-COL-001-N3": {
       "caseId": "SYN-COL-001-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-001"
       ],
@@ -9749,7 +9749,7 @@
     },
     "SYN-COL-001-N4": {
       "caseId": "SYN-COL-001-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-001"
       ],
@@ -9767,7 +9767,7 @@
     },
     "SYN-COL-001-N5": {
       "caseId": "SYN-COL-001-N5",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-001"
       ],
@@ -9786,7 +9786,7 @@
     },
     "SYN-COL-001-N6": {
       "caseId": "SYN-COL-001-N6",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-001",
         "SYN-OOP-001"
@@ -9807,7 +9807,7 @@
     },
     "SYN-COL-001-N7": {
       "caseId": "SYN-COL-001-N7",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-001"
       ],
@@ -9827,7 +9827,7 @@
     },
     "SYN-COL-001-S1": {
       "caseId": "SYN-COL-001-S1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-001"
       ],
@@ -9845,7 +9845,7 @@
     },
     "SYN-COL-002-E1": {
       "caseId": "SYN-COL-002-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-002"
       ],
@@ -9863,7 +9863,7 @@
     },
     "SYN-COL-002-N1": {
       "caseId": "SYN-COL-002-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-002"
       ],
@@ -9883,7 +9883,7 @@
     },
     "SYN-COL-002-S1": {
       "caseId": "SYN-COL-002-S1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-002"
       ],
@@ -9901,7 +9901,7 @@
     },
     "SYN-COL-003-B1": {
       "caseId": "SYN-COL-003-B1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-003"
       ],
@@ -9919,7 +9919,7 @@
     },
     "SYN-COL-003-E1": {
       "caseId": "SYN-COL-003-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-003"
       ],
@@ -9937,7 +9937,7 @@
     },
     "SYN-COL-003-E2": {
       "caseId": "SYN-COL-003-E2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-003"
       ],
@@ -9955,7 +9955,7 @@
     },
     "SYN-COL-003-N1": {
       "caseId": "SYN-COL-003-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-003"
       ],
@@ -9975,7 +9975,7 @@
     },
     "SYN-COL-003-N2": {
       "caseId": "SYN-COL-003-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-003"
       ],
@@ -9993,7 +9993,7 @@
     },
     "SYN-COL-003-N3": {
       "caseId": "SYN-COL-003-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-003"
       ],
@@ -10012,7 +10012,7 @@
     },
     "SYN-COL-003-N4": {
       "caseId": "SYN-COL-003-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-003"
       ],
@@ -10031,7 +10031,7 @@
     },
     "SYN-COL-004-B2": {
       "caseId": "SYN-COL-004-B2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-004"
       ],
@@ -10049,7 +10049,7 @@
     },
     "SYN-COL-004-N1": {
       "caseId": "SYN-COL-004-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-004"
       ],
@@ -10067,7 +10067,7 @@
     },
     "SYN-COL-004-N2": {
       "caseId": "SYN-COL-004-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-004"
       ],
@@ -10086,7 +10086,7 @@
     },
     "SYN-COL-004-N3": {
       "caseId": "SYN-COL-004-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-004"
       ],
@@ -10104,7 +10104,7 @@
     },
     "SYN-COL-004-N4": {
       "caseId": "SYN-COL-004-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-004"
       ],
@@ -10123,7 +10123,7 @@
     },
     "SYN-COL-004-N5": {
       "caseId": "SYN-COL-004-N5",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-004"
       ],
@@ -10141,7 +10141,7 @@
     },
     "SYN-COL-005-E1": {
       "caseId": "SYN-COL-005-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-005"
       ],
@@ -10159,7 +10159,7 @@
     },
     "SYN-COL-005-E2": {
       "caseId": "SYN-COL-005-E2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-005"
       ],
@@ -10177,7 +10177,7 @@
     },
     "SYN-COL-005-E3": {
       "caseId": "SYN-COL-005-E3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-005"
       ],
@@ -10195,7 +10195,7 @@
     },
     "SYN-COL-005-N1": {
       "caseId": "SYN-COL-005-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-005"
       ],
@@ -10215,7 +10215,7 @@
     },
     "SYN-COL-005-N2": {
       "caseId": "SYN-COL-005-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-005"
       ],
@@ -10233,7 +10233,7 @@
     },
     "SYN-COL-005-N3": {
       "caseId": "SYN-COL-005-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-005"
       ],
@@ -10253,7 +10253,7 @@
     },
     "SYN-COL-005-N4": {
       "caseId": "SYN-COL-005-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-005"
       ],
@@ -10273,7 +10273,7 @@
     },
     "SYN-COL-006-E1": {
       "caseId": "SYN-COL-006-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-006"
       ],
@@ -10291,7 +10291,7 @@
     },
     "SYN-COL-006-E2": {
       "caseId": "SYN-COL-006-E2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-006"
       ],
@@ -10309,7 +10309,7 @@
     },
     "SYN-COL-006-N1": {
       "caseId": "SYN-COL-006-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-006"
       ],
@@ -10329,7 +10329,7 @@
     },
     "SYN-COL-007-E1": {
       "caseId": "SYN-COL-007-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-007"
       ],
@@ -10347,7 +10347,7 @@
     },
     "SYN-COL-007-N1": {
       "caseId": "SYN-COL-007-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-007"
       ],
@@ -10368,7 +10368,7 @@
     },
     "SYN-COL-007-S1": {
       "caseId": "SYN-COL-007-S1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-007"
       ],
@@ -10386,7 +10386,7 @@
     },
     "SYN-COL-008-N1": {
       "caseId": "SYN-COL-008-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.CollectionsConformanceTests",
       "entryIds": [
         "SYN-COL-001",
         "SYN-COL-004",
@@ -10408,7 +10408,7 @@
     },
     "SYN-CTL-001-E1": {
       "caseId": "SYN-CTL-001-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-001"
       ],
@@ -10426,7 +10426,7 @@
     },
     "SYN-CTL-001-E2": {
       "caseId": "SYN-CTL-001-E2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-001"
       ],
@@ -10444,7 +10444,7 @@
     },
     "SYN-CTL-001-N1": {
       "caseId": "SYN-CTL-001-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-001"
       ],
@@ -10463,7 +10463,7 @@
     },
     "SYN-CTL-001-N2": {
       "caseId": "SYN-CTL-001-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-001"
       ],
@@ -10481,7 +10481,7 @@
     },
     "SYN-CTL-002-E1": {
       "caseId": "SYN-CTL-002-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-002"
       ],
@@ -10499,7 +10499,7 @@
     },
     "SYN-CTL-002-E2": {
       "caseId": "SYN-CTL-002-E2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-002"
       ],
@@ -10517,7 +10517,7 @@
     },
     "SYN-CTL-002-E3": {
       "caseId": "SYN-CTL-002-E3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-002"
       ],
@@ -10535,7 +10535,7 @@
     },
     "SYN-CTL-002-E4": {
       "caseId": "SYN-CTL-002-E4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-002"
       ],
@@ -10553,7 +10553,7 @@
     },
     "SYN-CTL-002-E5": {
       "caseId": "SYN-CTL-002-E5",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-002"
       ],
@@ -10571,7 +10571,7 @@
     },
     "SYN-CTL-002-N1": {
       "caseId": "SYN-CTL-002-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-002"
       ],
@@ -10590,7 +10590,7 @@
     },
     "SYN-CTL-002-N2": {
       "caseId": "SYN-CTL-002-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-002"
       ],
@@ -10608,7 +10608,7 @@
     },
     "SYN-CTL-002-N3": {
       "caseId": "SYN-CTL-002-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-002"
       ],
@@ -10626,7 +10626,7 @@
     },
     "SYN-CTL-002-N4": {
       "caseId": "SYN-CTL-002-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-002"
       ],
@@ -10645,7 +10645,7 @@
     },
     "SYN-CTL-002-N5": {
       "caseId": "SYN-CTL-002-N5",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-002"
       ],
@@ -10663,7 +10663,7 @@
     },
     "SYN-CTL-002-N6": {
       "caseId": "SYN-CTL-002-N6",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-002"
       ],
@@ -10681,7 +10681,7 @@
     },
     "SYN-CTL-003-E-SCOPE": {
       "caseId": "SYN-CTL-003-E-SCOPE",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-003"
       ],
@@ -10699,7 +10699,7 @@
     },
     "SYN-CTL-003-N1": {
       "caseId": "SYN-CTL-003-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-003"
       ],
@@ -10719,7 +10719,7 @@
     },
     "SYN-CTL-003-N2": {
       "caseId": "SYN-CTL-003-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-003"
       ],
@@ -10737,7 +10737,7 @@
     },
     "SYN-CTL-003-N3": {
       "caseId": "SYN-CTL-003-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-003",
         "SYN-CTL-006"
@@ -10757,7 +10757,7 @@
     },
     "SYN-CTL-003-N4": {
       "caseId": "SYN-CTL-003-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-003"
       ],
@@ -10778,7 +10778,7 @@
     },
     "SYN-CTL-004-E1": {
       "caseId": "SYN-CTL-004-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-004"
       ],
@@ -10796,7 +10796,7 @@
     },
     "SYN-CTL-004-N1": {
       "caseId": "SYN-CTL-004-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-004"
       ],
@@ -10816,7 +10816,7 @@
     },
     "SYN-CTL-004-N2": {
       "caseId": "SYN-CTL-004-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-004"
       ],
@@ -10834,7 +10834,7 @@
     },
     "SYN-CTL-004-N3": {
       "caseId": "SYN-CTL-004-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-004"
       ],
@@ -10852,7 +10852,7 @@
     },
     "SYN-CTL-004-N4": {
       "caseId": "SYN-CTL-004-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-004"
       ],
@@ -10876,7 +10876,7 @@
     },
     "SYN-CTL-004-N5": {
       "caseId": "SYN-CTL-004-N5",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-004"
       ],
@@ -10894,7 +10894,7 @@
     },
     "SYN-CTL-004-N6": {
       "caseId": "SYN-CTL-004-N6",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-004"
       ],
@@ -10912,7 +10912,7 @@
     },
     "SYN-CTL-005-N1": {
       "caseId": "SYN-CTL-005-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-005"
       ],
@@ -10935,7 +10935,7 @@
     },
     "SYN-CTL-005-N2": {
       "caseId": "SYN-CTL-005-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-005"
       ],
@@ -10953,7 +10953,7 @@
     },
     "SYN-CTL-005-N3": {
       "caseId": "SYN-CTL-005-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-005"
       ],
@@ -10971,7 +10971,7 @@
     },
     "SYN-CTL-005-N4": {
       "caseId": "SYN-CTL-005-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-005"
       ],
@@ -10989,7 +10989,7 @@
     },
     "SYN-CTL-006-N1": {
       "caseId": "SYN-CTL-006-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-006"
       ],
@@ -11010,7 +11010,7 @@
     },
     "SYN-CTL-006-N2": {
       "caseId": "SYN-CTL-006-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-006"
       ],
@@ -11028,7 +11028,7 @@
     },
     "SYN-CTL-006-N3": {
       "caseId": "SYN-CTL-006-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-006"
       ],
@@ -11052,7 +11052,7 @@
     },
     "SYN-CTL-006-N4": {
       "caseId": "SYN-CTL-006-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-006"
       ],
@@ -11074,7 +11074,7 @@
     },
     "SYN-CTL-007-N1": {
       "caseId": "SYN-CTL-007-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-007"
       ],
@@ -11094,7 +11094,7 @@
     },
     "SYN-CTL-007-N2": {
       "caseId": "SYN-CTL-007-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-007"
       ],
@@ -11114,7 +11114,7 @@
     },
     "SYN-CTL-007-N3": {
       "caseId": "SYN-CTL-007-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-007"
       ],
@@ -11133,7 +11133,7 @@
     },
     "SYN-ERR-001-N1": {
       "caseId": "SYN-ERR-001-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-001"
       ],
@@ -11156,7 +11156,7 @@
     },
     "SYN-ERR-001-N2": {
       "caseId": "SYN-ERR-001-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-001"
       ],
@@ -11174,7 +11174,7 @@
     },
     "SYN-ERR-001-N3": {
       "caseId": "SYN-ERR-001-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-001"
       ],
@@ -11192,7 +11192,7 @@
     },
     "SYN-ERR-001-N4": {
       "caseId": "SYN-ERR-001-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-001"
       ],
@@ -11210,7 +11210,7 @@
     },
     "SYN-ERR-001-N5": {
       "caseId": "SYN-ERR-001-N5",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-001"
       ],
@@ -11228,7 +11228,7 @@
     },
     "SYN-ERR-001-N6": {
       "caseId": "SYN-ERR-001-N6",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-001"
       ],
@@ -11247,7 +11247,7 @@
     },
     "SYN-ERR-002-N1": {
       "caseId": "SYN-ERR-002-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-002"
       ],
@@ -11265,7 +11265,7 @@
     },
     "SYN-ERR-002-N2": {
       "caseId": "SYN-ERR-002-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-002"
       ],
@@ -11283,7 +11283,7 @@
     },
     "SYN-ERR-002-N3": {
       "caseId": "SYN-ERR-002-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-002"
       ],
@@ -11304,7 +11304,7 @@
     },
     "SYN-ERR-002-N4": {
       "caseId": "SYN-ERR-002-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-002"
       ],
@@ -11326,7 +11326,7 @@
     },
     "SYN-ERR-003-N1": {
       "caseId": "SYN-ERR-003-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-003"
       ],
@@ -11347,7 +11347,7 @@
     },
     "SYN-ERR-003-N2": {
       "caseId": "SYN-ERR-003-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-003"
       ],
@@ -11368,7 +11368,7 @@
     },
     "SYN-ERR-004-N1": {
       "caseId": "SYN-ERR-004-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-004"
       ],
@@ -11387,7 +11387,7 @@
     },
     "SYN-ERR-004-N10": {
       "caseId": "SYN-ERR-004-N10",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-004"
       ],
@@ -11406,7 +11406,7 @@
     },
     "SYN-ERR-004-N11": {
       "caseId": "SYN-ERR-004-N11",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-004"
       ],
@@ -11424,7 +11424,7 @@
     },
     "SYN-ERR-004-N12": {
       "caseId": "SYN-ERR-004-N12",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-004"
       ],
@@ -11442,7 +11442,7 @@
     },
     "SYN-ERR-004-N13": {
       "caseId": "SYN-ERR-004-N13",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-004"
       ],
@@ -11460,7 +11460,7 @@
     },
     "SYN-ERR-004-N2": {
       "caseId": "SYN-ERR-004-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-004"
       ],
@@ -11478,7 +11478,7 @@
     },
     "SYN-ERR-004-N3": {
       "caseId": "SYN-ERR-004-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-004"
       ],
@@ -11496,7 +11496,7 @@
     },
     "SYN-ERR-004-N4": {
       "caseId": "SYN-ERR-004-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-004"
       ],
@@ -11514,7 +11514,7 @@
     },
     "SYN-ERR-004-N5": {
       "caseId": "SYN-ERR-004-N5",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-004"
       ],
@@ -11532,7 +11532,7 @@
     },
     "SYN-ERR-004-N6": {
       "caseId": "SYN-ERR-004-N6",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-004"
       ],
@@ -11550,7 +11550,7 @@
     },
     "SYN-ERR-004-N7": {
       "caseId": "SYN-ERR-004-N7",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-004"
       ],
@@ -11569,7 +11569,7 @@
     },
     "SYN-ERR-004-N8": {
       "caseId": "SYN-ERR-004-N8",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-004"
       ],
@@ -11587,7 +11587,7 @@
     },
     "SYN-ERR-004-N9": {
       "caseId": "SYN-ERR-004-N9",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-004"
       ],
@@ -11605,7 +11605,7 @@
     },
     "SYN-ERR-005-N1": {
       "caseId": "SYN-ERR-005-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-005"
       ],
@@ -11625,7 +11625,7 @@
     },
     "SYN-ERR-005-N10": {
       "caseId": "SYN-ERR-005-N10",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-005"
       ],
@@ -11643,7 +11643,7 @@
     },
     "SYN-ERR-005-N11": {
       "caseId": "SYN-ERR-005-N11",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-005"
       ],
@@ -11661,7 +11661,7 @@
     },
     "SYN-ERR-005-N2": {
       "caseId": "SYN-ERR-005-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-005"
       ],
@@ -11679,7 +11679,7 @@
     },
     "SYN-ERR-005-N3": {
       "caseId": "SYN-ERR-005-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-005"
       ],
@@ -11697,7 +11697,7 @@
     },
     "SYN-ERR-005-N4": {
       "caseId": "SYN-ERR-005-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-005"
       ],
@@ -11715,7 +11715,7 @@
     },
     "SYN-ERR-005-N5": {
       "caseId": "SYN-ERR-005-N5",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-005"
       ],
@@ -11733,7 +11733,7 @@
     },
     "SYN-ERR-005-N6": {
       "caseId": "SYN-ERR-005-N6",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-005"
       ],
@@ -11751,7 +11751,7 @@
     },
     "SYN-ERR-005-N7": {
       "caseId": "SYN-ERR-005-N7",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-005"
       ],
@@ -11769,7 +11769,7 @@
     },
     "SYN-ERR-005-N8": {
       "caseId": "SYN-ERR-005-N8",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-005"
       ],
@@ -11787,7 +11787,7 @@
     },
     "SYN-ERR-005-N9": {
       "caseId": "SYN-ERR-005-N9",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-005"
       ],
@@ -11805,7 +11805,7 @@
     },
     "SYN-ERR-006-N1": {
       "caseId": "SYN-ERR-006-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-006"
       ],
@@ -11826,7 +11826,7 @@
     },
     "SYN-ERR-006-N2": {
       "caseId": "SYN-ERR-006-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-006"
       ],
@@ -11844,7 +11844,7 @@
     },
     "SYN-ERR-006-N3": {
       "caseId": "SYN-ERR-006-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.AsyncGenerators.ExceptionsAsyncConformanceTests",
       "entryIds": [
         "SYN-ERR-006"
       ],
@@ -11870,7 +11870,7 @@
     },
     "SYN-FN-001-E1": {
       "caseId": "SYN-FN-001-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-001"
       ],
@@ -11888,7 +11888,7 @@
     },
     "SYN-FN-001-E2": {
       "caseId": "SYN-FN-001-E2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-001"
       ],
@@ -11906,7 +11906,7 @@
     },
     "SYN-FN-001-E3": {
       "caseId": "SYN-FN-001-E3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-001"
       ],
@@ -11924,7 +11924,7 @@
     },
     "SYN-FN-001-E4": {
       "caseId": "SYN-FN-001-E4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-001"
       ],
@@ -11942,7 +11942,7 @@
     },
     "SYN-FN-001-N1": {
       "caseId": "SYN-FN-001-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-001"
       ],
@@ -11964,7 +11964,7 @@
     },
     "SYN-FN-001-N2": {
       "caseId": "SYN-FN-001-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-001"
       ],
@@ -11984,7 +11984,7 @@
     },
     "SYN-FN-001-N3": {
       "caseId": "SYN-FN-001-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-001"
       ],
@@ -12003,7 +12003,7 @@
     },
     "SYN-FN-001-N4": {
       "caseId": "SYN-FN-001-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-001"
       ],
@@ -12021,7 +12021,7 @@
     },
     "SYN-FN-001-N5": {
       "caseId": "SYN-FN-001-N5",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-001"
       ],
@@ -12040,7 +12040,7 @@
     },
     "SYN-FN-001-N6": {
       "caseId": "SYN-FN-001-N6",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-001"
       ],
@@ -12058,7 +12058,7 @@
     },
     "SYN-FN-002-D1": {
       "caseId": "SYN-FN-002-D1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-002"
       ],
@@ -12076,7 +12076,7 @@
     },
     "SYN-FN-002-N1": {
       "caseId": "SYN-FN-002-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-002"
       ],
@@ -12096,7 +12096,7 @@
     },
     "SYN-FN-002-N2": {
       "caseId": "SYN-FN-002-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-002"
       ],
@@ -12114,7 +12114,7 @@
     },
     "SYN-FN-002-N3": {
       "caseId": "SYN-FN-002-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-002"
       ],
@@ -12133,7 +12133,7 @@
     },
     "SYN-FN-002-N4": {
       "caseId": "SYN-FN-002-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-002"
       ],
@@ -12152,7 +12152,7 @@
     },
     "SYN-FN-002-N5": {
       "caseId": "SYN-FN-002-N5",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-002"
       ],
@@ -12171,7 +12171,7 @@
     },
     "SYN-FN-003-CAPTURE-REGRESSION": {
       "caseId": "SYN-FN-003-CAPTURE-REGRESSION",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-003"
       ],
@@ -12189,7 +12189,7 @@
     },
     "SYN-FN-003-N-ESCAPE": {
       "caseId": "SYN-FN-003-N-ESCAPE",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-003"
       ],
@@ -12207,7 +12207,7 @@
     },
     "SYN-FN-003-N1": {
       "caseId": "SYN-FN-003-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-003"
       ],
@@ -12227,7 +12227,7 @@
     },
     "SYN-FN-003-N10": {
       "caseId": "SYN-FN-003-N10",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-003"
       ],
@@ -12246,7 +12246,7 @@
     },
     "SYN-FN-003-N2": {
       "caseId": "SYN-FN-003-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-003"
       ],
@@ -12264,7 +12264,7 @@
     },
     "SYN-FN-003-N3": {
       "caseId": "SYN-FN-003-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-003"
       ],
@@ -12283,7 +12283,7 @@
     },
     "SYN-FN-003-N4": {
       "caseId": "SYN-FN-003-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-003"
       ],
@@ -12302,7 +12302,7 @@
     },
     "SYN-FN-003-N5": {
       "caseId": "SYN-FN-003-N5",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-003"
       ],
@@ -12321,7 +12321,7 @@
     },
     "SYN-FN-003-N6": {
       "caseId": "SYN-FN-003-N6",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-003"
       ],
@@ -12341,7 +12341,7 @@
     },
     "SYN-FN-003-N7": {
       "caseId": "SYN-FN-003-N7",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-003"
       ],
@@ -12360,7 +12360,7 @@
     },
     "SYN-FN-003-N8": {
       "caseId": "SYN-FN-003-N8",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-003"
       ],
@@ -12380,7 +12380,7 @@
     },
     "SYN-FN-003-N9": {
       "caseId": "SYN-FN-003-N9",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-003"
       ],
@@ -12401,7 +12401,7 @@
     },
     "SYN-FN-004-N1": {
       "caseId": "SYN-FN-004-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-004"
       ],
@@ -12421,7 +12421,7 @@
     },
     "SYN-FN-004-N2": {
       "caseId": "SYN-FN-004-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-004"
       ],
@@ -12439,7 +12439,7 @@
     },
     "SYN-FN-004-N3": {
       "caseId": "SYN-FN-004-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-004"
       ],
@@ -12457,7 +12457,7 @@
     },
     "SYN-FN-004-N4": {
       "caseId": "SYN-FN-004-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-004"
       ],
@@ -12477,7 +12477,7 @@
     },
     "SYN-FN-004-N5": {
       "caseId": "SYN-FN-004-N5",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-004"
       ],
@@ -12495,7 +12495,7 @@
     },
     "SYN-FN-004-N6": {
       "caseId": "SYN-FN-004-N6",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-004"
       ],
@@ -12515,7 +12515,7 @@
     },
     "SYN-FN-005-N1": {
       "caseId": "SYN-FN-005-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-005"
       ],
@@ -12535,7 +12535,7 @@
     },
     "SYN-FN-005-N10": {
       "caseId": "SYN-FN-005-N10",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-005"
       ],
@@ -12554,7 +12554,7 @@
     },
     "SYN-FN-005-N2": {
       "caseId": "SYN-FN-005-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-005"
       ],
@@ -12572,7 +12572,7 @@
     },
     "SYN-FN-005-N3": {
       "caseId": "SYN-FN-005-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-005"
       ],
@@ -12590,7 +12590,7 @@
     },
     "SYN-FN-005-N4": {
       "caseId": "SYN-FN-005-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-005"
       ],
@@ -12608,7 +12608,7 @@
     },
     "SYN-FN-005-N5": {
       "caseId": "SYN-FN-005-N5",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-005"
       ],
@@ -12628,7 +12628,7 @@
     },
     "SYN-FN-005-N6": {
       "caseId": "SYN-FN-005-N6",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-005"
       ],
@@ -12647,7 +12647,7 @@
     },
     "SYN-FN-005-N8": {
       "caseId": "SYN-FN-005-N8",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-005"
       ],
@@ -12666,7 +12666,7 @@
     },
     "SYN-FN-005-N9": {
       "caseId": "SYN-FN-005-N9",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-005"
       ],
@@ -12685,7 +12685,7 @@
     },
     "SYN-FN-006-N1": {
       "caseId": "SYN-FN-006-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-006"
       ],
@@ -12704,7 +12704,7 @@
     },
     "SYN-FN-006-N2": {
       "caseId": "SYN-FN-006-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-006"
       ],
@@ -12722,7 +12722,7 @@
     },
     "SYN-FN-006-N3": {
       "caseId": "SYN-FN-006-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.FunctionsConformanceTests",
       "entryIds": [
         "SYN-FN-006"
       ],
@@ -12740,7 +12740,7 @@
     },
     "SYN-LEX-001-C1": {
       "caseId": "SYN-LEX-001-C1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-001"
       ],
@@ -12758,7 +12758,7 @@
     },
     "SYN-LEX-001-N1": {
       "caseId": "SYN-LEX-001-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-001"
       ],
@@ -12776,7 +12776,7 @@
     },
     "SYN-LEX-001-N2": {
       "caseId": "SYN-LEX-001-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-001"
       ],
@@ -12794,7 +12794,7 @@
     },
     "SYN-LEX-001-N3": {
       "caseId": "SYN-LEX-001-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-001"
       ],
@@ -12812,7 +12812,7 @@
     },
     "SYN-LEX-001-N4": {
       "caseId": "SYN-LEX-001-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-001"
       ],
@@ -12830,7 +12830,7 @@
     },
     "SYN-LEX-001-N5": {
       "caseId": "SYN-LEX-001-N5",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-001"
       ],
@@ -12848,7 +12848,7 @@
     },
     "SYN-LEX-001-P1": {
       "caseId": "SYN-LEX-001-P1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-001"
       ],
@@ -12866,7 +12866,7 @@
     },
     "SYN-LEX-002-E1": {
       "caseId": "SYN-LEX-002-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-002"
       ],
@@ -12884,7 +12884,7 @@
     },
     "SYN-LEX-002-N1": {
       "caseId": "SYN-LEX-002-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-002"
       ],
@@ -12903,7 +12903,7 @@
     },
     "SYN-LEX-003-E1": {
       "caseId": "SYN-LEX-003-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-003"
       ],
@@ -12921,7 +12921,7 @@
     },
     "SYN-LEX-003-N1": {
       "caseId": "SYN-LEX-003-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-003"
       ],
@@ -12940,7 +12940,7 @@
     },
     "SYN-LEX-003-U1": {
       "caseId": "SYN-LEX-003-U1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-003"
       ],
@@ -12958,7 +12958,7 @@
     },
     "SYN-LEX-003-U2": {
       "caseId": "SYN-LEX-003-U2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-003"
       ],
@@ -12976,7 +12976,7 @@
     },
     "SYN-LEX-003-X1": {
       "caseId": "SYN-LEX-003-X1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-003"
       ],
@@ -12995,7 +12995,7 @@
     },
     "SYN-LEX-004-B1": {
       "caseId": "SYN-LEX-004-B1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-004"
       ],
@@ -13013,7 +13013,7 @@
     },
     "SYN-LEX-004-E1": {
       "caseId": "SYN-LEX-004-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-004"
       ],
@@ -13031,7 +13031,7 @@
     },
     "SYN-LEX-004-N1": {
       "caseId": "SYN-LEX-004-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-004"
       ],
@@ -13049,7 +13049,7 @@
     },
     "SYN-LEX-004-S1": {
       "caseId": "SYN-LEX-004-S1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-004"
       ],
@@ -13067,7 +13067,7 @@
     },
     "SYN-LEX-005-C2": {
       "caseId": "SYN-LEX-005-C2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-005"
       ],
@@ -13085,7 +13085,7 @@
     },
     "SYN-LEX-005-E5": {
       "caseId": "SYN-LEX-005-E5",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-005"
       ],
@@ -13103,7 +13103,7 @@
     },
     "SYN-LEX-005-N1": {
       "caseId": "SYN-LEX-005-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-005"
       ],
@@ -13123,7 +13123,7 @@
     },
     "SYN-LEX-005-U1": {
       "caseId": "SYN-LEX-005-U1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-005"
       ],
@@ -13141,7 +13141,7 @@
     },
     "SYN-LEX-006-D1": {
       "caseId": "SYN-LEX-006-D1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-006"
       ],
@@ -13159,7 +13159,7 @@
     },
     "SYN-LEX-006-N1": {
       "caseId": "SYN-LEX-006-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-006"
       ],
@@ -13177,7 +13177,7 @@
     },
     "SYN-LEX-006-Q1": {
       "caseId": "SYN-LEX-006-Q1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-006"
       ],
@@ -13195,7 +13195,7 @@
     },
     "SYN-LEX-007-C2": {
       "caseId": "SYN-LEX-007-C2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-007"
       ],
@@ -13213,7 +13213,7 @@
     },
     "SYN-LEX-007-E2": {
       "caseId": "SYN-LEX-007-E2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-007"
       ],
@@ -13231,7 +13231,7 @@
     },
     "SYN-LEX-007-N1": {
       "caseId": "SYN-LEX-007-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-007"
       ],
@@ -13249,7 +13249,7 @@
     },
     "SYN-LEX-007-N2": {
       "caseId": "SYN-LEX-007-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-007"
       ],
@@ -13267,7 +13267,7 @@
     },
     "SYN-LEX-007-N3": {
       "caseId": "SYN-LEX-007-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-007"
       ],
@@ -13285,7 +13285,7 @@
     },
     "SYN-LEX-007-X1": {
       "caseId": "SYN-LEX-007-X1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-007"
       ],
@@ -13303,7 +13303,7 @@
     },
     "SYN-LEX-008-B2": {
       "caseId": "SYN-LEX-008-B2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-008"
       ],
@@ -13321,7 +13321,7 @@
     },
     "SYN-LEX-008-N1": {
       "caseId": "SYN-LEX-008-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-008"
       ],
@@ -13339,7 +13339,7 @@
     },
     "SYN-LEX-008-N2": {
       "caseId": "SYN-LEX-008-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-008"
       ],
@@ -13357,7 +13357,7 @@
     },
     "SYN-LEX-008-N3": {
       "caseId": "SYN-LEX-008-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-008"
       ],
@@ -13376,7 +13376,7 @@
     },
     "SYN-LEX-008-S2": {
       "caseId": "SYN-LEX-008-S2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-008"
       ],
@@ -13394,7 +13394,7 @@
     },
     "SYN-LEX-008-X1": {
       "caseId": "SYN-LEX-008-X1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.LexicalConformanceTests",
       "entryIds": [
         "SYN-LEX-008"
       ],
@@ -13412,7 +13412,7 @@
     },
     "SYN-MOD-001-E1": {
       "caseId": "SYN-MOD-001-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-001"
       ],
@@ -13430,7 +13430,7 @@
     },
     "SYN-MOD-001-N-MODULE-STATE": {
       "caseId": "SYN-MOD-001-N-MODULE-STATE",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-001"
       ],
@@ -13449,7 +13449,7 @@
     },
     "SYN-MOD-001-N1": {
       "caseId": "SYN-MOD-001-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-001"
       ],
@@ -13469,7 +13469,7 @@
     },
     "SYN-MOD-001-N2": {
       "caseId": "SYN-MOD-001-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-001"
       ],
@@ -13487,7 +13487,7 @@
     },
     "SYN-MOD-001-N3": {
       "caseId": "SYN-MOD-001-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-001"
       ],
@@ -13507,7 +13507,7 @@
     },
     "SYN-MOD-001-N4": {
       "caseId": "SYN-MOD-001-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-001"
       ],
@@ -13526,7 +13526,7 @@
     },
     "SYN-MOD-001-N5": {
       "caseId": "SYN-MOD-001-N5",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-001"
       ],
@@ -13545,7 +13545,7 @@
     },
     "SYN-MOD-001-N6": {
       "caseId": "SYN-MOD-001-N6",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-001"
       ],
@@ -13564,7 +13564,7 @@
     },
     "SYN-MOD-002-E1": {
       "caseId": "SYN-MOD-002-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-002"
       ],
@@ -13582,7 +13582,7 @@
     },
     "SYN-MOD-002-E2": {
       "caseId": "SYN-MOD-002-E2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-002"
       ],
@@ -13600,7 +13600,7 @@
     },
     "SYN-MOD-002-N1": {
       "caseId": "SYN-MOD-002-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-002"
       ],
@@ -13619,7 +13619,7 @@
     },
     "SYN-MOD-002-N2": {
       "caseId": "SYN-MOD-002-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-002"
       ],
@@ -13637,7 +13637,7 @@
     },
     "SYN-MOD-003-E1": {
       "caseId": "SYN-MOD-003-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-003"
       ],
@@ -13657,7 +13657,7 @@
     },
     "SYN-MOD-003-N1": {
       "caseId": "SYN-MOD-003-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-003"
       ],
@@ -13680,7 +13680,7 @@
     },
     "SYN-MOD-004-N1": {
       "caseId": "SYN-MOD-004-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-004"
       ],
@@ -13701,7 +13701,7 @@
     },
     "SYN-MOD-005-E1": {
       "caseId": "SYN-MOD-005-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-005"
       ],
@@ -13719,7 +13719,7 @@
     },
     "SYN-MOD-005-E2": {
       "caseId": "SYN-MOD-005-E2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-005"
       ],
@@ -13737,7 +13737,7 @@
     },
     "SYN-MOD-005-E3": {
       "caseId": "SYN-MOD-005-E3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-005"
       ],
@@ -13755,7 +13755,7 @@
     },
     "SYN-MOD-005-E4": {
       "caseId": "SYN-MOD-005-E4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-005"
       ],
@@ -13773,7 +13773,7 @@
     },
     "SYN-MOD-005-E5": {
       "caseId": "SYN-MOD-005-E5",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-005"
       ],
@@ -13791,7 +13791,7 @@
     },
     "SYN-MOD-005-N1": {
       "caseId": "SYN-MOD-005-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-005"
       ],
@@ -13812,7 +13812,7 @@
     },
     "SYN-MOD-005-N2": {
       "caseId": "SYN-MOD-005-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-005"
       ],
@@ -13831,7 +13831,7 @@
     },
     "SYN-MOD-005-N3": {
       "caseId": "SYN-MOD-005-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-005"
       ],
@@ -13850,7 +13850,7 @@
     },
     "SYN-MOD-005-N4": {
       "caseId": "SYN-MOD-005-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-005"
       ],
@@ -13869,7 +13869,7 @@
     },
     "SYN-MOD-005-N5": {
       "caseId": "SYN-MOD-005-N5",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-005"
       ],
@@ -13888,7 +13888,7 @@
     },
     "SYN-MOD-005-N6": {
       "caseId": "SYN-MOD-005-N6",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-005"
       ],
@@ -13907,7 +13907,7 @@
     },
     "SYN-MOD-005-N7": {
       "caseId": "SYN-MOD-005-N7",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-005"
       ],
@@ -13925,7 +13925,7 @@
     },
     "SYN-MOD-006-D1": {
       "caseId": "SYN-MOD-006-D1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-006"
       ],
@@ -13943,7 +13943,7 @@
     },
     "SYN-MOD-006-E1": {
       "caseId": "SYN-MOD-006-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-006"
       ],
@@ -13961,7 +13961,7 @@
     },
     "SYN-MOD-006-N1": {
       "caseId": "SYN-MOD-006-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-006"
       ],
@@ -13982,7 +13982,7 @@
     },
     "SYN-MOD-006-N2": {
       "caseId": "SYN-MOD-006-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-006"
       ],
@@ -14001,7 +14001,7 @@
     },
     "SYN-MOD-006-N3": {
       "caseId": "SYN-MOD-006-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-006"
       ],
@@ -14020,7 +14020,7 @@
     },
     "SYN-MOD-006-N4": {
       "caseId": "SYN-MOD-006-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Types.ModulesTypesConformanceTests",
       "entryIds": [
         "SYN-MOD-006"
       ],
@@ -14038,7 +14038,7 @@
     },
     "SYN-MOD-007-E1": {
       "caseId": "SYN-MOD-007-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.DslConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Dsl.DslConformanceTests",
       "entryIds": [
         "SYN-MOD-007"
       ],
@@ -14056,7 +14056,7 @@
     },
     "SYN-MOD-007-E2": {
       "caseId": "SYN-MOD-007-E2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.DslConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Dsl.DslConformanceTests",
       "entryIds": [
         "SYN-MOD-007"
       ],
@@ -14075,7 +14075,7 @@
     },
     "SYN-MOD-007-E3": {
       "caseId": "SYN-MOD-007-E3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.DslConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Dsl.DslConformanceTests",
       "entryIds": [
         "SYN-MOD-007"
       ],
@@ -14093,7 +14093,7 @@
     },
     "SYN-MOD-007-E4": {
       "caseId": "SYN-MOD-007-E4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.DslConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Dsl.DslConformanceTests",
       "entryIds": [
         "SYN-MOD-007"
       ],
@@ -14111,7 +14111,7 @@
     },
     "SYN-MOD-007-E5": {
       "caseId": "SYN-MOD-007-E5",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.DslConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Dsl.DslConformanceTests",
       "entryIds": [
         "SYN-MOD-007"
       ],
@@ -14129,7 +14129,7 @@
     },
     "SYN-MOD-007-N1": {
       "caseId": "SYN-MOD-007-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.DslConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Dsl.DslConformanceTests",
       "entryIds": [
         "SYN-MOD-007"
       ],
@@ -14149,7 +14149,7 @@
     },
     "SYN-MOD-007-N2": {
       "caseId": "SYN-MOD-007-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.DslConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Dsl.DslConformanceTests",
       "entryIds": [
         "SYN-MOD-007"
       ],
@@ -14168,7 +14168,7 @@
     },
     "SYN-MOD-007-N3": {
       "caseId": "SYN-MOD-007-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.DslConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Dsl.DslConformanceTests",
       "entryIds": [
         "SYN-MOD-007"
       ],
@@ -14186,7 +14186,7 @@
     },
     "SYN-OOP-001-E1": {
       "caseId": "SYN-OOP-001-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-001"
       ],
@@ -14204,7 +14204,7 @@
     },
     "SYN-OOP-001-E2": {
       "caseId": "SYN-OOP-001-E2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-001"
       ],
@@ -14222,7 +14222,7 @@
     },
     "SYN-OOP-001-E3": {
       "caseId": "SYN-OOP-001-E3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-001"
       ],
@@ -14240,7 +14240,7 @@
     },
     "SYN-OOP-001-N1": {
       "caseId": "SYN-OOP-001-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-001"
       ],
@@ -14260,7 +14260,7 @@
     },
     "SYN-OOP-001-N10": {
       "caseId": "SYN-OOP-001-N10",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-001"
       ],
@@ -14278,7 +14278,7 @@
     },
     "SYN-OOP-001-N11": {
       "caseId": "SYN-OOP-001-N11",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-001"
       ],
@@ -14296,7 +14296,7 @@
     },
     "SYN-OOP-001-N2": {
       "caseId": "SYN-OOP-001-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-001"
       ],
@@ -14314,7 +14314,7 @@
     },
     "SYN-OOP-001-N3": {
       "caseId": "SYN-OOP-001-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-001"
       ],
@@ -14333,7 +14333,7 @@
     },
     "SYN-OOP-001-N4": {
       "caseId": "SYN-OOP-001-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-001"
       ],
@@ -14351,7 +14351,7 @@
     },
     "SYN-OOP-001-N5": {
       "caseId": "SYN-OOP-001-N5",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-001"
       ],
@@ -14369,7 +14369,7 @@
     },
     "SYN-OOP-001-N6": {
       "caseId": "SYN-OOP-001-N6",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-001"
       ],
@@ -14388,7 +14388,7 @@
     },
     "SYN-OOP-001-N7": {
       "caseId": "SYN-OOP-001-N7",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-001"
       ],
@@ -14406,7 +14406,7 @@
     },
     "SYN-OOP-001-N8": {
       "caseId": "SYN-OOP-001-N8",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-001"
       ],
@@ -14425,7 +14425,7 @@
     },
     "SYN-OOP-001-N9": {
       "caseId": "SYN-OOP-001-N9",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-001"
       ],
@@ -14443,7 +14443,7 @@
     },
     "SYN-OOP-002-COL1": {
       "caseId": "SYN-OOP-002-COL1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ColonInheritanceConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ColonInheritanceConformanceTests",
       "entryIds": [
         "SYN-OOP-002"
       ],
@@ -14462,7 +14462,7 @@
     },
     "SYN-OOP-002-COL10-ERR-MIX": {
       "caseId": "SYN-OOP-002-COL10-ERR-MIX",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ColonInheritanceConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ColonInheritanceConformanceTests",
       "entryIds": [
         "SYN-OOP-002"
       ],
@@ -14480,7 +14480,7 @@
     },
     "SYN-OOP-002-COL2-GEN": {
       "caseId": "SYN-OOP-002-COL2-GEN",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ColonInheritanceConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ColonInheritanceConformanceTests",
       "entryIds": [
         "SYN-OOP-002"
       ],
@@ -14499,7 +14499,7 @@
     },
     "SYN-OOP-002-COL3-NESTED": {
       "caseId": "SYN-OOP-002-COL3-NESTED",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ColonInheritanceConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ColonInheritanceConformanceTests",
       "entryIds": [
         "SYN-OOP-002"
       ],
@@ -14517,7 +14517,7 @@
     },
     "SYN-OOP-002-COL4-IMPORT": {
       "caseId": "SYN-OOP-002-COL4-IMPORT",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ColonInheritanceConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ColonInheritanceConformanceTests",
       "entryIds": [
         "SYN-OOP-002"
       ],
@@ -14536,7 +14536,7 @@
     },
     "SYN-OOP-002-COL5-ERR-MULTIBASE": {
       "caseId": "SYN-OOP-002-COL5-ERR-MULTIBASE",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ColonInheritanceConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ColonInheritanceConformanceTests",
       "entryIds": [
         "SYN-OOP-002"
       ],
@@ -14554,7 +14554,7 @@
     },
     "SYN-OOP-002-COL6-ERR-DUP": {
       "caseId": "SYN-OOP-002-COL6-ERR-DUP",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ColonInheritanceConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ColonInheritanceConformanceTests",
       "entryIds": [
         "SYN-OOP-002"
       ],
@@ -14572,7 +14572,7 @@
     },
     "SYN-OOP-002-COL7-ERR-UNKNOWN": {
       "caseId": "SYN-OOP-002-COL7-ERR-UNKNOWN",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ColonInheritanceConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ColonInheritanceConformanceTests",
       "entryIds": [
         "SYN-OOP-002"
       ],
@@ -14590,7 +14590,7 @@
     },
     "SYN-OOP-002-COL8-ERR-SELF": {
       "caseId": "SYN-OOP-002-COL8-ERR-SELF",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ColonInheritanceConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ColonInheritanceConformanceTests",
       "entryIds": [
         "SYN-OOP-002"
       ],
@@ -14608,7 +14608,7 @@
     },
     "SYN-OOP-002-COL9-ERR-NONINHERITABLE": {
       "caseId": "SYN-OOP-002-COL9-ERR-NONINHERITABLE",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ColonInheritanceConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ColonInheritanceConformanceTests",
       "entryIds": [
         "SYN-OOP-002"
       ],
@@ -14626,7 +14626,7 @@
     },
     "SYN-OOP-002-N1": {
       "caseId": "SYN-OOP-002-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-002"
       ],
@@ -14647,7 +14647,7 @@
     },
     "SYN-OOP-002-N2": {
       "caseId": "SYN-OOP-002-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-002"
       ],
@@ -14665,7 +14665,7 @@
     },
     "SYN-OOP-002-N3": {
       "caseId": "SYN-OOP-002-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-002"
       ],
@@ -14683,7 +14683,7 @@
     },
     "SYN-OOP-003-N1": {
       "caseId": "SYN-OOP-003-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-003"
       ],
@@ -14702,7 +14702,7 @@
     },
     "SYN-OOP-003-N2": {
       "caseId": "SYN-OOP-003-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-003"
       ],
@@ -14720,7 +14720,7 @@
     },
     "SYN-OOP-003-N3": {
       "caseId": "SYN-OOP-003-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-003"
       ],
@@ -14739,7 +14739,7 @@
     },
     "SYN-OOP-004-N-FORWARD": {
       "caseId": "SYN-OOP-004-N-FORWARD",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-004"
       ],
@@ -14757,7 +14757,7 @@
     },
     "SYN-OOP-004-N1": {
       "caseId": "SYN-OOP-004-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-004"
       ],
@@ -14777,7 +14777,7 @@
     },
     "SYN-OOP-004-N2": {
       "caseId": "SYN-OOP-004-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-004"
       ],
@@ -14795,7 +14795,7 @@
     },
     "SYN-OOP-004-N3": {
       "caseId": "SYN-OOP-004-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-004"
       ],
@@ -14814,7 +14814,7 @@
     },
     "SYN-OOP-005-N1": {
       "caseId": "SYN-OOP-005-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-005"
       ],
@@ -14835,7 +14835,7 @@
     },
     "SYN-OOP-005-N2": {
       "caseId": "SYN-OOP-005-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-005"
       ],
@@ -14853,7 +14853,7 @@
     },
     "SYN-OOP-005-N3": {
       "caseId": "SYN-OOP-005-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-005"
       ],
@@ -14871,7 +14871,7 @@
     },
     "SYN-OOP-005-N4": {
       "caseId": "SYN-OOP-005-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-005"
       ],
@@ -14891,7 +14891,7 @@
     },
     "SYN-OOP-005-N5": {
       "caseId": "SYN-OOP-005-N5",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-005"
       ],
@@ -14910,7 +14910,7 @@
     },
     "SYN-OOP-005-N6": {
       "caseId": "SYN-OOP-005-N6",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-005"
       ],
@@ -14929,7 +14929,7 @@
     },
     "SYN-OOP-005-N7": {
       "caseId": "SYN-OOP-005-N7",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-005"
       ],
@@ -14948,7 +14948,7 @@
     },
     "SYN-OOP-005-N8": {
       "caseId": "SYN-OOP-005-N8",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-005"
       ],
@@ -14967,7 +14967,7 @@
     },
     "SYN-OOP-005-N9": {
       "caseId": "SYN-OOP-005-N9",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-005"
       ],
@@ -14987,7 +14987,7 @@
     },
     "SYN-OOP-006-N1": {
       "caseId": "SYN-OOP-006-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-006"
       ],
@@ -15009,7 +15009,7 @@
     },
     "SYN-OOP-006-N2": {
       "caseId": "SYN-OOP-006-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-006"
       ],
@@ -15027,7 +15027,7 @@
     },
     "SYN-OOP-006-N3": {
       "caseId": "SYN-OOP-006-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-006"
       ],
@@ -15046,7 +15046,7 @@
     },
     "SYN-OOP-006-N4": {
       "caseId": "SYN-OOP-006-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-006"
       ],
@@ -15066,7 +15066,7 @@
     },
     "SYN-OOP-006-N5": {
       "caseId": "SYN-OOP-006-N5",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-006"
       ],
@@ -15085,7 +15085,7 @@
     },
     "SYN-OOP-006-N6": {
       "caseId": "SYN-OOP-006-N6",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-006"
       ],
@@ -15104,7 +15104,7 @@
     },
     "SYN-OOP-007-E1": {
       "caseId": "SYN-OOP-007-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-007"
       ],
@@ -15122,7 +15122,7 @@
     },
     "SYN-OOP-007-N1": {
       "caseId": "SYN-OOP-007-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-007"
       ],
@@ -15142,7 +15142,7 @@
     },
     "SYN-OOP-007-N2": {
       "caseId": "SYN-OOP-007-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-007"
       ],
@@ -15161,7 +15161,7 @@
     },
     "SYN-OOP-007-N3": {
       "caseId": "SYN-OOP-007-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-007"
       ],
@@ -15180,7 +15180,7 @@
     },
     "SYN-OOP-007-N4": {
       "caseId": "SYN-OOP-007-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.Classes.ClassesConformanceTests",
       "entryIds": [
         "SYN-OOP-007"
       ],
@@ -15202,7 +15202,7 @@
     },
     "SYN-OP-001-C1": {
       "caseId": "SYN-OP-001-C1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-001"
       ],
@@ -15220,7 +15220,7 @@
     },
     "SYN-OP-001-D1": {
       "caseId": "SYN-OP-001-D1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-001"
       ],
@@ -15238,7 +15238,7 @@
     },
     "SYN-OP-001-E1": {
       "caseId": "SYN-OP-001-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-001"
       ],
@@ -15256,7 +15256,7 @@
     },
     "SYN-OP-001-E2": {
       "caseId": "SYN-OP-001-E2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-001"
       ],
@@ -15274,7 +15274,7 @@
     },
     "SYN-OP-001-N1": {
       "caseId": "SYN-OP-001-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-001"
       ],
@@ -15292,7 +15292,7 @@
     },
     "SYN-OP-001-N2": {
       "caseId": "SYN-OP-001-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-001"
       ],
@@ -15310,7 +15310,7 @@
     },
     "SYN-OP-001-N3": {
       "caseId": "SYN-OP-001-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-001"
       ],
@@ -15328,7 +15328,7 @@
     },
     "SYN-OP-001-N4": {
       "caseId": "SYN-OP-001-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-001"
       ],
@@ -15347,7 +15347,7 @@
     },
     "SYN-OP-001-N5": {
       "caseId": "SYN-OP-001-N5",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-001"
       ],
@@ -15365,7 +15365,7 @@
     },
     "SYN-OP-001-O1": {
       "caseId": "SYN-OP-001-O1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-001"
       ],
@@ -15383,7 +15383,7 @@
     },
     "SYN-OP-001-P1": {
       "caseId": "SYN-OP-001-P1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-001"
       ],
@@ -15401,7 +15401,7 @@
     },
     "SYN-OP-001-T1": {
       "caseId": "SYN-OP-001-T1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-001"
       ],
@@ -15419,7 +15419,7 @@
     },
     "SYN-OP-002-E1": {
       "caseId": "SYN-OP-002-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-002"
       ],
@@ -15437,7 +15437,7 @@
     },
     "SYN-OP-002-I1": {
       "caseId": "SYN-OP-002-I1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-002"
       ],
@@ -15455,7 +15455,7 @@
     },
     "SYN-OP-002-N1": {
       "caseId": "SYN-OP-002-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-002"
       ],
@@ -15473,7 +15473,7 @@
     },
     "SYN-OP-002-S1": {
       "caseId": "SYN-OP-002-S1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-002"
       ],
@@ -15491,7 +15491,7 @@
     },
     "SYN-OP-002-T1": {
       "caseId": "SYN-OP-002-T1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-002"
       ],
@@ -15509,7 +15509,7 @@
     },
     "SYN-OP-003-E1": {
       "caseId": "SYN-OP-003-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-003"
       ],
@@ -15527,7 +15527,7 @@
     },
     "SYN-OP-003-N1": {
       "caseId": "SYN-OP-003-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-003"
       ],
@@ -15545,7 +15545,7 @@
     },
     "SYN-OP-003-N2": {
       "caseId": "SYN-OP-003-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-003"
       ],
@@ -15563,7 +15563,7 @@
     },
     "SYN-OP-003-P1": {
       "caseId": "SYN-OP-003-P1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-003"
       ],
@@ -15581,7 +15581,7 @@
     },
     "SYN-OP-004-N1": {
       "caseId": "SYN-OP-004-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-004"
       ],
@@ -15600,7 +15600,7 @@
     },
     "SYN-OP-005-L1": {
       "caseId": "SYN-OP-005-L1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-005"
       ],
@@ -15618,7 +15618,7 @@
     },
     "SYN-OP-005-M1": {
       "caseId": "SYN-OP-005-M1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-005"
       ],
@@ -15636,7 +15636,7 @@
     },
     "SYN-OP-005-N1": {
       "caseId": "SYN-OP-005-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-005"
       ],
@@ -15654,7 +15654,7 @@
     },
     "SYN-OP-005-T1": {
       "caseId": "SYN-OP-005-T1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-005"
       ],
@@ -15672,7 +15672,7 @@
     },
     "SYN-OP-006-A1": {
       "caseId": "SYN-OP-006-A1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-006"
       ],
@@ -15690,7 +15690,7 @@
     },
     "SYN-OP-006-F1": {
       "caseId": "SYN-OP-006-F1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-006"
       ],
@@ -15708,7 +15708,7 @@
     },
     "SYN-OP-006-N-VOID": {
       "caseId": "SYN-OP-006-N-VOID",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-006"
       ],
@@ -15726,7 +15726,7 @@
     },
     "SYN-OP-006-N1": {
       "caseId": "SYN-OP-006-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-006"
       ],
@@ -15744,7 +15744,7 @@
     },
     "SYN-OP-006-N2": {
       "caseId": "SYN-OP-006-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-006"
       ],
@@ -15762,7 +15762,7 @@
     },
     "SYN-OP-006-N3": {
       "caseId": "SYN-OP-006-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-006"
       ],
@@ -15781,7 +15781,7 @@
     },
     "SYN-OP-006-N4": {
       "caseId": "SYN-OP-006-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-006",
         "SYN-OP-007"
@@ -15800,7 +15800,7 @@
     },
     "SYN-OP-006-S1": {
       "caseId": "SYN-OP-006-S1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-006"
       ],
@@ -15818,7 +15818,7 @@
     },
     "SYN-OP-006-Y1": {
       "caseId": "SYN-OP-006-Y1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-006"
       ],
@@ -15836,7 +15836,7 @@
     },
     "SYN-OP-007-E1": {
       "caseId": "SYN-OP-007-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-007"
       ],
@@ -15854,7 +15854,7 @@
     },
     "SYN-OP-007-E2": {
       "caseId": "SYN-OP-007-E2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-007"
       ],
@@ -15872,7 +15872,7 @@
     },
     "SYN-OP-007-N1": {
       "caseId": "SYN-OP-007-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-007"
       ],
@@ -15891,7 +15891,7 @@
     },
     "SYN-OP-007-N2": {
       "caseId": "SYN-OP-007-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-007"
       ],
@@ -15909,7 +15909,7 @@
     },
     "SYN-OP-007-N3": {
       "caseId": "SYN-OP-007-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-007",
         "SYN-FN-002"
@@ -15932,7 +15932,7 @@
     },
     "SYN-OP-007-N4": {
       "caseId": "SYN-OP-007-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-007"
       ],
@@ -15950,7 +15950,7 @@
     },
     "SYN-OP-007-S1": {
       "caseId": "SYN-OP-007-S1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-007"
       ],
@@ -15968,7 +15968,7 @@
     },
     "SYN-OP-008-E1": {
       "caseId": "SYN-OP-008-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-008"
       ],
@@ -15986,7 +15986,7 @@
     },
     "SYN-OP-008-E2": {
       "caseId": "SYN-OP-008-E2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-008"
       ],
@@ -16004,7 +16004,7 @@
     },
     "SYN-OP-008-E3": {
       "caseId": "SYN-OP-008-E3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-008"
       ],
@@ -16022,7 +16022,7 @@
     },
     "SYN-OP-008-N1": {
       "caseId": "SYN-OP-008-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-008"
       ],
@@ -16040,7 +16040,7 @@
     },
     "SYN-OP-008-N2": {
       "caseId": "SYN-OP-008-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-008"
       ],
@@ -16058,7 +16058,7 @@
     },
     "SYN-OP-008-N3": {
       "caseId": "SYN-OP-008-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-008"
       ],
@@ -16076,7 +16076,7 @@
     },
     "SYN-OP-008-N4": {
       "caseId": "SYN-OP-008-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-008"
       ],
@@ -16094,7 +16094,7 @@
     },
     "SYN-OP-008-N5": {
       "caseId": "SYN-OP-008-N5",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-008"
       ],
@@ -16112,7 +16112,7 @@
     },
     "SYN-OP-008-S1": {
       "caseId": "SYN-OP-008-S1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.ControlFlow.OperatorsConformanceTests",
       "entryIds": [
         "SYN-OP-008"
       ],
@@ -16130,7 +16130,7 @@
     },
     "SYN-PAT-001-N1": {
       "caseId": "SYN-PAT-001-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-001"
       ],
@@ -16149,7 +16149,7 @@
     },
     "SYN-PAT-001-N2": {
       "caseId": "SYN-PAT-001-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-001"
       ],
@@ -16167,7 +16167,7 @@
     },
     "SYN-PAT-001-N3": {
       "caseId": "SYN-PAT-001-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-001"
       ],
@@ -16185,7 +16185,7 @@
     },
     "SYN-PAT-001-SW1": {
       "caseId": "SYN-PAT-001-SW1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.SwitchExpressionConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.SwitchExpressionConformanceTests",
       "entryIds": [
         "SYN-PAT-001"
       ],
@@ -16204,7 +16204,7 @@
     },
     "SYN-PAT-001-SW2": {
       "caseId": "SYN-PAT-001-SW2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.SwitchExpressionConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.SwitchExpressionConformanceTests",
       "entryIds": [
         "SYN-PAT-001"
       ],
@@ -16222,7 +16222,7 @@
     },
     "SYN-PAT-001-SW4-ERR": {
       "caseId": "SYN-PAT-001-SW4-ERR",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.SwitchExpressionConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.SwitchExpressionConformanceTests",
       "entryIds": [
         "SYN-PAT-001"
       ],
@@ -16240,7 +16240,7 @@
     },
     "SYN-PAT-001-SW5-MIX-ERR": {
       "caseId": "SYN-PAT-001-SW5-MIX-ERR",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.SwitchExpressionConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.SwitchExpressionConformanceTests",
       "entryIds": [
         "SYN-PAT-001"
       ],
@@ -16258,7 +16258,7 @@
     },
     "SYN-PAT-002-N1": {
       "caseId": "SYN-PAT-002-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-002"
       ],
@@ -16279,7 +16279,7 @@
     },
     "SYN-PAT-002-N2": {
       "caseId": "SYN-PAT-002-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-002"
       ],
@@ -16297,7 +16297,7 @@
     },
     "SYN-PAT-002-N3": {
       "caseId": "SYN-PAT-002-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-002"
       ],
@@ -16316,7 +16316,7 @@
     },
     "SYN-PAT-002-SW3": {
       "caseId": "SYN-PAT-002-SW3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.SwitchExpressionConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.SwitchExpressionConformanceTests",
       "entryIds": [
         "SYN-PAT-002"
       ],
@@ -16336,7 +16336,7 @@
     },
     "SYN-PAT-003-N1": {
       "caseId": "SYN-PAT-003-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-003"
       ],
@@ -16358,7 +16358,7 @@
     },
     "SYN-PAT-003-N2": {
       "caseId": "SYN-PAT-003-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-003"
       ],
@@ -16376,7 +16376,7 @@
     },
     "SYN-PAT-003-N3": {
       "caseId": "SYN-PAT-003-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-003"
       ],
@@ -16395,7 +16395,7 @@
     },
     "SYN-PAT-003-N4": {
       "caseId": "SYN-PAT-003-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-003"
       ],
@@ -16417,7 +16417,7 @@
     },
     "SYN-PAT-004-D1": {
       "caseId": "SYN-PAT-004-D1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-004"
       ],
@@ -16435,7 +16435,7 @@
     },
     "SYN-PAT-004-E1": {
       "caseId": "SYN-PAT-004-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-004"
       ],
@@ -16453,7 +16453,7 @@
     },
     "SYN-PAT-004-N1": {
       "caseId": "SYN-PAT-004-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-004"
       ],
@@ -16473,7 +16473,7 @@
     },
     "SYN-PAT-004-N2": {
       "caseId": "SYN-PAT-004-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-004"
       ],
@@ -16491,7 +16491,7 @@
     },
     "SYN-PAT-004-N3": {
       "caseId": "SYN-PAT-004-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-004"
       ],
@@ -16509,7 +16509,7 @@
     },
     "SYN-PAT-005-E1": {
       "caseId": "SYN-PAT-005-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-005"
       ],
@@ -16527,7 +16527,7 @@
     },
     "SYN-PAT-005-E2": {
       "caseId": "SYN-PAT-005-E2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-005"
       ],
@@ -16545,7 +16545,7 @@
     },
     "SYN-PAT-005-N1": {
       "caseId": "SYN-PAT-005-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-005"
       ],
@@ -16567,7 +16567,7 @@
     },
     "SYN-PAT-005-N2": {
       "caseId": "SYN-PAT-005-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-005"
       ],
@@ -16585,7 +16585,7 @@
     },
     "SYN-PAT-005-N3": {
       "caseId": "SYN-PAT-005-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-005"
       ],
@@ -16607,7 +16607,7 @@
     },
     "SYN-PAT-005-N4": {
       "caseId": "SYN-PAT-005-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-005"
       ],
@@ -16627,7 +16627,7 @@
     },
     "SYN-PAT-006-E1": {
       "caseId": "SYN-PAT-006-E1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-006"
       ],
@@ -16645,7 +16645,7 @@
     },
     "SYN-PAT-006-N1": {
       "caseId": "SYN-PAT-006-N1",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-006"
       ],
@@ -16665,7 +16665,7 @@
     },
     "SYN-PAT-006-N2": {
       "caseId": "SYN-PAT-006-N2",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-006"
       ],
@@ -16683,7 +16683,7 @@
     },
     "SYN-PAT-006-N3": {
       "caseId": "SYN-PAT-006-N3",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-006"
       ],
@@ -16701,7 +16701,7 @@
     },
     "SYN-PAT-006-N4": {
       "caseId": "SYN-PAT-006-N4",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-006"
       ],
@@ -16719,7 +16719,7 @@
     },
     "SYN-PAT-006-N5": {
       "caseId": "SYN-PAT-006-N5",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-006"
       ],
@@ -16739,7 +16739,7 @@
     },
     "SYN-PAT-006-N6": {
       "caseId": "SYN-PAT-006-N6",
-      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "suite": "Old8Lang.Tests.Conformance.Language.PatternsQuery.PatternQueryConformanceTests",
       "entryIds": [
         "SYN-PAT-006"
       ],
@@ -114149,6 +114149,1416 @@
           "dimension": "return_value_and_type",
           "status": "excluded",
           "reason": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-GLB-901",
+      "kind": "api",
+      "family": "GlobalFunction",
+      "name": "IsNullOrEmpty",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-GLB-901:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-GLB-902",
+      "kind": "api",
+      "family": "GlobalFunction",
+      "name": "IsNullOrWhiteSpace",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-GLB-902:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-901",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "AsAsync",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-901:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-902",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "containsIgnoreCase",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-902:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-903",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "ContainsIgnoreCase",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-903:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-904",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "equalsIgnoreCase",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-904:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-905",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "EqualsIgnoreCase",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-905:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-906",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "getOrAdd",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-906:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-907",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "GetOrAdd",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-907:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-908",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "getOrNull",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-908:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-909",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "indent",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-909:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-910",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "Indent",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-910:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-911",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "isBlank",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-911:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-912",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "IsBlank",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-912:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-913",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "lines",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-913:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-914",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "Lines",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-914:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-915",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "removePrefix",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-915:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-916",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "RemovePrefix",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-916:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-917",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "removeSuffix",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-917:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-918",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "RemoveSuffix",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-918:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-919",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "setItem",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-919:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-920",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "substringAfter",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-920:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-921",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "SubstringAfter",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-921:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-922",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "substringBefore",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-922:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-923",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "SubstringBefore",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-923:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-924",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "toBoolOrNull",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-924:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-925",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "ToBoolOrNull",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-925:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-926",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "toDoubleOrNull",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-926:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-927",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "ToDoubleOrNull",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-927:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-928",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "toImmutableDictionary",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-928:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-929",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "toImmutableList",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-929:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-930",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "toIntOrNull",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-930:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-931",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "ToIntOrNull",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-931:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-932",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "truncate",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-932:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-933",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "Truncate",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-933:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-934",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "tryAdd",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-934:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-935",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "TryAdd",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-935:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-936",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "tryGetValue",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-936:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-937",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "TryGetValue",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-937:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-938",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "tryRemove",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-938:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-939",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "TryRemove",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-939:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-940",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "tryToBool",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-940:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-941",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "TryToBool",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-941:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-942",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "tryToDouble",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-942:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-943",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "TryToDouble",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-943:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-944",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "tryToInt",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-944:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
+          "caseIds": []
+        }
+      ],
+      "extraScenarios": [],
+      "cases": []
+    },
+    {
+      "id": "API-INS-945",
+      "kind": "api",
+      "family": "InstanceMethod",
+      "name": "TryToInt",
+      "status": "MappedUnexecuted",
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。",
+      "declarationOnly": true,
+      "supportedModes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "unsupportedModes": [],
+      "applicableDimensions": [
+        "normal"
+      ],
+      "excludedDimensions": {},
+      "scenarios": [
+        {
+          "id": "API-INS-945:normal",
+          "dimension": "normal",
+          "status": "declared",
+          "reason": "P3 对账补齐条目；声明 Fact 验证已注册。",
           "caseIds": []
         }
       ],

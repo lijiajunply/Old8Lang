@@ -12,10 +12,10 @@
     "Old8Lang.VirtualMachine/Bytecode/VmStaticClassRegistry.cs"
   ],
   "summary": {
-    "totalEntries": 860,
+    "totalEntries": 907,
     "byCallForm": {
-      "GlobalFunction": 117,
-      "InstanceMethod": 345,
+      "GlobalFunction": 119,
+      "InstanceMethod": 390,
       "StaticClass": 78,
       "ModuleMethod": 201,
       "ModuleClassMethod": 115,
@@ -27,14 +27,14 @@
     ],
     "discrepancyCount": 0,
     "discrepanciesByKind": {},
-    "mappedEntries": 860,
+    "mappedEntries": 907,
     "coverageStatus": "P3_Api_Mapped",
     "statusCounts": {
       "Mapped": 711,
-      "MappedEnvironmentGated": 2,
-      "MappedKnownDefect": 17,
       "MappedSpecialized": 74,
-      "MappedUnexecuted": 56
+      "MappedKnownDefect": 17,
+      "MappedUnexecuted": 103,
+      "MappedEnvironmentGated": 2
     }
   },
   "discrepancies": [],
@@ -33144,6 +33144,1416 @@
         "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
+    },
+    {
+      "id": "API-GLB-901",
+      "callForm": "GlobalFunction",
+      "receiverOrModule": "Global",
+      "name": "IsNullOrEmpty",
+      "aliases": [],
+      "implClass": "CommonStringNullCheckFunction",
+      "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/CommonTextGlobalFunctions.cs",
+      "minParams": 1,
+      "maxParams": 1,
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiGlobalFunctionsConformanceTests.CataloguedExtraGlobalFunctions_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-GLB-902",
+      "callForm": "GlobalFunction",
+      "receiverOrModule": "Global",
+      "name": "IsNullOrWhiteSpace",
+      "aliases": [],
+      "implClass": "CommonStringNullCheckFunction",
+      "implFile": "Old8Lang.Runtime/GlobalFunctions/Implementations/CommonTextGlobalFunctions.cs",
+      "minParams": 1,
+      "maxParams": 1,
+      "docAnchor": "Docs/API_REFERENCE.md#2-全局函数117-个",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiGlobalFunctionsConformanceTests.CataloguedExtraGlobalFunctions_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-901",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "AsAsync",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-902",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "containsIgnoreCase",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-903",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "ContainsIgnoreCase",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-904",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "equalsIgnoreCase",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-905",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "EqualsIgnoreCase",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-906",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "getOrAdd",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-907",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "GetOrAdd",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-908",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "getOrNull",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-909",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "indent",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-910",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "Indent",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-911",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "isBlank",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-912",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "IsBlank",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-913",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "lines",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-914",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "Lines",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-915",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "removePrefix",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-916",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "RemovePrefix",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-917",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "removeSuffix",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-918",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "RemoveSuffix",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-919",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "setItem",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-920",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "substringAfter",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-921",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "SubstringAfter",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-922",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "substringBefore",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-923",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "SubstringBefore",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-924",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "toBoolOrNull",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-925",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "ToBoolOrNull",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-926",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "toDoubleOrNull",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-927",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "ToDoubleOrNull",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-928",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "toImmutableDictionary",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-929",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "toImmutableList",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-930",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "toIntOrNull",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-931",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "ToIntOrNull",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-932",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "truncate",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-933",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "Truncate",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-934",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "tryAdd",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-935",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "TryAdd",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-936",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "tryGetValue",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-937",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "TryGetValue",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-938",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "tryRemove",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-939",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "TryRemove",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-940",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "tryToBool",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-941",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "TryToBool",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-942",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "tryToDouble",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-943",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "TryToDouble",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-944",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "tryToInt",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
+    },
+    {
+      "id": "API-INS-945",
+      "callForm": "InstanceMethod",
+      "receiverOrModule": "List",
+      "name": "TryToInt",
+      "aliases": [],
+      "implClass": "CatalogRecordedInstanceMethod",
+      "implFile": "Old8Lang.Runtime/InstanceMethods/Implementations/",
+      "minParams": 0,
+      "maxParams": -1,
+      "docAnchor": "Docs/API_REFERENCE.md#3-实例方法",
+      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
+      "modeExpectation": {
+        "interpreter": "supported",
+        "il": "supported",
+        "vm": "supported"
+      },
+      "envDependencies": [],
+      "knownDifferences": [],
+      "adjudicationNeeded": null,
+      "applicableDimensions": [
+        "normal"
+      ],
+      "mappedCases": [
+        "ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered"
+      ],
+      "status": "MappedUnexecuted",
+      "excludedDimensions": {},
+      "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     }
   ]
 }
