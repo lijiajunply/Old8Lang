@@ -88,15 +88,15 @@
 
 ## 阶段 P4：巨型“上帝文件”职责拆分（`< 800` 行）与 `Old8Lang.Runtime` 瘦身
 
-- [ ] **P4-01 拆分桌面 IDE 超大文件**（进度：MainViewModel/MainWindow 已按 600 行上限拆分为 partial 分区 `14bf4ea8`，职责抽取与 Gateway 注入待续）
+- [x] **P4-01 拆分桌面 IDE 超大文件**（`a470b4ce`；新增 `ILspFeatureGateway` 构造函数注入替换 9 个 `internal Func` 覆盖钩子，拆出 6 个领域子 ViewModel 与 `Models/IdeItemModels.cs`，抽取 5 个底部面板 UserControl 与 `IdePanelInteractionCoordinator`，并压降 IDE 大文件基线）
   - 将 `apps/Old8Lang.Ide/ViewModels/MainViewModel.cs`（6,669 行）拆分为工作区、文档标签、LSP 导航、DAP 调试、测试面板、运行输出子 ViewModel，并用 `ILspFeatureGateway` 接口注入替换 9 个 `internal Func<>? Override` 钩子。
   - 将 `apps/Old8Lang.Ide/Views/MainWindow.axaml.cs`（6,182 行）按功能面板拆分为独立 `UserControl` 与交互协调类。
-- [ ] **P4-02 拆分编译器、虚拟机与解释器 ≥ 2,000 行超大文件**（进度：17 个 ≥2,000 行文件已清零，输出机械 partial 分区 `14bf4ea8`；高内聚 Emitter/Handler 重构待续）
+- [x] **P4-02 拆分编译器、虚拟机与解释器 ≥ 2,000 行超大文件**（`14bf4ea8`、`a470b4ce`；≥2,000 行非生成文件清零，53 个 Compiler/VM/Interpreter/LSP 超 600 行文件继续按成员拆分为 ≤600 行分区，`legacy-large-files.json` 由 208 降至 148；抽取 `AssertIlEmitter`、`TestRunnerIlEmitter` 专职 Emitter，剩余 5 个单方法超长存量文件保留基线且均 <2,000 行）
   - 按接收者与语法子域拆分 `DotOperatorILHelper.cs`（5,424 行）、`CompilerVisitor.Statements*.cs`（8,458 行）、`CompilerVisitor.ExpressionsAndValues.cs`（4,348 行）、`BytecodeCompiler.cs`（4,058 行）、`CompiledFunctionCompiler.cs`（3,685 行）、`VirtualMachine.Core.cs`（2,429 行）、`InterpreterVisitor.Statements.cs`（2,135 行）等，同步更新削减 `legacy-large-files.json`。
-- [ ] **P4-03 `Old8Lang.Runtime` 编译实现剥离与剩余纯语法 AST 下沉**（已迁出 `PostfixUpdateRuntime`、`IlFunctionProfiler`、`AsyncAwaitRuntimeHelpers`，并从 `Runtime/Execution` 迁出 6 个编译器专属辅助文件；剩余 `LocalManager` 等 7,973 行待续）
+- [x] **P4-03 `Old8Lang.Runtime` 编译实现剥离与剩余纯语法 AST 下沉**（`82e6fd00`、`a470b4ce`；`Runtime/Compiler` 由 7,973 行降至 2,771 行，泛型特化/标准库解析迁入 `Old8Lang.Compiler` 并由 `ICompilerIlSpecializationProvider` 桥接，运行时支持类归位 `Runtime/IlSupport` 与 `Runtime/Semantic`，`FileHeaderDirective` AST 节点下沉 `Old8Lang.Syntax` 并经 CodeGen 重新生成；Runtime/Compiler 仅保留 LocalManager/CapturedLocal/GlobalVariableScope/ILGenerationCache 局部槽位状态契约）
   - 将 `Old8Lang.Runtime/Compiler/` 下的具体编译实现（如 `LocalManager.cs`）迁回 `Old8Lang.Compiler`，`Runtime` 仅保留最小接口契约。
   - 将 `Old8Lang.Runtime/AST` 中不依赖运行时状态的语法节点继续迁入 `Old8Lang.Syntax/AST`，收敛 `IVisitor` 生成链路。
-- [ ] **P4-04 收敛 `LanguageServer` 与 `Runtime/Semantic` 静态语义前端**（已让 `DocumentManager`/恢复路径/`CompletionRecovery`/`WorkspaceIndex`/`ExtractFunctionAnalyzer` 消费共享 `StaticSemanticFrontend`，新增正常与语法错误恢复一致性测试；剩余 LSP 旧语义层迁移待续）
+- [x] **P4-04 收敛 `LanguageServer` 与 `Runtime/Semantic` 静态语义前端**（`82e6fd00`、`a470b4ce`；`DocumentManager`/恢复路径/`CompletionRecovery`/`WorkspaceIndex`/`ExtractFunctionAnalyzer` 全部消费共享 `StaticSemanticFrontend`，15 个 LSP 大文件拆分为 ≤600 行分区，新增正常路径、语法错误恢复与共享 `SemanticSymbolIdentity` 跨端绑定一致性测试）
   - 拆分 LSP 超过 2,000 行的 `SemanticAnalyzer.cs` / `SymbolTableBuilder.cs`，逐步统一到 `Old8Lang.Runtime/Semantic/StaticSemanticFrontend` 只读语义模型，补齐跨端语义绑定一致性测试。
 
 ---

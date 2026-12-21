@@ -26,12 +26,8 @@
 
 ## 治理剩余阶段待办（2026-12-21）
 
-- [ ] **P4-03 `Old8Lang.Runtime/Compiler` 编译实现剥离与剩余纯语法 AST 下沉**
-  - 现状：已迁出 `PostfixUpdateRuntime`、`IlFunctionProfiler`、`AsyncAwaitRuntimeHelpers` 以及 `AwaitExpressionCompilerExtensions`、`LangIdCompilerHelper`、`ForInElementConverter`、`SwitchStatementRuntimeExtensions`、`ForInStatementCompilerExtensions`、`AsyncForInStatementCompilerExtensions` 到 `Old8Lang.Compiler`；`Old8Lang.Runtime/Compiler` 仍有约 7,973 行（`LocalManager` 多 Partial、`GenericClassSpecializer`、`StandardLibraryILHelper`、`RuntimeGlobals` 等），这些类型仍出现在 `IInstanceMethod`/全局函数/类型推断/运行时扩展的公开签名中，`Old8Lang.Runtime/Execution` 中仍有 `ClassInitRuntimeExtensions` 发射 IL；需先抽最小 IL 契约接口再继续迁回。
-- [ ] **P4-04 `LanguageServer` 与 `Runtime/Semantic` 静态语义前端收敛**
-  - 现状：`DocumentManager` 正常解析与 `TryRecoverSymbolsOnSyntaxError` 恢复路径、`CompletionRecovery`、`WorkspaceIndex.BuildIndexedFile`、`ExtractFunctionAnalyzer` 已统一消费共享 `StaticSemanticFrontend.Tokenize`/`ParseOrThrow`；新增 `ReadOnlySemanticModelTests` 正常路径与语法错误恢复路径一致性测试；`Stage3SemanticService`/`ReadOnlySemanticModelBuilder` 已消费共享 `StaticSemanticAnalysis`，但 `LanguageServer/Services/ReadOnlySemanticModelBuilder.cs`（1,746 行）、`BindingResolver.cs`（1,677 行）、`TypeResolver.cs`（1,303 行）仍维护独立语义绑定/类型推断层，待逐步迁移。
 - [ ] **P5-02 余量：剩余扩展方法按模块迁移 `extension(...)` 与边缘字段核对**
   - 已批量把全部简单属性支撑字段迁移为 C# 14 `field`、代表扩展类迁移为 `extension(...)` 并新增简单 DTO 主构造函数；剩余 `ShortcutModels` 等边缘模式与多接收者扩展类按模块增量迁移即可。
 - [ ] **Rider `inspectcode` 存量告警清偿（P5-04 后续）**
   - 已完成 `TreatWarningsAsErrors=true` 且移除 `WarningsNotAsErrors`，`dotnet build Old8Lang.slnx --configuration Release -warnaserror` 0 警告 0 错误；已安装 `JetBrains.ReSharper.GlobalTools` 2026.3.2 并运行 `jb inspectcode Old8Lang.slnx`，原始报告归档于 `changes/2026-12-21-工程规范与测试门禁治理/inspectcode-report.txt`。
-  - 现状：Rider 报告共 14,827 项（C# warning 7,368、note 7,422），高频项为 `RedundantUsingDirective` 1,809、`InconsistentNaming` 1,331、`MemberCanBePrivate` 1,216、`UnusedMember` 1,103、`RedundantNameQualifier` 1,091、`CheckNamespace` 1,011 等风格/命名/可见性建议；待按模块分批启用更高规则等级并逐步清偿，避免与运行时语义改动混批。
+  - 现状：Rider SARIF 报告共 15,745 项（C# warning 8,247、note 7,453），高频项为 `RedundantUsingDirective` 2,523、`InconsistentNaming` 1,337、`MemberCanBePrivate` 1,221、`RedundantNameQualifier` 1,219、`UnusedMember` 1,105、`CheckNamespace` 1,057 等风格/命名/可见性建议；待按模块分批启用更高规则等级并逐步清偿，避免与运行时语义改动混批。
