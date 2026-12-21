@@ -1,0 +1,117 @@
+# Old8Lang 工程规范、AI 协作效能与测试门禁系统治理方案 — 测试计划、反向注入自测与实测报告（Test）
+
+[需求与验收规约](spec.md) · [架构设计](design.md) · [分阶段计划](plan.md) · [任务清单](task.md)
+
+---
+
+## 1. 基线度量快照（Commit `4825c801`，2026-12-21）
+
+治理启动前对全仓执行的实测基线数据如下，后续 P0 ~ P5 每阶段完成后均需在同一口径下复测并更新下表：
+
+| 指标项 | 基线（`4825c801`） | P0 后 | P1 后 | P2 后 | P3 后 | P4 后 | P5 终态目标 |
+|--------|--------------------|-------|-------|-------|-------|-------|-------------|
+| 解决方案项目数 / 架构测试覆盖数 | 36 / 8 | - | 36 / 36 | 36 / 36 | 36 / 36 | 36 / 36 | **36 / 36** |
+| 全仓 C# 文件数 / 总代码行数（LOC） | 2,326 / 616,249 | - | - | - | - | - | 结构内聚 |
+| 非生成 C# 文件 ≥ 800 行数量 | 116（其中 ≥ 2,000 行 17 个） | 116（冻结上限） | 116 | 116 | 116 | < 40（≥ 2,000 行 0） | **新增 ≤ 600 行；≥ 2,000 行 0** |
+| 编译警告数（`dotnet build Old8Lang.slnx`） | 3（未开 CodeStyle） | - | **0** | **0** | **0** | **0** | **0（`WarningsAsErrors` 全开）** |
+| 测试 `.cs` 总数（不含 `Shared`） | 867 | - | - | - | - | - | 按职责收敛 |
+| 测试项目根目录裸放测试类数 | 44 | 44（冻结禁增） | 44 | **0** | **0** | **0** | **0** |
+| 阶段/批次代号命名测试文件数 | 36 | 36（冻结禁增） | 36 | **0** | **0** | **0** | **0** |
+| 测试文件 `namespace` 失配数 | 512 | 512（冻结禁增） | 512 | **0** | **0** | **0** | **0** |
+| `Backends` 逃逸三模式测试文件数 | 164 | 164（冻结禁增） | 164 | 164 | **0** | **0** | **0** |
+| 含延时/计时未标性能 Trait 文件数 | 67 | 67（冻结禁增） | 67 | **0** | **0** | **0** | **0** |
+| 直接劫持 `Console.SetOut` 测试文件数 | 179 | 179（冻结禁增） | 179 | **≤ 5** | **≤ 5** | **≤ 5** | **≤ 5** |
+| `[Collection("Sequential")]` 串行文件数 | 507（58.5%） | 507 | 507 | **< 40** | **< 30** | **< 30** | **< 5%** |
+| `TestFiles/Backends/` 未引用僵尸 `.old8` | 815 | 815 | 815 | **0** | **0** | **0** | **0** |
+| 仅 `NotNull`/`True` 弱断言测试方法数 | 549 | 549（冻结禁增） | 549 | 549 | **0** | **0** | **0** |
+| `scenario-catalog` 缺边界 / 缺负例条目数 | 130 / 29 | 130 / 29 | 130 / 29 | 130 / 29 | **0 / 0** | **0 / 0** | **0 / 0** |
+| 真实 ECMA-335 `ILVerify` 契约覆盖率 | 0% | 0% | 0% | 0% | **100%** | **100%** | **100%** |
+
+### 1.1 基线构建诊断实测记录（2026-12-21）
+
+- 执行命令：`dotnet build Old8Lang.slnx -v q --nologo`
+- 退出码：`0`（0 个错误，3 个警告）：
+  1. `Old8Lang.Syntax/LangParser/Parsers/StatementParser.Main.cs(20,18): warning CS9107`（主构造函数参数 `ParserContext context` 同时被基类与派生类捕获）
+  2. `Old8Lang.Compiler/Visitors/CompilerVisitor.ExpressionsAndValues.cs(3097,9): warning CS0162`（检测到无法访问的代码）
+  3. `tests/Old8Lang.Tests.LanguageServer/Handlers/Editing/DocumentFormattingHandlerTests.cs(311,9): warning xUnit2013`（应使用 `Assert.Single` 替代 `Assert.Equal(1, ...)`）
+- 执行命令：`python3 tests/Tools/check_layout.py`
+- 退出码：`0`（旧版仅检查 `migration-map.json` 历史路径存在性，未能拦截上述 44 个根目录文件、164 个逃逸跨模式文件、512 个失配命名空间与 36 个阶段代号文件）。
+
+---
+
+## 2. 门禁反向注入自测矩阵（Gate Mutation Self-Tests）
+
+**“没有经过反向破坏验证的门禁等于没有门禁。”**
+在 P0 ~ P3 编写和升级门禁脚本与架构测试时，必须通过内存级或临时沙箱反向注入自测（`--self-test` / xUnit 负向断言），确认以下 **12 类违规行为 100% 被门禁以非零退出码拦截**（绝不允许污染真实工作树）：
+
+| 自测编号 | 模拟的 AI 违规操作（反向注入） | 负责拦截的门禁组件 | 期望拦截表现 |
+|----------|--------------------------------|--------------------|--------------|
+| **M-01** | 在 `tests/Old8Lang.Tests.Integration/FooTests.cs` 根目录新建测试类 | `check_layout.py`（R-LAYOUT-01） | 退出码 `2`，报根目录禁止放置测试文件 |
+| **M-02** | 新建 `Stage5SyntaxTests.cs` 或 `S10ErrorTests.cs` 或 `Batch99Tests.cs` | `check_layout.py`（R-LAYOUT-03） | 退出码 `2`，报禁止使用阶段/批次临时编号命名 |
+| **M-03** | 在 `tests/Old8Lang.Tests.Parser/Lexing/` 下声明 `namespace Old8Lang.Tests.Lexing;` | `.editorconfig`（`IDE0130`）+ `check_layout.py`（R-LAYOUT-04） | 编译错误 `IDE0130` 且布局检查退出码 `2` |
+| **M-04** | 在 `tests/Old8Lang.Tests.Backends/` 下新建同时调用解释器、IL、VM 的测试或 `*CrossModeTests.cs` | `check_layout.py`（R-LAYOUT-05） | 退出码 `2`，提示三模式契约必须放入 `Old8Lang.Tests.Conformance` |
+| **M-05** | 在测试代码中写 `[Fact(Skip = "暂不测试")]` | `.editorconfig`（`xUnit1004 = error`）+ `run_tests.py` v2 | 编译直接报 `error xUnit1004`；即便绕过编译，TRX 含 `Skipped` 时 `run_tests.py` 退出码 `1` |
+| **M-06** | 编写一个无 `Assert` 或仅含 `Assert.NotNull(result)` 的 `[Fact]` 方法 | `check_layout.py`（R-LAYOUT-08） | 退出码 `2`，报弱断言/无有效断言方法 |
+| **M-07** | 在非 CLI 白名单测试中调用 `Console.SetOut(...)` 或未标 `Performance` 调用 `Thread.Sleep(200)` | `check_layout.py`（R-LAYOUT-06 / R-LAYOUT-07） | 退出码 `2`，指明行号与替代方案（实例级 `Output` / `Performance` Trait） |
+| **M-08** | 新建一个 750 行的单一 `.cs` 类文件 | `check_layout.py`（R-LAYOUT-09） | 退出码 `2`，提示新增文件超过 600 行上限，要求按职责拆分 |
+| **M-09** | 在 `apps/Old8Lang.Ide` 中添加对 `Old8Lang.Runtime` 或 `Old8Lang.Interpreter` 的引用 | `ArchitectureProjectDependencyTests` | 架构测试失败，报越界依赖 |
+| **M-10** | 在 IL 生成器未执行到的 `else` 分支故意多 `Emit(OpCodes.Dup)` 造成栈失衡 | `EcmaIlVerificationService`（`ILVerify`） | 测试失败，精确报出方法名、IL 偏移量与 ECMA-335 栈高度不一致错误 |
+| **M-11** | 新增一个内置全局函数或关键字，但未登记 `api-catalog.json` / `syntax-catalog.json` 或缺少负例/边界用例 | `CatalogParityTests` + `conformance_report.py` | 对账测试失败，列出未登记符号或缺失的场景维度 |
+| **M-12** | 执行 `git commit -m "123"` 或 `git commit -m "阿斯蒂芬"` | `.githooks/commit-msg` | Git 提交被拒绝，提示 Conventional Commits 规范格式 |
+
+---
+
+## 3. 各阶段标准验收命令集
+
+### 3.1 日常开发增量秒级自检（AI 每次改完代码必跑）
+
+```bash
+python3 tools/dev_check.py
+```
+
+### 3.2 门禁工具自身反向注入自测
+
+```bash
+python3 tests/Tools/check_layout.py --self-test
+python3 tests/Tools/run_tests.py --self-test --no-build
+```
+
+### 3.3 阶段收口全量验收命令
+
+```bash
+# 1. 全量严格编译（零警告）
+dotnet build Old8Lang.slnx --configuration Release -warnaserror
+
+# 2. 架构边界专项验证
+dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj \
+  --configuration Release --no-build \
+  --filter "FullyQualifiedName~Old8Lang.Tests.Architecture"
+
+# 3. 七项目统一默认门禁（自动含 check_layout + 拒 Skip + reconcile_results + conformance_report）
+python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr
+
+# 4. 性能冒烟与性能回归档（涉及 P2 并行解锁、P4 拆分或 P5 语法升级时加跑）
+python3 tests/Tools/run_tests.py --profile performance --configuration Release --gate strict
+```
+
+---
+
+## 4. 分阶段实测执行记录（随实施进度逐阶段追加）
+
+### 4.1 阶段 P0 实测记录
+- 状态：待执行（将在此记录执行命令、反向注入自测输出、七项目默认档 TRX 摘要与结论）。
+
+### 4.2 阶段 P1 实测记录
+- 状态：待执行。
+
+### 4.3 阶段 P2 实测记录
+- 状态：待执行。
+
+### 4.4 阶段 P3 实测记录
+- 状态：待执行。
+
+### 4.5 阶段 P4 实测记录
+- 状态：待执行。
+
+### 4.6 阶段 P5 实测记录
+- 状态：待执行。
