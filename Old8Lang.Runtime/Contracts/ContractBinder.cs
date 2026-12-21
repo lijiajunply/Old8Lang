@@ -8,6 +8,7 @@ using Old8Lang.Compiler;
 using Old8Lang.Error;
 using Old8Lang.LangParser;
 using Old8Lang.Syntax;
+using Old8Lang.Semantic;
 
 namespace Old8Lang.Runtime.Contracts;
 

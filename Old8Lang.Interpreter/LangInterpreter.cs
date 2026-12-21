@@ -8,6 +8,7 @@ using Old8Lang.LangParser;
 using Old8Lang.ModuleSystem.StandardLibrary;
 using Old8Lang.TypeSystem;
 using Old8Lang.Profiler;
+using Old8Lang.Runtime.Options;
 
 namespace Old8Lang.Interpreter;
 

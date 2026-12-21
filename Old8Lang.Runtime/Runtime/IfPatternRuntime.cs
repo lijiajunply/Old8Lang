@@ -7,6 +7,7 @@ using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Compiler;
 using Old8Lang.Execution;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.Runtime;
 

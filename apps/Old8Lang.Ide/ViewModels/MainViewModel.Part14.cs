@@ -128,7 +128,7 @@ partial class MainViewModel
 
         _dapClient.OutputReceived += ev =>
         {
-            var sid = _activeDebugSessionId;
+            var sid = DebugSession.ActiveSessionId;
             if (sid > 0 && _debugSession.IsCurrentSession(sid))
             {
                 AppendOutput($"[{ev.Category}] {ev.Output}");
@@ -137,11 +137,11 @@ partial class MainViewModel
         _dapClient.ProtocolLog += log => AppendBuildLog(log);
         _dapClient.Terminated += () =>
         {
-            var sid = _activeDebugSessionId;
+            var sid = DebugSession.ActiveSessionId;
             var generation = _dapClient.ConnectionGeneration;
             Dispatcher.UIThread.Post(() =>
             {
-                if (sid != _activeDebugSessionId || generation != _dapClient.ConnectionGeneration) return;
+                if (sid != DebugSession.ActiveSessionId || generation != _dapClient.ConnectionGeneration) return;
                 _breakpointSync.ResetSession();
                 if (sid > 0)
                 {
@@ -158,7 +158,7 @@ partial class MainViewModel
         _dapClient.Stopped += ev => Dispatcher.UIThread.Post(() => _ = HandleDapStoppedAsync(ev));
         _dapClient.Continued += _ev => Dispatcher.UIThread.Post(() =>
         {
-            var sid = _activeDebugSessionId;
+            var sid = DebugSession.ActiveSessionId;
             if (sid > 0 && _debugSession.TryMarkRunning(sid))
             {
                 Debug.ClearRuntimeState();

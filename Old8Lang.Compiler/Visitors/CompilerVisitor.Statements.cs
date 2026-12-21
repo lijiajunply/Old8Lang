@@ -20,6 +20,8 @@ using Old8Lang.TypeSystem;
 using System.Collections;
 using System.Reflection;
 using Old8Lang.LangParser;
+using Old8Lang.Runtime.IlSupport;
+using Old8Lang.Runtime.Options;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -273,8 +275,8 @@ public partial class CompilerVisitor
     }
 
     private static readonly System.Reflection.MethodInfo LocationMarkMethod =
-        typeof(Old8Lang.Compiler.Helpers.IlExecutionLocationTracker).GetMethod(
-            nameof(Old8Lang.Compiler.Helpers.IlExecutionLocationTracker.Mark))!;
+        typeof(Old8Lang.Runtime.IlSupport.IlExecutionLocationTracker).GetMethod(
+            nameof(Old8Lang.Runtime.IlSupport.IlExecutionLocationTracker.Mark))!;
 
     /// <summary>
     /// 在语句前发射一次位置标记，供 IL 运行期异常定位与反汇编穿插源码使用。

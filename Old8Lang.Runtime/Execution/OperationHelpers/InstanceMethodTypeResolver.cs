@@ -3,6 +3,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Runtime;
 using Old8Lang.InstanceMethods.Core;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.AST.Expression.OperationHelpers;
 
@@ -309,15 +310,15 @@ internal static class InstanceMethodTypeResolver
             return true;
         }
 
-        if (nativeType == typeof(Old8Lang.Compiler.Helpers.IlAsyncGeneratorStream))
+        if (nativeType == typeof(Old8Lang.Runtime.IlSupport.IlAsyncGeneratorStream))
         {
-            equivalentType = typeof(Old8Lang.Compiler.Helpers.IlAsyncGeneratorStream);
+            equivalentType = typeof(Old8Lang.Runtime.IlSupport.IlAsyncGeneratorStream);
             return true;
         }
 
-        if (nativeType == typeof(Old8Lang.Compiler.Helpers.IlSyncGenerator))
+        if (nativeType == typeof(Old8Lang.Runtime.IlSupport.IlSyncGenerator))
         {
-            equivalentType = typeof(Old8Lang.Compiler.Helpers.IlSyncGenerator);
+            equivalentType = typeof(Old8Lang.Runtime.IlSupport.IlSyncGenerator);
             return true;
         }
 

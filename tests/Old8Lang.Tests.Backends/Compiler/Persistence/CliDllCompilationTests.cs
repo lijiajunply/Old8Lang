@@ -3,6 +3,7 @@ using System.Runtime.Loader;
 using Old8Lang.Compiler.Persistence;
 using Old8Lang.Interpreter;
 using Old8Lang.Tests.Shared.Processes;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.Tests.Backends.Compiler.Persistence;
 

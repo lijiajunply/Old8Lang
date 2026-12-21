@@ -8,6 +8,7 @@ using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler;
 using Old8Lang.Execution;
 using Old8Lang.Runtime;
+using Old8Lang.Semantic;
 
 namespace Old8Lang.Compiler.Helpers;
 

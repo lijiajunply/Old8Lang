@@ -92,7 +92,7 @@ public static class ContractJsonExporter
                     break;
             }
 
-            foreach (var child in Old8Lang.Compiler.AstTreeChildEnumerator.GetChildren(node))
+            foreach (var child in Old8Lang.Semantic.AstTreeChildEnumerator.GetChildren(node))
             {
                 if (child is IOldLangTree)
                 {

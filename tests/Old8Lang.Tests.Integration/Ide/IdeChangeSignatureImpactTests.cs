@@ -239,7 +239,8 @@ public class IdeChangeSignatureImpactTests
                 var utilFile = Path.Combine(dir, "util.old8");
                 await File.WriteAllTextAsync(mainFile, "fun run(times: int) { return times }\nPrintLine(run(1))\n");
                 await File.WriteAllTextAsync(utilFile, "PrintLine(times)\n");
-                await using var vm = new MainViewModel();
+                var gateway = new TestLspFeatureGateway();
+                await using var vm = new MainViewModel(null, gateway);
                 var tab = new DocumentTabViewModel(
                     mainFile,
                     "fun run(times: int) { return times }\nPrintLine(run(1))\n");
@@ -250,7 +251,7 @@ public class IdeChangeSignatureImpactTests
                 var result = AllowedResult(mainUri, utilUri, tab.DocumentVersion);
 
                 (string Path, int Line, int Character, string? Parameter, string? NewName)? captured = null;
-                vm.ChangeSignatureImpactOverride = (path, line, character, parameter, newName, _) =>
+                gateway.ChangeSignatureImpact = (path, line, character, parameter, newName, _) =>
                 {
                     captured = (path, line, character, parameter, newName);
                     return Task.FromResult<LspChangeSignatureImpactResult?>(result);

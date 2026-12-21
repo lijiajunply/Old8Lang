@@ -28,13 +28,13 @@ namespace Old8Lang.Ide.ViewModels;
 partial class MainViewModel
 {
     public IReadOnlyList<(int Offset, string Label)> GetDebugInlineHintsForFile(string? filePath)
-        => filePath is not null && _debugInlineHintsByFile.TryGetValue(filePath, out var hints)
+        => filePath is not null && DebugSession.InlineHintsByFile.TryGetValue(filePath, out var hints)
             ? hints
             : [];
 
     public void InvalidateDebugInlineHintsForFile(string filePath)
     {
-        if (_debugInlineHintsByFile.Remove(filePath))
+        if (DebugSession.InlineHintsByFile.Remove(filePath))
         {
             EditorDecorationsChanged?.Invoke();
         }
@@ -93,20 +93,11 @@ partial class MainViewModel
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct, timeoutCts.Token);
         try
         {
-            IReadOnlyList<LspTextEdit> edits;
-            var requester = FormattingRequestOverride;
-            if (requester is not null)
-            {
-                edits = await requester(target.FilePath, target.TabSize, target.InsertSpaces, linkedCts.Token);
-            }
-            else
-            {
-                edits = await _lspClient.RequestFormattingAsync(
-                    target.FilePath,
-                    target.TabSize,
-                    target.InsertSpaces,
-                    linkedCts.Token);
-            }
+            var edits = await _lspFeatureGateway.RequestFormattingAsync(
+                target.FilePath,
+                target.TabSize,
+                target.InsertSpaces,
+                linkedCts.Token);
 
             if (edits.Count == 0)
             {

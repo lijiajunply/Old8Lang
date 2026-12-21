@@ -3,8 +3,8 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
-using Old8Lang.Compiler.Helpers;
 using Old8Lang.InstanceMethods.Core;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.Error.Enhanced;
 

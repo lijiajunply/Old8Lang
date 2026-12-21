@@ -20,6 +20,7 @@ using Old8Lang.TypeSystem;
 using System.Collections;
 using System.Reflection;
 using Old8Lang.LangParser;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.AST.Visitor;
 

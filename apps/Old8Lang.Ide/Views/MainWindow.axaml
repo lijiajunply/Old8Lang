@@ -4,6 +4,7 @@
         xmlns:iconPacks="https://github.com/MahApps/IconPacks.Avalonia"
         xmlns:svg="clr-namespace:Avalonia.Svg.Skia;assembly=Svg.Controls.Skia.Avalonia"
         xmlns:svc="using:Old8Lang.Ide.Services"
+        xmlns:models="using:Old8Lang.Ide.Models"
         xmlns:vm="using:Old8Lang.Ide.ViewModels"
         xmlns:shell="using:Old8Lang.Ide.Views.Shell"
         xmlns:ws="using:Old8Lang.Ide.Core.Workspace"
@@ -916,7 +917,7 @@
                                 </StackPanel>
                                 <ListBox Classes="xcode-list" ItemsSource="{Binding Problems}" SelectionChanged="OnProblemSelected">
                                     <ListBox.ItemTemplate>
-                                        <DataTemplate DataType="vm:ProblemItemViewModel">
+                                        <DataTemplate DataType="models:ProblemItemViewModel">
                                             <Grid ColumnDefinitions="56,140,56,*,150">
                                                 <TextBlock Grid.Column="0" Text="{Binding Severity}" FontWeight="SemiBold" FontSize="12" />
                                                 <TextBlock Grid.Column="1" Text="{Binding FileName}" FontSize="12" Foreground="{DynamicResource Text.Secondary}" />
@@ -1079,7 +1080,7 @@
                                              SelectedItem="{Binding SelectedTestCase, Mode=TwoWay}"
                                              SelectionChanged="OnTestCaseSelected">
                                         <ListBox.ItemTemplate>
-                                            <DataTemplate DataType="vm:TestCaseRowViewModel">
+                                            <DataTemplate DataType="models:TestCaseRowViewModel">
                                                 <Grid ColumnDefinitions="110,150,*,70,60">
                                                     <TextBlock Grid.Column="0" Text="{Binding Suite}" FontSize="12" Foreground="{DynamicResource Text.Secondary}" TextTrimming="CharacterEllipsis" />
                                                     <TextBlock Grid.Column="1" Text="{Binding DisplayName}" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding LocationText}" />
@@ -1144,7 +1145,7 @@
                                 <ListBox Name="ReferencesList" Classes="xcode-list" ItemsSource="{Binding References}"
                                          SelectionChanged="OnReferenceSelected">
                                     <ListBox.ItemTemplate>
-                                        <DataTemplate DataType="vm:ReferenceItemViewModel">
+                                        <DataTemplate DataType="models:ReferenceItemViewModel">
                                             <Grid ColumnDefinitions="210,60,60,*">
                                                 <TextBlock Grid.Column="0" Text="{Binding FileName}" FontSize="12" TextTrimming="CharacterEllipsis" />
                                                 <TextBlock Grid.Column="1" Text="{Binding Line, StringFormat='L{0}'}" FontSize="12" Foreground="{DynamicResource Text.Muted}" />

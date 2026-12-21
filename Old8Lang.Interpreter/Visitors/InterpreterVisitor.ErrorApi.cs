@@ -3,6 +3,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -54,7 +55,7 @@ public partial class InterpreterVisitor
             LangValueType value => value,
             null => new NullLangValue(position),
             Old8Exception exception => new ErrorLangValue(exception),
-            Compiler.Helpers.ExceptionWrapper wrapper => FromCaptured(LangErrorRuntime.FromException(wrapper.Exception)),
+            Old8Lang.Runtime.IlSupport.ExceptionWrapper wrapper => FromCaptured(LangErrorRuntime.FromException(wrapper.Exception)),
             CapturedLangError captured => new ErrorLangValue(captured.Body, captured.Record),
             _ => FromCaptured(LangErrorRuntime.FromException(new InvalidOperationException(result?.ToString() ?? "null")))
         };

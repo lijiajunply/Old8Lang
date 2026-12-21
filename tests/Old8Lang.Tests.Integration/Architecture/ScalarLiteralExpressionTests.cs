@@ -1,6 +1,7 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.AST.Statement;
 using Old8Lang.AST.Visitor;
 using Old8Lang.Interpreter;
 using Old8Lang.Syntax;
@@ -328,6 +329,7 @@ public class ScalarLiteralExpressionTests
 
     private sealed class SyntaxOnlyVisitor : IVisitor<string>
     {
+        public string VisitFileHeaderDirective(FileHeaderDirective node) => node.ToString();
         public string VisitScalarLiteralExpression(ScalarLiteralExpression node) => $"{node.Kind}:{node.LiteralValue}";
         public string VisitNestedIndexExpression(NestedIndexExpression node) => node.ToString();
         public string VisitNestedSliceExpression(NestedSliceExpression node) => node.ToString();

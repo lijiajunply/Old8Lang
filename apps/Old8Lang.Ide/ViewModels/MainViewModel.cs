@@ -18,63 +18,13 @@ using Old8Lang.Ide.Core.Runner;
 using Old8Lang.Ide.Core.Ui;
 using Old8Lang.Ide.Core.Worker;
 using Old8Lang.Ide.Core.Workspace;
+using Old8Lang.Ide.Models;
 using Old8Lang.Ide.Services;
 using Old8Lang.Ide.Core.Sessions;
 using Old8Lang.Ide.Core.Testing;
 using Old8Lang.Tooling.Protocol;
 
 namespace Old8Lang.Ide.ViewModels;
-
-public sealed record ProblemItemViewModel(
-    string Severity,
-    string FilePath,
-    string FileName,
-    int Line,
-    int Column,
-    string Message,
-    string? Source);
-
-public sealed record ReferenceItemViewModel(
-    string FilePath,
-    string FileName,
-    int Line,
-    int Column,
-    string Label,
-    bool IsDeclaration = false,
-    int EndLine = 0,
-    int EndColumn = 0,
-    string? ContextSnippet = null);
-
-public sealed partial class TestCaseRowViewModel : ObservableObject
-{
-    public required string CaseId { get; init; }
-    public required string Suite { get; init; }
-    public required string Name { get; init; }
-    public required string FilePath { get; init; }
-    public int Line { get; init; }
-    public int Column { get; init; }
-    public bool IsRuntimeDiscovered { get; init; }
-
-    [ObservableProperty]
-    private string _status = "未运行";
-
-    [ObservableProperty]
-    private long? _durationMs;
-
-    [ObservableProperty]
-    private string? _error;
-
-    public string LocationText => Line > 0 ? $"L{Line}:{Column + 1}" : "运行时";
-    public string DisplayName => IsRuntimeDiscovered ? $"{Name}（运行时发现）" : Name;
-}
-
-public sealed record TestRunRecordViewModel(
-    string RunId,
-    string StartedAt,
-    string Status,
-    int Passed,
-    int Total,
-    string Detail);
 
 /// <summary>
 /// Old8Lang Avalonia IDE 主视图模型：编排工作区、多标签文档、LSP/AST、Worker 纯构建、CLI 运行、DAP 调试与性能分析。
@@ -86,20 +36,10 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     private readonly WorkspaceService _workspaceService = new();
     private readonly IdeSettingsStore _settingsStore;
     private readonly LspClient _lspClient;
-    internal Func<string, int, bool, CancellationToken, Task<IReadOnlyList<LspTextEdit>>>? FormattingRequestOverride { get; set; }
-    internal Func<string, LspRange, IReadOnlyList<LspDiagnostic>, IReadOnlyList<string>?, CancellationToken, Task<IReadOnlyList<LspCodeAction>>>? CodeActionRequestOverride { get; set; }
-    internal Func<string, int, int, string?, string?, CancellationToken, Task<LspChangeSignatureImpactResult?>>? ChangeSignatureImpactOverride { get; set; }
-    internal Func<string, int, int, CancellationToken, Task<IReadOnlyList<LspHierarchyItem>>>? CallHierarchyPrepareOverride { get; set; }
-    internal Func<LspHierarchyItem, CancellationToken, Task<IReadOnlyList<LspCallHierarchyEdge>>>? IncomingHierarchyOverride { get; set; }
-    internal Func<LspHierarchyItem, CancellationToken, Task<IReadOnlyList<LspCallHierarchyEdge>>>? OutgoingHierarchyOverride { get; set; }
-    internal Func<string, int, int, CancellationToken, Task<IReadOnlyList<LspHierarchyItem>>>? TypeHierarchyPrepareOverride { get; set; }
-    internal Func<LspHierarchyItem, CancellationToken, Task<IReadOnlyList<LspHierarchyItem>>>? SupertypesOverride { get; set; }
-    internal Func<LspHierarchyItem, CancellationToken, Task<IReadOnlyList<LspHierarchyItem>>>? SubtypesOverride { get; set; }
+    private readonly ILspFeatureGateway _lspFeatureGateway;
     internal TimeSpan FormattingRequestTimeout { get; set; } = TimeSpan.FromSeconds(10);
     internal bool IsLspRequestAvailable =>
-        _lspClient.IsRunning || FormattingRequestOverride is not null || CodeActionRequestOverride is not null ||
-        ChangeSignatureImpactOverride is not null ||
-        CallHierarchyPrepareOverride is not null || TypeHierarchyPrepareOverride is not null;
+        _lspClient.IsRunning || _lspFeatureGateway.IsRequestAvailable;
     public bool IsLspStillChecking =>
         _workspaceIndexIncomplete || _projectInspectionCts is { IsCancellationRequested: false };
     public event Action<DocumentTabViewModel>? FormattingStarted;
@@ -109,7 +49,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     private readonly DapClient _dapClient;
     private readonly FileBreakpointSyncCoordinator _breakpointSync = new();
     private bool _isApplyingGlobalSettings;
-    private const string DefaultEnvironmentLabel = "项目默认";
+    private const string DefaultEnvironmentLabel = WorkspaceExplorerViewModel.DefaultEnvironmentLabel;
     private WorkspaceState _activeProjectContext = new();
     private string? _activeContextKey;
     private bool _isSwitchingProjectContext;
@@ -123,38 +63,49 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     private CancellationTokenSource? _localDocDebounceCts;
     private CancellationTokenSource? _runCts;
     private CancellationTokenSource? _buildCts;
-    private readonly StringBuilder _outputBuffer = new();
-    private readonly StringBuilder _buildLogBuffer = new();
     private readonly List<string> _recentFiles = [];
     private readonly List<string> _recentCommandIds = [];
-    private RunDiagnostic? _runDiagnostic;
     private readonly ExecutionSessionController _runSession = new();
     private readonly DebugSessionController _debugSession = new();
-    private long _activeDebugSessionId;
-    private int _debugPauseGeneration;
-    private string _debugSessionToken = "";
-    private readonly HashSet<string> _debugSnapshotFiles = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, List<(int Offset, string Label)>> _debugInlineHintsByFile = new(StringComparer.OrdinalIgnoreCase);
     private string? _lastScriptName;
     private string? _activeShortcutHint;
     private int _diagnosticNavIndex = -1;
 
-    public MainViewModel() : this(null)
+    public WorkspaceExplorerViewModel WorkspaceExplorer { get; } = new();
+    public DocumentTabsViewModel DocumentTabs { get; } = new();
+    public LspNavigationCoordinator LspNavigation { get; } = new();
+    public DebugSessionViewModel DebugSession { get; } = new();
+    public TestExplorerViewModel TestExplorer { get; } = new();
+    public ExecutionOutputViewModel ExecutionOutput { get; } = new();
+    public DebugViewModel Debug => DebugSession.Debug;
+
+    public MainViewModel() : this(null, null)
     {
     }
 
-    public MainViewModel(IdeSettingsStore? settingsStore)
+    public MainViewModel(IdeSettingsStore? settingsStore) : this(settingsStore, null)
+    {
+    }
+
+    public MainViewModel(IdeSettingsStore? settingsStore, ILspFeatureGateway? lspFeatureGateway)
     {
         _settingsStore = settingsStore ?? new IdeSettingsStore();
         _lspClient = new LspClient(_pathsResolver);
+        _lspFeatureGateway = lspFeatureGateway ?? new LspClientFeatureGateway(
+            _lspClient,
+            isCall => isCall ? _lspCapabilities.CallHierarchy : _lspCapabilities.TypeHierarchy);
         _runnerService = new ProcessRunnerService(_pathsResolver);
         _workerClient = new ToolingWorkerClient(_pathsResolver);
         _dapClient = new DapClient(_pathsResolver);
 
         Ast = new AstViewModel();
         Artifact = new ArtifactViewModel();
-        Debug = new DebugViewModel();
         Debug.Breakpoints.CollectionChanged += OnBreakpointCollectionChanged;
+        ExecutionOutput.PropertyChanged += (_, e) => OnPropertyChanged(e.PropertyName);
+        TestExplorer.PropertyChanged += (_, e) =>
+            OnPropertyChanged(e.PropertyName == nameof(TestExplorerViewModel.StatusText)
+                ? nameof(TestStatusText)
+                : e.PropertyName);
         Profiler = new ProfilerViewModel();
         CommandRegistry = IdeCommandRegistry.CreateDefault();
         UnifiedSearch = new UnifiedSearchViewModel(
@@ -188,7 +139,6 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     public AstViewModel Ast { get; }
     public ArtifactViewModel Artifact { get; }
-    public DebugViewModel Debug { get; }
     public ProfilerViewModel Profiler { get; }
     public IdeCommandRegistry CommandRegistry { get; }
     public UnifiedSearchViewModel UnifiedSearch { get; }
@@ -198,18 +148,84 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     public event Action<IdeSettings>? SettingsApplied;
     public event Action<ShortcutPreset>? ShortcutPresetChanged;
 
-    public ObservableCollection<FileTreeNode> FileTree { get; } = [];
-    public ObservableCollection<DocumentTabViewModel> OpenTabs { get; } = [];
-    public ObservableCollection<LspDocumentSymbol> DocumentOutline { get; } = [];
-    public ObservableCollection<TextSearchMatch> SearchMatches { get; } = [];
-    public ObservableCollection<LspWorkspaceSymbol> WorkspaceSymbols { get; } = [];
-    public ObservableCollection<ProblemItemViewModel> Problems { get; } = [];
-    public ObservableCollection<ReferenceItemViewModel> References { get; } = [];
-    public ObservableCollection<string> AvailableEnvironments { get; } = [DefaultEnvironmentLabel];
-    public ObservableCollection<ProjectScriptEntry> ProjectScripts { get; } = [];
-    public ObservableCollection<RunTargetOption> RunTargets { get; } = [];
-    public ObservableCollection<TestCaseRowViewModel> TestCases { get; } = [];
-    public ObservableCollection<TestRunRecordViewModel> TestRuns { get; } = [];
+    public ObservableCollection<FileTreeNode> FileTree => WorkspaceExplorer.FileTree;
+    public ObservableCollection<DocumentTabViewModel> OpenTabs => DocumentTabs.OpenTabs;
+    public ObservableCollection<LspDocumentSymbol> DocumentOutline => DocumentTabs.DocumentOutline;
+    public ObservableCollection<TextSearchMatch> SearchMatches => DocumentTabs.SearchMatches;
+    public ObservableCollection<LspWorkspaceSymbol> WorkspaceSymbols => DocumentTabs.WorkspaceSymbols;
+    public ObservableCollection<ProblemItemViewModel> Problems => LspNavigation.Problems;
+    public ObservableCollection<ReferenceItemViewModel> References => LspNavigation.References;
+    public ObservableCollection<string> AvailableEnvironments => WorkspaceExplorer.AvailableEnvironments;
+    public ObservableCollection<ProjectScriptEntry> ProjectScripts => WorkspaceExplorer.ProjectScripts;
+    public ObservableCollection<RunTargetOption> RunTargets => WorkspaceExplorer.RunTargets;
+    public ObservableCollection<TestCaseRowViewModel> TestCases => TestExplorer.TestCases;
+    public ObservableCollection<TestRunRecordViewModel> TestRuns => TestExplorer.TestRuns;
+
+    public TestCaseRowViewModel? SelectedTestCase
+    {
+        get => TestExplorer.SelectedTestCase;
+        set
+        {
+            if (ReferenceEquals(TestExplorer.SelectedTestCase, value)) return;
+            TestExplorer.SelectedTestCase = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string TestStatusText
+    {
+        get => TestExplorer.StatusText;
+        set
+        {
+            if (string.Equals(TestExplorer.StatusText, value, StringComparison.Ordinal)) return;
+            TestExplorer.StatusText = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string OutputText
+    {
+        get => ExecutionOutput.OutputText;
+        set
+        {
+            if (string.Equals(ExecutionOutput.OutputText, value, StringComparison.Ordinal)) return;
+            ExecutionOutput.OutputText = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string BuildLogText
+    {
+        get => ExecutionOutput.BuildLogText;
+        set
+        {
+            if (string.Equals(ExecutionOutput.BuildLogText, value, StringComparison.Ordinal)) return;
+            ExecutionOutput.BuildLogText = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string StdinText
+    {
+        get => ExecutionOutput.StdinText;
+        set
+        {
+            if (string.Equals(ExecutionOutput.StdinText, value, StringComparison.Ordinal)) return;
+            ExecutionOutput.StdinText = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string SessionOutputText
+    {
+        get => ExecutionOutput.SessionOutputText;
+        set
+        {
+            if (string.Equals(ExecutionOutput.SessionOutputText, value, StringComparison.Ordinal)) return;
+            ExecutionOutput.SessionOutputText = value;
+            OnPropertyChanged();
+        }
+    }
 
     [ObservableProperty]
     private RunTargetOption? _selectedRunTarget;
@@ -258,15 +274,6 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     private string _statusBarMessage = "就绪";
 
     [ObservableProperty]
-    private string _testStatusText = "测试: 未发现入口";
-
-    [ObservableProperty]
-    private TestCaseRowViewModel? _selectedTestCase;
-
-    [ObservableProperty]
-    private string _sessionOutputText = "";
-
-    [ObservableProperty]
     private string _sessionStatusText = "解释会话: 空闲";
 
     private sealed record PendingTestDebug(string EventsPath, string RunId, TestCaseRowViewModel Row);
@@ -278,7 +285,6 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     private string? _sessionRoot;
     private string _workspaceIndexDetailText = "";
     private bool _workspaceIndexIncomplete;
-    private readonly StringBuilder _sessionBuffer = new();
 
     [ObservableProperty]
     private string _lspStatusText = "LSP: 未连接";
@@ -288,15 +294,6 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     [ObservableProperty]
     private string _workspaceIndexStatusText = "索引: 未连接";
-
-    [ObservableProperty]
-    private string _outputText = "";
-
-    [ObservableProperty]
-    private string _buildLogText = "";
-
-    [ObservableProperty]
-    private string _stdinText = "";
 
     [ObservableProperty]
     private string _searchQuery = "";

@@ -1157,6 +1157,40 @@ public class ReadOnlySemanticModelTests : IDisposable
         Assert.Contains(document.RootScope!.Symbols.Values, symbol => symbol.Name == "User");
     }
 
+    [Fact]
+    public void SharedStaticSemanticAnalysis_AndLanguageServerBindingResolver_AgreeOnDeclarationIdentity()
+    {
+        const string source = """
+            class Greeter {
+                public prefix: string <- "hi"
+                public func greet(name: string) -> string { return name }
+            }
+            g <- Greeter()
+            msg <- g.greet("x")
+            """;
+        var uri = "file:///shared-binding-identity.old8";
+        var manager = new DocumentManager();
+        var document = manager.UpdateDocument(uri, source, documentVersion: 1);
+        var resolver = BindingResolver.ForDocument(document, null);
+        var file = resolver.FindFileByUri(uri);
+        Assert.NotNull(file);
+
+        var classUsage = resolver.ResolveAt(file!, 4, 8);
+        var variableUsage = resolver.ResolveAt(file!, 5, 7);
+        Assert.NotNull(classUsage);
+        Assert.NotNull(variableUsage);
+        Assert.Equal("Greeter", classUsage!.Symbol.Name);
+        Assert.Equal("g", variableUsage!.Symbol.Name);
+
+        var analysis = StaticSemanticAnalysis.AnalyzeText(source, uri);
+        Assert.Contains(analysis.Evidence,
+            evidence => evidence.Kind == "call" && evidence.Name == "Greeter" &&
+                        evidence.SymbolIdentity == classUsage.Identity);
+        Assert.Contains(analysis.Evidence,
+            evidence => evidence.Kind == "identifier" && evidence.Name == "g" &&
+                        evidence.SymbolIdentity == variableUsage.Identity);
+    }
+
     private sealed class RuntimeProbeGlobalFunction(string name) : IGlobalFunction
     {
         public string[] Names { get; } = [name];

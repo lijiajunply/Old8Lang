@@ -9,6 +9,7 @@ using Old8Lang.AST.Visitor;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.InstanceMethods.Core;
 
@@ -228,7 +229,7 @@ public static class IlNativeCollectionBridge
         }
         else
         {
-            var extensionScope = Old8Lang.Compiler.RuntimeGlobalWriter.CurrentManager?.Extensions;
+            var extensionScope = Old8Lang.Runtime.IlSupport.RuntimeGlobalWriter.CurrentManager?.Extensions;
             method = ScopedInstanceMethodResolver.ResolveMethod(
                 extensionScope, wrapped.GetType(), methodName, argumentExpressions, local: null);
         }

@@ -8,6 +8,7 @@ using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.ModuleSystem.StandardLibrary;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.Runtime;
 
@@ -47,7 +48,7 @@ public static class AsyncSequenceRuntime
 
         if (source is IAsyncEnumerable<object?> objectEnumerable)
         {
-            var guarded = source is Old8Lang.Compiler.Helpers.IlAsyncGeneratorStream
+            var guarded = source is Old8Lang.Runtime.IlSupport.IlAsyncGeneratorStream
                 ? LazySequenceRuntime.GuardSingleShotAsync<object?>(
                     source, () => objectEnumerable, new SourcePosition())
                 : objectEnumerable;

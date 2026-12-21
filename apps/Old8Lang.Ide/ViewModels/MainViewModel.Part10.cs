@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Old8Lang.Ide.Models;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Security.Cryptography;
@@ -192,7 +193,7 @@ partial class MainViewModel
 
         var sid = sessionId.Value;
         await ResetDebugSessionTokenAsync($"dap-{sid}");
-        _activeDebugSessionId = sid;
+        DebugSession.ActiveSessionId = sid;
         try
         {
             if (!await SaveDirtyDocumentsBeforeActionAsync(testFile))

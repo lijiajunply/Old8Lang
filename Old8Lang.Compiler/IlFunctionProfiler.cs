@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Old8Lang.Runtime.Options;
 
 namespace Old8Lang.Compiler;
 
@@ -22,7 +23,7 @@ public sealed class IlFunctionMetric
 
 /// <summary>
 /// IL 后端轻量函数埋点的运行时端：函数入口压栈、退出（包括异常路径的 finally）弹栈并累计指标。
-/// 仅在 <see cref="Enabled"/> 为 true 时记录；<see cref="Compiler.IlCompilerOptions.FunctionProfilingEnabled"/>
+/// 仅在 <see cref="Enabled"/> 为 true 时记录；<see cref="Old8Lang.Runtime.Options.IlCompilerOptions.FunctionProfilingEnabled"/>
 /// 决定是否在生成的 IL 中发射 Enter/Exit 调用。
 /// </summary>
 public static class IlFunctionProfiler

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Old8Lang.Ide.Models;
 using Old8Lang.Ide.Core.Lsp;
 using Old8Lang.Ide.Core.Ui;
 using Old8Lang.Ide.ViewModels;
@@ -499,7 +500,8 @@ public class IdeRiderExperienceTests
             {
                 var file = Path.Combine(dir, "main.old8");
                 await File.WriteAllTextAsync(file, "func main() {\n    caller()\n    callee()\n}\n");
-                await using var vm = new MainViewModel();
+                var gateway = new TestLspFeatureGateway();
+                await using var vm = new MainViewModel(null, gateway);
                 var tab = new DocumentTabViewModel(file, await File.ReadAllTextAsync(file))
                 {
                     CaretLine = 1,
@@ -515,14 +517,14 @@ public class IdeRiderExperienceTests
                 var derivedItem = HierarchyItem("Derived", Path.Combine(dir, "derived.old8"), 2, 2);
                 var incomingCalls = 0;
                 var outgoingCalls = 0;
-                vm.CallHierarchyPrepareOverride = (path, line, column, _) =>
+                gateway.CallHierarchyPrepare = (path, line, column, _) =>
                 {
                     Assert.Equal(file, path);
                     Assert.Equal(0, line);
                     Assert.Equal(5, column);
                     return Task.FromResult<IReadOnlyList<LspHierarchyItem>>([rootItem]);
                 };
-                vm.IncomingHierarchyOverride = (item, _) =>
+                gateway.IncomingHierarchy = (item, _) =>
                 {
                     incomingCalls++;
                     IReadOnlyList<LspCallHierarchyEdge> edges = item.Name == "main"
@@ -533,7 +535,7 @@ public class IdeRiderExperienceTests
                         : [];
                     return Task.FromResult(edges);
                 };
-                vm.OutgoingHierarchyOverride = (item, _) =>
+                gateway.OutgoingHierarchy = (item, _) =>
                 {
                     outgoingCalls++;
                     IReadOnlyList<LspCallHierarchyEdge> edges = item.Name == "main"
@@ -574,15 +576,15 @@ public class IdeRiderExperienceTests
                 Assert.Equal(outgoingCallsBefore, outgoingCalls);
 
                 var superCalls = 0;
-                vm.TypeHierarchyPrepareOverride = (_, _, _, _) =>
+                gateway.TypeHierarchyPrepare = (_, _, _, _) =>
                     Task.FromResult<IReadOnlyList<LspHierarchyItem>>([HierarchyItem("Derived", file, 0, 5)]);
-                vm.SupertypesOverride = (item, _) =>
+                gateway.Supertypes = (item, _) =>
                 {
                     superCalls++;
                     return Task.FromResult<IReadOnlyList<LspHierarchyItem>>(
                         item.Name == "Derived" ? [baseItem] : []);
                 };
-                vm.SubtypesOverride = (_, _) =>
+                gateway.Subtypes = (_, _) =>
                     Task.FromResult<IReadOnlyList<LspHierarchyItem>>([derivedItem]);
 
                 await vm.ShowTypeHierarchyAsync();

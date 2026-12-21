@@ -10,6 +10,7 @@ using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
 using Old8Lang.AST.Visitor;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.InstanceMethods.Implementations.Task;
 
@@ -78,7 +79,7 @@ public class TaskCompletionSourceSetResultMethod : CompletionSourceVmMethodBase
         instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
         EmitObjectArg(parameters[0], ilGenerator, local);
         ilGenerator.Emit(OpCodes.Call,
-            typeof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper.SetResult))!);
+            typeof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper.SetResult))!);
     }
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -113,7 +114,7 @@ public class TaskCompletionSourceSetExceptionMethod : CompletionSourceVmMethodBa
         instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
         EmitObjectArg(parameters[0], ilGenerator, local);
         ilGenerator.Emit(OpCodes.Call,
-            typeof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper.SetException))!);
+            typeof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper.SetException))!);
     }
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -151,7 +152,7 @@ public class TaskCompletionSourceSetCanceledMethod : CompletionSourceVmMethodBas
     {
         instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
         ilGenerator.Emit(OpCodes.Call,
-            typeof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper.SetCanceled))!);
+            typeof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper.SetCanceled))!);
     }
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -185,7 +186,7 @@ public class TaskCompletionSourceTrySetResultMethod : CompletionSourceVmMethodBa
         instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
         EmitObjectArg(parameters[0], ilGenerator, local);
         ilGenerator.Emit(OpCodes.Call,
-            typeof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper.TrySetResult))!);
+            typeof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper.TrySetResult))!);
     }
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -219,7 +220,7 @@ public class TaskCompletionSourceTrySetExceptionMethod : CompletionSourceVmMetho
         instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
         EmitObjectArg(parameters[0], ilGenerator, local);
         ilGenerator.Emit(OpCodes.Call,
-            typeof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper.TrySetException))!);
+            typeof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper.TrySetException))!);
     }
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -251,7 +252,7 @@ public class TaskCompletionSourceTrySetCanceledMethod : CompletionSourceVmMethod
     {
         instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
         ilGenerator.Emit(OpCodes.Call,
-            typeof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper.TrySetCanceled))!);
+            typeof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper.TrySetCanceled))!);
     }
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -286,7 +287,7 @@ public class CancellationTokenSourceCancelMethod : CompletionSourceVmMethodBase
     {
         instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
         ilGenerator.Emit(OpCodes.Call,
-            typeof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper.Cancel))!);
+            typeof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper.Cancel))!);
     }
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -332,7 +333,7 @@ public class CancellationTokenSourceCancelAfterMethod : CompletionSourceVmMethod
         }
 
         ilGenerator.Emit(OpCodes.Call,
-            typeof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper.CancelAfter))!);
+            typeof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper.CancelAfter))!);
     }
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -370,7 +371,7 @@ public class CancellationTokenSourceDisposeMethod : CompletionSourceVmMethodBase
     {
         instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
         ilGenerator.Emit(OpCodes.Call,
-            typeof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper.Dispose))!);
+            typeof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper.Dispose))!);
     }
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)

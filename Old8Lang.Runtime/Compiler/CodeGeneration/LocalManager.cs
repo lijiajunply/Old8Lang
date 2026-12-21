@@ -13,6 +13,8 @@ using Old8Lang.Execution;
 using Old8Lang.TypeSystem;
 
 using Old8Lang.AST.Visitor;
+using Old8Lang.Runtime.IlSupport;
+using Old8Lang.Semantic;
 
 namespace Old8Lang.Compiler.CodeGeneration;
 

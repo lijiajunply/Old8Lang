@@ -15,6 +15,7 @@ using Old8Lang.InstanceMethods.Core;
 using Old8Lang.LangParser;
 
 using Old8Lang.AST.Visitor;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.AST.Expression.OperationHelpers;
 

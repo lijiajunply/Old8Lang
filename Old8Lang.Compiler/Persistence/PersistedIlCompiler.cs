@@ -12,6 +12,8 @@ using Old8Lang.Compiler.Helpers;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
 using Old8Lang.TypeSystem;
+using Old8Lang.Runtime.IlSupport;
+using Old8Lang.Semantic;
 
 namespace Old8Lang.Compiler.Persistence;
 

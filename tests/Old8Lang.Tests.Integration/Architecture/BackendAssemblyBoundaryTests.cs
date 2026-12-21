@@ -7,6 +7,7 @@ using Old8Lang.BytecodeBackend;
 using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime.Options;
 
 namespace Old8Lang.Tests.Integration.Architecture;
 

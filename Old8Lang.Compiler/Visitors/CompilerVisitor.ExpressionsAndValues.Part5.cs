@@ -23,6 +23,7 @@ using Old8Lang.TypeSystem;
 using System.Reflection;
 using System.Reflection.Emit;
 using Old8Lang.LangParser;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -312,7 +313,7 @@ partial class CompilerVisitor
             // 只加载基础表达式的结果，不加载索引值
             node.BaseExpression.Accept(this);
 
-            var tupleLength = Old8Lang.Compiler.CodeGeneration.IlIndexHelper.GetValueTupleLength(baseType);
+            var tupleLength = Old8Lang.Runtime.IlSupport.IlIndexHelper.GetValueTupleLength(baseType);
             var normalized = index < 0 ? index + tupleLength : index;
             if (normalized >= 0 && normalized < tupleLength)
             {
@@ -326,8 +327,8 @@ partial class CompilerVisitor
                 ilGenerator.Emit(OpCodes.Box, baseType);
                 ilGenerator.Emit(OpCodes.Ldc_I4, index);
                 ilGenerator.Emit(OpCodes.Call,
-                    typeof(Old8Lang.Compiler.CodeGeneration.IlIndexHelper).GetMethod(
-                        nameof(Old8Lang.Compiler.CodeGeneration.IlIndexHelper.GetTupleItem))!);
+                    typeof(Old8Lang.Runtime.IlSupport.IlIndexHelper).GetMethod(
+                        nameof(Old8Lang.Runtime.IlSupport.IlIndexHelper.GetTupleItem))!);
                 return typeof(object);
             }
         }

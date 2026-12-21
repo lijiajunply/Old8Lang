@@ -15,6 +15,7 @@ using Old8Lang.InstanceMethods.Core;
 using Old8Lang.LangParser;
 
 using Old8Lang.AST.Visitor;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.AST.Expression.OperationHelpers;
 
@@ -273,7 +274,7 @@ static partial class DotOperatorILHelper
                 .Select(argument => (LangExpression)IlValueBridge.Wrap(argument))
                 .ToList();
             var receiverClassName = classReceiver.GetType().Name;
-            var extensionScope = Compiler.RuntimeGlobalWriter.CurrentManager?.Extensions;
+            var extensionScope = Old8Lang.Runtime.IlSupport.RuntimeGlobalWriter.CurrentManager?.Extensions;
             var classExtension = extensionScope?.ResolveClassMethod(
                 receiverClassName, methodName, wrappedArguments, local: null);
             if (classExtension is null &&
@@ -378,13 +379,13 @@ static partial class DotOperatorILHelper
             var wrappedArguments = arguments
                 .Select(argument => (LangExpression)IlValueBridge.Wrap(argument))
                 .ToList();
-            var runtimeExtensionScope = Compiler.RuntimeGlobalWriter.CurrentManager?.Extensions;
+            var runtimeExtensionScope = Old8Lang.Runtime.IlSupport.RuntimeGlobalWriter.CurrentManager?.Extensions;
             var instanceMethod = ScopedInstanceMethodResolver
                 .ResolveMethod(runtimeExtensionScope, languageReceiver.GetType(), methodName, wrappedArguments, local: null);
 
             if (instanceMethod is not null)
             {
-                var manager = Compiler.RuntimeGlobalWriter.CurrentManager ??
+                var manager = Old8Lang.Runtime.IlSupport.RuntimeGlobalWriter.CurrentManager ??
                               new Interpreter.VariateManager();
                 var result = instanceMethod.Execute(languageReceiver, wrappedArguments, manager, new SourcePosition());
                 // VoidLangValue 保留语言值形态：解包成原生 null 后，后续 ToStr()/字符串拼接
@@ -395,7 +396,7 @@ static partial class DotOperatorILHelper
             // 注册表声明了同名语言方法、但实参超出声明形参：按语言口径报参数错误，
             // 不能继续回落 CLR 同名方法（如 int.ToString(string) 的格式化重载）。
             if (ScopedInstanceMethodResolver.TryGetDeclaredMaxArgumentCount(
-                    Compiler.RuntimeGlobalWriter.CurrentManager?.Extensions, [languageReceiver.GetType()],
+                    Old8Lang.Runtime.IlSupport.RuntimeGlobalWriter.CurrentManager?.Extensions, [languageReceiver.GetType()],
                     methodName, out var declaredMaxArgumentCount) &&
                 arguments.Length > declaredMaxArgumentCount)
             {
@@ -421,7 +422,7 @@ static partial class DotOperatorILHelper
             // 保证动态接收者与静态类型接收者的报错口径一致。
             var mappedLanguageType = InstanceMethodTypeResolver.MapToLangValueType(type);
             if (ScopedInstanceMethodResolver.TryGetDeclaredMaxArgumentCount(
-                    Compiler.RuntimeGlobalWriter.CurrentManager?.Extensions, [mappedLanguageType], methodName,
+                    Old8Lang.Runtime.IlSupport.RuntimeGlobalWriter.CurrentManager?.Extensions, [mappedLanguageType], methodName,
                     out var declaredLanguageMax) &&
                 arguments.Length > declaredLanguageMax)
             {
@@ -509,11 +510,11 @@ static partial class DotOperatorILHelper
                     .Select(argument => (LangExpression)IlValueBridge.Wrap(argument))
                     .ToList();
                 var builtinMethod = ScopedInstanceMethodResolver
-                    .ResolveMethod(Compiler.RuntimeGlobalWriter.CurrentManager?.Extensions,
+                    .ResolveMethod(Old8Lang.Runtime.IlSupport.RuntimeGlobalWriter.CurrentManager?.Extensions,
                         [typeof(LangValueType)], methodName, wrappedArguments, local: null);
                 if (builtinMethod is not null)
                 {
-                    var manager = Compiler.RuntimeGlobalWriter.CurrentManager ??
+                    var manager = Old8Lang.Runtime.IlSupport.RuntimeGlobalWriter.CurrentManager ??
                                   new Interpreter.VariateManager();
                     var builtinResult = builtinMethod.Execute(IlValueBridge.Wrap(receiver), wrappedArguments,
                         manager, new SourcePosition());
@@ -545,7 +546,7 @@ static partial class DotOperatorILHelper
                     and not IndexOutOfRangeException and not NullReferenceException
                     and not HostArgumentException and not ArgumentException)
             {
-                var pos = Old8Lang.Compiler.Helpers.IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition(0, 0);
+                var pos = Old8Lang.Runtime.IlSupport.IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition(0, 0);
                 throw new InvalidOperationError(pos, inner.Message, innerException: inner);
             }
 

@@ -7,6 +7,7 @@ using Old8Lang.Interpreter;
 using Old8Lang.LangParser;
 using Old8Lang.Profiler;
 using Old8Lang.Semantic;
+using Old8Lang.Runtime.Options;
 
 namespace Old8Lang.App.Commands;
 
@@ -90,7 +91,7 @@ public class CompilerCommand : ICommand
         }
 
         var perfOptions = PerformanceCliOptions.Parse(args);
-        Old8Lang.Compiler.IlCompilerOptions.FunctionProfilingEnabled = perfOptions.Requested;
+        Old8Lang.Runtime.Options.IlCompilerOptions.FunctionProfilingEnabled = perfOptions.Requested;
         IPerformanceMonitor? monitor = perfOptions.Requested ? new PerformanceMonitor() : null;
         var reporter = new PerformanceReporter();
         var interpreter = new LangInterpreter(monitor);

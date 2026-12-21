@@ -29,7 +29,7 @@ partial class MainViewModel
 {
     private async Task HandleDapStoppedAsync(DapStoppedEvent ev)
     {
-        var sid = _activeDebugSessionId;
+        var sid = DebugSession.ActiveSessionId;
         var detail = string.IsNullOrEmpty(ev.Description) ? ev.Reason : $"{ev.Reason} ({ev.Description})";
         if (sid > 0 && !_debugSession.TryMarkPaused(sid, detail))
         {
@@ -37,7 +37,7 @@ partial class MainViewModel
         }
 
         await ClearDebugInlineSnapshotAsync();
-        _debugPauseGeneration++;
+        DebugSession.PauseGeneration++;
         Debug.ActiveThreadId = ev.ThreadId;
 
         try
@@ -170,18 +170,18 @@ partial class MainViewModel
     {
         _breakpointSync.ResetSession();
         await ClearDebugInlineSnapshotAsync();
-        _debugSessionToken = token;
-        _debugPauseGeneration = 0;
-        _debugSnapshotFiles.Clear();
+        DebugSession.SessionToken = token;
+        DebugSession.PauseGeneration = 0;
+        DebugSession.SnapshotFiles.Clear();
     }
 
     private async Task ClearDebugInlineSnapshotAsync()
     {
-        _debugInlineHintsByFile.Clear();
-        var files = _debugSnapshotFiles.ToArray();
-        _debugSnapshotFiles.Clear();
-        var token = string.IsNullOrWhiteSpace(_debugSessionToken) ? null : _debugSessionToken;
-        var generation = _debugPauseGeneration;
+        DebugSession.InlineHintsByFile.Clear();
+        var files = DebugSession.SnapshotFiles.ToArray();
+        DebugSession.SnapshotFiles.Clear();
+        var token = string.IsNullOrWhiteSpace(DebugSession.SessionToken) ? null : DebugSession.SessionToken;
+        var generation = DebugSession.PauseGeneration;
         if (!_lspClient.IsRunning || files.Length == 0)
         {
             return;
@@ -214,8 +214,8 @@ partial class MainViewModel
             return;
         }
 
-        var token = _debugSessionToken;
-        var generation = _debugPauseGeneration;
+        var token = DebugSession.SessionToken;
+        var generation = DebugSession.PauseGeneration;
         var version = tab.DocumentVersion;
         var stoppedLine = Math.Max(0, frame.Line - 1);
         var updated = await _lspClient.UpdateDebugSnapshotAsync(
@@ -226,8 +226,8 @@ partial class MainViewModel
             return;
         }
 
-        _debugSnapshotFiles.Add(sourcePath);
-        if (token != _debugSessionToken || generation != _debugPauseGeneration || !_dapClient.IsConnected)
+        DebugSession.SnapshotFiles.Add(sourcePath);
+        if (token != DebugSession.SessionToken || generation != DebugSession.PauseGeneration || !_dapClient.IsConnected)
         {
             return;
         }
@@ -252,7 +252,7 @@ partial class MainViewModel
         }
 
         // 迟到响应或期间发生的编辑一律丢弃，避免把旧帧的值画到当前缓冲。
-        if (token != _debugSessionToken || generation != _debugPauseGeneration ||
+        if (token != DebugSession.SessionToken || generation != DebugSession.PauseGeneration ||
             tab.DocumentVersion != version || !ReferenceEquals(FindOpenTabByPath(sourcePath), tab))
         {
             return;
@@ -267,11 +267,11 @@ partial class MainViewModel
 
         if (hints.Count == 0)
         {
-            _debugInlineHintsByFile.Remove(sourcePath);
+            DebugSession.InlineHintsByFile.Remove(sourcePath);
         }
         else
         {
-            _debugInlineHintsByFile[sourcePath] = hints;
+            DebugSession.InlineHintsByFile[sourcePath] = hints;
         }
     }
 

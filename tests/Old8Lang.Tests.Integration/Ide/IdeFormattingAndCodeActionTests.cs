@@ -59,12 +59,13 @@ public class IdeFormattingAndCodeActionTests
     [Fact]
     public async Task RequestCodeActions_CanceledOverride_IsSilentAndEmpty()
     {
-        await using var vm = new MainViewModel();
+        var gateway = new TestLspFeatureGateway();
+        await using var vm = new MainViewModel(null, gateway);
         var tab = new DocumentTabViewModel("/tmp/cancel-code-actions.old8", "value");
         vm.OpenTabs.Add(tab);
         vm.ActiveTab = tab;
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        vm.CodeActionRequestOverride = async (_, _, _, _, cancellationToken) =>
+        gateway.CodeActions = async (_, _, _, _, cancellationToken) =>
         {
             started.TrySetResult();
             await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
@@ -455,7 +456,8 @@ public class IdeFormattingAndCodeActionTests
             var fileB = Path.Combine(dir, "b.old8");
             await File.WriteAllTextAsync(fileA, "a0");
             await File.WriteAllTextAsync(fileB, "b0");
-            await using var vm = new MainViewModel();
+            var gateway = new TestLspFeatureGateway();
+            await using var vm = new MainViewModel(null, gateway);
             var tabA = new DocumentTabViewModel(fileA, "a0") { IsDirty = true };
             var tabB = new DocumentTabViewModel(fileB, "b0");
             vm.OpenTabs.Add(tabA);
@@ -464,7 +466,7 @@ public class IdeFormattingAndCodeActionTests
 
             var requestStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var release = new TaskCompletionSource<IReadOnlyList<LspTextEdit>>(TaskCreationOptions.RunContinuationsAsynchronously);
-            vm.FormattingRequestOverride = async (_, _, _, _) =>
+            gateway.Formatting = async (_, _, _, _) =>
             {
                 requestStarted.TrySetResult();
                 return await release.Task;
@@ -482,7 +484,7 @@ public class IdeFormattingAndCodeActionTests
 
             // 正常应用：一次撤销恢复原文。
             vm.ActiveTab = tabA;
-            vm.FormattingRequestOverride = (_, _, _, _) => Task.FromResult<IReadOnlyList<LspTextEdit>>(
+            gateway.Formatting = (_, _, _, _) => Task.FromResult<IReadOnlyList<LspTextEdit>>(
                 [FullReplace("a0", "formatted")]);
             var started = 0;
             var applied = 0;
@@ -515,7 +517,8 @@ public class IdeFormattingAndCodeActionTests
             var fileB = Path.Combine(dir, "b.old8");
             await File.WriteAllTextAsync(fileA, "a0");
             await File.WriteAllTextAsync(fileB, "b0");
-            await using var vm = new MainViewModel();
+            var gateway = new TestLspFeatureGateway();
+            await using var vm = new MainViewModel(null, gateway);
             var settings = IdeSettings.CreateDefault();
             settings.Editor.FormatOnSave = true;
             vm.ApplyGlobalSettings(settings, persist: false);
@@ -528,7 +531,7 @@ public class IdeFormattingAndCodeActionTests
             vm.ActiveTab = tabA;
             var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var release = new TaskCompletionSource<IReadOnlyList<LspTextEdit>>(TaskCreationOptions.RunContinuationsAsynchronously);
-            vm.FormattingRequestOverride = async (_, _, _, _) =>
+            gateway.Formatting = async (_, _, _, _) =>
             {
                 started.TrySetResult();
                 return await release.Task;
@@ -552,7 +555,7 @@ public class IdeFormattingAndCodeActionTests
             vm.ActiveTab = tabEdit;
             var started2 = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var release2 = new TaskCompletionSource<IReadOnlyList<LspTextEdit>>(TaskCreationOptions.RunContinuationsAsynchronously);
-            vm.FormattingRequestOverride = async (_, _, _, _) =>
+            gateway.Formatting = async (_, _, _, _) =>
             {
                 started2.TrySetResult();
                 return await release2.Task;
@@ -577,7 +580,7 @@ public class IdeFormattingAndCodeActionTests
             vm.ActiveTab = tabConflict;
             var started3 = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var release3 = new TaskCompletionSource<IReadOnlyList<LspTextEdit>>(TaskCreationOptions.RunContinuationsAsynchronously);
-            vm.FormattingRequestOverride = async (_, _, _, _) =>
+            gateway.Formatting = async (_, _, _, _) =>
             {
                 started3.TrySetResult();
                 return await release3.Task;
@@ -610,14 +613,15 @@ public class IdeFormattingAndCodeActionTests
             var fileB = Path.Combine(dir, "b.old8");
             await File.WriteAllTextAsync(fileA, "a0");
             await File.WriteAllTextAsync(fileB, "b0");
-            await using var vm = new MainViewModel();
+            var gateway = new TestLspFeatureGateway();
+            await using var vm = new MainViewModel(null, gateway);
             var settings = IdeSettings.CreateDefault();
             settings.Editor.FormatOnSave = true;
             vm.ApplyGlobalSettings(settings, persist: false);
 
             // 超时按未格式化原文保存，并保留跳过原因。
             vm.FormattingRequestTimeout = TimeSpan.FromMilliseconds(40);
-            vm.FormattingRequestOverride = async (_, _, _, ct) =>
+            gateway.Formatting = async (_, _, _, ct) =>
             {
                 await Task.Delay(TimeSpan.FromSeconds(5), ct);
                 return [];
@@ -647,7 +651,7 @@ public class IdeFormattingAndCodeActionTests
             vm.ActiveTab = allA;
             vm.FormattingRequestTimeout = TimeSpan.FromSeconds(2);
             var requested = new List<string>();
-            vm.FormattingRequestOverride = (path, _, _, _) =>
+            gateway.Formatting = (path, _, _, _) =>
             {
                 requested.Add(Path.GetFileName(path));
                 var original = path == fileA ? "a-local" : "b-local";
@@ -679,7 +683,8 @@ public class IdeFormattingAndCodeActionTests
                 var fileB = Path.Combine(dir, "b.old8");
                 await File.WriteAllTextAsync(fileA, "a0");
                 await File.WriteAllTextAsync(fileB, "b0");
-                await using var vm = new MainViewModel();
+                var gateway = new TestLspFeatureGateway();
+                await using var vm = new MainViewModel(null, gateway);
                 var settings = IdeSettings.CreateDefault();
                 settings.Editor.FormatOnSave = true;
                 vm.ApplyGlobalSettings(settings, persist: false);
@@ -690,7 +695,7 @@ public class IdeFormattingAndCodeActionTests
                 vm.ActiveTab = tabClose;
                 var startedClose = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                 var releaseClose = new TaskCompletionSource<IReadOnlyList<LspTextEdit>>(TaskCreationOptions.RunContinuationsAsynchronously);
-                vm.FormattingRequestOverride = async (_, _, _, _) =>
+                gateway.Formatting = async (_, _, _, _) =>
                 {
                     startedClose.TrySetResult();
                     return await releaseClose.Task;
@@ -711,7 +716,7 @@ public class IdeFormattingAndCodeActionTests
                 var saveAsTarget = Path.Combine(dir, "copy.txt");
                 var startedSaveAs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                 var releaseSaveAs = new TaskCompletionSource<IReadOnlyList<LspTextEdit>>(TaskCreationOptions.RunContinuationsAsynchronously);
-                vm.FormattingRequestOverride = async (_, _, _, _) =>
+                gateway.Formatting = async (_, _, _, _) =>
                 {
                     startedSaveAs.TrySetResult();
                     return await releaseSaveAs.Task;

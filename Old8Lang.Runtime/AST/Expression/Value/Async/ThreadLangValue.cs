@@ -4,6 +4,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Interpreter;
 
 using Old8Lang.AST.Visitor;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.AST.Expression.Value;
 
@@ -214,7 +215,7 @@ public partial class ThreadLangValue : LangValueType
             unwrapped = tie.InnerException;
         }
 
-        if (unwrapped is Old8Exception or Compiler.Helpers.LangThrownException)
+        if (unwrapped is Old8Exception or Old8Lang.Runtime.IlSupport.LangThrownException)
         {
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(unwrapped).Throw();
         }

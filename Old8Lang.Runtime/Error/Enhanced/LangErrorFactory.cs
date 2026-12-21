@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.Error.Enhanced;
 
@@ -180,7 +181,7 @@ public static class LangErrorFactory
                 ErrorLangValue error => error.Capture,
                 CapturedLangError captured => captured,
                 Old8Exception old8 => LangErrorRuntime.FromException(old8),
-                Old8Lang.Compiler.Helpers.ExceptionWrapper wrapper => wrapper.Capture,
+                Old8Lang.Runtime.IlSupport.ExceptionWrapper wrapper => wrapper.Capture,
                 LangErrorBody body => new CapturedLangError(body),
                 _ => null
             };

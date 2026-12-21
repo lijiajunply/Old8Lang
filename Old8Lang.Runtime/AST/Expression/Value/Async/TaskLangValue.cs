@@ -2,6 +2,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.AST.Expression.Value;
 
@@ -153,7 +154,7 @@ public partial class TaskLangValue : LangValueType
             {
                 throw old8Ex;
             }
-            if (innerException is Old8Lang.Compiler.Helpers.LangThrownException thrown
+            if (innerException is Old8Lang.Runtime.IlSupport.LangThrownException thrown
                 && LangErrorRuntimeState.HostScopeDepth.Value > 0)
             {
                 throw thrown;
@@ -177,7 +178,7 @@ public partial class TaskLangValue : LangValueType
             {
                 throw old8Ex;
             }
-            if (ex is Old8Lang.Compiler.Helpers.LangThrownException thrown
+            if (ex is Old8Lang.Runtime.IlSupport.LangThrownException thrown
                 && LangErrorRuntimeState.HostScopeDepth.Value > 0)
             {
                 throw thrown;

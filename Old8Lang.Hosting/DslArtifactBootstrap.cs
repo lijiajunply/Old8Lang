@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Old8Lang.Compiler;
 using Old8Lang.Runtime.Dsl;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.Hosting;
 

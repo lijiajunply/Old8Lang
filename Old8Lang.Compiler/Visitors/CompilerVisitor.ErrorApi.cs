@@ -9,6 +9,7 @@ using Old8Lang.Compiler.Helpers;
 using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
 using Old8Lang.LangParser;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.AST.Visitor;
 

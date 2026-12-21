@@ -1,6 +1,7 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.Compiler.Helpers;
 

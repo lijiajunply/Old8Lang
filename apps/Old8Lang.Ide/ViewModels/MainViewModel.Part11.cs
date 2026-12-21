@@ -187,13 +187,13 @@ partial class MainViewModel
     {
         Dispatcher.UIThread.Post(() =>
         {
-            _sessionBuffer.Append(text);
-            if (_sessionBuffer.Length > 120_000)
+            ExecutionOutput.SessionBuffer.Append(text);
+            if (ExecutionOutput.SessionBuffer.Length > 120_000)
             {
-                _sessionBuffer.Remove(0, _sessionBuffer.Length - 90_000);
+                ExecutionOutput.SessionBuffer.Remove(0, ExecutionOutput.SessionBuffer.Length - 90_000);
             }
 
-            SessionOutputText = _sessionBuffer.ToString();
+            SessionOutputText = ExecutionOutput.SessionBuffer.ToString();
         });
     }
 

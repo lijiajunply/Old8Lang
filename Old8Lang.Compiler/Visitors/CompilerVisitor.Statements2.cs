@@ -20,6 +20,7 @@ using Old8Lang.ModuleSystem.StandardLibrary;
 using Old8Lang.Runtime;
 using Old8Lang.TypeSystem;
 using System.Reflection;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.AST.Visitor;
 

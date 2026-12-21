@@ -8,6 +8,8 @@ using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler.Helpers;
 using Old8Lang.Compiler.Verification;
 using Old8Lang.Execution;
+using Old8Lang.Runtime.IlSupport;
+using Old8Lang.Runtime.Options;
 
 namespace Old8Lang.AST.Expression.Value;
 

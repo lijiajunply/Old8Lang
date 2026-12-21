@@ -10,6 +10,7 @@ using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
 
 using Old8Lang.AST.Visitor;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.GlobalFunctions.Implementations;
 
@@ -323,7 +324,7 @@ public sealed class AssertFunction : BaseGlobalFunction
             }
         }
 
-        ilGenerator.Emit(OpCodes.Call, typeof(Compiler.Helpers.AssertHelper).GetMethod(nameof(Compiler.Helpers.AssertHelper.AssertValues))!);
+        ilGenerator.Emit(OpCodes.Call, typeof(Old8Lang.Runtime.IlSupport.AssertHelper).GetMethod(nameof(Old8Lang.Runtime.IlSupport.AssertHelper.AssertValues))!);
         ilGenerator.Emit(OpCodes.Ldc_I4_1);
     }
 
@@ -334,7 +335,7 @@ public sealed class AssertFunction : BaseGlobalFunction
 
     protected override object ExecuteInVMInternal(object?[] arguments)
     {
-        Compiler.Helpers.AssertHelper.AssertValues(arguments[0], arguments[1]);
+        Old8Lang.Runtime.IlSupport.AssertHelper.AssertValues(arguments[0], arguments[1]);
         return true;
     }
 }

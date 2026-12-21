@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Old8Lang.Ide.Models;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Security.Cryptography;
@@ -121,7 +122,7 @@ partial class MainViewModel
                 issue.Code is { Length: > 0 } ? $"{source} [{issue.Code}]" : source));
         }
 
-        if (_runDiagnostic is { } error)
+        if (ExecutionOutput.RunDiagnostic is { } error)
         {
             errors++;
             if ((ProblemSeverityFilter is "全部" or "错误") && SourceMatches("CLI 运行") &&
@@ -141,16 +142,15 @@ partial class MainViewModel
 
     private void ClearRunDiagnostic()
     {
-        if (_runDiagnostic is null) return;
-        _runDiagnostic = null;
+        if (ExecutionOutput.RunDiagnostic is null) return;
+        ExecutionOutput.RunDiagnostic = null;
         RebuildProblemsList();
     }
 
     private void ClearOutput()
     {
         ClearRunDiagnostic();
-        _outputBuffer.Clear();
-        OutputText = "";
+        ExecutionOutput.ClearOutput();
     }
 
     private void AppendSessionOutput(long sessionId, string text, bool allowAfterStop = false)
@@ -169,30 +169,12 @@ partial class MainViewModel
 
     private void AppendOutput(string text)
     {
-        Dispatcher.UIThread.Post(() =>
-        {
-            _outputBuffer.Append(text);
-            if (_outputBuffer.Length > 200_000)
-            {
-                _outputBuffer.Remove(0, _outputBuffer.Length - 150_000);
-            }
-
-            OutputText = _outputBuffer.ToString();
-        });
+        Dispatcher.UIThread.Post(() => ExecutionOutput.AppendOutput(text));
     }
 
     private void AppendBuildLog(string line)
     {
-        Dispatcher.UIThread.Post(() =>
-        {
-            _buildLogBuffer.AppendLine($"[{DateTime.Now:HH:mm:ss}] {line}");
-            if (_buildLogBuffer.Length > 100_000)
-            {
-                _buildLogBuffer.Remove(0, _buildLogBuffer.Length - 80_000);
-            }
-
-            BuildLogText = _buildLogBuffer.ToString();
-        });
+        Dispatcher.UIThread.Post(() => ExecutionOutput.AppendBuildLog(line));
     }
 
     private static string ComputeTextHash(string text)

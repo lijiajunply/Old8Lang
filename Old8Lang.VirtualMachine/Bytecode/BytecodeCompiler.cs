@@ -20,6 +20,7 @@ using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
 using Old8Lang.Execution;
 using ClassMetadata = Old8Lang.Bytecode.Metadata.ClassMetadata;
+using Old8Lang.Semantic;
 
 namespace Old8Lang.Bytecode;
 

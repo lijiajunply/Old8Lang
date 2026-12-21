@@ -15,6 +15,7 @@ using Old8Lang.InstanceMethods.Core;
 using Old8Lang.LangParser;
 
 using Old8Lang.AST.Visitor;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.AST.Expression.OperationHelpers;
 
@@ -438,8 +439,8 @@ static partial class DotOperatorILHelper
             (actualType == typeof(CancellationTokenLangValue) || actualType == typeof(object)))
         {
             ilGenerator.Emit(OpCodes.Call,
-                typeof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper)
-                    .GetMethod(nameof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper.ToCancellationToken))!);
+                typeof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper)
+                    .GetMethod(nameof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper.ToCancellationToken))!);
             return;
         }
 

@@ -9,7 +9,6 @@ using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Expression.OperationHelpers;
 using Old8Lang.Compiler.CodeGeneration;
-using Old8Lang.Compiler.Helpers;
 using Old8Lang.Compiler.Specialization;
 using Old8Lang.Execution;
 using Old8Lang.Runtime;
@@ -19,6 +18,7 @@ using System.Reflection.Emit;
 using Old8Lang.LangParser;
 
 using Old8Lang.Error.Enhanced;
+using Old8Lang.Runtime.IlSupport;
 namespace Old8Lang.AST.Visitor;
 
 /// <summary>

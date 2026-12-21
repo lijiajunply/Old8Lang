@@ -13,6 +13,7 @@ using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
 
 using Old8Lang.AST.Visitor;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.GlobalFunctions.Implementations.Reflection;
 

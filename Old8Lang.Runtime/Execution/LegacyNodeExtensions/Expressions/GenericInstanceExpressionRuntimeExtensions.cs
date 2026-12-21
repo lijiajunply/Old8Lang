@@ -9,6 +9,7 @@ using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler.Specialization;
 using Old8Lang.AST.Visitor;
 using Old8Lang.InstanceMethods.Core;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.AST.Expression;
 
@@ -247,13 +248,13 @@ internal static class GenericInstanceExpressionRuntimeExtensions
                 !bridgeSignature.Any(static type => type.IsByRef || type.IsPointer))
             {
                 var bridgeDelegateType = System.Linq.Expressions.Expression.GetDelegateType(bridgeSignature);
-                var bridgeId = Old8Lang.Compiler.RuntimeConstantRegistry.Register(
+                var bridgeId = Old8Lang.Runtime.IlSupport.RuntimeConstantRegistry.Register(
                     specializedMethod.CreateDelegate(bridgeDelegateType));
                 moduleBridgeDelegate = ilGenerator.DeclareLocal(bridgeDelegateType);
                 ilGenerator.Emit(OpCodes.Ldc_I4, bridgeId);
                 ilGenerator.Emit(OpCodes.Call,
-                    typeof(Old8Lang.Compiler.RuntimeConstantRegistry)
-                        .GetMethod(nameof(Old8Lang.Compiler.RuntimeConstantRegistry.Get))!);
+                    typeof(Old8Lang.Runtime.IlSupport.RuntimeConstantRegistry)
+                        .GetMethod(nameof(Old8Lang.Runtime.IlSupport.RuntimeConstantRegistry.Get))!);
                 ilGenerator.Emit(OpCodes.Castclass, bridgeDelegateType);
                 ilGenerator.Emit(OpCodes.Stloc, moduleBridgeDelegate);
                 ilGenerator.Emit(OpCodes.Ldloc, moduleBridgeDelegate);

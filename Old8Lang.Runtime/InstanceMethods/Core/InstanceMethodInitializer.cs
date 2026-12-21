@@ -1,4 +1,5 @@
 using Old8Lang.InstanceMethods.Implementations.String;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.InstanceMethods.Core;
 
@@ -465,7 +466,7 @@ public static class InstanceMethodInitializer
                 typeof(Old8Lang.AST.Expression.Value.LazySequenceLangValue),
                 typeof(Old8Lang.Runtime.NativeLazySequenceValue),
                 typeof(Array),
-                typeof(Old8Lang.Compiler.Helpers.IlSyncGenerator),
+                typeof(Old8Lang.Runtime.IlSupport.IlSyncGenerator),
                 typeof(IEnumerable<Old8Lang.AST.Expression.LangValueType>),
             ];
             foreach (var target in asLazyTargets)
@@ -493,13 +494,13 @@ public static class InstanceMethodInitializer
                 typeof(Old8Lang.AST.Expression.Value.LazySequenceLangValue),
                 typeof(Old8Lang.Runtime.NativeLazySequenceValue),
                 typeof(Array),
-                typeof(Old8Lang.Compiler.Helpers.IlSyncGenerator),
+                typeof(Old8Lang.Runtime.IlSupport.IlSyncGenerator),
                 typeof(IEnumerable<Old8Lang.AST.Expression.LangValueType>),
                 typeof(Old8Lang.AST.Expression.Value.AsyncSequenceLangValue),
                 typeof(Old8Lang.AST.Expression.Generators.AsyncGeneratorLangValue),
                 typeof(Old8Lang.AST.Expression.Value.AsyncStreamLangValue),
                 typeof(Old8Lang.Runtime.NativeAsyncSequenceValue),
-                typeof(Old8Lang.Compiler.Helpers.IlAsyncGeneratorStream),
+                typeof(Old8Lang.Runtime.IlSupport.IlAsyncGeneratorStream),
                 typeof(Old8Lang.Runtime.IAsyncSequenceProvider),
                 typeof(IAsyncEnumerable<object?>),
                 typeof(IAsyncEnumerable<Old8Lang.AST.Expression.LangValueType>),
@@ -515,7 +516,7 @@ public static class InstanceMethodInitializer
                 typeof(Old8Lang.AST.Expression.Generators.AsyncGeneratorLangValue),
                 typeof(Old8Lang.AST.Expression.Value.AsyncStreamLangValue),
                 typeof(Old8Lang.Runtime.NativeAsyncSequenceValue),
-                typeof(Old8Lang.Compiler.Helpers.IlAsyncGeneratorStream),
+                typeof(Old8Lang.Runtime.IlSupport.IlAsyncGeneratorStream),
                 typeof(Old8Lang.Runtime.IAsyncSequenceProvider),
                 typeof(IAsyncEnumerable<object?>),
                 typeof(IAsyncEnumerable<Old8Lang.AST.Expression.LangValueType>),

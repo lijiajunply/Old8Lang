@@ -2,6 +2,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.Runtime;
 
@@ -88,7 +89,7 @@ public static class VMReflectionHelper
             BytecodeObjectInstance instance => instance.ClassName,
             // IL 模式把运行期错误绑定成 ExceptionWrapper，类型名取被包装的语言错误名
             // （如 ZeroDivisionError），让 typeof(e) 与解释器/虚拟机一致。
-            Old8Lang.Compiler.Helpers.ExceptionWrapper wrapper => wrapper.TypeName,
+            Old8Lang.Runtime.IlSupport.ExceptionWrapper wrapper => wrapper.TypeName,
             Old8Lang.Error.Old8Exception old8 => Old8Lang.Error.Enhanced.LangErrorTypes.DescribeException(old8).Name,
             LangValueType langValue => langValue.TypeToString(),
             // object[] 也实现 IList，必须排在集合分支之前

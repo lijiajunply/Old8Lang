@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Old8Lang.Ide.Models;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -10,7 +11,6 @@ namespace Old8Lang.Ide.ViewModels;
 
 public sealed partial class MainViewModel
 {
-    private readonly NavigationHistory _navigation = new();
     private readonly LspRequestCoordinator _lspRequests = new();
     private readonly Dictionary<string, DocumentDecorationSnapshot> _decorationsByFile = new(StringComparer.OrdinalIgnoreCase);
     private readonly ProjectInspectionStore _projectInspectionStore = new();
@@ -25,7 +25,7 @@ public sealed partial class MainViewModel
     private CancellationTokenSource? _hierarchyCts;
     private int _hierarchyGeneration;
 
-    public NavigationHistory Navigation => _navigation;
+    public NavigationHistory Navigation => LspNavigation.Navigation;
     public LspCapabilitySnapshot LspCapabilities => _lspCapabilities;
     public ProjectInspectionStore ProjectInspectionStore => _projectInspectionStore;
 
@@ -47,15 +47,15 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     private string _hierarchyStatusText = "在符号上运行“调用层次”或“类型层次”。";
 
-    public ObservableCollection<HierarchyNodeViewModel> HierarchyRoots { get; } = [];
+    public ObservableCollection<HierarchyNodeViewModel> HierarchyRoots => LspNavigation.HierarchyRoots;
 
     public IReadOnlyList<string> ProblemSourceFilterOptions { get; } = ["全部", "语言服务", "项目检查", "CLI 运行"];
 
-    public ObservableCollection<string> ProblemProjectFilterOptions { get; } = ["全部"];
+    public ObservableCollection<string> ProblemProjectFilterOptions => LspNavigation.ProblemProjectFilterOptions;
 
-    public bool HasNavigationBack => _navigation.BackStack.Count > 0;
-    public bool HasNavigationForward => _navigation.ForwardStack.Count > 0;
-    public bool HasLastEdit => _navigation.LastEdit is not null;
+    public bool HasNavigationBack => LspNavigation.Navigation.BackStack.Count > 0;
+    public bool HasNavigationForward => LspNavigation.Navigation.ForwardStack.Count > 0;
+    public bool HasLastEdit => LspNavigation.Navigation.LastEdit is not null;
 
     public event Action<NavigationLocation>? NavigationRestoreRequested;
     public Func<IReadOnlyList<NavigationLocation>, Task<NavigationLocation?>>? ChooseNavigationLocationAsync;
@@ -384,20 +384,20 @@ public sealed partial class MainViewModel
     public void RecordNavigationVisit(string filePath, int line, int column, NavigationSelection? selection = null)
     {
         if (_suppressNavigationRecording || string.IsNullOrWhiteSpace(filePath) || line <= 0) return;
-        _navigation.RecordVisit(new NavigationLocation(filePath, line, Math.Max(1, column), selection));
+        LspNavigation.Navigation.RecordVisit(new NavigationLocation(filePath, line, Math.Max(1, column), selection));
         NotifyNavigationChanged();
     }
 
     public void RecordNavigationEdit(string filePath, int line, int column, NavigationSelection? selection = null)
     {
         if (_suppressNavigationRecording || string.IsNullOrWhiteSpace(filePath) || line <= 0) return;
-        _navigation.RecordEdit(new NavigationLocation(filePath, line, Math.Max(1, column), selection));
+        LspNavigation.Navigation.RecordEdit(new NavigationLocation(filePath, line, Math.Max(1, column), selection));
         NotifyNavigationChanged();
     }
 
     private void NotifyNavigationChanged()
     {
-        NavigationStatusText = _navigation.Current is { } current
+        NavigationStatusText = LspNavigation.Navigation.Current is { } current
             ? $"位置：{Path.GetFileName(current.FilePath)}:{current.Line}:{current.Column}"
             : "";
         OnPropertyChanged(nameof(HasNavigationBack));
@@ -466,7 +466,7 @@ public sealed partial class MainViewModel
     [RelayCommand]
     public async Task NavigateBackAsync()
     {
-        if (!_navigation.GoBack(out var target) || target is null)
+        if (!LspNavigation.Navigation.GoBack(out var target) || target is null)
         {
             StatusBarMessage = "没有可后退的导航位置";
             return;
@@ -479,7 +479,7 @@ public sealed partial class MainViewModel
     [RelayCommand]
     public async Task NavigateForwardAsync()
     {
-        if (!_navigation.GoForward(out var target) || target is null)
+        if (!LspNavigation.Navigation.GoForward(out var target) || target is null)
         {
             StatusBarMessage = "没有可前进的导航位置";
             return;
@@ -492,7 +492,7 @@ public sealed partial class MainViewModel
     [RelayCommand]
     public async Task GoToLastEditAsync()
     {
-        if (_navigation.LastEdit is not { } target)
+        if (LspNavigation.Navigation.LastEdit is not { } target)
         {
             StatusBarMessage = "当前会话还没有编辑位置";
             return;
@@ -506,7 +506,7 @@ public sealed partial class MainViewModel
                 await OpenFileAsync(target.FilePath);
             }
 
-            _navigation.RecordVisit(target);
+            LspNavigation.Navigation.RecordVisit(target);
             NotifyNavigationChanged();
             NavigateToLocationRequested?.Invoke(target.FilePath, target.Line, target.Column);
             if (target.Selection is not null)
@@ -523,7 +523,7 @@ public sealed partial class MainViewModel
     [RelayCommand]
     public async Task OpenRecentLocationsAsync()
     {
-        if (_navigation.RecentLocations.Count == 0)
+        if (LspNavigation.Navigation.RecentLocations.Count == 0)
         {
             StatusBarMessage = "没有最近导航位置";
             return;
@@ -531,20 +531,20 @@ public sealed partial class MainViewModel
 
         if (ChooseNavigationLocationAsync is null)
         {
-            await RestoreHistoryTargetAsync(_navigation.RecentLocations[0]);
+            await RestoreHistoryTargetAsync(LspNavigation.Navigation.RecentLocations[0]);
             return;
         }
 
-        var chosen = await ChooseNavigationLocationAsync([.. _navigation.RecentLocations]);
+        var chosen = await ChooseNavigationLocationAsync([.. LspNavigation.Navigation.RecentLocations]);
         if (chosen is null) return;
-        _navigation.RecordVisit(chosen);
+        LspNavigation.Navigation.RecordVisit(chosen);
         NotifyNavigationChanged();
         await RestoreHistoryTargetAsync(chosen);
     }
 
     public void ClearNavigationHistory()
     {
-        _navigation.Clear();
+        LspNavigation.Navigation.Clear();
         NotifyNavigationChanged();
     }
 
@@ -826,7 +826,6 @@ public sealed partial class MainViewModel
         var isCall = kind == HierarchyKind.Call;
         var featureLabel = isCall ? "调用层次" : "类型层次";
         HierarchyTitle = featureLabel;
-        var prepareOverride = isCall ? CallHierarchyPrepareOverride : TypeHierarchyPrepareOverride;
 
         if (ActiveTab is not DocumentTabViewModel tab)
         {
@@ -840,20 +839,16 @@ public sealed partial class MainViewModel
             return;
         }
 
-        if (prepareOverride is null)
+        if (!_lspFeatureGateway.IsRequestAvailable)
         {
-            if (!_lspClient.IsRunning)
-            {
-                ResetHierarchy($"语言服务器尚未连接，无法获取{featureLabel}。");
-                return;
-            }
+            ResetHierarchy($"语言服务器尚未连接，无法获取{featureLabel}。");
+            return;
+        }
 
-            var supported = isCall ? _lspCapabilities.CallHierarchy : _lspCapabilities.TypeHierarchy;
-            if (!supported)
-            {
-                ResetHierarchy($"当前语言服务不支持{featureLabel}。");
-                return;
-            }
+        if (!_lspFeatureGateway.SupportsHierarchy(isCall))
+        {
+            ResetHierarchy($"当前语言服务不支持{featureLabel}。");
+            return;
         }
 
         CancelHierarchyRequests();
@@ -871,17 +866,9 @@ public sealed partial class MainViewModel
         HierarchyStatusText = $"正在获取{featureLabel}…";
         try
         {
-            IReadOnlyList<LspHierarchyItem> items;
-            if (isCall)
-            {
-                var requester = prepareOverride ?? _lspClient.RequestCallHierarchyAsync;
-                items = await requester(tab.FilePath, line, column, linked.Token);
-            }
-            else
-            {
-                var requester = prepareOverride ?? _lspClient.RequestTypeHierarchyAsync;
-                items = await requester(tab.FilePath, line, column, linked.Token);
-            }
+            IReadOnlyList<LspHierarchyItem> items = isCall
+                ? await _lspFeatureGateway.PrepareCallHierarchyAsync(tab.FilePath, line, column, linked.Token)
+                : await _lspFeatureGateway.PrepareTypeHierarchyAsync(tab.FilePath, line, column, linked.Token);
 
             if (generation != _hierarchyGeneration || linked.IsCancellationRequested ||
                 !IsLspRequestCurrent(ticket, tab.FilePath, tab.DocumentVersion))
@@ -1000,30 +987,22 @@ public sealed partial class MainViewModel
     private Task<IReadOnlyList<LspCallHierarchyEdge>> RequestIncomingHierarchyAsync(
         LspHierarchyItem item,
         CancellationToken ct) =>
-        IncomingHierarchyOverride is { } request
-            ? request(item, ct)
-            : _lspClient.RequestIncomingCallEdgesAsync(item, ct);
+        _lspFeatureGateway.RequestIncomingHierarchyAsync(item, ct);
 
     private Task<IReadOnlyList<LspCallHierarchyEdge>> RequestOutgoingHierarchyAsync(
         LspHierarchyItem item,
         CancellationToken ct) =>
-        OutgoingHierarchyOverride is { } request
-            ? request(item, ct)
-            : _lspClient.RequestOutgoingCallEdgesAsync(item, ct);
+        _lspFeatureGateway.RequestOutgoingHierarchyAsync(item, ct);
 
     private Task<IReadOnlyList<LspHierarchyItem>> RequestSupertypesHierarchyAsync(
         LspHierarchyItem item,
         CancellationToken ct) =>
-        SupertypesOverride is { } request
-            ? request(item, ct)
-            : _lspClient.RequestSupertypesAsync(item, ct);
+        _lspFeatureGateway.RequestSupertypesHierarchyAsync(item, ct);
 
     private Task<IReadOnlyList<LspHierarchyItem>> RequestSubtypesHierarchyAsync(
         LspHierarchyItem item,
         CancellationToken ct) =>
-        SubtypesOverride is { } request
-            ? request(item, ct)
-            : _lspClient.RequestSubtypesAsync(item, ct);
+        _lspFeatureGateway.RequestSubtypesHierarchyAsync(item, ct);
 
     private void CancelHierarchyRequests()
     {
@@ -1059,13 +1038,7 @@ public sealed partial class MainViewModel
 
         try
         {
-            var requester = ChangeSignatureImpactOverride;
-            if (requester is not null)
-            {
-                return await requester(tab.FilePath, line, character, parameterName, newName, cancellationToken);
-            }
-
-            return await _lspClient.RequestChangeSignatureImpactAsync(
+            return await _lspFeatureGateway.RequestChangeSignatureImpactAsync(
                 tab.FilePath,
                 line,
                 character,

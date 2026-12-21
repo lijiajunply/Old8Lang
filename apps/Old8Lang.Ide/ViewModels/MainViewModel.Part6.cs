@@ -90,7 +90,7 @@ partial class MainViewModel
         if (sessionId is null) return;
         var sid = sessionId.Value;
         await ResetDebugSessionTokenAsync($"dap-{sid}");
-        _activeDebugSessionId = sid;
+        DebugSession.ActiveSessionId = sid;
 
         try
         {
@@ -167,7 +167,7 @@ partial class MainViewModel
         if (sessionId is null) return;
         var sid = sessionId.Value;
         await ResetDebugSessionTokenAsync($"dap-{sid}");
-        _activeDebugSessionId = sid;
+        DebugSession.ActiveSessionId = sid;
 
         try
         {
@@ -208,7 +208,7 @@ partial class MainViewModel
     [RelayCommand]
     public async Task DebugContinueAsync()
     {
-        if (!_dapClient.IsConnected || !_debugSession.TryBeginContinue(_activeDebugSessionId)) return;
+        if (!_dapClient.IsConnected || !_debugSession.TryBeginContinue(DebugSession.ActiveSessionId)) return;
         await ClearDebugInlineSnapshotAsync();
         Debug.ClearRuntimeState();
         await _dapClient.ContinueAsync(Debug.ActiveThreadId);

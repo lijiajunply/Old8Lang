@@ -1,5 +1,6 @@
 using Old8Lang.Compiler.Helpers;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.Tests.Backends.Compiler.Async;
 

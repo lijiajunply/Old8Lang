@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Old8Lang.Ide.Models;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Security.Cryptography;
@@ -377,13 +378,7 @@ partial class MainViewModel
             .ToList();
         try
         {
-            var requester = CodeActionRequestOverride;
-            if (requester is not null)
-            {
-                return await requester(tab.FilePath, range, diagnostics, only, cancellationToken);
-            }
-
-            return await _lspClient.RequestCodeActionsAsync(
+            return await _lspFeatureGateway.RequestCodeActionsAsync(
                 tab.FilePath,
                 range,
                 diagnostics,
@@ -431,22 +426,7 @@ partial class MainViewModel
         return ok;
     }
 
-    private DocumentTabViewModel? FindOpenTabByPath(string path)
-    {
-        var fullPath = path;
-        try
-        {
-            fullPath = Path.GetFullPath(path);
-        }
-        catch
-        {
-            // 非法路径按原文比较，交由后端返回目标不存在。
-        }
-
-        return OpenTabs.FirstOrDefault(tab =>
-            string.Equals(tab.FilePath, fullPath, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(tab.FilePath, path, StringComparison.OrdinalIgnoreCase));
-    }
+    private DocumentTabViewModel? FindOpenTabByPath(string path) => DocumentTabs.FindByPath(path);
 
     private void SetOpenTabText(DocumentTabViewModel tab, string text, bool? restoreDirty)
     {

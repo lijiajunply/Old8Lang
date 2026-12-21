@@ -509,7 +509,7 @@ partial class MainViewModel
                     runError is { } cliError && File.Exists(cliError.FilePath) &&
                     FindOpenTabByPath(cliError.FilePath)?.IsDirty != true)
                 {
-                    _runDiagnostic = cliError;
+                    ExecutionOutput.RunDiagnostic = cliError;
                     RebuildProblemsList();
                     if (ProblemSeverityFilter is "全部" or "错误") ShowProblemsPanel();
                 }

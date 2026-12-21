@@ -6,6 +6,8 @@ using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.TypeSystem;
+using Old8Lang.Runtime.IlSupport;
+using Old8Lang.Semantic;
 
 namespace Old8Lang.AST.Statement;
 

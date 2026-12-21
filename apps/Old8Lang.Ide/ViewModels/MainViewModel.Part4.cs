@@ -147,8 +147,8 @@ partial class MainViewModel
             Math.Max(1, tab.CaretLine),
             Math.Max(1, tab.CaretColumn),
             CaptureTabSelection(tab));
-        _debugInlineHintsByFile.Remove(tab.FilePath);
-        if (_runDiagnostic?.FilePath == tab.FilePath) ClearRunDiagnostic();
+        DebugSession.InlineHintsByFile.Remove(tab.FilePath);
+        if (ExecutionOutput.RunDiagnostic?.FilePath == tab.FilePath) ClearRunDiagnostic();
         if (tab.IsOld8File && tab.Diagnostics.Count > 0)
         {
             tab.ApplyLspDiagnostics([]);

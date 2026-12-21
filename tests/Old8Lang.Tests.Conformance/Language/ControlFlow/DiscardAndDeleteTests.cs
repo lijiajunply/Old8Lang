@@ -9,6 +9,7 @@ using Old8Lang.Compiler.Persistence;
 using Old8Lang.Compiler.Verification;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.Tests.Conformance.Language.ControlFlow;
 

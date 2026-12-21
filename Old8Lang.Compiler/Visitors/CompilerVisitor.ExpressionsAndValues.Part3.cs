@@ -23,6 +23,7 @@ using Old8Lang.TypeSystem;
 using System.Reflection;
 using System.Reflection.Emit;
 using Old8Lang.LangParser;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -466,8 +467,8 @@ partial class CompilerVisitor
             }
 
             ilGenerator.Emit(OpCodes.Call,
-                typeof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper)
-                    .GetMethod(nameof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper.CreateTaskCompletionSource))!);
+                typeof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper)
+                    .GetMethod(nameof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper.CreateTaskCompletionSource))!);
             return null;
         }
 
@@ -476,8 +477,8 @@ partial class CompilerVisitor
             if (node.Ids.Count == 0)
             {
                 ilGenerator.Emit(OpCodes.Call,
-                    typeof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper)
-                        .GetMethod(nameof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper.CreateCancellationTokenSource))!);
+                    typeof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper)
+                        .GetMethod(nameof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper.CreateCancellationTokenSource))!);
                 return null;
             }
 
@@ -491,8 +492,8 @@ partial class CompilerVisitor
                 }
 
                 ilGenerator.Emit(OpCodes.Call,
-                    typeof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper)
-                        .GetMethod(nameof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper.CreateCancellationTokenSourceWithDelay))!);
+                    typeof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper)
+                        .GetMethod(nameof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper.CreateCancellationTokenSourceWithDelay))!);
                 return null;
             }
 

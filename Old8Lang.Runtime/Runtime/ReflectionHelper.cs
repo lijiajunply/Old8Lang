@@ -8,8 +8,8 @@ using Old8Lang.Interpreter;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Old8Lang.Bytecode.Metadata;
-using Old8Lang.Compiler.Helpers;
 using Old8Lang.GlobalFunctions.Core;
+using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.Runtime;
 
@@ -798,7 +798,7 @@ public static class ReflectionHelper
     private static Type? FindNativeType(string className)
     {
         // 优先在当前编译会话自己的动态程序集中查找，避免多宿主或并发执行时命中其他会话的同名类。
-        if (Compiler.RuntimeGlobalWriter.CurrentSessionAssembly is { } currentAssembly)
+        if (Old8Lang.Runtime.IlSupport.RuntimeGlobalWriter.CurrentSessionAssembly is { } currentAssembly)
         {
             var sessionType = TryFindTypeInAssembly(currentAssembly, className);
             if (sessionType is not null)
