@@ -1838,11 +1838,11 @@ public partial class InterpreterVisitor
             throw new ImportError(node.Position, $"导入原生库失败：\n{ex.Message}");
         }
 
-        // 加载程序集并获取类型
+        // 加载程序集并获取类型：默认加载上下文按规范路径复用，避免同类型出现两份程序集身份
         Assembly assembly;
         try
         {
-            assembly = Assembly.LoadFile(path);
+            assembly = Old8Lang.Execution.NativeAssemblyLoader.Load(path);
         }
         catch (Exception ex)
         {

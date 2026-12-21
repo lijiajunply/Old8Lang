@@ -36,6 +36,7 @@ public class PerformanceEvolutionTests
     }
 
     [Fact]
+    [Trait("Category", "Performance")]
     public void DetailedMonitoring_ShouldTrackFunctionAllocationAndMemoryHistory()
     {
         var monitor = new PerformanceMonitor();
@@ -50,6 +51,8 @@ public class PerformanceEvolutionTests
             });
 
             Assert.True(monitor.DetailedMonitoringEnabled);
+            // 受控分配落在监控窗口内，确保累计分配差值有可验证的来源。
+            GC.KeepAlive(new byte[4096]);
             monitor.RecordFunctionCall("hot", 3, 2048);
             monitor.RecordFunctionCall("hot", 5, 1024);
             monitor.RecordLoopIteration();
@@ -78,6 +81,7 @@ public class PerformanceEvolutionTests
     }
 
     [Fact]
+    [Trait("Category", "Performance")]
     public void DetailedMonitoring_TotalAllocatedBytes_IsPositiveAcrossRepeatedSessions()
     {
         for (var i = 0; i < 200; i++)
@@ -91,6 +95,8 @@ public class PerformanceEvolutionTests
                 EnableCacheTracking = true
             });
 
+            // 每个窗口内做一次受控分配，避免依赖其他测试或运行时背景分配。
+            GC.KeepAlive(new byte[64]);
             monitor.RecordFunctionCall("hot", 1, 1024);
             monitor.StopMonitoring();
 
@@ -100,6 +106,7 @@ public class PerformanceEvolutionTests
     }
 
     [Fact]
+    [Trait("Category", "Performance")]
     public void RecordMemoryUsage_ShouldPopulateHeapAllocationAndUnmanagedEstimate()
     {
         using var manager = new ProfilerManager();
@@ -120,10 +127,17 @@ public class PerformanceEvolutionTests
     }
 
     [Fact]
+    [Trait("Category", "Performance")]
     public void StopProfiling_ShouldReturnMetricsWithAllocationTotals()
     {
         using var manager = new ProfilerManager();
+        var samplingThreadId = Environment.CurrentManagedThreadId;
         manager.StartProfiling("metrics-session", "metrics.old8", "VM");
+        var allocatedBefore = GC.GetTotalAllocatedBytes(precise: true);
+        GC.KeepAlive(new byte[4096]);
+        var allocatedAfter = GC.GetTotalAllocatedBytes(precise: true);
+        Assert.True(allocatedAfter > allocatedBefore,
+            $"受控分配未落在统计窗口: before={allocatedBefore}, after={allocatedAfter}, thread={samplingThreadId}");
         manager.RecordFunctionStart("noop");
         manager.RecordFunctionEnd("noop");
 
@@ -132,7 +146,12 @@ public class PerformanceEvolutionTests
         Assert.NotNull(summary.Session);
         Assert.False(summary.Session.IsActive);
         Assert.True(summary.OverallScore >= 0);
-        Assert.True(summary.Session.MemoryHistory.Last().TotalAllocatedBytes > 0);
+        Assert.NotEmpty(summary.Session.MemoryHistory);
+        var finalSnapshot = summary.Session.MemoryHistory.Last();
+        Assert.True(finalSnapshot.TotalAllocatedBytes > 0,
+            $"最终内存采样缺失累计分配（线程 {samplingThreadId}，快照数 {summary.Session.MemoryHistory.Count}）");
+        Assert.True(finalSnapshot.TotalAllocatedBytes >= allocatedAfter,
+            $"最终采样计数 {finalSnapshot.TotalAllocatedBytes} 小于结束前计数 {allocatedAfter}");
     }
 
     [Fact]

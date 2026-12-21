@@ -60,7 +60,13 @@ public class ImportedSuperCrossModeTests
         {
             foreach (var (name, code) in files)
             {
-                File.WriteAllText(Path.Combine(tempDir, name), code);
+                var fullPath = Path.Combine(tempDir, name);
+                var parent = Path.GetDirectoryName(fullPath);
+                if (!string.IsNullOrEmpty(parent))
+                {
+                    Directory.CreateDirectory(parent);
+                }
+                File.WriteAllText(fullPath, code);
             }
 
             var mainPath = Path.Combine(tempDir, "main.old8");
@@ -188,9 +194,8 @@ public class ImportedSuperCrossModeTests
     }
 
     [Fact]
-    public void ImportedParent_Colon_InterpreterAndVm()
+    public void ImportedParent_Colon_AllModes()
     {
-        // IL 模式冒号继承导入父类在编译期报 TYPE_ERROR（既有缺口，已记 Todo），这里验证解释器与 VM。
         const string main = """
             import { Base } from "./base.old8"
             class ChildColon : Base {
@@ -202,16 +207,11 @@ public class ImportedSuperCrossModeTests
             PrintLine(cc.get())
             """;
 
-        InWorkspace<object?>(main, [("base.old8", BaseModule)], (mainPath, tempDir) =>
-        {
-            Assert.Equal("base-A:colon\n", RunInterpreter(main, mainPath));
-            Assert.Equal("base-A:colon\n", RunVm(main, mainPath, tempDir));
-            return null;
-        });
+        AssertAllModes("base-A:colon\n", main, ("base.old8", BaseModule));
     }
 
     [Fact]
-    public void ImportedAliasMixin_ColonInheritance_InvokesMixinMethod_Vm()
+    public void ImportedAliasMixin_ColonInheritance_InvokesMixinMethod_AllModes()
     {
         const string module = """
             mixin ModLogger {
@@ -231,11 +231,7 @@ public class ImportedSuperCrossModeTests
             PrintLine(s.run())
             """;
 
-        InWorkspace<object?>(main, [("ma.old8", module)], (mainPath, tempDir) =>
-        {
-            Assert.Equal("log\n", RunVm(main, mainPath, tempDir));
-            return null;
-        });
+        AssertAllModes("log\n", main, ("ma.old8", module));
     }
 
     [Fact]
@@ -350,9 +346,8 @@ public class ImportedSuperCrossModeTests
     }
 
     [Fact]
-    public void ImportedParentMethod_CallsFunctionInOwnModule_Vm()
+    public void ImportedParentMethod_CallsFunctionInOwnModule_AllModes()
     {
-        // IL 模式跨模块父方法调用声明模块的局部函数仍是既有缺口（已记 Todo），这里锁定 VM 的函数解析路径。
         const string baseModule = """
             func tagA() -> string {
                 return "A"
@@ -374,18 +369,32 @@ public class ImportedSuperCrossModeTests
             PrintLine(c.get())
             """;
 
-        InWorkspace<object?>(main, [("base.old8", baseModule)], (mainPath, tempDir) =>
+        AssertAllModes("A-helper:child\n", main, ("base.old8", baseModule));
+
+        const string localSameNameMain = """
+            import { Base } from "./base.old8"
+            func tagA() -> string {
+                return "LOCAL"
+            }
+            class Child extends Base {
+                func get() -> string {
+                    return super.withHelper() + ":child"
+                }
+            }
+            c <- Child()
+            PrintLine(c.get())
+            PrintLine(tagA())
+            """;
+        InWorkspace<object?>(localSameNameMain, [("base.old8", baseModule)], (mainPath, _) =>
         {
-            Assert.Equal("A-helper:child\n", RunVm(main, mainPath, tempDir));
+            Assert.Equal("A-helper:child\nLOCAL\n", RunIl(localSameNameMain, mainPath));
             return null;
         });
     }
 
     [Fact]
-    public void SameNameBaseAndChildClassesInTwoModules_VmSelectsOwnModule()
+    public void SameNameBaseAndChildClassesInTwoModules_AllModes()
     {
-        // 解释器跨模块同名类声明会报 DUPLICATE_NAME_ERROR，IL 同名基类解析串用（已记 Todo），
-        // 这里验证 VM 不按裸类名合并模块类表：两个模块的同名类各自沿本模块父链调用 super。
         const string moduleA = """
             class Base {
                 func get() -> string {
@@ -419,13 +428,198 @@ public class ImportedSuperCrossModeTests
             PrintLine(c.get())
             """;
 
-        InWorkspace<object?>(main,
-            [("a.old8", moduleA), ("c.old8", moduleC)],
-            (mainPath, tempDir) =>
-            {
-                Assert.Equal("A-child\nC-child\n", RunVm(main, mainPath, tempDir));
-                return null;
-            });
+        AssertAllModes("A-child\nC-child\n", main,
+            ("a.old8", moduleA), ("c.old8", moduleC));
+    }
+
+    [Fact]
+    public void SameNameBaseAliasesInMain_SuperStaysWithDeclaringModule_AllModes()
+    {
+        const string baseOne = """
+            class Base {
+                func get() -> string {
+                    return "one"
+                }
+            }
+            """;
+        const string baseTwo = """
+            class Base {
+                func get() -> string {
+                    return "two"
+                }
+            }
+            """;
+        const string main = """
+            import { Base as BaseA } from "./base_one.old8"
+            import { Base as BaseB } from "./base_two.old8"
+            class ChildA extends BaseA {
+                func get() -> string {
+                    return super.get() + ":one"
+                }
+            }
+            class ChildB extends BaseB {
+                func get() -> string {
+                    return super.get() + ":two"
+                }
+            }
+            PrintLine(ChildA().get())
+            PrintLine(ChildB().get())
+            """;
+
+        AssertAllModes("one:one\ntwo:two\n", main,
+            ("base_one.old8", baseOne), ("base_two.old8", baseTwo));
+
+        const string reversed = """
+            import { Base as BaseB } from "./base_two.old8"
+            import { Base as BaseA } from "./base_one.old8"
+            class ChildB extends BaseB {
+                func get() -> string {
+                    return super.get() + ":two"
+                }
+            }
+            class ChildA extends BaseA {
+                func get() -> string {
+                    return super.get() + ":one"
+                }
+            }
+            PrintLine(ChildB().get())
+            PrintLine(ChildA().get())
+            """;
+        AssertAllModes("two:two\none:one\n", reversed,
+            ("base_one.old8", baseOne), ("base_two.old8", baseTwo));
+    }
+
+    [Fact]
+    public void NestedRelativeImport_ResolvesFromDeclaringModuleDirectory_AllModes()
+    {
+        const string main = """
+            import { Leaf } from "./lib/mid.old8"
+            PrintLine(Leaf())
+            """;
+        const string mid = """
+            import { Base } from "./base.old8"
+            func Leaf() -> string {
+                return Base() + ":leaf"
+            }
+            """;
+        const string baseModule = """
+            func Base() -> string {
+                return "base"
+            }
+            """;
+
+        AssertAllModes("base:leaf\n", main,
+            ("lib/mid.old8", mid), ("lib/base.old8", baseModule));
+    }
+
+    [Fact]
+    public void SameRelativeImportNameInDifferentDirectories_UsesCanonicalIdentity_AllModes()
+    {
+        const string baseOne = """
+            class Base {
+                func get() -> string {
+                    return "ONE"
+                }
+            }
+            """;
+        const string baseTwo = """
+            class Base {
+                func get() -> string {
+                    return "TWO"
+                }
+            }
+            """;
+        const string midOne = """
+            import { Base } from "./base.old8"
+            class Child extends Base {
+                func get() -> string {
+                    return super.get() + ":one"
+                }
+            }
+            """;
+        const string midTwo = """
+            import { Base } from "./base.old8"
+            class Child extends Base {
+                func get() -> string {
+                    return super.get() + ":two"
+                }
+            }
+            """;
+        const string main = """
+            import { Child as C1 } from "./sub1/mid1.old8"
+            import { Child as C2 } from "./sub2/mid2.old8"
+            PrintLine(C1().get())
+            PrintLine(C2().get())
+            """;
+        const string reversed = """
+            import { Child as C2 } from "./sub2/mid2.old8"
+            import { Child as C1 } from "./sub1/mid1.old8"
+            PrintLine(C1().get())
+            PrintLine(C2().get())
+            """;
+
+        AssertAllModes("ONE:one\nTWO:two\n", main,
+            ("sub1/base.old8", baseOne), ("sub1/mid1.old8", midOne),
+            ("sub2/base.old8", baseTwo), ("sub2/mid2.old8", midTwo));
+        AssertAllModes("ONE:one\nTWO:two\n", reversed,
+            ("sub1/base.old8", baseOne), ("sub1/mid1.old8", midOne),
+            ("sub2/base.old8", baseTwo), ("sub2/mid2.old8", midTwo));
+    }
+
+    [Fact]
+    public void ModuleClassMethod_ReadsAndUpdatesDeclaringModuleVariable_Vm()
+    {
+        const string baseModule = """
+            baseValue <- 43
+            class Base {
+                func read() -> int {
+                    return baseValue
+                }
+                func bump() -> int {
+                    baseValue <- baseValue + 1
+                    return baseValue
+                }
+            }
+            """;
+        const string main = """
+            import { Base } from "./base.old8"
+            baseValue <- 999
+            b <- Base()
+            PrintLine("read:" + b.read().ToStr())
+            PrintLine("bump:" + b.bump().ToStr())
+            PrintLine("after:" + b.read().ToStr())
+            PrintLine("caller:" + baseValue.ToStr())
+            """;
+
+        InWorkspace<object?>(main, [("base.old8", baseModule)], (mainPath, tempDir) =>
+        {
+            Assert.Equal("read:43\nbump:44\nafter:44\ncaller:999\n", RunVm(main, mainPath, tempDir));
+            return null;
+        });
+    }
+
+    [Fact]
+    public void ImportedModule_RelativeAliasesInitializeSameFileOnce_Vm()
+    {
+        const string module = """
+            PrintLine("init")
+            value <- 7
+            func get() -> int {
+                return value
+            }
+            """;
+        const string main = """
+            import "./lib/counter.old8" as c1
+            import "./lib/../lib/counter.old8" as c2
+            PrintLine("v1:" + c1.get().ToStr())
+            PrintLine("v2:" + c2.get().ToStr())
+            """;
+
+        InWorkspace<object?>(main, [("lib/counter.old8", module)], (mainPath, tempDir) =>
+        {
+            Assert.Equal("init\nv1:7\nv2:7\n", RunVm(main, mainPath, tempDir));
+            return null;
+        });
     }
 
     [Fact]

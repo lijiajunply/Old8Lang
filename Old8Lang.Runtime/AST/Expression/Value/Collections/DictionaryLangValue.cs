@@ -345,8 +345,8 @@ public partial class DictionaryLangValue : LangValueType, ILangList
     {
         if (otherLangValueType is not TypeLangValue type)
             throw new TypeError(this, "Type", otherLangValueType.GetType().Name);
-        var info = manager.GetAny(new LangId(type.Value ?? ""));
-        if (info is not TypeTemplate typeTemplate)
+        var typeTemplate = manager.ResolveTypeTemplate(type.Value ?? "");
+        if (typeTemplate is null)
         {
             throw new TypeError(this, "Type", otherLangValueType.GetType().Name);
         }

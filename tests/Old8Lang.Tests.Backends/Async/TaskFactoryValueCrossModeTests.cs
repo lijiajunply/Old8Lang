@@ -90,6 +90,14 @@ public class TaskFactoryValueCrossModeTests
         return writer.ToString();
     }
 
+    private static string CaptureNormalizedOutput(string code, string mode)
+    {
+        var output = CaptureOutput(code, mode).Replace("\r\n", "\n").Replace('\r', '\n');
+        return string.Join("\n", output.Split('\n')
+            .Where(line => !line.StartsWith("[编译信息]", StringComparison.Ordinal)
+                           && !line.StartsWith("[DEBUG]", StringComparison.Ordinal)));
+    }
+
     [Fact]
     public void WhenAnyWithoutResultTask_ResultIsVoidAcrossModes()
     {
@@ -123,6 +131,113 @@ public class TaskFactoryValueCrossModeTests
         foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
         {
             Assert.EndsWith($"result=fast\nawait=fast\n", CaptureOutput(code, mode));
+        }
+    }
+
+    [Fact]
+    public void WhenAny_ControlledReverseCompletionAndMultipleCompleted_AllModes()
+    {
+        const string code = """
+            slow <- TaskCompletionSource()
+            fast <- TaskCompletionSource()
+            wa <- Task.WhenAny([slow.Task, fast.Task])
+            PrintLine("pending:" + slow.Task.IsCompleted.ToStr() + ":" + fast.Task.IsCompleted.ToStr())
+            fast.SetResult("fast")
+            PrintLine("result:" + wa.Result.ToStr())
+            PrintLine("remaining:" + slow.Task.IsCompleted.ToStr())
+            a <- Task.FromResult("a")
+            b <- Task.FromResult("b")
+            PrintLine("both:" + Task.WhenAny([a, b]).Result.ToStr())
+            """;
+
+        const string expected = """
+            pending:false:false
+            result:fast
+            remaining:false
+            both:a
+            """;
+        foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
+        {
+            Assert.Equal(expected + "\n", CaptureNormalizedOutput(code, mode).TrimEnd('\n') + "\n");
+        }
+    }
+
+    [Fact]
+    public void WhenAny_EmptyFaultAndCancel_MapsLanguageErrors_AllModes()
+    {
+        const string code = """
+            try {
+                r <- Task.WhenAny([])
+                PrintLine("empty-ok:" + r.ToStr())
+            } catch (e) {
+                PrintLine("empty:" + typeof(e).Name + ":" + e.ErrorCode + ":" + e.Message)
+            }
+            f <- TaskCompletionSource()
+            wf <- Task.WhenAny([f.Task])
+            f.SetException("boom")
+            try {
+                q <- wf.Result
+                PrintLine("fault-ok:" + q.ToStr())
+            } catch (e) {
+                PrintLine("fault:" + typeof(e).Name + ":" + e.ErrorCode + ":" + e.Message)
+            }
+            PrintLine("f-completed:" + f.Task.IsCompleted.ToStr() + ":wf-completed:" + wf.IsCompleted.ToStr())
+            c <- TaskCompletionSource()
+            wc <- Task.WhenAny([c.Task])
+            c.SetCanceled()
+            try {
+                q2 <- wc.Result
+                PrintLine("cancel-ok:" + q2.ToStr())
+            } catch (e) {
+                PrintLine("cancel:" + typeof(e).Name + ":" + e.ErrorCode + ":" + e.Message)
+            }
+            PrintLine("c-completed:" + c.Task.IsCompleted.ToStr() + ":wc-completed:" + wc.IsCompleted.ToStr())
+            """;
+
+        const string expected = """
+            empty:InvalidOperationError:INVALID_OPERATION_ERROR:Task.WhenAny 需要至少一个任务
+            fault:CustomError:RUNTIME_ERROR:boom
+            f-completed:true:wf-completed:true
+            cancel:OperationCancelledError:OPERATION_CANCELLED_ERROR:操作 'Task.WhenAny' 已被取消
+            c-completed:true:wc-completed:true
+            """;
+        foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
+        {
+            Assert.Equal(expected + "\n", CaptureNormalizedOutput(code, mode).TrimEnd('\n') + "\n");
+        }
+    }
+
+    [Fact]
+    public void WhenAny_FaultAndCancelViaAwait_AllModes()
+    {
+        const string code = """
+            f <- TaskCompletionSource()
+            wf <- Task.WhenAny([f.Task])
+            f.SetException("boom")
+            try {
+                await wf
+                PrintLine("fault-wrong")
+            } catch (e) {
+                PrintLine("fault:" + typeof(e).Name + ":" + e.ErrorCode + ":" + e.Message)
+            }
+            c <- TaskCompletionSource()
+            wc <- Task.WhenAny([c.Task])
+            c.SetCanceled()
+            try {
+                await wc
+                PrintLine("cancel-wrong")
+            } catch (e) {
+                PrintLine("cancel:" + typeof(e).Name + ":" + e.ErrorCode + ":" + e.Message)
+            }
+            """;
+
+        const string expected = """
+            fault:CustomError:RUNTIME_ERROR:boom
+            cancel:OperationCancelledError:OPERATION_CANCELLED_ERROR:操作 'Task.WhenAny' 已被取消
+            """;
+        foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
+        {
+            Assert.Equal(expected + "\n", CaptureNormalizedOutput(code, mode).TrimEnd('\n') + "\n");
         }
     }
 

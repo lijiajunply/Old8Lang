@@ -225,6 +225,71 @@ public class DiagnosticsSchedulerTests
     }
 
     [Fact]
+    public async Task OverlappingAnalysis_LatestVersionPublishesLastAndIsNotEmptyOverwrittenByOldResult()
+    {
+        var documentManager = new DocumentManager();
+        using var scheduler = new DiagnosticsScheduler(documentManager, new DiagnosticsSchedulerOptions
+        {
+            DebounceDelay = TimeSpan.Zero,
+            RunInBackground = true
+        });
+
+        const string uri = "file:///publish-order.old8";
+        documentManager.UpdateDocument(uri, "x <- 1\n", documentVersion: 1);
+
+        var v2Publishing = new ManualResetEventSlim(false);
+        var releaseV2 = new ManualResetEventSlim(false);
+        var published = new List<(int? Version, int DiagnosticCount)>();
+        var finalReceived = new TaskCompletionSource<DocumentParseResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        await scheduler.ScheduleAsync(uri, "x <- brokenName\n", (_, result) =>
+        {
+            lock (published)
+            {
+                published.Add((result.DocumentVersion, result.Diagnostics.Count));
+            }
+
+            if (result.DocumentVersion == 2)
+            {
+                v2Publishing.Set();
+                releaseV2.Wait(TimeSpan.FromSeconds(5));
+            }
+        }, documentVersion: 2);
+
+        Assert.True(v2Publishing.Wait(TimeSpan.FromSeconds(5)), "v2 分析未进入发布回调");
+
+        await scheduler.ScheduleAsync(uri, "x <- 100\nPrintLine(x)\n", (_, result) =>
+        {
+            lock (published)
+            {
+                published.Add((result.DocumentVersion, result.Diagnostics.Count));
+            }
+            finalReceived.TrySetResult(result);
+        }, documentVersion: 3);
+
+        Assert.Equal(3, documentManager.GetLatestDocumentVersion(uri));
+        await Task.Delay(80);
+        releaseV2.Set();
+
+        var finalResult = await finalReceived.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await Task.Delay(120);
+
+        Assert.Equal(3, finalResult.DocumentVersion);
+        Assert.Empty(finalResult.Diagnostics);
+
+        List<(int? Version, int DiagnosticCount)> list;
+        lock (published)
+        {
+            list = published.ToList();
+        }
+
+        Assert.NotEmpty(list);
+        Assert.Equal(3, list[^1].Version);
+        Assert.Equal(0, list[^1].DiagnosticCount);
+        Assert.Single(list, item => item.Version == 3);
+    }
+
+    [Fact]
     public async Task ReopenAfterClose_ResetsDocumentVersionTracking()
     {
         var documentManager = new DocumentManager();

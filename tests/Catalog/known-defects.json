@@ -4,16 +4,12 @@
   "entries": [],
   "skippedEntries": [
     {
-      "testId": "Old8Lang.Tests.Compiler.Basic.ErrorHandlingTests.InfiniteRecursion_ThrowsStackOverflowException_WhenExecuted",
+      "testId": "Old8Lang.Tests.Compiler.Error.Compilation.ErrorHandlingRetainedTests.InfiniteRecursion_ThrowsStackOverflowException_WhenExecuted",
       "reasonContains": "无法在单元测试中安全捕获"
     },
     {
-      "testId": "Old8Lang.Tests.Compiler.Basic.ErrorHandlingTests.DeepRecursion_ThrowsStackOverflowException_WhenExecuted",
+      "testId": "Old8Lang.Tests.Compiler.Error.Compilation.ErrorHandlingRetainedTests.DeepRecursion_ThrowsStackOverflowException_WhenExecuted",
       "reasonContains": "不会触发栈溢出"
-    },
-    {
-      "testId": "Old8Lang.Tests.Compiler.EdgeCases.UnexpectedInputsTests.StackOverflow_CompilesAndExecutesCorrectly",
-      "reasonContains": ".NET 无法捕获 StackOverflowException"
     }
   ],
   "conformanceEntries": []

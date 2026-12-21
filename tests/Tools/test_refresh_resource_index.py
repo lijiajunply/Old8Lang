@@ -121,6 +121,23 @@ class RefreshResourceIndexTests(unittest.TestCase):
         self.assertEqual(self.run_tool(), 0)
         self.assertEqual(self.module.INDEX.read_text(encoding="utf-8"), stable)
 
+    def test_generated_package_dlls_are_ignored_before_and_after_generation(self):
+        self.seed_previous_index()
+        dll = self.write(
+            "Integration/Projects/PackageIntegrationTest/packages/OldLib/dll/Old8LangLib.dll",
+            "generated",
+        )
+        self.assertEqual(self.run_tool(), 0)
+        self.assertNotIn(
+            "tests/TestFiles/Integration/Projects/PackageIntegrationTest/packages/OldLib/dll/Old8LangLib.dll",
+            self.entries(),
+        )
+        self.assertEqual(self.run_tool("--check"), 0)
+        dll.write_text("rebuilt with different bytes", encoding="utf-8")
+        self.assertEqual(self.run_tool("--check"), 0)
+        dll.unlink()
+        self.assertEqual(self.run_tool("--check"), 0)
+
     def test_check_validates_registered_content(self):
         self.seed_previous_index()
         self.assertEqual(self.run_tool("--check"), 0)

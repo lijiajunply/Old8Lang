@@ -221,11 +221,9 @@ public class ModuleSystemService
                 manager.LoadedModuleExports[absolutePath] =
                     ExtractSymbolsFromNewImportInfos(newImportInfos, moduleManager);
 
-                // 解释器旧契约：from 导入在声明方全局导入表中暴露普通类/函数（同名类重复报错），
-                // 但 union 必须按模块声明身份隔离，不能进入调用方全局表。
+                // 类/混合/接口不灌入调用方全局导入表：只按可见本地名登记到作用域，
+                // 避免不同模块同名类互相冲突或泄漏原名；函数仍按解释器既有调用表登记。
                 MergeSelectiveModuleImportInfos(manager, moduleManager.ImportInfos);
-                RegisterSelectiveImportedTypes(manager, symbols);
-
                 var parentScope = manager.Scopes[^1];
                 if (options.SymbolAliases is { Count: > 0 })
                 {
@@ -348,7 +346,6 @@ public class ModuleSystemService
         else if (options.IsFromClause)
         {
             // import { a as b } from "module"：直接登记到当前作用域
-            RegisterSelectiveImportedTypes(manager, symbols);
             var currentScope = manager.Scopes[^1];
             foreach (var (originalName, value) in symbols)
             {
@@ -385,9 +382,10 @@ public class ModuleSystemService
                 continue;
             }
 
-            if (importInfo is TypeTemplate template)
+            // 类型模板按调用方可见名（选择性原名/别名）绑定到作用域，不进入全局导入表，
+            // 避免不同模块同名类在同一导入表里报重复定义。
+            if (importInfo is TypeTemplate)
             {
-                RegisterLegacySelectiveTypeTemplate(manager, template);
                 continue;
             }
 

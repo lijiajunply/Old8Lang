@@ -162,32 +162,42 @@ public class LangInterpreter : ILangInterpreter, ISourceContextProvider
     private BlockStatement BuildCore(string code, string? fileName, PreprocessorSymbols? preprocessorSymbols, bool moduleScope)
     {
         SourceCode = code;
+        var previousPath = Manager.Path;
+        // 模块解析只临时切换路径；解析嵌套模块后恢复到调用方入口路径，
+        // 避免污染其它目录下的相对导入解析。
         Manager.Path = fileName ?? "";
+        try
+        {
+            // 设置当前解释器，以便在错误处理中使用
+            Old8Exception.CurrentSourceContextProvider = this;
 
-        // 设置当前解释器，以便在错误处理中使用
-        Old8Exception.CurrentSourceContextProvider = this;
+            // 词法分析：将代码转换为标记流和文件头指令（支持预编译指令）
+            var (tokens, headerDirectives) = LangTokenizer.TokenizeWithDirectives(code, preprocessorSymbols);
+            if (tokens is null) throw new SyntaxError(new SourcePosition(1, 1), "语法出错");
 
-        // 词法分析：将代码转换为标记流和文件头指令（支持预编译指令）
-        var (tokens, headerDirectives) = LangTokenizer.TokenizeWithDirectives(code, preprocessorSymbols);
-        if (tokens is null) throw new SyntaxError(new SourcePosition(1, 1), "语法出错");
+            // 语法分析：将标记流转换为抽象语法树
+            var langParser = new LangParser.LangParser(tokens, headerDirectives, code, fileName);
+            var result = langParser.ParseProgram();
+            Old8Lang.Execution.ResultPrelude.Inject(
+                result,
+                tokens,
+                includeResult: moduleScope || Manager.GetAny(new LangId("Result")) is null,
+                includeCaptureAsync: moduleScope || Manager.GetAny(new LangId("CaptureAsync")) is null);
 
-        // 语法分析：将标记流转换为抽象语法树
-        var langParser = new LangParser.LangParser(tokens, headerDirectives, code, fileName);
-        var result = langParser.ParseProgram();
-        Old8Lang.Execution.ResultPrelude.Inject(
-            result,
-            tokens,
-            includeResult: moduleScope || Manager.GetAny(new LangId("Result")) is null,
-            includeCaptureAsync: moduleScope || Manager.GetAny(new LangId("CaptureAsync")) is null);
+            // try 成功分支（else）的确定赋值：三种执行模式共用这一份语义检查。
+            TryElseDefiniteAssignmentValidator.Validate(result);
 
-        // try 成功分支（else）的确定赋值：三种执行模式共用这一份语义检查。
-        TryElseDefiniteAssignmentValidator.Validate(result);
+            // 获取文件头指令并应用配置
+            var directives = langParser.GetHeaderDirectives();
+            ApplyHeaderDirectives(directives);
 
-        // 获取文件头指令并应用配置
-        var directives = langParser.GetHeaderDirectives();
-        ApplyHeaderDirectives(directives);
-
-        return result;
+            return result;
+        }
+        finally
+        {
+            if (moduleScope)
+                Manager.Path = previousPath;
+        }
     }
 
     /// <summary>

@@ -656,8 +656,9 @@ public partial class StatementParser(
             return ParseMinusMinus();
         }
 
-        // 处理函数调用或函数定义：identifier(params) block
-        if (CurrentToken.Type == LangTokenType.Identifier && Peek().Type == LangTokenType.LeftParen)
+        // 处理函数调用或函数定义：identifier(params) block；跨行的元组解构赋值左侧另起语句
+        if (CurrentToken.Type == LangTokenType.Identifier && Peek().Type == LangTokenType.LeftParen &&
+            !IsLineBrokenTupleAssignmentAfterCurrentToken())
         {
             return ParseIdentifierLeftParen();
         }

@@ -11,8 +11,6 @@ namespace Old8Lang.LangParser.Parsers;
 /// </summary>
 public partial class StatementParser
 {
-    private static int _compoundAssignmentTempCounter;
-
     private static bool IsCompoundAssignmentToken(LangTokenType type) =>
         type is LangTokenType.NullishCoalescingAssignment
             or LangTokenType.PlusAssignment
@@ -20,9 +18,6 @@ public partial class StatementParser
             or LangTokenType.StarAssignment
             or LangTokenType.SlashAssignment
             or LangTokenType.PercentAssignment;
-
-    private static int InterlockedIncrementTempCounter() =>
-        System.Threading.Interlocked.Increment(ref _compoundAssignmentTempCounter);
 
     public OldStatement ParseCompoundAssignment(LangExpression leftExpr)
     {
@@ -37,7 +32,7 @@ public partial class StatementParser
 
         var statements = new List<IOldLangTree>();
 
-        string NextTempName() => $"<>__o8_compound_{InterlockedIncrementTempCounter()}";
+        string NextTempName() => context.NextCompoundAssignmentTempName();
 
         LangId AddTemp(LangExpression expression)
         {

@@ -286,32 +286,76 @@ public class VMConcurrencyAtomicIntTests
     }
 
     [Fact]
+    [Trait("Category", "Performance")]
     public void AtomicInt_ConcurrentAddOperations_ExecutesCorrectly()
     {
         // Arrange
         var code = @"
             atomic <- AtomicIntCreate(0)
+            p1 <- AtomicIntCreate(0)
+            p2 <- AtomicIntCreate(0)
+            p3 <- AtomicIntCreate(0)
+            p4 <- AtomicIntCreate(0)
 
-            func addValues() -> void {
+            func addValues1() -> void {
                 for i in [1~50] {
                     AtomicIntAdd(atomic, 2)
+                    AtomicIntAdd(p1, 1)
+                }
+            }
+            func addValues2() -> void {
+                for i in [1~50] {
+                    AtomicIntAdd(atomic, 2)
+                    AtomicIntAdd(p2, 1)
+                }
+            }
+            func addValues3() -> void {
+                for i in [1~50] {
+                    AtomicIntAdd(atomic, 2)
+                    AtomicIntAdd(p3, 1)
+                }
+            }
+            func addValues4() -> void {
+                for i in [1~50] {
+                    AtomicIntAdd(atomic, 2)
+                    AtomicIntAdd(p4, 1)
                 }
             }
 
-            t1 <- spawn(addValues)
-            t2 <- spawn(addValues)
-            t3 <- spawn(addValues)
-            t4 <- spawn(addValues)
+            t1 <- spawn(addValues1)
+            t2 <- spawn(addValues2)
+            t3 <- spawn(addValues3)
+            t4 <- spawn(addValues4)
 
             t1.Start()
             t2.Start()
             t3.Start()
             t4.Start()
 
-            Sleep(500)
+            waited <- 0
+            while waited < 10000 && (t1.IsAlive() || t2.IsAlive() || t3.IsAlive() || t4.IsAlive()) {
+                Sleep(1)
+                waited <- waited + 1
+            }
+
+            if t1.IsAlive() || t2.IsAlive() || t3.IsAlive() || t4.IsAlive() {
+                throw ""并发 AtomicInt 超时("" + waited.ToStr() + ""ms)，进度: "" +
+                    AtomicIntGet(p1).ToStr() + ""/"" + AtomicIntGet(p2).ToStr() + ""/"" +
+                    AtomicIntGet(p3).ToStr() + ""/"" + AtomicIntGet(p4).ToStr() +
+                    ""，累计: "" + AtomicIntGet(atomic).ToStr()
+            }
+
+            t1.Join()
+            t2.Join()
+            t3.Join()
+            t4.Join()
 
             result <- AtomicIntGet(atomic)
             AtomicIntDispose(atomic)
+            AtomicIntDispose(p1)
+            AtomicIntDispose(p2)
+            AtomicIntDispose(p3)
+            AtomicIntDispose(p4)
         ";
 
         // Act

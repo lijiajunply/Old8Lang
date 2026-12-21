@@ -1127,9 +1127,7 @@ public static class DotOperatorILHelper
         var isCompatibleWithoutCheck =
             parameterType == typeof(object) ||
             parameterType == argumentType ||
-            (argumentType != typeof(object) && parameterType.IsAssignableFrom(argumentType)) ||
-            (parameterType.IsEnum && argumentType == typeof(int)) ||
-            (parameterType == typeof(int) && argumentType.IsEnum);
+            (argumentType != typeof(object) && parameterType.IsAssignableFrom(argumentType));
 
         if (isCompatibleWithoutCheck)
         {
@@ -2253,7 +2251,7 @@ public static class DotOperatorILHelper
     /// 与无结果的 <c>Task</c>（Delay），后者保留 <see cref="VoidLangValue"/>（解包成原生 null 会让后续
     /// <c>ToStr()</c> 得到 "null"，与解释器/虚拟机的空串不一致）；首个任务失败时重新抛出其异常。
     /// </remarks>
-    public static async Task<object?> RuntimeWhenAny(object tasks)
+    public static Task<object?> RuntimeWhenAny(object tasks)
     {
         if (tasks is not IEnumerable enumerable)
         {
@@ -2278,24 +2276,15 @@ public static class DotOperatorILHelper
             }
         }
 
-        if (pending.Count == 0)
-        {
-            throw new InvalidOperationError(new SourcePosition(), "Task.WhenAny 需要至少一个任务");
-        }
+        // 空集合与非法参数同步报语言错误，避免交给宿主 Task.WhenAny 抛出 ArgumentException。
+        var composed = TaskLangValue.ComposeWhenAny(pending, new SourcePosition());
+        return RuntimeWhenAnyCore(composed);
+    }
 
-        var completed = await Task.WhenAny(pending);
-
-        // 先 await 让失败/取消按原始异常外抛（与 await Task.WhenAny 一致），
-        // 再按实际任务类型取 Result：语言任务的 Task 形参是 Task<LangValueType>，
-        // 不能被 Task<object> 的形态判断漏掉（会退化成 VoidLangValue 而丢结果）。
-        await completed;
-        var completedType = completed.GetType();
-        if (completedType.IsGenericType)
-        {
-            return completedType.GetProperty("Result")?.GetValue(completed);
-        }
-
-        return VoidLangValue.Instance;
+    private static async Task<object?> RuntimeWhenAnyCore(Task<LangValueType> composed)
+    {
+        var result = await composed.ConfigureAwait(false);
+        return result is VoidLangValue ? VoidLangValue.Instance : IlValueBridge.UnwrapDynamic(result);
     }
 
     private static Task[] ExtractRuntimeTasks(object tasks)
@@ -2386,7 +2375,10 @@ public static class DotOperatorILHelper
 
         var runtimeMethod = typeof(DotOperatorILHelper).GetMethod(nameof(RuntimeWaitAll))!;
         ilGenerator.Emit(OpCodes.Call, runtimeMethod);
-        return typeof(void);
+        // CLR 的 void 调用不在栈上留下值；语言层 void 统一用 VoidLangValue 承载，
+        // 让赋值能存槽、语句丢弃能出栈，同时保持同步等待与异常传播不变。
+        CompilerVisitor.EmitVoidValueInstance(ilGenerator);
+        return typeof(VoidLangValue);
     }
 
     /// <summary>
@@ -4778,6 +4770,16 @@ public static class DotOperatorILHelper
             return typeof(object);
         }
 
+        // 原生 Task 的 Result 不能直接调用 CLR getter：失败时抛 AggregateException，
+        // 与解释器/VM 的语言错误口径不一致。统一经 TaskLangValue.GetTaskResultForIl 读取。
+        if (leftType is not null && typeof(Task).IsAssignableFrom(leftType) &&
+            leftType != typeof(Task) && id.IdName == "Result")
+        {
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(TaskLangValue).GetMethod(nameof(TaskLangValue.GetTaskResultForIl))!);
+            return typeof(object);
+        }
+
         // 语言层列表把 Length 视作与 Count 等价的集合长度属性（ListLangValue.Dot 的约定），
         // 但它不是 CLR 集合；直接调用 GetLength()，否则会落到 CLR 字段/属性查找并报
         // 「类型 ListLangValue 没有属性 Length」。
@@ -5062,6 +5064,13 @@ public static class DotOperatorILHelper
             return dynamicTuple.Length;
         }
 
+        // Task.Result 走语言层的 Await 语义：失败/取消按语言错误抛出，
+        // 而不是把 AggregateException 或 TargetInvocationException 交给 catch。
+        if (receiver is Task rawTask && propertyName == "Result")
+        {
+            return TaskLangValue.GetTaskResultForIl(rawTask);
+        }
+
         var receiverType = receiver.GetType();
         var syntheticGetter = receiverType.GetMethod(
             Old8Lang.AST.PropertyRuntime.GetterName(propertyName),
@@ -5083,7 +5092,15 @@ public static class DotOperatorILHelper
             BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
         if (property?.CanRead == true)
         {
-            return property.GetValue(receiver);
+            try
+            {
+                return property.GetValue(receiver);
+            }
+            catch (System.Reflection.TargetInvocationException ex) when (ex.InnerException is not null)
+            {
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
+                throw;
+            }
         }
 
         var field = receiverType.GetField(propertyName,

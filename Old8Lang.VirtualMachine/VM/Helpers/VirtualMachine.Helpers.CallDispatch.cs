@@ -7,6 +7,7 @@ using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Generators;
 using Old8Lang.Bytecode.Interop;
 using Old8Lang.Bytecode.Metadata;
+using Old8Lang.Bytecode.ModuleSystem;
 using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
 using Old8Lang.Execution;
@@ -59,13 +60,14 @@ public partial class VirtualMachine
         ConstantPool? closureConstantPool,
         Instruction instruction,
         bool skipReceiverTypeCheck = false,
-        VmStack? stack = null)
+        VmStack? stack = null,
+        ModuleGlobals? moduleGlobals = null)
     {
         var evalStack = stack ?? Stack;
         var locals = RentLocalsBuffer(function.LocalCount);
         var fastFrame = RentCallFrame(function, locals, function.LocalCount, usesPooledLocals: function.LocalCount > 0);
         var resolvedPool = ResolveConstantPool(function, closureConstantPool);
-        fastFrame.ClosureEnvironment = closureEnvironment;
+        fastFrame.ClosureEnvironment = AttachModuleGlobalsEnvironment(closureEnvironment, moduleGlobals);
         fastFrame.ConstantPool = resolvedPool;
         fastFrame.DefiningFile = ResolveFunctionBytecodeFile(function, resolvedPool);
 
@@ -369,6 +371,13 @@ public partial class VirtualMachine
             if (TryInvokeEnclosingClassStaticMethod(frame, funcName, fallbackArgs, null, null, instruction))
             {
                 return;
+            }
+
+            // 枚举模板不是可调用对象：与解释器一致抛出可捕获的语言诊断，而不是名称未定义。
+            if (TryGetGlobalValue(funcName, out var enumTemplateObj) &&
+                enumTemplateObj is AST.Expression.AnyValues.EnumTemplate)
+            {
+                throw new InvalidOperationError(position, $"对象 '{funcName}' (类型: Value) 不可调用");
             }
 
             throw new NameError(position, funcName);

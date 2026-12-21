@@ -278,6 +278,59 @@ internal sealed class IsolatedTempWorkspace : IDisposable
 internal sealed class ConsoleCaptureScope : IDisposable
 {
     private static readonly Lock CaptureLock = new();
+    private static readonly AsyncLocal<StringWriter?> CurrentOut = new();
+    private static readonly AsyncLocal<StringWriter?> CurrentErr = new();
+    private static readonly RoutingTextWriter OutRouter = new(isError: false);
+    private static readonly RoutingTextWriter ErrRouter = new(isError: true);
+
+    /// <summary>
+    /// 把捕获写出定向到当前异步/线程上下文所属的用例；未捕获的并行线程写回基础 Console，
+    /// 避免不同用例的输出串流。
+    /// </summary>
+    private sealed class RoutingTextWriter(bool isError) : TextWriter
+    {
+        public TextWriter? BaseWriter { get; set; }
+
+        public override Encoding Encoding => Encoding.UTF8;
+
+        private TextWriter ResolveWriter()
+        {
+            var capture = isError ? CurrentErr.Value : CurrentOut.Value;
+            return capture ?? BaseWriter ?? TextWriter.Null;
+        }
+
+        private static void Synchronized(TextWriter writer, Action<TextWriter> write)
+        {
+            if (writer is StringWriter)
+            {
+                lock (writer)
+                {
+                    write(writer);
+                }
+
+                return;
+            }
+
+            write(writer);
+        }
+
+        public override void Write(char value) =>
+            Synchronized(ResolveWriter(), w => w.Write(value));
+
+        public override void Write(string? value) =>
+            Synchronized(ResolveWriter(), w => w.Write(value));
+
+        public override void Write(char[] buffer, int index, int count) =>
+            Synchronized(ResolveWriter(), w => w.Write(buffer, index, count));
+
+        public override void WriteLine() =>
+            Synchronized(ResolveWriter(), w => w.WriteLine());
+
+        public override void WriteLine(string? value) =>
+            Synchronized(ResolveWriter(), w => w.WriteLine(value));
+
+        public override void Flush() => ResolveWriter().Flush();
+    }
 
     private readonly TextWriter _originalOut;
     private readonly TextWriter _originalErr;
@@ -305,8 +358,12 @@ internal sealed class ConsoleCaptureScope : IDisposable
         _originalIlVerification = Old8Lang.Compiler.Compiler.IlVerificationEnabled;
         _originalLogLevel = Old8Lang.Compiler.Compiler.CurrentLogLevel;
 
-        Console.SetOut(_outWriter);
-        Console.SetError(_errWriter);
+        OutRouter.BaseWriter = _originalOut;
+        ErrRouter.BaseWriter = _originalErr;
+        Console.SetOut(OutRouter);
+        Console.SetError(ErrRouter);
+        CurrentOut.Value = _outWriter;
+        CurrentErr.Value = _errWriter;
         if (standardInput is not null)
         {
             Console.SetIn(new StringReader(standardInput));
@@ -320,16 +377,39 @@ internal sealed class ConsoleCaptureScope : IDisposable
         Old8Lang.Compiler.Compiler.CurrentLogLevel = Old8Lang.Compiler.Compiler.LogLevel.Error;
     }
 
-    public string GetStdout() => IsolatedTempWorkspace.NormalizeLineEndings(_outWriter.ToString());
-    public string GetStderr() => _errWriter.ToString();
+    public string GetStdout()
+    {
+        lock (_outWriter)
+        {
+            return IsolatedTempWorkspace.NormalizeLineEndings(_outWriter.ToString());
+        }
+    }
+
+    public string GetStderr()
+    {
+        lock (_errWriter)
+        {
+            return _errWriter.ToString();
+        }
+    }
 
     public void Dispose()
     {
         try
         {
+            if (ReferenceEquals(CurrentOut.Value, _outWriter))
+            {
+                CurrentOut.Value = null;
+            }
+            if (ReferenceEquals(CurrentErr.Value, _errWriter))
+            {
+                CurrentErr.Value = null;
+            }
             Console.SetOut(_originalOut);
             Console.SetError(_originalErr);
             Console.SetIn(_originalIn);
+            OutRouter.BaseWriter = null;
+            ErrRouter.BaseWriter = null;
             CultureInfo.CurrentCulture = _originalCulture;
             CultureInfo.CurrentUICulture = _originalUiCulture;
             Old8Lang.Compiler.Compiler.DebugOutputEnabled = _originalDebugOutput;

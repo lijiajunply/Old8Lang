@@ -316,6 +316,18 @@ public partial class CompilerVisitor
             PreRegisterImportedModuleVariables(node);
         }
 
+        // 函数体入口：预扫描嵌套块，按声明身份登记被闭包看到的绑定，
+        // 让它们在声明/形参所属生命周期就分配共享单元。
+        if (local.BlockDepth == 0 &&
+            local.CapturePlan is null &&
+            local.OwnBody is not null &&
+            ReferenceEquals(local.OwnBody, node))
+        {
+            var capturePlan = Old8Lang.Compiler.Helpers.CaptureCellPlanner.Build(node, local);
+            local.CapturePlan = capturePlan;
+            Old8Lang.Compiler.Helpers.CaptureCellPlanner.EmitParameterCells(ilGenerator, local, capturePlan);
+        }
+
         local.BlockDepth++;
         try
         {
@@ -453,11 +465,24 @@ public partial class CompilerVisitor
         {
         // 循环变量在解释器中属于循环作用域。若同名顶层变量已被提升为全局槽位，
         // 循环内必须用局部变量遮蔽它，否则循环结束后函数会读到循环变量的最终值。
+        (SharedCapturedLocal? Shared, CapturedLocal? Captured)? detachedLoopCapture = null;
+        if (node.Init.Id is { } loopId && !string.IsNullOrEmpty(loopId.IdName) && loopId.IdName != "_")
+            detachedLoopCapture = local.DetachCapturedLocal(loopId.IdName);
         var shadow = node.BeginLoopVariableShadow(ilGenerator, local);
         // 初始化表达式与循环变量的局部槽位已在 BeginLoopVariableShadow 中处理。
         if (shadow is null)
         {
             node.Init.Accept(this);
+        }
+        else if (node.Init.Id is { } capturedLoopId &&
+                 Old8Lang.Compiler.Helpers.CaptureCellPlanner.IsCapturedLoopVariable(local, capturedLoopId) &&
+                 local.GetLocalVar(capturedLoopId.IdName) is { } loopSlot)
+        {
+            var loopType = local.LocalVarTypes.TryGetValue(capturedLoopId.IdName, out var loopDeclared)
+                ? loopDeclared
+                : loopSlot.LocalType;
+            Old8Lang.Compiler.Helpers.CaptureCellPlanner.EmitLoopVariableCell(
+                ilGenerator, local, capturedLoopId, loopSlot, loopType);
         }
 
         // 创建循环标签
@@ -487,6 +512,9 @@ public partial class CompilerVisitor
 
         // continue标签：执行循环迭代语句
         ilGenerator.MarkLabel(continueLabel);
+        if (node.Init.Id is { } nextIterationLoopId)
+            Old8Lang.Compiler.Helpers.CaptureCellPlanner.EmitFreshLoopVariableCell(
+                ilGenerator, local, nextIterationLoopId);
         node.Operation.Accept(this);
 
         // 跳转回循环开始
@@ -500,6 +528,12 @@ public partial class CompilerVisitor
         local.ContinueLabel = oldContinueLabel;
 
         ForStatementRuntimeExtensions.EndLoopVariableShadow(local, ilGenerator, shadow);
+        if (node.Init.Id is { } shadowedLoopId && detachedLoopCapture is { } detached)
+        {
+            local.SharedCapturedLocals.Remove(shadowedLoopId.IdName);
+            local.CapturedLocals.Remove(shadowedLoopId.IdName);
+            local.RestoreCapturedLocal(shadowedLoopId.IdName, detached.Shared, detached.Captured);
+        }
 
         return null;
         }
@@ -753,6 +787,8 @@ public partial class CompilerVisitor
         public bool HadPreviousAnnotation;
         public ITypeInfo? PreviousLogical;
         public bool HadPreviousLogical;
+        public SharedCapturedLocal? PreviousSharedCaptured;
+        public CapturedLocal? PreviousCaptured;
     }
 
     /// <summary>
@@ -815,6 +851,7 @@ public partial class CompilerVisitor
         var hadPreviousType = local.LocalVarTypes.TryGetValue(name, out var previousType);
         var hadPreviousAnnotation = local.LocalVarAnnotations.TryGetValue(name, out var previousAnnotation);
         var hadPreviousLogical = local.LogicalVarTypes.TryGetValue(name, out var previousLogical);
+        var detached = local.DetachCapturedLocal(name);
         local.LocalVar[name] = loopLocal;
         local.LocalVarTypes[name] = typeof(object);
         if (!string.IsNullOrWhiteSpace(elementSourceType))
@@ -840,7 +877,9 @@ public partial class CompilerVisitor
             PreviousAnnotation = previousAnnotation,
             HadPreviousAnnotation = hadPreviousAnnotation,
             PreviousLogical = previousLogical,
-            HadPreviousLogical = hadPreviousLogical
+            HadPreviousLogical = hadPreviousLogical,
+            PreviousSharedCaptured = detached.Shared,
+            PreviousCaptured = detached.Captured
         };
     }
 
@@ -887,6 +926,11 @@ public partial class CompilerVisitor
         {
             local.LogicalVarTypes.Remove(info.Name);
         }
+
+        // 移除循环变量自己的捕获映射，再恢复外层同名捕获/共享单元。
+        local.SharedCapturedLocals.Remove(info.Name);
+        local.CapturedLocals.Remove(info.Name);
+        local.RestoreCapturedLocal(info.Name, info.PreviousSharedCaptured, info.PreviousCaptured);
     }
 
     /// <summary>
@@ -935,6 +979,20 @@ public partial class CompilerVisitor
             local.DefineVariable(ilGenerator, id.IdName, typeof(object));
             ilGenerator.Emit(OpCodes.Ldloc, valueLocal);
             local.StoreVariable(ilGenerator, id.IdName, id.Position);
+            return;
+        }
+
+        // 被闭包捕获的循环变量按轮创建共享单元，闭包与后续直接读写使用同一单元。
+        if (Old8Lang.Compiler.Helpers.CaptureCellPlanner.EmitLoopVariableCell(
+                ilGenerator, local, id, valueLocal, typeof(object)))
+        {
+            if (shadowLocal is not null)
+            {
+                ilGenerator.Emit(OpCodes.Ldloc, valueLocal);
+                ilGenerator.Emit(OpCodes.Stloc, shadowLocal);
+            }
+
+            local.EmitMarkDeletionFlagValid(ilGenerator, id.IdName);
             return;
         }
 
@@ -2211,6 +2269,12 @@ public partial class CompilerVisitor
                 return null;
             }
 
+            // 预扫描命中且在声明所属生命周期尚未分配单元：在求值右值前创建共享单元，
+            // 后续外层读写与闭包都使用同一单元。
+            if (local.AsyncStateMachineGenerator is null)
+                Old8Lang.Compiler.Helpers.CaptureCellPlanner.PrepareDeclarationCell(
+                    ilGenerator, local, node, resolvedAnnotation);
+
             // 异步模式：使用变量提升
             if (local.AsyncStateMachineGenerator != null)
             {
@@ -2273,7 +2337,8 @@ public partial class CompilerVisitor
             // 未加类型注解的空花括号可能在首次索引写入时成为列表或字典。以 object
             // 保存，避免先固定为 List<object> 后再以字符串键写入而生成无效 IL。
             else if ((node.Value is ListLiteralExpression { Elements.Count: 0 } or ListLangValue { Value.Count: 0, Values.Count: 0 }) &&
-                     local.GetLocalVar(node.Id.IdName) is null)
+                     local.GetLocalVar(node.Id.IdName) is null &&
+                     !local.TryGetSharedCapturedLocal(node.Id.IdName, out _))
             {
                 node.Value.Accept(this);
                 var target = local.GetOrCreateLocalVar(ilGenerator, node.Id.IdName, typeof(object));
@@ -3268,8 +3333,6 @@ public partial class CompilerVisitor
                 bool isCompatible = expectedReturnType == returnType ||
                                    expectedReturnType.IsAssignableFrom(returnType) ||
                                    returnType == typeof(object) ||
-                                   // 枚举成员在 IL 里是底层 int32
-                                   (expectedReturnType.IsEnum && returnType == typeof(int)) ||
                                    ReturnStatementRuntimeExtensions.IsBasicTypeConversionAllowed(expectedReturnType, returnType);
 
                 // 如果返回类型不匹配且不能自动转换：不要生成无效 IL，也不做编译期拒绝——

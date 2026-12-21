@@ -1,0 +1,88 @@
+ M Docs/API_REFERENCE.md
+ M Docs/Old8Lang.ebnf
+ M Docs/Old8Lang_Grammar.md
+ M Docs/examples/language-basics.old8
+ M Old8Lang.Benchmarks/Benchmarks/VM/Suites/VMNightlyPerformanceBenchmarks.cs
+ M Old8Lang.Benchmarks/Tools/CompileChurnRunner.cs
+ M Old8Lang.Compiler/Helpers/ExceptionHelper.cs
+ M Old8Lang.Compiler/OperationHelpers/DotOperatorILHelper.cs
+ M Old8Lang.Compiler/OperationHelpers/TypeCheckILHelper.cs
+ M Old8Lang.Compiler/Visitors/CompilerVisitor.ExpressionsAndValues.cs
+ M Old8Lang.Compiler/Visitors/CompilerVisitor.Statements.cs
+ M Old8Lang.Compiler/Visitors/CompilerVisitor.Statements2.cs
+ M Old8Lang.Core/LangParser/Core/ParserContext.cs
+ M Old8Lang.Core/LangParser/LangToken.cs
+ M Old8Lang.Interpreter/LangInterpreter.cs
+ M Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs
+ M Old8Lang.Interpreter/Visitors/InterpreterVisitor.Values.cs
+ M Old8Lang.Observability/Profiler/PerformanceCollector.cs
+ M Old8Lang.Runtime/AST/Expression/Value/Async/TaskLangValue.cs
+ M Old8Lang.Runtime/AST/Expression/Value/Special/Instance.cs
+ M Old8Lang.Runtime/AST/Visitor/TypeInferenceVisitor.ExpressionsAndValues.cs
+ M Old8Lang.Runtime/Bytecode/Closures/ClosureEnvironment.cs
+ M Old8Lang.Runtime/Compiler/CodeGeneration/LocalManager.cs
+ M Old8Lang.Runtime/Compiler/Helpers/IlAsyncGeneratorStream.cs
+ M Old8Lang.Runtime/Execution/LegacyNodeExtensions/ControlFlow/LoopVariableBinding.cs
+ M Old8Lang.Runtime/Execution/LegacyNodeExtensions/ControlFlow/TryStatementRuntimeExtensions.cs
+ M Old8Lang.Runtime/Execution/Modules/UnifiedModule.cs
+ M Old8Lang.Runtime/Execution/Nodes/SuperProxy.cs
+ M Old8Lang.Runtime/GlobalFunctions/Implementations/ExecFunction.cs
+ M Old8Lang.Runtime/ModuleSystem/Core/ModuleSystemService.cs
+ M Old8Lang.Syntax/LangParser/Core/ParserBase.cs
+ M Old8Lang.Syntax/LangParser/Parsers/ExpressionParser.cs
+ M Old8Lang.Syntax/LangParser/Parsers/PrimaryParser.Main.cs
+ M Old8Lang.Syntax/LangParser/Parsers/StatementParser.CompoundAssignment.cs
+ M Old8Lang.Syntax/LangParser/Parsers/StatementParser.Main.cs
+ M Old8Lang.Syntax/Literals/LiteralSyntax.cs
+ M Old8Lang.VirtualMachine/Bytecode/ModuleSystem/ModuleRegistry.cs
+ M Old8Lang.VirtualMachine/Bytecode/Optimization/BytecodeOptimizer.cs
+ M Old8Lang.VirtualMachine/VM/Helpers/VirtualMachine.Helpers.CallDispatch.cs
+ M Old8Lang.VirtualMachine/VM/Helpers/VirtualMachine.Helpers.ModuleAndObject.cs
+ M Old8Lang.VirtualMachine/VM/Instructions/VirtualMachine.Instructions.Exception.cs
+ M Old8Lang.VirtualMachine/VM/Instructions/VirtualMachine.Instructions.Main.cs
+ M Old8Lang.VirtualMachine/VM/Instructions/VirtualMachine.Instructions.Module.cs
+ M Old8Lang.VirtualMachine/VM/VirtualMachine.Core.cs
+ M Old8Lang.VirtualMachine/VM/VirtualMachine.Exceptions.cs
+ M tests/Catalog/known-defects.json
+ M tests/Old8Lang.Tests.Backends/Async/TaskFactoryValueCrossModeTests.cs
+ M tests/Old8Lang.Tests.Backends/Compiler/Async/AwaitInterleavingMatrixTests.cs
+ M tests/Old8Lang.Tests.Backends/Compiler/Generators/AsyncGeneratorSameProcessProbeTests.cs
+ M tests/Old8Lang.Tests.Backends/Compiler/Modules/Extern/PythonProcessExitTests.cs
+ M tests/Old8Lang.Tests.Backends/Compiler/Modules/ModuleAliasSameNameFunctionCrossModeTests.cs
+ M tests/Old8Lang.Tests.Backends/Errors/ErrorFoundationCrossModeTests.Business.cs
+ M tests/Old8Lang.Tests.Backends/Errors/TryElseS5CrossModeTests.cs
+ M tests/Old8Lang.Tests.Backends/Stage2/Stage2SemanticsTests.cs
+ M tests/Old8Lang.Tests.Backends/VirtualMachine/Concurrency/VMConcurrencyAtomicIntTests.cs
+ M tests/Old8Lang.Tests.Backends/VirtualMachine/Modules/ImportedSuperCrossModeTests.cs
+ M tests/Old8Lang.Tests.Conformance/Infrastructure/BackendAdapters.cs
+ M tests/Old8Lang.Tests.Conformance/Infrastructure/ConformanceFrameworkSelfTests.cs
+ M tests/Old8Lang.Tests.Integration/Benchmarks/CompileChurnAcceptanceTests.cs
+ M tests/Old8Lang.Tests.LanguageServer/Protocol/LspClientServerProcessEndToEndTests.cs
+ M tests/Old8Lang.Tests.LanguageServer/Services/DiagnosticsSchedulerTests.cs
+ M tests/Old8Lang.Tests.Libraries/Net/HttpWebClientTests.cs
+ M tests/Old8Lang.Tests.Parser/Infrastructure/ParserCorpusCatalog.cs
+ M tests/Old8Lang.Tests.Parser/Statements/CompoundAssignmentAndSafeIndexParserTests.cs
+ M tests/Old8Lang.Tests.Parser/Statements/ParserLineTerminationAndDeferScopeTests.cs
+ M tests/Old8Lang.Tests.Runtime/Diagnostics/PerformanceEvolutionTests.cs
+ D tests/TestFiles/Backends/Interpreter/.old8ide/session.json
+ D tests/TestFiles/Integration/Projects/Environment/.old8ide/session.json
+ D tests/TestFiles/Integration/Projects/PackageIntegrationTest/.old8ide/session.json
+ M tests/TestFiles/Parser/Differential/manifest.json
+ M tests/TestFiles/Parser/Differential/records/test_comprehensive_syntax_coverage.old8.txt
+ M tests/TestFiles/Parser/Syntax/test_comprehensive_syntax_coverage.old8
+ M tests/TestFiles/resource-index.json
+ M tests/Tools/refresh_resource_index.py
+ M tests/Tools/test_refresh_resource_index.py
+?? Old8Lang.Compiler/Helpers/CaptureCellPlanner.cs
+?? Old8Lang.Runtime/Execution/NativeAssemblyLoader.cs
+?? "changes/2026-12-20-Todo\345\255\230\351\207\217\351\227\256\351\242\230\344\277\256\345\244\215/artifacts/"
+?? tests/Old8Lang.Tests.Backends/Async/AsyncForDestructuringCrossModeTests.cs
+?? tests/Old8Lang.Tests.Backends/Async/TaskWaitAllAssignmentCrossModeTests.cs
+?? tests/Old8Lang.Tests.Backends/Compiler/Async/AsyncObservationProbeTests.cs
+?? tests/Old8Lang.Tests.Backends/Compiler/Closures/NestedBlockCaptureCrossModeTests.cs
+?? tests/Old8Lang.Tests.Backends/Compiler/EnumArgumentConversionCrossModeTests.cs
+?? tests/Old8Lang.Tests.Backends/Compiler/NumericSeparatorCrossModeTests.cs
+?? tests/Old8Lang.Tests.Backends/Compiler/TupleAssignmentLineBoundaryCrossModeTests.cs
+?? tests/Old8Lang.Tests.Backends/Errors/ErrorFoundationCrossModeTests.OrdinaryClassAlias.cs
+?? tests/Old8Lang.Tests.Backends/Interpreter/TypeSystem/NativeAssemblyLoaderTests.cs
+?? tests/Old8Lang.Tests.Parser/Lexing/NumericSeparatorLexingTests.cs

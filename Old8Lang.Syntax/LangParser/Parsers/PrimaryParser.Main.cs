@@ -339,8 +339,8 @@ public partial class PrimaryParser(
                 return ParseGenericInstantiation();
             }
 
-            // 检查是否是函数调用：func(...)
-            if (Peek().Type == LangTokenType.LeftParen)
+            // 检查是否是函数调用：func(...)；跨行的元组解构赋值左侧不是调用参数
+            if (Peek().Type == LangTokenType.LeftParen && !IsLineBrokenTupleAssignmentAfterCurrentToken())
             {
                 return ParseInstantiate();
             }
@@ -384,7 +384,8 @@ public partial class PrimaryParser(
                                            Peek().Line == CurrentToken.Line => ParseListInitOrSlice(),
             LangTokenType.Identifier when Peek().Type == LangTokenType.LessThan && IsLikelyGenericInstantiation() =>
                 ParseGenericInstantiation(),
-            LangTokenType.Identifier when Peek().Type == LangTokenType.LeftParen => ParseInstantiate(),
+            LangTokenType.Identifier when Peek().Type == LangTokenType.LeftParen &&
+                                           !IsLineBrokenTupleAssignmentAfterCurrentToken() => ParseInstantiate(),
             LangTokenType.Identifier => ParseIdentifier(),
             LangTokenType.True or LangTokenType.False => ParseBoolLiteral(),
             LangTokenType.Null => ParseNullLiteral(),

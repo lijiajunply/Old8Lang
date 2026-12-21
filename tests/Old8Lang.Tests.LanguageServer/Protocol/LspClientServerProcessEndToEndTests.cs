@@ -114,7 +114,7 @@ public class LspClientServerProcessEndToEndTests : IDisposable
                     ["text"] = source
                 }
             });
-            var openDiag = await client.WaitForNotificationAsync("textDocument/publishDiagnostics");
+            var openDiag = await client.WaitForDiagnosticsAsync(fileUri, version: 1);
             Assert.Empty((JArray)openDiag["diagnostics"]!);
 
             // 3. Type Hierarchy over real stdio
@@ -187,7 +187,10 @@ public class LspClientServerProcessEndToEndTests : IDisposable
                 ["textDocument"] = new JObject { ["uri"] = fileUri, ["version"] = 3 },
                 ["contentChanges"] = new JArray { new JObject { ["text"] = "ok <- 123\nPrintLine(ok)\n" } }
             });
-            var settledDiag = await client.WaitForNotificationAsync("textDocument/publishDiagnostics");
+            // 诊断通知按 URI 与文档版本关联：v2 的诊断即使先到达也不是最终结果，
+            // 必须等到 v3（与 didChange 版本一致）且最终诊断为空。
+            var settledDiag = await client.WaitForDiagnosticsAsync(fileUri, version: 3);
+            Assert.Equal(3, settledDiag["version"]?.Value<int>());
             Assert.Empty((JArray)settledDiag["diagnostics"]!);
 
             // 7. shutdown + exit
@@ -289,13 +292,39 @@ public class LspClientServerProcessEndToEndTests : IDisposable
             await WriteFrameAsync(msg);
         }
 
-        public async Task<JToken> WaitForNotificationAsync(string expectedMethod, int timeoutMs = 15_000)
+        public Task<JToken> WaitForNotificationAsync(string expectedMethod, int timeoutMs = 15_000) =>
+            WaitForNotificationAsync(frame => frame["method"]?.ToString() == expectedMethod, timeoutMs);
+
+        public Task<JToken> WaitForDiagnosticsAsync(string uri, int? version = null, int timeoutMs = 15_000) =>
+            WaitForNotificationAsync(frame =>
+            {
+                if (frame["method"]?.ToString() != "textDocument/publishDiagnostics")
+                {
+                    return false;
+                }
+
+                var parameters = frame["params"];
+                if (parameters?["uri"]?.ToString() != uri)
+                {
+                    return false;
+                }
+
+                return version is null || parameters["version"]?.Value<int>() == version.Value;
+            }, timeoutMs);
+
+        private async Task<JToken> WaitForNotificationAsync(Func<JObject, bool> matches, int timeoutMs)
         {
             var kept = new Queue<(string Method, JToken Params)>();
             while (_notifications.Count > 0)
             {
                 var item = _notifications.Dequeue();
-                if (item.Method == expectedMethod)
+                var frame = new JObject
+                {
+                    ["jsonrpc"] = "2.0",
+                    ["method"] = item.Method,
+                    ["params"] = item.Params
+                };
+                if (matches(frame))
                 {
                     while (_notifications.Count > 0) kept.Enqueue(_notifications.Dequeue());
                     while (kept.Count > 0) _notifications.Enqueue(kept.Dequeue());
@@ -319,7 +348,7 @@ public class LspClientServerProcessEndToEndTests : IDisposable
                     });
                     continue;
                 }
-                if (frame["method"]?.ToString() == expectedMethod)
+                if (frame["method"] != null && matches(frame))
                 {
                     return frame["params"] ?? new JObject();
                 }

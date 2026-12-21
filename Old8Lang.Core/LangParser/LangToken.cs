@@ -223,34 +223,13 @@ public static class LangTokenizer
                     var startIndex = i; // 记录起始位置（包括负号）
                     i++; // 跳过负号
 
-                    // 扫描数字部分（小数点后必须还有数字，见 IsFractionPoint）
-                    while (i < code.Length && (char.IsDigit(code[i]) || IsFractionPoint(code, i)))
-                    {
-                        i++;
-                    }
-
-                    // 处理科学计数法
-                    if (i < code.Length && char.ToLower(code[i]) == 'e')
-                    {
-                        i++; // 跳过 'e' 或 'E'
-
-                        // 处理指数符号 (+/-)
-                        if (i < code.Length && (code[i] == '+' || code[i] == '-'))
-                        {
-                            i++;
-                        }
-
-                        // 处理指数数字
-                        while (i < code.Length && char.IsDigit(code[i]))
-                        {
-                            i++;
-                        }
-                    }
+                    // 扫描数字部分（小数点后必须还有数字，见 IsFractionPoint；下划线只能位于数字之间）
+                    ScanNumberDigitsWithSeparators(code, ref i, line, column);
+                    ScanExponentWithSeparators(code, ref i, line, column);
 
                     // 使用 Span 切片，避免 StringBuilder
-                    var numberSpan = code.AsSpan(startIndex, i - startIndex);
+                    var numberSpan = code.AsSpan(startIndex, i - startIndex + 1);
                     tokens.Add(new LangToken(new string(numberSpan), LangTokenType.Number, line, startIndex - column));
-                    i--; // 回退一位，因为外层循环会 i++
                     continue;
                 }
 
@@ -923,30 +902,10 @@ public static class LangTokenizer
             {
                 var startIndex = i; // 记录数字起始位置
 
-                // 扫描数字部分（整数和小数）：小数点只在后面还有数字（或科学计数法指数）时
-                // 才归入数字，否则 `42.ToStr()` 会把 `42.` 吞成浮点字面量。
-                while (i + 1 < code.Length && (char.IsDigit(code[i + 1]) || IsFractionPoint(code, i + 1)))
-                {
-                    i++;
-                }
-
-                // 处理科学计数法 (e.g., 1.23e3, 1.23E-4, 1e10)
-                if (i + 1 < code.Length && char.ToLower(code[i + 1]) == 'e')
-                {
-                    i++; // 跳过 'e' 或 'E'
-
-                    // 处理指数符号 (+/-)
-                    if (i + 1 < code.Length && (code[i + 1] == '+' || code[i + 1] == '-'))
-                    {
-                        i++;
-                    }
-
-                    // 处理指数数字
-                    while (i + 1 < code.Length && char.IsDigit(code[i + 1]))
-                    {
-                        i++;
-                    }
-                }
+                // 扫描数字部分（整数和小数）：小数点只在后面还有数字时归入数字，
+                // 避免 `42.ToStr()` 把 `42.` 吞成浮点字面量；下划线只能位于数字之间。
+                ScanNumberDigitsWithSeparators(code, ref i, line, column);
+                ScanExponentWithSeparators(code, ref i, line, column);
 
                 // 使用 Span 切片，避免 StringBuilder 和 Substring
                 var numberSpan = code.AsSpan(startIndex, i - startIndex + 1);
@@ -1210,6 +1169,83 @@ public static class LangTokenizer
 
         // 空白、换行、运算符等：保留 `1.` 作为浮点字面量
         return true;
+    }
+
+    /// <summary>
+    /// 从当前数字字符继续扫描十进制整数/小数部分；下划线分隔符只能出现在两个数字之间，
+    /// 连续、尾随或紧邻小数点/指数的非法写法在对应下划线位置报语法错误。
+    /// </summary>
+    private static void ScanNumberDigitsWithSeparators(string code, ref int i, int line, int column)
+    {
+        while (i + 1 < code.Length)
+        {
+            var next = code[i + 1];
+            if (char.IsDigit(next) || IsFractionPoint(code, i + 1))
+            {
+                i++;
+                continue;
+            }
+
+            if (next == '_')
+            {
+                if (i + 2 >= code.Length || !char.IsDigit(code[i + 2]))
+                {
+                    throw new SyntaxError("_", line, i + 1 - column,
+                        "数字分隔符 '_' 只能位于两个数字之间");
+                }
+
+                i++;
+                continue;
+            }
+
+            if (next == '.' && i + 2 < code.Length && code[i + 2] == '_')
+            {
+                throw new SyntaxError("_", line, i + 2 - column,
+                    "数字分隔符 '_' 只能位于两个数字之间");
+            }
+
+            break;
+        }
+    }
+
+    private static void ScanExponentWithSeparators(string code, ref int i, int line, int column)
+    {
+        if (i + 1 >= code.Length || (code[i + 1] != 'e' && code[i + 1] != 'E'))
+            return;
+
+        i++; // 跳过 e/E
+        if (i + 1 < code.Length && (code[i + 1] == '+' || code[i + 1] == '-'))
+            i++;
+
+        if (i + 1 < code.Length && code[i + 1] == '_')
+        {
+            throw new SyntaxError("_", line, i + 1 - column,
+                "数字分隔符 '_' 只能位于两个数字之间");
+        }
+
+        while (i + 1 < code.Length)
+        {
+            var next = code[i + 1];
+            if (char.IsDigit(next))
+            {
+                i++;
+                continue;
+            }
+
+            if (next == '_')
+            {
+                if (i + 2 >= code.Length || !char.IsDigit(code[i + 2]))
+                {
+                    throw new SyntaxError("_", line, i + 1 - column,
+                        "数字分隔符 '_' 只能位于两个数字之间");
+                }
+
+                i++;
+                continue;
+            }
+
+            break;
+        }
     }
 }
 

@@ -520,9 +520,14 @@ public class LocalManager
 
     /// <summary>
     /// 当前语句嵌套的块深度：函数体顶层为 1，if/loop/try 等内部为 2+。
-    /// 只在顶层直线代码把闭包捕获的局部升级为共享单元，避免分支未执行时读到未初始化单元。
     /// </summary>
     internal int BlockDepth { get; set; }
+
+    /// <summary>
+    /// 当前函数体的闭包捕获共享单元计划（按声明身份标记，在声明所属生命周期分配单元）。
+    /// 由 IL 编译器在进入函数体时填充，非 IL 后端保持 null。
+    /// </summary>
+    internal object? CapturePlan { get; set; }
 
     /// <summary>
     /// 正在编译直接作为 <c>return</c> 返回值的 lambda 表达式时为 true：
@@ -541,7 +546,7 @@ public class LocalManager
     /// 对进入前已存在绑定的赋值不在移除范围内，写穿语义保持不变。
     /// </remarks>
     public BlockScopeSnapshot PushBlockScope() =>
-        new(LocalVar.Keys, AsyncStateMachineGenerator?.SnapshotVisibleVariables());
+        new(LocalVar.Keys, SharedCapturedLocals.Keys, AsyncStateMachineGenerator?.SnapshotVisibleVariables());
 
     /// <summary>退出控制流语句体的块作用域，移除体内新声明的局部绑定。</summary>
     public void PopBlockScope(BlockScopeSnapshot scope)
@@ -562,6 +567,14 @@ public class LocalManager
                 CaptureTryElseBinding(name);
                 RemoveBlockScopedBinding(name);
             }
+        }
+
+        // 块内首次声明并被提升为共享单元的局部只在所属块生命周期内有效，
+        // 避免同名变量在相邻分支/下一轮块里串用旧单元。
+        foreach (var name in SharedCapturedLocals.Keys.ToList())
+        {
+            if (!scope.BoundSharedNames.Contains(name))
+                SharedCapturedLocals.Remove(name);
         }
 
         // 异步状态机的提升字段不登记在 LocalVar 里，块结束后要让名字解析重新不可见，
@@ -778,13 +791,19 @@ public class LocalManager
     /// </summary>
     public sealed class BlockScopeSnapshot
     {
-        internal BlockScopeSnapshot(IEnumerable<string> boundNames, HashSet<string>? asyncVisibleVariables = null)
+        internal BlockScopeSnapshot(
+            IEnumerable<string> boundNames,
+            IEnumerable<string> boundSharedNames,
+            HashSet<string>? asyncVisibleVariables = null)
         {
             BoundNames = new HashSet<string>(boundNames, StringComparer.Ordinal);
+            BoundSharedNames = new HashSet<string>(boundSharedNames, StringComparer.Ordinal);
             AsyncVisibleVariables = asyncVisibleVariables;
         }
 
         internal HashSet<string> BoundNames { get; }
+
+        internal HashSet<string> BoundSharedNames { get; }
 
         /// <summary>进入块之前异步状态机里可见的提升变量；非异步编译为 null。</summary>
         internal HashSet<string>? AsyncVisibleVariables { get; }

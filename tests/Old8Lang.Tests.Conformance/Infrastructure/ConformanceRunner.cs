@@ -574,12 +574,18 @@ public sealed class ConformanceRunner
         var tol = caseDef.CommonExpectation.FloatTolerance;
         var allowNaN = caseDef.CommonExpectation.AllowNaNEquality;
         var distNegZero = caseDef.CommonExpectation.DistinguishNegativeZero;
+        // 自定义断言已逐模式校验原始输出（例如归一化耗时）；此时若未再声明固定 stdout，
+        // 跨模式的不归一化原文差异不应重复判失败。
+        var customVerifierOwnsStdout =
+            caseDef.CommonExpectation.CustomVerifier is not null &&
+            string.IsNullOrEmpty(caseDef.CommonExpectation.ExpectedStdout);
 
         for (var i = 1; i < commonSucceeded.Length; i++)
         {
             var other = commonSucceeded[i];
 
-            if (!string.Equals(baseline.Execution.Stdout, other.Execution.Stdout, StringComparison.Ordinal))
+            if (!customVerifierOwnsStdout &&
+                !string.Equals(baseline.Execution.Stdout, other.Execution.Stdout, StringComparison.Ordinal))
             {
                 discrepancies.Add(new CrossModeDiscrepancy
                 {

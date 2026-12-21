@@ -406,7 +406,14 @@ public static class BytecodeOptimizer
                    instructions[target].IntOperand != target &&
                    hops < 16)
             {
-                target = instructions[target].IntOperand;
+                int next = instructions[target].IntOperand;
+                if (func.ExceptionTable.Count > 0 &&
+                    FoldWouldBypassFinallyUnwind(func, instructions, i, instr, target, next))
+                {
+                    break;
+                }
+
+                target = next;
                 hops++;
             }
 
@@ -834,6 +841,60 @@ public static class BytecodeOptimizer
         OpCode.BranchIfGreater or
         OpCode.BranchIfLessEqual or
         OpCode.BranchIfLess;
+
+    /// <summary>
+    /// 判断把分支直接折叠到 <paramref name="nextTarget"/> 是否会绕过中间 <see cref="OpCode.Jump"/>
+    /// 的 finally 展开，或改变原跳转应执行的 finally 顺序。
+    /// </summary>
+    private static bool FoldWouldBypassFinallyUnwind(
+        FunctionMetadata func,
+        IReadOnlyList<Instruction> instructions,
+        int sourceIndex,
+        Instruction sourceInstr,
+        int intermediateJumpIndex,
+        int nextTarget)
+    {
+        // 中间 Jump 自身离开保护区时会派发 finally，折叠后会绕过它
+        if (CollectJumpFinallyStarts(func, intermediateJumpIndex, nextTarget).Count > 0)
+        {
+            return true;
+        }
+
+        // 原指令本身是 Jump 时，折叠前后的展开义务必须一致
+        if (sourceInstr.OpCode == OpCode.Jump)
+        {
+            var original = CollectJumpFinallyStarts(func, sourceIndex, intermediateJumpIndex);
+            var folded = CollectJumpFinallyStarts(func, sourceIndex, nextTarget);
+            if (!original.SequenceEqual(folded))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static List<int> CollectJumpFinallyStarts(FunctionMetadata func, int fromIp, int target)
+    {
+        var result = new List<int>();
+        // 优化期间不能调用 GetExceptionDispatchCandidates：它按编译前指令偏移缓存分发表，
+        // 重写指令后会留下失真缓存。这里直接按异常表计算同一口径。
+        foreach (var entry in func.ExceptionTable)
+        {
+            if ((!entry.IsInTryBlock(fromIp) && !entry.IsInCatchBlock(fromIp)) ||
+                entry.FinallyStart < 0)
+            {
+                continue;
+            }
+
+            if (target < entry.TryStart || target >= entry.FinallyEnd)
+            {
+                result.Add(entry.FinallyStart);
+            }
+        }
+
+        return result;
+    }
 
     private static HashSet<int> CollectProtectedTargets(FunctionMetadata func)
     {

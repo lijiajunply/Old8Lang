@@ -238,7 +238,17 @@ public partial class SuperProxy(AnyLangValue currentInstance, VariateManager var
 
         // 优先沿当前执行类模板捕获的直接父类解析，隔离模块内定义的父类
         // 不必泄漏到宿主作用域也能参与 super 与继承链解析。
-        if (variateManager.ResolveTypeTemplate(startClassName) is { } executingTemplate)
+        var executingTemplate = variateManager.ResolveTypeTemplate(startClassName);
+        if (executingTemplate is null &&
+            currentInstance.Metadata.SourceTemplate is { } sourceTemplate &&
+            string.Equals(sourceTemplate.ClassName, startClassName, StringComparison.Ordinal))
+        {
+            // 模块类通过选择性别名导入后，方法仍在模块自身类名（Child）上执行，
+            // 调用方作用域里只有别名；此时改用实例元数据保留的声明处模板解析被捕获的父类。
+            executingTemplate = sourceTemplate;
+        }
+
+        if (executingTemplate is not null)
         {
             return executingTemplate.ResolveParentTemplate(variateManager)?.BuildMetadata(variateManager);
         }

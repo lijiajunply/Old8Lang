@@ -36,8 +36,7 @@ public sealed class ExecFunction : BaseGlobalFunction
 
     protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
     {
-        // IL 模式暂不支持动态代码执行
-        ilGenerator.Emit(OpCodes.Ldnull);
+        // IL 模式暂不支持动态代码执行：保持合法无操作 IL（不向栈压入值；返回类型为 void）。
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)

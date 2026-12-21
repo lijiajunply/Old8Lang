@@ -549,10 +549,17 @@ public partial class VirtualMachine
         // 自定义类 / 接口 / Mixin 零分配快速路径（使用预计算 ClassInstanceLayout）
         if (val.Kind == VmValueKind.Object &&
             val.ObjectRef is BytecodeObjectInstance bObj &&
-            bObj.Layout is { } bLayout &&
             typeName.AsSpan().IndexOfAny(ComplexTypeChars) < 0)
         {
-            if (bLayout.IsAssignableTo(typeName))
+            // 普通类按当前可见声明解析身份：选择性别名导入只绑定别名，未导入的原名
+            // 不得因为对象自身类名恰好相同而命中；别名解析到同一声明时正常命中。
+            var visibleClassMatch = TryMatchVisibleUserClass(bObj, typeName, sourceFile, definingFile);
+            if (visibleClassMatch.HasValue)
+            {
+                return visibleClassMatch.Value;
+            }
+
+            if (bObj.Layout is { } bLayout && bLayout.IsAssignableTo(typeName))
             {
                 return true;
             }
@@ -758,8 +765,87 @@ public partial class VirtualMachine
             "null" => val is null,
             "any" => true,
             "object" => true,
-            _ => CheckCustomType(typeName, val)
+            _ => CheckCustomType(typeName, val, sourceFile, definingFile)
         };
+    }
+
+    /// <summary>
+    /// 普通类实例的可见类型身份匹配。返回 <c>null</c> 表示该类型名不是简单类名，
+    /// 或目标是接口/Mixin/内置错误名，交回既有名称匹配路径。
+    /// </summary>
+    private bool? TryMatchVisibleUserClass(BytecodeObjectInstance instance, string typeName,
+        string? sourceFile, BytecodeFile? definingFile)
+    {
+        // 没有帧文件上下文（如形参类型热路径校验）时无法判断调用方可见名，
+        // 保持既有按类名匹配语义；显式类型操作/捕获检查才有可见性作用域。
+        if (string.IsNullOrEmpty(sourceFile) && definingFile is null)
+        {
+            return null;
+        }
+
+        var normalized = typeName.TrimEnd('?');
+        if (normalized.Length == 0 ||
+            normalized is "Exception" or "Old8Exception" or "any" or "object" or "null" ||
+            normalized.IndexOfAny(['<', '>', '.', '$', '|', '&']) >= 0)
+        {
+            return null;
+        }
+
+        var visibleFile = ResolveVisibleBytecodeFile(sourceFile, definingFile);
+        if (DeclaresInterfaceOrMixin(visibleFile, normalized))
+        {
+            return null;
+        }
+
+        foreach (var moduleName in _moduleRegistry.GetLoadedModuleNames())
+        {
+            var moduleFile = _moduleRegistry.GetModule(moduleName)?.BytecodeFile;
+            if (moduleFile is not null && DeclaresInterfaceOrMixin(moduleFile, normalized))
+            {
+                return null;
+            }
+        }
+
+        var resolvedClass = ResolveVisibleClassForTypeName(normalized, visibleFile);
+        if (resolvedClass is null)
+        {
+            return false;
+        }
+
+        if (instance.Metadata is null)
+        {
+            return instance.ClassName == resolvedClass.Name;
+        }
+
+        var classFile = FindClassModule(instance.Metadata)?.BytecodeFile ?? visibleFile;
+        foreach (var (metadata, _) in GetClassHierarchyWithFiles(instance.Metadata, classFile))
+        {
+            if (ReferenceEquals(metadata, resolvedClass))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool DeclaresInterfaceOrMixin(BytecodeFile file, string name)
+    {
+        if (file.Interfaces.Any(item => item.Name == name) ||
+            file.Mixins.Any(item => item.Name == name))
+        {
+            return true;
+        }
+
+        // 泛型接口/带泛参的接口不一定写入 file.Interfaces；类的实现列表仍记录接口名。
+        foreach (var cls in file.Classes)
+        {
+            if (cls.ImplementsInterfaces.Contains(name, StringComparer.Ordinal) ||
+                cls.Mixins.Contains(name, StringComparer.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -1701,7 +1787,8 @@ public partial class VirtualMachine
         return result.ToArray();
     }
 
-    private bool CheckCustomType(string typeName, object? val)
+    private bool CheckCustomType(string typeName, object? val, string? sourceFile = null,
+        BytecodeFile? definingFile = null)
     {
         // 类型化 catch：catch 块按语言错误类型名匹配（如 catch (ZeroDivisionError e)），
         // 与解释器的 IsMatch 一致，按异常类型自身的继承链比较。
@@ -1724,6 +1811,10 @@ public partial class VirtualMachine
 
         if (val is BytecodeObjectInstance instance)
         {
+            var visibleClassMatch = TryMatchVisibleUserClass(instance, typeName, sourceFile, definingFile);
+            if (visibleClassMatch.HasValue)
+                return visibleClassMatch.Value;
+
             // 规范化类型名称：去掉可空标记进行比较
             // 例如：Container$int? 和 Container$int 应该匹配
             var normalizedTypeName = typeName.TrimEnd('?');

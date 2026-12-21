@@ -62,6 +62,76 @@ public abstract class ParserBase(ParserContext context)
     protected LangToken Peek(int offset = 1) => Context.Peek(offset);
 
     /// <summary>
+    /// 当前标识符与下一行左括号之间跨行，且该括号组是元组解构赋值左侧
+    /// （括号内仅标识符/逗号/嵌套括号，配对右括号后紧跟 &lt;-）。
+    /// </summary>
+    protected bool IsLineBrokenTupleAssignmentAfterCurrentToken()
+    {
+        if (Peek().Type != LangTokenType.LeftParen || Peek().Line <= CurrentToken.Line)
+        {
+            return false;
+        }
+
+        return IsTupleAssignmentTargetGroup(CurrentIndex + 1);
+    }
+
+    /// <summary>
+    /// 判断从 <paramref name="leftParenIndex"/> 开始的括号组是否可确认为解构赋值左侧。
+    /// </summary>
+    protected bool IsTupleAssignmentTargetGroup(int leftParenIndex)
+    {
+        if (leftParenIndex < 0 || leftParenIndex >= Tokens.Count ||
+            Tokens[leftParenIndex].Type != LangTokenType.LeftParen)
+        {
+            return false;
+        }
+
+        var depth = 0;
+        var identifiers = 0;
+        var onlyTargets = true;
+        for (var index = leftParenIndex; index < Tokens.Count; index++)
+        {
+            var token = Tokens[index];
+            switch (token.Type)
+            {
+                case LangTokenType.LeftParen:
+                    depth++;
+                    break;
+                case LangTokenType.RightParen:
+                    depth--;
+                    if (depth == 0)
+                    {
+                        return onlyTargets && identifiers >= 1 &&
+                               index + 1 < Tokens.Count &&
+                               Tokens[index + 1].Type == LangTokenType.Assignment;
+                    }
+
+                    if (depth < 0)
+                    {
+                        return false;
+                    }
+
+                    break;
+                case LangTokenType.Identifier:
+                    identifiers++;
+                    break;
+                case LangTokenType.Comma:
+                    break;
+                default:
+                    onlyTargets = false;
+                    break;
+            }
+
+            if (!onlyTargets)
+            {
+                return false;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// 获取错误位置附近的源代码上下文及其起始行号
     /// </summary>
     /// <param name="line">错误行号（从1开始）</param>

@@ -1,3 +1,4 @@
+using Old8Lang.AST.Expression;
 using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
 
@@ -28,6 +29,21 @@ public static class ExceptionHelper
             var payload = thrown.GetNativePayload();
             if (BusinessErrorRuntime.GetState(payload) is not null)
                 return BusinessErrorRuntime.MatchesExpectedName(payload, exceptionType, expectedIdentity);
+
+            // 普通类实例按可见声明编译出的类型身份匹配：选择性别名在调用方登记到
+            // ClassVar，未导入的原名不登记，因此未声明名字不会因对象类名相同而误命中。
+            if (expectedIdentity is not null)
+            {
+                if (payload is not null && expectedIdentity.IsInstanceOfType(payload))
+                    return true;
+
+                if (payload is LangValueType payloadValue &&
+                    payloadValue.GetValue() is { } nativePayload &&
+                    expectedIdentity.IsInstanceOfType(nativePayload))
+                    return true;
+
+                return false;
+            }
 
             var thrownType = thrown.Value.TypeToString();
             return thrownType == exceptionType || LangErrorTypes.IsSameOrSubtype(thrownType, exceptionType);

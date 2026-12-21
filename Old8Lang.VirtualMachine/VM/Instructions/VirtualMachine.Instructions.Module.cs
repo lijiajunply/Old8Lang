@@ -28,8 +28,9 @@ public partial class VirtualMachine
                 var operands = (object[])instruction.Operand!;
                 string moduleName = (string)operands[0];
                 string symbolName = (string)operands[1];
+                var runtimeModuleName = ResolveModuleRuntimeName(moduleName);
 
-                if (!_moduleRegistry.TryGetModuleSymbol(moduleName, symbolName, out var symbol))
+                if (!_moduleRegistry.TryGetModuleSymbol(runtimeModuleName, symbolName, out var symbol))
                 {
                     throw new ImportError(GetPosition(instruction), moduleName,
                         $"模块 '{moduleName}' 中未找到符号 '{symbolName}'");
@@ -37,7 +38,7 @@ public partial class VirtualMachine
 
                 // 将符号添加到当前全局变量（导出值为 null 的变量同样算导入成功）
                 SetGlobalValue(symbolName, symbol);
-                RecordImportedGlobalAlias(symbolName, moduleName, symbolName);
+                RecordImportedGlobalAlias(symbolName, runtimeModuleName, symbolName);
             }
                 break;
 
@@ -48,8 +49,9 @@ public partial class VirtualMachine
                 string moduleName = (string)operands[0];
                 string symbolName = (string)operands[1];
                 string alias = (string)operands[2];
+                var runtimeModuleName = ResolveModuleRuntimeName(moduleName);
 
-                if (!_moduleRegistry.TryGetModuleSymbol(moduleName, symbolName, out var symbol))
+                if (!_moduleRegistry.TryGetModuleSymbol(runtimeModuleName, symbolName, out var symbol))
                 {
                     throw new ImportError(GetPosition(instruction), moduleName,
                         $"模块 '{moduleName}' 中未找到符号 '{symbolName}'");
@@ -57,7 +59,7 @@ public partial class VirtualMachine
 
                 // 使用别名添加到全局变量
                 SetGlobalValue(alias, symbol);
-                RecordImportedGlobalAlias(alias, moduleName, symbolName);
+                RecordImportedGlobalAlias(alias, runtimeModuleName, symbolName);
             }
                 break;
 
@@ -65,8 +67,9 @@ public partial class VirtualMachine
             {
                 // 导入所有符号: import * from "module"
                 string moduleName = (string)instruction.Operand!;
+                var runtimeModuleName = ResolveModuleRuntimeName(moduleName);
 
-                var module = _moduleRegistry.GetModule(moduleName);
+                var module = _moduleRegistry.GetModule(runtimeModuleName);
                 if (module == null)
                 {
                     throw new ImportError(GetPosition(instruction), moduleName, $"模块 '{moduleName}' 未加载");
@@ -77,7 +80,7 @@ public partial class VirtualMachine
                 {
                     var symbol = module.GetSymbol(symbolName);
                     SetGlobalValue(symbolName, symbol);
-                    RecordImportedGlobalAlias(symbolName, moduleName, symbolName);
+                    RecordImportedGlobalAlias(symbolName, runtimeModuleName, symbolName);
                 }
             }
                 break;
@@ -88,8 +91,9 @@ public partial class VirtualMachine
                 var operands = (object[])instruction.Operand!;
                 string moduleName = (string)operands[0];
                 string symbolName = (string)operands[1];
+                var runtimeModuleName = ResolveModuleRuntimeName(moduleName);
 
-                if (!_moduleRegistry.TryGetModuleSymbol(moduleName, symbolName, out var symbol))
+                if (!_moduleRegistry.TryGetModuleSymbol(runtimeModuleName, symbolName, out var symbol))
                 {
                     throw new ImportError(GetPosition(instruction), moduleName,
                         $"模块 '{moduleName}' 中未找到符号 '{symbolName}'");
@@ -147,13 +151,14 @@ public partial class VirtualMachine
     /// </remarks>
     private void RecordImportedGlobalAlias(string localName, string moduleName, string symbolName)
     {
-        var module = _moduleRegistry.GetModule(moduleName);
+        var runtimeModuleName = ResolveModuleRuntimeName(moduleName);
+        var module = _moduleRegistry.GetModule(runtimeModuleName);
         if (module == null || !module.IsVariableExport(symbolName))
         {
             return;
         }
 
-        _importedGlobalAliases[localName] = (moduleName, symbolName);
+        _importedGlobalAliases[localName] = (runtimeModuleName, symbolName);
     }
 
     /// <summary>

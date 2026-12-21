@@ -1846,7 +1846,7 @@ public partial class InterpreterVisitor
             throw new InvalidOperationError(node, "无法加载类型：缺少 DLL 路径或名称");
         }
 
-        var assembly = System.Reflection.Assembly.LoadFile(node._path);
+        var assembly = Old8Lang.Execution.NativeAssemblyLoader.Load(node._path);
         node.ClassType = assembly.GetType(node.ClassName);
         if (node.ClassType is null && node._dllName is not null)
         {

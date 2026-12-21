@@ -188,8 +188,11 @@ public partial class Instance : LangValueType
         var capturedDelegate = local.TryGetCapturedLocal(Id.IdName, out var captured) &&
             typeof(Delegate).IsAssignableFrom(captured.Type) &&
             local.LocalDelegateTypes.ContainsKey(Id.IdName);
+        var sharedCapturedDelegate = local.TryGetSharedCapturedLocal(Id.IdName, out var sharedCaptured) &&
+            typeof(Delegate).IsAssignableFrom(sharedCaptured.Type);
         if (NamedArgs.Count != 0 ||
-            !(capturedDelegate || lambdaLocal is not null && typeof(Delegate).IsAssignableFrom(lambdaLocal.LocalType)))
+            !(capturedDelegate || sharedCapturedDelegate ||
+              lambdaLocal is not null && typeof(Delegate).IsAssignableFrom(lambdaLocal.LocalType)))
         {
             return false;
         }

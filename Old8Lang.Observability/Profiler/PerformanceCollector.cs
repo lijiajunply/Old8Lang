@@ -58,7 +58,7 @@ public class PerformanceCollector : IDisposable
             }
 
             // 记录初始内存状态
-            RecordMemoryUsage(null);
+            _session.RecordMemoryUsage();
 
             _session.AddDataPoint(new PerformanceDataPoint
             {
@@ -88,7 +88,7 @@ public class PerformanceCollector : IDisposable
             _memoryMonitorTimer.Change(Timeout.Infinite, Timeout.Infinite);
 
             // 记录最终内存状态
-            RecordMemoryUsage(null);
+            _session.RecordMemoryUsage();
 
             _session.AddDataPoint(new PerformanceDataPoint
             {
@@ -341,13 +341,23 @@ public class PerformanceCollector : IDisposable
     /// <param name="state">状态对象</param>
     private void RecordMemoryUsage(object? state)
     {
-        try
+        // 定时器回调与 StartProfiling/StopProfiling 的主线程记录共用同一把锁，
+        // 避免并发写 MemoryHistory；会话结束后到达的迟到回调直接丢弃。
+        lock (_lockObject)
         {
-            _session.RecordMemoryUsage();
-        }
-        catch (Exception)
-        {
-            // 忽略内存监控异常，避免影响性能分析
+            if (_disposed || _session.EndTime is not null)
+            {
+                return;
+            }
+
+            try
+            {
+                _session.RecordMemoryUsage();
+            }
+            catch (Exception)
+            {
+                // 忽略内存监控异常，避免影响性能分析
+            }
         }
     }
 

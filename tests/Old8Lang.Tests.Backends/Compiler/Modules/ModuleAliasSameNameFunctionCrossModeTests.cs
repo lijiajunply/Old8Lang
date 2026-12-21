@@ -145,6 +145,46 @@ public class ModuleAliasSameNameFunctionCrossModeTests
     }
 
     [Fact]
+    public void AliasMemberAndLocalFunctionWithSameName_KeepSeparateBindings_AllModes()
+    {
+        // T05：别名调用与本地同名函数互不覆盖；本地函数声明在导入前后都应保留本地调用。
+        const string importFirst = """
+            import "./same_a.old8" as a
+            func f() -> string {
+                return "LOCAL"
+            }
+            class Caller {
+                func callAlias() -> string {
+                    return a.f()
+                }
+            }
+            PrintLine(Caller().callAlias())
+            PrintLine(f())
+            """;
+        const string localFirst = """
+            func f() -> string {
+                return "LOCAL"
+            }
+            import "./same_a.old8" as a
+            class Caller {
+                func callAlias() -> string {
+                    return a.f()
+                }
+            }
+            PrintLine(Caller().callAlias())
+            PrintLine(f())
+            """;
+
+        foreach (var main in new[] { importFirst, localFirst })
+        {
+            var (interpreted, il, vm) = RunAllModes(main, ("same_a.old8", FunctionModuleA));
+            Assert.Equal("A\nLOCAL\n", interpreted);
+            Assert.Equal("A\nLOCAL\n", il);
+            Assert.Equal("A\nLOCAL\n", vm);
+        }
+    }
+
+    [Fact]
     public void AliasMemberKeepsOwnModule_AfterBothModulesImportedPlainly_AllModes()
     {
         // 两个模块先普通导入（后导入覆盖裸名），再各自别名导入：别名成员仍按模块自身导出解析。

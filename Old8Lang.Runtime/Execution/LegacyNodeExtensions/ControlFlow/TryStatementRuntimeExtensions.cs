@@ -676,6 +676,27 @@ internal static class TryStatementRuntimeExtensions
                 return BusinessErrorRuntime.MatchesExpectedName(thrown.Value, exceptionType, expectedIdentity);
             }
 
+            if (thrown.Value is AnyLangValue instance && manager is not null)
+            {
+                // 普通类实例按可见类型身份匹配：选择性别名只在调用方绑定别名，
+                // 未导入的原名解析不到类型模板时不得按字符串类名命中；
+                // 别名解析到同一模板时与原名同样命中（含继承链）。
+                var expectedTemplate = manager.ResolveTypeTemplate(exceptionType);
+                if (expectedTemplate is null)
+                    return false;
+
+                for (var current = instance.Metadata.SourceTemplate;
+                     current is not null;
+                     current = current.ResolveParentTemplate(manager))
+                {
+                    if (ReferenceEquals(current, expectedTemplate) ||
+                        Equals(current.DeclarationIdentity, expectedTemplate.DeclarationIdentity))
+                        return true;
+                }
+
+                return false;
+            }
+
             return thrown.Value.TypeToString() == exceptionType;
         }
 

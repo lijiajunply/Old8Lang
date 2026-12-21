@@ -24,6 +24,12 @@ public sealed record LiteralSyntax(LiteralKind Kind, object? LiteralValue, Sourc
 
     public static bool TryParseInteger(string value, SourcePosition position, [NotNullWhen(true)] out LiteralSyntax? literal)
     {
+        if (!TryNormalizeNumericSeparators(value, out value))
+        {
+            literal = null;
+            return false;
+        }
+
         if (int.TryParse(value, NumberStyles.Integer, CultureInfo.CurrentCulture, out var intValue))
         {
             literal = new LiteralSyntax(LiteralKind.Int, intValue, position);
@@ -50,6 +56,12 @@ public sealed record LiteralSyntax(LiteralKind Kind, object? LiteralValue, Sourc
 
     public static bool TryParseDouble(string value, SourcePosition position, [NotNullWhen(true)] out LiteralSyntax? literal)
     {
+        if (!TryNormalizeNumericSeparators(value, out value))
+        {
+            literal = null;
+            return false;
+        }
+
         if (double.TryParse(value, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.CurrentCulture,
                 out var doubleValue))
         {
@@ -59,6 +71,37 @@ public sealed record LiteralSyntax(LiteralKind Kind, object? LiteralValue, Sourc
 
         literal = null;
         return false;
+    }
+
+    /// <summary>仅接受位于两个数字之间的下划线分隔符，并返回去除分隔符后的文本。</summary>
+    private static bool TryNormalizeNumericSeparators(string value, out string normalized)
+    {
+        if (!value.Contains('_'))
+        {
+            normalized = value;
+            return true;
+        }
+
+        var builder = new System.Text.StringBuilder(value.Length);
+        for (var index = 0; index < value.Length; index++)
+        {
+            var ch = value[index];
+            if (ch != '_')
+            {
+                builder.Append(ch);
+                continue;
+            }
+
+            if (index == 0 || index == value.Length - 1 ||
+                !char.IsDigit(value[index - 1]) || !char.IsDigit(value[index + 1]))
+            {
+                normalized = value;
+                return false;
+            }
+        }
+
+        normalized = builder.ToString();
+        return true;
     }
 
     private static char ParseChar(string value)

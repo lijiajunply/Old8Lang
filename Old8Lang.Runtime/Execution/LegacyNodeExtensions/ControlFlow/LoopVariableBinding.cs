@@ -1,13 +1,15 @@
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Visitor;
+using Old8Lang.Execution;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.AST.Statement;
 
 /// <summary>
-/// for-in / async for-in 的循环变量绑定：单标识符直接绑定，多标识符对元组解构，
-/// 非元组多标识符来源只绑定首个标识符。
+/// for-in / async for-in 的循环变量绑定：单标识符直接绑定，多标识符复用同步
+/// 解构赋值规则对元组/列表/数组逐项解构，非序列多标识符来源只绑定首个标识符。
 /// </summary>
 internal static class LoopVariableBinding
 {
@@ -33,12 +35,20 @@ internal static class LoopVariableBinding
             return;
         }
 
-        if (value is TupleLangValue tupleValue)
+        if (value is TupleLangValue or ILangList)
         {
-            tupleValue.Accept(RuntimeVisitors.CreateInterpreter(manager));
-            var values = tupleValue.GetItems().ToList();
-            for (var i = 0; i < ids.Count && i < values.Count; i++)
-                assign(ids[i], values[i]);
+            if (value is TupleLangValue tupleValue)
+                tupleValue.Accept(RuntimeVisitors.CreateInterpreter(manager));
+
+            // 与 `(a, b) <- 来源` 相同：先按目标个数取齐并校验，再统一写回。
+            var staged = RestDestructuringRuntime.StageTupleFixed(value, ids.Count);
+            for (var i = 0; i < ids.Count; i++)
+            {
+                if (ids[i].IdName == "_")
+                    continue;
+                assign(ids[i], (LangValueType)staged[i]!);
+            }
+
             return;
         }
 

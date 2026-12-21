@@ -504,7 +504,7 @@ public partial class ErrorFoundationCrossModeTests
     }
 
     [Fact]
-    public void SameNameBusinessClass_SelectiveAliasImport_KnownInterpreterDuplicate_PerMode()
+    public void SameNameBusinessClass_SelectiveAliasImport_AllModes()
     {
         const string modA = """
             class SameError : RuntimeError {
@@ -543,34 +543,36 @@ public partial class ErrorFoundationCrossModeTests
             } catch (Exception e) {
                 PrintLine("miss-EB")
             }
+            try {
+                throw EB("b2", "CODE_B2")
+            } catch (EA e) {
+                PrintLine("cross-EA:WRONG")
+            } catch (Exception e) {
+                PrintLine("cross-EA:FALLBACK")
+            }
+            try {
+                throw EA("a2", "CODE_A2")
+            } catch (EB e) {
+                PrintLine("cross-EB:WRONG")
+            } catch (Exception e) {
+                PrintLine("cross-EB:FALLBACK")
+            }
             """;
 
-        InWorkspace<object?>(main, [("mod_a.old8", modA), ("mod_b.old8", modB)],
-            (mainPath, tempDir) =>
-            {
-                var interpreter = RunInterpreter(main, mainPath);
-                Assert.NotNull(interpreter.Error);
-                Assert.Contains("DUPLICATE_NAME_ERROR", interpreter.Error.ToString());
-
-                const string expected = """
-                    ea:A
-                    eb:B
-                    hit-EA
-                    hit-EB
-                    """;
-                var il = RunIl(main, mainPath);
-                Assert.Null(il.Error);
-                Assert.Equal(expected, il.Output);
-
-                var vm = RunVm(main, mainPath, tempDir);
-                Assert.Null(vm.Error);
-                Assert.Equal(expected, vm.Output);
-                return null;
-            });
+        const string expected = """
+            ea:A
+            eb:B
+            hit-EA
+            hit-EB
+            cross-EA:FALLBACK
+            cross-EB:FALLBACK
+            """;
+        AssertAllModesInWorkspace(expected, main,
+            ("mod_a.old8", modA), ("mod_b.old8", modB));
     }
 
     [Fact]
-    public void SelectiveBusinessAlias_OriginalNameNotLeaked_InterpreterLegacy_PerMode()
+    public void SelectiveBusinessAlias_OriginalNameNotLeaked_AllModes()
     {
         const string module = """
             class BaseBiz : RuntimeError {
@@ -579,10 +581,19 @@ public partial class ErrorFoundationCrossModeTests
             func MakeBase() {
                 return BaseBiz("msg", "CODE")
             }
+            func CatchBase(x) -> string {
+                try {
+                    throw x
+                } catch (BaseBiz e) {
+                    return "module-original:HIT:" + e.Tag
+                } catch (Exception e) {
+                    return "module-original:MISS"
+                }
+            }
             """;
 
         const string main = """
-            import { BaseBiz as B, MakeBase } from "./base_biz.old8"
+            import { BaseBiz as B, MakeBase, CatchBase } from "./base_biz.old8"
             e <- MakeBase()
             try {
                 throw e
@@ -598,34 +609,15 @@ public partial class ErrorFoundationCrossModeTests
             } catch (Exception e) {
                 PrintLine("business-alias:MISS")
             }
+            PrintLine(CatchBase(e))
             """;
 
-        InWorkspace<object?>(main, [("base_biz.old8", module)],
-            (mainPath, tempDir) =>
-            {
-                // 解释器把模块类登记进调用方可见表，未导入的原名仍能命中；这是既有行为，
-                // 本批不改，按模式冻结以防进一步扩散。IL/VM 只暴露选择性别名。
-                const string interpreterExpected = """
-                    business-original:WRONG
-                    business-alias:HIT
-                    """;
-                var interpreter = RunInterpreter(main, mainPath);
-                Assert.Null(interpreter.Error);
-                Assert.Equal(interpreterExpected, interpreter.Output);
-
-                const string ilVmExpected = """
-                    business-original:FALLBACK
-                    business-alias:HIT
-                    """;
-                var il = RunIl(main, mainPath);
-                Assert.Null(il.Error);
-                Assert.Equal(ilVmExpected, il.Output);
-
-                var vm = RunVm(main, mainPath, tempDir);
-                Assert.Null(vm.Error);
-                Assert.Equal(ilVmExpected, vm.Output);
-                return null;
-            });
+        const string expected = """
+            business-original:FALLBACK
+            business-alias:HIT
+            module-original:HIT:base
+            """;
+        AssertAllModesInWorkspace(expected, main, ("base_biz.old8", module));
     }
 
     [Fact]

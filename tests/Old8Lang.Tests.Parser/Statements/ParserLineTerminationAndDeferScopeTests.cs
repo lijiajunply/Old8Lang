@@ -122,6 +122,72 @@ public class ParserLineTerminationAndDeferScopeTests
 
     #endregion
 
+    [Fact]
+    public void ConsecutiveTupleAssignmentsAfterIdentifierLeft_AreSeparateStatements()
+    {
+        var code = """
+            payload <- (1, 2)
+            (a, b) <- payload
+            (c, d) <- (3, 4)
+            PrintLine(a.ToStr() + ":" + b.ToStr() + ":" + c.ToStr() + ":" + d.ToStr())
+            """;
+
+        var result = ParserTestHost.Parse(code);
+
+        Assert.Equal(4, result.Count);
+        var first = Assert.IsType<SetStatement>(result[1]);
+        var firstTarget = Assert.IsType<TupleLiteralExpression>(first.LeftExpression);
+        Assert.Equal(["a", "b"], firstTarget.Elements.Cast<LangId>().Select(id => id.IdName));
+        Assert.Equal(2, first.Position.Line);
+        Assert.Equal(2, firstTarget.Position.Line);
+
+        var second = Assert.IsType<SetStatement>(result[2]);
+        var secondTarget = Assert.IsType<TupleLiteralExpression>(second.LeftExpression);
+        Assert.Equal(["c", "d"], secondTarget.Elements.Cast<LangId>().Select(id => id.IdName));
+        Assert.Equal(3, second.Position.Line);
+        Assert.Equal(3, secondTarget.Position.Line);
+        Assert.IsType<FuncRunStatement>(result[3]);
+    }
+
+    [Fact]
+    public void ConsecutiveTupleAssignmentsWithCommentsAndCrossLineCalls_KeepBoundaries()
+    {
+        var code = """
+            func combine(a, b) -> int {
+                return a + b
+            }
+            payload <- (1, 2)
+            (a, b) <- payload // trailing comment
+            // standalone comment
+            (c, d) <- (3, 4)
+            sum <- combine(
+                a,
+                combine(10, 20)
+            )
+            value <- (
+                1 +
+                2
+            )
+            PrintLine((a + b + c + d + sum + value).ToStr())
+            """;
+
+        var result = ParserTestHost.Parse(code);
+
+        var tupleAssignments = result.OtherStatements.OfType<SetStatement>()
+            .Where(stmt => stmt.LeftExpression is TupleLiteralExpression)
+            .ToList();
+        Assert.Equal(2, tupleAssignments.Count);
+        Assert.Equal(5, tupleAssignments[0].Position.Line);
+        Assert.Equal(7, tupleAssignments[1].Position.Line);
+
+        var sumAssignment = result.OtherStatements.OfType<SetStatement>()
+            .Single(stmt => stmt.Id?.IdName == "sum");
+        Assert.IsType<CallExpression>(sumAssignment.Value);
+        var valueAssignment = result.OtherStatements.OfType<SetStatement>()
+            .Single(stmt => stmt.Id?.IdName == "value");
+        Assert.IsType<Operation>(valueAssignment.Value);
+    }
+
     #region defer 的函数级作用域
 
     [Fact]

@@ -16,7 +16,13 @@ REPO = Path(__file__).resolve().parents[2]
 TESTFILES = REPO / "tests" / "TestFiles"
 INDEX = TESTFILES / "resource-index.json"
 IGNORED = {".DS_Store", "resource-index.json"}
+# 由 prepare-dlls.sh 从构建产物生成、不入库的包夹具 DLL
+GENERATED_DLL_SUFFIX = "packages/OldLib/dll/"
 TEXT_SUFFIXES = {".old8", ".json", ".md", ".sh", ".py", ".conf", ".txt", ".c", ".cs", ".proto", ".csv"}
+
+
+def is_ignored(path: Path) -> bool:
+    return path.name in IGNORED or GENERATED_DLL_SUFFIX in path.as_posix()
 
 OWNERS = {
     "Backends": "Backends",
@@ -71,7 +77,7 @@ def main() -> int:
         actual = {
             path.relative_to(REPO).as_posix(): path
             for path in TESTFILES.rglob("*")
-            if path.is_file() and path.name not in IGNORED
+            if path.is_file() and not is_ignored(path)
         }
         problems = [f"未登记资源: {path}" for path in sorted(set(actual) - set(indexed))]
         problems.extend(f"登记资源不存在: {path}" for path in sorted(set(indexed) - set(actual)))
@@ -87,7 +93,7 @@ def main() -> int:
 
     entries = []
     for path in sorted(TESTFILES.rglob("*")):
-        if not path.is_file() or path.name in IGNORED:
+        if not path.is_file() or is_ignored(path):
             continue
         relative = path.relative_to(REPO).as_posix()
         top = path.relative_to(TESTFILES).parts[0]
@@ -129,7 +135,7 @@ def main() -> int:
         actual = {
             path.relative_to(REPO).as_posix()
             for path in TESTFILES.rglob("*")
-            if path.is_file() and path.name not in IGNORED
+            if path.is_file() and not is_ignored(path)
         }
         tracked = {entry["targetPath"] for entry in entries}
         problems.extend(f"未登记资源: {path}" for path in sorted(actual - tracked))

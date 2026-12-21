@@ -539,7 +539,7 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
             return;
         }
 
-        _ring.Write(new AwaitEvent(
+        var recorded = new AwaitEvent(
             ThreadId: Environment.CurrentManagedThreadId,
             InvocationId: invocationId,
             InstanceId: instanceId,
@@ -551,7 +551,20 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
             Outcome: outcome,
             Iteration: iteration,
             ElapsedTicks: Stopwatch.GetTimestamp() - start,
-            Detail: detail));
+            Detail: detail);
+        _ring.Write(recorded);
+
+        var eventsOut = Environment.GetEnvironmentVariable("O8_AWAIT_EVENTS_OUT");
+        if (!string.IsNullOrWhiteSpace(eventsOut))
+        {
+            lock (_ring)
+            {
+                var dir = Path.GetDirectoryName(eventsOut);
+                if (!string.IsNullOrWhiteSpace(dir)) Directory.CreateDirectory(dir);
+                using var writer = new StreamWriter(eventsOut, append: true);
+                writer.WriteLine(JsonSerializer.Serialize(recorded));
+            }
+        }
     }
 
     private string DumpFailure(string label, Exception exception)
@@ -695,6 +708,85 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
                 line.Contains(": call ", StringComparison.Ordinal) &&
                 line.Contains(".SetException", StringComparison.Ordinal))
         };
+    }
+
+    [Fact]
+    public async Task OutputCapture_BothConditionalBranches_ReturnAndPrintNonEmpty()
+    {
+        const string outputSource = """
+            async func branch(useFast: bool, fast: object, slow: object) -> string {
+                result <- ""
+                if useFast {
+                    result <- await fast
+                } else {
+                    result <- await slow
+                }
+                PrintLine("out:" + result)
+                return result
+            }
+            """;
+
+        var tempDir = Path.Combine(_tempDir, "output-probe-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        var dllPath = Path.Combine(tempDir, "AwaitOutputMatrix.dll");
+        var compiled = PersistedIlCompiler.CompileToDll(outputSource, new DllCompilationOptions
+        {
+            OutputPath = dllPath,
+            OutputKind = DllOutputKind.ClassLibrary
+        }, new LangInterpreter());
+        Assert.True(compiled.Success, compiled.ErrorMessage);
+
+        var context = new AssemblyLoadContext($"AwaitOutputMatrix-{Guid.NewGuid():N}", isCollectible: true);
+        try
+        {
+            var assembly = context.LoadFromAssemblyPath(dllPath);
+            var branch = assembly.GetType("Old8Program")!
+                .GetMethod("branch")!;
+
+            foreach (var useFast in new[] { true, false })
+            {
+                var fast = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
+                var slow = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
+                var selected = useFast ? fast : slow;
+                var expected = useFast ? "fast" : "slow";
+                var invokeThread = Environment.CurrentManagedThreadId;
+                var start = Stopwatch.GetTimestamp();
+                var invocationId = Interlocked.Increment(ref _invocationCounter);
+                var instanceId = Interlocked.Increment(ref _instanceCounter);
+
+                var writer = new StringWriter();
+                var originalOut = Console.Out;
+                string? output = null;
+                try
+                {
+                    Console.SetOut(writer);
+                    var task = Assert.IsAssignableFrom<Task<object>>(
+                        branch.Invoke(null, [useFast, fast.Task, slow.Task]));
+                    Assert.False(task.IsCompleted);
+                    selected.SetResult(expected);
+                    var result = await task.WaitAsync(TimeSpan.FromSeconds(10));
+                    Assert.Equal(expected, result);
+                    output = writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n').Trim();
+                }
+                finally
+                {
+                    Console.SetOut(originalOut);
+                }
+
+                Assert.False(string.IsNullOrEmpty(output));
+                Assert.Equal("out:" + expected, output);
+                Assert.Equal(TaskStatus.RanToCompletion,
+                    (useFast ? fast.Task : slow.Task).Status);
+                Record("pass-output", CompletionMode.SuspendedCaller, useFast,
+                    asynchronousContinuations: true, invocationId, instanceId,
+                    invokeThread, Environment.CurrentManagedThreadId, start, 0, output!);
+            }
+        }
+        finally
+        {
+            context.Unload();
+            try { Directory.Delete(tempDir, recursive: true); } catch { }
+        }
     }
 
     private enum CompletionMode

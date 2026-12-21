@@ -500,6 +500,55 @@ public class ConformanceFrameworkSelfTests
     }
 
     [Fact]
+    public void ConsoleCaptureScope_IgnoresParallelWritersOutsideScopeAndRestoresConsole()
+    {
+        var originalOut = Console.Out;
+        using var outerSink = new StringWriter();
+        Console.SetOut(outerSink);
+        var started = new ManualResetEventSlim(false);
+        var stop = new ManualResetEventSlim(false);
+        var noiseThread = new Thread(() =>
+        {
+            started.Set();
+            while (!stop.IsSet)
+            {
+                Console.Write("NOISE");
+                Thread.Sleep(1);
+            }
+        })
+        {
+            IsBackground = true
+        };
+
+        try
+        {
+            // 干扰线程在进入捕获作用域前启动，其执行上下文不含当前用例的捕获 writer。
+            noiseThread.Start();
+            Assert.True(started.Wait(TimeSpan.FromSeconds(5)));
+
+            string captured;
+            using (var scope = new ConsoleCaptureScope(null))
+            {
+                Console.Write("PROGRAM");
+                Thread.Sleep(80);
+                captured = scope.GetStdout();
+            }
+
+            Console.Write("AFTER");
+            Assert.Contains("PROGRAM", captured);
+            Assert.DoesNotContain("NOISE", captured);
+            Assert.Contains("AFTER", outerSink.ToString());
+            Assert.DoesNotContain("PROGRAM", outerSink.ToString());
+        }
+        finally
+        {
+            stop.Set();
+            noiseThread.Join(TimeSpan.FromSeconds(5));
+            Console.SetOut(originalOut);
+        }
+    }
+
+    [Fact]
     public void RealThreeMode_FaultInjection_WrongExpectationFailsAndListsAllModes()
     {
         var faultCase = new ConformanceCase

@@ -1294,16 +1294,8 @@ public partial class ExceptionBaselineCrossModeTests
             class-fallback:ValueError
             """;
 
-        var (interpreter, il, vm) = RunAllModes(code);
-        Assert.Null(interpreter.Error);
-        Assert.Equal(expected, interpreter.Output);
-        Assert.Null(vm.Error);
-        Assert.Equal(expected, vm.Output);
-
-        Assert.NotNull(il.Error);
-        Assert.Equal("", il.Output);
-        Assert.Contains("RUNTIME_ERROR", il.Error!.ToString());
-        Assert.Contains("NativeObject(ValueError)", il.Error!.ToString());
+        // T22：普通类按声明身份匹配后，IL 与解释器/VM 一样由同名用户类遮蔽内置错误名。
+        AssertAllModes(expected, code);
     }
 
     [Fact]

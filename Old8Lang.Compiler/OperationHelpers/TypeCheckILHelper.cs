@@ -125,6 +125,14 @@ public static class TypeCheckILHelper
             if (builtinTargetType is null &&
                 local.ClassVar.TryGetValue(typeName, out var customClassType))
             {
+                // 枚举的 as 是安全转换：来源不是同枚举时返回 null（object），不能对 null 做拆箱。
+                if (customClassType.IsEnum && leftType != customClassType)
+                {
+                    ilGenerator.Emit(OpCodes.Pop);
+                    ilGenerator.Emit(OpCodes.Ldnull);
+                    return typeof(object);
+                }
+
                 // 接口在 IL 里没有进入类的 CLR 继承关系，castclass 必然失败；
                 // 按类元数据登记判断，实现则原样返回实例、否则返回 null（与解释器一致）。
                 if (leftType is { IsValueType: true })

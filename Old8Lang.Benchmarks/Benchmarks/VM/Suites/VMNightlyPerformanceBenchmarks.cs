@@ -215,7 +215,7 @@ result <- sum
 ";
 
     private const string ConcurrencySemaphoreContentionCode = @"
-sem <- SemaphoreCreate(4)
+sem <- SemaphoreCreate(4, 4)
 counter <- AtomicIntCreate(0)
 
 func worker() -> void {

@@ -17,16 +17,59 @@ namespace Old8Lang.Bytecode.VM;
 /// </summary>
 public partial class VirtualMachine
 {
+    /// <summary>
+    /// 以发起导入的源文件目录解析导入原文，得到用于缓存/注册/循环检测的规范身份。
+    /// 相对本地模块解析为规范化绝对路径；标准库与包名保留原解析结果。
+    /// </summary>
+    private string ResolveModuleIdentity(string moduleName)
+    {
+        if (_standardLibraries.IsStandardLibrary(moduleName))
+            return moduleName;
+        var resolved = _moduleLoader.ResolveModulePath(moduleName);
+        if (string.IsNullOrEmpty(resolved))
+            return moduleName;
+        try
+        {
+            return Path.GetFullPath(resolved);
+        }
+        catch
+        {
+            return resolved;
+        }
+    }
+
+    private string ResolveModuleRuntimeName(string moduleName)
+    {
+        if (_moduleIdentityByRawName.TryGetValue(moduleName, out var identity))
+            return identity;
+        return _moduleRegistry.ResolveAlias(_bytecodeFile.SourceFilePath, moduleName);
+    }
+
+    private string ResolveModuleRuntimeNameForFile(BytecodeFile declaringFile, string moduleName)
+    {
+        if (ReferenceEquals(declaringFile, _bytecodeFile) &&
+            _moduleIdentityByRawName.TryGetValue(moduleName, out var identity))
+        {
+            return identity;
+        }
+
+        return _moduleRegistry.ResolveAlias(declaringFile.SourceFilePath, moduleName);
+    }
+
     private void LoadModule(string moduleName)
     {
+        var identity = ResolveModuleIdentity(moduleName);
+        _moduleIdentityByRawName[moduleName] = identity;
+        _moduleRegistry.RegisterAlias(_bytecodeFile.SourceFilePath, moduleName, identity);
+
         // 检查模块是否已加载
-        if (_moduleRegistry.IsModuleLoaded(moduleName))
+        if (_moduleRegistry.IsModuleLoaded(identity))
         {
             return; // 模块已加载，直接返回
         }
 
         // 检测循环依赖
-        if (!_moduleRegistry.MarkModuleLoading(moduleName))
+        if (!_moduleRegistry.MarkModuleLoading(identity))
         {
             throw new ImportError(new SourcePosition(), moduleName, $"检测到循环依赖：模块 '{moduleName}' 正在加载中");
         }
@@ -53,12 +96,25 @@ public partial class VirtualMachine
                     Exports = symbols.Keys.ToDictionary(name => name,
                         name => new ExportedSymbol(name, ExportedSymbolType.Variable))
                 };
-                _moduleRegistry.RegisterModule(moduleName, bytecode, ModuleGlobals.FromValues(symbols));
+                _moduleRegistry.RegisterModule(identity, bytecode, ModuleGlobals.FromValues(symbols), moduleName);
                 return;
             }
 
             // 加载并编译模块
             var moduleBytecode = _moduleLoader.LoadModule(moduleName);
+            if (!string.IsNullOrWhiteSpace(moduleBytecode.SourceFilePath))
+            {
+                try
+                {
+                    identity = Path.GetFullPath(moduleBytecode.SourceFilePath);
+                }
+                catch
+                {
+                    // 保留预解析身份
+                }
+            }
+            _moduleIdentityByRawName[moduleName] = identity;
+            _moduleRegistry.RegisterAlias(_bytecodeFile.SourceFilePath, moduleName, identity);
 
             // 创建模块的全局变量存储（名字 -> 共享单元）
             var moduleGlobals = new ModuleGlobals();
@@ -88,10 +144,13 @@ public partial class VirtualMachine
                         moduleVM._moduleRegistry.RegisterModule(
                             loadedModuleName,
                             loadedModule.BytecodeFile,
-                            loadedModule.Globals
+                            loadedModule.Globals,
+                            loadedModule.Name
                         );
                     }
                 }
+                foreach (var (aliasSource, aliasRawName, aliasIdentity) in _moduleRegistry.GetAliases())
+                    moduleVM._moduleRegistry.RegisterAlias(aliasSource, aliasRawName, aliasIdentity);
 
                 // 继承「正在加载」状态：否则子模块虚拟机看不到当前调用链，
                 // a -> b -> a 会在执行初始化时无限递归并最终栈溢出。
@@ -111,7 +170,7 @@ public partial class VirtualMachine
                 foreach (var depModuleName in moduleVM._moduleRegistry.GetLoadedModuleNames())
                 {
                     // 跳过当前正在加载的模块自己
-                    if (depModuleName == moduleName)
+                    if (depModuleName == identity)
                     {
                         continue;
                     }
@@ -125,16 +184,19 @@ public partial class VirtualMachine
                             _moduleRegistry.RegisterModule(
                                 depModuleName,
                                 depModule.BytecodeFile,
-                                depModule.Globals
+                                depModule.Globals,
+                                depModule.Name
                             );
                         }
                     }
                 }
+                foreach (var (aliasSource, aliasRawName, aliasIdentity) in moduleVM._moduleRegistry.GetAliases())
+                    _moduleRegistry.RegisterAlias(aliasSource, aliasRawName, aliasIdentity);
             }
 
             // 注册模块
-            _moduleRegistry.RegisterModule(moduleName, moduleBytecode, moduleGlobals);
-            NotifyModuleLoaded(moduleName);
+            _moduleRegistry.RegisterModule(identity, moduleBytecode, moduleGlobals, moduleName);
+            NotifyModuleLoaded(identity);
         }
         catch (Exception ex)
         {
@@ -245,7 +307,8 @@ public partial class VirtualMachine
                     continue;
                 }
 
-                var module = _moduleRegistry.GetModule(dependency.ModuleName);
+                var dependencyModule = ResolveModuleRuntimeNameForFile(declaringFile, dependency.ModuleName);
+                var module = _moduleRegistry.GetModule(dependencyModule);
                 if (module != null && module.TryGetSymbol(imported.OriginalName, out var symbol))
                 {
                     return new DependencySymbol(true, symbol, module.BytecodeFile);
@@ -256,7 +319,8 @@ public partial class VirtualMachine
 
             if (dependency.ImportAll || string.IsNullOrEmpty(dependency.ModuleAlias))
             {
-                var module = _moduleRegistry.GetModule(dependency.ModuleName);
+                var dependencyModule = ResolveModuleRuntimeNameForFile(declaringFile, dependency.ModuleName);
+                var module = _moduleRegistry.GetModule(dependencyModule);
                 if (module != null && module.TryGetSymbol(localName, out var symbol))
                 {
                     return new DependencySymbol(true, symbol, module.BytecodeFile);

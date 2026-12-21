@@ -4,7 +4,7 @@
   "corpus": "Parser/Syntax",
   "fileCount": 140,
   "successCount": 111,
-  "successTokenCount": 20204,
+  "successTokenCount": 20197,
   "failureCount": 29,
   "files": [
     {
@@ -645,9 +645,9 @@
     },
     {
       "name": "test_comprehensive_syntax_coverage.old8",
-      "sha256": "5e912f4639041f2557522e4cd595d6698d8ae990cbe8927f53271f552176e95a",
+      "sha256": "303c85c11f0d113686b2cc3c9d49431c14ad978debb555f92bb3889958da7657",
       "expectedFailure": false,
-      "tokens": 611
+      "tokens": 604
     },
     {
       "name": "test_edge_cases.old8",

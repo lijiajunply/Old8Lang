@@ -309,6 +309,34 @@ public sealed class ClosureEnvironment
     }
 
     /// <summary>
+    /// 在保留当前环境全部捕获单元（当前层优先）的前提下追加一个兜底父环境。
+    /// 共享单元按引用复用，写入仍对原持有者可见。
+    /// </summary>
+    public ClosureEnvironment WithFallbackParent(ClosureEnvironment fallback)
+    {
+        ArgumentNullException.ThrowIfNull(fallback);
+
+        var names = new List<string>();
+        var cells = new List<UpValueCell>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        for (var current = this; current is not null; current = current.Parent)
+        {
+            var count = current._capturedNames.Length;
+            for (var i = 0; i < count; i++)
+            {
+                var name = current._capturedNames[i];
+                if (!seen.Add(name))
+                    continue;
+                names.Add(name);
+                cells.Add(current._capturedCells is not null ? current._capturedCells[i] : current._singleCell!);
+            }
+        }
+
+        var nameArray = names.ToArray();
+        return new ClosureEnvironment(nameArray, cells.ToArray(), BuildFrozenIndex(nameArray), fallback);
+    }
+
+    /// <summary>
     /// 沿父级链写入被捕获的类型化变量（经由共享单元，外层可见，零装箱）
     /// </summary>
     /// <returns>该名字是否是被本环境（或父级）捕获的变量</returns>

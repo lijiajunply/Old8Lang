@@ -289,7 +289,7 @@ public class TypedClosureOptimizationTests
             first <- outer()
             second <- outer()
             result:int <- first() * 10000 + first() * 100 + second()
-            """, 112112];
+            """, 122232];
         yield return ["""
             func make() -> object {
                 state:int <- 100

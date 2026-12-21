@@ -275,13 +275,16 @@ IL 模式在编译期拒绝未知成员和错误的实参数量（`InvalidOperat
 | `GetCurrentThreadId` | — | 当前线程 ID |
 | `GetProcessorCount` | — | CPU 核心数 |
 | `GetEnv` / `getEnv` | `key` | 读环境变量 |
-| `Exec` / `exec` | `code` | 执行系统命令 |
-| `Compiler` / `compiler` | `code?` | 编译相关入口 |
+| `Exec` / `exec` | `code` | 把字符串作为 Old8Lang 代码动态解析并执行（仅解释模式；解释模式下非字符串实参报 `TypeError`） |
+| `Compiler` / `compiler` | `code?` | 把字符串编译为 IL 动态方法并登记其中函数（仅解释模式） |
 | `Assert` / `assert` | `actual, expected` | 断言相等 |
 
 > `Assert(actual, expected)` 在三种执行模式下都执行检查：失败抛 `AssertionError`，语言层 `try/catch` 能捕获；
 > 通过时返回 `true`。集合按元素比较。静态类 `Assert.Equal(expected, actual)` 等方法提供更细的断言类型，
 > 见 [第 6 节](#6-静态类无需导入)。
+> `Exec` / `exec` 是动态代码执行入口（参数为 Old8Lang 源码字符串），不是系统命令入口：系统命令请用 OS 模块的
+> `OS.Process(code)`（`import OS` 后也可直接写 `Process(code)`，见 4.10）；IL 与虚拟机模式不支持动态 `Exec`，
+> 调用不会执行传入代码，也不校验实参类型（合法无操作）。
 
 ### 2.7 惰性序列
 
@@ -310,8 +313,8 @@ IL 模式在编译期拒绝未知成员和错误的实参数量（`InvalidOperat
 | `.OrderBy(keySelector)` / `.OrderByDescending(keySelector)` | `keySelector` | 排序并惰性产出；排序键每个元素只计算一次，稳定排序 |
 | `.ThenBy(keySelector)` / `.ThenByDescending(keySelector)` | `keySelector` | 在前一级排序键相等时按新键排序；键同样只计算一次 |
 | `.CountBy(keySelector)` | `keySelector` | 立即统计每个键的出现次数，返回 `dict` |
-| `.ToDictionary(keySelector, valueSelector?)` | `keySelector, valueSelector?` | 立即构造字典；键重复报 `INVALID_OPERATION_ERROR` |
-| `.ToLookup(keySelector, valueSelector?)` | `keySelector, valueSelector?` | 立即按多值分组为 `Dictionary<K, List<V>>` |
+| `.ToDictionary(keySelector, valueSelector)` | `keySelector, valueSelector`（均必填） | 立即构造字典；键重复报 `INVALID_OPERATION_ERROR` |
+| `.ToLookup(keySelector, valueSelector)` | `keySelector, valueSelector`（均必填） | 立即按多值分组为 `Dictionary<K, List<V>>` |
 | `.WhereNotNull()` | — | 过滤 `null` |
 | `.SelectNotNull(selector)` | `selector` | 投影后过滤 `null` |
 | `.Sum(selector?)` | `selector?` | 按选择器求和（省略选择器对数值元素求和）；空序列返回 `0` |
@@ -609,6 +612,10 @@ try {
     }
 }
 ```
+
+#### 3.9.3 `Task.WhenAny` 的结束结果
+
+返回首个完成任务的结果；进入组合时已有多个任务完成则按输入顺序取第一个。空任务列表立即抛 `InvalidOperationError`（`INVALID_OPERATION_ERROR`，消息 `Task.WhenAny 需要至少一个任务`）；首个完成任务失败时按语言错误传播（字符串异常包装为 `CUSTOM_ERROR` / `RUNTIME_ERROR`），取消时映射为 `OperationCancelledError`（`OPERATION_CANCELLED_ERROR`）；其余任务保持原有状态，不会被取消或改写。
 
 ### 3.10 类型值实例方法（`TypeLangValue`）
 
@@ -940,10 +947,11 @@ PrintLine(Csv.ParseCsvLine("a,b", 44, 34).ToStr())    // ["a", "b"]
 
 `OsInfo() -> string` · `Process(code: string) -> string`
 
-`Process` 通过系统 shell 执行并返回去掉末尾换行的标准输出；`Clear()`（全局函数）在标准输出被重定向时为空操作。
+`OS.Process(code)` 通过系统 shell 执行并返回去掉末尾换行的标准输出（`import OS` 后也可按模块导出名调用 `Process(code)`）；`Clear()`（全局函数）在标准输出被重定向时为空操作。
 
 > 旧版文档写的 `OS.GetPlatform` / `OS.GetEnv` / `OS.Exec` **不存在**；
-> 读环境变量与执行命令用**全局函数** `GetEnv(key)` 与 `Exec(code)`（见 2.6）。
+> 读环境变量用全局函数 `GetEnv(key)`，执行系统命令用上面的 `OS.Process(code)`。
+> 全局函数 `Exec(code)`（见 2.6）执行的是 Old8Lang 源码字符串，不是系统命令，且仅解释模式执行；IL 与虚拟机模式为合法无操作。
 
 ### 4.11 Vector / Net / Database / Serialization / MachineLearning
 
@@ -1239,7 +1247,7 @@ try {
 | `JsonParse` / `JsonStringify` | 实为 `JsonDeserialize` / `JsonSerialize` |
 | `ReadFile` / `WriteFile` / `AppendFile` / `FileExists` / `DeleteFile` | 实为 `File.FileRead` / `File.FileWrite` / `File.FileAppend` / `File.FileExists` / `File.DeleteFile` |
 | `File.Read` / `File.Write` / `File.Exists` / `File.GetSize` / `File.ReadLines` | 实为 `File.FileRead` / `File.FileWrite` / `File.FileExists` / `File.GetFileSize` / `File.FileReadLines` |
-| `OS.GetPlatform` / `OS.SetEnv` / `OS.Exec` / `OS.GetCurrentDir` | 不存在；OS 只有 `OsInfo` 与 `Process`，环境变量与命令执行是全局函数 |
+| `OS.GetPlatform` / `OS.SetEnv` / `OS.Exec` / `OS.GetCurrentDir` | 不存在；OS 只有 `OsInfo` 与 `OS.Process(code)`（`import OS` 后可用 `Process(code)`），环境变量用全局 `GetEnv(key)`，全局 `Exec(code)` 是仅解释模式执行的 Old8Lang 动态代码 |
 | `Time.Now` / `Time.Format` / `Time.Diff` / `Time.Sleep` | 实为 `Time.GetLocalTime` / `Time.Format`（需 `DateTime`）/ 无对应项 / 用全局 `Sleep` |
 | `Regex.Match` / `Regex.FindAll` / `Regex.Replace` | 实为 `Regex.RegexIsMatch` / `Regex.RegexMatches` / `Regex.RegexReplace`，且参数顺序为「输入, 模式」 |
 | `Crypto.MD5` / `Crypto.SHA1` / `Crypto.AESEncrypt` | 实为 `Sha256Hash` / `Sha512Hash` / `AesEncrypt`（无 MD5/SHA1） |

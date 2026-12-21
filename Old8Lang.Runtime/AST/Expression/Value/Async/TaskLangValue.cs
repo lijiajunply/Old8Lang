@@ -496,9 +496,53 @@ public partial class TaskLangValue : LangValueType
     public static TaskLangValue WhenAny(IEnumerable<TaskLangValue> tasks, SourcePosition position = default)
     {
         var dotnetTasks = tasks.Select(t => t.Task).ToList();
-        var whenAnyTask = System.Threading.Tasks.Task.WhenAny(dotnetTasks)
-            .ContinueWith(t => t.Result.Result);
+        var whenAnyTask = ComposeWhenAny(dotnetTasks, position);
         return new TaskLangValue(whenAnyTask, CancellationToken.None, position);
+    }
+
+    /// <summary>
+    /// IL 模式读取原生 Task 的 Result 时复用语言层 Await 语义（失败/取消映射为语言错误）。
+    /// </summary>
+    public static object? GetTaskResultForIl(Task task)
+    {
+        var result = ((TaskLangValue)InstanceMethods.Core.IlValueBridge.Wrap(task)).Await();
+        return result is VoidLangValue
+            ? VoidLangValue.Instance
+            : InstanceMethods.Core.IlValueBridge.UnwrapDynamic(result);
+    }
+
+    /// <summary>
+    /// 组合首完成任务的共享实现：空集合立即报语言错误；多个已完成按输入顺序取首个；
+    /// 首个任务失败时传播归一后的失败，取消时映射为 OperationCancelledError；其余任务保持原状态。
+    /// </summary>
+    internal static Task<LangValueType> ComposeWhenAny(IReadOnlyList<Task> slots, SourcePosition position)
+    {
+        if (slots.Count == 0)
+            throw new InvalidOperationError(position, "Task.WhenAny 需要至少一个任务");
+
+        return ComposeWhenAnyAsync(slots, position);
+    }
+
+    private static async Task<LangValueType> ComposeWhenAnyAsync(IReadOnlyList<Task> slots, SourcePosition position)
+    {
+        var first = await System.Threading.Tasks.Task.WhenAny(slots).ConfigureAwait(false);
+        if (first.IsCanceled)
+            throw new OperationCancelledError(position, "Task.WhenAny");
+        if (first.IsFaulted)
+            throw TaskWhenAllCollector.NormalizeFailure(first.Exception!, position);
+
+        var taskType = first.GetType();
+        if (!taskType.IsGenericType)
+            return new VoidLangValue(position);
+
+        var resultProperty = taskType.GetProperty("Result");
+        var raw = resultProperty?.GetValue(first);
+        return raw switch
+        {
+            LangValueType langValue => langValue,
+            null => new NullLangValue(position),
+            _ => InstanceMethods.Core.IlValueBridge.Wrap(raw)
+        };
     }
 
     /// <summary>

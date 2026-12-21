@@ -139,7 +139,11 @@ public static class CompileChurnRunner
         File.WriteAllText(mdPath, BuildMarkdown(report));
         File.WriteAllText(jsonPath, JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
 
-        Console.WriteLine($"Compile churn group={group} completed={report.CompletedIterations} stoppedEarly={report.StoppedEarly} acceptance={(acceptance.Passed ? "PASS" : "FAIL")}");
+        var lastCheckpoint = report.Checkpoints.Count > 0 ? report.Checkpoints[^1] : null;
+        Console.WriteLine($"Compile churn group={group} completed={report.CompletedIterations} stoppedEarly={report.StoppedEarly} " +
+                          $"stopReason={report.StopReason ?? "none"} liveCollectible={lastCheckpoint?.LiveCollectibleDynamicAssemblies ?? -1} " +
+                          $"weakAlive={lastCheckpoint?.WeakAssembliesAliveAfterGc ?? -1}/{lastCheckpoint?.WeakAssembliesTracked ?? 0} " +
+                          $"acceptance={(acceptance.Passed ? "PASS" : "FAIL")}");
         if (!acceptance.Passed)
         {
             foreach (var reason in acceptance.FailureReasons)

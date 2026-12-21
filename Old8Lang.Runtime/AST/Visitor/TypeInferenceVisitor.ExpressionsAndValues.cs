@@ -752,7 +752,8 @@ public partial class TypeInferenceVisitor
                 return instance.Id.IdName switch
                 {
                     "Completed" => typeof(Task),
-                    "WaitAll" => typeof(void),
+                    // 语言层 void 按 VoidLangValue 承载：IL 调用点会补压空值单例
+                    "WaitAll" => typeof(VoidLangValue),
                     "WaitAny" => typeof(int),
                     "Delay" => typeof(Task),
                     "FromResult" or "FromException" or "Run" or "StartNew" or "Retry" => typeof(Task<object>),

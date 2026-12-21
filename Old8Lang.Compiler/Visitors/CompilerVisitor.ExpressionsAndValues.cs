@@ -1080,10 +1080,7 @@ public partial class CompilerVisitor
                               (argumentType == typeof(int) || argumentType == typeof(char))) ||
                              // int 形参只接受 char 的无损放宽；double 实参进 int 形参是截断，
                              // 解释器/VM 都按 TYPE_ERROR 处理。
-                             (parameterType == typeof(int) && argumentType == typeof(char)) ||
-                             // 枚举成员在 IL 里是底层 int32
-                             (parameterType.IsEnum && argumentType == typeof(int)) ||
-                             (parameterType == typeof(int) && argumentType.IsEnum);
+                             (parameterType == typeof(int) && argumentType == typeof(char));
             if (compatible)
             {
                 continue;
@@ -1165,14 +1162,6 @@ public partial class CompilerVisitor
             }
 
             if (parameterType == typeof(int) && argumentType == typeof(char))
-            {
-                score += 1;
-                continue;
-            }
-
-            // 枚举成员在 IL 里是底层 int32。
-            if ((parameterType.IsEnum && argumentType == typeof(int)) ||
-                (parameterType == typeof(int) && argumentType.IsEnum))
             {
                 score += 1;
                 continue;
@@ -2016,6 +2005,15 @@ public partial class CompilerVisitor
                 }
             }
 
+            if (classType.IsEnum)
+            {
+                // 枚举类型不可作为构造函数调用；与解释器一致的运行期语言错误（可被 try/catch 捕获）。
+                ilGenerator.Emit(OpCodes.Ldstr, $"对象 '{node.Id.IdName}' (类型: Value) 不可调用");
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.ThrowInvalidOperation))!);
+                return typeof(object);
+            }
+
             if (node.Ids.Any(argument => argument is SpreadElementExpression) &&
                 (node.Initializers is null || node.Initializers.Count == 0) &&
                 DotOperatorILHelper.TryEmitSpreadConstructorCall(classType, node, ilGenerator, local, node.Position))
@@ -2153,7 +2151,6 @@ public partial class CompilerVisitor
         LocalBuilder? moduleBridgeDelegate = null;
         MethodInfo? moduleBridgeInvoke = null;
         if (matchingMethod is DynamicMethod &&
-            local.GenericSpecializations.Values.Any(method => ReferenceEquals(method, matchingMethod)) &&
             local.InClassEnv is not null &&
             !local.IsInDynamicMethod &&
             local.AsyncStateMachineGenerator is null)

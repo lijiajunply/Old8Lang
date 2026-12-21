@@ -470,6 +470,32 @@ public sealed class IlAsyncLoopEnumerator : IDisposable
     }
 
     /// <summary>
+    /// 多变量 async for-in 的定长解构：先按目标个数统一校验长度（不足时报与同步解构一致的语言错误），
+    /// 再返回取齐后的元素数组，避免逐项提取时越界静默变成 null。
+    /// </summary>
+    public static object?[] ExtractTupleFixed(object? current, int count)
+    {
+        if (current is DictionaryEntry entry)
+        {
+            current = new object?[] { entry.Key, entry.Value };
+        }
+        else if (current is not null)
+        {
+            var type = current.GetType();
+            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(KeyValuePair<,>))
+            {
+                current = new object?[]
+                {
+                    type.GetProperty("Key")?.GetValue(current),
+                    type.GetProperty("Value")?.GetValue(current)
+                };
+            }
+        }
+
+        return Old8Lang.Execution.RestDestructuringRuntime.StageTupleFixed(current, count);
+    }
+
+    /// <summary>
     /// 从当前元素中按位置提取多变量解构字段（支持 DictionaryEntry / KeyValuePair / ITuple / IList）。
     /// </summary>
     public static object? ExtractItem(object? current, int index)

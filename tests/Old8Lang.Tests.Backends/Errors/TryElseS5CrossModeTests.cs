@@ -188,6 +188,75 @@ public partial class TryElseS5CrossModeTests
     }
 
     [Fact]
+    public void TailContinueBreakNestedFinallyAndReturn_CleanupOnce_AllModes()
+    {
+        const string code = """
+            i <- 0
+            while i < 3 {
+                i <- i + 1
+                try {
+                    if i == 2 {
+                        continue
+                    }
+                    PrintLine("body:" + i.ToStr())
+                } finally {
+                    PrintLine("fin:" + i.ToStr())
+                }
+            }
+            PrintLine("done")
+
+            j <- 0
+            while j < 4 {
+                j <- j + 1
+                try {
+                    try {
+                        if j == 2 {
+                            break
+                        }
+                        PrintLine("b:" + j.ToStr())
+                    } finally {
+                        PrintLine("inner-fin:" + j.ToStr())
+                    }
+                } finally {
+                    PrintLine("outer-fin:" + j.ToStr())
+                }
+            }
+            PrintLine("after-break:" + j.ToStr())
+
+            func f() -> int {
+                try {
+                    try {
+                        return 4
+                    } finally {
+                        PrintLine("ret-inner")
+                    }
+                } finally {
+                    PrintLine("ret-outer")
+                }
+            }
+            PrintLine("r:" + f().ToStr())
+            """;
+
+        AssertAllModes("""
+            body:1
+            fin:1
+            fin:2
+            body:3
+            fin:3
+            done
+            b:1
+            inner-fin:1
+            outer-fin:1
+            inner-fin:2
+            outer-fin:2
+            after-break:2
+            ret-inner
+            ret-outer
+            r:4
+            """, code);
+    }
+
+    [Fact]
     public void ElseErrorBypassesSiblingCatchAndCleansOnce_AllModes()
     {
         // 带 finally：else 的错误先清理再交给外层，同层 catch 不执行。

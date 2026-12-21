@@ -12,6 +12,7 @@ public class ParserContext
     private int _recursionDepth; // 递归深度计数器
     private int _loopDepth; // 当前解析位置所在的循环嵌套层数
     private int _catchDepth; // 当前解析位置所在的 catch 处理体嵌套层数
+    private int _compoundAssignmentTempCounter; // 单次解析文档内复合赋值临时名分配器
     private readonly List<SyntaxError> _syntaxErrors = [];
 
     /// <summary>
@@ -20,6 +21,13 @@ public class ParserContext
     public IReadOnlyList<SyntaxError> SyntaxErrors => _syntaxErrors;
 
     public void RecordSyntaxError(SyntaxError error) => _syntaxErrors.Add(error);
+
+    /// <summary>
+    /// 为复合赋值降级生成文档内唯一的隐藏临时变量名；编号随解析上下文重置，
+    /// 同一文档内所有子解析器共享同一分配器，保证确定性且同作用域不重名。
+    /// </summary>
+    public string NextCompoundAssignmentTempName() =>
+        $"<>__o8_compound_{++_compoundAssignmentTempCounter}";
 
     /// <summary>
     /// 当前解析位置所在的循环嵌套层数（用于 <c>break</c> / <c>continue</c> 的解析期校验）

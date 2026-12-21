@@ -270,6 +270,23 @@ public partial class VirtualMachine
             ? VmValue.Null
             : value;
 
+    /// <summary>
+    /// 反射读取属性的值，并把被 <see cref="System.Reflection.TargetInvocationException"/> 包裹的语言异常
+    /// 还原为原始异常，避免语言层 try/catch 绑定到反射包装器。
+    /// </summary>
+    private static object? GetReflectedPropertyValue(System.Reflection.PropertyInfo property, object? instance)
+    {
+        try
+        {
+            return property.GetValue(instance);
+        }
+        catch (System.Reflection.TargetInvocationException ex) when (ex.InnerException is not null)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
+            throw;
+        }
+    }
+
     private void TruncateOperandStackToFrameBase(CallFrame frame)
     {
         var floor = frame.OperandStackBase;

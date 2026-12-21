@@ -26,16 +26,17 @@ demoIdentifier <- "old8"
 DemoIdentifier <- "Old8"
 _privateName <- 1
 
-// 整数字面量（注：文档所述数字下划线分隔符当前版本未生效，示例不写分隔符）
+// 整数字面量与数字分隔符（仅数字之间可写 _）
 demoInt1 <- 123
 demoInt2 <- -456
-demoInt3 <- 999999999
+demoInt3 <- 999_999_999
 
-// 浮点数字面量：支持科学计数法
+// 浮点数字面量：支持科学计数法与数字分隔符
 demoDouble1 <- 3.14
 demoDouble2 <- 1.23e3
 demoDouble3 <- 1.23E-4
 demoDouble4 <- 2e10
+demoDouble5 <- 1_000.5_0
 
 // 字符串字面量与转义
 demoString1 <- "hello world"

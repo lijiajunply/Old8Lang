@@ -1,3 +1,4 @@
+using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Statement;
 using Old8Lang.Error;
@@ -95,6 +96,67 @@ public class CompoundAssignmentAndSafeIndexParserTests
         Assert.StartsWith("<>__o8_compound_", temp.Id!.IdName);
         var writeback = Assert.IsType<SetStatement>(block.OtherStatements[^1]);
         Assert.Equal("a", writeback.Id?.IdName);
+    }
+
+    [Fact]
+    public void Parse_CompoundAssignmentTempNames_AreDeterministicAcrossRepeatedParses()
+    {
+        const string code = "a +<- 1";
+        var first = ParserTestHost.Parse(code);
+        var second = ParserTestHost.Parse(code);
+
+        static string FirstTemp(BlockStatement program)
+        {
+            var block = Assert.IsType<BlockStatement>(Assert.Single(program.OtherStatements));
+            var temp = Assert.IsType<SetStatement>(block.OtherStatements[0]);
+            return temp.Id!.IdName;
+        }
+
+        Assert.Equal(FirstTemp(first), FirstTemp(second));
+        Assert.Equal("<>__o8_compound_1", FirstTemp(first));
+    }
+
+    [Fact]
+    public void Parse_CompoundAssignmentTempNames_AreUniqueWithinDocument()
+    {
+        var program = ParserTestHost.Parse("""
+            a +<- 1
+            b *<- 2
+            c -<- 3
+            """);
+
+        var names = new List<string>();
+        void Collect(OldStatement statement)
+        {
+            if (statement is SetStatement { Id: { } id } && id.IdName.StartsWith("<>__o8_compound_", StringComparison.Ordinal))
+            {
+                names.Add(id.IdName);
+                return;
+            }
+
+            for (var i = 0; i < statement.Count; i++)
+            {
+                var child = statement[i];
+                if (child is not null && !ReferenceEquals(child, statement))
+                {
+                    Collect(child);
+                }
+            }
+        }
+
+        foreach (var statement in program.OtherStatements)
+        {
+            Collect(statement);
+        }
+
+        Assert.Equal(["<>__o8_compound_1", "<>__o8_compound_2", "<>__o8_compound_3"], names);
+
+        var nullish = ParserTestHost.Parse("c ??<- Load()");
+        var nullishBlock = Assert.IsType<BlockStatement>(Assert.Single(nullish.OtherStatements));
+        var oldTemp = Assert.IsType<SetStatement>(nullishBlock.OtherStatements[0]);
+        var resultTemp = Assert.IsType<SetStatement>(nullishBlock.OtherStatements[1]);
+        Assert.Equal("<>__o8_compound_1", oldTemp.Id?.IdName);
+        Assert.Equal("<>__o8_compound_2", resultTemp.Id?.IdName);
     }
 
     [Fact]

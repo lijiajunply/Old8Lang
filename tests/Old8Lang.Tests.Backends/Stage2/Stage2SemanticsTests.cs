@@ -305,6 +305,69 @@ public class Stage2SemanticsTests
     }
 
     [Fact]
+    public void B5b_LazyToDictionaryAndToLookup_TwoSelectorsDuplicateAndGrouping_AllModes()
+    {
+        const string code = """
+            data <- ["ant", "bee", "cat"]
+            d <- data.AsLazy().ToDictionary((x) -> x[0].ToStr(), (x) -> x)
+            PrintLine("dict:" + d["a"] + "/" + d["c"])
+            groups <- ["ant", "ape", "bee"].AsLazy().ToLookup((x) -> x[0].ToStr(), (x) -> x)
+            PrintLine("lookup:" + groups["a"].ToStr() + "/" + groups["b"].ToStr())
+            try {
+                dupData <- ["ant", "ape"]
+                dupData.AsLazy().ToDictionary((x) -> x[0].ToStr(), (x) -> x)
+                PrintLine("dup-WRONG")
+            } catch (e) {
+                PrintLine("dup:" + typeof(e).Name + ":" + e.ErrorCode + ":" + e.Message)
+            }
+            """;
+        const string expected = """
+            dict:ant/cat
+            lookup:["ant", "ape"]/["bee"]
+            dup:InvalidOperationError:INVALID_OPERATION_ERROR:ToDictionary 遇到重复键
+            """;
+
+        AssertAllModes(code, expected);
+
+        // 单参调用不是承诺的签名：三模式均拒绝（各自沿用既有未找到方法诊断）。
+        const string singleDictionary = "PrintLine([1, 2].AsLazy().ToDictionary((x) -> x).ToStr())";
+        var interpreterError = Assert.ThrowsAny<Old8Lang.Error.Old8Exception>(() => RunInterpreter(singleDictionary));
+        Assert.Equal("ATTRIBUTE_ERROR", interpreterError.ErrorCode);
+        var ilError = Assert.ThrowsAny<Old8Lang.Error.Old8Exception>(() => RunIl(singleDictionary));
+        Assert.Equal("INVALID_OPERATION_ERROR", ilError.ErrorCode);
+        var vmError = Assert.ThrowsAny<Old8Lang.Error.Old8Exception>(() => RunVm(singleDictionary));
+        Assert.Equal("METHOD_NOT_FOUND_ERROR", vmError.ErrorCode);
+
+        const string singleLookup = "PrintLine([1, 2].AsLazy().ToLookup((x) -> x).ToStr())";
+        Assert.Equal("ATTRIBUTE_ERROR",
+            Assert.ThrowsAny<Old8Lang.Error.Old8Exception>(() => RunInterpreter(singleLookup)).ErrorCode);
+        Assert.Equal("INVALID_OPERATION_ERROR",
+            Assert.ThrowsAny<Old8Lang.Error.Old8Exception>(() => RunIl(singleLookup)).ErrorCode);
+        Assert.Equal("METHOD_NOT_FOUND_ERROR",
+            Assert.ThrowsAny<Old8Lang.Error.Old8Exception>(() => RunVm(singleLookup)).ErrorCode);
+    }
+
+    [Fact]
+    public void T34_Exec_DynamicCodeStringRunsOnlyInInterpreter_AllModes()
+    {
+        const string code = """
+            Exec("PrintLine(\"exec-ran\")")
+            exec("PrintLine(\"exec-lower\")")
+            PrintLine("after-exec")
+            """;
+
+        Assert.Equal("exec-ran\nexec-lower\nafter-exec\n", RunInterpreter(code));
+        Assert.Equal("after-exec\n", RunIl(code));
+        Assert.Equal("after-exec\n", RunVm(code));
+
+        const string nonString = "Exec(123)";
+        Assert.Equal("TYPE_ERROR",
+            Assert.ThrowsAny<Old8Lang.Error.Old8Exception>(() => RunInterpreter(nonString)).ErrorCode);
+        Assert.Equal("after\n", RunIl("Exec(123)\nPrintLine(\"after\")"));
+        Assert.Equal("after\n", RunVm("Exec(123)\nPrintLine(\"after\")"));
+    }
+
+    [Fact]
     public void B6_TimeValues_FixedClockAndClear_NormalizationAndOldTimeAdapter()
     {
         const string code = """

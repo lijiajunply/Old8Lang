@@ -94,6 +94,9 @@ public partial class VirtualMachine : IVirtualMachine
     // 模块加载时据此把导入名绑定到提供方模块的共享单元，使导入方函数写入即写提供方存储（Todo 2456）。
     private readonly Dictionary<string, (string ModuleName, string SymbolName)> _importedGlobalAliases =
         new(StringComparer.Ordinal);
+    // 本模块字节码里的导入原文 -> 规范模块身份（绝对路径或标准库名）。
+    private readonly Dictionary<string, string> _moduleIdentityByRawName =
+        new(StringComparer.Ordinal);
     private readonly ModuleLoader _moduleLoader;
     private readonly string? _baseDirectory;
     private readonly StandardLibraryCatalog _standardLibraries;
@@ -1665,7 +1668,8 @@ public partial class VirtualMachine : IVirtualMachine
                                                 cachedEntry.ModuleConstantPool,
                                                 instruction,
                                                 skipReceiverTypeCheck: true,
-                                                stack: stack))
+                                                stack: stack,
+                                                moduleGlobals: cachedEntry.DefiningModule?.Globals))
                                         {
                                             continue;
                                         }
@@ -2049,7 +2053,11 @@ public partial class VirtualMachine : IVirtualMachine
     /// <summary>
     /// 调用函数
     /// </summary>
-    private void CallFunction(FunctionMetadata function, object?[] arguments, ConstantPool? constantPool = null)
+    private void CallFunction(
+        FunctionMetadata function,
+        object?[] arguments,
+        ConstantPool? constantPool = null,
+        ModuleGlobals? moduleGlobals = null)
     {
         var processedArguments = NormalizeArguments(function, arguments, new SourcePosition());
         var locals = RentLocalsBuffer(function.LocalCount);
@@ -2059,6 +2067,8 @@ public partial class VirtualMachine : IVirtualMachine
         frame.Arguments = processedArguments;
         frame.ConstantPool = resolvedPool;
         frame.DefiningFile = ResolveFunctionBytecodeFile(function, resolvedPool);
+        if (moduleGlobals is not null)
+            frame.ClosureEnvironment = AttachModuleGlobalsEnvironment(null, moduleGlobals);
 
         // 将参数复制到局部变量槽(前N个局部变量是参数)
         for (int i = 0; i < processedArguments.Length && i < function.LocalCount; i++)
@@ -2099,6 +2109,39 @@ public partial class VirtualMachine : IVirtualMachine
             }
             throw;
         }
+    }
+
+    /// <summary>
+    /// 把定义模块的全局存储挂到方法调用帧的闭包环境中：
+    /// 局部捕获/形参与接收者字段沿用原有优先级，模块顶层变量按模块共享单元读取与写回。
+    /// </summary>
+    private static ClosureEnvironment? AttachModuleGlobalsEnvironment(
+        ClosureEnvironment? existing,
+        ModuleGlobals? moduleGlobals)
+    {
+        if (moduleGlobals is null)
+            return existing;
+
+        var moduleEnv = moduleGlobals.CreateFunctionEnvironment();
+        if (existing is null || existing.IsEmpty)
+            return moduleEnv;
+
+        return existing.WithFallbackParent(moduleEnv);
+    }
+
+    private LoadedModule? FindLoadedModuleForFile(BytecodeFile? file)
+    {
+        if (file is null || ReferenceEquals(file, _bytecodeFile))
+            return null;
+
+        foreach (var moduleName in _moduleRegistry.GetLoadedModuleNames())
+        {
+            var module = _moduleRegistry.GetModule(moduleName);
+            if (module is not null && ReferenceEquals(module.BytecodeFile, file))
+                return module;
+        }
+
+        return null;
     }
 
     /// <summary>

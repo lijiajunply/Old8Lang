@@ -1127,8 +1127,8 @@ public partial class AnyLangValue : LangValueType
         if (otherLangValueType is not TypeLangValue type)
             throw new TypeError(this, "Type", otherLangValueType.GetType().Name);
 
-        var targetTypeInfo = manager.GetAny(new LangId(type.Value ?? ""));
-        if (targetTypeInfo is not TypeTemplate targetTypeTemplate)
+        var targetTypeTemplate = manager.ResolveTypeTemplate(type.Value ?? "");
+        if (targetTypeTemplate is null)
         {
             throw new TypeError(this, "Type", otherLangValueType.GetType().Name);
         }

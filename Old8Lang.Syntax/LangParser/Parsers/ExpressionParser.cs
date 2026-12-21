@@ -721,7 +721,7 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
             {
                 // 下一行的元组赋值或括号 switch/match 表达式语句是新语句，不是前一个表达式的调用参数。
                 if (CurrentIndex > 0 && CurrentToken.Line > Tokens[CurrentIndex - 1].Line &&
-                    (IsFollowingTupleAssignment() || Peek().Type is LangTokenType.Switch or LangTokenType.Match))
+                    (IsTupleAssignmentTargetGroup(CurrentIndex) || Peek().Type is LangTokenType.Switch or LangTokenType.Match))
                     break;
 
                 // 处理函数调用: left(arguments)
@@ -789,53 +789,6 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
         }
         Expect(LangTokenType.RightBrace);
         return members;
-    }
-
-    /// <summary>
-    /// 判断换行后的 '(' 是否开启一条元组解构语句：括号内只允许标识符、逗号与嵌套括号，
-    /// 且配对右括号之后紧跟 '&lt;-'。支持平坦 (a, b)、嵌套 (x, (y, z)) 与单元素 (x) 三种目标形态。
-    /// </summary>
-    private bool IsFollowingTupleAssignment()
-    {
-        // CurrentIndex 指向左括号，从它开始配对，避免把内部的 (y, z) 当成语句目标。
-        var index = CurrentIndex;
-        var depth = 0;
-        var identifiers = 0;
-        var onlyDestructuringTargets = true;
-
-        while (index < Tokens.Count)
-        {
-            var token = Tokens[index];
-            switch (token.Type)
-            {
-                case LangTokenType.LeftParen:
-                    depth++;
-                    break;
-                case LangTokenType.RightParen:
-                    depth--;
-                    if (depth == 0)
-                    {
-                        // 单元素目标 (x) 也合法；出现非目标 token 则说明是普通表达式实参。
-                        return onlyDestructuringTargets && identifiers >= 1 &&
-                               index + 1 < Tokens.Count &&
-                               Tokens[index + 1].Type == LangTokenType.Assignment;
-                    }
-
-                    break;
-                case LangTokenType.Identifier:
-                    identifiers++;
-                    break;
-                case LangTokenType.Comma:
-                    break;
-                default:
-                    onlyDestructuringTargets = false;
-                    break;
-            }
-
-            index++;
-        }
-
-        return false;
     }
 
     #endregion

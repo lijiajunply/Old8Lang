@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Old8Lang.Benchmarks.Tools;
+using Old8Lang.Tests.Shared.Processes;
 using Xunit;
 
 namespace Old8Lang.Tests.Integration.Benchmarks;
@@ -266,14 +268,15 @@ public class CompileChurnAcceptanceTests
     }
 
     [Fact]
-    public void Run_EndToEnd_BudgetStopReturnsNonZeroAndNormalRunReturnsZero()
+    public async Task Run_EndToEnd_BudgetStopReturnsNonZeroAndNormalRunReturnsZero()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), $"old8_churn_gate_{Guid.NewGuid():N}");
         Directory.CreateDirectory(tempDir);
         try
         {
+            // 独立进程执行，避免宿主测试进程里其它用例加载/保留的动态程序集与 GC 根干扰可收集程序集计数。
             // 1. 故障注入：--max-minutes 0 触发真实预算提前中止 -> 必须返回非零退出码
-            var failExit = CompileChurnRunner.Run(
+            var fail = await RunCompileChurnAsync(
             [
                 "--group", "same-lambda",
                 "--label", "fault-budget",
@@ -283,17 +286,19 @@ public class CompileChurnAcceptanceTests
                 "--out", tempDir
             ]);
 
-            Assert.Equal(1, failExit);
+            Assert.True(fail.ExitCode == 1,
+                $"预算中止应返回 1，实际 {fail.ExitCode}。\nSTDOUT:\n{fail.Stdout}\nSTDERR:\n{fail.Stderr}");
             var failJsonPath = Path.Combine(tempDir, "compile_churn_fault-budget_same-lambda.json");
-            Assert.True(File.Exists(failJsonPath));
+            Assert.True(File.Exists(failJsonPath), $"缺少故障注入报告: {fail.Stdout}\n{fail.Stderr}");
             var failReport = JsonSerializer.Deserialize<CompileChurnRunner.ChurnReport>(File.ReadAllText(failJsonPath));
             Assert.NotNull(failReport);
-            Assert.True(failReport!.StoppedEarly);
+            Assert.True(failReport!.StoppedEarly,
+                $"预算中止报告未标记 StoppedEarly（stopReason={failReport.StopReason}）");
             Assert.NotNull(failReport.Acceptance);
             Assert.False(failReport.Acceptance!.Passed);
 
             // 2. 正常小规模运行：retain-closures 恰好 5 个存活动态程序集 + 弱引用 0/4 -> 返回 0
-            var retainExit = CompileChurnRunner.Run(
+            var retain = await RunCompileChurnAsync(
             [
                 "--group", "retain-closures",
                 "--label", "pass-retain",
@@ -302,9 +307,21 @@ public class CompileChurnAcceptanceTests
                 "--out", tempDir
             ]);
 
-            Assert.Equal(0, retainExit);
             var retainJsonPath = Path.Combine(tempDir, "compile_churn_pass-retain_retain-closures.json");
-            var retainReport = JsonSerializer.Deserialize<CompileChurnRunner.ChurnReport>(File.ReadAllText(retainJsonPath));
+            CompileChurnRunner.ChurnReport? retainReport = null;
+            if (File.Exists(retainJsonPath))
+            {
+                retainReport = JsonSerializer.Deserialize<CompileChurnRunner.ChurnReport>(File.ReadAllText(retainJsonPath));
+            }
+
+            Assert.True(retain.ExitCode == 0,
+                $"retain-closures 正常进程退出码={retain.ExitCode}, stoppedEarly={retainReport?.StoppedEarly}, " +
+                $"stopReason={retainReport?.StopReason ?? "none"}, " +
+                $"liveCollectible={retainReport?.Checkpoints.LastOrDefault()?.LiveCollectibleDynamicAssemblies}, " +
+                $"weakAlive={retainReport?.Checkpoints.LastOrDefault()?.WeakAssembliesAliveAfterGc}/" +
+                $"{retainReport?.Checkpoints.LastOrDefault()?.WeakAssembliesTracked}, " +
+                $"acceptance={string.Join("; ", retainReport?.Acceptance?.FailureReasons ?? [])}\n" +
+                $"STDOUT:\n{retain.Stdout}\nSTDERR:\n{retain.Stderr}");
             Assert.NotNull(retainReport);
             Assert.False(retainReport!.StoppedEarly);
             Assert.NotNull(retainReport.Acceptance);
@@ -319,5 +336,69 @@ public class CompileChurnAcceptanceTests
                 try { Directory.Delete(tempDir, recursive: true); } catch { }
             }
         }
+    }
+
+    private static string ResolveBenchmarksAssembly()
+    {
+        var configurations = new[]
+        {
+            BuildArtifactLocator.Configuration,
+            BuildArtifactLocator.Configuration == "Release" ? "Debug" : "Release"
+        };
+        foreach (var configuration in configurations)
+        {
+            var candidate = Path.Combine(
+                BuildArtifactLocator.RepositoryRoot,
+                "Old8Lang.Benchmarks",
+                "bin",
+                configuration,
+                "net10.0",
+                "Old8Lang.Benchmarks.dll");
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        throw new FileNotFoundException("未找到 Old8Lang.Benchmarks.dll，请先构建测试配置。");
+    }
+
+    private static async Task<(int ExitCode, string Stdout, string Stderr)> RunCompileChurnAsync(string[] args)
+    {
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = "dotnet",
+            WorkingDirectory = BuildArtifactLocator.RepositoryRoot,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+        startInfo.ArgumentList.Add(ResolveBenchmarksAssembly());
+        startInfo.ArgumentList.Add("--compile-churn");
+        foreach (var arg in args)
+        {
+            startInfo.ArgumentList.Add(arg);
+        }
+
+        using var process = Process.Start(startInfo)
+            ?? throw new InvalidOperationException("无法启动 compile-churn 独立进程。");
+        var stdoutTask = process.StandardOutput.ReadToEndAsync();
+        var stderrTask = process.StandardError.ReadToEndAsync();
+        var waitTask = process.WaitForExitAsync();
+        var completed = await Task.WhenAny(waitTask, Task.Delay(TimeSpan.FromSeconds(90)));
+        if (completed != waitTask)
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+            }
+
+            var timeoutOut = await stdoutTask;
+            var timeoutErr = await stderrTask;
+            Assert.Fail($"compile-churn 独立进程超过 90 秒未退出。\nSTDOUT:\n{timeoutOut}\nSTDERR:\n{timeoutErr}");
+        }
+
+        return (process.ExitCode, await stdoutTask, await stderrTask);
     }
 }

@@ -326,7 +326,7 @@ public partial class VirtualMachine
                     }
 
                     Stack.PushObject(staticProperty is not null
-                        ? staticProperty.GetValue(null)
+                        ? GetReflectedPropertyValue(staticProperty, null)
                         : staticField!.GetValue(null));
                 }
                 // 如果是枚举模板（访问枚举成员）
@@ -371,7 +371,7 @@ public partial class VirtualMachine
                         var prop = type.GetProperty(fieldName);
                         if (prop != null)
                         {
-                            Stack.PushObject(prop.GetValue(obj));
+                            Stack.PushObject(GetReflectedPropertyValue(prop, obj));
                         }
                         else
                         {
@@ -458,7 +458,7 @@ public partial class VirtualMachine
                         var property = objType.GetProperty(fieldName);
                         if (property != null)
                         {
-                            Stack.PushObject(property.GetValue(obj));
+                            Stack.PushObject(GetReflectedPropertyValue(property, obj));
                         }
                         else
                         {
@@ -695,7 +695,7 @@ public partial class VirtualMachine
                     var property = baseType.GetProperty(fieldName);
                     if (property != null)
                     {
-                        Stack.PushObject(property.GetValue(thisInstance));
+                        Stack.PushObject(GetReflectedPropertyValue(property, thisInstance));
                     }
                     else
                     {
@@ -830,7 +830,8 @@ public partial class VirtualMachine
                                 cachedEntry.FastParamKinds!,
                                 null,
                                 cachedEntry.ModuleConstantPool,
-                                instruction))
+                                instruction,
+                                moduleGlobals: cachedEntry.DefiningModule?.Globals))
                         {
                             break;
                         }
@@ -1093,8 +1094,8 @@ public partial class VirtualMachine
                     // 检查参数类型
                     ValidateParameterTypes(staticMethod.Function, args, instruction);
 
-                    // 静态方法不需要 this 参数，直接传递参数
-                    CallFunction(staticMethod.Function, args);
+                    // 静态方法不需要 this 参数，直接传递参数；关联声明类的定义模块全局存储
+                    CallFunction(staticMethod.Function, args, null, FindClassModule(staticMethodOwner)?.Globals);
                 }
                 // 检查是否是 BytecodeObjectInstance
                 else if (obj is BytecodeObjectInstance bytecodeObj)
@@ -1385,8 +1386,9 @@ public partial class VirtualMachine
                     // 检查参数类型
                     ValidateParameterTypes(methodMetadata.Function, methodArgs, instruction);
 
-                    // 调用方法（返回值会自动压入栈）
-                    CallFunction(methodMetadata.Function, methodArgs, methodFile.ConstantPool);
+                    // 调用方法（返回值会自动压入栈），关联定义模块全局存储
+                    CallFunction(methodMetadata.Function, methodArgs, methodFile.ConstantPool,
+                        FindLoadedModuleForFile(methodFile)?.Globals);
                 }
                 // 锁定变量成员（R02）：原子操作在 Runtime 核心方法内加锁，与解释器语义一致
                 else if (obj is LockedVariableLangValue lockedVar)
@@ -1433,7 +1435,7 @@ public partial class VirtualMachine
                         }
                         else
                         {
-                            result = builtinCache.Property!.GetValue(obj);
+                            result = GetReflectedPropertyValue(builtinCache.Property!, obj);
                         }
                     }
                     else
@@ -1705,8 +1707,9 @@ public partial class VirtualMachine
                         Array.Copy(positionalArgs, 0, methodArgs, 1, positionalArgs.Length);
                     }
 
-                    // 调用父类方法（常量与函数按目标方法所属文件解析）
-                    CallFunction(methodMetadata.Function, methodArgs, methodFile?.ConstantPool);
+                    // 调用父类方法（常量与函数按目标方法所属文件解析），并关联定义模块全局存储
+                    CallFunction(methodMetadata.Function, methodArgs, methodFile?.ConstantPool,
+                        FindLoadedModuleForFile(methodFile)?.Globals);
                 }
                 else
                 {

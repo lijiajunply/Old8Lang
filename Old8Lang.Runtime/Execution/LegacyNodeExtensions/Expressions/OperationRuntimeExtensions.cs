@@ -54,8 +54,8 @@ internal static class OperationRuntimeExtensions
             // 通过元数据的 IsAssignableTo 方法进行检查
             try
             {
-                var targetType = manager.GetAny(new LangId(typeName));
-                if (targetType is TypeTemplate targetTypeTemplate)
+                var targetTypeTemplate = manager.ResolveTypeTemplate(typeName);
+                if (targetTypeTemplate is not null)
                 {
                     var targetMetadata = targetTypeTemplate.BuildMetadata(manager);
                     return anyValue.Metadata.IsAssignableTo(targetMetadata, manager);

@@ -197,13 +197,24 @@ public partial class CompilerVisitor
             return;
         }
 
-        var extractMethod = typeof(IlAsyncLoopEnumerator).GetMethod(nameof(IlAsyncLoopEnumerator.ExtractItem))!;
+        var extractFixedMethod = typeof(IlAsyncLoopEnumerator).GetMethod(nameof(IlAsyncLoopEnumerator.ExtractTupleFixed))!;
+        ilGenerator.Emit(OpCodes.Ldloc, currentLocal);
+        ilGenerator.Emit(OpCodes.Ldc_I4, node.Ids.Count);
+        ilGenerator.Emit(OpCodes.Call, extractFixedMethod);
+        var stagedLocal = ilGenerator.DeclareLocal(typeof(object[]));
+        ilGenerator.Emit(OpCodes.Stloc, stagedLocal);
+
         for (var i = 0; i < node.Ids.Count; i++)
         {
             var varName = node.Ids[i].IdName;
-            ilGenerator.Emit(OpCodes.Ldloc, currentLocal);
+            if (varName == "_")
+            {
+                continue;
+            }
+
+            ilGenerator.Emit(OpCodes.Ldloc, stagedLocal);
             ilGenerator.Emit(OpCodes.Ldc_I4, i);
-            ilGenerator.Emit(OpCodes.Call, extractMethod);
+            ilGenerator.Emit(OpCodes.Ldelem_Ref);
             StoreAsyncForInVariable(varName, node.Position);
         }
     }
@@ -1984,6 +1995,60 @@ public partial class CompilerVisitor
         foreach (var (name, knownType) in local.ClassVar)
         {
             classLocal.ClassVar[name] = knownType;
+        }
+
+        // 类方法体在声明模块的上下文中编译：封存声明时可见的模块函数与泛型函数，
+        // 让父方法调用自有辅助函数时不被导入方同名函数干扰（T10）。
+        // 但同名类/父类方法优先于模块顶层函数，不能被拷贝的函数绑定截走隐式 this 调用。
+        var classMethodNames = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var member in node.GetTypeTemplate().Variates.Keys)
+            classMethodNames.Add(member.IdName);
+        for (var baseClassCursor = typeBuilder.BaseType;
+             baseClassCursor is not null && baseClassCursor != typeof(object) && baseClassCursor != typeof(LangObject);
+             baseClassCursor = baseClassCursor.BaseType)
+        {
+            const BindingFlags baseFlags = BindingFlags.Public | BindingFlags.NonPublic |
+                                           BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+            foreach (var method in baseClassCursor.GetMethods(baseFlags))
+            {
+                if (method.IsPublic || method.IsFamily || method.IsFamilyOrAssembly)
+                    classMethodNames.Add(method.Name);
+            }
+        }
+
+        bool ShadowsClassMethod(string key)
+        {
+            var separator = key.IndexOf('$');
+            var name = separator >= 0 ? key[..separator] : key;
+            return classMethodNames.Contains(name);
+        }
+
+        foreach (var (key, method) in local.DelegateVar)
+        {
+            if (!ShadowsClassMethod(key))
+                classLocal.DelegateVar[key] = method;
+        }
+
+        foreach (var (key, parameters) in local.FuncParameters)
+        {
+            if (!ShadowsClassMethod(key))
+                classLocal.FuncParameters[key] = parameters;
+        }
+
+        foreach (var (key, function) in local.GenericFunctions)
+        {
+            if (!ShadowsClassMethod(key))
+                classLocal.GenericFunctions[key] = function;
+        }
+
+        foreach (var (key, genericTemplate) in local.GenericClasses)
+        {
+            classLocal.GenericClasses[key] = genericTemplate;
+        }
+
+        foreach (var (key, value) in local.GlobalStaticClasses)
+        {
+            classLocal.GlobalStaticClasses[key] = value;
         }
 
         foreach (var alias in local.ModuleAliases)

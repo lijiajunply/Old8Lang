@@ -8,17 +8,58 @@ namespace Old8Lang.Bytecode.ModuleSystem;
 public class ModuleRegistry
 {
     internal const string ModuleObjectSymbol = "\u0001module-object";
-    private readonly Dictionary<string, LoadedModule> _modules = new();
-    private readonly HashSet<string> _loadingModules = [];
+    private readonly Dictionary<string, LoadedModule> _modules = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _loadingModules = new(StringComparer.Ordinal);
+
+    // 声明文件 + 导入原文 -> 规范模块身份（解析后的绝对路径或标准库名）。
+    // 不同目录里的 ./base.old8 各自映射到自己的规范路径，不会共用同一模块。
+    private readonly Dictionary<(string SourceFile, string RawName), string> _aliases = new();
 
     /// <summary>
     /// 注册模块
     /// </summary>
-    public void RegisterModule(string moduleName, BytecodeFile bytecodeFile, ModuleGlobals globals)
+    public void RegisterModule(string moduleName, BytecodeFile bytecodeFile, ModuleGlobals globals,
+        string? displayName = null)
     {
-        var loadedModule = new LoadedModule(moduleName, bytecodeFile, globals);
+        var loadedModule = new LoadedModule(moduleName, bytecodeFile, globals, displayName);
         _modules[moduleName] = loadedModule;
         _loadingModules.Remove(moduleName);
+    }
+
+    public void RegisterAlias(string? sourceFile, string rawName, string canonicalIdentity)
+    {
+        var normalizedSource = NormalizeSourceFile(sourceFile);
+        _aliases[(normalizedSource, rawName)] = canonicalIdentity;
+    }
+
+    public string ResolveAlias(string? sourceFile, string rawName)
+    {
+        var normalizedSource = NormalizeSourceFile(sourceFile);
+        if (_aliases.TryGetValue((normalizedSource, rawName), out var identity))
+            return identity;
+        if (_modules.ContainsKey(rawName))
+            return rawName;
+        return rawName;
+    }
+
+    public IEnumerable<(string SourceFile, string RawName, string CanonicalIdentity)> GetAliases()
+    {
+        foreach (var (key, value) in _aliases)
+            yield return (key.SourceFile, key.RawName, value);
+    }
+
+    private static string NormalizeSourceFile(string? sourceFile)
+    {
+        if (string.IsNullOrWhiteSpace(sourceFile))
+            return string.Empty;
+        try
+        {
+            return Path.GetFullPath(sourceFile);
+        }
+        catch
+        {
+            return sourceFile;
+        }
     }
 
     /// <summary>
@@ -99,18 +140,23 @@ public class ModuleRegistry
     {
         _modules.Clear();
         _loadingModules.Clear();
+        _aliases.Clear();
     }
 }
 
 /// <summary>
 /// 已加载的模块信息
 /// </summary>
-public class LoadedModule(string name, BytecodeFile bytecodeFile, ModuleGlobals globals)
+public class LoadedModule(
+    string name,
+    BytecodeFile bytecodeFile,
+    ModuleGlobals globals,
+    string? displayName = null)
 {
     /// <summary>
-    /// 模块名称
+    /// 模块诊断显示名：保留导入原文用于错误消息，缓存与注册仍使用规范身份作为键。
     /// </summary>
-    public string Name { get; } = name;
+    public string Name { get; } = displayName ?? name;
 
     /// <summary>
     /// 字节码文件
