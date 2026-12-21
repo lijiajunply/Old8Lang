@@ -555,40 +555,8 @@
       "lines": 1664
     },
     {
-      "path": "tests/Old8Lang.Tests.Backends/Baseline/ExceptionBaselineCrossModeTests.Task.cs",
-      "lines": 879
-    },
-    {
-      "path": "tests/Old8Lang.Tests.Backends/Baseline/ExceptionBaselineCrossModeTests.cs",
-      "lines": 1436
-    },
-    {
-      "path": "tests/Old8Lang.Tests.Backends/Compiler/AdvancedSemantics/UnionCrossModeTests.cs",
-      "lines": 804
-    },
-    {
       "path": "tests/Old8Lang.Tests.Backends/Compiler/Async/AwaitInterleavingMatrixTests.cs",
       "lines": 836
-    },
-    {
-      "path": "tests/Old8Lang.Tests.Backends/Compiler/Collections/Advanced/NativeCollectionMethodBridgeTests.cs",
-      "lines": 621
-    },
-    {
-      "path": "tests/Old8Lang.Tests.Backends/Compiler/CrossModeDefectsRetainedTests.cs",
-      "lines": 609
-    },
-    {
-      "path": "tests/Old8Lang.Tests.Backends/Compiler/Semantics/SemanticsReviewRegressionTests.cs",
-      "lines": 658
-    },
-    {
-      "path": "tests/Old8Lang.Tests.Backends/Errors/ErrorFoundationCrossModeTests.Business.cs",
-      "lines": 716
-    },
-    {
-      "path": "tests/Old8Lang.Tests.Backends/Errors/TryElseS5CrossModeTests.cs",
-      "lines": 762
     },
     {
       "path": "tests/Old8Lang.Tests.Backends/Interpreter/Async/AsyncStreamTests.cs",
@@ -637,10 +605,6 @@
     {
       "path": "tests/Old8Lang.Tests.Backends/VirtualMachine/Integration/VMIntegrationTests.cs",
       "lines": 626
-    },
-    {
-      "path": "tests/Old8Lang.Tests.Backends/VirtualMachine/Modules/ImportedSuperCrossModeTests.cs",
-      "lines": 819
     },
     {
       "path": "tests/Old8Lang.Tests.Backends/VirtualMachine/Performance/VMExecutionPerformanceTests.cs",
@@ -713,6 +677,42 @@
     {
       "path": "tests/Old8Lang.Tests.Conformance/Language/ExceptionsResources/DeferStatementEdgeCasesTests.cs",
       "lines": 743
+    },
+    {
+      "path": "tests/Old8Lang.Tests.Conformance/Language/Migrated/Baseline/ExceptionBaselineCrossModeTests.Task.cs",
+      "lines": 879
+    },
+    {
+      "path": "tests/Old8Lang.Tests.Conformance/Language/Migrated/Baseline/ExceptionBaselineCrossModeTests.cs",
+      "lines": 1436
+    },
+    {
+      "path": "tests/Old8Lang.Tests.Conformance/Language/Migrated/Compiler/AdvancedSemantics/UnionCrossModeTests.cs",
+      "lines": 804
+    },
+    {
+      "path": "tests/Old8Lang.Tests.Conformance/Language/Migrated/Compiler/Collections/Advanced/NativeCollectionMethodBridgeTests.cs",
+      "lines": 621
+    },
+    {
+      "path": "tests/Old8Lang.Tests.Conformance/Language/Migrated/Compiler/CrossModeDefectsRetainedTests.cs",
+      "lines": 609
+    },
+    {
+      "path": "tests/Old8Lang.Tests.Conformance/Language/Migrated/Compiler/Semantics/SemanticsReviewRegressionTests.cs",
+      "lines": 658
+    },
+    {
+      "path": "tests/Old8Lang.Tests.Conformance/Language/Migrated/Errors/ErrorFoundationCrossModeTests.Business.cs",
+      "lines": 716
+    },
+    {
+      "path": "tests/Old8Lang.Tests.Conformance/Language/Migrated/Errors/TryElseS5CrossModeTests.cs",
+      "lines": 762
+    },
+    {
+      "path": "tests/Old8Lang.Tests.Conformance/Language/Migrated/VirtualMachine/Modules/ImportedSuperCrossModeTests.cs",
+      "lines": 819
     },
     {
       "path": "tests/Old8Lang.Tests.Conformance/Language/PatternsQuery/PatternQueryConformanceTests.cs",

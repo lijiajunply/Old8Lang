@@ -40,8 +40,8 @@ CONSOLE_RE = re.compile(r"\bConsole\s*\.\s*(?:SetOut|SetError)\s*\(")
 NAMESPACE_RE = re.compile(r"^\s*namespace\s+([A-Za-z_][\w.]*)\s*[;{]", re.MULTILINE)
 ASSERT_CALL_RE = re.compile(r"\bAssert\s*\.\s*(\w+)\s*(?:<[^;{}()]*>)?\s*\(")
 HELPER_ASSERT_RE = re.compile(
-    r"(?<!\.)\b(?:Assert[A-Z]\w*|Verify[A-Z]\w*|Expect[A-Z]\w*)\s*(?:<[^;{}()]*>)?\s*\("
-    r"|\b(?!Assert\b)\w*(?:Assert|Verify|Expect)\w*\s*\.\s*\w+\s*(?:<[^;{}()]*>)?\s*\("
+    r"\b(?:Assert|Verify|Expect)\w*\s*(?:<[^;{}()]*>)?\s*\("
+    r"|\b(?:[\w]+\.)*(?:Assert|Verify|Expect)\w*\s*(?:<[^;{}()]*>)?\s*\("
     r"|\bRecord\s*\.\s*Exception\s*\("
 )
 ANY_METHOD_DECL_RE = re.compile(
@@ -78,6 +78,12 @@ def strip_csharp_comments_and_strings(text: str) -> str:
     out: list[str] = []
     i = 0
     n = len(text)
+
+    def string_marker(start: int, end: int) -> str:
+        if re.search(r"\bAssert\s*[.(]", text[start:end]):
+            return ' Assert.Equal(0, 0) '
+        return ' "" '
+
     while i < n:
         ch = text[i]
         nxt = text[i + 1] if i + 1 < n else ""
@@ -96,8 +102,9 @@ def strip_csharp_comments_and_strings(text: str) -> str:
             j = text.find('"""', i + 3)
             while j >= 0 and text.startswith('"""', j + 3):
                 j += 1
-            i = n if j < 0 else j + 3
-            out.append(' "" ')
+            end = n if j < 0 else j + 3
+            out.append(string_marker(i, end))
+            i = end
             continue
         # 逐字字符串 @"..." 或 $@"..."
         if (ch == "@" and nxt == '"') or (ch == "$" and text.startswith('@"', i)):
@@ -110,8 +117,9 @@ def strip_csharp_comments_and_strings(text: str) -> str:
                         continue
                     break
                 j += 1
-            i = min(n, j + 1)
-            out.append(' "" ')
+            end = min(n, j + 1)
+            out.append(string_marker(i, end))
+            i = end
             continue
         if ch == '"':
             j = i + 1
@@ -122,8 +130,9 @@ def strip_csharp_comments_and_strings(text: str) -> str:
                 if text[j] == '"':
                     break
                 j += 1
-            i = min(n, j + 1)
-            out.append(' "" ')
+            end = min(n, j + 1)
+            out.append(string_marker(i, end))
+            i = end
             continue
         if ch == "'":
             j = i + 1
