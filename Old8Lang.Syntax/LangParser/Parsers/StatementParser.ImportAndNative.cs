@@ -138,7 +138,7 @@ public partial class StatementParser
         {
             // 动态导入：解析模块名表达式（复杂表达式）
             moduleNamePosition = CreateSourcePosition(CurrentToken);
-            dynamicModuleExpression ??= expressionParser.ParseExpression();
+            dynamicModuleExpression ??= _expressionParser.ParseExpression();
             moduleName = "__dynamic_module__";
         }
         else if (CurrentToken.Type == LangTokenType.Identifier)

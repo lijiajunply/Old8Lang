@@ -1,0 +1,141 @@
+# Old8Lang 根 EditorConfig：.NET 10 + C# 14 与 Rider 最佳实践
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{cs,csx}]
+# 命名空间对齐目录与文件级命名空间
+dotnet_diagnostic.IDE0130.severity = warning
+csharp_style_namespace_declarations = file_scoped:error
+dotnet_style_qualification_for_field = false:silent
+dotnet_style_qualification_for_property = false:silent
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:silent
+
+# C# 14 / 现代风格（存量分阶段自动修复，先 warning；新代码须零新增）
+dotnet_style_prefer_collection_expression = when_types_loosely_match:warning
+dotnet_diagnostic.IDE0300.severity = warning
+dotnet_diagnostic.IDE0301.severity = warning
+dotnet_diagnostic.IDE0302.severity = warning
+dotnet_diagnostic.IDE0303.severity = warning
+dotnet_diagnostic.IDE0304.severity = warning
+dotnet_diagnostic.IDE0305.severity = warning
+csharp_style_prefer_primary_constructors = true:suggestion
+dotnet_diagnostic.IDE0290.severity = suggestion
+csharp_style_prefer_is_null_check_over_reference_equality_method = true:warning
+dotnet_diagnostic.IDE0041.severity = warning
+dotnet_diagnostic.IDE0044.severity = warning
+dotnet_diagnostic.IDE0019.severity = warning
+dotnet_diagnostic.IDE0020.severity = warning
+dotnet_diagnostic.IDE0038.severity = warning
+dotnet_diagnostic.IDE0078.severity = warning
+dotnet_diagnostic.IDE0260.severity = warning
+dotnet_diagnostic.CA1031.severity = warning
+dotnet_diagnostic.CA1852.severity = suggestion
+# 非目标存量 Roslyn 风格规则先保持提示级别，P5 再逐项升级
+dotnet_diagnostic.IDE0028.severity = suggestion
+dotnet_diagnostic.IDE0306.severity = suggestion
+
+# 命名规范：私有实例字段 _camelCase，公开成员 PascalCase，接口 IPascalCase
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+dotnet_naming_style.underscore_camel.capitalization = camel_case
+dotnet_naming_style.underscore_camel.required_prefix = _
+dotnet_naming_rule.private_fields_underscore_camel.symbols = private_fields
+dotnet_naming_rule.private_fields_underscore_camel.style = underscore_camel
+dotnet_naming_rule.private_fields_underscore_camel.severity = suggestion
+
+dotnet_naming_symbols.interfaces.applicable_kinds = interface
+dotnet_naming_symbols.interfaces.applicable_accessibilities = *
+dotnet_naming_style.interface_prefix.capitalization = pascal_case
+dotnet_naming_style.interface_prefix.required_prefix = I
+dotnet_naming_rule.interfaces_pascal.symbols = interfaces
+dotnet_naming_rule.interfaces_pascal.style = interface_prefix
+dotnet_naming_rule.interfaces_pascal.severity = suggestion
+
+# 测试项目：编译期禁止 Skip；xUnit 最佳实践断言
+[tests/**/*.cs]
+dotnet_diagnostic.xUnit1004.severity = error
+dotnet_diagnostic.xUnit2000.severity = warning
+dotnet_diagnostic.xUnit2001.severity = warning
+dotnet_diagnostic.xUnit2002.severity = warning
+dotnet_diagnostic.xUnit2003.severity = warning
+dotnet_diagnostic.xUnit2004.severity = warning
+dotnet_diagnostic.xUnit2005.severity = warning
+dotnet_diagnostic.xUnit2006.severity = warning
+dotnet_diagnostic.xUnit2007.severity = warning
+dotnet_diagnostic.xUnit2008.severity = warning
+dotnet_diagnostic.xUnit2009.severity = warning
+dotnet_diagnostic.xUnit2010.severity = warning
+dotnet_diagnostic.xUnit2013.severity = warning
+dotnet_diagnostic.xUnit2017.severity = warning
+dotnet_diagnostic.xUnit2018.severity = warning
+dotnet_diagnostic.xUnit2023.severity = warning
+dotnet_diagnostic.xUnit2024.severity = warning
+dotnet_diagnostic.xUnit2026.severity = warning
+dotnet_diagnostic.xUnit2027.severity = warning
+dotnet_diagnostic.xUnit2029.severity = warning
+
+[**/Generated/*.cs]
+generated_code = true
+[**/*.generated.cs]
+generated_code = true
+
+# 存量 CA 规则暂缓（P5 逐步启用）；目标规则在 P0 后按计划单独启用
+[*.cs]
+dotnet_diagnostic.CA1001.severity = none
+dotnet_diagnostic.CA1031.severity = none
+dotnet_diagnostic.CA1051.severity = none
+dotnet_diagnostic.CA1068.severity = none
+dotnet_diagnostic.CA1304.severity = none
+dotnet_diagnostic.CA1305.severity = none
+dotnet_diagnostic.CA1309.severity = none
+dotnet_diagnostic.CA1310.severity = none
+dotnet_diagnostic.CA1311.severity = none
+dotnet_diagnostic.CA1510.severity = none
+dotnet_diagnostic.CA1512.severity = none
+dotnet_diagnostic.CA1513.severity = none
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1711.severity = none
+dotnet_diagnostic.CA1716.severity = none
+dotnet_diagnostic.CA1720.severity = none
+dotnet_diagnostic.CA1725.severity = none
+dotnet_diagnostic.CA1805.severity = none
+dotnet_diagnostic.CA1806.severity = none
+dotnet_diagnostic.CA1816.severity = none
+dotnet_diagnostic.CA1822.severity = none
+dotnet_diagnostic.CA1826.severity = none
+dotnet_diagnostic.CA1829.severity = none
+dotnet_diagnostic.CA1830.severity = none
+dotnet_diagnostic.CA1834.severity = none
+dotnet_diagnostic.CA1836.severity = none
+dotnet_diagnostic.CA1840.severity = none
+dotnet_diagnostic.CA1845.severity = none
+dotnet_diagnostic.CA1846.severity = none
+dotnet_diagnostic.CA1847.severity = none
+dotnet_diagnostic.CA1848.severity = none
+dotnet_diagnostic.CA1850.severity = none
+dotnet_diagnostic.CA1854.severity = none
+dotnet_diagnostic.CA1859.severity = none
+dotnet_diagnostic.CA1860.severity = none
+dotnet_diagnostic.CA1861.severity = none
+dotnet_diagnostic.CA1862.severity = none
+dotnet_diagnostic.CA1864.severity = none
+dotnet_diagnostic.CA1865.severity = none
+dotnet_diagnostic.CA1866.severity = none
+dotnet_diagnostic.CA1868.severity = none
+dotnet_diagnostic.CA1869.severity = none
+dotnet_diagnostic.CA1872.severity = none
+dotnet_diagnostic.CA1873.severity = none
+dotnet_diagnostic.CA2016.severity = none
+dotnet_diagnostic.CA2201.severity = none
+dotnet_diagnostic.CA2208.severity = none
+dotnet_diagnostic.CA2219.severity = none
+dotnet_diagnostic.CA2249.severity = none
+dotnet_diagnostic.CA2250.severity = none
+dotnet_diagnostic.CA2263.severity = none
+dotnet_diagnostic.CA5350.severity = none

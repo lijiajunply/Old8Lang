@@ -248,55 +248,6 @@ public class ErrorHandlingRetainedTests
 
     #endregion
 
-    #region 递归溢出测试
-
-    [Fact(Skip = "此测试会导致真正的栈溢出，使测试主机崩溃。栈溢出是预期行为，但无法在单元测试中安全捕获。")]
-    public void InfiniteRecursion_ThrowsStackOverflowException_WhenExecuted()
-    {
-        // Arrange
-        var code = @"
-            func infinite() -> int {
-                return infinite()
-            }
-            result <- infinite()
-        ";
-        var interpreter = new LangInterpreter();
-
-        // Act
-        var ast = interpreter.Build(code);
-        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
-
-        // Assert
-        Assert.NotNull(compiledAction);
-        Assert.ThrowsAny<Exception>(() => compiledAction());
-    }
-
-    [Fact(Skip = "64位环境下 deep(10000) 不会触发栈溢出，且若加深递归会导致测试主机崩溃而无法安全捕获")]
-    public void DeepRecursion_ThrowsStackOverflowException_WhenExecuted()
-    {
-        // Arrange
-        var code = @"
-            func deep(n:int) -> int {
-                if n <= 0 {
-                    return 0
-                }
-                return deep(n - 1) + 1
-            }
-            result <- deep(10000)
-        ";
-        var interpreter = new LangInterpreter();
-
-        // Act
-        var ast = interpreter.Build(code);
-        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
-
-        // Assert
-        Assert.NotNull(compiledAction);
-        Assert.ThrowsAny<Exception>(() => compiledAction());
-    }
-
-    #endregion
-
     #region 内存相关错误测试
 
     [Fact]

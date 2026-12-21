@@ -308,7 +308,7 @@ return a + b
 
         testOutputHelper.WriteLine($"Found {edits.Count} edits");
 
-        Assert.Equal(1, edits.Count);
+        Assert.Single(edits);
         Assert.All(edits, edit => Assert.True(string.IsNullOrWhiteSpace(edit.NewText)
             ? true
             : edit.NewText.All(c => c == ' ' || c == '\t')));

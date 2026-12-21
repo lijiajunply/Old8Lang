@@ -160,7 +160,7 @@ public partial class StatementParser
                     var previousSuppression = Context.EnterObjectInitializerSuppression();
                     try
                     {
-                        filter = expressionParser.ParseExpression();
+                        filter = _expressionParser.ParseExpression();
                     }
                     finally
                     {

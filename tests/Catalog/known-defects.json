@@ -2,15 +2,6 @@
   "schemaVersion": 1,
   "policy": "只登记经审阅、可精确定位的正确预期失败；pr 接受并列出 KnownFailure，strict 失败。禁止按名称前缀或异常大类放行。",
   "entries": [],
-  "skippedEntries": [
-    {
-      "testId": "Old8Lang.Tests.Compiler.Error.Compilation.ErrorHandlingRetainedTests.InfiniteRecursion_ThrowsStackOverflowException_WhenExecuted",
-      "reasonContains": "无法在单元测试中安全捕获"
-    },
-    {
-      "testId": "Old8Lang.Tests.Compiler.Error.Compilation.ErrorHandlingRetainedTests.DeepRecursion_ThrowsStackOverflowException_WhenExecuted",
-      "reasonContains": "不会触发栈溢出"
-    }
-  ],
+  "skippedEntries": [],
   "conformanceEntries": []
 }

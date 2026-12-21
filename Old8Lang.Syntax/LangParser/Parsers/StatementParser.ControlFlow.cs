@@ -15,7 +15,7 @@ public partial class StatementParser
         var previous = Context.EnterObjectInitializerSuppression();
         try
         {
-            return expressionParser.ParseExpression();
+            return _expressionParser.ParseExpression();
         }
         finally
         {

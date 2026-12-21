@@ -27,12 +27,12 @@ public partial class StatementParser
             throw CreateSyntaxError(opPosition, opToken.Value, "此处需要复合赋值运算符");
 
         Expect(opToken.Type);
-        var rightExpr = expressionParser.ParseExpression();
+        var rightExpr = _expressionParser.ParseExpression();
         var position = leftExpr.Position.Line > 0 ? leftExpr.Position : opPosition;
 
         var statements = new List<IOldLangTree>();
 
-        string NextTempName() => context.NextCompoundAssignmentTempName();
+        string NextTempName() => Context.NextCompoundAssignmentTempName();
 
         LangId AddTemp(LangExpression expression)
         {
@@ -171,7 +171,7 @@ public partial class StatementParser
         if (expression is not LangId { IdName: var name })
             return false;
 
-        var tokens = context.Tokens;
+        var tokens = Context.Tokens;
         for (var i = 0; i + 1 < tokens.Count; i++)
         {
             if (tokens[i].Type is LangTokenType.Class or LangTokenType.Mixin &&

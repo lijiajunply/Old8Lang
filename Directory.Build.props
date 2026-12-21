@@ -9,8 +9,18 @@
     <RepositoryUrl>https://github.com/old8lang/Old8Lang</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
   </PropertyGroup>
+  <!-- 全仓统一语言基线：.NET 10 / C# 14 + 构建期代码风格分析。 -->
+  <PropertyGroup>
+    <LangVersion>14</LangVersion>
+    <AnalysisLevel>10.0-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
   <!-- 基准代码有独立初始化约定，暂不将其 nullable 警告升级为错误。 -->
   <PropertyGroup Condition="'$(MSBuildProjectName)' != 'Old8Lang.Benchmarks'">
     <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
+  </PropertyGroup>
+  <!-- 存量待格式化的风格告警先不升级为错误（P2/P5 分批清偿后移除）；新增编译器/分析器告警仍按错误处理。 -->
+  <PropertyGroup>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);IDE0130;IDE0305;IDE0078;IDE0300;IDE0019;IDE0301;IDE0306;IDE0044;IDE0041;IDE0028;xUnit2024;xUnit2013</WarningsNotAsErrors>
   </PropertyGroup>
 </Project>

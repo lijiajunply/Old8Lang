@@ -10,15 +10,30 @@ namespace Old8Lang.LangParser.Parsers;
 /// <summary>
 /// 语句解析器，负责解析各种语句类型
 /// </summary>
-public partial class StatementParser(
-    ParserContext context,
-    ExpressionParser expressionParser,
-    FunctionParser functionParser,
-    ClassParser classParser,
-    PrimaryParser primaryParser,
-    ExtensionParser extensionParser)
-    : ParserBase(context)
+public partial class StatementParser : ParserBase
 {
+    private readonly ExpressionParser _expressionParser;
+    private readonly FunctionParser _functionParser;
+    private readonly ClassParser _classParser;
+    private readonly PrimaryParser _primaryParser;
+    private readonly ExtensionParser _extensionParser;
+
+    public StatementParser(
+        ParserContext context,
+        ExpressionParser expressionParser,
+        FunctionParser functionParser,
+        ClassParser classParser,
+        PrimaryParser primaryParser,
+        ExtensionParser extensionParser)
+        : base(context)
+    {
+        _expressionParser = expressionParser;
+        _functionParser = functionParser;
+        _classParser = classParser;
+        _primaryParser = primaryParser;
+        _extensionParser = extensionParser;
+    }
+
     #region Statement
 
     private static bool HasObjectInitializers(LangExpression expr) => expr switch
@@ -45,12 +60,12 @@ public partial class StatementParser(
         // 处理装饰器：@ 符号开头
         if (CurrentToken.Type == LangTokenType.At)
         {
-            var decorators = functionParser.ParseDecorators();
+            var decorators = _functionParser.ParseDecorators();
 
             // 装饰器后面必须跟函数声明（func 或 async func）
             if (CurrentToken.Type == LangTokenType.Func)
             {
-                return functionParser.ParseFuncDeclaration(decorators);
+                return _functionParser.ParseFuncDeclaration(decorators);
             }
             else if (CurrentToken.Type == LangTokenType.Async)
             {
@@ -60,7 +75,7 @@ public partial class StatementParser(
                 var asyncPosition = CreateSourcePosition(CurrentToken);
                 Expect(LangTokenType.Async);
                 Expect(LangTokenType.Func);
-                return functionParser.ParseAsyncFuncDeclaration(docComment, decorators, asyncPosition);
+                return _functionParser.ParseAsyncFuncDeclaration(docComment, decorators, asyncPosition);
             }
             else
             {
@@ -71,7 +86,7 @@ public partial class StatementParser(
         // 处理访问修饰符：public、private、static 或它们的组合
         if (CurrentToken.Type is LangTokenType.Public or LangTokenType.Private or LangTokenType.Static)
         {
-            var parsedModifiers = classParser.ParseAccessModifiers();
+            var parsedModifiers = _classParser.ParseAccessModifiers();
 
             // 合并修饰符
             var combinedModifiers = modifiers is not null
@@ -92,7 +107,7 @@ public partial class StatementParser(
             try
             {
                 // 解析左侧表达式
-                var expr = expressionParser.ParseExpression();
+                var expr = _expressionParser.ParseExpression();
                 
                 // 检查是否是赋值符号
                 if (CurrentToken.Type == LangTokenType.Assignment)
@@ -228,13 +243,13 @@ public partial class StatementParser(
 
             // 否则是 async func
             Expect(LangTokenType.Func);
-            return functionParser.ParseAsyncFuncDeclaration(docComment, null, asyncPosition);
+            return _functionParser.ParseAsyncFuncDeclaration(docComment, null, asyncPosition);
         }
 
         // 处理函数定义（包括带有修饰符的函数定义）
         if (CurrentToken.Type == LangTokenType.Func)
         {
-            return functionParser.ParseFuncDeclaration();
+            return _functionParser.ParseFuncDeclaration();
         }
 
         // 处理return语句：return expression
@@ -356,14 +371,14 @@ public partial class StatementParser(
         // 正式保留关键字 record：统一作为 record 声明引导，不再保留普通同名标识符绑定。
         if (CurrentToken.Type == LangTokenType.Record)
         {
-            return classParser.ParseRecordDeclaration();
+            return _classParser.ParseRecordDeclaration();
         }
 
         // 上下文关键字 union：仅在 `union <类型名> [<...>] {` 声明位置生效，保留同名绑定与成员用法。
         if (ContextualKeywordRegistry.HasIdentity(CurrentToken, ContextualKeywordType.Union) &&
             IsUnionDeclarationStart())
         {
-            return classParser.ParseUnionDeclaration();
+            return _classParser.ParseUnionDeclaration();
         }
 
         // 处理class或mixin定义：[abstract] class identifier block 或 mixin identifier block
@@ -371,13 +386,13 @@ public partial class StatementParser(
             CurrentToken.Type == LangTokenType.Mixin ||
             CurrentToken.Type == LangTokenType.Abstract)
         {
-            return classParser.ParseClassDeclaration();
+            return _classParser.ParseClassDeclaration();
         }
 
         // 处理interface定义：interface identifier block
         if (CurrentToken.Type == LangTokenType.Interface)
         {
-            return classParser.ParseInterfaceDeclaration();
+            return _classParser.ParseInterfaceDeclaration();
         }
 
         // 处理enum定义：enum identifier { member1, member2 = value, ... }
@@ -389,7 +404,7 @@ public partial class StatementParser(
         // 处理扩展方法定义：extension TypeName { func method() {} }
         if (CurrentToken.Type == LangTokenType.Extension)
         {
-            return extensionParser.ParseExtensionDeclaration();
+            return _extensionParser.ParseExtensionDeclaration();
         }
 
         // 处理import语句：import module, lazy import module, 或 dynamic import module
@@ -481,7 +496,7 @@ public partial class StatementParser(
         // 复合赋值快速路径：identifier ??<- / +<- / -<- / *<- / /<- / %<- expression
         if (CurrentToken.Type == LangTokenType.Identifier && IsCompoundAssignmentToken(Peek().Type))
         {
-            var compoundTarget = primaryParser.ParsePrimary();
+            var compoundTarget = _primaryParser.ParsePrimary();
             return ParseCompoundAssignment(compoundTarget);
         }
 
@@ -517,9 +532,9 @@ public partial class StatementParser(
             {
                 // 尝试解析左值表达式（不包括三元表达式）
                 // 先解析主要表达式
-                var expr = primaryParser.ParsePrimary();
+                var expr = _primaryParser.ParsePrimary();
                 // 处理点访问和索引访问等复杂左值表达式
-                expr = expressionParser.ParseDotExpr(expr);
+                expr = _expressionParser.ParseDotExpr(expr);
 
                 // 复合赋值：可写目标之后直接接复合赋值运算符
                 if (IsCompoundAssignmentToken(CurrentToken.Type))
@@ -558,7 +573,7 @@ public partial class StatementParser(
                             {
                                 // 这是带有可空返回类型注解的函数声明
                                 CurrentIndex = savedIndex;
-                                return functionParser.ParseFuncDeclaration();
+                                return _functionParser.ParseFuncDeclaration();
                             }
                             else
                             {
@@ -598,7 +613,7 @@ public partial class StatementParser(
                             {
                                 // 这是带有泛型返回类型的函数声明：func<T>() -> List<T>
                                 CurrentIndex = savedIndex;
-                                return functionParser.ParseFuncDeclaration();
+                                return _functionParser.ParseFuncDeclaration();
                             }
                             else
                             {
@@ -612,7 +627,7 @@ public partial class StatementParser(
                         {
                             // 这是带有返回类型注解的函数声明
                             CurrentIndex = savedIndex;
-                            return functionParser.ParseFuncDeclaration();
+                            return _functionParser.ParseFuncDeclaration();
                         }
                         else
                         {
@@ -670,10 +685,10 @@ public partial class StatementParser(
             try
             {
                 // 尝试解析 super.field 表达式
-                var superExpr = primaryParser.ParsePrimary(); // 解析 super
+                var superExpr = _primaryParser.ParsePrimary(); // 解析 super
                 if (CurrentToken.Type == LangTokenType.Dot)
                 {
-                    superExpr = expressionParser.ParseDotExpr(superExpr); // 解析 .field
+                    superExpr = _expressionParser.ParseDotExpr(superExpr); // 解析 .field
 
                     // 检查是否是赋值语句
                     if (CurrentToken.Type == LangTokenType.Assignment)
@@ -705,7 +720,7 @@ public partial class StatementParser(
         try
         {
             // 尝试解析为表达式
-            var expr = expressionParser.ParseExpression();
+            var expr = _expressionParser.ParseExpression();
             if (expr is not null)
             {
                 // 如果是函数调用表达式（CallExpression / FunctionCallExpression），返回 FuncRunStatement

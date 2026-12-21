@@ -3093,9 +3093,6 @@ public partial class CompilerVisitor
         {
             throw new InvalidOperationError(node, "不支持的集合类型: " + (listType?.Name ?? "null"));
         }
-
-        return typeof(object);
-    
     }
 
     public object? VisitListComprehension(ListComprehension node)

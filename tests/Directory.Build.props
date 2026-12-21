@@ -7,7 +7,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
-    <LangVersion>latest</LangVersion>
     <RunSettingsFilePath>$(MSBuildThisFileDirectory)RunSettings/default.runsettings</RunSettingsFilePath>
     <!-- 运行产物统一归档到 tests/artifacts，不进入任一项目目录。 -->
     <O8TestsArtifactsRoot>$(MSBuildThisFileDirectory)artifacts</O8TestsArtifactsRoot>

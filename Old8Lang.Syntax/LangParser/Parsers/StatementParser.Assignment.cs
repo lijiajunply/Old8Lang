@@ -19,7 +19,7 @@ public partial class StatementParser
             var targetToken = CurrentToken;
             CurrentIndex++;
             Expect(LangTokenType.Assignment);
-            var assigned = expressionParser.ParseExpression();
+            var assigned = _expressionParser.ParseExpression();
             var targetPosition = CreateSourcePosition(targetToken);
             return new SetStatement(new LangId(targetToken.Value, position: targetPosition), assigned, targetPosition);
         }
@@ -28,7 +28,7 @@ public partial class StatementParser
         if (CurrentToken.Type == LangTokenType.Identifier && Peek().Type == LangTokenType.Colon)
         {
             // 带有类型注解的赋值语句
-            var id = functionParser.ParseTypedIdentifier(false); // 使用 ParseTypedIdentifier 处理类型注解
+            var id = _functionParser.ParseTypedIdentifier(false); // 使用 ParseTypedIdentifier 处理类型注解
             if (id.IdName == "_")
             {
                 throw CreateSyntaxError("'_' 是弃元，不能带类型注解声明为变量");
@@ -38,7 +38,7 @@ public partial class StatementParser
             if (CurrentToken.Type == LangTokenType.Assignment)
             {
                 Expect(LangTokenType.Assignment);
-                var expr = expressionParser.ParseExpression();
+                var expr = _expressionParser.ParseExpression();
                 return new SetStatement(id, expr, id.Position);
             }
 
@@ -48,10 +48,10 @@ public partial class StatementParser
         }
 
         // 解析左值表达式 - 只能是标识符、this或复杂左值（如a.b或a[b]），不能是解构模式
-        var leftExpr = primaryParser.ParsePrimary();
+        var leftExpr = _primaryParser.ParsePrimary();
 
         // 处理点访问和索引访问等复杂左值表达式
-        leftExpr = expressionParser.ParseDotExpr(leftExpr);
+        leftExpr = _expressionParser.ParseDotExpr(leftExpr);
 
         // 安全成员访问 ?. 只用于读取，不能出现在赋值目标链中（含嵌套链）
         var safeAccessInTarget = FindQuestionDotInAssignmentTarget(leftExpr);
@@ -74,7 +74,7 @@ public partial class StatementParser
             Expect(LangTokenType.Colon);
 
             // 使用 FunctionParser 的 ParseComplexTypeAnnotation 处理复杂类型注解
-            assumptionType = functionParser.ParseComplexTypeAnnotation();
+            assumptionType = _functionParser.ParseComplexTypeAnnotation();
         }
 
         // 检查是否有赋值符号
@@ -94,7 +94,7 @@ public partial class StatementParser
         }
 
         Expect(LangTokenType.Assignment);
-        var expression = expressionParser.ParseExpression();
+        var expression = _expressionParser.ParseExpression();
 
         // 处理不同类型的左值表达式
         if (leftExpr is LangId langId)
@@ -224,7 +224,7 @@ public partial class StatementParser
         }
 
         Expect(LangTokenType.Assignment);
-        var expression = expressionParser.ParseExpression();
+        var expression = _expressionParser.ParseExpression();
 
         if (restName is not null)
         {
@@ -331,7 +331,7 @@ public partial class StatementParser
         }
 
         Expect(LangTokenType.Assignment);
-        var expression = expressionParser.ParseExpression();
+        var expression = _expressionParser.ParseExpression();
 
         // 创建一个特殊的SetStatement，其中Id是一个Operation，表示对象解构
         var destructExpr = new Operation(

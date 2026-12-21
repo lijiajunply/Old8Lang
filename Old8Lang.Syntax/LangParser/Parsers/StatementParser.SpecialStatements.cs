@@ -69,7 +69,7 @@ public partial class StatementParser
             {
                 CurrentIndex++;
                 // 解析值表达式（必须是常量表达式，通常是整数字面量）
-                memberValue = expressionParser.ParseExpression();
+                memberValue = _expressionParser.ParseExpression();
             }
 
             members.Add((memberName, memberValue));
@@ -147,18 +147,18 @@ public partial class StatementParser
                     variableName = CurrentToken.Value;
                     CurrentIndex++; // 消费标识符
                     Expect(LangTokenType.Assignment); // 消费 <-
-                    resourceExpression = expressionParser.ParseExpression();
+                    resourceExpression = _expressionParser.ParseExpression();
                 }
                 else
                 {
                     // using expr { ... }
-                    resourceExpression = expressionParser.ParseExpression();
+                    resourceExpression = _expressionParser.ParseExpression();
                 }
             }
             else
             {
                 // using expr { ... }
-                resourceExpression = expressionParser.ParseExpression();
+                resourceExpression = _expressionParser.ParseExpression();
             }
         }
         finally
@@ -270,7 +270,7 @@ public partial class StatementParser
                 Expect(LangTokenType.Case);
 
                 // 解析第一个表达式
-                var firstExpr = expressionParser.ParseExpression();
+                var firstExpr = _expressionParser.ParseExpression();
 
                 // 判断是接收还是发送操作
                 if (CurrentToken.Type == LangTokenType.From)
@@ -279,7 +279,7 @@ public partial class StatementParser
                     Expect(LangTokenType.From);
 
                     // 解析 channel 表达式
-                    var channelExpr = expressionParser.ParseExpression();
+                    var channelExpr = _expressionParser.ParseExpression();
 
                     Expect(LangTokenType.Arrow);
 
@@ -306,7 +306,7 @@ public partial class StatementParser
                     Expect(LangTokenType.Assignment);
 
                     // 解析发送值表达式
-                    var sendValueExpr = expressionParser.ParseExpression();
+                    var sendValueExpr = _expressionParser.ParseExpression();
 
                     Expect(LangTokenType.Arrow);
 
@@ -444,7 +444,7 @@ public partial class StatementParser
 
         // 解析参数列表
         Expect(LangTokenType.LeftParen);
-        var parameters = functionParser.ParseIdList();
+        var parameters = _functionParser.ParseIdList();
         Expect(LangTokenType.RightParen);
 
         // 解析返回类型：支持参数列表后的 :ReturnType 与旧写法 -> returnType

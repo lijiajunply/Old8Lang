@@ -27,7 +27,7 @@ public partial class StatementParser
             return new ReturnStatement(new ScalarLiteralExpression(LiteralSyntax.Void(position)), position);
         }
 
-        var expression = expressionParser.ParseExpression();
+        var expression = _expressionParser.ParseExpression();
         return new ReturnStatement(ScalarLiteralExpression.RewriteBareVoidBody(expression, position), position);
     }
 
@@ -82,7 +82,7 @@ public partial class StatementParser
         Expect(LangTokenType.Yield);
 
         // 解析yield表达式
-        var expression = expressionParser.ParseExpression();
+        var expression = _expressionParser.ParseExpression();
         return new YieldStatement(expression, position);
     }
 
@@ -114,7 +114,7 @@ public partial class StatementParser
             return new ThrowStatement(null, position);
         }
 
-        var expression = expressionParser.ParseExpression();
+        var expression = _expressionParser.ParseExpression();
         LangExpression? causeExpression = null;
         var fromPosition = default(SourcePosition);
 
@@ -132,7 +132,7 @@ public partial class StatementParser
                     "语法错误：throw 的 from 后缺少原因表达式。");
             }
 
-            causeExpression = expressionParser.ParseExpression();
+            causeExpression = _expressionParser.ParseExpression();
 
             if (CurrentToken.Type == LangTokenType.From)
             {
@@ -202,9 +202,9 @@ public partial class StatementParser
         try
         {
             // 解析标识符和左括号
-            functionParser.ParseIdentifier();
+            _functionParser.ParseIdentifier();
             Expect(LangTokenType.LeftParen);
-            functionParser.ParseIdList();
+            _functionParser.ParseIdList();
             Expect(LangTokenType.RightParen);
 
             // 检查是否是函数定义：
@@ -224,7 +224,7 @@ public partial class StatementParser
         if (isFuncDeclaration)
         {
             // 回滚到函数开始位置，完整解析函数定义
-            return functionParser.ParseFuncDeclaration();
+            return _functionParser.ParseFuncDeclaration();
         }
 
         // 函数调用
@@ -238,16 +238,16 @@ public partial class StatementParser
         var position = new SourcePosition(CurrentToken.Line, CurrentToken.Column, tokenValue: CurrentToken.Value);
         Expect(LangTokenType.Identifier);
         Expect(LangTokenType.LeftParen);
-        functionParser.ParseArgList(out var positionalArgs, out var namedArgs);
+        _functionParser.ParseArgList(out var positionalArgs, out var namedArgs);
         Expect(LangTokenType.RightParen);
 
         // 创建初始的函数调用表达式
         LangExpression expr = new CallExpression(new LangId(funcName), positionalArgs, namedArgs);
-        if (expressionParser.IsObjectInitializerStart())
-            ((CallExpression)expr).Initializers = expressionParser.ParseObjectInitializerMembers();
+        if (_expressionParser.IsObjectInitializerStart())
+            ((CallExpression)expr).Initializers = _expressionParser.ParseObjectInitializerMembers();
 
         // 处理链式调用：spawn(worker).Start() 或 func().method().property
-        expr = expressionParser.ParseDotExpr(expr);
+        expr = _expressionParser.ParseDotExpr(expr);
 
         return new FuncRunStatement(expr, position);
     }
