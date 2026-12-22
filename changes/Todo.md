@@ -4,7 +4,7 @@
 
 ## 构建依赖审计（2026-12-22）
 
-- [ ] 评估并升级 YamlDotNet 18.1.0。NuGet 报告 [GHSA-r5w3-c3gf-w53h](https://github.com/advisories/GHSA-r5w3-c3gf-w53h)，导致默认 `python3 tools/dev_check.py` 在还原阶段因 NU1903 失败。
+- [x] 评估并升级 YamlDotNet 18.1.0。NuGet 报告 [GHSA-r5w3-c3gf-w53h](https://github.com/advisories/GHSA-r5w3-c3gf-w53h)，导致默认 `python3 tools/dev_check.py` 在还原阶段因 NU1903 失败。（已升级至 `18.1.2`）
 - [ ] 排查架构测试 `SyntaxNodeSources_DoNotReferenceExecutionBackends` 报出的三处 AST 源码引用（Advanced/Other 与 Generators）。
 
 ## 函数规约与类型不变量审查发现（2026-12-21）
@@ -30,9 +30,6 @@
   - **待办**：按“五维测试契约”逐文件替换为精确阶段/错误码/类型断言，并在 `scenario-catalog.json` 中同步场景维度。
 
 ## 职责级解耦剩余待办（2026-12-22）
-
-- [x] **P4-01/P4-02 职责级解耦未收口**
-  - **解决**：已完成 P4-01/P4-02 职责级解耦收口（验收记录见 `changes/2026-12-21-工程规范与测试门禁治理/test.md §4.62`）：生产代码多文件 partial 类型由 77 降至 **18**（总分片 406→**269**）；Runtime 全部遗留 `*.Split.cs`（28→3→**0**，已由 `ArchitectureProjectDependencyTests` 锁死）与 `*.Il.cs`（6→**0**）清零，并拆出 `GeneratorExecutionExtensions`、`AnyLangValueReflectionExtensions`、`InstanceGlobalFunctionExtensions`、`InstanceMethodExecutionExtensions`、`IlNativeDictionaryGetOrAddHelper`、`IlRecordInstanceRuntimeHelper`、`IlBuiltInErrorAndAssertHelper`、`IlBuiltInMemberAccessHelper`；IDE 抽出 `DebugSessionLifecycleService` 与 `InputPromptDialogHelper` 收口调试/测试调试生命周期与弹窗宿主；LanguageServer 抽出 `SymbolTableRangeAndDocHelper` / `SymbolTableExternalDeclarationHelper`；Interpreter 抽出 `InterpreterOperationEvaluator` / `InterpreterDotOperationHelper`（`InterpreterVisitor.Expressions.cs` 1,154→538 行）；VM 抽出 `VmSlicingHelper` / `VmExceptionTypeMatcher` / `VmExceptionAndSuperValidationHelper` 并将 `VirtualMachine.Instructions.Exception.cs`（1,887 行）拆为 6 个 ≤ 490 行专职指令文件；`legacy-large-files.json` 基线由 148 降至 **137**；全量七项目默认档 **7,981/7,981** 全绿。
 
 - [ ] **并行全量门禁下 Backends 两个异步/并发用例瞬态失败**
   - **来源**：2026-12-21 职责级解耦验证复跑。

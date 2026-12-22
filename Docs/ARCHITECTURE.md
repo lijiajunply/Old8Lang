@@ -19,7 +19,7 @@ Old8Lang 是一种动态类型编程语言，支持解释、IL 和字节码虚�
   - Microsoft.CodeAnalysis.CSharp (5.12.0)
   - dnlib (4.5.0)
   - Colorful.Console (1.2.15)
-  - YamlDotNet (18.1.0)
+  - YamlDotNet (18.1.2)
   - MQTTnet (4.3.7.1207)
 
 ### 1.3 执行模式 (Execution Modes)
@@ -907,7 +907,7 @@ AST → BytecodeVisitor.Visit() → 字节码 → VirtualMachine.Execute() → �
 | Old8Lang.Runtime | Microsoft.CodeAnalysis.Common / CSharp (5.12.0)、dnlib (4.5.0)、Jint (4.18.1)、pythonnet (3.2.1) |
 | Old8Lang.LanguageServer | OmniSharp.Extensions.LanguageServer (0.19.9)、Microsoft.Extensions.Logging / Logging.Console (11.0.0) |
 | Old8Lang.ProjectSystem | Old8Lang.PackageManager.Core (1.2.0) |
-| Old8LangLib | Colorful.Console (1.2.15)、YamlDotNet (18.1.0) |
+| Old8LangLib | Colorful.Console (1.2.15)、YamlDotNet (18.1.2) |
 | Old8Lang.NetLib | MQTTnet (4.3.7.1207) |
 | Old8Lang.Tests.*（七个测试项目） | xunit (2.9.3)、xunit.runner.visualstudio (4.0.1)、Microsoft.NET.Test.Sdk (18.12.0)、Moq (4.21.0)、coverlet.collector (10.1.1) |
 | Old8Lang.Benchmarks | BenchmarkDotNet (0.15.8)（测量工具，不承载 xUnit 测试） |
