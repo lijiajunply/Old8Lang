@@ -5,6 +5,7 @@
 
   <ItemGroup>
     <PackageReference Include="dotnet-ilverify" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <ProjectReference Include="..\Old8Lang.Runtime\Old8Lang.Runtime.csproj" />
   </ItemGroup>
 

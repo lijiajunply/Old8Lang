@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using Old8Lang.Compiler;
+using Old8Lang.Compiler.Roslyn;
+using Old8Lang.Runtime.Contracts;
 using Old8Lang.Compiler.Verification;
 using Old8Lang.App.Testing;
 using Old8Lang.Interpreter;
@@ -17,9 +19,12 @@ public class CompilerCommand : ICommand
 {
     public string Name => "-il";
     public string Description => "以 IL 模式编译并执行指定的 .old8 或 .ol 文件";
-    public string Help => "使用: Old8Lang.App -il <文件名> [-D SYMBOL1] [-D SYMBOL2] ... [--env <environment>] [--perf] [--perf-detailed] [--perf-output 文件] [--disasm] [--disasm-all] [--disasm-filter 名称]\n" +
+    public string Help => "使用: Old8Lang.App -il <文件名> [-D SYMBOL1] [-D SYMBOL2] ... [--env <environment>] [--il-engine legacy|roslyn] [--dump-csharp] [--emit-csharp 路径] [--perf] [--perf-detailed] [--perf-output 文件] [--disasm] [--disasm-all] [--disasm-filter 名称]\n" +
                           "别名: -c（等价，向后兼容）\n" +
                           "--env           选择项目环境（默认读取 OLD8_ENV 或 development）；\n" +
+                          "--il-engine     选择 IL 后端引擎（legacy | roslyn，默认 legacy；也可用 O8_IL_ENGINE 指定）；\n" +
+                          "--dump-csharp   打印 Roslyn 后端生成的 C# 14 源码；\n" +
+                          "--emit-csharp   将 Roslyn 后端生成的 C# 14 源码写入指定文件；\n" +
                           "--disasm        编译后打印入口方法的 IL 反汇编（带 .old8 源码位置穿插）；\n" +
                           "--disasm-all    编译后打印入口方法及全部用户函数的 IL 反汇编；\n" +
                           "--disasm-filter 按方法名子串筛选打印 IL 反汇编；\n" +
@@ -62,8 +67,11 @@ public class CompilerCommand : ICommand
         var fileName = args[0];
         var symbols = new List<string>();
         string? environment = null;
+        IlEngineKind? engineOverride = null;
+        var dumpCSharp = false;
+        string? emitCSharpPath = null;
 
-        // 解析 -D、--env 参数
+        // 解析 -D、--env、--il-engine、--dump-csharp、--emit-csharp 参数
         for (int i = 1; i < args.Length; i++)
         {
             if (args[i] == "-D" && i + 1 < args.Length)
@@ -74,6 +82,31 @@ public class CompilerCommand : ICommand
             else if (args[i] == "--env" && i + 1 < args.Length)
             {
                 environment = args[i + 1];
+                i++;
+            }
+            else if (args[i] == "--il-engine" && i + 1 < args.Length)
+            {
+                engineOverride = args[i + 1].Trim().ToLowerInvariant() switch
+                {
+                    "legacy" or "legacyemit" or "emit" => IlEngineKind.LegacyEmit,
+                    "roslyn" or "roslyncsharp" or "csharp" or "cs" => IlEngineKind.RoslynCSharp,
+                    _ => null
+                };
+                if (engineOverride is null)
+                {
+                    ExecutionOutput.WriteLine($"错误: --il-engine 取值无效: {args[i + 1]}（可选: legacy / roslyn）");
+                    return 1;
+                }
+
+                i++;
+            }
+            else if (args[i] == "--dump-csharp")
+            {
+                dumpCSharp = true;
+            }
+            else if (args[i] == "--emit-csharp" && i + 1 < args.Length)
+            {
+                emitCSharpPath = args[i + 1];
                 i++;
             }
         }
@@ -118,6 +151,26 @@ public class CompilerCommand : ICommand
             }
             testSession = TestModeSession.BeginForFile(fileName, sourceCode);
             var ast = interpreter.Build(sourceCode, fileName, preprocessorSymbols);
+            if (dumpCSharp || !string.IsNullOrWhiteSpace(emitCSharpPath))
+            {
+                var generatedSource = RoslynIlCompiler.GenerateSource(ast, fileName, interpreter);
+                if (dumpCSharp)
+                {
+                    ExecutionOutput.WriteLine(generatedSource);
+                }
+
+                if (!string.IsNullOrWhiteSpace(emitCSharpPath))
+                {
+                    var outputDirectory = Path.GetDirectoryName(Path.GetFullPath(emitCSharpPath));
+                    if (!string.IsNullOrEmpty(outputDirectory))
+                    {
+                        Directory.CreateDirectory(outputDirectory);
+                    }
+
+                    File.WriteAllText(emitCSharpPath, generatedSource);
+                }
+            }
+
             stopwatch.Stop();
             var parseTime = stopwatch.Elapsed.TotalMilliseconds;
             var timeInfo = $"------------------\nParser Build Time : {parseTime}ms\n";
@@ -139,7 +192,8 @@ public class CompilerCommand : ICommand
             var debugMap = disassemble ? new IlDebugMap() : null;
 
             stopwatch.Restart();
-            var compiledAction = Compiler.Compiler.Compile(ast, fileName, interpreter, debugMap);
+            var compileOptions = new CompilationOptions(Engine: engineOverride);
+            var compiledAction = Compiler.Compiler.Compile(ast, fileName, interpreter, compileOptions, debugMap);
             stopwatch.Stop();
             var compileTime = stopwatch.Elapsed.TotalMilliseconds;
             timeInfo += $"IL Compile Time : {compileTime}ms\n";

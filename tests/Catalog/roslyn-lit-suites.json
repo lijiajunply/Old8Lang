@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "suites": [
+    {
+      "id": "r0-minimal",
+      "stage": "R0",
+      "gate": "RoslynParityGateTests.R0_MinimalProgram_RunsRealCSharpAndExportsGlobals"
+    }
+  ]
+}

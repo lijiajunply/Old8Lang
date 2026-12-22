@@ -10,6 +10,7 @@ using Old8Lang.Hosting;
 using Old8Lang.Interpreter;
 using Old8Lang.LangParser;
 using Old8Lang.Modules.Official;
+using Old8Lang.Runtime.Contracts;
 using Old8Lang.Tests.Shared.Processes;
 
 namespace Old8Lang.Tests.Conformance.Infrastructure;
@@ -335,11 +336,13 @@ public abstract class InProcessBackendAdapter : IBackendAdapter
 {
     public abstract ExecutionMode Mode { get; }
 
+    protected virtual string? EngineEnvironmentValue => null;
+
     public ModeExecutionResult Execute(ConformanceCase caseDef)
     {
         if (caseDef.IsolationLevel == IsolationLevel.OutOfProcess)
         {
-            return OutOfProcessCliAdapter.Execute(caseDef, Mode);
+            return OutOfProcessCliAdapter.Execute(caseDef, Mode, EngineEnvironmentValue);
         }
 
         var stopwatch = Stopwatch.StartNew();
@@ -563,7 +566,17 @@ public sealed class IlAdapter : InProcessBackendAdapter
 {
     public static readonly AsyncLocal<bool> SkipVerificationForCurrentCase = new();
 
+    private readonly IlEngineKind _engine;
+
+    public IlAdapter(IlEngineKind engine = IlEngineKind.LegacyEmit)
+    {
+        _engine = engine;
+    }
+
     public override ExecutionMode Mode => ExecutionMode.Il;
+
+    protected override string? EngineEnvironmentValue =>
+        _engine == IlEngineKind.RoslynCSharp ? "roslyn" : null;
 
     protected override Dictionary<string, ObservedValue> RunBackend(
         Old8Host host,
@@ -581,7 +594,7 @@ public sealed class IlAdapter : InProcessBackendAdapter
             ast,
             virtualFilePath,
             interpreter,
-            new Compiler.CompilationOptions(DebugOutput: false, LogLevel: Compiler.CompilerLogLevel.Error));
+            new Compiler.CompilationOptions(DebugOutput: false, LogLevel: Compiler.CompilerLogLevel.Error, Engine: _engine));
 
         setStage(ExecutionStage.Execute);
         compiled();
@@ -589,11 +602,12 @@ public sealed class IlAdapter : InProcessBackendAdapter
 
         // 每条可持久化编译的 IL 契约用例执行后都走 ECMA-335 全方法校验（含未执行分支、
         // 类方法、闭包与状态机）；已登记的持久化编译器缺口按精确 CaseId 跳过。
-        if (!SkipVerificationForCurrentCase.Value && !PersistedIlVerificationGaps.ShouldSkip(caseId))
+        if (!SkipVerificationForCurrentCase.Value &&
+            (_engine == IlEngineKind.RoslynCSharp || !PersistedIlVerificationGaps.ShouldSkip(caseId)))
         {
             var verifyHost = IsolatedHostFactory.CreateHost();
             var verification = Compiler.Verification.EcmaIlVerificationService.Verify(
-                verifyHost.CreateInterpreter(), sourceCode, virtualFilePath);
+                verifyHost.CreateInterpreter(), sourceCode, virtualFilePath, _engine);
             if (!verification.IsValid)
             {
                 throw new CompilerException(
@@ -671,7 +685,8 @@ public sealed class VmAdapter : InProcessBackendAdapter
 /// </summary>
 public static class OutOfProcessCliAdapter
 {
-    public static ModeExecutionResult Execute(ConformanceCase caseDef, ExecutionMode mode)
+    public static ModeExecutionResult Execute(ConformanceCase caseDef, ExecutionMode mode,
+        string? engineEnvironmentValue = null)
     {
         var stopwatch = Stopwatch.StartNew();
         using var workspace = new IsolatedTempWorkspace(caseDef.CaseId, mode, caseDef.SupportFiles);
@@ -707,6 +722,11 @@ public static class OutOfProcessCliAdapter
             UseShellExecute = false,
             CreateNoWindow = true
         };
+
+        if (!string.IsNullOrEmpty(engineEnvironmentValue))
+        {
+            startInfo.Environment["O8_IL_ENGINE"] = engineEnvironmentValue;
+        }
 
         using var process = new Process();
         process.StartInfo = startInfo;

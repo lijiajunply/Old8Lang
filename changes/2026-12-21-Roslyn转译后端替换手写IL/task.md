@@ -8,13 +8,13 @@
 
 ## 阶段 R0：双引擎底座、引用池与诊断管线
 
-- [ ] **R0-01 定义模块执行契约与双引擎切换配置**
+- [x] **R0-01 定义模块执行契约与双引擎切换配置**
   - 在 `Old8Lang.Runtime` 新增 `IOld8CompiledModule`、`IlExecutionContext` 与 `IlEngineKind`（`LegacyEmit` / `RoslynCSharp`）；支持由 `CompilationOptions`、环境变量 `O8_IL_ENGINE` 与 CLI `--il-engine` 选择后端。
   - 在 `Old8Lang.Compiler/Old8Lang.Compiler.csproj` 引入 `<PackageReference Include="Microsoft.CodeAnalysis.CSharp" />`（复用根 `Directory.Packages.props` 已登记的 `5.12.0` 版本）。
-- [ ] **R0-02 实现 `CSharpSourceWriter`、`RoslynReferenceCache` 与 `CollectibleIlLoadContext`**
+- [x] **R0-02 实现 `CSharpSourceWriter`、`RoslynReferenceCache` 与 `CollectibleIlLoadContext`**
   - 在 `Old8Lang.Compiler/Roslyn/Infrastructure/` 实现结构化源码写出器（缩进管理、`#line` 指令、C# 关键字/非法字符安全标识符转义、字面量编码）。
   - 实现进程级只读 `RoslynReferenceCache`（最小核心 BCL + `Old8Lang.Core` + `Old8Lang.Runtime` + 已注册宿主模块程序集引用池）与可回收 `CollectibleIlLoadContext`（`isCollectible: true`）。
-- [ ] **R0-03 打通最小端到端编译执行、全局变量回读与 `--dump-csharp` CLI 参数**
+- [x] **R0-03 打通最小端到端编译执行、全局变量回读与 `--dump-csharp` CLI 参数**
   - 实现 `RoslynCompilerDriver`（生成 `__Old8Module` 骨架、`Execute(ctx)`、`ExportGlobals(VariateManager)`，将 Roslyn 诊断映射为带 `.old8` 行号的 `CompilerException`）。
   - 在 `apps/Old8Lang.App/Commands/CompilerCommand.cs` 增加 `--dump-csharp` 与 `--emit-csharp <path>` 参数，并补齐底座单元测试与可卸载 GC 测试。
 

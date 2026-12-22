@@ -79,7 +79,13 @@ O8_IL_ENGINE=roslyn python3 tests/Tools/run_tests.py --profile performance --con
 ## 4. 分阶段实测记录（随 R0 ~ R6 推进逐阶段填写）
 
 ### 4.1 阶段 R0 实测记录
-- 状态：待执行。
+- 状态：已完成。
+- 实现：`IlEngineKind`/`IlExecutionContext`/`IOld8CompiledModule` 契约；`CompilationOptions.Engine`、`O8_IL_ENGINE` 与 CLI `--il-engine` 切换；`CSharpSourceWriter`（缩进/`#line`/标识符与字面量转义）、`RoslynReferenceCache`、`CollectibleIlLoadContext`、`RoslynCompilerDriver`（诊断带源码行号映射）与最小真实转译器 `CSharpTranspiler`（顶层字段、`ExportGlobals`、`IlDynamicIntrinsics.Add`）；`--dump-csharp`/`--emit-csharp`；`EcmaIlVerificationService` 增加 Roslyn PE 的 ECMA-335 校验路径。默认引擎保持 `LegacyEmit`。
+- 实测：
+  - `dotnet run --project apps/Old8Lang.App -c Release -- -il <minimal.old8> --il-engine roslyn` 输出 `3`。
+  - `RoslynParityGateTests` 5/5 通过（真实 C# 执行与全局回读、生成源码含 `#line`/字段/无 `IlAstBridge`/无 `dynamic`、ILVerify 零错误、默认引擎 LegacyEmit、未支持语法显式报错）。
+  - `RoslynCollectibleUnloadTests` 1/1 通过（加载上下文可被 GC 回收）。
+  - `NuGetAudit=false python3 tools/dev_check.py` 通过（布局 0 债务、0 警告、Architecture 78/78）。
 
 ### 4.2 阶段 R1 实测记录
 - 状态：待执行。

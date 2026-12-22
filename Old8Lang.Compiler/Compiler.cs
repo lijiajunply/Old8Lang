@@ -10,6 +10,8 @@ using Old8Lang.TypeSystem;
 using Old8Lang.Runtime.IlSupport;
 using Old8Lang.Runtime.Options;
 using Old8Lang.Semantic;
+using Old8Lang.Compiler.Roslyn;
+using Old8Lang.Runtime.Contracts;
 
 namespace Old8Lang.Compiler;
 
@@ -314,6 +316,17 @@ public static class Compiler
     /// <summary>按实例级配置编译 AST（默认静默，不污染 stdout）。</summary>
     public static Action Compile(BlockStatement statement, string path, ILangInterpreter i, CompilationOptions options)
     {
+        return Compile(statement, path, i, options, debugMap: null);
+    }
+
+    /// <summary>按实例级配置编译 AST，并记录可选语句位置映射。</summary>
+    public static Action Compile(
+        BlockStatement statement,
+        string path,
+        ILangInterpreter i,
+        CompilationOptions options,
+        IlDebugMap? debugMap)
+    {
         ArgumentNullException.ThrowIfNull(options);
         using var writerScope = options.DiagnosticWriter is null
             ? null
@@ -322,7 +335,7 @@ public static class Compiler
             ? null
             : ExecutionOutput.PushError(options.DiagnosticWriter);
         using var optionScope = PushCompilationOptions(options);
-        return Compile(statement, path, i, debugMap: null);
+        return Compile(statement, path, i, debugMap);
     }
 
     /// <summary>
@@ -346,6 +359,12 @@ public static class Compiler
         try
         {
             Runtime.Contracts.ContractProgramValidator.ValidateProgram(statement, path);
+            var effectiveOptions = ActiveOptions.Value ?? new CompilationOptions();
+            if (ResolveIlEngine(effectiveOptions) == IlEngineKind.RoslynCSharp)
+            {
+                return RoslynIlCompiler.CompileInMemory(statement, path, i, effectiveOptions, debugMap);
+            }
+
             DeletionAnalysis.Current.Value = DeletionAnalysis.Analyze(statement);
             return CompilerCompilationPipeline.CompileCore(statement, path, i, debugMap);
         }
@@ -465,6 +484,36 @@ public static class Compiler
             }
         }
     }
+
+    /// <summary>解析当前应使用的 IL 后端引擎；R0–R4 默认 LegacyEmit。</summary>
+    public static IlEngineKind ResolveIlEngine(CompilationOptions? options = null)
+    {
+        if (options?.Engine is { } explicitEngine)
+        {
+            return explicitEngine;
+        }
+
+        if (ActiveOptions.Value?.Engine is { } activeEngine)
+        {
+            return activeEngine;
+        }
+
+        var configured = Environment.GetEnvironmentVariable("O8_IL_ENGINE");
+        if (string.IsNullOrWhiteSpace(configured))
+        {
+            return DefaultIlEngine;
+        }
+
+        return configured.Trim().ToLowerInvariant() switch
+        {
+            "roslyn" or "roslyncsharp" or "csharp" or "cs" => IlEngineKind.RoslynCSharp,
+            "legacy" or "legacyemit" or "emit" => IlEngineKind.LegacyEmit,
+            _ => DefaultIlEngine
+        };
+    }
+
+    /// <summary>默认 IL 引擎（R0–R4 保持 LegacyEmit，R5 切换为 RoslynCSharp）。</summary>
+    public static IlEngineKind DefaultIlEngine { get; set; } = IlEngineKind.LegacyEmit;
 
     /// <summary>编译整个源文件路径对应的程序入口。</summary>
     public static Action Compile(string path, ILangInterpreter i) =>

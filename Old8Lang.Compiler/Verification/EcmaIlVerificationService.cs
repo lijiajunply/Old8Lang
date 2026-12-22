@@ -4,6 +4,8 @@ using Old8Lang.AST.Statement;
 using Old8Lang.Compiler.Persistence;
 using Old8Lang.Interpreter;
 using Old8Lang.LangParser;
+using Old8Lang.Compiler.Roslyn;
+using Old8Lang.Runtime.Contracts;
 
 namespace Old8Lang.Compiler.Verification;
 
@@ -27,17 +29,53 @@ public sealed record IlVerificationResult(bool IsValid, IReadOnlyList<IlVerifica
 /// </summary>
 public static class EcmaIlVerificationService
 {
-    public static IlVerificationResult Verify(BlockStatement statement, ILangInterpreter interpreter, string? sourceFilePath = null)
-        => VerifyLoaded(interpreter, statement, sourceFilePath);
+    public static IlVerificationResult Verify(
+        BlockStatement statement,
+        ILangInterpreter interpreter,
+        string? sourceFilePath = null,
+        IlEngineKind? engine = null)
+        => VerifyLoaded(interpreter, statement, sourceFilePath, engine);
 
-    public static IlVerificationResult Verify(ILangInterpreter interpreter, string sourceCode, string? sourceFilePath = null)
+    public static IlVerificationResult Verify(
+        ILangInterpreter interpreter,
+        string sourceCode,
+        string? sourceFilePath = null,
+        IlEngineKind? engine = null)
     {
         var ast = interpreter.Build(sourceCode, sourceFilePath ?? "verify.old8", new PreprocessorSymbols());
-        return VerifyLoaded(interpreter, ast, sourceFilePath);
+        return VerifyLoaded(interpreter, ast, sourceFilePath, engine);
     }
 
-    private static IlVerificationResult VerifyLoaded(ILangInterpreter interpreter, BlockStatement statement, string? sourceFilePath)
+    private static IlVerificationResult VerifyLoaded(
+        ILangInterpreter interpreter,
+        BlockStatement statement,
+        string? sourceFilePath,
+        IlEngineKind? engine)
     {
+        var resolvedEngine = engine ?? Compiler.ResolveIlEngine();
+        if (resolvedEngine == IlEngineKind.RoslynCSharp)
+        {
+            try
+            {
+                var roslyn = RoslynIlCompiler.CompileToAssembly(
+                    statement,
+                    sourceFilePath ?? "verify.old8",
+                    interpreter,
+                    options: null,
+                    outputKind: Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary,
+                    assemblyName: "Old8VerifyProgram",
+                    emitPdb: true);
+                return VerifyAssemblyBytes(roslyn.PeBytes);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                return new IlVerificationResult(false,
+                [
+                    new IlVerificationIssue("<compile>", ex.Message)
+                ]);
+            }
+        }
+
         using var peStream = new MemoryStream();
         var compileResult = PersistedIlCompiler.CompileToDll(
             statement,

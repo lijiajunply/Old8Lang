@@ -1,3 +1,5 @@
+using Old8Lang.Runtime.Contracts;
+
 namespace Old8Lang.Compiler;
 
 /// <summary>IL 编译器日志级别。</summary>
@@ -16,4 +18,5 @@ public sealed record CompilationOptions(
     bool VerifyIl = true,
     bool DebugOutput = false,
     CompilerLogLevel LogLevel = CompilerLogLevel.Error,
-    TextWriter? DiagnosticWriter = null);
+    TextWriter? DiagnosticWriter = null,
+    IlEngineKind? Engine = null);
