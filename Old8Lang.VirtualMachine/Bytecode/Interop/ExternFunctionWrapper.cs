@@ -18,11 +18,12 @@ public class ExternFunctionWrapper(
     string signatureStr,
     string? scriptBaseDirectory = null)
 {
-    // 缓存的委托和函数指针
-    private Delegate? _cachedDelegate;
+    // 缓存的原生函数指针、句柄与反射方法
     private IntPtr _cachedFuncPtr;
     private IntPtr _cachedLibHandle;
     private MethodInfo? _cachedMethodInfo;
+    private Type[]? _cachedNativeParamTypes;
+    private Type? _cachedNativeReturnType;
 
     /// <summary>
     /// 调用 extern 函数
@@ -224,8 +225,14 @@ public class ExternFunctionWrapper(
     /// </summary>
     private object? InvokeNativeDll(object?[] args)
     {
-        // 解析函数签名
-        var (paramTypes, returnType) = ParseSignature(signatureStr);
+        // 解析函数签名（缓存结果，避免每次调用重复解析）
+        if (_cachedNativeParamTypes is null || _cachedNativeReturnType is null)
+        {
+            (_cachedNativeParamTypes, _cachedNativeReturnType) = ParseSignature(signatureStr);
+        }
+
+        var paramTypes = _cachedNativeParamTypes;
+        var returnType = _cachedNativeReturnType;
 
         // 加载 DLL（如果尚未加载）
         if (_cachedLibHandle == IntPtr.Zero)
@@ -255,19 +262,24 @@ public class ExternFunctionWrapper(
             }
         }
 
-        // 创建委托（如果尚未创建）
-        if (_cachedDelegate == null)
-        {
-            var delegateType = CreateDelegateType(paramTypes, returnType);
-            _cachedDelegate = Marshal.GetDelegateForFunctionPointer(_cachedFuncPtr, delegateType);
-        }
-
         // 转换参数类型
         var convertedArgs = ConvertArguments(args, paramTypes);
 
-        // 调用委托
-        var result = _cachedDelegate.DynamicInvoke(convertedArgs);
-        return result;
+        var callingConv = callingConvention switch
+        {
+            CallingConventionType.Cdecl => CallingConvention.Cdecl,
+            CallingConventionType.StdCall => CallingConvention.StdCall,
+            CallingConventionType.WinApi => CallingConvention.Winapi,
+            _ => CallingConvention.Cdecl
+        };
+
+        return Runtime.IlSupport.ExternNativeInvoker.Invoke(
+            _cachedFuncPtr,
+            paramTypes,
+            returnType,
+            callingConv,
+            convertedArgs,
+            new SourcePosition());
     }
 
     /// <summary>
@@ -316,66 +328,6 @@ public class ExternFunctionWrapper(
             "ushort" => typeof(ushort),
             _ => typeof(object)
         };
-    }
-
-    /// <summary>
-    /// 创建委托类型（使用动态程序集，避免泛型类型）
-    /// </summary>
-    private Type CreateDelegateType(Type[] paramTypes, Type returnType)
-    {
-        // 动态创建委托类型
-        var assemblyName = new AssemblyName($"ExternDelegate_{Guid.NewGuid():N}");
-        var assemblyBuilder = System.Reflection.Emit.AssemblyBuilder.DefineDynamicAssembly(
-            assemblyName,
-            System.Reflection.Emit.AssemblyBuilderAccess.Run);
-        var moduleBuilder = assemblyBuilder.DefineDynamicModule("ExternModule");
-        var typeBuilder = moduleBuilder.DefineType(
-            $"ExternDelegate_{funcName}",
-            TypeAttributes.Public | TypeAttributes.Sealed,
-            typeof(MulticastDelegate));
-
-        // 添加 UnmanagedFunctionPointer 特性
-        var callingConv = callingConvention switch
-        {
-            CallingConventionType.Cdecl => CallingConvention.Cdecl,
-            CallingConventionType.StdCall => CallingConvention.StdCall,
-            CallingConventionType.WinApi => CallingConvention.Winapi,
-            _ => CallingConvention.Cdecl
-        };
-
-        var unmanagedAttr = new System.Reflection.Emit.CustomAttributeBuilder(
-            typeof(UnmanagedFunctionPointerAttribute)
-                .GetConstructor([typeof(CallingConvention)])!,
-            [callingConv]);
-        typeBuilder.SetCustomAttribute(unmanagedAttr);
-
-        // 定义构造函数
-        var ctorBuilder = typeBuilder.DefineConstructor(
-            MethodAttributes.RTSpecialName |
-            MethodAttributes.HideBySig |
-            MethodAttributes.Public,
-            CallingConventions.Standard,
-            [typeof(object), typeof(IntPtr)]);
-        ctorBuilder.SetImplementationFlags(
-            // ReSharper disable once BitwiseOperatorOnEnumWithoutFlags // BCL 反射 Emit 枚举常量组合用法
-            MethodImplAttributes.Runtime |
-            MethodImplAttributes.Managed);
-
-        // 定义 Invoke 方法
-        var invokeBuilder = typeBuilder.DefineMethod(
-            "Invoke",
-            MethodAttributes.Public |
-            MethodAttributes.HideBySig |
-            MethodAttributes.NewSlot |
-            MethodAttributes.Virtual,
-            returnType,
-            paramTypes);
-        invokeBuilder.SetImplementationFlags(
-            // ReSharper disable once BitwiseOperatorOnEnumWithoutFlags // BCL 反射 Emit 枚举常量组合用法
-            MethodImplAttributes.Runtime |
-            MethodImplAttributes.Managed);
-
-        return typeBuilder.CreateType();
     }
 
     /// <summary>

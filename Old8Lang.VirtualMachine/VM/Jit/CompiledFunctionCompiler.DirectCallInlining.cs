@@ -1,4 +1,4 @@
-using System.Reflection.Emit;
+using System.Linq.Expressions;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 
@@ -25,21 +25,24 @@ public partial class VirtualMachine
                 sourceSlots[i] = funcSlot + i;
             }
 
-            var done = _il.DefineLabel();
-            bool terminated = EmitInlineFunctionCore(
+            var done = Expression.Label("inlineDirectDone");
+            var bodyStmts = new List<Expression>();
+            bool terminated = BuildInlineFunctionCore(
                 targetFunction,
                 callInstruction,
                 sourceSlots,
                 funcSlot,
                 skipReceiver: false,
-                done);
+                done,
+                bodyStmts);
             if (!terminated)
             {
-                EmitVoidResultToStackSlot(funcSlot);
-                _il.Emit(OpCodes.Br, done);
+                bodyStmts.Add(BuildVoidResultToStackSlot(funcSlot));
+                bodyStmts.Add(Expression.Goto(done));
             }
 
-            _il.MarkLabel(done);
+            bodyStmts.Add(Expression.Label(done));
+            Emit(Expression.Block(bodyStmts));
             return true;
         }
 
@@ -78,55 +81,53 @@ public partial class VirtualMachine
                 return false;
             }
 
-            var fallback = _il.DefineLabel();
-            var done = _il.DefineLabel();
-
-            _il.Emit(OpCodes.Ldloc, _stackLocals[receiverSlot]);
-            EmitLoadStaticRef(cls, typeof(ClassMetadata));
-            _il.Emit(OpCodes.Call, HReceiverMatchesClass);
-            _il.Emit(OpCodes.Brfalse, fallback);
-
+            var done = Expression.Label("inlineMethodDone");
             var sourceSlots = new int[argCount];
             for (int i = 0; i < argCount; i++)
             {
                 sourceSlots[i] = receiverSlot + i;
             }
 
-            bool terminated = EmitInlineFunctionCore(
+            var inlineStmts = new List<Expression>();
+            bool terminated = BuildInlineFunctionCore(
                 targetFunction,
                 instructions[index],
                 sourceSlots,
                 receiverSlot,
                 skipReceiver: true,
-                done);
+                done,
+                inlineStmts);
             if (!terminated)
             {
-                EmitVoidResultToStackSlot(receiverSlot);
-                _il.Emit(OpCodes.Br, done);
+                inlineStmts.Add(BuildVoidResultToStackSlot(receiverSlot));
+                inlineStmts.Add(Expression.Goto(done));
             }
 
-            _il.MarkLabel(fallback);
-            _il.Emit(OpCodes.Ldarg_1);
-            EmitLoadInstruction(index);
-            _il.Emit(OpCodes.Ldarg_S, (byte)5);
-            _il.Emit(OpCodes.Ldarg_S, (byte)4);
+            inlineStmts.Add(Expression.Label(done));
+
+            var callArgs = new Expression[3 + argCount];
+            callArgs[0] = BuildLoadInstruction(index);
+            callArgs[1] = _definingFileParam;
+            callArgs[2] = _constantPoolParam;
             for (int k = 0; k < argCount; k++)
             {
-                _il.Emit(OpCodes.Ldloc, _stackLocals[receiverSlot + k]);
+                callArgs[3 + k] = _stackLocals[receiverSlot + k];
             }
 
-            _il.Emit(OpCodes.Call, HCallMethod[argCount - 1]);
-            _il.Emit(OpCodes.Stloc, _stackLocals[receiverSlot]);
-            EmitRefreshConcurrencyFlag();
-            _il.MarkLabel(done);
+            var fallbackExpr = Expression.Block(
+                Expression.Assign(_stackLocals[receiverSlot], Expression.Call(_vmParam, HCallMethod[argCount - 1], callArgs)),
+                BuildRefreshConcurrencyFlag());
+
+            var guardCond = Expression.Call(
+                HReceiverMatchesClass,
+                _stackLocals[receiverSlot],
+                Expression.Constant(cls, typeof(ClassMetadata)));
+
+            Emit(Expression.IfThenElse(guardCond, Expression.Block(inlineStmts), fallbackExpr));
             return true;
         }
 
-        private void EmitLoadInstruction(int index)
-        {
-            _il.Emit(OpCodes.Ldloc, _instructionsLocal);
-            _il.Emit(OpCodes.Ldc_I4, index);
-            _il.Emit(OpCodes.Ldelem_Ref);
-        }
+        private Expression BuildLoadInstruction(int index) =>
+            Expression.ArrayIndex(_instructionsLocal, Expression.Constant(index));
     }
 }

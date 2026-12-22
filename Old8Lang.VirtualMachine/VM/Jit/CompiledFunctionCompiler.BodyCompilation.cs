@@ -1,4 +1,4 @@
-using System.Reflection.Emit;
+using System.Linq.Expressions;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
@@ -8,9 +8,8 @@ namespace Old8Lang.Bytecode.VM;
 /// <summary>Partial implementation split from CompiledFunctionCompiler.</summary>
 public partial class VirtualMachine
 {
-private sealed partial class CompiledFunctionCompiler
-{
-
+    private sealed partial class CompiledFunctionCompiler
+    {
         private CompiledFunctionBody CompileBody(
             FunctionMetadata function,
             Instruction[] instructions,
@@ -30,7 +29,6 @@ private sealed partial class CompiledFunctionCompiler
             }
 
             var incomingJumps = BuildIncomingJumpCounts(instructions);
-            _staticRefs = [];
             _currentFunction = function;
             _currentInstructions = instructions;
             _currentHasLoop = false;
@@ -45,74 +43,59 @@ private sealed partial class CompiledFunctionCompiler
                 }
             }
 
-            _globalSlotCacheLocals = new Dictionary<string, LocalBuilder>(StringComparer.Ordinal);
+            _globalSlotCacheLocals = new Dictionary<string, ParameterExpression>(StringComparer.Ordinal);
             _currentMayHaveClosureEnv = _vm.FunctionMayHaveClosureEnvironment(function);
             _approxCallMethodReceiverClass =
                 ComputeApproxCallMethodReceiverClasses(function, instructions, depth, maxDepth);
             _inlineDynamicCallTargets =
                 ComputeInlineDynamicCallTargets(instructions, depth);
 
-            var dm = new DynamicMethod(
-                $"$o8_compiled_{function.Name}_{count}",
-                typeof(bool),
-                [
-                    typeof(CompiledFunction),
-                    typeof(VirtualMachine),
-                    typeof(VmValue[]),
-                    typeof(ClosureEnvironment),
-                    typeof(ConstantPool),
-                    typeof(BytecodeFile),
-                    typeof(VmValue).MakeByRefType()
-                ],
-                typeof(VirtualMachine).Module,
-                skipVisibility: true);
+            _selfParam = Expression.Parameter(typeof(CompiledFunction), "self");
+            _vmParam = Expression.Parameter(typeof(VirtualMachine), "vm");
+            _localsParam = Expression.Parameter(typeof(VmValue[]), "locals");
+            _closureEnvParam = Expression.Parameter(typeof(ClosureEnvironment), "closureEnv");
+            _constantPoolParam = Expression.Parameter(typeof(ConstantPool), "constantPool");
+            _definingFileParam = Expression.Parameter(typeof(BytecodeFile), "definingFile");
+            _resultParam = Expression.Parameter(typeof(VmValue).MakeByRefType(), "returnValue");
 
-            _il = dm.GetILGenerator();
-            _stackLocals = new LocalBuilder[Math.Max(1, maxDepth)];
+            _variables = [];
+            _statements = [];
+            _returnLabel = Expression.Label(typeof(bool), "ret");
+
+            _stackLocals = new ParameterExpression[Math.Max(1, maxDepth)];
             for (int i = 0; i < _stackLocals.Length; i++)
             {
-                _stackLocals[i] = _il.DeclareLocal(typeof(VmValue));
+                _stackLocals[i] = DeclareLocal(typeof(VmValue), $"s{i}");
             }
 
-            _tempLong = _il.DeclareLocal(typeof(long));
-            _instructionsLocal = _il.DeclareLocal(typeof(Instruction[]));
-            _il.Emit(OpCodes.Ldarg_0);
-            _il.Emit(OpCodes.Ldfld, CompiledInstructionsField);
-            _il.Emit(OpCodes.Stloc, _instructionsLocal);
-            _hasClosureEnvLocal = _il.DeclareLocal(typeof(bool));
+            _tempLong = DeclareLocal(typeof(long), "tmpLong");
+            _instructionsLocal = DeclareLocal(typeof(Instruction[]), "ins");
+            Emit(Expression.Assign(_instructionsLocal, Expression.Field(_selfParam, CompiledInstructionsField)));
+
+            _hasClosureEnvLocal = DeclareLocal(typeof(bool), "hasEnv");
             if (_currentMayHaveClosureEnv)
             {
-                var noClosureEnv = _il.DefineLabel();
-                var closureEnvReady = _il.DefineLabel();
-                _il.Emit(OpCodes.Ldarg_3);
-                _il.Emit(OpCodes.Brfalse, noClosureEnv);
-                _il.Emit(OpCodes.Ldarg_3);
-                _il.Emit(OpCodes.Callvirt, ClosureEnvIsEmptyGetter);
-                _il.Emit(OpCodes.Ldc_I4_0);
-                _il.Emit(OpCodes.Ceq);
-                _il.Emit(OpCodes.Stloc, _hasClosureEnvLocal);
-                _il.Emit(OpCodes.Br, closureEnvReady);
-                _il.MarkLabel(noClosureEnv);
-                _il.Emit(OpCodes.Ldc_I4_0);
-                _il.Emit(OpCodes.Stloc, _hasClosureEnvLocal);
-                _il.MarkLabel(closureEnvReady);
+                Emit(Expression.Assign(
+                    _hasClosureEnvLocal,
+                    Expression.AndAlso(
+                        Expression.ReferenceNotEqual(_closureEnvParam, NullClosureEnv),
+                        Expression.Not(Expression.Call(_closureEnvParam, ClosureEnvIsEmptyGetter)))));
             }
-            _ownerIdLocal = _il.DeclareLocal(typeof(long));
-            _il.Emit(OpCodes.Ldarg_1);
-            _il.Emit(OpCodes.Ldfld, GlobalsOwnerIdField);
-            _il.Emit(OpCodes.Stloc, _ownerIdLocal);
-            _globalsStateLocal = _il.DeclareLocal(typeof(GlobalTableState));
-            _isConcurrentLocal = _il.DeclareLocal(typeof(bool));
-            _il.Emit(OpCodes.Ldarg_1);
-            _il.Emit(OpCodes.Ldfld, GlobalsStateField);
-            _il.Emit(OpCodes.Stloc, _globalsStateLocal);
-            EmitRefreshConcurrencyFlag();
+
+            _ownerIdLocal = DeclareLocal(GlobalsOwnerIdField.FieldType, "ownerId");
+            Emit(Expression.Assign(_ownerIdLocal, Expression.Field(_vmParam, GlobalsOwnerIdField)));
+
+            _globalsStateLocal = DeclareLocal(typeof(GlobalTableState), "globalsState");
+            _isConcurrentLocal = DeclareLocal(typeof(bool), "isConcurrent");
+            Emit(Expression.Assign(_globalsStateLocal, Expression.Field(_vmParam, GlobalsStateField)));
+            Emit(BuildRefreshConcurrencyFlag());
+
             _tempVmField = null;
             _tempVmBField = null;
-            _labels = new Label[count];
+            _labels = new LabelTarget[count];
             for (int i = 0; i < count; i++)
             {
-                _labels[i] = _il.DefineLabel();
+                _labels[i] = Expression.Label($"L{i}");
             }
 
             var skipIndices = new HashSet<int>();
@@ -123,7 +106,7 @@ private sealed partial class CompiledFunctionCompiler
                     continue;
                 }
 
-                _il.MarkLabel(_labels[i]);
+                Emit(Expression.Label(_labels[i]));
                 var instruction = instructions[i];
                 int d = depth[i];
 
@@ -133,7 +116,7 @@ private sealed partial class CompiledFunctionCompiler
                     TryGetGuardPattern(instructions, incomingJumps, i + 1, out var fusedGuard, out _) &&
                     GuardMatchesArithmetic(instruction, instructions[i + 1], fusedGuard))
                 {
-                    EmitFusedArithmeticWriteBack(instructions, i, fusedGuard, d, target);
+                    Emit(BuildFusedArithmeticWriteBack(instructions, i, fusedGuard, d, target));
                     for (int k = i + 1; k <= i + 4; k++)
                     {
                         skipIndices.Add(k);
@@ -151,13 +134,24 @@ private sealed partial class CompiledFunctionCompiler
                 EmitInstruction(instructions, incomingJumps, i, d, instruction, target, skipIndices);
             }
 
-            _il.Emit(OpCodes.Ldarg_S, (byte)6);
-            _il.Emit(OpCodes.Initobj, typeof(VmValue));
-            _il.Emit(OpCodes.Ldc_I4_0);
-            _il.Emit(OpCodes.Ret);
+            Emit(Expression.Assign(_resultParam, DefaultVmValue));
+            Emit(Expression.Label(_returnLabel, FalseConst));
 
-            target.StaticRefs = [.. _staticRefs];
-            return (CompiledFunctionBody)dm.CreateDelegate(typeof(CompiledFunctionBody));
+            target.StaticRefs = [];
+            var body = Expression.Block(typeof(bool), _variables, _statements);
+            var lambda = Expression.Lambda<CompiledFunctionBody>(
+                body,
+                $"$o8_compiled_{function.Name}_{count}",
+                [
+                    _selfParam,
+                    _vmParam,
+                    _localsParam,
+                    _closureEnvParam,
+                    _constantPoolParam,
+                    _definingFileParam,
+                    _resultParam
+                ]);
+            return lambda.Compile();
         }
-}
+    }
 }

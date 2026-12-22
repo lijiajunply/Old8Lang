@@ -1,4 +1,4 @@
-using System.Reflection.Emit;
+using System.Linq.Expressions;
 using OpCode = Old8Lang.Bytecode.Core.OpCode;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
@@ -64,46 +64,38 @@ public partial class VirtualMachine
                 return false;
             }
 
-            EmitLoadGlobalInline(index, depth);
-            var slow = _il.DefineLabel();
-            var done = _il.DefineLabel();
+            var slow = Expression.Label("fusedGlobalSlow");
+            var done = Expression.Label("fusedGlobalDone");
+            var slot = _stackLocals[depth];
+            Expression rawBits = Expression.Field(slot, RawBitsField);
+            Expression longOp = arithmetic.OpCode == OpCode.Add
+                ? Expression.Add(rawBits, Expression.Constant((long)constant))
+                : Expression.Subtract(rawBits, Expression.Constant((long)constant));
 
-            EmitLoadKindAddress(depth);
-            _il.Emit(OpCodes.Ldfld, KindField);
-            _il.Emit(OpCodes.Ldc_I4, (int)VmValueKind.Int);
-            _il.Emit(OpCodes.Bne_Un, slow);
+            Emit(Expression.Block(
+                BuildLoadGlobalInline(index, depth),
+                Expression.IfThen(
+                    Expression.NotEqual(Expression.Field(slot, KindField), IntKindConst),
+                    Expression.Goto(slow)),
+                Expression.Assign(_tempLong, longOp),
+                Expression.IfThen(
+                    Expression.OrElse(
+                        Expression.GreaterThan(_tempLong, IntMaxLongConst),
+                        Expression.LessThan(_tempLong, IntMinLongConst)),
+                    Expression.Goto(slow)),
+                Expression.Assign(slot, Expression.Call(FromIntMethod, Expression.Convert(_tempLong, typeof(int)))),
+                BuildStoreGlobalInline(guard.StoreIndex, depth),
+                Expression.Goto(done),
+                Expression.Label(slow),
+                Expression.Assign(_stackLocals[depth + 1], Expression.Call(FromIntMethod, Expression.Constant(constant))),
+                BuildInlineIntArithmetic(
+                    arithmetic.OpCode == OpCode.Add ? VmAdd : VmSub,
+                    depth,
+                    depth,
+                    depth + 1),
+                BuildGuardStore(guard, depth + 1, self),
+                Expression.Label(done)));
 
-            EmitLoadKindAddress(depth);
-            _il.Emit(OpCodes.Ldfld, RawBitsField);
-            _il.Emit(OpCodes.Ldc_I8, (long)constant);
-            _il.Emit(arithmetic.OpCode == OpCode.Add ? OpCodes.Add : OpCodes.Sub);
-            _il.Emit(OpCodes.Stloc, _tempLong);
-            _il.Emit(OpCodes.Ldloc, _tempLong);
-            _il.Emit(OpCodes.Ldc_I8, (long)int.MaxValue);
-            _il.Emit(OpCodes.Bgt, slow);
-            _il.Emit(OpCodes.Ldloc, _tempLong);
-            _il.Emit(OpCodes.Ldc_I8, (long)int.MinValue);
-            _il.Emit(OpCodes.Blt, slow);
-
-            _il.Emit(OpCodes.Ldloc, _tempLong);
-            _il.Emit(OpCodes.Conv_I4);
-            _il.Emit(OpCodes.Call, FromIntMethod);
-            _il.Emit(OpCodes.Stloc, _stackLocals[depth]);
-            EmitStoreGlobalInline(guard.StoreIndex, depth);
-            _il.Emit(OpCodes.Br, done);
-
-            _il.MarkLabel(slow);
-            _il.Emit(OpCodes.Ldc_I4, constant);
-            _il.Emit(OpCodes.Call, FromIntMethod);
-            _il.Emit(OpCodes.Stloc, _stackLocals[depth + 1]);
-            EmitInlineIntArithmetic(
-                arithmetic.OpCode == OpCode.Add ? VmAdd : VmSub,
-                depth,
-                depth,
-                depth + 1);
-            EmitGuardStore(guard, depth + 1, self);
-
-            _il.MarkLabel(done);
             for (int k = index + 1; k <= index + 6; k++)
             {
                 skipIndices.Add(k);
@@ -253,59 +245,47 @@ public partial class VirtualMachine
             return true;
         }
 
-        private void EmitGuardParameterKind(int argSlot, FunctionMetadata.FastParameterTypeKind kind, Label fallback)
+        private Expression? BuildGuardParameterKindCondition(int argSlot, FunctionMetadata.FastParameterTypeKind kind)
         {
             if (kind is FunctionMetadata.FastParameterTypeKind.None
                 or FunctionMetadata.FastParameterTypeKind.Any
                 or FunctionMetadata.FastParameterTypeKind.Object)
             {
-                return;
+                return null;
             }
 
+            var kindExpr = Expression.Field(_stackLocals[argSlot], KindField);
             if (kind == FunctionMetadata.FastParameterTypeKind.Double)
             {
-                var accept = _il.DefineLabel();
-                EmitLoadKindAddress(argSlot);
-                _il.Emit(OpCodes.Ldfld, KindField);
-                _il.Emit(OpCodes.Ldc_I4, (int)VmValueKind.Double);
-                _il.Emit(OpCodes.Beq, accept);
-                EmitLoadKindAddress(argSlot);
-                _il.Emit(OpCodes.Ldfld, KindField);
-                _il.Emit(OpCodes.Ldc_I4, (int)VmValueKind.Int);
-                _il.Emit(OpCodes.Beq, accept);
-                _il.Emit(OpCodes.Br, fallback);
-                _il.MarkLabel(accept);
-                return;
+                return Expression.OrElse(
+                    Expression.Equal(kindExpr, DoubleKindConst),
+                    Expression.Equal(kindExpr, IntKindConst));
             }
 
-            VmValueKind expected = kind switch
+            ConstantExpression expected = kind switch
             {
-                FunctionMetadata.FastParameterTypeKind.Int => VmValueKind.Int,
-                FunctionMetadata.FastParameterTypeKind.Bool => VmValueKind.Bool,
-                FunctionMetadata.FastParameterTypeKind.Char => VmValueKind.Char,
-                _ => VmValueKind.Object
+                FunctionMetadata.FastParameterTypeKind.Int => IntKindConst,
+                FunctionMetadata.FastParameterTypeKind.Bool => BoolKindConst,
+                FunctionMetadata.FastParameterTypeKind.Char => CharKindConst,
+                _ => ObjectKindConst
             };
-            EmitLoadKindAddress(argSlot);
-            _il.Emit(OpCodes.Ldfld, KindField);
-            _il.Emit(OpCodes.Ldc_I4, (int)expected);
-            _il.Emit(OpCodes.Bne_Un, fallback);
+            return Expression.Equal(kindExpr, expected);
         }
 
-        private void EmitCompiledDynamicCall(int index, Instruction instruction, int argCount, int funcSlot)
+        private Expression BuildCompiledDynamicCall(int index, Instruction instruction, int argCount, int funcSlot)
         {
             _ = instruction;
             var method = HCallDynamic[argCount];
-            _il.Emit(OpCodes.Ldarg_1);
-            EmitLoadInstruction(index);
-            _il.Emit(OpCodes.Ldarg_S, (byte)5);
-            _il.Emit(OpCodes.Ldarg_S, (byte)4);
+            var callArgs = new Expression[4 + argCount];
+            callArgs[0] = BuildLoadInstruction(index);
+            callArgs[1] = _definingFileParam;
+            callArgs[2] = _constantPoolParam;
             for (int k = 0; k <= argCount; k++)
             {
-                _il.Emit(OpCodes.Ldloc, _stackLocals[funcSlot + k]);
+                callArgs[3 + k] = _stackLocals[funcSlot + k];
             }
 
-            _il.Emit(OpCodes.Call, method);
-            _il.Emit(OpCodes.Stloc, _stackLocals[funcSlot]);
+            return Expression.Assign(_stackLocals[funcSlot], Expression.Call(_vmParam, method, callArgs));
         }
 
         private bool TryEmitGuardedInlineDynamicCall(
@@ -315,47 +295,49 @@ public partial class VirtualMachine
             int argCount,
             int funcSlot)
         {
-            var fallback = _il.DefineLabel();
-            var done = _il.DefineLabel();
-
             // 守卫：被调值必须是该目标函数元数据（无捕获环境的裸函数）。
-            EmitLoadKindAddress(funcSlot);
-            _il.Emit(OpCodes.Ldfld, KindField);
-            _il.Emit(OpCodes.Ldc_I4, (int)VmValueKind.Object);
-            _il.Emit(OpCodes.Bne_Un, fallback);
-            EmitLoadKindAddress(funcSlot);
-            _il.Emit(OpCodes.Ldfld, ObjectRefField);
-            EmitLoadStaticRef(target, typeof(FunctionMetadata));
-            _il.Emit(OpCodes.Ceq);
-            _il.Emit(OpCodes.Brfalse, fallback);
+            Expression guardCond = Expression.AndAlso(
+                Expression.Equal(Expression.Field(_stackLocals[funcSlot], KindField), ObjectKindConst),
+                Expression.ReferenceEqual(
+                    Expression.Field(_stackLocals[funcSlot], ObjectRefField),
+                    Expression.Constant(target, typeof(object))));
 
             for (int i = 0; i < argCount; i++)
             {
-                EmitGuardParameterKind(funcSlot + 1 + i, target.GetFastParameterTypeKind(i), fallback);
+                if (BuildGuardParameterKindCondition(funcSlot + 1 + i, target.GetFastParameterTypeKind(i)) is { } paramCond)
+                {
+                    guardCond = Expression.AndAlso(guardCond, paramCond);
+                }
             }
 
+            var done = Expression.Label("inlineDynDone");
             var sourceSlots = new int[argCount];
             for (int i = 0; i < argCount; i++)
             {
                 sourceSlots[i] = funcSlot + 1 + i;
             }
 
-            bool terminated = EmitInlineFunctionCore(
+            var inlineStmts = new List<Expression>();
+            bool terminated = BuildInlineFunctionCore(
                 target,
                 instruction,
                 sourceSlots,
                 funcSlot,
                 skipReceiver: false,
-                done);
+                done,
+                inlineStmts);
             if (!terminated)
             {
-                EmitVoidResultToStackSlot(funcSlot);
-                _il.Emit(OpCodes.Br, done);
+                inlineStmts.Add(BuildVoidResultToStackSlot(funcSlot));
+                inlineStmts.Add(Expression.Goto(done));
             }
 
-            _il.MarkLabel(fallback);
-            EmitCompiledDynamicCall(index, instruction, argCount, funcSlot);
-            _il.MarkLabel(done);
+            inlineStmts.Add(Expression.Label(done));
+
+            Emit(Expression.IfThenElse(
+                guardCond,
+                Expression.Block(inlineStmts),
+                BuildCompiledDynamicCall(index, instruction, argCount, funcSlot)));
             return true;
         }
 
@@ -388,24 +370,17 @@ public partial class VirtualMachine
                     throw new UnsupportedCompiledFunctionException();
                 }
 
-                int refIndex = _staticRefs.Count;
-                _staticRefs.Add(directTarget);
-                _il.Emit(OpCodes.Ldarg_1);
-                EmitLoadInstruction(index);
-                _il.Emit(OpCodes.Ldarg_S, (byte)5);
-                _il.Emit(OpCodes.Ldarg_S, (byte)4);
-                _il.Emit(OpCodes.Ldarg_0);
-                _il.Emit(OpCodes.Ldfld, CompiledStaticRefsField);
-                _il.Emit(OpCodes.Ldc_I4, refIndex);
-                _il.Emit(OpCodes.Ldelem_Ref);
-                _il.Emit(OpCodes.Castclass, typeof(CompiledFunction));
+                var callArgs = new Expression[4 + argCount];
+                callArgs[0] = BuildLoadInstruction(index);
+                callArgs[1] = _definingFileParam;
+                callArgs[2] = _constantPoolParam;
+                callArgs[3] = Expression.Constant(directTarget, typeof(CompiledFunction));
                 for (int k = 0; k < argCount; k++)
                 {
-                    _il.Emit(OpCodes.Ldloc, _stackLocals[funcSlot + k]);
+                    callArgs[4 + k] = _stackLocals[funcSlot + k];
                 }
 
-                _il.Emit(OpCodes.Call, HInvokeDirect[argCount]);
-                _il.Emit(OpCodes.Stloc, _stackLocals[funcSlot]);
+                Emit(Expression.Assign(_stackLocals[funcSlot], Expression.Call(_vmParam, HInvokeDirect[argCount], callArgs)));
                 return;
             }
 
@@ -414,20 +389,19 @@ public partial class VirtualMachine
                 throw new UnsupportedCompiledFunctionException();
             }
 
-            _il.Emit(OpCodes.Ldarg_1);
-            EmitLoadInstruction(index);
-            _il.Emit(OpCodes.Ldarg_0);
-            _il.Emit(OpCodes.Ldarg_S, (byte)5);
-            _il.Emit(OpCodes.Ldarg_S, (byte)4);
-            _il.Emit(OpCodes.Ldarg_3);
-            _il.Emit(OpCodes.Ldarg_2);
+            var byNameArgs = new Expression[6 + argCount];
+            byNameArgs[0] = BuildLoadInstruction(index);
+            byNameArgs[1] = _selfParam;
+            byNameArgs[2] = _definingFileParam;
+            byNameArgs[3] = _constantPoolParam;
+            byNameArgs[4] = _closureEnvParam;
+            byNameArgs[5] = _localsParam;
             for (int k = 0; k < argCount; k++)
             {
-                _il.Emit(OpCodes.Ldloc, _stackLocals[funcSlot + k]);
+                byNameArgs[6 + k] = _stackLocals[funcSlot + k];
             }
 
-            _il.Emit(OpCodes.Call, HInvokeByName[argCount]);
-            _il.Emit(OpCodes.Stloc, _stackLocals[funcSlot]);
+            Emit(Expression.Assign(_stackLocals[funcSlot], Expression.Call(_vmParam, HInvokeByName[argCount], byNameArgs)));
         }
 
         private void EmitReturn(int index, int depth)
@@ -438,28 +412,19 @@ public partial class VirtualMachine
                                   !returnType.Equals("any", StringComparison.OrdinalIgnoreCase) &&
                                   !returnType.Equals("object", StringComparison.OrdinalIgnoreCase);
             bool isFastInt = hasReturnCheck && returnType.Equals("int", StringComparison.OrdinalIgnoreCase);
-            var returnLabel = _il.DefineLabel();
 
             if (isFastInt)
             {
-                EmitLoadKindAddress(depth - 1);
-                _il.Emit(OpCodes.Ldfld, KindField);
-                _il.Emit(OpCodes.Ldc_I4, (int)VmValueKind.Int);
-                _il.Emit(OpCodes.Beq, returnLabel);
-                EmitValidateReturnCall(index, depth - 1);
-                _il.MarkLabel(returnLabel);
+                Emit(Expression.IfThen(
+                    Expression.NotEqual(Expression.Field(_stackLocals[depth - 1], KindField), IntKindConst),
+                    BuildValidateReturnCall(index, depth - 1)));
             }
             else if (hasReturnCheck)
             {
-                EmitValidateReturnCall(index, depth - 1);
+                Emit(BuildValidateReturnCall(index, depth - 1));
             }
 
-            _il.Emit(OpCodes.Ldarg_S, (byte)6);
-            _il.Emit(OpCodes.Ldloc, _stackLocals[depth - 1]);
-            _il.Emit(OpCodes.Stobj, typeof(VmValue));
-            _il.Emit(OpCodes.Ldc_I4_1);
-            _il.Emit(OpCodes.Ret);
+            Emit(ReturnTrueExpr(_stackLocals[depth - 1]));
         }
-
     }
 }

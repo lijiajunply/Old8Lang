@@ -95,6 +95,6 @@
 - [x] **R6-03 加固架构边界测试与同步全套文档**
   - 在 `ArchitectureProjectDependencyTests` 新增“禁止 `Old8Lang.Runtime` 与 `Old8Lang.Compiler` 使用 `System.Reflection.Emit` / `ILGenerator` / `LocalManager`”硬门禁（`RuntimeAndCompilerSources_DoNotUseIlGeneratorOrLocalManager`）。
   - 同步更新 `Docs/ARCHITECTURE.md`、`Docs/CLI_GUIDE.md`、`Docs/MODE_SUPPORT.md`、`Docs/CHANGELOG.md`（仅记 CLI 新增 `--dump-csharp` 等使用者可见变更）。
-- [ ] **R6-04（可选扩展）将 `VirtualMachine` 同步热点 JIT（`CompiledFunctionCompiler`）迁移至 `System.Linq.Expressions`**
-  - 用表达式树替换 VM 内剩余 12 个 `System.Reflection.Emit` 文件，达成全解决方案 `0` 手写 `ILGenerator.Emit`。
-  - 说明：本阶段未执行（方案明确列为可选扩展，不阻塞主后端交付）；VM 仍保留既有 JIT 文件。
+- [x] **R6-04（可选扩展）将 `VirtualMachine` 同步热点 JIT（`CompiledFunctionCompiler`）迁移至 `System.Linq.Expressions`**
+  - 用 `System.Linq.Expressions` 表达式树替换 `Old8Lang.VirtualMachine/VM/Jit/CompiledFunctionCompiler.*.cs` 中的全部手写 `ILGenerator.Emit`（9 个 partial 文件），并将 `Old8Lang.VirtualMachine/Bytecode/Interop/ExternFunctionWrapper.cs` 的动态委托生成替换为 `Old8Lang.Runtime.IlSupport.ExternNativeInvoker`，达成全解决方案生产代码 `0` 处 `System.Reflection.Emit` / `ILGenerator`。
+  - 扩展 `BackendAssemblyBoundaryTests.RuntimeCompilerAndVmSources_DoNotUseIlGeneratorOrLocalManager` 将 `Old8Lang.VirtualMachine` 纳入源码硬门禁。

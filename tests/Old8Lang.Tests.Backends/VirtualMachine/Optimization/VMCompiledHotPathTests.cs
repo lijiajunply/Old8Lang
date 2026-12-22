@@ -461,4 +461,39 @@ public class VMCompiledHotPathTests
         Assert.Equal(6, Convert.ToInt32(vm.GetGlobalVariable("first")));
         Assert.Equal(30, Convert.ToInt32(vm.GetGlobalVariable("second")));
     }
+
+    [Fact]
+    public void CompiledHotFunctions_ActuallyPopulateCompiledCacheWithoutFallback()
+    {
+        const string code = """
+            func addOne(x:int) -> int {
+                return x + 1
+            }
+            func sumLoop(n:int) -> int {
+                sum:int <- 0
+                i:int <- 0
+                while i < n {
+                    sum <- sum + addOne(i)
+                    i <- i + 1
+                }
+                return sum
+            }
+            result <- sumLoop(100)
+            """;
+        var file = CompileCode(code);
+        var vm = new VM(file);
+        vm.Execute();
+        Assert.Equal(5050, Convert.ToInt32(vm.GetGlobalVariable("result")));
+
+        var sumLoop = file.Functions.First(f => f.Name == "sumLoop");
+        var cacheField = sumLoop.GetType().GetField(
+            "VmCompiledCache",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+        Assert.NotNull(cacheField);
+        var cacheEntry = cacheField.GetValue(sumLoop);
+        Assert.NotNull(cacheEntry);
+        var compiledField = cacheEntry.GetType().GetField("Compiled");
+        Assert.NotNull(compiledField);
+        Assert.NotNull(compiledField.GetValue(cacheEntry));
+    }
 }

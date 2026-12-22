@@ -1,5 +1,5 @@
+using System.Linq.Expressions;
 using System.Reflection;
-using System.Reflection.Emit;
 using OpCode = Old8Lang.Bytecode.Core.OpCode;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
@@ -10,105 +10,82 @@ public partial class VirtualMachine
 {
     private sealed partial class CompiledFunctionCompiler
     {
-        private void EmitStoreLocalDirect(int localIndex, int valueSlot, CompiledFunction self)
+        private Expression BuildStoreLocalDirect(int localIndex, int valueSlot, CompiledFunction self)
         {
             if (self.HasUpValueLocals)
             {
-                _il.Emit(OpCodes.Ldarg_2);
-                _il.Emit(OpCodes.Ldc_I4, localIndex);
-                _il.Emit(OpCodes.Ldloc, _stackLocals[valueSlot]);
-                _il.Emit(OpCodes.Call, HStoreLocal);
+                return Expression.Call(
+                    HStoreLocal,
+                    _localsParam,
+                    Expression.Constant(localIndex),
+                    _stackLocals[valueSlot]);
             }
-            else
-            {
-                _il.Emit(OpCodes.Ldarg_2);
-                _il.Emit(OpCodes.Ldc_I4, localIndex);
-                _il.Emit(OpCodes.Ldloc, _stackLocals[valueSlot]);
-                _il.Emit(OpCodes.Stelem, typeof(VmValue));
-            }
+
+            return Expression.Assign(
+                Expression.ArrayAccess(_localsParam, Expression.Constant(localIndex)),
+                _stackLocals[valueSlot]);
         }
 
-        private bool TryEmitGuardFastTypeCheck(string typeName, int valueSlot, Label slow)
+        private Expression? TryBuildGuardFastTypeCheck(string typeName, int valueSlot)
         {
+            var value = _stackLocals[valueSlot];
+            var kind = Expression.Field(value, KindField);
+
             if (typeName.Equals("int", StringComparison.OrdinalIgnoreCase))
             {
-                EmitLoadKindAddress(valueSlot);
-                _il.Emit(OpCodes.Ldfld, KindField);
-                _il.Emit(OpCodes.Ldc_I4, (int)VmValueKind.Int);
-                _il.Emit(OpCodes.Bne_Un, slow);
-                return true;
+                return Expression.Equal(kind, IntKindConst);
             }
 
             if (typeName.Equals("bool", StringComparison.OrdinalIgnoreCase))
             {
-                EmitLoadKindAddress(valueSlot);
-                _il.Emit(OpCodes.Ldfld, KindField);
-                _il.Emit(OpCodes.Ldc_I4, (int)VmValueKind.Bool);
-                _il.Emit(OpCodes.Bne_Un, slow);
-                return true;
+                return Expression.Equal(kind, BoolKindConst);
             }
 
             if (typeName.Equals("char", StringComparison.OrdinalIgnoreCase))
             {
-                EmitLoadKindAddress(valueSlot);
-                _il.Emit(OpCodes.Ldfld, KindField);
-                _il.Emit(OpCodes.Ldc_I4, (int)VmValueKind.Char);
-                _il.Emit(OpCodes.Bne_Un, slow);
-                return true;
+                return Expression.Equal(kind, CharKindConst);
             }
 
             if (typeName.Equals("double", StringComparison.OrdinalIgnoreCase))
             {
-                var accept = _il.DefineLabel();
-                EmitLoadKindAddress(valueSlot);
-                _il.Emit(OpCodes.Ldfld, KindField);
-                _il.Emit(OpCodes.Ldc_I4, (int)VmValueKind.Double);
-                _il.Emit(OpCodes.Beq, accept);
-                EmitLoadKindAddress(valueSlot);
-                _il.Emit(OpCodes.Ldfld, KindField);
-                _il.Emit(OpCodes.Ldc_I4, (int)VmValueKind.Int);
-                _il.Emit(OpCodes.Bne_Un, slow);
-                _il.MarkLabel(accept);
-                return true;
+                return Expression.OrElse(
+                    Expression.Equal(kind, DoubleKindConst),
+                    Expression.Equal(kind, IntKindConst));
             }
 
             if (typeName.Equals("string", StringComparison.OrdinalIgnoreCase))
             {
-                EmitLoadKindAddress(valueSlot);
-                _il.Emit(OpCodes.Ldfld, KindField);
-                _il.Emit(OpCodes.Ldc_I4, (int)VmValueKind.Object);
-                _il.Emit(OpCodes.Bne_Un, slow);
-                EmitLoadKindAddress(valueSlot);
-                _il.Emit(OpCodes.Ldfld, ObjectRefField);
-                _il.Emit(OpCodes.Isinst, typeof(string));
-                _il.Emit(OpCodes.Brfalse, slow);
-                return true;
+                return Expression.AndAlso(
+                    Expression.Equal(kind, ObjectKindConst),
+                    Expression.TypeIs(Expression.Field(value, ObjectRefField), typeof(string)));
             }
 
             if (typeName.Equals("any", StringComparison.OrdinalIgnoreCase) ||
                 typeName.Equals("object", StringComparison.OrdinalIgnoreCase))
             {
-                return true;
+                return TrueConst;
             }
 
-            return false;
+            return null;
         }
 
-        private void EmitComparisonValue(OpCode opCode, int destinationSlot, int aSlot, int bSlot)
+        private Expression BuildComparisonValue(OpCode opCode, int destinationSlot, int aSlot, int bSlot)
         {
-            _il.Emit(OpCodes.Ldarg_1);
-            _il.Emit(OpCodes.Ldloc, _stackLocals[aSlot]);
-            _il.Emit(OpCodes.Ldloc, _stackLocals[bSlot]);
-            _il.Emit(OpCodes.Call, ComparisonMethodForOpcode(opCode));
-            EmitRefreshConcurrencyFlag();
-            if (opCode == OpCode.NotEqual)
-            {
-                _il.Emit(OpCodes.Ldc_I4_0);
-                _il.Emit(OpCodes.Ceq);
-            }
+            var cmpResult = DeclareLocal(typeof(bool));
+            Expression cmpCall = Expression.Call(
+                _vmParam,
+                ComparisonMethodForOpcode(opCode),
+                _stackLocals[aSlot],
+                _stackLocals[bSlot]);
 
-            _il.Emit(OpCodes.Call, FromBoolMethod);
-            _il.Emit(OpCodes.Stloc, _stackLocals[destinationSlot]);
+            Expression finalBool = opCode == OpCode.NotEqual
+                ? Expression.Not(cmpResult)
+                : cmpResult;
+
+            return Expression.Block(
+                Expression.Assign(cmpResult, cmpCall),
+                BuildRefreshConcurrencyFlag(),
+                Expression.Assign(_stackLocals[destinationSlot], Expression.Call(FromBoolMethod, finalBool)));
         }
 
         private static MethodInfo ComparisonMethodForOpcode(OpCode opCode) => opCode switch
@@ -121,123 +98,71 @@ public partial class VirtualMachine
             _ => throw new UnsupportedCompiledFunctionException()
         };
 
-        private void EmitBothIntCheck(int aSlot, int bSlot, Label slow)
-        {
-            EmitLoadKindAddress(aSlot);
-            _il.Emit(OpCodes.Ldfld, KindField);
-            _il.Emit(OpCodes.Ldc_I4, (int)VmValueKind.Int);
-            _il.Emit(OpCodes.Bne_Un, slow);
-            EmitLoadKindAddress(bSlot);
-            _il.Emit(OpCodes.Ldfld, KindField);
-            _il.Emit(OpCodes.Ldc_I4, (int)VmValueKind.Int);
-            _il.Emit(OpCodes.Bne_Un, slow);
-        }
-
-        private void EmitInlineIntArithmetic(MethodInfo fallback, int destinationSlot, int aSlot, int bSlot)
-        {
-            EmitInlineIntArithmeticLocal(
+        private Expression BuildInlineIntArithmetic(MethodInfo fallback, int destinationSlot, int aSlot, int bSlot) =>
+            BuildInlineIntArithmeticLocal(
                 _stackLocals[destinationSlot],
                 _stackLocals[aSlot],
                 _stackLocals[bSlot],
                 fallback);
-        }
 
-        private void EmitInlineIntArithmeticLocal(
-            LocalBuilder destination,
-            LocalBuilder a,
-            LocalBuilder b,
+        private Expression BuildInlineIntArithmeticLocal(
+            ParameterExpression destination,
+            ParameterExpression a,
+            ParameterExpression b,
             MethodInfo fallback)
         {
-            var slow = _il.DefineLabel();
-            var done = _il.DefineLabel();
-            EmitBothIntCheckLocal(a, b, slow);
-            _il.Emit(OpCodes.Ldloca, a);
-            _il.Emit(OpCodes.Ldfld, RawBitsField);
-            _il.Emit(OpCodes.Ldloca, b);
-            _il.Emit(OpCodes.Ldfld, RawBitsField);
-            if (fallback == VmAdd)
-            {
-                _il.Emit(OpCodes.Add);
-            }
-            else if (fallback == VmSub)
-            {
-                _il.Emit(OpCodes.Sub);
-            }
-            else
-            {
-                _il.Emit(OpCodes.Mul);
-            }
+            var slow = Expression.Label("arithSlow");
+            var done = Expression.Label("arithDone");
 
-            _il.Emit(OpCodes.Stloc, _tempLong);
-            _il.Emit(OpCodes.Ldloc, _tempLong);
-            _il.Emit(OpCodes.Ldc_I8, (long)int.MaxValue);
-            _il.Emit(OpCodes.Bgt, slow);
-            _il.Emit(OpCodes.Ldloc, _tempLong);
-            _il.Emit(OpCodes.Ldc_I8, (long)int.MinValue);
-            _il.Emit(OpCodes.Blt, slow);
-            _il.Emit(OpCodes.Ldloc, _tempLong);
-            _il.Emit(OpCodes.Conv_I4);
-            _il.Emit(OpCodes.Call, FromIntMethod);
-            _il.Emit(OpCodes.Stloc, destination);
-            _il.Emit(OpCodes.Br, done);
+            Expression rawA = Expression.Field(a, RawBitsField);
+            Expression rawB = Expression.Field(b, RawBitsField);
+            Expression longOp = fallback == VmAdd
+                ? Expression.Add(rawA, rawB)
+                : fallback == VmSub
+                    ? Expression.Subtract(rawA, rawB)
+                    : Expression.Multiply(rawA, rawB);
 
-            _il.MarkLabel(slow);
-            _il.Emit(OpCodes.Ldarg_1);
-            _il.Emit(OpCodes.Ldloc, a);
-            _il.Emit(OpCodes.Ldloc, b);
-            _il.Emit(OpCodes.Call, fallback);
-            EmitRefreshConcurrencyFlag();
-            _il.Emit(OpCodes.Stloc, destination);
-            _il.MarkLabel(done);
+            return Expression.Block(
+                Expression.IfThen(
+                    Expression.OrElse(
+                        Expression.NotEqual(Expression.Field(a, KindField), IntKindConst),
+                        Expression.NotEqual(Expression.Field(b, KindField), IntKindConst)),
+                    Expression.Goto(slow)),
+                Expression.Assign(_tempLong, longOp),
+                Expression.IfThen(
+                    Expression.OrElse(
+                        Expression.GreaterThan(_tempLong, IntMaxLongConst),
+                        Expression.LessThan(_tempLong, IntMinLongConst)),
+                    Expression.Goto(slow)),
+                Expression.Assign(destination, Expression.Call(FromIntMethod, Expression.Convert(_tempLong, typeof(int)))),
+                Expression.Goto(done),
+                Expression.Label(slow),
+                Expression.Assign(destination, Expression.Call(_vmParam, fallback, a, b)),
+                BuildRefreshConcurrencyFlag(),
+                Expression.Label(done));
         }
 
-        private void EmitBothIntCheckLocal(LocalBuilder a, LocalBuilder b, Label slow)
+        private Expression BuildConditionalBranch(OpCode opCode, LabelTarget target, int aSlot, int bSlot)
         {
-            _il.Emit(OpCodes.Ldloca, a);
-            _il.Emit(OpCodes.Ldfld, KindField);
-            _il.Emit(OpCodes.Ldc_I4, (int)VmValueKind.Int);
-            _il.Emit(OpCodes.Bne_Un, slow);
-            _il.Emit(OpCodes.Ldloca, b);
-            _il.Emit(OpCodes.Ldfld, KindField);
-            _il.Emit(OpCodes.Ldc_I4, (int)VmValueKind.Int);
-            _il.Emit(OpCodes.Bne_Un, slow);
-        }
+            var a = _stackLocals[aSlot];
+            var b = _stackLocals[bSlot];
 
-        private void EmitConditionalBranch(OpCode opCode, Label target, int aSlot, int bSlot)
-        {
-            var slow = _il.DefineLabel();
-            var done = _il.DefineLabel();
-            EmitBothIntCheck(aSlot, bSlot, slow);
-            EmitLoadAsInt(aSlot);
-            EmitLoadAsInt(bSlot);
-            switch (opCode)
+            Expression bothInt = Expression.AndAlso(
+                Expression.Equal(Expression.Field(a, KindField), IntKindConst),
+                Expression.Equal(Expression.Field(b, KindField), IntKindConst));
+
+            Expression intA = Expression.Convert(Expression.Field(a, RawBitsField), typeof(int));
+            Expression intB = Expression.Convert(Expression.Field(b, RawBitsField), typeof(int));
+            Expression fastCond = opCode switch
             {
-                case OpCode.BranchIfNotEqual:
-                    _il.Emit(OpCodes.Bne_Un, target);
-                    break;
-                case OpCode.BranchIfEqual:
-                    _il.Emit(OpCodes.Beq, target);
-                    break;
-                case OpCode.BranchIfGreaterEqual:
-                    _il.Emit(OpCodes.Bge, target);
-                    break;
-                case OpCode.BranchIfGreater:
-                    _il.Emit(OpCodes.Bgt, target);
-                    break;
-                case OpCode.BranchIfLessEqual:
-                    _il.Emit(OpCodes.Ble, target);
-                    break;
-                case OpCode.BranchIfLess:
-                    _il.Emit(OpCodes.Blt, target);
-                    break;
-            }
+                OpCode.BranchIfNotEqual => Expression.NotEqual(intA, intB),
+                OpCode.BranchIfEqual => Expression.Equal(intA, intB),
+                OpCode.BranchIfGreaterEqual => Expression.GreaterThanOrEqual(intA, intB),
+                OpCode.BranchIfGreater => Expression.GreaterThan(intA, intB),
+                OpCode.BranchIfLessEqual => Expression.LessThanOrEqual(intA, intB),
+                _ => Expression.LessThan(intA, intB)
+            };
 
-            _il.Emit(OpCodes.Br, done);
-
-            _il.MarkLabel(slow);
-            _il.Emit(OpCodes.Ldarg_1);
-            _il.Emit(OpCodes.Ldloc, _stackLocals[aSlot]);
-            _il.Emit(OpCodes.Ldloc, _stackLocals[bSlot]);
             MethodInfo method;
             bool invert;
             switch (opCode)
@@ -268,16 +193,17 @@ public partial class VirtualMachine
                     break;
             }
 
-            _il.Emit(OpCodes.Call, method);
-            EmitRefreshConcurrencyFlag();
-            if (invert)
-            {
-                _il.Emit(OpCodes.Ldc_I4_0);
-                _il.Emit(OpCodes.Ceq);
-            }
+            var slowCmp = DeclareLocal(typeof(bool));
+            Expression slowCond = invert ? Expression.Not(slowCmp) : slowCmp;
+            Expression slowBranch = Expression.Block(
+                Expression.Assign(slowCmp, Expression.Call(_vmParam, method, a, b)),
+                BuildRefreshConcurrencyFlag(),
+                Expression.IfThen(slowCond, Expression.Goto(target)));
 
-            _il.Emit(OpCodes.Brtrue, target);
-            _il.MarkLabel(done);
+            return Expression.IfThenElse(
+                bothInt,
+                Expression.IfThen(fastCond, Expression.Goto(target)),
+                slowBranch);
         }
 
         private string?[] ComputeApproxCallMethodReceiverClasses(
@@ -510,6 +436,5 @@ public partial class VirtualMachine
 
             return true;
         }
-
     }
 }

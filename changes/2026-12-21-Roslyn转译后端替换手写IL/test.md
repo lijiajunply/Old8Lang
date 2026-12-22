@@ -11,7 +11,7 @@
 | `Old8Lang.Compiler` 总文件数 / 总行数 | 127 文件 / 42,676 LOC | 双引擎并存 | 双引擎并存 | **R6 实测：73 文件 / 15,740 LOC（非 Roslyn 核心 10 文件 / 1,702 LOC），无手写 Emit 文件** |
 | `Old8Lang.Compiler` 含 `System.Reflection.Emit` 文件数 | **105 文件（38,750 LOC）** | 105（冻结禁增） | 105 | **0 文件（R6 实测）** |
 | `Old8Lang.Runtime` 含 `System.Reflection.Emit` 文件数 | **260 文件（46,296 LOC）** | 260（冻结禁增） | 260 | **0 文件（R6 实测）** |
-| `Old8Lang.VirtualMachine` 含 `System.Reflection.Emit` 文件数 | 12 文件（4,413 LOC） | 12 | 12 | **0（完成 R6-04 后）或 ≤ 12** |
+| `Old8Lang.VirtualMachine` 含 `System.Reflection.Emit` 文件数 | 12 文件（4,413 LOC） | 12 | 12 | **0 文件（R6-04 实测）** |
 | `Conformance` IL 模式契约通过率 | 100%（既有基线） | 逐族点亮追平 | **100%** | **100%** |
 | `PersistedIlVerificationGaps` 跳过用例数 | **54 个** | 逐步递减 | **0 个** | **0 个（文件已删除）** |
 | `EcmaIlVerificationService`（`ILVerify`）覆盖率 | 2,358 / 2,412（97.8%） | 随点亮递增 | **100%（零豁免）** | **100%（零豁免）** |
@@ -116,7 +116,7 @@ O8_IL_ENGINE=roslyn python3 tests/Tools/run_tests.py --profile performance --con
   - `python3 tools/dev_check.py` 通过；全量默认档门禁见 R6 记录（R6 修复了 Benchmark 工具对 `IlCallable` 的兼容）。
 
 ### 4.7 阶段 R6 实测记录
-- 状态：已完成（R6-01 ~ R6-03；R6-04 可选扩展未执行，VM JIT 保留）。
+- 状态：全部完成（R6-01 ~ R6-04）。
 - 实现：
   - 删除 `Old8Lang.Compiler` 旧手写 Emit 管线（`Visitors/`、`AsyncGeneration/`、`OperationHelpers/`、`Specialization/`、`Linq/`、`Helpers/`、`CodeGeneration/`、`Compilers/`、`CompilationSession`、`CompiledDelegateRegistry`、`GlobalVariableAnalysis*` 等 100+ 文件）；`Compiler` 仅保留 Roslyn 转译入口与诊断/持久化/校验设施。
   - 净化 `Old8Lang.Runtime`：删除 `Compiler/CodeGeneration/LocalManager*.cs`、`CompilerSupport/`、`ContractIlEmitter.cs`、`ContractTypeRegistry.cs`、`GlobalFunctionIlBoundary` 的 IL 发射、`RuntimeGlobals`/`DeletedBindingRuntime`、`TypeInferenceVisitor`/`TypeInferenceEngine`/`GenericTypeResolver` 等；`IGlobalFunction`/`IInstanceMethod` 移除 `GenerateIl` 与 `LocalManager` 参数，260+ 实现文件仅保留解释器/VM 执行与返回类型元数据；原生 extern 改用泛型非托管函数指针调用（`ExternNativeInvoker`），不依赖动态委托类型生成。
@@ -132,3 +132,13 @@ O8_IL_ENGINE=roslyn python3 tests/Tools/run_tests.py --profile performance --con
     - L2 缓存键纳入 Compiler/Runtime 模块 MVID 与外部引用大小/时间戳（缓存格式升至 v2），新增外部引用变更失效测试；
     - 持久化 `__PersistedEnsureInstance` / `Execute()` 使用 `System.Threading.Lock` 双重检查保护，新增并发导出初始化测试；
     - 清理 `AwaitInterleavingMatrixTests` / `IlDiagnosticsAndDisassemblyTests` 中已不可达的旧引擎分支，拆分 `CSharpTranspiler.Calls.cs`（600 行 → 259 + 357 行）。
+- R6-04（VM 热点 JIT 表达式树迁移与零 Emit 达成）实测记录：
+  - 实现：
+    - 将 `Old8Lang.VirtualMachine/VM/Jit/CompiledFunctionCompiler.*.cs`（9 个 partial 文件）全部从 `DynamicMethod` + `ILGenerator.Emit` 迁移至 `System.Linq.Expressions` 表达式树编译（保留 `CompiledFunctionBody` 委托契约、内联整数溢出保护、全局槽并发 `Volatile.Read` 刷新、直接调用/方法/动态调用内联等全部优化）；
+    - 将 `Old8Lang.VirtualMachine/Bytecode/Interop/ExternFunctionWrapper.cs` 的原生 DLL 动态委托生成（`AssemblyBuilder`）替换为复用 `Old8Lang.Runtime.IlSupport.ExternNativeInvoker.Invoke`，达成全解决方案生产代码 `0` 处 `System.Reflection.Emit` / `ILGenerator`；
+    - 扩展 `BackendAssemblyBoundaryTests.RuntimeCompilerAndVmSources_DoNotUseIlGeneratorOrLocalManager` 将 `Old8Lang.VirtualMachine` 纳入硬门禁；
+    - 新增 `VMCompiledHotPathTests.CompiledHotFunctions_ActuallyPopulateCompiledCacheWithoutFallback` 断言表达式树 JIT 确实命中 `VmCompiledCache.Compiled` 而非回退解释执行。
+  - 实测：
+    - `NuGetAudit=false python3 tools/dev_check.py`：布局门禁 0 债务，Debug `-warnaserror` 0 警告 / 0 错误，Architecture 77/77 通过；
+    - 全量默认档门禁（`--profile default --configuration Release --gate pr`）：七个项目 **7,981 / 7,981** 全部通过（Parser 1417、Conformance 2755、Runtime 405、Backends 1747、Libraries 170、LanguageServer 925、Integration 562），0 失败 / 0 跳过，`conformance_report` 门禁通过；
+    - `Old8Lang.Tests.Backends` 性能档（`performance.runsettings`，Release）：**232 / 232** 全部通过（27s），0 失败 / 0 跳过。

@@ -144,11 +144,11 @@ public class BackendAssemblyBoundaryTests
     }
 
     [Fact]
-    public void RuntimeAndCompilerSources_DoNotUseIlGeneratorOrLocalManager()
+    public void RuntimeCompilerAndVmSources_DoNotUseIlGeneratorOrLocalManager()
     {
         var root = RequireRepositoryRoot();
         var offenders = new List<string>();
-        foreach (var project in new[] { "Old8Lang.Runtime", "Old8Lang.Compiler" })
+        foreach (var project in new[] { "Old8Lang.Runtime", "Old8Lang.Compiler", "Old8Lang.VirtualMachine" })
         {
             var projectRoot = Path.Combine(root, project);
             foreach (var file in Directory.EnumerateFiles(projectRoot, "*.cs", SearchOption.AllDirectories))

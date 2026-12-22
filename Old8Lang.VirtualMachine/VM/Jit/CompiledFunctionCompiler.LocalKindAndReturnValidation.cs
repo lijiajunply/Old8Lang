@@ -1,5 +1,5 @@
+using System.Linq.Expressions;
 using System.Reflection;
-using System.Reflection.Emit;
 using OpCode = Old8Lang.Bytecode.Core.OpCode;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
@@ -14,22 +14,20 @@ public partial class VirtualMachine
         private Instruction[] _currentInstructions = [];
         private bool _currentHasLoop;
         private bool _currentMayHaveClosureEnv;
-        private Dictionary<string, LocalBuilder> _globalSlotCacheLocals = new(StringComparer.Ordinal);
+        private Dictionary<string, ParameterExpression> _globalSlotCacheLocals = new(StringComparer.Ordinal);
         private FunctionMetadata?[] _inlineDynamicCallTargets = [];
         private Dictionary<string, FunctionMetadata>? _dynamicGlobalFunctionCandidates;
 
-        private void EmitValidateReturnCall(int index, int valueSlot)
-        {
-            _il.Emit(OpCodes.Ldarg_1);
-            EmitLoadInstruction(index);
-            _il.Emit(OpCodes.Ldarg_S, (byte)5);
-            _il.Emit(OpCodes.Ldarg_0);
-            _il.Emit(OpCodes.Ldfld, CompiledFunctionField);
-            _il.Emit(OpCodes.Ldloc, _stackLocals[valueSlot]);
-            _il.Emit(OpCodes.Call, HValidateReturn);
-        }
+        private Expression BuildValidateReturnCall(int index, int valueSlot) =>
+            Expression.Call(
+                _vmParam,
+                HValidateReturn,
+                BuildLoadInstruction(index),
+                _definingFileParam,
+                Expression.Field(_selfParam, CompiledFunctionField),
+                _stackLocals[valueSlot]);
 
-        private void EmitFusedArithmeticWriteBack(
+        private Expression BuildFusedArithmeticWriteBack(
             Instruction[] instructions,
             int arithmeticIndex,
             GuardPattern guard,
@@ -46,93 +44,47 @@ public partial class VirtualMachine
                     ? VmSub
                     : VmMul;
 
-            var slow = _il.DefineLabel();
-            var done = _il.DefineLabel();
+            var slow = Expression.Label("fusedLocalSlow");
+            var done = Expression.Label("fusedLocalDone");
 
-            // 局部目标必须是直接 Int（UpValue 不是 Int 会走慢路径）
-            _il.Emit(OpCodes.Ldarg_2);
-            _il.Emit(OpCodes.Ldc_I4, dst);
-            _il.Emit(OpCodes.Ldelem, typeof(VmValue));
-            _il.Emit(OpCodes.Stloc, TempVm);
-            EmitKindCheckLocal(TempVm, VmValueKind.Int, slow);
+            Expression loadB = isConst
+                ? Expression.Call(_constantPoolParam, ConstantPoolGetValue, Expression.Constant(srcOrConst))
+                : Expression.ArrayIndex(_localsParam, Expression.Constant(srcOrConst));
 
-            if (isConst)
-            {
-                _il.Emit(OpCodes.Ldarg_S, (byte)4);
-                _il.Emit(OpCodes.Ldc_I4, srcOrConst);
-                _il.Emit(OpCodes.Callvirt, ConstantPoolGetValue);
-                _il.Emit(OpCodes.Stloc, TempVmB);
-                EmitKindCheckLocal(TempVmB, VmValueKind.Int, slow);
-            }
-            else
-            {
-                _il.Emit(OpCodes.Ldarg_2);
-                _il.Emit(OpCodes.Ldc_I4, srcOrConst);
-                _il.Emit(OpCodes.Ldelem, typeof(VmValue));
-                _il.Emit(OpCodes.Stloc, TempVmB);
-                EmitKindCheckLocal(TempVmB, VmValueKind.Int, slow);
-            }
+            Expression rawA = Expression.Field(TempVm, RawBitsField);
+            Expression rawB = Expression.Field(TempVmB, RawBitsField);
+            Expression longOp = opMethod == VmAdd
+                ? Expression.Add(rawA, rawB)
+                : opMethod == VmSub
+                    ? Expression.Subtract(rawA, rawB)
+                    : Expression.Multiply(rawA, rawB);
 
-            _il.Emit(OpCodes.Ldloca, TempVm);
-            _il.Emit(OpCodes.Ldfld, RawBitsField);
-            _il.Emit(OpCodes.Ldloca, TempVmB);
-            _il.Emit(OpCodes.Ldfld, RawBitsField);
-            if (opMethod == VmAdd)
-            {
-                _il.Emit(OpCodes.Add);
-            }
-            else if (opMethod == VmSub)
-            {
-                _il.Emit(OpCodes.Sub);
-            }
-            else
-            {
-                _il.Emit(OpCodes.Mul);
-            }
-
-            _il.Emit(OpCodes.Stloc, _tempLong);
-            _il.Emit(OpCodes.Ldloc, _tempLong);
-            _il.Emit(OpCodes.Ldc_I8, (long)int.MaxValue);
-            _il.Emit(OpCodes.Bgt, slow);
-            _il.Emit(OpCodes.Ldloc, _tempLong);
-            _il.Emit(OpCodes.Ldc_I8, (long)int.MinValue);
-            _il.Emit(OpCodes.Blt, slow);
-
-            _il.Emit(OpCodes.Ldarg_2);
-            _il.Emit(OpCodes.Ldc_I4, dst);
-            _il.Emit(OpCodes.Ldloc, _tempLong);
-            _il.Emit(OpCodes.Conv_I4);
-            _il.Emit(OpCodes.Call, FromIntMethod);
-            _il.Emit(OpCodes.Stelem, typeof(VmValue));
-            _il.Emit(OpCodes.Br, done);
-
-            _il.MarkLabel(slow);
-            EmitGenericLocalArithmetic(arithmetic, depth);
-            EmitGuardStore(guard, depth + 1, self);
-            _il.MarkLabel(done);
+            return Expression.Block(
+                Expression.Assign(TempVm, Expression.ArrayIndex(_localsParam, Expression.Constant(dst))),
+                Expression.IfThen(
+                    Expression.NotEqual(Expression.Field(TempVm, KindField), IntKindConst),
+                    Expression.Goto(slow)),
+                Expression.Assign(TempVmB, loadB),
+                Expression.IfThen(
+                    Expression.NotEqual(Expression.Field(TempVmB, KindField), IntKindConst),
+                    Expression.Goto(slow)),
+                Expression.Assign(_tempLong, longOp),
+                Expression.IfThen(
+                    Expression.OrElse(
+                        Expression.GreaterThan(_tempLong, IntMaxLongConst),
+                        Expression.LessThan(_tempLong, IntMinLongConst)),
+                    Expression.Goto(slow)),
+                Expression.Assign(
+                    Expression.ArrayAccess(_localsParam, Expression.Constant(dst)),
+                    Expression.Call(FromIntMethod, Expression.Convert(_tempLong, typeof(int)))),
+                Expression.Goto(done),
+                Expression.Label(slow),
+                BuildGenericLocalArithmetic(arithmetic, depth),
+                BuildGuardStore(guard, depth + 1, self),
+                Expression.Label(done));
         }
 
-        private void EmitKindCheckLocal(LocalBuilder local, VmValueKind kind, Label fail)
-        {
-            _il.Emit(OpCodes.Ldloca, local);
-            _il.Emit(OpCodes.Ldfld, KindField);
-            _il.Emit(OpCodes.Ldc_I4, (int)kind);
-            _il.Emit(OpCodes.Bne_Un, fail);
-        }
-
-        private void EmitLoadKindAddress(int slot)
-        {
-            _il.Emit(OpCodes.Ldloca, _stackLocals[slot]);
-        }
-
-        private void EmitLoadAsInt(int slot)
-        {
-            _il.Emit(OpCodes.Ldloca, _stackLocals[slot]);
-            _il.Emit(OpCodes.Ldfld, RawBitsField);
-            _il.Emit(OpCodes.Conv_I4);
-        }
-
-        private void EmitGenericLocalArithmetic(Instruction instruction, int destinationDepth)
+        private Expression BuildGenericLocalArithmetic(Instruction instruction, int destinationDepth)
         {
             int dst = (instruction.IntOperand >> 16) & 0xFFFF;
             int srcOrConst = instruction.IntOperand & 0xFFFF;
@@ -143,315 +95,255 @@ public partial class VirtualMachine
                     ? VmSub
                     : VmMul;
 
-            _il.Emit(OpCodes.Ldarg_1);
-            _il.Emit(OpCodes.Ldarg_2);
-            _il.Emit(OpCodes.Ldc_I4, dst);
-            _il.Emit(OpCodes.Call, HLoadLocal);
-            if (isConst)
-            {
-                _il.Emit(OpCodes.Ldarg_S, (byte)4);
-                _il.Emit(OpCodes.Ldc_I4, srcOrConst);
-                _il.Emit(OpCodes.Callvirt, ConstantPoolGetValue);
-            }
-            else
-            {
-                _il.Emit(OpCodes.Ldarg_2);
-                _il.Emit(OpCodes.Ldc_I4, srcOrConst);
-                _il.Emit(OpCodes.Call, HLoadLocal);
-            }
+            Expression left = Expression.Call(HLoadLocal, _localsParam, Expression.Constant(dst));
+            Expression right = isConst
+                ? Expression.Call(_constantPoolParam, ConstantPoolGetValue, Expression.Constant(srcOrConst))
+                : Expression.Call(HLoadLocal, _localsParam, Expression.Constant(srcOrConst));
 
-            _il.Emit(OpCodes.Call, opMethod);
-            _il.Emit(OpCodes.Stloc, _stackLocals[destinationDepth]);
+            return Expression.Assign(
+                _stackLocals[destinationDepth],
+                Expression.Call(_vmParam, opMethod, left, right));
         }
 
-        private void EmitRefreshConcurrencyFlag()
-        {
-            _il.Emit(OpCodes.Ldloc, _globalsStateLocal);
-            _il.Emit(OpCodes.Volatile);
-            _il.Emit(OpCodes.Ldfld, GlobalTableStateIsConcurrentField);
-            _il.Emit(OpCodes.Stloc, _isConcurrentLocal);
-        }
+        private Expression BuildRefreshConcurrencyFlag() =>
+            Expression.Assign(
+                _isConcurrentLocal,
+                Expression.Call(
+                    VolatileReadBool,
+                    Expression.Field(_globalsStateLocal, GlobalTableStateIsConcurrentField)));
 
-        private void EmitGlobalSlotRead(LocalBuilder slotLocal, LocalBuilder destination)
-        {
-            var fast = _il.DefineLabel();
-            var done = _il.DefineLabel();
-            _il.Emit(OpCodes.Ldloc, _isConcurrentLocal);
-            _il.Emit(OpCodes.Brfalse, fast);
-            _il.Emit(OpCodes.Ldloc, slotLocal);
-            _il.Emit(OpCodes.Call, GlobalSlotGetValue);
-            _il.Emit(OpCodes.Stloc, destination);
-            _il.Emit(OpCodes.Br, done);
-            _il.MarkLabel(fast);
-            _il.Emit(OpCodes.Ldloc, slotLocal);
-            _il.Emit(OpCodes.Ldfld, GlobalSlotValueField);
-            _il.Emit(OpCodes.Stloc, destination);
-            _il.MarkLabel(done);
-        }
+        private Expression BuildGlobalSlotRead(ParameterExpression slotLocal, ParameterExpression destination) =>
+            Expression.Assign(
+                destination,
+                Expression.Condition(
+                    _isConcurrentLocal,
+                    Expression.Call(slotLocal, GlobalSlotGetValue),
+                    Expression.Field(slotLocal, GlobalSlotValueField)));
 
-        private void EmitGlobalSlotWrite(LocalBuilder slotLocal, LocalBuilder valueLocal)
-        {
-            var fast = _il.DefineLabel();
-            var done = _il.DefineLabel();
-            _il.Emit(OpCodes.Ldloc, _isConcurrentLocal);
-            _il.Emit(OpCodes.Brfalse, fast);
-            _il.Emit(OpCodes.Ldloc, slotLocal);
-            _il.Emit(OpCodes.Ldloc, valueLocal);
-            _il.Emit(OpCodes.Call, GlobalSlotSetValue);
-            _il.Emit(OpCodes.Br, done);
-            _il.MarkLabel(fast);
-            _il.Emit(OpCodes.Ldloc, slotLocal);
-            _il.Emit(OpCodes.Ldloc, valueLocal);
-            _il.Emit(OpCodes.Stfld, GlobalSlotValueField);
-            _il.MarkLabel(done);
-        }
+        private Expression BuildGlobalSlotWrite(ParameterExpression slotLocal, ParameterExpression valueLocal) =>
+            Expression.IfThenElse(
+                _isConcurrentLocal,
+                Expression.Call(slotLocal, GlobalSlotSetValue, valueLocal),
+                Expression.Assign(Expression.Field(slotLocal, GlobalSlotValueField), valueLocal));
 
-        private LocalBuilder GetGlobalSlotCacheLocal(string name)
+        private ParameterExpression GetGlobalSlotCacheLocal(string name)
         {
             if (!_globalSlotCacheLocals.TryGetValue(name, out var local))
             {
-                local = _il.DeclareLocal(typeof(GlobalSlot));
+                local = DeclareLocal(typeof(GlobalSlot), $"gs_{name}");
                 _globalSlotCacheLocals[name] = local;
             }
 
             return local;
         }
 
-        private void EmitCacheResolvedGlobalSlotIfValid(int index, LocalBuilder cacheLocal)
+        private Expression BuildCacheResolvedGlobalSlotIfValid(Expression instructionExpr, ParameterExpression cacheLocal)
         {
-            var skip = _il.DefineLabel();
-            var temp = _il.DeclareLocal(typeof(GlobalSlot));
-            EmitLoadInstruction(index);
-            _il.Emit(OpCodes.Ldfld, CachedGlobalSlotField);
-            _il.Emit(OpCodes.Stloc, temp);
-            _il.Emit(OpCodes.Ldloc, temp);
-            _il.Emit(OpCodes.Brfalse, skip);
-            _il.Emit(OpCodes.Ldloc, temp);
-            _il.Emit(OpCodes.Ldfld, GlobalSlotOwnerField);
-            _il.Emit(OpCodes.Ldloc, _ownerIdLocal);
-            _il.Emit(OpCodes.Bne_Un, skip);
-            _il.Emit(OpCodes.Ldloc, temp);
-            _il.Emit(OpCodes.Stloc, cacheLocal);
-            _il.MarkLabel(skip);
+            var temp = DeclareLocal(typeof(GlobalSlot));
+            return Expression.Block(
+                Expression.Assign(temp, Expression.Field(instructionExpr, CachedGlobalSlotField)),
+                Expression.IfThen(
+                    Expression.AndAlso(
+                        Expression.ReferenceNotEqual(temp, Expression.Constant(null, typeof(GlobalSlot))),
+                        Expression.Equal(Expression.Field(temp, GlobalSlotOwnerField), _ownerIdLocal)),
+                    Expression.Assign(cacheLocal, temp)));
         }
 
-        private void EmitLoadGlobalInline(int index, int destinationSlot)
+        private Expression BuildLoadGlobalInline(int index, int destinationSlot)
         {
-            var slow = _il.DefineLabel();
-            var globalPath = _il.DefineLabel();
-            var done = _il.DefineLabel();
+            var slow = Expression.Label("loadGlobalSlow");
+            var globalPath = Expression.Label("loadGlobalPath");
+            var done = Expression.Label("loadGlobalDone");
+            var stmts = new List<Expression>();
+            var nullSlot = Expression.Constant(null, typeof(GlobalSlot));
 
             // 由 MakeClosure 目标结构分析判断函数是否可能拿到非空闭包环境（结果不依赖未序列化字段）。
             if (_currentMayHaveClosureEnv)
             {
-                _il.Emit(OpCodes.Ldloc, _hasClosureEnvLocal);
-                _il.Emit(OpCodes.Brfalse, globalPath);
-
-                // 闭包捕获变量快速路径：命中指令缓存的槽位提示时零字典查找、零装箱。
-                var hintLocal = _il.DeclareLocal(typeof(int));
-                var capturedValueLocal = _il.DeclareLocal(typeof(VmValue));
-                EmitLoadInstruction(index);
-                _il.Emit(OpCodes.Ldfld, InstructionCachedClosureSlotField);
-                _il.Emit(OpCodes.Stloc, hintLocal);
-                _il.Emit(OpCodes.Ldloc, hintLocal);
-                _il.Emit(OpCodes.Ldc_I4_0);
-                _il.Emit(OpCodes.Blt, slow);
-                _il.Emit(OpCodes.Ldarg_3);
-                _il.Emit(OpCodes.Ldloc, hintLocal);
-                EmitLoadInstruction(index);
-                _il.Emit(OpCodes.Callvirt, InstructionOperandGetter);
-                _il.Emit(OpCodes.Castclass, typeof(string));
-                _il.Emit(OpCodes.Ldloca, capturedValueLocal);
-                _il.Emit(OpCodes.Callvirt, ClosureTryGetLocalVmValueByHint);
-                _il.Emit(OpCodes.Brfalse, slow);
-                _il.Emit(OpCodes.Ldloc, capturedValueLocal);
-                _il.Emit(OpCodes.Stloc, _stackLocals[destinationSlot]);
-                _il.Emit(OpCodes.Br, done);
+                var hintLocal = DeclareLocal(typeof(int));
+                var capturedValueLocal = DeclareLocal(typeof(VmValue));
+                stmts.Add(Expression.IfThen(Expression.Not(_hasClosureEnvLocal), Expression.Goto(globalPath)));
+                stmts.Add(Expression.Assign(hintLocal, Expression.Field(BuildLoadInstruction(index), InstructionCachedClosureSlotField)));
+                stmts.Add(Expression.IfThen(Expression.LessThan(hintLocal, ZeroIntConst), Expression.Goto(slow)));
+                stmts.Add(Expression.IfThen(
+                    Expression.Not(Expression.Call(
+                        _closureEnvParam,
+                        ClosureTryGetLocalVmValueByHint,
+                        hintLocal,
+                        Expression.Convert(Expression.Call(BuildLoadInstruction(index), InstructionOperandGetter), typeof(string)),
+                        capturedValueLocal)),
+                    Expression.Goto(slow)));
+                stmts.Add(Expression.Assign(_stackLocals[destinationSlot], capturedValueLocal));
+                stmts.Add(Expression.Goto(done));
             }
 
-            _il.MarkLabel(globalPath);
+            stmts.Add(Expression.Label(globalPath));
             bool useCache = _currentHasLoop;
-            LocalBuilder? cacheLocal = null;
+            ParameterExpression? cacheLocal = null;
             if (useCache)
             {
                 string name = (string)_currentInstructions[index].Operand!;
                 cacheLocal = GetGlobalSlotCacheLocal(name);
-                var cacheHit = _il.DefineLabel();
-                _il.Emit(OpCodes.Ldloc, cacheLocal);
-                _il.Emit(OpCodes.Brtrue, cacheHit);
+                var cacheHit = Expression.Label("loadGlobalCacheHit");
+                var resolveSlot = DeclareLocal(typeof(GlobalSlot));
 
-                var resolveSlot = _il.DeclareLocal(typeof(GlobalSlot));
-                EmitLoadInstruction(index);
-                _il.Emit(OpCodes.Ldfld, CachedGlobalSlotField);
-                _il.Emit(OpCodes.Stloc, resolveSlot);
-                _il.Emit(OpCodes.Ldloc, resolveSlot);
-                _il.Emit(OpCodes.Brfalse, slow);
-                _il.Emit(OpCodes.Ldloc, resolveSlot);
-                _il.Emit(OpCodes.Ldfld, GlobalSlotOwnerField);
-                _il.Emit(OpCodes.Ldloc, _ownerIdLocal);
-                _il.Emit(OpCodes.Bne_Un, slow);
-                _il.Emit(OpCodes.Ldloc, resolveSlot);
-                _il.Emit(OpCodes.Stloc, cacheLocal);
-
-                _il.MarkLabel(cacheHit);
-                EmitGlobalSlotRead(cacheLocal, _stackLocals[destinationSlot]);
-                _il.Emit(OpCodes.Br, done);
+                stmts.Add(Expression.IfThen(
+                    Expression.ReferenceNotEqual(cacheLocal, nullSlot),
+                    Expression.Goto(cacheHit)));
+                stmts.Add(Expression.Assign(resolveSlot, Expression.Field(BuildLoadInstruction(index), CachedGlobalSlotField)));
+                stmts.Add(Expression.IfThen(
+                    Expression.OrElse(
+                        Expression.ReferenceEqual(resolveSlot, nullSlot),
+                        Expression.NotEqual(Expression.Field(resolveSlot, GlobalSlotOwnerField), _ownerIdLocal)),
+                    Expression.Goto(slow)));
+                stmts.Add(Expression.Assign(cacheLocal, resolveSlot));
+                stmts.Add(Expression.Label(cacheHit));
+                stmts.Add(BuildGlobalSlotRead(cacheLocal, _stackLocals[destinationSlot]));
+                stmts.Add(Expression.Goto(done));
             }
             else
             {
-                var slotLocal = _il.DeclareLocal(typeof(GlobalSlot));
-                EmitLoadInstruction(index);
-                _il.Emit(OpCodes.Ldfld, CachedGlobalSlotField);
-                _il.Emit(OpCodes.Stloc, slotLocal);
-                _il.Emit(OpCodes.Ldloc, slotLocal);
-                _il.Emit(OpCodes.Brfalse, slow);
-                _il.Emit(OpCodes.Ldloc, slotLocal);
-                _il.Emit(OpCodes.Ldfld, GlobalSlotOwnerField);
-                _il.Emit(OpCodes.Ldloc, _ownerIdLocal);
-                _il.Emit(OpCodes.Bne_Un, slow);
-                EmitGlobalSlotRead(slotLocal, _stackLocals[destinationSlot]);
-                _il.Emit(OpCodes.Br, done);
+                var slotLocal = DeclareLocal(typeof(GlobalSlot));
+                stmts.Add(Expression.Assign(slotLocal, Expression.Field(BuildLoadInstruction(index), CachedGlobalSlotField)));
+                stmts.Add(Expression.IfThen(
+                    Expression.OrElse(
+                        Expression.ReferenceEqual(slotLocal, nullSlot),
+                        Expression.NotEqual(Expression.Field(slotLocal, GlobalSlotOwnerField), _ownerIdLocal)),
+                    Expression.Goto(slow)));
+                stmts.Add(BuildGlobalSlotRead(slotLocal, _stackLocals[destinationSlot]));
+                stmts.Add(Expression.Goto(done));
             }
 
-            _il.MarkLabel(slow);
-            _il.Emit(OpCodes.Ldarg_1);
-            EmitLoadInstruction(index);
-            _il.Emit(OpCodes.Ldarg_3);
-            _il.Emit(OpCodes.Ldarg_S, (byte)5);
-            _il.Emit(OpCodes.Call, HLoadGlobal);
-            _il.Emit(OpCodes.Stloc, _stackLocals[destinationSlot]);
+            stmts.Add(Expression.Label(slow));
+            stmts.Add(Expression.Assign(
+                _stackLocals[destinationSlot],
+                Expression.Call(
+                    _vmParam,
+                    HLoadGlobal,
+                    BuildLoadInstruction(index),
+                    _closureEnvParam,
+                    _definingFileParam)));
             if (useCache && cacheLocal is not null)
             {
-                EmitCacheResolvedGlobalSlotIfValid(index, cacheLocal);
+                stmts.Add(BuildCacheResolvedGlobalSlotIfValid(BuildLoadInstruction(index), cacheLocal));
             }
 
-            _il.MarkLabel(done);
+            stmts.Add(Expression.Label(done));
+            return Expression.Block(stmts);
         }
 
-        private void EmitStoreGlobalInline(int index, int valueSlot)
+        private Expression BuildStoreGlobalInline(int index, int valueSlot)
         {
-            var slow = _il.DefineLabel();
-            var done = _il.DefineLabel();
+            var slow = Expression.Label("storeGlobalSlow");
+            var done = Expression.Label("storeGlobalDone");
+            var stmts = new List<Expression>();
+            var nullSlot = Expression.Constant(null, typeof(GlobalSlot));
 
             // 只有可能拿到闭包环境的函数才需要运行期分支：捕获变量必须写回共享单元而不是全局槽。
             if (_currentMayHaveClosureEnv)
             {
-                _il.Emit(OpCodes.Ldloc, _hasClosureEnvLocal);
-                _il.Emit(OpCodes.Brtrue, slow);
+                stmts.Add(Expression.IfThen(_hasClosureEnvLocal, Expression.Goto(slow)));
             }
 
             bool useCache = _currentHasLoop;
-            LocalBuilder? cacheLocal = null;
+            ParameterExpression? cacheLocal = null;
             if (useCache)
             {
                 string name = (string)_currentInstructions[index].Operand!;
                 cacheLocal = GetGlobalSlotCacheLocal(name);
-                var cacheHit = _il.DefineLabel();
-                _il.Emit(OpCodes.Ldloc, cacheLocal);
-                _il.Emit(OpCodes.Brtrue, cacheHit);
+                var cacheHit = Expression.Label("storeGlobalCacheHit");
+                var resolveSlot = DeclareLocal(typeof(GlobalSlot));
 
-                var resolveSlot = _il.DeclareLocal(typeof(GlobalSlot));
-                EmitLoadInstruction(index);
-                _il.Emit(OpCodes.Ldfld, CachedGlobalSlotField);
-                _il.Emit(OpCodes.Stloc, resolveSlot);
-                _il.Emit(OpCodes.Ldloc, resolveSlot);
-                _il.Emit(OpCodes.Brfalse, slow);
-                _il.Emit(OpCodes.Ldloc, resolveSlot);
-                _il.Emit(OpCodes.Ldfld, GlobalSlotOwnerField);
-                _il.Emit(OpCodes.Ldloc, _ownerIdLocal);
-                _il.Emit(OpCodes.Bne_Un, slow);
-                _il.Emit(OpCodes.Ldloc, resolveSlot);
-                _il.Emit(OpCodes.Stloc, cacheLocal);
-
-                _il.MarkLabel(cacheHit);
-                EmitGlobalSlotWrite(cacheLocal, _stackLocals[valueSlot]);
+                stmts.Add(Expression.IfThen(
+                    Expression.ReferenceNotEqual(cacheLocal, nullSlot),
+                    Expression.Goto(cacheHit)));
+                stmts.Add(Expression.Assign(resolveSlot, Expression.Field(BuildLoadInstruction(index), CachedGlobalSlotField)));
+                stmts.Add(Expression.IfThen(
+                    Expression.OrElse(
+                        Expression.ReferenceEqual(resolveSlot, nullSlot),
+                        Expression.NotEqual(Expression.Field(resolveSlot, GlobalSlotOwnerField), _ownerIdLocal)),
+                    Expression.Goto(slow)));
+                stmts.Add(Expression.Assign(cacheLocal, resolveSlot));
+                stmts.Add(Expression.Label(cacheHit));
+                stmts.Add(BuildGlobalSlotWrite(cacheLocal, _stackLocals[valueSlot]));
             }
             else
             {
-                var slotLocal = _il.DeclareLocal(typeof(GlobalSlot));
-                EmitLoadInstruction(index);
-                _il.Emit(OpCodes.Ldfld, CachedGlobalSlotField);
-                _il.Emit(OpCodes.Stloc, slotLocal);
-                _il.Emit(OpCodes.Ldloc, slotLocal);
-                _il.Emit(OpCodes.Brfalse, slow);
-                _il.Emit(OpCodes.Ldloc, slotLocal);
-                _il.Emit(OpCodes.Ldfld, GlobalSlotOwnerField);
-                _il.Emit(OpCodes.Ldloc, _ownerIdLocal);
-                _il.Emit(OpCodes.Bne_Un, slow);
-                EmitGlobalSlotWrite(slotLocal, _stackLocals[valueSlot]);
+                var slotLocal = DeclareLocal(typeof(GlobalSlot));
+                stmts.Add(Expression.Assign(slotLocal, Expression.Field(BuildLoadInstruction(index), CachedGlobalSlotField)));
+                stmts.Add(Expression.IfThen(
+                    Expression.OrElse(
+                        Expression.ReferenceEqual(slotLocal, nullSlot),
+                        Expression.NotEqual(Expression.Field(slotLocal, GlobalSlotOwnerField), _ownerIdLocal)),
+                    Expression.Goto(slow)));
+                stmts.Add(BuildGlobalSlotWrite(slotLocal, _stackLocals[valueSlot]));
             }
 
             // 本文件全局重新赋值后，原先的模块导入别名不再成立。
-            _il.Emit(OpCodes.Ldarg_1);
-            _il.Emit(OpCodes.Ldfld, ImportedGlobalAliasesField);
-            _il.Emit(OpCodes.Callvirt, AliasesCountGetter);
-            _il.Emit(OpCodes.Brfalse, done);
-            _il.Emit(OpCodes.Ldarg_1);
-            EmitLoadInstruction(index);
-            _il.Emit(OpCodes.Callvirt, InstructionOperandGetter);
-            _il.Emit(OpCodes.Castclass, typeof(string));
-            _il.Emit(OpCodes.Call, ClearImportedAlias);
-            _il.Emit(OpCodes.Br, done);
+            stmts.Add(Expression.IfThen(
+                Expression.NotEqual(
+                    Expression.Call(Expression.Field(_vmParam, ImportedGlobalAliasesField), AliasesCountGetter),
+                    ZeroIntConst),
+                Expression.Call(
+                    _vmParam,
+                    ClearImportedAlias,
+                    Expression.Convert(Expression.Call(BuildLoadInstruction(index), InstructionOperandGetter), typeof(string)))));
+            stmts.Add(Expression.Goto(done));
 
-            _il.MarkLabel(slow);
-            _il.Emit(OpCodes.Ldarg_1);
-            EmitLoadInstruction(index);
-            _il.Emit(OpCodes.Ldarg_3);
-            _il.Emit(OpCodes.Ldloc, _stackLocals[valueSlot]);
-            _il.Emit(OpCodes.Call, HStoreGlobal);
+            stmts.Add(Expression.Label(slow));
+            stmts.Add(Expression.Call(
+                _vmParam,
+                HStoreGlobal,
+                BuildLoadInstruction(index),
+                _closureEnvParam,
+                _stackLocals[valueSlot]));
             if (useCache && cacheLocal is not null)
             {
-                EmitCacheResolvedGlobalSlotIfValid(index, cacheLocal);
+                stmts.Add(BuildCacheResolvedGlobalSlotIfValid(BuildLoadInstruction(index), cacheLocal));
             }
 
-            _il.MarkLabel(done);
+            stmts.Add(Expression.Label(done));
+            return Expression.Block(stmts);
         }
 
-        private void EmitGuardStore(GuardPattern guard, int depthBeforeGuard, CompiledFunction self)
+        private Expression BuildGuardStore(GuardPattern guard, int depthBeforeGuard, CompiledFunction self)
         {
             int valueSlot = depthBeforeGuard - 1;
-            var slow = _il.DefineLabel();
-            var done = _il.DefineLabel();
+            Expression? fastCheck = TryBuildGuardFastTypeCheck(guard.TypeName, valueSlot);
 
-            bool hasFastCheck = TryEmitGuardFastTypeCheck(guard.TypeName, valueSlot, slow);
-            if (hasFastCheck)
+            Expression slowExpr = guard.IsLocal
+                ? Expression.Call(
+                    _vmParam,
+                    HGuardedStoreLocal,
+                    BuildLoadInstruction(guard.AssertIndex),
+                    Expression.Constant(guard.LocalIndex),
+                    _stackLocals[valueSlot],
+                    _definingFileParam,
+                    _localsParam)
+                : Expression.Call(
+                    _vmParam,
+                    HGuardedStoreGlobal,
+                    BuildLoadInstruction(guard.StoreIndex),
+                    BuildLoadInstruction(guard.AssertIndex),
+                    _closureEnvParam,
+                    _stackLocals[valueSlot],
+                    _definingFileParam);
+
+            if (fastCheck is null)
             {
-                if (guard.IsLocal)
-                {
-                    EmitStoreLocalDirect(guard.LocalIndex, valueSlot, self);
-                }
-                else
-                {
-                    EmitStoreGlobalInline(guard.StoreIndex, valueSlot);
-                }
-
-                _il.Emit(OpCodes.Br, done);
+                return slowExpr;
             }
 
-            _il.MarkLabel(slow);
-            if (guard.IsLocal)
+            Expression fastStore = guard.IsLocal
+                ? BuildStoreLocalDirect(guard.LocalIndex, valueSlot, self)
+                : BuildStoreGlobalInline(guard.StoreIndex, valueSlot);
+
+            if (ReferenceEquals(fastCheck, TrueConst))
             {
-                _il.Emit(OpCodes.Ldarg_1);
-                EmitLoadInstruction(guard.AssertIndex);
-                _il.Emit(OpCodes.Ldc_I4, guard.LocalIndex);
-                _il.Emit(OpCodes.Ldloc, _stackLocals[valueSlot]);
-                _il.Emit(OpCodes.Ldarg_S, (byte)5);
-                _il.Emit(OpCodes.Ldarg_2);
-                _il.Emit(OpCodes.Call, HGuardedStoreLocal);
-            }
-            else
-            {
-                _il.Emit(OpCodes.Ldarg_1);
-                EmitLoadInstruction(guard.StoreIndex);
-                EmitLoadInstruction(guard.AssertIndex);
-                _il.Emit(OpCodes.Ldarg_3);
-                _il.Emit(OpCodes.Ldloc, _stackLocals[valueSlot]);
-                _il.Emit(OpCodes.Ldarg_S, (byte)5);
-                _il.Emit(OpCodes.Call, HGuardedStoreGlobal);
+                return fastStore;
             }
 
-            _il.MarkLabel(done);
+            return Expression.IfThenElse(fastCheck, fastStore, slowExpr);
         }
-
     }
 }

@@ -1,4 +1,4 @@
-using System.Reflection.Emit;
+using System.Linq.Expressions;
 using OpCode = Old8Lang.Bytecode.Core.OpCode;
 using Old8Lang.Bytecode.Core;
 
@@ -7,9 +7,8 @@ namespace Old8Lang.Bytecode.VM;
 /// <summary>Partial implementation split from CompiledFunctionCompiler.Part2.</summary>
 public partial class VirtualMachine
 {
-private sealed partial class CompiledFunctionCompiler
-{
-
+    private sealed partial class CompiledFunctionCompiler
+    {
         private void EmitInstruction(
             Instruction[] instructions,
             int[] incomingJumps,
@@ -26,79 +25,49 @@ private sealed partial class CompiledFunctionCompiler
                     break;
 
                 case OpCode.LoadConst:
-                    _il.Emit(OpCodes.Ldarg_S, (byte)4);
-                    _il.Emit(OpCodes.Ldc_I4, instruction.IntOperand);
-                    _il.Emit(OpCodes.Callvirt, ConstantPoolGetValue);
-                    _il.Emit(OpCodes.Stloc, _stackLocals[depth]);
+                    Emit(Expression.Assign(
+                        _stackLocals[depth],
+                        Expression.Call(_constantPoolParam, ConstantPoolGetValue, Expression.Constant(instruction.IntOperand))));
                     break;
 
                 case OpCode.LoadLocal:
-                    if (self.HasUpValueLocals)
-                    {
-                        _il.Emit(OpCodes.Ldarg_2);
-                        _il.Emit(OpCodes.Ldc_I4, instruction.IntOperand);
-                        _il.Emit(OpCodes.Call, HLoadLocal);
-                    }
-                    else
-                    {
-                        _il.Emit(OpCodes.Ldarg_2);
-                        _il.Emit(OpCodes.Ldc_I4, instruction.IntOperand);
-                        _il.Emit(OpCodes.Ldelem, typeof(VmValue));
-                    }
-
-                    _il.Emit(OpCodes.Stloc, _stackLocals[depth]);
+                {
+                    Expression value = self.HasUpValueLocals
+                        ? Expression.Call(HLoadLocal, _localsParam, Expression.Constant(instruction.IntOperand))
+                        : Expression.ArrayIndex(_localsParam, Expression.Constant(instruction.IntOperand));
+                    Emit(Expression.Assign(_stackLocals[depth], value));
                     break;
+                }
 
                 case OpCode.StoreLocal:
-                    if (self.HasUpValueLocals)
-                    {
-                        _il.Emit(OpCodes.Ldarg_2);
-                        _il.Emit(OpCodes.Ldc_I4, instruction.IntOperand);
-                        _il.Emit(OpCodes.Ldloc, _stackLocals[depth - 1]);
-                        _il.Emit(OpCodes.Call, HStoreLocal);
-                    }
-                    else
-                    {
-                        _il.Emit(OpCodes.Ldarg_2);
-                        _il.Emit(OpCodes.Ldc_I4, instruction.IntOperand);
-                        _il.Emit(OpCodes.Ldloc, _stackLocals[depth - 1]);
-                        _il.Emit(OpCodes.Stelem, typeof(VmValue));
-                    }
-
+                    Emit(BuildStoreLocalDirect(instruction.IntOperand, depth - 1, self));
                     break;
 
                 case OpCode.LoadNull:
-                    _il.Emit(OpCodes.Ldnull);
-                    _il.Emit(OpCodes.Call, FromObjectMethod);
-                    _il.Emit(OpCodes.Stloc, _stackLocals[depth]);
+                    Emit(Expression.Assign(_stackLocals[depth], Expression.Call(FromObjectMethod, NullObject)));
                     break;
 
                 case OpCode.LoadTrue:
-                    _il.Emit(OpCodes.Ldc_I4_1);
-                    _il.Emit(OpCodes.Call, FromBoolMethod);
-                    _il.Emit(OpCodes.Stloc, _stackLocals[depth]);
+                    Emit(Expression.Assign(_stackLocals[depth], Expression.Call(FromBoolMethod, TrueConst)));
                     break;
 
                 case OpCode.LoadFalse:
-                    _il.Emit(OpCodes.Ldc_I4_0);
-                    _il.Emit(OpCodes.Call, FromBoolMethod);
-                    _il.Emit(OpCodes.Stloc, _stackLocals[depth]);
+                    Emit(Expression.Assign(_stackLocals[depth], Expression.Call(FromBoolMethod, FalseConst)));
                     break;
 
                 case OpCode.LoadGlobal:
-                    EmitLoadGlobalInline(index, depth);
+                    Emit(BuildLoadGlobalInline(index, depth));
                     break;
 
                 case OpCode.StoreGlobal:
-                    EmitStoreGlobalInline(index, depth - 1);
+                    Emit(BuildStoreGlobalInline(index, depth - 1));
                     break;
 
                 case OpCode.Pop:
                     break;
 
                 case OpCode.Dup:
-                    _il.Emit(OpCodes.Ldloc, _stackLocals[depth - 1]);
-                    _il.Emit(OpCodes.Stloc, _stackLocals[depth]);
+                    Emit(Expression.Assign(_stackLocals[depth], _stackLocals[depth - 1]));
                     break;
 
                 case OpCode.LoadAnnotationCleared:
@@ -107,18 +76,19 @@ private sealed partial class CompiledFunctionCompiler
                         throw new UnsupportedCompiledFunctionException();
                     }
 
-                    EmitGuardStore(guardPattern, depth, self);
+                    Emit(BuildGuardStore(guardPattern, depth, self));
                     skipIndices.Add(index + 1);
                     skipIndices.Add(index + 2);
                     skipIndices.Add(index + 3);
                     break;
 
                 case OpCode.AssertType:
-                    _il.Emit(OpCodes.Ldarg_1);
-                    EmitLoadInstruction(index);
-                    _il.Emit(OpCodes.Ldarg_S, (byte)5);
-                    _il.Emit(OpCodes.Ldloc, _stackLocals[depth - 1]);
-                    _il.Emit(OpCodes.Call, HAssertType);
+                    Emit(Expression.Call(
+                        _vmParam,
+                        HAssertType,
+                        BuildLoadInstruction(index),
+                        _definingFileParam,
+                        _stackLocals[depth - 1]));
                     break;
 
                 case OpCode.MarkAnnotationActive:
@@ -127,29 +97,32 @@ private sealed partial class CompiledFunctionCompiler
                         throw new UnsupportedCompiledFunctionException();
                     }
 
-                    _il.Emit(OpCodes.Ldarg_1);
-                    EmitLoadInstruction(index);
-                    _il.Emit(OpCodes.Ldarg_3);
-                    _il.Emit(OpCodes.Call, HMarkAnnotationActive);
+                    Emit(Expression.Call(
+                        _vmParam,
+                        HMarkAnnotationActive,
+                        BuildLoadInstruction(index),
+                        _closureEnvParam));
                     break;
 
                 case OpCode.Add:
-                    EmitInlineIntArithmetic(VmAdd, depth - 2, depth - 2, depth - 1);
+                    Emit(BuildInlineIntArithmetic(VmAdd, depth - 2, depth - 2, depth - 1));
                     break;
                 case OpCode.Sub:
-                    EmitInlineIntArithmetic(VmSub, depth - 2, depth - 2, depth - 1);
+                    Emit(BuildInlineIntArithmetic(VmSub, depth - 2, depth - 2, depth - 1));
                     break;
                 case OpCode.Mul:
-                    EmitInlineIntArithmetic(VmMul, depth - 2, depth - 2, depth - 1);
+                    Emit(BuildInlineIntArithmetic(VmMul, depth - 2, depth - 2, depth - 1));
                     break;
                 case OpCode.Mod:
-                    _il.Emit(OpCodes.Ldarg_1);
-                    EmitLoadInstruction(index);
-                    _il.Emit(OpCodes.Ldloc, _stackLocals[depth - 2]);
-                    _il.Emit(OpCodes.Ldloc, _stackLocals[depth - 1]);
-                    _il.Emit(OpCodes.Call, HMod);
-                    EmitRefreshConcurrencyFlag();
-                    _il.Emit(OpCodes.Stloc, _stackLocals[depth - 2]);
+                    Emit(Expression.Assign(
+                        _stackLocals[depth - 2],
+                        Expression.Call(
+                            _vmParam,
+                            HMod,
+                            BuildLoadInstruction(index),
+                            _stackLocals[depth - 2],
+                            _stackLocals[depth - 1])));
+                    Emit(BuildRefreshConcurrencyFlag());
                     break;
 
                 case OpCode.AddLocals:
@@ -157,7 +130,7 @@ private sealed partial class CompiledFunctionCompiler
                 case OpCode.MulLocals:
                 case OpCode.AddLocalConst:
                 case OpCode.SubLocalConst:
-                    EmitGenericLocalArithmetic(instruction, depth);
+                    Emit(BuildGenericLocalArithmetic(instruction, depth));
                     break;
 
                 case OpCode.Equal:
@@ -166,20 +139,25 @@ private sealed partial class CompiledFunctionCompiler
                 case OpCode.Less:
                 case OpCode.GreaterEqual:
                 case OpCode.LessEqual:
-                    EmitComparisonValue(instruction.OpCode, depth - 2, depth - 2, depth - 1);
+                    Emit(BuildComparisonValue(instruction.OpCode, depth - 2, depth - 2, depth - 1));
                     break;
 
                 case OpCode.Jump:
-                    _il.Emit(OpCodes.Br, _labels[instruction.IntOperand]);
+                    Emit(Expression.Goto(_labels[instruction.IntOperand]));
                     break;
 
                 case OpCode.JumpIfFalse:
                 case OpCode.JumpIfTrue:
-                    _il.Emit(OpCodes.Ldloc, _stackLocals[depth - 1]);
-                    _il.Emit(OpCodes.Call, VmToBool);
-                    _il.Emit(instruction.OpCode == OpCode.JumpIfTrue ? OpCodes.Brtrue : OpCodes.Brfalse,
-                        _labels[instruction.IntOperand]);
+                {
+                    Expression cond = Expression.Call(VmToBool, _stackLocals[depth - 1]);
+                    if (instruction.OpCode == OpCode.JumpIfFalse)
+                    {
+                        cond = Expression.Not(cond);
+                    }
+
+                    Emit(Expression.IfThen(cond, Expression.Goto(_labels[instruction.IntOperand])));
                     break;
+                }
 
                 case OpCode.BranchIfNotEqual:
                 case OpCode.BranchIfEqual:
@@ -187,13 +165,16 @@ private sealed partial class CompiledFunctionCompiler
                 case OpCode.BranchIfGreater:
                 case OpCode.BranchIfLessEqual:
                 case OpCode.BranchIfLess:
-                    EmitConditionalBranch(instruction.OpCode, _labels[instruction.IntOperand],
-                        depth - 2, depth - 1);
+                    Emit(BuildConditionalBranch(
+                        instruction.OpCode,
+                        _labels[instruction.IntOperand],
+                        depth - 2,
+                        depth - 1));
                     break;
 
                 case OpCode.Call:
                     EmitCallInstruction(instructions, index, depth);
-                    EmitRefreshConcurrencyFlag();
+                    Emit(BuildRefreshConcurrencyFlag());
                     break;
 
                 case OpCode.CallDynamic:
@@ -204,12 +185,12 @@ private sealed partial class CompiledFunctionCompiler
                         _inlineDynamicCallTargets[index] is { } inlineDynamicTarget &&
                         TryEmitGuardedInlineDynamicCall(index, instruction, inlineDynamicTarget, argCount, funcSlot))
                     {
-                        EmitRefreshConcurrencyFlag();
+                        Emit(BuildRefreshConcurrencyFlag());
                         break;
                     }
 
-                    EmitCompiledDynamicCall(index, instruction, argCount, funcSlot);
-                    EmitRefreshConcurrencyFlag();
+                    Emit(BuildCompiledDynamicCall(index, instruction, argCount, funcSlot));
+                    Emit(BuildRefreshConcurrencyFlag());
                     break;
                 }
 
@@ -224,18 +205,19 @@ private sealed partial class CompiledFunctionCompiler
                     }
 
                     var method = HCallMethod[argCount - 1];
-                    _il.Emit(OpCodes.Ldarg_1);
-                    EmitLoadInstruction(index);
-                    _il.Emit(OpCodes.Ldarg_S, (byte)5);
-                    _il.Emit(OpCodes.Ldarg_S, (byte)4);
+                    var callArgs = new Expression[3 + argCount];
+                    callArgs[0] = BuildLoadInstruction(index);
+                    callArgs[1] = _definingFileParam;
+                    callArgs[2] = _constantPoolParam;
                     for (int k = 0; k < argCount; k++)
                     {
-                        _il.Emit(OpCodes.Ldloc, _stackLocals[receiverSlot + k]);
+                        callArgs[3 + k] = _stackLocals[receiverSlot + k];
                     }
 
-                    _il.Emit(OpCodes.Call, method);
-                    _il.Emit(OpCodes.Stloc, _stackLocals[receiverSlot]);
-                    EmitRefreshConcurrencyFlag();
+                    Emit(Expression.Assign(
+                        _stackLocals[receiverSlot],
+                        Expression.Call(_vmParam, method, callArgs)));
+                    Emit(BuildRefreshConcurrencyFlag());
                     break;
                 }
 
@@ -244,28 +226,29 @@ private sealed partial class CompiledFunctionCompiler
                     break;
 
                 case OpCode.ReturnVoid:
-                    _il.Emit(OpCodes.Ldarg_S, (byte)6);
-                    _il.Emit(OpCodes.Initobj, typeof(VmValue));
-                    _il.Emit(OpCodes.Ldc_I4_0);
-                    _il.Emit(OpCodes.Ret);
+                    Emit(ReturnFalseExpr());
                     break;
 
                 case OpCode.NewObject:
-                    _il.Emit(OpCodes.Ldarg_1);
-                    EmitLoadInstruction(index);
-                    _il.Emit(OpCodes.Ldarg_S, (byte)5);
-                    _il.Emit(OpCodes.Call, HNewObject);
-                    _il.Emit(OpCodes.Stloc, _stackLocals[depth]);
+                    Emit(Expression.Assign(
+                        _stackLocals[depth],
+                        Expression.Call(
+                            _vmParam,
+                            HNewObject,
+                            BuildLoadInstruction(index),
+                            _definingFileParam)));
                     break;
 
                 case OpCode.GetField:
-                    _il.Emit(OpCodes.Ldarg_1);
-                    EmitLoadInstruction(index);
-                    _il.Emit(OpCodes.Ldarg_S, (byte)5);
-                    _il.Emit(OpCodes.Ldloc, _stackLocals[depth - 1]);
-                    _il.Emit(OpCodes.Call, HGetField);
-                    EmitRefreshConcurrencyFlag();
-                    _il.Emit(OpCodes.Stloc, _stackLocals[depth - 1]);
+                    Emit(Expression.Assign(
+                        _stackLocals[depth - 1],
+                        Expression.Call(
+                            _vmParam,
+                            HGetField,
+                            BuildLoadInstruction(index),
+                            _definingFileParam,
+                            _stackLocals[depth - 1])));
+                    Emit(BuildRefreshConcurrencyFlag());
                     break;
 
                 case OpCode.SetField:
@@ -273,80 +256,85 @@ private sealed partial class CompiledFunctionCompiler
                     string fieldName = (string)instruction.Operand!;
                     if (fieldName.Length > 0 && fieldName[0] == '\u0002')
                     {
-                        var skip = _il.DefineLabel();
-                        EmitLoadKindAddress(depth - 1);
-                        _il.Emit(OpCodes.Ldfld, KindField);
-                        _il.Emit(OpCodes.Ldc_I4, (int)VmValueKind.Object);
-                        _il.Emit(OpCodes.Bne_Un, skip);
-                        _il.Emit(OpCodes.Ldarg_1);
-                        EmitLoadInstruction(index);
-                        _il.Emit(OpCodes.Ldloc, _stackLocals[depth - 1]);
-                        _il.Emit(OpCodes.Call, HValidateRequired);
-                        _il.MarkLabel(skip);
+                        Emit(Expression.IfThen(
+                            Expression.Equal(Expression.Field(_stackLocals[depth - 1], KindField), ObjectKindConst),
+                            Expression.Call(
+                                _vmParam,
+                                HValidateRequired,
+                                BuildLoadInstruction(index),
+                                _stackLocals[depth - 1])));
                     }
                     else
                     {
-                        _il.Emit(OpCodes.Ldarg_1);
-                        EmitLoadInstruction(index);
-                        _il.Emit(OpCodes.Ldarg_S, (byte)5);
-                        _il.Emit(OpCodes.Ldloc, _stackLocals[depth - 2]);
-                        _il.Emit(OpCodes.Ldloc, _stackLocals[depth - 1]);
-                        _il.Emit(OpCodes.Call, HSetField);
-                        EmitRefreshConcurrencyFlag();
+                        Emit(Expression.Call(
+                            _vmParam,
+                            HSetField,
+                            BuildLoadInstruction(index),
+                            _definingFileParam,
+                            _stackLocals[depth - 2],
+                            _stackLocals[depth - 1]));
+                        Emit(BuildRefreshConcurrencyFlag());
                     }
 
                     break;
                 }
 
                 case OpCode.GetIndex:
-                    _il.Emit(OpCodes.Ldarg_1);
-                    EmitLoadInstruction(index);
-                    _il.Emit(OpCodes.Ldarg_S, (byte)5);
-                    _il.Emit(OpCodes.Ldloc, _stackLocals[depth - 2]);
-                    _il.Emit(OpCodes.Ldloc, _stackLocals[depth - 1]);
-                    _il.Emit(OpCodes.Call, HGetIndex);
-                    EmitRefreshConcurrencyFlag();
-                    _il.Emit(OpCodes.Stloc, _stackLocals[depth - 2]);
+                    Emit(Expression.Assign(
+                        _stackLocals[depth - 2],
+                        Expression.Call(
+                            _vmParam,
+                            HGetIndex,
+                            BuildLoadInstruction(index),
+                            _definingFileParam,
+                            _stackLocals[depth - 2],
+                            _stackLocals[depth - 1])));
+                    Emit(BuildRefreshConcurrencyFlag());
                     break;
 
                 case OpCode.NewList:
-                    _il.Emit(OpCodes.Ldc_I4_0);
-                    _il.Emit(OpCodes.Newobj, ListCtor);
-                    _il.Emit(OpCodes.Call, FromReferenceMethod);
-                    _il.Emit(OpCodes.Stloc, _stackLocals[depth]);
+                    Emit(Expression.Assign(
+                        _stackLocals[depth],
+                        Expression.Call(FromReferenceMethod, Expression.New(ListCtor, ZeroIntConst))));
                     break;
 
                 case OpCode.MakeFunction:
-                    _il.Emit(OpCodes.Ldarg_1);
-                    EmitLoadInstruction(index);
-                    _il.Emit(OpCodes.Ldarg_S, (byte)5);
-                    _il.Emit(OpCodes.Call, HMakeFunction);
-                    _il.Emit(OpCodes.Stloc, _stackLocals[depth]);
+                    Emit(Expression.Assign(
+                        _stackLocals[depth],
+                        Expression.Call(
+                            _vmParam,
+                            HMakeFunction,
+                            BuildLoadInstruction(index),
+                            _definingFileParam)));
                     break;
 
                 case OpCode.MakeClosure:
-                    _il.Emit(OpCodes.Ldarg_1);
-                    EmitLoadInstruction(index);
-                    _il.Emit(OpCodes.Ldarg_S, (byte)5);
-                    _il.Emit(OpCodes.Ldarg_S, (byte)4);
-                    _il.Emit(OpCodes.Ldarg_2);
-                    _il.Emit(OpCodes.Ldarg_3);
-                    _il.Emit(OpCodes.Call, HMakeClosure);
-                    _il.Emit(OpCodes.Stloc, _stackLocals[depth]);
+                    Emit(Expression.Assign(
+                        _stackLocals[depth],
+                        Expression.Call(
+                            _vmParam,
+                            HMakeClosure,
+                            BuildLoadInstruction(index),
+                            _definingFileParam,
+                            _constantPoolParam,
+                            _localsParam,
+                            _closureEnvParam)));
                     break;
 
                 case OpCode.LoadThis:
-                    _il.Emit(OpCodes.Ldarg_1);
-                    EmitLoadInstruction(index);
-                    _il.Emit(OpCodes.Ldarg_3);
-                    _il.Emit(OpCodes.Ldarg_2);
-                    _il.Emit(OpCodes.Call, HLoadThis);
-                    _il.Emit(OpCodes.Stloc, _stackLocals[depth]);
+                    Emit(Expression.Assign(
+                        _stackLocals[depth],
+                        Expression.Call(
+                            _vmParam,
+                            HLoadThis,
+                            BuildLoadInstruction(index),
+                            _closureEnvParam,
+                            _localsParam)));
                     break;
 
                 default:
                     throw new UnsupportedCompiledFunctionException();
             }
         }
-}
+    }
 }

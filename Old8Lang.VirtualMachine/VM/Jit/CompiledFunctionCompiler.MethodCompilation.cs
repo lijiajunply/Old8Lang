@@ -1,5 +1,5 @@
+using System.Linq.Expressions;
 using System.Reflection;
-using System.Reflection.Emit;
 using OpCode = Old8Lang.Bytecode.Core.OpCode;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
@@ -10,12 +10,25 @@ namespace Old8Lang.Bytecode.VM;
 /// <summary>Partial implementation split from CompiledFunctionCompiler.</summary>
 public partial class VirtualMachine
 {
-
     private sealed partial class CompiledFunctionCompiler
     {
         private readonly VirtualMachine _vm;
         private readonly FunctionMetadata _rootFunction;
         private readonly Dictionary<FunctionMetadata, CompiledFunction> _compiled = new();
+
+        private static readonly ConstantExpression TrueConst = Expression.Constant(true);
+        private static readonly ConstantExpression FalseConst = Expression.Constant(false);
+        private static readonly DefaultExpression DefaultVmValue = Expression.Default(typeof(VmValue));
+        private static readonly ConstantExpression NullClosureEnv = Expression.Constant(null, typeof(ClosureEnvironment));
+        private static readonly ConstantExpression NullObject = Expression.Constant(null, typeof(object));
+        private static readonly ConstantExpression ZeroIntConst = Expression.Constant(0);
+        private static readonly ConstantExpression IntKindConst = Expression.Constant(VmValueKind.Int);
+        private static readonly ConstantExpression BoolKindConst = Expression.Constant(VmValueKind.Bool);
+        private static readonly ConstantExpression CharKindConst = Expression.Constant(VmValueKind.Char);
+        private static readonly ConstantExpression DoubleKindConst = Expression.Constant(VmValueKind.Double);
+        private static readonly ConstantExpression ObjectKindConst = Expression.Constant(VmValueKind.Object);
+        private static readonly ConstantExpression IntMaxLongConst = Expression.Constant((long)int.MaxValue);
+        private static readonly ConstantExpression IntMinLongConst = Expression.Constant((long)int.MinValue);
 
         private static readonly FieldInfo KindField =
             typeof(VmValue).GetField(nameof(VmValue.Kind))!;
@@ -26,9 +39,6 @@ public partial class VirtualMachine
 
         private static readonly FieldInfo CompiledInstructionsField =
             typeof(CompiledFunction).GetField(nameof(CompiledFunction.Instructions))!;
-
-        private static readonly FieldInfo CompiledStaticRefsField =
-            typeof(CompiledFunction).GetField(nameof(CompiledFunction.StaticRefs))!;
 
         private static readonly FieldInfo CompiledFunctionField =
             typeof(CompiledFunction).GetField(nameof(CompiledFunction.Function))!;
@@ -64,6 +74,9 @@ public partial class VirtualMachine
         private static readonly FieldInfo GlobalTableStateIsConcurrentField =
             typeof(GlobalTableState).GetField("IsConcurrent",
                 BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!;
+
+        private static readonly MethodInfo VolatileReadBool =
+            typeof(Volatile).GetMethod(nameof(Volatile.Read), [typeof(bool).MakeByRefType()])!;
 
         private static readonly MethodInfo GlobalSlotSetValue =
             typeof(GlobalSlot).GetMethod("SetValue",
@@ -250,18 +263,28 @@ public partial class VirtualMachine
             VmMethod(nameof(CompiledCallMethod4), typeof(Instruction), typeof(BytecodeFile), typeof(ConstantPool), typeof(VmValue), typeof(VmValue), typeof(VmValue), typeof(VmValue))
         ];
 
-        private ILGenerator _il = null!;
-        private LocalBuilder[] _stackLocals = [];
-        private LocalBuilder _tempLong = null!;
-        private LocalBuilder _instructionsLocal = null!;
-        private LocalBuilder _hasClosureEnvLocal = null!;
-        private LocalBuilder _ownerIdLocal = null!;
-        private LocalBuilder _globalsStateLocal = null!;
-        private LocalBuilder _isConcurrentLocal = null!;
-        private LocalBuilder? _tempVmField;
-        private LocalBuilder? _tempVmBField;
-        private List<object> _staticRefs = [];
-        private Label[] _labels = [];
+        private ParameterExpression _selfParam = null!;
+        private ParameterExpression _vmParam = null!;
+        private ParameterExpression _localsParam = null!;
+        private ParameterExpression _closureEnvParam = null!;
+        private ParameterExpression _constantPoolParam = null!;
+        private ParameterExpression _definingFileParam = null!;
+        private ParameterExpression _resultParam = null!;
+
+        private List<ParameterExpression> _variables = [];
+        private List<Expression> _statements = [];
+        private LabelTarget _returnLabel = null!;
+
+        private ParameterExpression[] _stackLocals = [];
+        private ParameterExpression _tempLong = null!;
+        private ParameterExpression _instructionsLocal = null!;
+        private ParameterExpression _hasClosureEnvLocal = null!;
+        private ParameterExpression _ownerIdLocal = null!;
+        private ParameterExpression _globalsStateLocal = null!;
+        private ParameterExpression _isConcurrentLocal = null!;
+        private ParameterExpression? _tempVmField;
+        private ParameterExpression? _tempVmBField;
+        private LabelTarget[] _labels = [];
         private string?[] _approxCallMethodReceiverClass = [];
 
         public CompiledFunctionCompiler(VirtualMachine vm, FunctionMetadata function)
@@ -269,6 +292,25 @@ public partial class VirtualMachine
             _vm = vm;
             _rootFunction = function;
         }
+
+        private ParameterExpression DeclareLocal(Type type, string? name = null)
+        {
+            var variable = Expression.Variable(type, name);
+            _variables.Add(variable);
+            return variable;
+        }
+
+        private void Emit(Expression expression) => _statements.Add(expression);
+
+        private Expression ReturnTrueExpr(Expression value) =>
+            Expression.Block(
+                Expression.Assign(_resultParam, value),
+                Expression.Return(_returnLabel, TrueConst));
+
+        private Expression ReturnFalseExpr() =>
+            Expression.Block(
+                Expression.Assign(_resultParam, DefaultVmValue),
+                Expression.Return(_returnLabel, FalseConst));
 
         private static MethodInfo VmMethod(string name, params Type[] parameterTypes) =>
             typeof(VirtualMachine).GetMethod(
@@ -341,7 +383,7 @@ public partial class VirtualMachine
 
             try
             {
-                // 预编译直接调用目标，避免发射调用方 IL 期间重入覆盖编译状态。
+                // 预编译直接调用目标，避免构建调用方表达式树期间重入覆盖编译状态。
                 foreach (var ins in instructions)
                 {
                     if (ins.OpCode == OpCode.Call &&
@@ -408,5 +450,5 @@ public partial class VirtualMachine
             target = indexed;
             return true;
         }
-}
+    }
 }

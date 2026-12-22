@@ -1,4 +1,4 @@
-using System.Reflection.Emit;
+using System.Linq.Expressions;
 using OpCode = Old8Lang.Bytecode.Core.OpCode;
 using Old8Lang.Bytecode.Core;
 
@@ -7,8 +7,8 @@ public partial class VirtualMachine
 {
     private sealed partial class CompiledFunctionCompiler
     {
-        private LocalBuilder TempVm => _tempVmField ??= _il.DeclareLocal(typeof(VmValue));
-        private LocalBuilder TempVmB => _tempVmBField ??= _il.DeclareLocal(typeof(VmValue));
+        private ParameterExpression TempVm => _tempVmField ??= DeclareLocal(typeof(VmValue), "tmpVmA");
+        private ParameterExpression TempVmB => _tempVmBField ??= DeclareLocal(typeof(VmValue), "tmpVmB");
 
         private static bool IsJumpOpcode(OpCode op) => op is
             OpCode.Jump or OpCode.JumpIfFalse or OpCode.JumpIfFalseStrict or OpCode.JumpIfTrue or
