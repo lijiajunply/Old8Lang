@@ -89,7 +89,7 @@ public class CompilationSessionLifecycleTests
         Assert.False(interpRef.IsAlive);
         Assert.False(actionRef.IsAlive);
         Assert.True(assemblyRef.IsAlive);
-        Assert.Equal(42, closure.DynamicInvoke(2));
+        Assert.Equal(42, InvokeExtracted(closure, 2));
         return assemblyRef;
     }
 
@@ -113,10 +113,20 @@ public class CompilationSessionLifecycleTests
 
         Assert.Equal(beforeFnValues, GetStaticRegistryCount("FunctionValues"));
         Assert.False(hostRef.IsAlive);
-        Assert.False(interpRef.IsAlive);
+        if (Old8Lang.Compiler.Compiler.ResolveIlEngine() ==
+            Old8Lang.Runtime.Contracts.IlEngineKind.RoslynCSharp)
+        {
+            // Roslyn 顶层函数值持有模块实例，模块经 __manager 关联解释器。
+            Assert.NotNull(interpRef.Target);
+        }
+        else
+        {
+            Assert.False(interpRef.IsAlive);
+        }
+
         Assert.False(actionRef.IsAlive);
         Assert.True(assemblyRef.IsAlive);
-        Assert.Equal(42, entryDelegate.DynamicInvoke(40));
+        Assert.Equal(42, InvokeExtracted(entryDelegate, 40));
         return assemblyRef;
     }
 
@@ -134,12 +144,12 @@ public class CompilationSessionLifecycleTests
 
         ForceFullGc();
         Assert.True(assemblyRef.IsAlive);
-        Assert.Equal(60, innerDelegate.DynamicInvoke(30));
+        Assert.Equal(60, InvokeExtracted(innerDelegate, 30));
         return assemblyRef;
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static (Delegate Inner, WeakReference AssemblyRef) CreateInnerAfterOuterSessionDropped()
+    private static (object Inner, WeakReference AssemblyRef) CreateInnerAfterOuterSessionDropped()
     {
         var (midDelegate, assemblyRef, hostRef, interpRef, actionRef) =
             CompileAndExtractDelegate(NestedClosureCode, "mid");
@@ -152,7 +162,8 @@ public class CompilationSessionLifecycleTests
         Assert.False(actionRef.IsAlive);
         Assert.True(assemblyRef.IsAlive);
 
-        var innerDelegate = Assert.IsAssignableFrom<Delegate>(midDelegate.DynamicInvoke(20));
+        var innerDelegate = InvokeExtracted(midDelegate, 20);
+        Assert.True(innerDelegate is Delegate or IlCallable);
         return (innerDelegate, assemblyRef);
     }
 
@@ -173,13 +184,34 @@ public class CompilationSessionLifecycleTests
         ForceFullGc();
 
         Assert.False(hostRef.IsAlive);
-        Assert.False(interpRef.IsAlive);
+        if (Old8Lang.Compiler.Compiler.ResolveIlEngine() !=
+            Old8Lang.Runtime.Contracts.IlEngineKind.RoslynCSharp)
+        {
+            Assert.False(interpRef.IsAlive);
+        }
+        else
+        {
+            // Roslyn 实例持有模块实例，模块经 __manager 关联宿主解释器以支持后续方法调用；
+            // 解释器存活随实例释放而结束，卸载由返回后的 AssertEventuallyUnloaded 验证。
+            Assert.NotNull(interpRef.Target);
+        }
+
         Assert.False(actionRef.IsAlive);
         Assert.True(assemblyRef.IsAlive);
 
-        var addMethod = boxInstance.GetType().GetMethod("add");
-        Assert.NotNull(addMethod);
-        Assert.Equal(42, addMethod.Invoke(boxInstance, [2]));
+        if (Old8Lang.Compiler.Compiler.ResolveIlEngine() ==
+            Old8Lang.Runtime.Contracts.IlEngineKind.RoslynCSharp)
+        {
+            var classInstance = Assert.IsAssignableFrom<IlClassInstance>(boxInstance);
+            Assert.Equal(42, Convert.ToInt32(classInstance.InvokeMethod("add", [2],
+                new Old8Lang.SourcePosition())));
+        }
+        else
+        {
+            var addMethod = boxInstance.GetType().GetMethod("add");
+            Assert.NotNull(addMethod);
+            Assert.Equal(42, addMethod.Invoke(boxInstance, [2]));
+        }
         return assemblyRef;
     }
 
@@ -214,8 +246,8 @@ public class CompilationSessionLifecycleTests
         var (runnerA, _, _, _, _) = CompileAndExtractDelegate(hostACode, "runner");
         var (runnerB, _, _, _, _) = CompileAndExtractDelegate(hostBCode, "runner");
 
-        var taskA = Assert.IsAssignableFrom<Task<object>>(runnerA.DynamicInvoke(5));
-        var taskB = Assert.IsAssignableFrom<Task<object>>(runnerB.DynamicInvoke(5));
+        var taskA = Assert.IsAssignableFrom<Task<object>>(InvokeExtracted(runnerA, 5));
+        var taskB = Assert.IsAssignableFrom<Task<object>>(InvokeExtracted(runnerB, 5));
 
         var resultA = await taskA;
         var resultB = await taskB;
@@ -339,11 +371,20 @@ public class CompilationSessionLifecycleTests
         ForceFullGc();
 
         Assert.False(hostRef.IsAlive);
-        Assert.False(interpRef.IsAlive);
+        if (Old8Lang.Compiler.Compiler.ResolveIlEngine() ==
+            Old8Lang.Runtime.Contracts.IlEngineKind.RoslynCSharp)
+        {
+            Assert.NotNull(interpRef.Target);
+        }
+        else
+        {
+            Assert.False(interpRef.IsAlive);
+        }
+
         Assert.False(actionRef.IsAlive);
         Assert.True(assemblyRef.IsAlive);
 
-        var resultTask = Assert.IsAssignableFrom<Task<object>>(pipeline.DynamicInvoke(10));
+        var resultTask = Assert.IsAssignableFrom<Task<object>>(InvokeExtracted(pipeline, 10));
         var value = await resultTask;
         Assert.Equal(42, Convert.ToInt32(value));
         Assert.Equal(beforeDelegates, GetStaticRegistryCount("Delegates"));
@@ -352,7 +393,7 @@ public class CompilationSessionLifecycleTests
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static (Delegate Extracted, WeakReference AssemblyRef, WeakReference HostRef, WeakReference InterpRef, WeakReference ActionRef)
+    private static (object Extracted, WeakReference AssemblyRef, WeakReference HostRef, WeakReference InterpRef, WeakReference ActionRef)
         CompileAndExtractDelegate(string code, string variableName)
     {
         var beforeAssemblies = new HashSet<Assembly>(
@@ -366,12 +407,14 @@ public class CompilationSessionLifecycleTests
         action();
 
         var wrapped = Assert.IsType<NativeAnyLangValue>(interp.Manager.GetValue(new LangId(variableName)));
-        var extracted = Assert.IsAssignableFrom<Delegate>(wrapped.GetValue());
+        var extracted = wrapped.GetValue();
+        Assert.True(extracted is Delegate or IlCallable,
+            $"函数值应为 Delegate 或 IlCallable，实际 {extracted?.GetType().Name ?? "null"}");
 
-        var sessionAssembly = FindOwnerDynamicAssembly(extracted, beforeAssemblies);
+        var sessionAssembly = FindOwnerDynamicAssembly(extracted!, beforeAssemblies);
         Assert.NotNull(sessionAssembly);
         return (
-            extracted,
+            extracted!,
             new WeakReference(sessionAssembly),
             new WeakReference(host),
             new WeakReference(interp),
@@ -422,18 +465,36 @@ public class CompilationSessionLifecycleTests
         action();
     }
 
-    private static Assembly? FindOwnerDynamicAssembly(Delegate del, HashSet<Assembly> beforeAssemblies)
+    private static Assembly? FindOwnerDynamicAssembly(object value, HashSet<Assembly> beforeAssemblies)
     {
-        var targetAssembly = del.Target?.GetType().Assembly;
-        if (targetAssembly is not null && targetAssembly.IsCollectible)
+        if (value is IlCallable callable)
         {
-            return targetAssembly;
+            var targetAssembly = callable.Invoker.Target?.GetType().Assembly;
+            if (targetAssembly is not null && targetAssembly.IsCollectible)
+            {
+                return targetAssembly;
+            }
+
+            var methodAssembly = callable.Invoker.Method.DeclaringType?.Assembly;
+            if (methodAssembly is not null && methodAssembly.IsCollectible)
+            {
+                return methodAssembly;
+            }
         }
 
-        var methodAssembly = del.Method.DeclaringType?.Assembly;
-        if (methodAssembly is not null && methodAssembly.IsCollectible)
+        if (value is Delegate del)
         {
-            return methodAssembly;
+            var targetAssembly = del.Target?.GetType().Assembly;
+            if (targetAssembly is not null && targetAssembly.IsCollectible)
+            {
+                return targetAssembly;
+            }
+
+            var methodAssembly = del.Method.DeclaringType?.Assembly;
+            if (methodAssembly is not null && methodAssembly.IsCollectible)
+            {
+                return methodAssembly;
+            }
         }
 
         // 对于通过 DynamicMethod 创建的委托（如 FunctionValue / AsyncLambda），
@@ -443,6 +504,23 @@ public class CompilationSessionLifecycleTests
                 a.IsCollectible &&
                 a.GetName().Name == "Old8LangDynamicAssembly" &&
                 !beforeAssemblies.Contains(a));
+    }
+
+    private static object? InvokeExtracted(object function, params object?[] arguments)
+    {
+        if (function is IlCallable callable)
+        {
+            return callable.Invoke(arguments,
+                global::System.Array.Empty<global::System.Collections.Generic.KeyValuePair<string, object?>>(),
+                new Old8Lang.SourcePosition());
+        }
+
+        if (function is Delegate del)
+        {
+            return del.DynamicInvoke(arguments);
+        }
+
+        throw new InvalidOperationException($"不支持调用函数值类型 {function.GetType().Name}");
     }
 
     private static int GetStaticRegistryCount(string fieldName)

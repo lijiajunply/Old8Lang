@@ -657,16 +657,9 @@ public static class AsyncSequenceRuntime
         CancellationToken cancellationToken)
     {
         object? result;
-        if (callable is Delegate)
+        if (callable is Delegate or FuncLangValue or IlSupport.IlCallable or IlSupport.IlCallableFuncLangValue)
         {
             result = LazySequenceCallbacks.Invoke(callable, [argument]);
-        }
-        else if (callable is FuncLangValue function)
-        {
-            // 没有宿主上下文时显式使用空目录，避免隐式继承进程默认模块目录。
-            result = function.Run(
-                new VariateManager { StandardLibraries = StandardLibraryCatalog.Empty },
-                [LangValueType.ObjToValue(argument)]);
         }
         else
         {

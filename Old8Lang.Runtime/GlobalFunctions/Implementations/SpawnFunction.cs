@@ -160,6 +160,7 @@ public sealed class SpawnFunction : BaseGlobalFunction
             Bytecode.Metadata.FunctionMetadata => true,
             Bytecode.Closures.ClosureValue => true,
             Delegate => true,
+            Old8Lang.Runtime.IlSupport.IlCallable => true,
             _ => false
         };
 
@@ -299,7 +300,17 @@ public sealed class SpawnFunction : BaseGlobalFunction
             var previousWriterContext = RuntimeGlobalWriter.InstallContext(writerContext);
             try
             {
-                var result = spawnFunc.Run(new VariateManager(), [.. arguments]);
+                LangValueType result;
+                try
+                {
+                    result = spawnFunc.Run(new VariateManager(), [.. arguments]);
+                }
+                catch (Old8Lang.Error.ZeroDivisionError)
+                {
+                    // 与 Legacy IL 一致：线程函数中的除零以宿主 DivideByZeroException 逃出线程，
+                    // Join 端包装为 INVALID_OPERATION_ERROR。
+                    throw new DivideByZeroException();
+                }
                 // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
                 thread?.SetResult(result);
                 try

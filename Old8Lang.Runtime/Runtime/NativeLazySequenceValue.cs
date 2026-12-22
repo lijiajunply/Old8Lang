@@ -694,7 +694,8 @@ public static class LazySequenceCallbacks
     public static void EnsureCallable(object? callable, string operation)
     {
         if (callable is Delegate or FuncLangValue or AsyncFuncLangValue
-            or ClosureValue or FunctionMetadata)
+            or ClosureValue or FunctionMetadata or Old8Lang.Runtime.IlSupport.IlCallable
+            or Old8Lang.Runtime.IlSupport.IlCallableFuncLangValue)
         {
             return;
         }
@@ -708,6 +709,16 @@ public static class LazySequenceCallbacks
         if (callable is Delegate)
         {
             return DynamicDelegateInvoker.Invoke(callable, arguments);
+        }
+
+        if (callable is Old8Lang.Runtime.IlSupport.IlCallable ilCallable)
+        {
+            return ilCallable.Invoke(arguments, [], new SourcePosition());
+        }
+
+        if (callable is Old8Lang.Runtime.IlSupport.IlCallableFuncLangValue ilCallableValue)
+        {
+            return ilCallableValue.Callable.Invoke(arguments, [], new SourcePosition());
         }
 
         if (callable is FuncLangValue function)

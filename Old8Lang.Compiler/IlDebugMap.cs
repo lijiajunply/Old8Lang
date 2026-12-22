@@ -23,6 +23,7 @@ public sealed class IlDebugMap
     private readonly List<MethodBase> _compiledMethods = [];
     private readonly Dictionary<ILGenerator, List<IlDebugLocation>> _byGenerator =
         new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<MethodBase, List<IlDebugLocation>> _byMethod = new();
 
     /// <summary>被编译的方法；编译完成后由编译器写入。</summary>
     public MethodBase? Method { get; internal set; }
@@ -68,6 +69,31 @@ public sealed class IlDebugMap
     internal IReadOnlyList<IlDebugLocation> GetLocations(ILGenerator generator)
     {
         return _byGenerator.TryGetValue(generator, out var locations) ? locations : [];
+    }
+
+    /// <summary>取某个已加载方法（如 Roslyn 编译产物）记录的位置标记。</summary>
+    internal IReadOnlyList<IlDebugLocation> GetLocations(MethodBase method)
+    {
+        return _byMethod.TryGetValue(method, out var locations) ? locations : [];
+    }
+
+    /// <summary>记录一条 Roslyn 产物方法的位置标记（偏移来自 Portable PDB 序列点）。</summary>
+    internal void AddMethodLocation(MethodBase method, int offset, SourcePosition position)
+    {
+        if (position.Line <= 0 || _locations.Count >= MaxLocations)
+        {
+            return;
+        }
+
+        var location = new IlDebugLocation(offset, position.Line, position.Column, position.FileName);
+        _locations.Add(location);
+        if (!_byMethod.TryGetValue(method, out var locations))
+        {
+            locations = [];
+            _byMethod[method] = locations;
+        }
+
+        locations.Add(location);
     }
 
     /// <summary>记录一条语句的位置标记。</summary>

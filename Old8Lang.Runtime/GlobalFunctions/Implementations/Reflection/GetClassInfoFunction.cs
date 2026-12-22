@@ -63,38 +63,42 @@ public sealed class GetClassInfoFunction : BaseGlobalFunction
     {
         var obj = arguments[0];
 
-        if (obj is BytecodeObjectInstance instance)
+        var className = obj switch
         {
-            var vm = VMContext.CurrentVM;
-            if (vm == null)
-            {
-                throw new InvalidOperationException("无法获取当前虚拟机实例");
-            }
-
-            var classMetadata = VMReflectionHelper.GetClassMetadataFromInstance(vm, instance);
-            if (classMetadata == null)
-            {
-                throw new InvalidOperationException($"找不到类 {instance.ClassName} 的元数据");
-            }
-
-            var methodNames = VMReflectionHelper.GetAllMethodNames(vm, classMetadata);
-            var fieldNames = VMReflectionHelper.GetAllFieldNames(vm, classMetadata);
-
-            // 构建字典
-            var dict = new Dictionary<object, object?>
-            {
-                ["className"] = instance.ClassName,
-                ["methods"] = methodNames.Cast<object?>().ToList(),
-                ["fields"] = fieldNames.Cast<object?>().ToList(),
-                ["isInterface"] = classMetadata.IsInterface,
-                ["isAbstract"] = classMetadata.IsAbstract,
-                ["baseClass"] = classMetadata.BaseClassName,
-                ["interfaces"] = classMetadata.InterfaceNames.Cast<object?>().ToList()
-            };
-
-            return dict;
+            BytecodeObjectInstance bytecode => bytecode.ClassName,
+            Old8Lang.Runtime.IlSupport.IlClassInstance il => il.ClassName,
+            _ => null
+        };
+        if (className is null)
+        {
+            throw new InvalidOperationException("对象不是类实例");
         }
 
-        throw new InvalidOperationException("对象不是类实例");
+        var vm = VMContext.CurrentVM;
+        if (vm == null)
+        {
+            throw new InvalidOperationException("无法获取当前虚拟机实例");
+        }
+
+        var classMetadata = VMReflectionHelper.GetClassMetadata(vm, className);
+        if (classMetadata == null)
+        {
+            throw new InvalidOperationException($"找不到类 {className} 的元数据");
+        }
+
+        var methodNames = VMReflectionHelper.GetAllMethodNames(vm, classMetadata);
+        var fieldNames = VMReflectionHelper.GetAllFieldNames(vm, classMetadata);
+
+        return new Dictionary<object, object?>
+        {
+            ["className"] = className,
+            ["methods"] = methodNames.Cast<object?>().ToList(),
+            ["fields"] = fieldNames.Cast<object?>().ToList(),
+            ["isInterface"] = classMetadata.IsInterface,
+            ["isAbstract"] = classMetadata.IsAbstract,
+            ["isMixin"] = classMetadata.IsMixin,
+            ["baseClass"] = classMetadata.BaseClassName,
+            ["interfaces"] = classMetadata.InterfaceNames.Cast<object?>().ToList()
+        };
     }
 }

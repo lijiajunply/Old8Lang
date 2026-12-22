@@ -107,11 +107,13 @@ public sealed class GetTypeFunction : BaseGlobalFunction
             throw new InvalidOperationException("无法获取当前虚拟机实例");
         }
 
-        if (!VMReflectionHelper.HasType(vm, typeName))
+        var hasRegistryType = vm is Old8Lang.Runtime.IlSupport.IlVirtualMachineAdapter adapter &&
+                              Old8Lang.Runtime.IlSupport.IlReflectionRegistry.Contains(adapter.Manager, typeName);
+        if (!VMReflectionHelper.HasType(vm, typeName) && !hasRegistryType)
         {
             throw new InvalidOperationError(new SourcePosition(), $"找不到类型: {typeName}");
         }
-        else if (TypeTemplate.FindType(typeName) is null)
+        else if (TypeTemplate.FindType(typeName) is null && !hasRegistryType)
         {
             // 与解释器/IL 一致：缺失类型立即报语言错误，而不是返回一个不可用的类型值。
             throw new InvalidOperationError(new SourcePosition(), $"找不到类型: {typeName}");

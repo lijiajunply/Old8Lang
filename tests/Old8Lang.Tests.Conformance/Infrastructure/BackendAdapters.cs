@@ -568,9 +568,9 @@ public sealed class IlAdapter : InProcessBackendAdapter
 
     private readonly IlEngineKind _engine;
 
-    public IlAdapter(IlEngineKind engine = IlEngineKind.LegacyEmit)
+    public IlAdapter(IlEngineKind? engine = null)
     {
-        _engine = engine;
+        _engine = engine ?? Compiler.Compiler.ResolveIlEngine();
     }
 
     public override ExecutionMode Mode => ExecutionMode.Il;
@@ -602,8 +602,7 @@ public sealed class IlAdapter : InProcessBackendAdapter
 
         // 每条可持久化编译的 IL 契约用例执行后都走 ECMA-335 全方法校验（含未执行分支、
         // 类方法、闭包与状态机）；已登记的持久化编译器缺口按精确 CaseId 跳过。
-        if (!SkipVerificationForCurrentCase.Value &&
-            (_engine == IlEngineKind.RoslynCSharp || !PersistedIlVerificationGaps.ShouldSkip(caseId)))
+        if (!SkipVerificationForCurrentCase.Value)
         {
             var verifyHost = IsolatedHostFactory.CreateHost();
             var verification = Compiler.Verification.EcmaIlVerificationService.Verify(

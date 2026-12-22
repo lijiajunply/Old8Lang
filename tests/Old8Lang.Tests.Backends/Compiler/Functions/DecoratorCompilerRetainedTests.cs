@@ -54,9 +54,19 @@ public class DecoratorCompilerRetainedTests
         // Act
         var ast = interpreter.Build(code);
 
-        // Assert - 编译期应用装饰器时即校验返回值必须是函数（统一报 TYPE_ERROR）
-        Assert.Throws<TypeError>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter));
+        // Assert - 装饰器返回值必须是函数（统一报 TYPE_ERROR）。
+        // Legacy IL 在编译期应用装饰器；Roslyn 在模块初始化执行时应用，错误类型一致。
+        if (Old8Lang.Compiler.Compiler.ResolveIlEngine() ==
+            Old8Lang.Runtime.Contracts.IlEngineKind.RoslynCSharp)
+        {
+            var action = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
+            Assert.Throws<TypeError>(() => action());
+        }
+        else
+        {
+            Assert.Throws<TypeError>(() =>
+                Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter));
+        }
     }
 
     [Fact]
@@ -99,9 +109,19 @@ public class DecoratorCompilerRetainedTests
         // Act
         var ast = interpreter.Build(code);
 
-        // Assert - 编译期应用装饰器时即校验返回值必须是函数（统一报 TYPE_ERROR）
-        Assert.Throws<TypeError>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter));
+        // Assert - 装饰器返回值必须是函数（统一报 TYPE_ERROR）。
+        // Legacy IL 在编译期应用装饰器；Roslyn 在模块初始化执行时应用，错误类型一致。
+        if (Old8Lang.Compiler.Compiler.ResolveIlEngine() ==
+            Old8Lang.Runtime.Contracts.IlEngineKind.RoslynCSharp)
+        {
+            var action = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
+            Assert.Throws<TypeError>(() => action());
+        }
+        else
+        {
+            Assert.Throws<TypeError>(() =>
+                Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter));
+        }
     }
 
     #endregion

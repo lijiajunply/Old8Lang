@@ -79,7 +79,16 @@ public partial class TypeLangValue : LangValueType
 
         var template = GetTypeTemplate(manager);
         if (template is null)
+        {
+            var registered = Old8Lang.Runtime.IlSupport.IlReflectionRegistry.TryGetAstMetadata(manager, Value);
+            if (registered is not null)
+            {
+                _metadata = registered;
+                return _metadata;
+            }
+
             return null;
+        }
 
         _metadata = template.BuildMetadata(manager);
         return _metadata;

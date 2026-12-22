@@ -45,6 +45,13 @@ public static class PersistedIlCompiler
         ILangInterpreter interpreter,
         string? sourceFilePath = null)
     {
+        var engine = Compiler.ResolveIlEngine(new CompilationOptions(Engine: options.Engine));
+        if (engine == Old8Lang.Runtime.Contracts.IlEngineKind.RoslynCSharp)
+        {
+            return Old8Lang.Compiler.Roslyn.RoslynPersistedCompiler.CompileToDll(
+                statement, options, interpreter, sourceFilePath);
+        }
+
         var previousDeletionScope = DeletionAnalysis.Current.Value;
         try
         {
@@ -373,7 +380,7 @@ public static class PersistedIlCompiler
         }
     }
 
-    private static void WriteRuntimeConfig(string path, string targetFramework)
+    internal static void WriteRuntimeConfig(string path, string targetFramework)
     {
         var frameworkVersion = Environment.Version;
         var versionStr = $"{frameworkVersion.Major}.{frameworkVersion.Minor}.0";
@@ -395,7 +402,7 @@ public static class PersistedIlCompiler
         File.WriteAllText(path, json);
     }
 
-    private static void WriteDepsJson(string path, string assemblyName, IReadOnlyList<string> dependencyDllNames)
+    internal static void WriteDepsJson(string path, string assemblyName, IReadOnlyList<string> dependencyDllNames)
     {
         var targetName = ".NETCoreApp,Version=v10.0";
         var runtimeAssets = new Dictionary<string, object>
@@ -445,7 +452,7 @@ public static class PersistedIlCompiler
         File.WriteAllText(path, json);
     }
 
-    private static void CopyRequiredRuntimeDependencies(
+    internal static void CopyRequiredRuntimeDependencies(
         string outputDir,
         List<string> copiedDeps,
         bool includeDslHosting)
@@ -463,6 +470,7 @@ public static class PersistedIlCompiler
             "Old8Lang.Compiler.dll",
             "Old8Lang.Core.dll",
             "Old8Lang.Syntax.dll",
+            "Old8Lang.Interpreter.dll",
             "Old8Lang.Concurrency.dll",
             "Old8Lang.Observability.dll",
             "Old8Lang.ProjectSystem.dll",
@@ -482,7 +490,6 @@ public static class PersistedIlCompiler
             [
                 .. requiredDlls,
                 "Old8Lang.Hosting.dll",
-                "Old8Lang.Interpreter.dll",
                 "Old8Lang.VirtualMachine.dll"
             ];
         }

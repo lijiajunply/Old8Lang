@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
@@ -71,55 +72,56 @@ public sealed class GetMemberInfoFunction : BaseGlobalFunction
         var obj = arguments[0];
         var memberName = (string)arguments[1]!;
 
-        if (obj is BytecodeObjectInstance instance)
+        var className = obj switch
         {
-            var vm = VMContext.CurrentVM;
-            if (vm == null)
-            {
-                throw new InvalidOperationException("无法获取当前虚拟机实例");
-            }
-
-            var classMetadata = VMReflectionHelper.GetClassMetadataFromInstance(vm, instance);
-            if (classMetadata == null)
-            {
-                throw new InvalidOperationException($"找不到类 {instance.ClassName} 的元数据");
-            }
-
-            // 先尝试查找方法
-            var method = VMReflectionHelper.FindMethod(vm, classMetadata, memberName);
-            if (method != null)
-            {
-                var methodTuples = VMReflectionHelper.CreateMethodInfoTuples(method);
-                var dict = new Dictionary<object, object?>
-                {
-                    ["type"] = "method"
-                };
-                foreach (var (key, value) in methodTuples)
-                {
-                    dict[key] = value;
-                }
-                return dict;
-            }
-
-            // 再尝试查找字段
-            var field = VMReflectionHelper.FindField(vm, classMetadata, memberName);
-            if (field != null)
-            {
-                var fieldTuples = VMReflectionHelper.CreateFieldInfoTuples(field);
-                var dict = new Dictionary<object, object?>
-                {
-                    ["type"] = "field"
-                };
-                foreach (var (key, value) in fieldTuples)
-                {
-                    dict[key] = value;
-                }
-                return dict;
-            }
-
-            throw new InvalidOperationException($"找不到成员 {memberName}");
+            BytecodeObjectInstance bytecode => bytecode.ClassName,
+            Old8Lang.Runtime.IlSupport.IlClassInstance il => il.ClassName,
+            _ => null
+        };
+        if (className is null)
+        {
+            throw new InvalidOperationException("对象不是类实例");
         }
 
-        throw new InvalidOperationException("对象不是类实例");
+        var vm = VMContext.CurrentVM;
+        if (vm == null)
+        {
+            throw new InvalidOperationException("无法获取当前虚拟机实例");
+        }
+
+        var classMetadata = VMReflectionHelper.GetClassMetadata(vm, className);
+        if (classMetadata == null)
+        {
+            throw new InvalidOperationException($"找不到类 {className} 的元数据");
+        }
+
+        var method = VMReflectionHelper.FindMethod(vm, classMetadata, memberName);
+        if (method != null)
+        {
+            var methodTuples = VMReflectionHelper.CreateMethodInfoTuples(method);
+            var dict = new Dictionary<object, object?> { ["type"] = "method" };
+            foreach (var (key, value) in methodTuples)
+            {
+                dict[key] = value;
+            }
+
+            dict["overloadCount"] = classMetadata.Methods.Count(m => m.Name == memberName) +
+                                     classMetadata.StaticMethods.Count(m => m.Name == memberName);
+            return dict;
+        }
+
+        var field = VMReflectionHelper.FindField(vm, classMetadata, memberName);
+        if (field != null)
+        {
+            var fieldTuples = VMReflectionHelper.CreateFieldInfoTuples(field);
+            var dict = new Dictionary<object, object?> { ["type"] = "field" };
+            foreach (var (key, value) in fieldTuples)
+            {
+                dict[key] = value;
+            }
+            return dict;
+        }
+
+        throw new AttributeError(new SourcePosition(), memberName, className);
     }
 }

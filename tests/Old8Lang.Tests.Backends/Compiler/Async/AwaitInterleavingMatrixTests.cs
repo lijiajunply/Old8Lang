@@ -17,7 +17,7 @@ namespace Old8Lang.Tests.Backends.Compiler.Async;
 /// 失败时把 seed、源码、MoveNext 反汇编与事件环落盘，便于固定 seed 重放。
 /// </summary>
 [Collection("Sequential")]
-public sealed class AwaitInterleavingMatrixTests : IDisposable
+public sealed partial class AwaitInterleavingMatrixTests : IDisposable
 {
     private const string Source = """
         async func fastTask(signal:object) -> string { await signal; return "fast" }
@@ -74,8 +74,12 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
         _outer = programType.GetMethod("outer")!;
 
         var stateMachine = FindStateMachine("choose");
-        _moveNextIl = IlDisassembler.Disassemble(
-            stateMachine.GetMethod("MoveNext", BindingFlags.Public | BindingFlags.Instance)!);
+        var moveNext = stateMachine.GetMethod("MoveNext",
+            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+            ?? stateMachine.GetMethod("System.Runtime.CompilerServices.IAsyncStateMachine.MoveNext",
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+        Assert.NotNull(moveNext);
+        _moveNextIl = IlDisassembler.Disassemble(moveNext);
     }
 
     public void Dispose()
@@ -90,8 +94,20 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
         }
     }
 
+    private static bool IsRoslynEngine =>
+        Old8Lang.Compiler.Compiler.ResolveIlEngine() == Old8Lang.Runtime.Contracts.IlEngineKind.RoslynCSharp;
+
     private Type FindStateMachine(string functionName)
     {
+        if (IsRoslynEngine)
+        {
+            var generated = _assembly.GetTypes().FirstOrDefault(t =>
+                t.Name.StartsWith($"<__fn_{functionName}>d__", StringComparison.Ordinal));
+            if (generated is not null) return generated;
+            return _assembly.GetTypes().Single(t =>
+                t.Name.StartsWith($"<{functionName}>d__", StringComparison.Ordinal));
+        }
+
         return _assembly.GetTypes().Single(t =>
             t.Name.StartsWith($"AsyncStateMachine_{functionName}_", StringComparison.Ordinal));
     }
@@ -100,16 +116,23 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
     public void StateMachine_StaticShape_HasUniqueStateAndAwaiterSlots()
     {
         var type = FindStateMachine("choose");
+        if (IsRoslynEngine)
+        {
+            AssertRoslynStateMachineShape(type);
+            WriteMoveNextIl();
+            return;
+        }
+
         Assert.NotNull(type.GetField("<>1__state"));
         Assert.NotNull(type.GetField("<>t__builder"));
         Assert.NotNull(type.GetField("<>r__returnValue"));
 
-        var awaiterFields = type.GetFields()
+        var legacyAwaiterFields = type.GetFields()
             .Where(f => f.Name.StartsWith("<>u__", StringComparison.Ordinal))
             .Select(f => f.Name)
             .OrderBy(n => n, StringComparer.Ordinal)
             .ToArray();
-        Assert.Equal(new[] { "<>u__0", "<>u__1" }, awaiterFields);
+        Assert.Equal(new[] { "<>u__0", "<>u__1" }, legacyAwaiterFields);
 
         Assert.Contains("<>u__0", _moveNextIl, StringComparison.Ordinal);
         Assert.Contains("<>u__1", _moveNextIl, StringComparison.Ordinal);
@@ -163,14 +186,7 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
         Assert.True(HasStateStore(il, "ldc.i4.m1"), "缺少恢复时 state=-1");
         Assert.True(HasStateStore(il, "ldc.i4.s -2"), "缺少完成时 state=-2");
 
-        _output.WriteLine(_moveNextIl);
-
-        string? ilOut = Environment.GetEnvironmentVariable("O8_AWAIT_IL_OUT");
-        if (!string.IsNullOrWhiteSpace(ilOut))
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(ilOut)!);
-            File.WriteAllText(ilOut, _moveNextIl);
-        }
+        WriteMoveNextIl();
     }
 
     [Theory]
@@ -643,8 +659,17 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
             Assert.Contains("async func choose", sourceText, StringComparison.Ordinal);
 
             var ilText = File.ReadAllText(ilPath);
-            Assert.Contains("<>u__0", ilText, StringComparison.Ordinal);
-            Assert.Contains("<>u__1", ilText, StringComparison.Ordinal);
+            if (IsRoslynEngine)
+            {
+                Assert.Contains("<>u__1", ilText, StringComparison.Ordinal);
+                Assert.Contains("<>u__2", ilText, StringComparison.Ordinal);
+            }
+            else
+            {
+                Assert.Contains("<>u__0", ilText, StringComparison.Ordinal);
+                Assert.Contains("<>u__1", ilText, StringComparison.Ordinal);
+            }
+
             Assert.Contains(".SetResult", ilText, StringComparison.Ordinal);
 
             using var metaDoc = JsonDocument.Parse(File.ReadAllText(metaPath));
@@ -680,6 +705,8 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
     private Dictionary<string, int> BuildIlShape()
     {
         string[] il = _moveNextIl.Split('\n', StringSplitOptions.TrimEntries);
+        var firstAwaiter = IsRoslynEngine ? "::<>u__1" : "::<>u__0";
+        var secondAwaiter = IsRoslynEngine ? "::<>u__2" : "::<>u__1";
         int Count(string op, string field) =>
             il.Count(line => line.Contains($": {op} ", StringComparison.Ordinal) &&
                              line.Contains(field, StringComparison.Ordinal));
@@ -695,10 +722,10 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
             ["state_store_1"] = CountStateValue("ldc.i4.1"),
             ["state_restore_minus1"] = CountStateValue("ldc.i4.m1"),
             ["state_complete_minus2"] = CountStateValue("ldc.i4.s -2"),
-            ["awaiter0_save"] = Count("stfld", "::<>u__0"),
-            ["awaiter0_load"] = Count("ldfld", "::<>u__0"),
-            ["awaiter1_save"] = Count("stfld", "::<>u__1"),
-            ["awaiter1_load"] = Count("ldfld", "::<>u__1"),
+            ["awaiter0_save"] = Count("stfld", firstAwaiter),
+            ["awaiter0_load"] = Count("ldfld", firstAwaiter),
+            ["awaiter1_save"] = Count("stfld", secondAwaiter),
+            ["awaiter1_load"] = Count("ldfld", secondAwaiter),
             ["return_slot_save"] = Count("stfld", "::<>r__returnValue"),
             ["return_slot_load"] = Count("ldfld", "::<>r__returnValue"),
             ["set_result_calls"] = il.Count(line =>

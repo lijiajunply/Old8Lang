@@ -261,6 +261,18 @@ public static class UnionRuntime
                     : ReadIlPayload(il, tags.Max(t => t.Fields.Count));
                 break;
 
+            case Old8Lang.Runtime.IlSupport.IlClassInstance ilUnion when ilUnion.IsUnionInstance:
+                className = ilUnion.UnionTypeName ?? ilUnion.ClassName;
+                tags = [.. (ilUnion.UnionTags ?? []).Select(tag => new UnionTagSyntax(
+                    tag.Name,
+                    [.. tag.Fields.Select(field => new UnionTagFieldSyntax(field.Name, field.Type, default))],
+                    default))];
+                identity = ilUnion.UnionDeclarationIdentity;
+                typeArguments = ilUnion.UnionTypeArguments;
+                rawTag = ilUnion.UnionTagName;
+                rawPayload = [.. ilUnion.UnionPayload ?? []];
+                break;
+
             default:
                 return false;
         }
@@ -327,6 +339,8 @@ public static class UnionRuntime
                     SetIlField(clone, UnionRuntimeSyntax.ArgFieldName(i), i < payload.Count ? payload[i] : null);
                 return clone;
             }
+            case Old8Lang.Runtime.IlSupport.IlClassInstance ilTemplate:
+                return ilTemplate.CreateUnionFromTemplate(tagName, payload);
             default:
                 throw new Error.InvalidOperationError(position, "恢复 union 的模板类型不受支持");
         }
@@ -428,6 +442,22 @@ public static class UnionRuntime
                 className = info.ClassName;
                 tags = info.Tags;
                 break;
+            case Old8Lang.Runtime.IlSupport.IlClassInstance ilUnion when ilUnion.IsUnionInstance:
+                found = true;
+                className = ilUnion.UnionTypeName ?? ilUnion.ClassName;
+                tags = [.. (ilUnion.UnionTags ?? []).Select(tag => new UnionTagSyntax(
+                    tag.Name,
+                    [.. tag.Fields.Select(field => new UnionTagFieldSyntax(field.Name, field.Type, default))],
+                    default))];
+                var genericParams = ilUnion.UnionGenericParameters;
+                var concreteArgs = ilUnion.UnionTypeArguments;
+                if (genericParams.Length > 0 && concreteArgs.Length == genericParams.Length)
+                {
+                    typeMapping = new Dictionary<string, string>(StringComparer.Ordinal);
+                    for (var index = 0; index < genericParams.Length; index++)
+                        typeMapping[genericParams[index]] = NormalizeTypeArgumentName(concreteArgs[index]);
+                }
+                break;
         }
 
         if (!found)
@@ -466,7 +496,10 @@ public static class UnionRuntime
             {
                 var field = tag.Fields[i];
                 var expectedType = ResolveTypeParameters(field.Type, typeMapping);
-                if (!TypeSystem.TypeChecker.IsAssignmentCompatible(expectedType, actualType))
+                if (typeMapping is null && expectedType.Length == 1 && char.IsUpper(expectedType[0]))
+                    continue;
+                if (!TypeSystem.TypeChecker.IsAssignmentCompatible(expectedType, actualType) &&
+                    !Old8Lang.Runtime.IlSupport.IlTypeIntrinsics.Matches(rawValue, expectedType))
                     throw new Error.TypeError(position, expectedType, actualType,
                         $"union 标签 '{className}.{tagName}' 的负载字段 '{field.Name}' 类型不匹配");
             }
@@ -516,6 +549,7 @@ public static class UnionRuntime
         CharLangValue or char => "char",
         LangValueType langValue => TypeSystem.TypeChecker.GetLangValueType(langValue),
         BytecodeObjectInstance bytecodeObject => bytecodeObject.ClassName,
+        Old8Lang.Runtime.IlSupport.IlClassInstance classInstance => classInstance.ClassName,
         LangObject langObject when TryGetIlUnion(langObject.GetType(), out var info) => info.ClassName,
         _ => VMReflectionHelper.DescribeValueType(value)
     };

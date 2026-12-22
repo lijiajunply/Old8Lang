@@ -261,6 +261,10 @@ public static class ReflectionHelper
                 }
             }
         }
+        if (obj is IlClassInstance ilInstance)
+        {
+            return ilInstance.HasMethodNamed(memberName) || ilInstance.TryGetField(memberName, out _);
+        }
         if (obj is not null)
         {
             return HasClrField(obj.GetType(), memberName) || HasClrMethod(obj.GetType(), memberName);
@@ -298,6 +302,12 @@ public static class ReflectionHelper
         if (function is Delegate functionDelegate)
         {
             return CreateCompiledFunctionInfoDict(functionDelegate);
+        }
+
+        if (function is IlCallable ilCallable)
+        {
+            return CreateUserFunctionInfoDict(ilCallable.Name, ilCallable.ParameterNames,
+                ilCallable.HasDefaultParams, ilCallable.IsGeneric);
         }
 
         throw new InvalidOperationException("GetFunctionInfo 需要：全局函数名（字符串）、函数对象（FuncLangValue）或函数值（Delegate）");
@@ -858,6 +868,10 @@ public static class ReflectionHelper
         {
             return instance.ClassName == className;
         }
+        if (obj is IlClassInstance ilInstance)
+        {
+            return string.Equals(ilInstance.ClassName, className, StringComparison.Ordinal);
+        }
         if (obj is not null && !string.IsNullOrEmpty(className))
         {
             // 契约（Docs/API_REFERENCE.md §2.4）：类名精确匹配，
@@ -1080,6 +1094,11 @@ public static class ReflectionHelper
             var className = anyValue.ClassId.IdName;
             var template = TypeTemplate.FindType(className);
             return template is not null ? new TypeLangValue(template) : new TypeLangValue(className);
+        }
+
+        if (obj is Old8Lang.Runtime.IlSupport.IlClassInstance classInstance)
+        {
+            return new TypeLangValue(classInstance.ClassName);
         }
 
         if (obj is not null)

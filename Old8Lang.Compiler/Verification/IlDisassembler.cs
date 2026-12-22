@@ -54,7 +54,7 @@ public static class IlDisassembler
             if (il == null || il.Length == 0) return $"{IlDynamicMethodReader.DescribeMethod(method)}: <empty>";
         }
 
-        var locations = BuildLocationLookup(debugMap, generator);
+        var locations = BuildLocationLookup(debugMap, generator, method);
         var sourceLines = new Dictionary<string, string[]?>(StringComparer.Ordinal);
         var sb = new StringBuilder();
         sb.AppendLine(IlDynamicMethodReader.DescribeMethod(method));
@@ -262,7 +262,7 @@ public static class IlDisassembler
             }
         }
 
-        var locations = BuildLocationLookup(debugMap, generator);
+        var locations = BuildLocationLookup(debugMap, generator, method);
         var instructions = new List<StructuredIlInstruction>();
         int offset = 0;
         IlDebugLocation? currentLocation = null;
@@ -390,15 +390,24 @@ public static class IlDisassembler
 
     private static Dictionary<int, IlDebugLocation> BuildLocationLookup(
         IlDebugMap? debugMap,
-        ILGenerator? generator)
+        ILGenerator? generator,
+        MethodBase method)
     {
         var lookup = new Dictionary<int, IlDebugLocation>();
-        if (debugMap == null || generator == null)
+        if (debugMap == null)
         {
             return lookup;
         }
 
-        foreach (var location in debugMap.GetLocations(generator))
+        if (generator != null)
+        {
+            foreach (var location in debugMap.GetLocations(generator))
+            {
+                lookup.TryAdd(location.Offset, location);
+            }
+        }
+
+        foreach (var location in debugMap.GetLocations(method))
         {
             lookup.TryAdd(location.Offset, location);
         }

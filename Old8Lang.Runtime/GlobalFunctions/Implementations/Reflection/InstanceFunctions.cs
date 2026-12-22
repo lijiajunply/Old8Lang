@@ -94,6 +94,23 @@ public sealed class CreateInstanceFunction : BaseGlobalFunction
             throw new InvalidOperationException("无法获取当前虚拟机实例");
         }
 
+        if (vm is Old8Lang.Runtime.IlSupport.IlVirtualMachineAdapter adapter)
+        {
+            var nativeArguments = args switch
+            {
+                null => [],
+                ListLangValue listValue => [.. listValue.Values.Select(Old8Lang.InstanceMethods.Core.IlValueBridge.Unwrap)],
+                object?[] array => array,
+                System.Collections.IEnumerable enumerable => [.. enumerable.Cast<object?>()],
+                _ => throw new InvalidOperationError(new SourcePosition(), "参数必须是列表")
+            };
+            if (Old8Lang.Runtime.IlSupport.IlReflectionRegistry.TryCreateInstance(adapter.Manager, className,
+                    nativeArguments, [], out var created))
+            {
+                return created!;
+            }
+        }
+
         // 查找类元数据
         var classMetadata = VMReflectionHelper.GetClassMetadata(vm, className);
         if (classMetadata == null)

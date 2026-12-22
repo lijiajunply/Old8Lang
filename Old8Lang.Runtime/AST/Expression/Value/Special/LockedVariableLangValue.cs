@@ -170,6 +170,12 @@ public partial class LockedVariableLangValue : LangValueType
     /// </summary>
     public object? UpdateIlValue(object? callback)
     {
+        if (callback is Old8Lang.Runtime.IlSupport.IlCallable callable)
+        {
+            return IlValueBridge.Unwrap(UpdateCore(current =>
+                IlValueBridge.Wrap(callable.Invoke([IlValueBridge.Unwrap(current)], [], new SourcePosition()))));
+        }
+
         var function = callback switch
         {
             Delegate del => del,

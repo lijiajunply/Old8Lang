@@ -19,10 +19,11 @@ public class CompilerCommand : ICommand
 {
     public string Name => "-il";
     public string Description => "以 IL 模式编译并执行指定的 .old8 或 .ol 文件";
-    public string Help => "使用: Old8Lang.App -il <文件名> [-D SYMBOL1] [-D SYMBOL2] ... [--env <environment>] [--il-engine legacy|roslyn] [--dump-csharp] [--emit-csharp 路径] [--perf] [--perf-detailed] [--perf-output 文件] [--disasm] [--disasm-all] [--disasm-filter 名称]\n" +
+    public string Help => "使用: Old8Lang.App -il <文件名> [-D SYMBOL1] [-D SYMBOL2] ... [--env <environment>] [--il-engine legacy|roslyn] [--no-cache] [--dump-csharp] [--emit-csharp 路径] [--perf] [--perf-detailed] [--perf-output 文件] [--disasm] [--disasm-all] [--disasm-filter 名称]\n" +
                           "别名: -c（等价，向后兼容）\n" +
                           "--env           选择项目环境（默认读取 OLD8_ENV 或 development）；\n" +
-                          "--il-engine     选择 IL 后端引擎（legacy | roslyn，默认 legacy；也可用 O8_IL_ENGINE 指定）；\n" +
+                          "--il-engine     选择 IL 后端引擎（legacy | roslyn，默认 roslyn；也可用 O8_IL_ENGINE 指定）；\n" +
+                          "--no-cache       关闭 Roslyn L1/L2 编译缓存；\n" +
                           "--dump-csharp   打印 Roslyn 后端生成的 C# 14 源码；\n" +
                           "--emit-csharp   将 Roslyn 后端生成的 C# 14 源码写入指定文件；\n" +
                           "--disasm        编译后打印入口方法的 IL 反汇编（带 .old8 源码位置穿插）；\n" +
@@ -70,6 +71,7 @@ public class CompilerCommand : ICommand
         IlEngineKind? engineOverride = null;
         var dumpCSharp = false;
         string? emitCSharpPath = null;
+        var noCache = false;
 
         // 解析 -D、--env、--il-engine、--dump-csharp、--emit-csharp 参数
         for (int i = 1; i < args.Length; i++)
@@ -99,6 +101,10 @@ public class CompilerCommand : ICommand
                 }
 
                 i++;
+            }
+            else if (args[i] == "--no-cache")
+            {
+                noCache = true;
             }
             else if (args[i] == "--dump-csharp")
             {
@@ -192,7 +198,8 @@ public class CompilerCommand : ICommand
             var debugMap = disassemble ? new IlDebugMap() : null;
 
             stopwatch.Restart();
-            var compileOptions = new CompilationOptions(Engine: engineOverride);
+            var compileOptions = new CompilationOptions(Engine: engineOverride,
+                UseCache: !noCache, UseDiskCache: !noCache);
             var compiledAction = Compiler.Compiler.Compile(ast, fileName, interpreter, compileOptions, debugMap);
             stopwatch.Stop();
             var compileTime = stopwatch.Elapsed.TotalMilliseconds;

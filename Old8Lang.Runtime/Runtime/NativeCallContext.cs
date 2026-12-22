@@ -3,6 +3,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime.IlSupport;
 using Old8Lang.ModuleSystem.StandardLibrary;
 
 namespace Old8Lang.Runtime;
@@ -85,6 +86,12 @@ public sealed class InterpreterNativeCallContext(VariateManager manager) : Nativ
         if (rawCallback is AsyncFuncLangValue asyncFunc)
         {
             callback = new RejectedAsyncNativeCallback(asyncFunc.Ids?.Count ?? 0);
+            return true;
+        }
+
+        if (rawCallback is IlCallableFuncLangValue { Callable.IsAsync: true } asyncCallable)
+        {
+            callback = new RejectedAsyncNativeCallback(asyncCallable.Callable.ParameterNames.Length);
             return true;
         }
 

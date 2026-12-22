@@ -3,7 +3,9 @@ using System.Runtime.Loader;
 
 namespace Old8Lang.Compiler.Roslyn.Infrastructure;
 
-/// <summary>可回收的 Roslyn 内存程序集加载上下文。</summary>
+/// <summary>
+/// 可回收的 Roslyn 内存程序集加载上下文。
+/// </summary>
 public sealed class CollectibleIlLoadContext : AssemblyLoadContext
 {
     public CollectibleIlLoadContext(string name) : base(name, isCollectible: true)

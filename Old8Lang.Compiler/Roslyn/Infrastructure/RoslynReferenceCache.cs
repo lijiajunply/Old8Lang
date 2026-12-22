@@ -3,7 +3,9 @@ using Microsoft.CodeAnalysis;
 
 namespace Old8Lang.Compiler.Roslyn.Infrastructure;
 
-/// <summary>进程级只读元数据引用池：最小核心 BCL + Old8Lang 运行时/宿主模块程序集。</summary>
+/// <summary>
+/// 进程级只读元数据引用池：最小核心 BCL + Old8Lang 运行时/宿主模块程序集。
+/// </summary>
 public static class RoslynReferenceCache
 {
     private static readonly string[] CoreBclNames =
@@ -27,8 +29,7 @@ public static class RoslynReferenceCache
     private static readonly Lazy<IReadOnlyList<MetadataReference>> ReferencesLazy =
         new(BuildReferences, LazyThreadSafetyMode.ExecutionAndPublication);
 
-    private static readonly ConcurrentDictionary<string, MetadataReference> ExtraReferences =
-        new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, MetadataReference> ExtraReferences = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>获取可复用的只读元数据引用列表。</summary>
     public static IReadOnlyList<MetadataReference> References => ReferencesLazy.Value;
@@ -170,6 +171,7 @@ public static class RoslynReferenceCache
                 return null;
             }
 
+            // shared/Microsoft.NETCore.App/<version> -> dotnet root
             var sharedRoot = Directory.GetParent(runtimeDirectory)?.Parent?.FullName;
             if (string.IsNullOrEmpty(sharedRoot))
             {

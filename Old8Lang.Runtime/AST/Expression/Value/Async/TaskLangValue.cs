@@ -44,6 +44,12 @@ public partial class TaskLangValue : LangValueType
     /// </summary>
     internal bool IsWhenAllComposition { get; init; }
 
+    /// <summary>Roslyn 转译桥模拟 Legacy IL 的原生 Task 视图：.Status 返回底层 .NET TaskStatus 数值。</summary>
+    public bool UseUnderlyingStatus { get; set; }
+
+    /// <summary>Roslyn 转译桥的 Task.WhenAll 结果按 Legacy IL 契约呈现为数组。</summary>
+    public bool WhenAllResultAsArray { get; set; }
+
     private bool IsWhenAllCancellation =>
         Task.IsCanceled && (IsWhenAllComposition || TaskWhenAllCollector.IsWhenAllComposition(Task));
 
@@ -441,7 +447,9 @@ public partial class TaskLangValue : LangValueType
             position);
         return new TaskLangValue(whenAllTask, CancellationToken.None, position)
         {
-            IsWhenAllComposition = true
+            IsWhenAllComposition = true,
+            UseUnderlyingStatus = true,
+            WhenAllResultAsArray = true
         };
     }
 
@@ -563,7 +571,10 @@ public partial class TaskLangValue : LangValueType
     public static TaskLangValue FromResult(LangValueType result, SourcePosition position = default)
     {
         var fromResultTask = System.Threading.Tasks.Task.FromResult(result);
-        return new TaskLangValue(fromResultTask, CancellationToken.None, position);
+        return new TaskLangValue(fromResultTask, CancellationToken.None, position)
+        {
+            UseUnderlyingStatus = true
+        };
     }
 
     /// <summary>
@@ -609,7 +620,10 @@ public partial class TaskLangValue : LangValueType
             var result = continuation(t.Result);
             return await result.AwaitAsync(_cancellationToken);
         }, _cancellationToken).Unwrap();
-        return new TaskLangValue(thenTask, _cancellationToken, position);
+        return new TaskLangValue(thenTask, _cancellationToken, position)
+        {
+            UseUnderlyingStatus = true
+        };
     }
 
     /// <summary>

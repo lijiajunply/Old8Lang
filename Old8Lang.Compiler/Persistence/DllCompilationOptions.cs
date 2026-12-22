@@ -56,6 +56,15 @@ public sealed class DllCompilationOptions
     /// 嵌入产物的 DSL 插件包依赖；运行时按此在新进程解析已还原包。
     /// </summary>
     public IReadOnlyList<Runtime.Dsl.DslPluginDependency> DslDependencies { get; init; } = [];
+
+    /// <summary>可选 IL 引擎选择；为空时由 O8_IL_ENGINE / 默认引擎决定。</summary>
+    public Old8Lang.Runtime.Contracts.IlEngineKind? Engine { get; init; }
+
+    /// <summary>是否启用 Roslyn 编译缓存（L1/L2）；CLI --no-cache 关闭。</summary>
+    public bool UseCache { get; init; } = true;
+
+    /// <summary>是否启用 Roslyn L2 磁盘缓存。</summary>
+    public bool UseDiskCache { get; init; } = true;
 }
 
 /// <summary>

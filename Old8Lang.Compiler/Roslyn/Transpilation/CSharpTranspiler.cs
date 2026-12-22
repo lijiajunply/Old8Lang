@@ -1,5 +1,7 @@
+using System.Globalization;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.Compiler.Roslyn.Infrastructure;
@@ -17,144 +19,301 @@ public sealed record TranspiledModule(
     string EntryTypeFullName);
 
 /// <summary>
-/// R0 最小真实 C# 14 转译器：把顶层标量赋值、标量算术与 PrintLine 直接生成 C# 模块，
-/// 顶层变量为模块字段，ExportGlobals 精确回写 VariateManager，不经过解释器执行 AST。
+/// 真实 C# 14 转译器（R0/R1 进行中）：按 AST 语句/表达式直接生成原生 C# 代码，
+/// 动态语义调用 Runtime 的 IlDynamicIntrinsics / IlBuiltInBridge 原语，不经过解释器执行 AST。
 /// </summary>
-public sealed class CSharpTranspiler
+public sealed partial class CSharpTranspiler
 {
     public const string GeneratedNamespace = "Old8Lang.Compiler.Roslyn.Generated";
     public const string DefaultModuleClassName = "__Old8Module";
 
     private readonly BlockStatement _program;
     private readonly string _sourcePath;
-    private readonly Dictionary<string, string> _topLevelTypes = new(StringComparer.Ordinal);
+    private readonly string _moduleId;
+    private string _modulePrefix;
+    private readonly string _moduleClassName;
+    private readonly RoslynPersistedOptions? _persisted;
+    private readonly bool _isRootModule;
+    private readonly ModuleImportBindings _imports;
+    private readonly IReadOnlyList<ChildModuleInfo> _childModules;
+    private readonly Old8Lang.ModuleSystem.StandardLibrary.StandardLibraryCatalog _standardLibraries;
+    private readonly Old8Lang.Interpreter.ILangInterpreter? _interpreter;
+    private readonly Stack<Dictionary<string, LocalSlot>> _scopes = new();
+    private readonly HashSet<string> _deletedNames = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _topLevelAssignedInEmit = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _lockedNames = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _lockedWrappers = new(StringComparer.Ordinal);
+    private VariableSlotPlan _plan = null!;
+    private int _localCounter;
+    private string _managerExpression = "context.Manager";
 
-    public CSharpTranspiler(BlockStatement program, string sourcePath)
+    private sealed record LocalSlot(string CSharpName, bool HasDeletion, string AliveName, string? AnnotationName = null, bool IsConst = false, string? AnnotationText = null, string? ClrType = null);
+
+    public CSharpTranspiler(BlockStatement program, string sourcePath, CSharpTranspilerOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(program);
         _program = program;
         _sourcePath = sourcePath ?? string.Empty;
-        CollectTopLevelSlots();
+        _moduleId = options?.ModuleId ?? "root";
+        _modulePrefix = options?.ModulePrefix ?? string.Empty;
+        _isRootModule = options?.IsRootModule ?? true;
+        _imports = options?.Imports ?? new ModuleImportBindings();
+        _childModules = options?.ChildModules ?? [];
+        _standardLibraries = options?.StandardLibraries ??
+                             Old8Lang.ModuleSystem.StandardLibrary.StandardLibraryRegistry.DefaultCatalog;
+        _interpreter = options?.Interpreter;
+        _moduleClassName = options?.ModuleClassName ?? DefaultModuleClassName;
+        _persisted = options?.Persisted;
     }
 
-    private void CollectTopLevelSlots()
+    private bool _initialized;
+
+    private void EnsureInitialized()
     {
-        foreach (var statement in _program.ImportStatements.Concat(_program.OtherStatements))
+        if (_initialized) return;
+        _initialized = true;
+        RoslynFrontendValidation.ValidateFunctionAnnotations(_program);
+        _plan = VariableSlotPlanner.Plan(_program);
+        if (_isRootModule && _imports.Variables.Count > 0)
         {
-            if (statement is SetStatement { Id: { } id } set)
+            var topLevel = new Dictionary<string, VariableSlotInfo>(_plan.TopLevel, StringComparer.Ordinal);
+            foreach (var name in _imports.Variables.Keys)
             {
-                var inferred = !string.IsNullOrEmpty(id.AssumptionType)
-                    ? NormalizeType(id.AssumptionType)
-                    : InferExpressionType(set.Value);
-                _topLevelTypes[id.IdName] = inferred;
+                var hasDeletion = topLevel.TryGetValue(name, out var existing) && existing.HasDeletion;
+                topLevel[name] = new VariableSlotInfo(name, "object?", VariableSlotKind.PolymorphicObject, hasDeletion);
             }
-        }
-    }
 
-    private static string NormalizeType(string typeName) => typeName switch
-    {
-        "int" => "int",
-        "double" or "float" => "double",
-        "string" => "string",
-        "bool" => "bool",
-        _ => "object?"
-    };
-
-    private string InferExpressionType(LangExpression? expression)
-    {
-        return expression switch
-        {
-            ScalarLiteralExpression literal => literal.Kind switch
-            {
-                LiteralKind.Int => "int",
-                LiteralKind.Double => "double",
-                LiteralKind.String or LiteralKind.RawString => "string",
-                LiteralKind.Bool => "bool",
-                LiteralKind.Char => "char",
-                _ => "object?"
-            },
-            IntLangValue => "int",
-            DoubleLangValue => "double",
-            StringLangValue => "string",
-            BoolLangValue => "bool",
-            LangId id when _topLevelTypes.TryGetValue(id.IdName, out var type) => type,
-            Operation { Opera: LangTokenType.Plus or LangTokenType.Minus or LangTokenType.Star or LangTokenType.Slash or LangTokenType.Percent or LangTokenType.Caret } operation =>
-                CombineNumeric(operation.Left, operation.Right),
-            Operation { Opera: LangTokenType.Equals or LangTokenType.NotEquals or LangTokenType.GreaterThan or LangTokenType.LessThan or LangTokenType.GreaterThanEquals or LangTokenType.LessThanEquals } => "bool",
-            _ => "object?"
-        };
-    }
-
-    private string CombineNumeric(LangExpression? left, LangExpression? right)
-    {
-        var leftType = InferExpressionType(left);
-        var rightType = InferExpressionType(right);
-        if (leftType == "double" || rightType == "double")
-        {
-            return "double";
+            _plan = new VariableSlotPlan(topLevel);
         }
 
-        if (leftType == "string" || rightType == "string")
-        {
-            return "string";
-        }
-
-        return leftType == "int" && rightType == "int" ? "int" : "object?";
+        CollectDeletedNames(_program);
+        CollectLockedNames(_program);
+        _managerExpression = "__manager";
+        InitializeStandardImports();
+        InitializeExterns();
+        InitializeClasses();
+        InitializeEnums();
+        InitializeFunctions();
+        InitializeExtensions();
+        InitializeConstants();
+        ResetScopes();
     }
 
     public TranspiledModule Transpile()
     {
+        EnsureInitialized();
+
         var writer = new CSharpSourceWriter();
         writer.WriteLine("// <auto-generated />");
         writer.WriteLine("#nullable enable");
-        writer.WriteLine($"namespace {GeneratedNamespace}");
-        writer.WriteLine("{");
-        writer.Indent();
+        var ns = _persisted?.Namespace;
+        var hasNamespace = !string.IsNullOrWhiteSpace(ns);
+        if (hasNamespace)
+        {
+            writer.WriteLine("namespace " + ns);
+            writer.WriteLine("{");
+            writer.Indent();
+        }
         writer.WriteLine("[global::System.CodeDom.Compiler.GeneratedCode(\"Old8Lang.Compiler.Roslyn\", \"1.0\")]");
-        writer.WriteLine($"public sealed class {DefaultModuleClassName} : global::Old8Lang.Runtime.Contracts.IOld8CompiledModule");
+        writer.WriteLine($"public sealed class {_moduleClassName} : global::Old8Lang.Runtime.Contracts.IOld8CompiledModule");
         writer.WriteLine("{");
         writer.Indent();
-        foreach (var (name, type) in _topLevelTypes)
-        {
-            writer.WriteLine($"private {type} __g_{CSharpIdentifierEscaper.Escape(name)};");
-        }
-
-        if (_topLevelTypes.Count > 0)
-        {
-            writer.WriteLine();
-        }
-
-        writer.WriteLine("public void Execute(global::Old8Lang.Runtime.Contracts.IlExecutionContext context)");
-        writer.WriteLine("{");
-        writer.Indent();
-        foreach (var statement in _program.ImportStatements.Concat(_program.OtherStatements))
-        {
-            EmitStatement(writer, statement);
-        }
-
-        writer.WriteRaw("#line default\n");
+        writer.WriteLine("private global::Old8Lang.Interpreter.VariateManager __manager = null!;");
+        WriteModuleMembers(writer);
+        WriteModuleSupport(writer);
+        if (_isRootModule) WriteRootExecuteMethod(writer);
+        else WriteChildExecuteMethod(writer);
+        WriteExportGlobals(writer);
+        if (_persisted is not null && _isRootModule) WritePersistedApi(writer, _persisted);
         writer.Dedent();
         writer.WriteLine("}");
+        if (hasNamespace)
+        {
+            writer.Dedent();
+            writer.WriteLine("}");
+        }
+        if (_persisted is not null && _isRootModule) WritePersistedWrappers(writer, _persisted);
+        var fullName = hasNamespace ? $"{ns}.{_moduleClassName}" : _moduleClassName;
+        return new TranspiledModule(writer.ToSource(), ns ?? string.Empty, _moduleClassName, fullName);
+    }
+
+    public void WriteModuleMembers(CSharpSourceWriter writer)
+    {
+        EnsureInitialized();
+        ResetScopes();
+        _managerExpression = "__manager";
+        _globalPrefix = string.Empty;
+        WriteFields(writer);
+        WriteStaticClassFields(writer);
+        WriteDecoratedFunctionFields(writer);
+        WriteClasses(writer);
+    }
+
+    public void WriteModuleSupport(CSharpSourceWriter writer)
+    {
+        EnsureInitialized();
+        ResetScopes();
+        _managerExpression = "__manager";
+        _globalPrefix = string.Empty;
+        WriteClassSupportMethods(writer);
+        WriteTopLevelFunctions(writer);
+        WriteExtensionMethods(writer);
+    }
+
+    public void WriteChildExecuteMethod(CSharpSourceWriter writer)
+    {
+        EnsureInitialized();
+        writer.WriteLine();
+        writer.WriteLine($"private void __exec_{_moduleId}()");
+        writer.WriteLine("{");
+        writer.Indent();
+        ResetScopes();
+        PushScope();
+        _functionDepth = 0;
+        _inAsyncFunction = false;
+        _managerExpression = "__manager";
+        _globalPrefix = string.Empty;
+        _topLevelAssignedInEmit.Clear();
+        WriteReflectionMetadataRegistrations(writer);
+        EmitModuleBody(writer);
+        writer.Dedent();
+        writer.WriteLine("}");
+    }
+
+    public void WriteRootExecuteMethod(CSharpSourceWriter writer)
+    {
+        EnsureInitialized();
+        ResetScopes();
+        PushScope();
+        _functionDepth = 0;
+        _inAsyncFunction = false;
+        _managerExpression = "__manager";
+        _globalPrefix = string.Empty;
+        _topLevelAssignedInEmit.Clear();
+        writer.WriteLine();
+        if (_persisted is null)
+        {
+            writer.WriteLine("public void Execute(global::Old8Lang.Runtime.Contracts.IlExecutionContext context)");
+        }
+        else
+        {
+            writer.WriteLine("private void __ExecuteCore(global::Old8Lang.Runtime.Contracts.IlExecutionContext context)");
+        }
+        writer.WriteLine("{");
+        writer.Indent();
+        writer.WriteLine("__manager = context.Manager;");
+        WriteReflectionMetadataRegistrations(writer);
+        foreach (var child in _childModules)
+        {
+            writer.WriteLine($"__exec_{child.ModuleId}();");
+        }
+
+        EmitModuleBody(writer);
+        writer.Dedent();
+        writer.WriteLine("}");
+        if (_persisted is not null)
+        {
+            writer.WriteLine();
+            writer.WriteLine("void global::Old8Lang.Runtime.Contracts.IOld8CompiledModule.Execute(" +
+                             "global::Old8Lang.Runtime.Contracts.IlExecutionContext context) => __ExecuteCore(context);");
+        }
+    }
+
+    private void EmitModuleBody(CSharpSourceWriter writer)
+    {
+        DeclareHoistedLocals(writer, _program);
+        EmitUserTypeRegistration(writer);
+        EmitDecoratedFunctionInitializers(writer);
+        EmitExtensionRegistrations(writer);
+        EmitStaticFieldInitializers(writer);
+        if (_isRootModule)
+        {
+            EmitImportedVariableInitializers(writer);
+        }
+        foreach (var statement in _program.ImportStatements)
+        {
+            if (statement is FuncInit or AsyncFuncInit or ClassInit or ExtensionDeclaration or EnumInit
+                or ImportStatement or NativeStatement or ExternStatement)
+            {
+                continue;
+            }
+
+            throw Unsupported($"R1 转译器暂不支持声明 {statement.GetType().Name}", statement.Position);
+        }
+
+        EmitStatements(writer, _program.OtherStatements);
+        EmitPendingFunctions(writer);
+        writer.WriteRaw("#line default\n");
+    }
+
+    private void EmitImportedVariableInitializers(CSharpSourceWriter writer)
+    {
+        foreach (var (localName, symbol) in _imports.Variables)
+        {
+            var target = GlobalFieldName(localName);
+            var source = ProviderMember(symbol, "__g_" + symbol.Name);
+            writer.WriteLine($"{target} = {source};");
+            writer.WriteLine($"{GlobalInitName(localName)} = true;");
+            _topLevelAssignedInEmit.Add(localName);
+        }
+    }
+
+    private string ProviderMember(ImportedModuleSymbol symbol, string rawName) =>
+        $"{_globalPrefix}{symbol.ModulePrefix}{CSharpIdentifierEscaper.Escape(rawName)}";
+
+    private string ProviderMember(ImportedModuleRef module, string rawName) =>
+        $"{_globalPrefix}{module.ModulePrefix}{CSharpIdentifierEscaper.Escape(rawName)}";
+
+    private string ModuleMemberVisibility => _isRootModule ? "private" : "private";
+
+    private void WriteFields(CSharpSourceWriter writer)
+    {
+        var visibility = ModuleMemberVisibility;
+        foreach (var slot in _plan.TopLevel.Values)
+        {
+            writer.WriteLine($"{visibility} {slot.CSharpType} {FieldName(slot.Name)};");
+            writer.WriteLine($"{visibility} string? {AnnotationFieldName(slot.Name)};");
+            writer.WriteLine($"{visibility} bool {GlobalInitName(slot.Name)};");
+            if (slot.HasDeletion)
+            {
+                writer.WriteLine($"{visibility} bool {AliveName(slot.Name)} = true;");
+            }
+        }
+
+        if (_plan.TopLevel.Count > 0) writer.WriteLine();
+    }
+
+    public void WriteExportGlobals(CSharpSourceWriter writer)
+    {
         writer.WriteLine();
         writer.WriteLine("public void ExportGlobals(global::Old8Lang.Interpreter.VariateManager target)");
         writer.WriteLine("{");
         writer.Indent();
-        foreach (var name in _topLevelTypes.Keys)
+        if (!_isRootModule)
         {
-            var field = "__g_" + CSharpIdentifierEscaper.Escape(name);
+            writer.Dedent();
+            writer.WriteLine("}");
+            return;
+        }
+
+        foreach (var slot in _plan.TopLevel.Values)
+        {
+            var field = FieldName(slot.Name);
             writer.WriteLine(
-                $"target.Set(new global::Old8Lang.AST.Expression.LangId({CSharpLiteralEncoder.String(name)}), " +
-                $"global::Old8Lang.InstanceMethods.Core.IlValueBridge.Wrap({field}));");
+                $"global::Old8Lang.Runtime.IlSupport.RuntimeGlobalWriter.Write(" +
+                $"{CSharpLiteralEncoder.String(slot.Name)}, {field});");
         }
 
         writer.Dedent();
         writer.WriteLine("}");
-        writer.Dedent();
-        writer.WriteLine("}");
-        writer.Dedent();
-        writer.WriteLine("}");
-        return new TranspiledModule(writer.ToSource(), GeneratedNamespace, DefaultModuleClassName,
-            $"{GeneratedNamespace}.{DefaultModuleClassName}");
+    }
+
+    private void EmitStatements(CSharpSourceWriter writer, IEnumerable<OldStatement> statements)
+    {
+        foreach (var statement in statements)
+        {
+            EmitStatement(writer, statement);
+        }
     }
 
     private void EmitStatement(CSharpSourceWriter writer, OldStatement statement)
@@ -164,108 +323,164 @@ public sealed class CSharpTranspiler
             var file = !string.IsNullOrEmpty(statement.Position.FileName)
                 ? statement.Position.FileName
                 : _sourcePath;
+            writer.WriteLine(
+                $"global::Old8Lang.Runtime.IlSupport.IlExecutionLocationTracker.Mark(" +
+                $"{CSharpLiteralEncoder.String(file)}, {statement.Position.Line}, {Math.Max(0, statement.Position.Column)});");
             writer.WriteRaw($"#line {statement.Position.Line} {CSharpLiteralEncoder.String(file)}\n");
         }
 
         switch (statement)
         {
-            case SetStatement { Id: { } id } set:
-                if (id.IdName == "_")
-                {
-                    writer.WriteLine(EmitExpression(set.Value) + ";");
-                    break;
-                }
-
-                if (!_topLevelTypes.ContainsKey(id.IdName))
-                {
-                    throw Unsupported($"R0 转译器暂不支持赋值目标 {id.IdName}", set.Position);
-                }
-
-                var targetType = _topLevelTypes[id.IdName];
-                var valueExpression = EmitExpression(set.Value);
-                var cast = targetType == "object?" ? string.Empty : $"({targetType})";
-                writer.WriteLine($"__g_{CSharpIdentifierEscaper.Escape(id.IdName)} = {cast}({valueExpression});");
+            case SetStatement set:
+                EmitSet(writer, set);
                 break;
-            case FuncRunStatement { Expression: CallExpression call } when IsPrintCall(call):
-                EmitPrintCall(writer, call.Id.IdName, call.Arguments);
+            case FuncRunStatement { Expression: not null } run:
+                writer.WriteLine(EmitExpression(run.Expression) + ";");
                 break;
-            case FuncRunStatement { Expression: FunctionCallExpression call } when IsPrintCall(call):
-                EmitPrintCall(writer, ((LangId)call.FunctionExpression).IdName, call.Arguments);
+            case IfStatement ifStatement:
+                EmitIf(writer, ifStatement);
+                break;
+            case WhileStatement whileStatement:
+                EmitWhile(writer, whileStatement);
+                break;
+            case ForInStatement forIn:
+                EmitForIn(writer, forIn);
+                break;
+            case AsyncForInStatement asyncForIn:
+                EmitAsyncForIn(writer, asyncForIn);
+                break;
+            case ForStatement forStatement:
+                EmitFor(writer, forStatement);
+                break;
+            case BreakStatement:
+                writer.WriteLine(_inFinally
+                    ? EmitFinallyControlSignal("Break")
+                    : "break;");
+                break;
+            case ContinueStatement:
+                writer.WriteLine(_inFinally
+                    ? EmitFinallyControlSignal("Continue")
+                    : "continue;");
+                break;
+            case DelStatement del:
+                EmitDel(writer, del);
+                break;
+            case BlockStatement block:
+                EmitBlock(writer, block);
+                break;
+            case ReturnStatement returnStatement:
+                EmitReturn(writer, returnStatement);
+                break;
+            case FuncInit or AsyncFuncInit or ClassInit or ExtensionDeclaration or EnumInit
+                or NativeStatement or ExternStatement or ImportStatement:
+                break;
+            case TryStatement tryStatement:
+                EmitTry(writer, tryStatement);
+                break;
+            case SwitchStatement switchStatement:
+                EmitSwitch(writer, switchStatement);
+                break;
+            case SelectStatement selectStatement:
+                EmitSelect(writer, selectStatement);
+                break;
+            case DeferStatement deferStatement:
+                EmitDefer(writer, deferStatement);
+                break;
+            case UsingStatement usingStatement:
+                EmitUsing(writer, usingStatement);
+                break;
+            case YieldStatement yieldStatement:
+                EmitYield(writer, yieldStatement);
+                break;
+            case ThrowStatement throwStatement:
+                EmitThrow(writer, throwStatement);
                 break;
             default:
-                throw Unsupported($"R0 转译器暂不支持语句 {statement.GetType().Name}", statement.Position);
+                throw Unsupported($"R1 转译器暂不支持语句 {statement.GetType().Name}", statement.Position);
         }
     }
 
-    private static bool IsPrintCall(CallExpression call) => IsPrintName(call.Id.IdName);
-
-    private static bool IsPrintCall(FunctionCallExpression call) =>
-        call.FunctionExpression is LangId id && IsPrintName(id.IdName);
-
-    private static bool IsPrintName(string name) => name is "PrintLine" or "printLine" or "print" or "Print";
-
-    private void EmitPrintCall(CSharpSourceWriter writer, string name, IReadOnlyList<LangExpression> arguments)
+    private string EmitFinallyControlSignal(string kind)
     {
-        _ = name;
-        var text = arguments.Count == 0 ? "\"\"" : EmitExpression(arguments[0]);
-        writer.WriteLine(
-            "global::Old8Lang.ExecutionOutput.WriteLine(" +
-            $"global::Old8Lang.Runtime.VMValueFormatter.ToDisplayString(" +
-            $"global::Old8Lang.InstanceMethods.Core.IlValueBridge.Wrap({text})));");
-    }
-
-    private string EmitExpression(LangExpression? expression)
-    {
-        return expression switch
+        var throwSignal =
+            $"throw global::Old8Lang.Runtime.IlSupport.IlControlSignalException.{kind}();";
+        if (_finallyExceptionGuard is null)
         {
-            null => "null",
-            ScalarLiteralExpression literal => EmitLiteral(literal),
-            IntLangValue intValue => intValue.Value.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            DoubleLangValue doubleValue => CSharpLiteralEncoder.Double(doubleValue.Value),
-            StringLangValue stringValue => CSharpLiteralEncoder.String(stringValue.Value),
-            BoolLangValue boolValue => boolValue.Value ? "true" : "false",
-            LangId id when id.IdName == "null" => "null",
-            LangId id => $"__g_{CSharpIdentifierEscaper.Escape(id.IdName)}",
-            Operation operation => EmitOperation(operation),
-            CallExpression call when IsPrintCall(call) =>
-                "global::Old8Lang.ExecutionOutput.WriteLine(" +
-                $"global::Old8Lang.Runtime.VMValueFormatter.ToDisplayString(" +
-                $"global::Old8Lang.InstanceMethods.Core.IlValueBridge.Wrap(" +
-                $"{EmitExpression(call.Arguments.FirstOrDefault())})));",
-            _ => throw Unsupported($"R0 转译器暂不支持表达式 {expression.GetType().Name}", expression.Position)
-        };
-    }
+            return throwSignal;
+        }
 
-    private static string EmitLiteral(ScalarLiteralExpression literal)
-    {
-        return literal.Kind switch
+        if (_finallyDoneLabel is null)
         {
-            LiteralKind.Int => Convert.ToInt32(literal.LiteralValue).ToString(System.Globalization.CultureInfo.InvariantCulture),
-            LiteralKind.Double => CSharpLiteralEncoder.Double(Convert.ToDouble(literal.LiteralValue)),
-            LiteralKind.String or LiteralKind.RawString => CSharpLiteralEncoder.String(literal.LiteralValue as string ?? string.Empty),
-            LiteralKind.Bool => Convert.ToBoolean(literal.LiteralValue) ? "true" : "false",
-            LiteralKind.Char => CSharpLiteralEncoder.Char(Convert.ToChar(literal.LiteralValue)),
-            LiteralKind.Null or LiteralKind.Void => "null",
-            _ => throw new CompilerException($"ROSLYN_R0_UNSUPPORTED: 不支持字面量 {literal.Kind}", literal.Position)
-        };
-    }
+            return _pendingFinallySignal is null
+                ? $"if (!{_finallyExceptionGuard}) {throwSignal}"
+                : $"if (!{_finallyExceptionGuard} && ({_pendingFinallySignal} is null || " +
+                  $"{_pendingFinallySignal}.Kind != global::Old8Lang.Runtime.IlSupport.IlControlKind.Return)) {throwSignal}";
+        }
 
-    private string EmitOperation(Operation operation)
-    {
-        var left = EmitExpression(operation.Left);
-        var right = EmitExpression(operation.Right);
-        return operation.Opera switch
+        if (_pendingFinallySignal is null)
         {
-            LangTokenType.Plus => $"global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.Add({left}, {right})",
-            LangTokenType.Minus => $"({left} - {right})",
-            LangTokenType.Star => $"({left} * {right})",
-            LangTokenType.Slash => $"({left} / {right})",
-            LangTokenType.Equals => $"global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ToDisplayString({left}) == global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ToDisplayString({right})",
-            LangTokenType.NotEquals => $"global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ToDisplayString({left}) != global::Old8Lang.Runtime.IlSupport.IlDynamicIntrinsics.ToDisplayString({right})",
-            _ => throw Unsupported($"R0 转译器暂不支持运算符 {operation.OperaToString()}", operation.Position)
-        };
+            return $"if (!{_finallyExceptionGuard}) {throwSignal} else goto {_finallyDoneLabel};";
+        }
+
+        return $"if ({_finallyExceptionGuard} || ({_pendingFinallySignal} is not null && " +
+               $"{_pendingFinallySignal}.Kind == global::Old8Lang.Runtime.IlSupport.IlControlKind.Return)) " +
+               $"goto {_finallyDoneLabel}; {throwSignal}";
     }
 
-    private static CompilerException Unsupported(string message, SourcePosition position) =>
-        new($"ROSLYN_R0_UNSUPPORTED: {message}", position);
+    private void EmitBlock(CSharpSourceWriter writer, BlockStatement block)
+    {
+        writer.WriteLine("{");
+        writer.Indent();
+        PushScope();
+        try
+        {
+            PreRegisterFunctions(block);
+            EmitBlockLocals(writer, block);
+            EmitStatements(writer, block.ImportStatements);
+            EmitStatements(writer, block.OtherStatements);
+            EmitPendingFunctions(writer);
+        }
+        finally
+        {
+            PopScope();
+            writer.Dedent();
+            writer.WriteLine("}");
+        }
+    }
+
+    private void EmitBlockLocals(CSharpSourceWriter writer, BlockStatement block)
+    {
+        foreach (var statement in block.OtherStatements)
+        {
+            if (statement is SetStatement { Id: { } id } && id.IdName != "_" && FindLocal(id.IdName) is null)
+            {
+                if (_currentClassName is not null && _classes.TryGetValue(_currentClassName, out var currentClass) &&
+                    TryFindMember(currentClass, id.IdName, out var classField, out _, out _) && classField is not null)
+                {
+                    continue;
+                }
+
+                if (!_isRootModule && _imports.Variables.ContainsKey(id.IdName))
+                {
+                    continue;
+                }
+
+                var shadowsTopLevel = _plan.TopLevel.ContainsKey(id.IdName) && _functionDepth > 0 &&
+                                      !string.IsNullOrEmpty(id.AssumptionType);
+                if (!_plan.TopLevel.ContainsKey(id.IdName) || shadowsTopLevel)
+                {
+                    DeclareLocal(writer, id.IdName, id.AssumptionType);
+                }
+            }
+        }
+
+        DeclareTryHoistedLocals(writer, block);
+    }
+
+    private void EmitWhile(CSharpSourceWriter writer, WhileStatement whileStatement)
+    {
+        writer.WriteLine($"while ({EmitConditionExpression(whileStatement.Condition)})");
+        EmitBody(writer, whileStatement.Block);
+    }
+
 }

@@ -19,4 +19,6 @@ public sealed record CompilationOptions(
     bool DebugOutput = false,
     CompilerLogLevel LogLevel = CompilerLogLevel.Error,
     TextWriter? DiagnosticWriter = null,
-    IlEngineKind? Engine = null);
+    IlEngineKind? Engine = null,
+    bool UseCache = true,
+    bool UseDiskCache = true);

@@ -73,21 +73,11 @@ public sealed class HasMemberFunction : BaseGlobalFunction
         var obj = arguments[0];
         var memberName = (string)arguments[1]!;
 
-        if (obj is BytecodeObjectInstance instance)
+        if (obj is null)
         {
-            var vm = VMContext.CurrentVM;
-            if (vm != null)
-            {
-                var classMetadata = VMReflectionHelper.GetClassMetadataFromInstance(vm, instance);
-                if (classMetadata != null)
-                {
-                    bool hasMethod = VMReflectionHelper.HasMethod(vm, classMetadata, memberName);
-                    bool hasField = VMReflectionHelper.HasField(vm, classMetadata, memberName);
-                    return hasMethod || hasField;
-                }
-            }
+            return false;
         }
 
-        return false;
+        return ReflectionHelper.HasMember(obj, memberName);
     }
 }

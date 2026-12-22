@@ -175,8 +175,17 @@ public class AsyncObservationProbeTests
             Assert.True(result.Success, result.ErrorMessage);
 
             var assembly = alc.LoadFromAssemblyPath(dllPath);
-            var stateMachine = assembly.GetTypes().Single(t =>
+            var stateMachine = assembly.GetTypes().FirstOrDefault(t =>
                 t.Name.StartsWith("AsyncStateMachine_run_", StringComparison.Ordinal));
+            if (stateMachine is null)
+            {
+                // Roslyn 后端由 C# 编译器生成状态机，按 MoveNext 与提升字段定位 run 的状态机。
+                stateMachine = assembly.GetTypes().Single(t =>
+                    t.GetMethod("MoveNext", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public) is not null &&
+                    t.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
+                        .Any(field => field.Name.Contains("recv", StringComparison.Ordinal)));
+            }
+
             var fieldNames = stateMachine.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
                 .Select(f => f.Name)
                 .ToArray();

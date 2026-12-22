@@ -65,19 +65,21 @@ public class LegacyItemsAndCrossModeConsistencyTests
 
         _ = MigratedHostInspection.CompileAndRunIlWithManager(code, "direct_callvirt_test", "direct_callvirt_test");
 
-        // 反汇编最近生成的 DirectDispatchTarget.entry，验证已直接 callvirt 且不再回退 InvokeDynamicObjectMethod。
+        // 反汇编最近生成的 DirectDispatchTarget.entry，验证已直接 callvirt 且不再回退动态分派。
         var targetType = AppDomain.CurrentDomain.GetAssemblies()
-            .Where(a => a.IsDynamic)
             .Reverse()
             .SelectMany(a =>
             {
                 try { return a.GetTypes(); }
                 catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException)) { return []; }
             })
-            .FirstOrDefault(t => t.Name == "DirectDispatchTarget");
+            .FirstOrDefault(t => t.Name == "DirectDispatchTarget" ||
+                                 t.Name.EndsWith("DirectDispatchTarget", StringComparison.Ordinal));
 
         Assert.NotNull(targetType);
-        var entryMethod = targetType.GetMethod("entry", BindingFlags.Public | BindingFlags.Instance);
+        var entryMethod = targetType.GetMethod("entry", BindingFlags.Public | BindingFlags.Instance) ??
+                          targetType.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+                              .FirstOrDefault(method => method.Name.EndsWith("entry", StringComparison.Ordinal));
         Assert.NotNull(entryMethod);
         var disassembly = MigratedHostInspection.DisassembleIl(entryMethod);
         Assert.Contains("callvirt", disassembly, StringComparison.OrdinalIgnoreCase);

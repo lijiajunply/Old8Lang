@@ -147,26 +147,58 @@ public sealed class GetFunctionInfoFunction : BaseGlobalFunction
             return CreateFunctionMetadataInfoForVM(functionMetadata);
         }
 
-        // 情况 4: 对象 + 方法名 - 类方法
-        if (arguments.Length >= 2 && arguments[1] is string methodName &&
-            firstParam is BytecodeObjectInstance instance)
+        if (firstParam is Old8Lang.Runtime.IlSupport.IlCallable ilCallable)
         {
-            var vm = VMContext.CurrentVM;
-            if (vm is not null)
+            return CreateUserFunctionInfoForVM(ilCallable.Name, ilCallable.ParameterNames,
+                ilCallable.HasDefaultParams, ilCallable.IsGeneric);
+        }
+
+        // 情况 4: 对象 + 方法名 - 类方法
+        if (arguments.Length >= 2 && arguments[1] is string methodName)
+        {
+            var className = firstParam switch
             {
-                var classMetadata = VMReflectionHelper.GetClassMetadataFromInstance(vm, instance);
-                var method = classMetadata is null
-                    ? null
-                    : VMReflectionHelper.FindMethod(vm, classMetadata, methodName);
-                if (method is null)
+                BytecodeObjectInstance bytecode => bytecode.ClassName,
+                Old8Lang.Runtime.IlSupport.IlClassInstance il => il.ClassName,
+                _ => null
+            };
+            if (className is not null)
+            {
+                var vm = VMContext.CurrentVM;
+                if (vm is not null)
                 {
-                    throw new InvalidOperationException($"类 '{instance.ClassName}' 不存在方法 '{methodName}'");
+                    var classMetadata = VMReflectionHelper.GetClassMetadata(vm, className);
+                    var method = classMetadata is null
+                        ? null
+                        : VMReflectionHelper.FindMethod(vm, classMetadata, methodName);
+                    if (method is null)
+                    {
+                        throw new InvalidOperationException($"类 '{className}' 不存在方法 '{methodName}'");
+                    }
+                    return CreateClassMethodInfoForVM(method, className);
                 }
-                return CreateClassMethodInfoForVM(method, instance.ClassName);
             }
         }
 
         throw new InvalidOperationException("GetFunctionInfo 需要：全局函数名（字符串）、函数对象或对象+方法名");
+    }
+
+    private static LangValueType CreateUserFunctionInfoForVM(string name, IReadOnlyList<string> parameters,
+        bool hasDefaultParams, bool isGeneric)
+    {
+        var tuples = new List<TupleLangValue>
+        {
+            new TupleLangValue([new StringLangValue("name"), new StringLangValue(name)]),
+            new TupleLangValue([new StringLangValue("type"), new StringLangValue("user_function")]),
+            new TupleLangValue([
+                new StringLangValue("parameters"),
+                new ListLangValue(parameters.Select(parameter => (LangValueType)new StringLangValue(parameter)).ToList())
+            ]),
+            new TupleLangValue([new StringLangValue("parameterCount"), new IntLangValue(parameters.Count)]),
+            new TupleLangValue([new StringLangValue("hasDefaultParams"), new BoolLangValue(hasDefaultParams)]),
+            new TupleLangValue([new StringLangValue("isGeneric"), new BoolLangValue(isGeneric)])
+        };
+        return new DictionaryLangValue(tuples);
     }
 
     /// <summary>

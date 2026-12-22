@@ -88,6 +88,19 @@ public sealed class InvokeMethodFunction : BaseGlobalFunction
         var methodName = (string)arguments[1]!;
         var args = arguments[2];
 
+        if (obj is Old8Lang.Runtime.IlSupport.IlClassInstance ilClassInstance)
+        {
+            var ilArguments = args switch
+            {
+                null => [],
+                ListLangValue listValue => [.. listValue.Values.Select(Old8Lang.InstanceMethods.Core.IlValueBridge.Unwrap)],
+                object?[] array => array,
+                System.Collections.IEnumerable enumerable => [.. enumerable.Cast<object?>()],
+                _ => throw new InvalidOperationError(new SourcePosition(), "参数必须是列表")
+            };
+            return ilClassInstance.InvokeMethod(methodName, ilArguments, new SourcePosition());
+        }
+
         if (obj is not BytecodeObjectInstance instance)
         {
             throw new InvalidOperationException("对象不是类实例");

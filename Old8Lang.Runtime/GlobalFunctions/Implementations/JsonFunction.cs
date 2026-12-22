@@ -157,6 +157,9 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
             CharLangValue character => character.Value.ToString(),
             NullLangValue or VoidLangValue => null,
             BytecodeObjectInstance instance => ToVmJsonValue(GetBytecodeObjectJsonFields(instance), depth, manager),
+            Old8Lang.Runtime.IlSupport.IlClassInstance ilInstance => ToVmJsonObject(
+                ilInstance.GetJsonMembers().Select(member => ((object?)member.Key, (object?)member.Value)),
+                depth, manager),
             AnyLangValue instance => ToVmJsonValue(GetAnyValueJsonFields(instance, manager), depth, manager),
             IDictionary dictionary => ToVmJsonObject(
                 dictionary.Keys.Cast<object>().Select(key => ((object?)key, dictionary[key])), depth, manager),

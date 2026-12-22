@@ -244,6 +244,7 @@ public static class StructuralPatternRuntime
             AnyLangValue => true,
             BytecodeObjectInstance => true,
             NativeAnyLangValue => true,
+            Old8Lang.Runtime.IlSupport.IlClassInstance => true,
             LangObject => true,
             IDictionary => true,
             _ => false
@@ -341,6 +342,16 @@ public static class StructuralPatternRuntime
                 if (nativeAny.GetNativeObject() is { } nativeTarget)
                 {
                     return TryGetMember(nativeTarget, memberName, position, out value);
+                }
+
+                value = null;
+                return false;
+
+            case Old8Lang.Runtime.IlSupport.IlClassInstance ilInstance:
+                if (ilInstance.TryGetField(memberName, out var ilValue))
+                {
+                    value = ilValue;
+                    return true;
                 }
 
                 value = null;

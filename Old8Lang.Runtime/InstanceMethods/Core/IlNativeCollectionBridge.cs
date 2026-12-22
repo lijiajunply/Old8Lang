@@ -28,7 +28,7 @@ namespace Old8Lang.InstanceMethods.Core;
 /// 数组 <c>Set</c>）在执行后把包装值的变化同步回原生集合，因此别名仍能看到同一对象的变化。
 /// </para>
 /// </remarks>
-public static class IlNativeCollectionBridge
+public static partial class IlNativeCollectionBridge
 {
     /// <summary>会原地修改列表的方法名（大小写不敏感）。</summary>
     private static readonly HashSet<string> ListMutators = new(StringComparer.OrdinalIgnoreCase)
@@ -237,6 +237,13 @@ public static class IlNativeCollectionBridge
         if (method is null)
         {
             return false;
+        }
+
+        if (method is Old8Lang.InstanceMethods.Implementations.Generic.LangListToArrayMethod)
+        {
+            result = Old8Lang.InstanceMethods.Implementations.Generic.LangListToArrayMethod
+                .ToArrayNativeHelper(wrapped);
+            return true;
         }
 
         var manager = new VariateManager();
@@ -448,6 +455,11 @@ public static class IlNativeCollectionBridge
                     result = null;
                     return true;
                 }
+            }
+            else if (TryHandleDictionaryGetOrAdd(dict, methodName, argCount, arguments, out var getOrAddResult))
+            {
+                result = getOrAddResult;
+                return true;
             }
             else if (argCount == 1)
             {

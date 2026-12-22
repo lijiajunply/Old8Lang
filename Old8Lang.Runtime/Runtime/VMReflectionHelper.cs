@@ -17,7 +17,17 @@ public static class VMReflectionHelper
     public static ClassMetadata? GetClassMetadata(IVirtualMachine vm, string className)
     {
         var classMetadata = vm.GetGlobalVariable(className);
-        return classMetadata as ClassMetadata;
+        if (classMetadata is ClassMetadata metadata)
+        {
+            return metadata;
+        }
+
+        if (vm is IlVirtualMachineAdapter adapter)
+        {
+            return IlReflectionRegistry.TryGet(adapter.Manager, className);
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -38,6 +48,7 @@ public static class VMReflectionHelper
             string name => name,
             TypeLangValue typeValue => typeValue.Value,
             BytecodeObjectInstance instance => instance.ClassName,
+            Old8Lang.Runtime.IlSupport.IlClassInstance classInstance => classInstance.ClassName,
             ClassMetadata metadata => metadata.Name,
             _ => null
         };
@@ -87,6 +98,7 @@ public static class VMReflectionHelper
         {
             null => "Null",
             BytecodeObjectInstance instance => instance.ClassName,
+            Old8Lang.Runtime.IlSupport.IlClassInstance classInstance => classInstance.ClassName,
             // IL 模式把运行期错误绑定成 ExceptionWrapper，类型名取被包装的语言错误名
             // （如 ZeroDivisionError），让 typeof(e) 与解释器/虚拟机一致。
             ExceptionWrapper wrapper => wrapper.TypeName,
@@ -337,6 +349,10 @@ public static class VMReflectionHelper
 
         AddDistinct(typeNames, vm.GetInterfaces().Select(metadata => metadata.Name));
         AddDistinct(typeNames, vm.GetMixins().Select(metadata => metadata.Name));
+        if (vm is IlVirtualMachineAdapter adapter)
+        {
+            AddDistinct(typeNames, IlReflectionRegistry.GetTypeNames(adapter.Manager));
+        }
 
         return typeNames;
     }

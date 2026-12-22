@@ -105,6 +105,7 @@ public static class AsyncSequenceInstanceRuntime
             or NativeAsyncSequenceValue
             or AsyncSequenceLangValue
             or IlSyncGenerator
+            or IlSingleShotSequence
             or IlAsyncGeneratorStream
             or IAsyncSequenceProvider
             or IAsyncEnumerable<LangValueType>

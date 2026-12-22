@@ -29,7 +29,7 @@ public sealed class RecordTypeInfo(object identity, IReadOnlyList<RecordFieldSyn
 /// <summary>
 /// record 在解释器 / IL / 虚拟机之间共享的相等、哈希、打印和 with 复制规则。
 /// </summary>
-public static class RecordRuntime
+public static partial class RecordRuntime
 {
     private const int MaxPrintDepth = 12;
     private static readonly ConditionalWeakTable<Type, RecordTypeInfo> IlRecords = new();
@@ -337,6 +337,8 @@ public static class RecordRuntime
                 typeName = ilObject.GetType().Name;
                 items = [.. ilInfo.Fields.Select(f => ReadIlRecordField(ilObject, f.Name))];
                 return true;
+            case Old8Lang.Runtime.IlSupport.IlClassInstance { IsRecordInstance: true } ilRecord:
+                return TryGetRecordPositionalItems(ilRecord, out items, out typeName);
             default:
                 return false;
         }
@@ -353,6 +355,8 @@ public static class RecordRuntime
                 return [.. vmRecord.Metadata.RecordFields.Select(f => (f.Name, f.TypeName))];
             case LangObject ilObject when TryGetIlRecord(ilObject.GetType(), out var ilInfo):
                 return [.. ilInfo.Fields.Select(f => (f.Name, f.Type))];
+            case Old8Lang.Runtime.IlSupport.IlClassInstance { IsRecordInstance: true } ilRecord:
+                return GetIlRecordFieldDefinitions(ilRecord);
             default:
                 return null;
         }
@@ -388,6 +392,8 @@ public static class RecordRuntime
                     return false;
                 value = ReadIlRecordField(ilObject, fieldName);
                 return true;
+            case Old8Lang.Runtime.IlSupport.IlClassInstance { IsRecordInstance: true } ilRecord:
+                return TryGetIlRecordField(ilRecord, fieldName, out value);
             default:
                 return false;
         }
@@ -491,6 +497,8 @@ public static class RecordRuntime
 
     public static object CloneIlRecord(object? target, SourcePosition position)
     {
+        if (target is Old8Lang.Runtime.IlSupport.IlClassInstance { IsRecordInstance: true } ilRecord)
+            return ilRecord.CloneRecord();
         if (target is not LangObject langObject || !IlRecords.TryGetValue(target.GetType(), out _))
             throw new InvalidOperationError(position, "with 左值必须是 record 实例");
         var cloneMethod = typeof(object).GetMethod("MemberwiseClone",
@@ -500,6 +508,8 @@ public static class RecordRuntime
 
     public static object ApplyIlRecordUpdates(object clone, string[] names, object?[] values, SourcePosition position)
     {
+        if (clone is Old8Lang.Runtime.IlSupport.IlClassInstance { IsRecordInstance: true } ilRecord)
+            return ApplyIlRecordUpdates(ilRecord, names, values, position);
         if (clone is not LangObject || !IlRecords.TryGetValue(clone.GetType(), out var info))
             throw new InvalidOperationError(position, "with 左值必须是 record 实例");
         for (int i = 0; i < names.Length; i++)

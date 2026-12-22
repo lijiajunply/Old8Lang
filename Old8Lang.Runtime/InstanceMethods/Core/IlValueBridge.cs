@@ -82,9 +82,11 @@ public static class IlValueBridge
             case decimal decimalValue:
                 return new DoubleLangValue((double)decimalValue);
             case string stringValue:
-                return new StringLangValue(stringValue);
+                return StringLangValue.Create(stringValue);
             case char charValue:
                 return new CharLangValue(charValue);
+            case Old8Lang.Runtime.IlSupport.IlCallable callable:
+                return new Old8Lang.Runtime.IlSupport.IlCallableFuncLangValue(callable);
             case Delegate function:
                 return WrapFunction(function);
             case Task task:
@@ -150,6 +152,10 @@ public static class IlValueBridge
                 tupleValue.ItemValues.AddRange(itemValues);
                 return tupleValue;
             }
+            case Old8Lang.Runtime.NativeLazySequenceValue:
+            case Old8Lang.Runtime.IlSupport.IlSingleShotSequence:
+            case Old8Lang.Runtime.IlSupport.IlSyncGenerator:
+                return new NativeAnyLangValue(value);
             case IEnumerable enumerable:
             {
                 visited ??= new Dictionary<object, LangValueType>(ReferenceEqualityComparer.Instance);
@@ -244,6 +250,8 @@ public static class IlValueBridge
             }
             case IlDelegateFuncLangValue delegateFunc:
                 return delegateFunc.Function;
+            case Old8Lang.Runtime.IlSupport.IlCallableFuncLangValue callableFunc:
+                return callableFunc.Callable;
             case NativeAnyLangValue nativeValue:
                 return nativeValue.GetNativeObject();
             default:

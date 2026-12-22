@@ -5,6 +5,56 @@
       "id": "r0-minimal",
       "stage": "R0",
       "gate": "RoslynParityGateTests.R0_MinimalProgram_RunsRealCSharpAndExportsGlobals"
+    },
+    {
+      "id": "r1-core",
+      "stage": "R1",
+      "gate": "RoslynParityGateTests.R1_LexicalControlFlowCollections_DiffMatchesLegacyEmit"
+    },
+    {
+      "id": "r1-lexical",
+      "stage": "R1",
+      "gate": "RoslynConformanceGateTests.R1_Suites_RoslynEngineMatchesContract"
+    },
+    {
+      "id": "r1-controlflow",
+      "stage": "R1",
+      "gate": "RoslynConformanceGateTests.R1_Suites_RoslynEngineMatchesContract"
+    },
+    {
+      "id": "r1-collections",
+      "stage": "R1",
+      "gate": "RoslynConformanceGateTests.R1_Suites_RoslynEngineMatchesContract"
+    },
+    {
+      "id": "r1-operators",
+      "stage": "R1",
+      "gate": "RoslynConformanceGateTests.R1_Suites_RoslynEngineMatchesContract"
+    },
+    {
+      "id": "r2-functions",
+      "stage": "R2",
+      "gate": "RoslynConformanceGateTests.R1_Suites_RoslynEngineMatchesContract"
+    },
+    {
+      "id": "r2-contracts",
+      "stage": "R2",
+      "gate": "RoslynParityGateTests.R2_Contracts_RequiresEnsuresSnapshotsAndErrorMembers_DiffMatchesLegacyEmit"
+    },
+    {
+      "id": "r3-classes",
+      "stage": "R3",
+      "gate": "RoslynConformanceGateTests.R3_01_ClassesAndInheritance_RoslynEngineMatchesContract"
+    },
+    {
+      "id": "r3-patterns",
+      "stage": "R3",
+      "gate": "RoslynConformanceGateTests.R3_03_PatternsAndSwitch_RoslynEngineMatchesContract"
+    },
+    {
+      "id": "r3-types",
+      "stage": "R3",
+      "gate": "RoslynConformanceGateTests.R3_03_TypesAndAnnotations_RoslynEngineMatchesContract"
     }
   ]
 }

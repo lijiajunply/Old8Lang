@@ -362,7 +362,15 @@ public static class Compiler
             var effectiveOptions = ActiveOptions.Value ?? new CompilationOptions();
             if (ResolveIlEngine(effectiveOptions) == IlEngineKind.RoslynCSharp)
             {
-                return RoslynIlCompiler.CompileInMemory(statement, path, i, effectiveOptions, debugMap);
+                try
+                {
+                    return RoslynIlCompiler.CompileInMemory(statement, path, i, effectiveOptions, debugMap);
+                }
+                catch (Exception ex)
+                {
+                    CompilerCompilationPipeline.LogCompilationFailure(ex, path);
+                    throw;
+                }
             }
 
             DeletionAnalysis.Current.Value = DeletionAnalysis.Analyze(statement);
@@ -485,7 +493,7 @@ public static class Compiler
         }
     }
 
-    /// <summary>解析当前应使用的 IL 后端引擎；R0–R4 默认 LegacyEmit。</summary>
+    /// <summary>解析当前应使用的 IL 后端引擎；默认 RoslynCSharp，可用 O8_IL_ENGINE=legacy 回退。</summary>
     public static IlEngineKind ResolveIlEngine(CompilationOptions? options = null)
     {
         if (options?.Engine is { } explicitEngine)
@@ -512,8 +520,8 @@ public static class Compiler
         };
     }
 
-    /// <summary>默认 IL 引擎（R0–R4 保持 LegacyEmit，R5 切换为 RoslynCSharp）。</summary>
-    public static IlEngineKind DefaultIlEngine { get; set; } = IlEngineKind.LegacyEmit;
+    /// <summary>默认 IL 引擎（R5 起为 RoslynCSharp；保留 O8_IL_ENGINE=legacy 紧急回退）。</summary>
+    public static IlEngineKind DefaultIlEngine { get; set; } = IlEngineKind.RoslynCSharp;
 
     /// <summary>编译整个源文件路径对应的程序入口。</summary>
     public static Action Compile(string path, ILangInterpreter i) =>

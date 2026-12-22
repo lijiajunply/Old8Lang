@@ -2,7 +2,6 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler;
 using Old8Lang.Compiler.Roslyn;
-using Old8Lang.Compiler.Verification;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
@@ -10,7 +9,7 @@ using Old8Lang.Runtime.Contracts;
 
 namespace Old8Lang.Tests.Conformance.Language;
 
-/// <summary>Roslyn 后端真实转译门禁：已点亮语法族不允许回退到解释器桥接。</summary>
+/// <summary>R0 Roslyn 后端真实转译门禁：已点亮的最小语法族不允许回退到解释器桥接。</summary>
 public class RoslynParityGateTests
 {
     private const string MinimalCode = "a <- 1 + 2\nPrintLine(a)\n";
@@ -49,7 +48,7 @@ public class RoslynParityGateTests
         Assert.Contains("__g_a = ", source);
         Assert.Contains("IlDynamicIntrinsics.Add(1, 2)", source);
         Assert.Contains("ExportGlobals", source);
-        Assert.Contains("IlValueBridge.Wrap(__g_a)", source);
+        Assert.Contains("RuntimeGlobalWriter.Write(\"a\", __g_a)", source);
         Assert.DoesNotContain("IlAstBridge", source);
         Assert.DoesNotContain("RuntimeVisitors", source);
         Assert.DoesNotContain("__Source", source);
@@ -60,7 +59,7 @@ public class RoslynParityGateTests
     public void R0_MinimalProgram_PassesEcmaIlVerification()
     {
         var interpreter = new LangInterpreter();
-        var result = EcmaIlVerificationService.Verify(
+        var result = Old8Lang.Compiler.Verification.EcmaIlVerificationService.Verify(
             interpreter,
             MinimalCode,
             "r0_minimal.old8",
@@ -70,20 +69,195 @@ public class RoslynParityGateTests
     }
 
     [Fact]
-    public void R0_DefaultEngine_RemainsLegacyEmit()
+    public void R5_DefaultEngine_IsRoslynAndLegacyRemainsSelectable()
     {
-        Assert.Equal(IlEngineKind.LegacyEmit, Old8Lang.Compiler.Compiler.DefaultIlEngine);
+        Assert.Equal(IlEngineKind.RoslynCSharp, Old8Lang.Compiler.Compiler.DefaultIlEngine);
+        Assert.Equal(IlEngineKind.RoslynCSharp,
+            Old8Lang.Compiler.Compiler.ResolveIlEngine(new CompilationOptions(Engine: null)));
+        Assert.Equal(IlEngineKind.LegacyEmit,
+            Old8Lang.Compiler.Compiler.ResolveIlEngine(
+                new CompilationOptions(Engine: IlEngineKind.LegacyEmit)));
     }
 
+    private const string R1CoreCode = """
+        i <- 2147483647
+        sci <- 1.5e3
+        frac <- 3.25
+        PrintLine($"num={i},{sci},{Type(sci)},{frac}")
+        PrintLine(true)
+        PrintLine(false)
+        PrintLine(null)
+        PrintLine("eq=" + (null == null).ToStr())
+        v <- 10
+        alias <- v
+        del v
+        v <- 20
+        PrintLine($"{alias},{v}")
+        nums <- [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        s1 <- nums[0:5]
+        PrintLine($"{s1.Length},{s1[0]},{s1[4]}")
+        r1 <- [1~5]
+        PrintLine($"{r1.Length},{r1[0]},{r1[4]}")
+        lst <- {1, 2}
+        dict <- {"a": 1, "b": 2}
+        dictA <- dict["a"]
+        PrintLine($"{lst.Count()},{lst[0]},{dictA},{dict.Count()}")
+        combined <- [1, ...[2, 3], 4]
+        PrintLine($"{combined.Length},{combined[3]}")
+        total <- 0
+        for k <- 0, k < 5, k <- k + 1 {
+            if k == 2 { continue }
+            total <- total + k
+        }
+        w <- 0
+        while w < 3 {
+            w <- w + 1
+        }
+        for x in [10, 20] {
+            total <- total + x
+        }
+        PrintLine($"{total},{w}")
+        Assert.Equal(3, w)
+        Assert.True(w == 3)
+        """;
+
     [Fact]
-    public void R0_UnsupportedSyntax_ReportsExplicitErrorInsteadOfInterpreterFallback()
+    public void R1_LexicalControlFlowCollections_DiffMatchesLegacyEmit()
+    {
+        var legacy = RunWithEngine(R1CoreCode, "r1_core.old8", IlEngineKind.LegacyEmit,
+            ["i", "sci", "frac", "alias", "v", "total", "w", "combined"]);
+        var roslyn = RunWithEngine(R1CoreCode, "r1_core.old8", IlEngineKind.RoslynCSharp,
+            ["i", "sci", "frac", "alias", "v", "total", "w", "combined"]);
+
+        Assert.Equal(legacy.Output, roslyn.Output);
+        Assert.Equal(legacy.Globals, roslyn.Globals);
+    }
+
+    private static (string Output, Dictionary<string, string> Globals) RunWithEngine(
+        string code,
+        string fileName,
+        IlEngineKind engine,
+        IReadOnlyList<string> observedGlobals)
     {
         var interpreter = new LangInterpreter();
-        var ast = interpreter.Build("piece <- dsl echo \"\"\"\nbody\n\"\"\"\n", "r0_unsupported.old8");
+        var ast = interpreter.Build(code, fileName);
+        var action = Old8Lang.Compiler.Compiler.Compile(
+            ast,
+            fileName,
+            interpreter,
+            new CompilationOptions(Engine: engine));
+        using var writer = new StringWriter();
+        using (ExecutionOutput.PushOut(writer))
+        {
+            action();
+        }
 
-        var exception = Assert.Throws<CompilerException>(() =>
-            RoslynIlCompiler.GenerateSource(ast, "r0_unsupported.old8"));
+        var globals = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var name in observedGlobals)
+        {
+            var value = interpreter.Manager.GetValue(new LangId(name));
+            globals[name] = value is null ? "<null>" : $"{value.TypeToString()}:{value.ToDisplayString()}";
+        }
 
-        Assert.Contains("ROSLYN_R", exception.Message);
+        return (writer.ToString().Replace("\r\n", "\n"), globals);
+    }
+
+    private const string R2ContractsCode = """
+        func floorAt(x:int, lower:int):int
+            requires { lower >= 0 }
+            ensures { result >= lower }
+            ensures { result >= x }
+        {
+            if x < lower { return lower }
+            return x
+        }
+        func mutate(x:int):int
+            requires { x >= 0 }
+            ensures { result >= x }
+        {
+            x <- 0
+            return x
+        }
+        PrintLine(floorAt(-3, 2).ToStr())
+        try { PrintLine(floorAt(4, -1).ToStr()) } catch (e) { PrintLine(e.ErrorCode) }
+        try { PrintLine(mutate(5).ToStr()) } catch (e) { PrintLine(e.ErrorCode) }
+        try {
+            floorAt(4, -1)
+        } catch (e) {
+            PrintLine(e.ContractOwner)
+            PrintLine(e.ClauseIndex.ToStr())
+            PrintLine(e.ClauseText)
+            PrintLine((e.CallPosition == null).ToStr())
+        }
+        """;
+
+    [Fact]
+    public void R2_Contracts_RequiresEnsuresSnapshotsAndErrorMembers_DiffMatchesLegacyEmit()
+    {
+        var legacy = RunWithEngine(R2ContractsCode, "r2_contracts.old8", IlEngineKind.LegacyEmit, []);
+        var roslyn = RunWithEngine(R2ContractsCode, "r2_contracts.old8", IlEngineKind.RoslynCSharp, []);
+
+        Assert.Equal(legacy.Output, roslyn.Output);
+        Assert.Contains("PRECONDITION_ERROR", roslyn.Output);
+        Assert.Contains("POSTCONDITION_ERROR", roslyn.Output);
+    }
+
+    private const string R3RecordsUnionsCode = """
+        record User(id:int, name:string) {
+            public func Label():string -> this.name + "#" + this.id.ToStr()
+        }
+        record Other(id:int, name:string) {}
+        a <- User(1, "a")
+        b <- User(1, "a")
+        o <- Other(1, "a")
+        c <- a with { name <- "b" }
+        PrintLine((a == b).ToStr() + "/" + (a == o).ToStr() + "/" + c.Label())
+        (id, name) <- c
+        PrintLine(id.ToStr() + ":" + name)
+        m <- Dict()
+        m[a] <- "va"
+        m[o] <- "vo"
+        PrintLine(m[b] + "/" + m[Other(1, "a")])
+        json <- JsonSerialize(a)
+        back <- JsonDeserializeRecord(json, User(0, ""))
+        PrintLine((back == a).ToStr())
+        union LoadState<T> {
+            Idle
+            Busy(mark: int)
+            Done(value: T)
+        }
+        x <- LoadState<string>.Done("x")
+        y <- LoadState<string>.Done("x")
+        z <- LoadState<int>.Done(1)
+        PrintLine((x == y).ToStr() + "/" + (x == z).ToStr() + "/" + LoadState<string>.Idle.ToStr())
+        PrintLine(switch x {
+            case LoadState.Idle -> "idle"
+            case LoadState.Done(v) -> "done:" + v
+            case LoadState.Busy(m) -> "busy:" + m.ToStr()
+        })
+        uj <- JsonSerialize(x)
+        ub <- JsonDeserializeRecord(uj, LoadState<string>.Idle)
+        PrintLine((ub == x).ToStr() + "/" + ub.ToStr())
+        err <- ""
+        try {
+            bad <- LoadState<string>.Done(7)
+            PrintLine("bad")
+        } catch (e) {
+            err <- typeof(e).Name
+        }
+        PrintLine(err)
+        """;
+
+    [Fact]
+    public void R3_RecordsUnionsAndPatterns_DiffMatchesLegacyEmit()
+    {
+        var legacy = RunWithEngine(R3RecordsUnionsCode, "r3_records_unions.old8", IlEngineKind.LegacyEmit, []);
+        var roslyn = RunWithEngine(R3RecordsUnionsCode, "r3_records_unions.old8", IlEngineKind.RoslynCSharp, []);
+
+        Assert.Equal(legacy.Output, roslyn.Output);
+        Assert.Contains("true/false/b#1", roslyn.Output);
+        Assert.Contains("done:x", roslyn.Output);
+        Assert.Contains("true/LoadState.Done(\"x\")", roslyn.Output);
+        Assert.Contains("TypeError", roslyn.Output);
     }
 }

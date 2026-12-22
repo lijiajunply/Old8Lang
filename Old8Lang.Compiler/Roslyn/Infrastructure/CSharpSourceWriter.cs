@@ -3,7 +3,9 @@ using Microsoft.CodeAnalysis.CSharp;
 
 namespace Old8Lang.Compiler.Roslyn.Infrastructure;
 
-/// <summary>把 Old8Lang 标识符安全转义为合法的 C# 标识符。</summary>
+/// <summary>
+/// 把 Old8Lang 标识符安全转义为合法的 C# 标识符。
+/// </summary>
 public static class CSharpIdentifierEscaper
 {
     private static readonly HashSet<string> Keywords =
@@ -53,7 +55,9 @@ public static class CSharpIdentifierEscaper
     }
 }
 
-/// <summary>结构化 C# 源码写出器：缩进管理、<c>#line</c> 指令、字面量安全编码。</summary>
+/// <summary>
+/// 结构化 C# 源码写出器：缩进管理、<c>#line</c> 指令、字面量安全编码。
+/// </summary>
 public sealed class CSharpSourceWriter
 {
     private readonly StringBuilder _builder = new(4096);

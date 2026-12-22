@@ -44,7 +44,8 @@ public static class IfPatternRuntime
         return ["t", node.TypeName, node.BindingName];
     }
 
-    public static object?[]? TryMatchDescriptor(object?[] descriptor, object? value)
+    public static object?[]? TryMatchDescriptor(object?[] descriptor, object? value,
+        VariateManager? manager = null)
     {
         if (descriptor.Length < 2 || descriptor[0] is not string kind)
             return null;
@@ -54,7 +55,7 @@ public static class IfPatternRuntime
         {
             var typeName = descriptor[1] as string ?? "";
             var bindingName = descriptor.Length > 2 ? descriptor[2] as string : null;
-            if (!MatchesType(value, typeName, RuntimeGlobalWriter.CurrentManager))
+            if (!MatchesType(value, typeName, manager ?? RuntimeGlobalWriter.CurrentManager))
                 return null;
             if (!string.IsNullOrEmpty(bindingName) && bindingName != "_")
                 return [value];
@@ -102,6 +103,8 @@ public static class IfPatternRuntime
             case "null": return raw is null or NullLangValue;
         }
 
+        if (raw is Old8Lang.Runtime.IlSupport.IlClassInstance classInstance)
+            return classInstance.IsAssignableTo(typeName);
         if (raw is BytecodeObjectInstance vmObject)
             return (vmObject.Layout is { } layout && layout.IsAssignableTo(typeName)) ||
                    ClassNameMatches(vmObject.ClassName, typeName);

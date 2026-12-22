@@ -27,7 +27,8 @@ public class BuildDllCommand : ICommand
         "  --no-runtimeconfig       不生成 .runtimeconfig.json\n" +
         "  --no-deps                不生成 .deps.json\n" +
         "  --no-copy-runtime        不复制 Old8Lang.Runtime.dll 等运行期依赖\n" +
-        "  -D <SYMBOL>              定义预编译符号\n\n" +
+        "  -D <SYMBOL>              定义预编译符号\n" +
+        "  --no-cache               关闭 Roslyn L1/L2 编译缓存\n\n" +
         "示例:\n" +
         "  Old8Lang.App build-dll app.old8 -o dist/app.dll\n" +
         "  dotnet dist/app.dll\n" +
@@ -63,6 +64,7 @@ public class BuildDllCommand : ICommand
         bool generateRuntimeConfig = true;
         bool generateDepsJson = true;
         bool copyRuntime = true;
+        var noCache = false;
         var symbols = new List<string>();
 
         for (int i = 1; i < args.Length; i++)
@@ -140,6 +142,9 @@ public class BuildDllCommand : ICommand
                     }
                     break;
 
+                case "--no-cache":
+                    noCache = true;
+                    break;
                 default:
                     ExecutionOutput.WriteLine($"错误: 未知选项 '{args[i]}'");
                     ExecutionOutput.WriteLine(Help);
@@ -184,7 +189,9 @@ public class BuildDllCommand : ICommand
             GenerateDepsJson = generateDepsJson,
             CopyRuntimeDependencies = copyRuntime,
             EmitDslBootstrap = emitDslBootstrap,
-            DslDependencies = dslDependencies
+            DslDependencies = dslDependencies,
+            UseCache = !noCache,
+            UseDiskCache = !noCache
         };
 
         var sw = Stopwatch.StartNew();

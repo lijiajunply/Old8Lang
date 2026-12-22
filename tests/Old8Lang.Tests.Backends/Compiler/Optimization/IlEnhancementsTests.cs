@@ -36,7 +36,8 @@ public class IlEnhancementsTests
         var debugMap = new IlDebugMap();
         CompileAndRun(code, debugMap);
 
-        var classifyMethod = debugMap.CompiledMethods.FirstOrDefault(m => m.Name == "classify");
+        var classifyMethod = debugMap.CompiledMethods.FirstOrDefault(m =>
+            m.Name == "classify" || m.Name.EndsWith("__fn_classify", StringComparison.Ordinal));
         Assert.NotNull(classifyMethod);
         var disasm = IlDisassembler.Disassemble(classifyMethod, debugMap);
         Assert.DoesNotContain("IlMatchRegistry", disasm);
@@ -100,7 +101,9 @@ public class IlEnhancementsTests
         CompileAndRun(code, debugMap);
 
         Assert.NotNull(debugMap.Method);
-        Assert.Contains(debugMap.CompiledMethods, m => m.Name == "square");
-        Assert.Contains(debugMap.CompiledMethods, m => m.Name == "cube");
+        Assert.Contains(debugMap.CompiledMethods, m =>
+            m.Name == "square" || m.Name.EndsWith("__fn_square", StringComparison.Ordinal));
+        Assert.Contains(debugMap.CompiledMethods, m =>
+            m.Name == "cube" || m.Name.EndsWith("__fn_cube", StringComparison.Ordinal));
     }
 }

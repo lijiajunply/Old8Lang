@@ -83,6 +83,16 @@ public sealed class TypeOfFunction : BaseGlobalFunction
             return new TypeLangValue(instance.ClassName);
         }
 
+        if (obj is Old8Lang.Runtime.IlSupport.IlClassInstance classInstance)
+        {
+            return new TypeLangValue(classInstance.ClassName);
+        }
+
+        if (obj is Old8Lang.AST.Expression.Intermediates.ErrorLangValue errorValue)
+        {
+            return new TypeLangValue(errorValue.Type);
+        }
+
         // 与解释器一致：非类实例返回值的类型名（Int / Double / String / List / Dictionary / Tuple…）
         return new TypeLangValue(VMReflectionHelper.DescribeValueType(obj));
     }

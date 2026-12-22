@@ -133,7 +133,7 @@ public static class IlIndexHelper
             ILangList list => IlValueBridge.Unwrap(list.GetItems().ToList()[NormalizeChecked(index, list.GetLength())]),
             string text => GetStringChar(text, index),
             null => throw new NullReferenceError(default(SourcePosition), $"索引访问的目标为 null（索引 {index}）"),
-            _ => throw new InvalidOperationException(
+            _ => throw new InvalidOperationError(new SourcePosition(),
                 $"类型 '{collection.GetType().Name}' 不支持索引访问")
         };
     }
@@ -178,7 +178,7 @@ public static class IlIndexHelper
             return GetObjectItem(collection, index);
         }
 
-        throw new InvalidOperationException(
+        throw new InvalidOperationError(new SourcePosition(),
             $"类型 '{collection?.GetType().Name ?? "null"}' 不支持键类型 '{key?.GetType().Name ?? "null"}' 的索引访问");
     }
 
@@ -189,7 +189,13 @@ public static class IlIndexHelper
     /// </summary>
     private static int NormalizeKey(object? key, int length)
     {
-        return NormalizeChecked(ToIntIndexKey(key), length);
+        var index = key switch
+        {
+            int value => value,
+            long value when value is >= int.MinValue and <= int.MaxValue => (int)value,
+            _ => throw new TypeError(default(SourcePosition), "IntValue", GetLanguageTypeName(key))
+        };
+        return NormalizeChecked(index, length);
     }
 
     /// <summary>
@@ -202,7 +208,7 @@ public static class IlIndexHelper
         {
             int index => index,
             long index when index is >= int.MinValue and <= int.MaxValue => (int)index,
-            _ => throw new TypeError(default(SourcePosition), "IntValue", GetLanguageTypeName(key))
+            _ => throw new TypeError(default(SourcePosition), "int", GetLanguageTypeName(key), "索引类型不匹配")
         };
     }
 

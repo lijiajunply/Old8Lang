@@ -71,6 +71,16 @@ public sealed class GetFieldFunction : BaseGlobalFunction
         var obj = arguments[0];
         var fieldName = (string)arguments[1]!;
 
+        if (obj is Old8Lang.Runtime.IlSupport.IlClassInstance ilInstance)
+        {
+            if (ilInstance.TryGetField(fieldName, out var ilValue))
+            {
+                return ilValue;
+            }
+
+            throw new InvalidOperationException($"找不到字段 {fieldName}");
+        }
+
         if (obj is BytecodeObjectInstance instance)
         {
             if (instance.Fields.TryGetValue(fieldName, out var value))
@@ -161,6 +171,16 @@ public sealed class SetFieldFunction : BaseGlobalFunction
         var obj = arguments[0];
         var fieldName = (string)arguments[1]!;
         var value = arguments[2];
+
+        if (obj is Old8Lang.Runtime.IlSupport.IlClassInstance ilInstance)
+        {
+            if (ilInstance.TrySetField(fieldName, value))
+            {
+                return null;
+            }
+
+            throw new InvalidOperationException($"找不到字段 {fieldName}");
+        }
 
         if (obj is BytecodeObjectInstance instance)
         {

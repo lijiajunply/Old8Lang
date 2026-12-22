@@ -72,7 +72,9 @@ public class NativeAnyLangValue : ImportInfo
     {
         InstanceObj = nativeObject ?? throw new ArgumentNullException(nameof(nativeObject));
         ClassType = nativeObject.GetType();
-        ClassName = ClassType.Name;
+        ClassName = nativeObject is Old8Lang.Runtime.IlSupport.IlClassInstance classInstance
+            ? classInstance.ClassName
+            : ClassType.Name;
         RegisterName = ClassName;
         _dllName = null;
         _path = null;
@@ -334,8 +336,10 @@ public class NativeAnyLangValue : ImportInfo
             (RecordRuntime.TryGetIlRecord(langObject.GetType(), out _) ||
              Execution.UnionRuntime.TryGetIlUnion(langObject.GetType(), out _)))
             return RecordRuntime.LangObjectToString(langObject);
+        if (InstanceObj is Old8Lang.Runtime.IlSupport.IlClassInstance classInstance)
+            return classInstance.ToString() ?? classInstance.ClassName;
         return InstanceObj is not null
-            ? $"NativeObject({InstanceObj})"
+            ? InstanceObj.ToString() ?? ClassName
             : $"NativeType({ClassName})";
     }
 

@@ -56,8 +56,14 @@ public static class RuntimeGlobalWriter
     public static object? InstallContext(object? context)
     {
         var previous = Manager.Value;
-        Manager.Value = context as VariateManager;
-        ConvertedCollections.Value = Manager.Value is null
+        var target = context as VariateManager;
+        if (ReferenceEquals(previous, target))
+        {
+            return previous;
+        }
+
+        Manager.Value = target;
+        ConvertedCollections.Value = target is null
             ? null
             : new Dictionary<object, LangValueType>(ReferenceEqualityComparer.Instance);
         return previous;

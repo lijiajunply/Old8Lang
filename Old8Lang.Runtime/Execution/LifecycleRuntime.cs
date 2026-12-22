@@ -48,6 +48,15 @@ public static class LifecycleRuntime
                 case AnyLangValue anyValue:
                     anyValue.TryDispose();
                     return;
+                case Old8Lang.Runtime.IlSupport.IlClassInstance classInstance:
+                    if (classInstance.TryInvokeMethodValue("dispose",
+                            new Old8Lang.Runtime.IlSupport.IlCallArguments([], []), out _) ||
+                        classInstance.TryInvokeMethodValue("Dispose",
+                            new Old8Lang.Runtime.IlSupport.IlCallArguments([], []), out _))
+                    {
+                        return;
+                    }
+                    return;
                 case IDisposable disposable:
                     disposable.Dispose();
                     return;
