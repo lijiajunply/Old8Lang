@@ -19,7 +19,7 @@ public sealed record TranspiledModule(
     string EntryTypeFullName);
 
 /// <summary>
-/// 真实 C# 14 转译器（R0/R1 进行中）：按 AST 语句/表达式直接生成原生 C# 代码，
+/// 真实 C# 14 转译器：按 AST 语句/表达式直接生成原生 C# 代码，
 /// 动态语义调用 Runtime 的 IlDynamicIntrinsics / IlBuiltInBridge 原语，不经过解释器执行 AST。
 /// </summary>
 public sealed partial class CSharpTranspiler
@@ -300,7 +300,7 @@ public sealed partial class CSharpTranspiler
         {
             var field = FieldName(slot.Name);
             writer.WriteLine(
-                $"global::Old8Lang.Runtime.IlSupport.RuntimeGlobalWriter.Write(" +
+                $"global::Old8Lang.Runtime.IlSupport.RuntimeGlobalWriter.Write(target, " +
                 $"{CSharpLiteralEncoder.String(slot.Name)}, {field});");
         }
 

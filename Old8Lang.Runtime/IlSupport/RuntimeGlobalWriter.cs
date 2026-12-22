@@ -82,13 +82,26 @@ public static class RuntimeGlobalWriter
             return;
         }
 
-        // 已经是语言值的必须原样保留：ObjToValue 对 LangValueType 没有专门分支，
-        // 会把它包成 NativeAnyLangValue，导致宿主侧 (IntLangValue) 强转失败。
-        var langValue = ConvertValue(value);
-        manager.Set(new LangId(name), langValue);
+        Write(manager, name, value);
     }
 
-    private static LangValueType ConvertValue(object? value)
+    /// <summary>
+    /// 把一个顶层变量的值直接写回指定管理器（不依赖当前异步上下文安装的 Manager）。
+    /// 持久化产物与直接调用 <c>ExportGlobals(target)</c> 的宿主使用此入口。
+    /// </summary>
+    public static void Write(VariateManager target, string name, object? value)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var converted = ReferenceEquals(Manager.Value, target)
+            ? ConvertedCollections.Value
+            : null;
+        converted ??= new Dictionary<object, LangValueType>(ReferenceEqualityComparer.Instance);
+        // 已经是语言值的必须原样保留：ObjToValue 对 LangValueType 没有专门分支，
+        // 会把它包成 NativeAnyLangValue，导致宿主侧 (IntLangValue) 强转失败。
+        target.Set(new LangId(name), ConvertValue(value, converted));
+    }
+
+    private static LangValueType ConvertValue(object? value, Dictionary<object, LangValueType>? converted)
     {
         if (value is LangValueType languageValue)
             return languageValue;
@@ -103,7 +116,6 @@ public static class RuntimeGlobalWriter
         if (value is NativeAsyncSequenceValue asyncSequence)
             return new NativeAnyLangValue(asyncSequence);
 
-        var converted = ConvertedCollections.Value;
         if (converted is null)
             return LangValueType.ObjToValue(value);
         if (converted.TryGetValue(value, out var existing))
@@ -114,7 +126,7 @@ public static class RuntimeGlobalWriter
             var result = new ArrayLangValue(new LangValueType[array.Length]);
             converted.Add(value, result);
             for (var i = 0; i < array.Length; i++)
-                result.RunResult[i] = ConvertValue(array.GetValue(i));
+                result.RunResult[i] = ConvertValue(array.GetValue(i), converted);
             return result;
         }
 
@@ -123,7 +135,7 @@ public static class RuntimeGlobalWriter
             var result = new DictionaryLangValue();
             converted.Add(value, result);
             foreach (DictionaryEntry entry in dictionary)
-                result.Set(ConvertValue(entry.Key), ConvertValue(entry.Value));
+                result.Set(ConvertValue(entry.Key, converted), ConvertValue(entry.Value, converted));
             return result;
         }
 
@@ -132,7 +144,7 @@ public static class RuntimeGlobalWriter
             var result = new ListLangValue(new List<LangValueType>());
             converted.Add(value, result);
             foreach (var item in list)
-                result.Values.Add(ConvertValue(item));
+                result.Values.Add(ConvertValue(item, converted));
             return result;
         }
 

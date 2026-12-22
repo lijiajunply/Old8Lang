@@ -124,5 +124,11 @@ O8_IL_ENGINE=roslyn python3 tests/Tools/run_tests.py --profile performance --con
   - 加固 `BackendAssemblyBoundaryTests.RuntimeAndCompilerSources_DoNotUseIlGeneratorOrLocalManager`：扫描 `Old8Lang.Runtime` 与 `Old8Lang.Compiler` 源码禁止 `System.Reflection.Emit` / `ILGenerator` / `LocalManager`；同步更新 `Docs/ARCHITECTURE.md`、`Docs/CLI_GUIDE.md`、`Docs/MODE_SUPPORT.md`、`Docs/CHANGELOG.md` 及相关文档。
 - 实测：
   - `NuGetAudit=false python3 tools/dev_check.py`：布局门禁通过，Debug `-warnaserror` 0 警告 / 0 错误，Architecture 77/77 通过。
-  - 全量默认档门禁（`--profile default --configuration Release --gate pr`）：七个项目 7,976 用例全部通过（Parser 1417、Conformance 2754、Runtime 405、Backends 1743、Libraries 170、LanguageServer 925、Integration 562），0 失败 / 0 跳过；`conformance_report` 契约门禁通过（修复 R5 删除豁免表后脚本仍强制要求 `persistedIlVerificationGaps` 字段的遗留问题，现按空列表兼容）。
+  - 全量默认档门禁（`--profile default --configuration Release --gate pr`）：七个项目 7,980 用例全部通过（Parser 1417、Conformance 2755、Runtime 405、Backends 1746、Libraries 170、LanguageServer 925、Integration 562），0 失败 / 0 跳过；`conformance_report` 契约门禁通过（修复 R5 删除豁免表后脚本仍强制要求 `persistedIlVerificationGaps` 字段的遗留问题，现按空列表兼容）。
   - 性能档门禁（`--profile performance --configuration Release --gate strict`）：七个项目 446 用例全部通过（Parser 4、Conformance 74、Runtime 38、Backends 232、Libraries 10、LanguageServer 33、Integration 55），0 失败 / 0 跳过；`CompileChurnAcceptanceTests` 端到端通过（修复 `CompileChurnRunner` 兼容 Roslyn `IlCallable` 闭包与 `Old8LangDynamic_*` 程序集计数）。
+  - 审核后 P1 修复回归：
+    - `VariableSlotPlanner` 把 lambda 内对顶层变量的赋值并入槽位规划，新增 `R6_LambdaAssigningTopLevelVariable_PromotesSlotToPolymorphic`；
+    - `RuntimeGlobalWriter.Write(VariateManager target, ...)` 与生成 `ExportGlobals(target, ...)` 直接回写目标管理器，持久化 `Execute()` 与直接 `IOld8CompiledModule.ExportGlobals(target)` 均已覆盖；
+    - L2 缓存键纳入 Compiler/Runtime 模块 MVID 与外部引用大小/时间戳（缓存格式升至 v2），新增外部引用变更失效测试；
+    - 持久化 `__PersistedEnsureInstance` / `Execute()` 使用 `System.Threading.Lock` 双重检查保护，新增并发导出初始化测试；
+    - 清理 `AwaitInterleavingMatrixTests` / `IlDiagnosticsAndDisassemblyTests` 中已不可达的旧引擎分支，拆分 `CSharpTranspiler.Calls.cs`（600 行 → 259 + 357 行）。

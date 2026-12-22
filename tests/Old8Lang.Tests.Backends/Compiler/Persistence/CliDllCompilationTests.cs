@@ -1,7 +1,12 @@
 using System.Diagnostics;
+using System.Reflection;
 using System.Runtime.Loader;
+using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.Persistence;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime.Contracts;
+using Old8Lang.Runtime.IlSupport;
 using Old8Lang.Tests.Shared.Processes;
 
 namespace Old8Lang.Tests.Backends.Compiler.Persistence;
@@ -185,6 +190,88 @@ public class CliDllCompilationTests : IDisposable
             pointType.GetMethod("init")!.Invoke(pointObj, [3, 4]);
             var sumResult = pointType.GetMethod("sum")!.Invoke(pointObj, null);
             Assert.Equal(7, sumResult);
+        }
+        finally
+        {
+            alc.Unload();
+        }
+    }
+
+    [Fact]
+    public void CompileToDll_ExportGlobals_WritesTargetManagerAndPersistedManager()
+    {
+        const string code = """
+            counter <- 40
+            counter <- counter + 2
+            """;
+        var dllPath = Path.Combine(_tempDir, "ExportGlobals.dll");
+        var result = PersistedIlCompiler.CompileToDll(code, new DllCompilationOptions
+        {
+            OutputPath = dllPath,
+            OutputKind = DllOutputKind.ClassLibrary,
+            CopyRuntimeDependencies = false
+        }, new LangInterpreter());
+        Assert.True(result.Success, result.ErrorMessage);
+
+        var previousManager = RuntimeGlobalWriter.CurrentManager;
+        RuntimeGlobalWriter.InstallContext(null);
+        var alc = new AssemblyLoadContext($"ExportGlobals-{Guid.NewGuid():N}", isCollectible: true);
+        try
+        {
+            var assembly = alc.LoadFromAssemblyPath(dllPath);
+            var programType = assembly.GetType("Old8Program")!;
+            programType.GetMethod("Execute")!.Invoke(null, null);
+            var persistedInterpreter = (LangInterpreter)programType
+                .GetField("__persistedInterpreter", BindingFlags.NonPublic | BindingFlags.Static)!
+                .GetValue(null)!;
+            Assert.Equal(42, Assert.IsType<IntLangValue>(
+                persistedInterpreter.Manager.GetValue(new LangId("counter"))).Value);
+
+            var module = Assert.IsAssignableFrom<IOld8CompiledModule>(Activator.CreateInstance(programType));
+            var target = new VariateManager();
+            module.Execute(new IlExecutionContext(new LangInterpreter(), "program.old8"));
+            module.ExportGlobals(target);
+            Assert.Equal(42, Assert.IsType<IntLangValue>(target.GetValue(new LangId("counter"))).Value);
+        }
+        finally
+        {
+            RuntimeGlobalWriter.InstallContext(previousManager);
+            alc.Unload();
+        }
+    }
+
+    [Fact]
+    public async Task CompileToDll_PersistedEnsureInstance_ConcurrentExportsInitializeOnce()
+    {
+        const string code = """
+            PrintLine("init")
+            func ping() -> int {
+                return 7
+            }
+            """;
+        var dllPath = Path.Combine(_tempDir, "PersistedConcurrentInit.dll");
+        var result = PersistedIlCompiler.CompileToDll(code, new DllCompilationOptions
+        {
+            OutputPath = dllPath,
+            OutputKind = DllOutputKind.ClassLibrary,
+            CopyRuntimeDependencies = false
+        }, new LangInterpreter());
+        Assert.True(result.Success, result.ErrorMessage);
+
+        var alc = new AssemblyLoadContext($"PersistedConcurrentInit-{Guid.NewGuid():N}", isCollectible: true);
+        try
+        {
+            var assembly = alc.LoadFromAssemblyPath(dllPath);
+            var ping = assembly.GetType("Old8Program")!.GetMethod("ping")!;
+            var writer = new StringWriter();
+            using var outputScope = Old8Lang.ExecutionOutput.PushOut(TextWriter.Synchronized(writer));
+            var tasks = Enumerable.Range(0, 16)
+                .Select(_ => Task.Run(() => ping.Invoke(null, null)))
+                .ToArray();
+            var results = await Task.WhenAll(tasks);
+
+            Assert.All(results, value => Assert.Equal(7, value));
+            Assert.Equal("init" + Environment.NewLine, writer.ToString());
         }
         finally
         {

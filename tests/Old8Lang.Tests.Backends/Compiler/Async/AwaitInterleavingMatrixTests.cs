@@ -94,98 +94,20 @@ public sealed partial class AwaitInterleavingMatrixTests : IDisposable
         }
     }
 
-    private static bool IsRoslynEngine =>
-        Old8Lang.Compiler.Compiler.ResolveIlEngine() == Old8Lang.Runtime.Contracts.IlEngineKind.RoslynCSharp;
-
     private Type FindStateMachine(string functionName)
     {
-        if (IsRoslynEngine)
-        {
-            var generated = _assembly.GetTypes().FirstOrDefault(t =>
-                t.Name.StartsWith($"<__fn_{functionName}>d__", StringComparison.Ordinal));
-            if (generated is not null) return generated;
-            return _assembly.GetTypes().Single(t =>
-                t.Name.StartsWith($"<{functionName}>d__", StringComparison.Ordinal));
-        }
-
+        var generated = _assembly.GetTypes().FirstOrDefault(t =>
+            t.Name.StartsWith($"<__fn_{functionName}>d__", StringComparison.Ordinal));
+        if (generated is not null) return generated;
         return _assembly.GetTypes().Single(t =>
-            t.Name.StartsWith($"AsyncStateMachine_{functionName}_", StringComparison.Ordinal));
+            t.Name.StartsWith($"<{functionName}>d__", StringComparison.Ordinal));
     }
 
     [Fact]
     public void StateMachine_StaticShape_HasUniqueStateAndAwaiterSlots()
     {
         var type = FindStateMachine("choose");
-        if (IsRoslynEngine)
-        {
-            AssertRoslynStateMachineShape(type);
-            WriteMoveNextIl();
-            return;
-        }
-
-        Assert.NotNull(type.GetField("<>1__state"));
-        Assert.NotNull(type.GetField("<>t__builder"));
-        Assert.NotNull(type.GetField("<>r__returnValue"));
-
-        var legacyAwaiterFields = type.GetFields()
-            .Where(f => f.Name.StartsWith("<>u__", StringComparison.Ordinal))
-            .Select(f => f.Name)
-            .OrderBy(n => n, StringComparer.Ordinal)
-            .ToArray();
-        Assert.Equal(new[] { "<>u__0", "<>u__1" }, legacyAwaiterFields);
-
-        Assert.Contains("<>u__0", _moveNextIl, StringComparison.Ordinal);
-        Assert.Contains("<>u__1", _moveNextIl, StringComparison.Ordinal);
-        Assert.Contains("<>r__returnValue", _moveNextIl, StringComparison.Ordinal);
-        Assert.True(_moveNextIl.Length > 0);
-
-        string[] il = _moveNextIl.Split('\n', StringSplitOptions.TrimEntries);
-        Assert.Single(il, line => line.Contains(": stfld ", StringComparison.Ordinal) &&
-                                  line.Contains("::<>u__0", StringComparison.Ordinal));
-        Assert.Single(il, line => line.Contains(": stfld ", StringComparison.Ordinal) &&
-                                  line.Contains("::<>u__1", StringComparison.Ordinal));
-        Assert.Contains(il, line => line.Contains(": ldfld ", StringComparison.Ordinal) &&
-                                    line.Contains("::<>u__0", StringComparison.Ordinal));
-        Assert.Contains(il, line => line.Contains(": ldfld ", StringComparison.Ordinal) &&
-                                    line.Contains("::<>u__1", StringComparison.Ordinal));
-        // 声明处写一次，随后两支各写一次；两处写入后合流到同一段读取。
-        Assert.Equal(3, il.Count(line => line.Contains(": stfld ", StringComparison.Ordinal) &&
-                                         line.Contains("::result", StringComparison.Ordinal)));
-        int lastWrite = Array.FindLastIndex(il, line => line.Contains(": stfld ", StringComparison.Ordinal) &&
-                                                        line.Contains("::result", StringComparison.Ordinal));
-        Assert.True(lastWrite >= 0, "缺少 result 写入");
-        Assert.Contains(il.Skip(lastWrite), line => line.Contains(": ldfld ", StringComparison.Ordinal) &&
-                                                    line.Contains("::result", StringComparison.Ordinal));
-        // 返回槽只由合流路径写入，完成时只调用一次 SetResult；异常路径只调用一次 SetException。
-        Assert.Contains(il, line => line.Contains(": stfld ", StringComparison.Ordinal) &&
-                                    line.Contains("::<>r__returnValue", StringComparison.Ordinal));
-        Assert.Contains(il, line => line.Contains(": ldfld ", StringComparison.Ordinal) &&
-                                    line.Contains("::<>r__returnValue", StringComparison.Ordinal));
-        Assert.Single(il, line => line.Contains("call", StringComparison.Ordinal) &&
-                                  line.Contains(".SetResult", StringComparison.Ordinal));
-        Assert.Single(il, line => line.Contains("call", StringComparison.Ordinal) &&
-                                  line.Contains(".SetException", StringComparison.Ordinal));
-
-        static bool HasStateStore(string[] lines, string constant)
-        {
-            for (int i = 1; i < lines.Length; i++)
-            {
-                if (lines[i].Contains(": stfld ", StringComparison.Ordinal) &&
-                    lines[i].Contains("::<>1__state", StringComparison.Ordinal) &&
-                    lines[i - 1].Contains(constant, StringComparison.Ordinal))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        Assert.True(HasStateStore(il, "ldc.i4.0"), "缺少 state=0 的挂起点");
-        Assert.True(HasStateStore(il, "ldc.i4.1"), "缺少 state=1 的挂起点");
-        Assert.True(HasStateStore(il, "ldc.i4.m1"), "缺少恢复时 state=-1");
-        Assert.True(HasStateStore(il, "ldc.i4.s -2"), "缺少完成时 state=-2");
-
+        AssertRoslynStateMachineShape(type);
         WriteMoveNextIl();
     }
 
@@ -659,16 +581,8 @@ public sealed partial class AwaitInterleavingMatrixTests : IDisposable
             Assert.Contains("async func choose", sourceText, StringComparison.Ordinal);
 
             var ilText = File.ReadAllText(ilPath);
-            if (IsRoslynEngine)
-            {
-                Assert.Contains("<>u__1", ilText, StringComparison.Ordinal);
-                Assert.Contains("<>u__2", ilText, StringComparison.Ordinal);
-            }
-            else
-            {
-                Assert.Contains("<>u__0", ilText, StringComparison.Ordinal);
-                Assert.Contains("<>u__1", ilText, StringComparison.Ordinal);
-            }
+            Assert.Contains("<>u__1", ilText, StringComparison.Ordinal);
+            Assert.Contains("<>u__2", ilText, StringComparison.Ordinal);
 
             Assert.Contains(".SetResult", ilText, StringComparison.Ordinal);
 
@@ -705,8 +619,8 @@ public sealed partial class AwaitInterleavingMatrixTests : IDisposable
     private Dictionary<string, int> BuildIlShape()
     {
         string[] il = _moveNextIl.Split('\n', StringSplitOptions.TrimEntries);
-        var firstAwaiter = IsRoslynEngine ? "::<>u__1" : "::<>u__0";
-        var secondAwaiter = IsRoslynEngine ? "::<>u__2" : "::<>u__1";
+        const string firstAwaiter = "::<>u__1";
+        const string secondAwaiter = "::<>u__2";
         int Count(string op, string field) =>
             il.Count(line => line.Contains($": {op} ", StringComparison.Ordinal) &&
                              line.Contains(field, StringComparison.Ordinal));

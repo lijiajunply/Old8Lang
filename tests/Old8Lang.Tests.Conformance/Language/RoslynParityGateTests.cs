@@ -49,7 +49,7 @@ public class RoslynParityGateTests
         Assert.Contains("__g_a = ", source);
         Assert.Contains("IlDynamicIntrinsics.Add(1, 2)", source);
         Assert.Contains("ExportGlobals", source);
-        Assert.Contains("RuntimeGlobalWriter.Write(\"a\", __g_a)", source);
+        Assert.Contains("RuntimeGlobalWriter.Write(target, \"a\", __g_a)", source);
         Assert.DoesNotContain("IlAstBridge", source);
         Assert.DoesNotContain("RuntimeVisitors", source);
         Assert.DoesNotContain("__Source", source);
@@ -67,6 +67,23 @@ public class RoslynParityGateTests
             IlEngineKind.RoslynCSharp);
 
         Assert.True(result.IsValid, result.ErrorSummary);
+    }
+
+    [Fact]
+    public void R6_LambdaAssigningTopLevelVariable_PromotesSlotToPolymorphic()
+    {
+        const string code = """
+            x <- 1
+            f <- () -> { x <- "hello" }
+            f()
+            PrintLine(x)
+            """;
+        var expected = RunWithInterpreter(code, "lambda_top_level_assign.old8", ["x"]);
+        var roslyn = RunWithEngine(code, "lambda_top_level_assign.old8", IlEngineKind.RoslynCSharp, ["x"]);
+
+        Assert.Equal("hello\n", roslyn.Output);
+        Assert.Equal(expected.Output, roslyn.Output);
+        Assert.Equal(expected.Globals, roslyn.Globals);
     }
 
     [Fact]

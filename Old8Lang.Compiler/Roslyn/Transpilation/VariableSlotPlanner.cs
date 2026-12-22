@@ -381,12 +381,15 @@ public static class VariableSlotPlanner
         OldStatement statement,
         HashSet<string> topLevelNames,
         Dictionary<string, List<SetStatement>> assignments,
-        HashSet<string> deletions)
+        HashSet<string> deletions,
+        bool insideFunctionScope = false)
     {
         switch (statement)
         {
             case SetStatement { Id: { } id } set:
-                if (id.IdName != "_" && topLevelNames.Contains(id.IdName))
+                // 函数/lambda 内带类型注解的赋值是局部声明，不参与顶层槽位类型与注解推断。
+                if (id.IdName != "_" && topLevelNames.Contains(id.IdName) &&
+                    (!insideFunctionScope || string.IsNullOrWhiteSpace(id.AssumptionType)))
                 {
                     if (!assignments.TryGetValue(id.IdName, out var list))
                     {
@@ -398,7 +401,8 @@ public static class VariableSlotPlanner
                 }
 
                 if (set.Value is not null)
-                    CollectAssignmentsFromExpression(set.Value, topLevelNames, deletions);
+                    CollectAssignmentsFromExpression(set.Value, topLevelNames, assignments, deletions,
+                        insideFunctionScope);
                 break;
             case DelStatement { Id.IdName: var deletedName } when topLevelNames.Contains(deletedName):
                 deletions.Add(deletedName);
@@ -406,68 +410,68 @@ public static class VariableSlotPlanner
             case BlockStatement block:
                 foreach (var child in block.ImportStatements.Concat(block.OtherStatements))
                 {
-                    CollectAssignments(child, topLevelNames, assignments, deletions);
+                    CollectAssignments(child, topLevelNames, assignments, deletions, insideFunctionScope);
                 }
 
                 break;
             case IfStatement ifStatement:
                 foreach (var child in ifStatement.Children)
                 {
-                    CollectAssignments(child.Block, topLevelNames, assignments, deletions);
+                    CollectAssignments(child.Block, topLevelNames, assignments, deletions, insideFunctionScope);
                 }
 
                 if (ifStatement.ElseBlock is not null)
                 {
-                    CollectAssignments(ifStatement.ElseBlock, topLevelNames, assignments, deletions);
+                    CollectAssignments(ifStatement.ElseBlock, topLevelNames, assignments, deletions, insideFunctionScope);
                 }
 
                 break;
             case WhileStatement whileStatement:
-                CollectAssignments(whileStatement.Block, topLevelNames, assignments, deletions);
+                CollectAssignments(whileStatement.Block, topLevelNames, assignments, deletions, insideFunctionScope);
                 break;
             case ForStatement forStatement:
-                CollectAssignments(forStatement.Init, topLevelNames, assignments, deletions);
-                CollectAssignments(forStatement.Operation, topLevelNames, assignments, deletions);
-                CollectAssignments(forStatement.Block, topLevelNames, assignments, deletions);
+                CollectAssignments(forStatement.Init, topLevelNames, assignments, deletions, insideFunctionScope);
+                CollectAssignments(forStatement.Operation, topLevelNames, assignments, deletions, insideFunctionScope);
+                CollectAssignments(forStatement.Block, topLevelNames, assignments, deletions, insideFunctionScope);
                 break;
             case ForInStatement forIn:
-                CollectAssignments(forIn.Body, topLevelNames, assignments, deletions);
+                CollectAssignments(forIn.Body, topLevelNames, assignments, deletions, insideFunctionScope);
                 break;
             case FuncInit func:
-                CollectAssignments(func.Body, topLevelNames, assignments, deletions);
+                CollectAssignments(func.Body, topLevelNames, assignments, deletions, insideFunctionScope: true);
                 break;
             case AsyncFuncInit asyncFunc:
-                CollectAssignments(asyncFunc.Body, topLevelNames, assignments, deletions);
+                CollectAssignments(asyncFunc.Body, topLevelNames, assignments, deletions, insideFunctionScope: true);
                 break;
             case TryStatement tryStatement:
-                CollectAssignments(tryStatement.TryBlock, topLevelNames, assignments, deletions);
+                CollectAssignments(tryStatement.TryBlock, topLevelNames, assignments, deletions, insideFunctionScope);
                 foreach (var clause in tryStatement.CatchClauses)
-                    CollectAssignments(clause.Body, topLevelNames, assignments, deletions);
+                    CollectAssignments(clause.Body, topLevelNames, assignments, deletions, insideFunctionScope);
                 if (tryStatement.ElseBlock is not null)
-                    CollectAssignments(tryStatement.ElseBlock, topLevelNames, assignments, deletions);
+                    CollectAssignments(tryStatement.ElseBlock, topLevelNames, assignments, deletions, insideFunctionScope);
                 if (tryStatement.FinallyBlock is not null)
-                    CollectAssignments(tryStatement.FinallyBlock, topLevelNames, assignments, deletions);
+                    CollectAssignments(tryStatement.FinallyBlock, topLevelNames, assignments, deletions, insideFunctionScope);
                 break;
             case SwitchStatement switchStatement:
                 foreach (var switchCase in switchStatement.SwitchCaseList)
-                    CollectAssignments(switchCase.BlockStatement, topLevelNames, assignments, deletions);
+                    CollectAssignments(switchCase.BlockStatement, topLevelNames, assignments, deletions, insideFunctionScope);
                 if (switchStatement.DefaultBlockStatement is not null)
-                    CollectAssignments(switchStatement.DefaultBlockStatement, topLevelNames, assignments, deletions);
+                    CollectAssignments(switchStatement.DefaultBlockStatement, topLevelNames, assignments, deletions, insideFunctionScope);
                 break;
             case SelectStatement selectStatement:
                 foreach (var selectCase in selectStatement.Cases)
-                    CollectAssignments(selectCase.BlockStatement, topLevelNames, assignments, deletions);
+                    CollectAssignments(selectCase.BlockStatement, topLevelNames, assignments, deletions, insideFunctionScope);
                 if (selectStatement.DefaultCase is not null)
-                    CollectAssignments(selectStatement.DefaultCase, topLevelNames, assignments, deletions);
+                    CollectAssignments(selectStatement.DefaultCase, topLevelNames, assignments, deletions, insideFunctionScope);
                 break;
             case UsingStatement usingStatement:
-                CollectAssignments(usingStatement.BlockStatement, topLevelNames, assignments, deletions);
+                CollectAssignments(usingStatement.BlockStatement, topLevelNames, assignments, deletions, insideFunctionScope);
                 break;
             case DeferStatement deferStatement:
-                CollectAssignments(deferStatement.Statement, topLevelNames, assignments, deletions);
+                CollectAssignments(deferStatement.Statement, topLevelNames, assignments, deletions, insideFunctionScope);
                 break;
             case AsyncForInStatement asyncForIn:
-                CollectAssignments(asyncForIn.Body, topLevelNames, assignments, deletions);
+                CollectAssignments(asyncForIn.Body, topLevelNames, assignments, deletions, insideFunctionScope);
                 break;
         }
     }
@@ -475,35 +479,46 @@ public static class VariableSlotPlanner
     private static void CollectAssignmentsFromExpression(
         LangExpression expression,
         HashSet<string> topLevelNames,
-        HashSet<string> deletions)
+        Dictionary<string, List<SetStatement>> assignments,
+        HashSet<string> deletions,
+        bool insideFunctionScope = false)
     {
         switch (expression)
         {
             case LambdaExpression lambda:
-                CollectAssignments(lambda.Body, topLevelNames, new Dictionary<string, List<SetStatement>>(), deletions);
+                CollectAssignments(lambda.Body, topLevelNames, assignments, deletions,
+                    insideFunctionScope: true);
                 break;
             case FunctionCallExpression call:
-                CollectAssignmentsFromExpression(call.FunctionExpression, topLevelNames, deletions);
+                CollectAssignmentsFromExpression(call.FunctionExpression, topLevelNames, assignments, deletions,
+                    insideFunctionScope);
                 foreach (var argument in call.Arguments)
-                    CollectAssignmentsFromExpression(argument, topLevelNames, deletions);
+                    CollectAssignmentsFromExpression(argument, topLevelNames, assignments, deletions,
+                        insideFunctionScope);
                 break;
             case CallExpression call:
                 foreach (var argument in call.Arguments)
-                    CollectAssignmentsFromExpression(argument, topLevelNames, deletions);
+                    CollectAssignmentsFromExpression(argument, topLevelNames, assignments, deletions,
+                        insideFunctionScope);
                 break;
             case Instance instance:
                 foreach (var argument in instance.Ids)
-                    CollectAssignmentsFromExpression(argument, topLevelNames, deletions);
+                    CollectAssignmentsFromExpression(argument, topLevelNames, assignments, deletions,
+                        insideFunctionScope);
                 break;
             case Operation { Left: not null, Right: not null } operation:
-                CollectAssignmentsFromExpression(operation.Left, topLevelNames, deletions);
-                CollectAssignmentsFromExpression(operation.Right, topLevelNames, deletions);
+                CollectAssignmentsFromExpression(operation.Left, topLevelNames, assignments, deletions,
+                    insideFunctionScope);
+                CollectAssignmentsFromExpression(operation.Right, topLevelNames, assignments, deletions,
+                    insideFunctionScope);
                 break;
             case Operation { Left: null, Right: not null } operation:
-                CollectAssignmentsFromExpression(operation.Right, topLevelNames, deletions);
+                CollectAssignmentsFromExpression(operation.Right, topLevelNames, assignments, deletions,
+                    insideFunctionScope);
                 break;
             case Operation { Left: not null, Right: null } operation:
-                CollectAssignmentsFromExpression(operation.Left, topLevelNames, deletions);
+                CollectAssignmentsFromExpression(operation.Left, topLevelNames, assignments, deletions,
+                    insideFunctionScope);
                 break;
         }
     }

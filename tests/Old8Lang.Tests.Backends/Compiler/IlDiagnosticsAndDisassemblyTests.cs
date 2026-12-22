@@ -35,14 +35,7 @@ public class IlDiagnosticsAndDisassemblyTests
 
         // 位置标记与元数据 Token 解析
         Assert.Contains("IlExecutionLocationTracker.Mark", text);
-        if (Old8Lang.Compiler.Compiler.ResolveIlEngine() == Old8Lang.Runtime.Contracts.IlEngineKind.RoslynCSharp)
-        {
-            Assert.Contains("IlFastBuiltIns.PrintLine", text);
-        }
-        else
-        {
-            Assert.Contains("IlPrintHelper.Write", text);
-        }
+        Assert.Contains("IlFastBuiltIns.PrintLine", text);
 
         Assert.Contains($"\"{fileName}\"", text);
     }

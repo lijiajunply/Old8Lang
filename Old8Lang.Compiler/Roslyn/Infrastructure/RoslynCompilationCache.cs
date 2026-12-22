@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Emit;
+using Old8Lang.Runtime.Contracts;
 
 namespace Old8Lang.Compiler.Roslyn.Infrastructure;
 
@@ -13,7 +14,7 @@ namespace Old8Lang.Compiler.Roslyn.Infrastructure;
 /// </summary>
 public static class RoslynCompilationCache
 {
-    private const string CacheFormatVersion = "o8-roslyn-cache-v1";
+    private const string CacheFormatVersion = "o8-roslyn-cache-v2";
     private static readonly ConcurrentDictionary<string, CachedCompilation> L1 = new(StringComparer.Ordinal);
     private static long _l1Hits;
     private static long _l2Hits;
@@ -97,6 +98,8 @@ public static class RoslynCompilationCache
         var builder = new StringBuilder(source.Length + 512);
         builder.Append(CacheFormatVersion).Append('\n')
             .Append(typeof(object).Assembly.GetName().Version).Append('\n')
+            .Append(typeof(RoslynCompilationCache).Assembly.ManifestModule.ModuleVersionId).Append('\n')
+            .Append(typeof(IOld8CompiledModule).Assembly.ManifestModule.ModuleVersionId).Append('\n')
             .Append(assemblyName).Append('\n')
             .Append((int)outputKind).Append('\n')
             .Append((int)optimizationLevel).Append('\n')
@@ -107,6 +110,25 @@ public static class RoslynCompilationCache
             foreach (var reference in extraReferences.OrderBy(static path => path, StringComparer.Ordinal))
             {
                 builder.Append(reference).Append('\n');
+                try
+                {
+                    var info = new FileInfo(reference);
+                    if (info.Exists)
+                    {
+                        builder.Append(info.Length).Append(':')
+                            .Append(info.LastWriteTimeUtc.Ticks).Append('\n');
+                    }
+                    else
+                    {
+                        builder.Append("missing\n");
+                    }
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+                                                      or NotSupportedException or ArgumentException
+                                                      or System.Security.SecurityException)
+                {
+                    builder.Append("unreadable\n");
+                }
             }
         }
 

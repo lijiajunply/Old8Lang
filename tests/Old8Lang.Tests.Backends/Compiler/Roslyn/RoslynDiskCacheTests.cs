@@ -1,6 +1,8 @@
 using Old8Lang.Compiler;
 using Old8Lang.Compiler.Roslyn;
 using Old8Lang.Compiler.Roslyn.Infrastructure;
+using Microsoft.CodeAnalysis;
+using CompilationOptions = Old8Lang.Compiler.CompilationOptions;
 using Old8Lang.Interpreter;
 using Old8Lang.LangParser;
 using Old8Lang.Runtime.Contracts;
@@ -129,6 +131,51 @@ public class RoslynDiskCacheTests
             Assert.Equal(1, RoslynCompilationCache.Compilations);
             Compile(code, "cache_symbol.old8", symbols: new PreprocessorSymbols())();
             Assert.Equal(2, RoslynCompilationCache.Compilations);
+        });
+    }
+
+    [Fact]
+    public void CacheKeyChanges_OnExternalReferenceTimestampOrSizeChange()
+    {
+        WithTempCache(() =>
+        {
+            var referencePath = Path.Combine(Path.GetTempPath(), $"o8_cache_ref_{Guid.NewGuid():N}.dll");
+            try
+            {
+                File.WriteAllBytes(referencePath, [1, 2, 3]);
+                var compileCount = 0;
+                RoslynCompilationResult Compile()
+                {
+                    compileCount++;
+                    return new RoslynCompilationResult(
+                        [1, 2, 3],
+                        null,
+                        "probe",
+                        []);
+                }
+
+                RoslynCompilationCache.GetOrCompile("probe", "CacheProbeAssembly",
+                    OutputKind.DynamicallyLinkedLibrary, OptimizationLevel.Release,
+                    [referencePath], null, emitPdb: false, useCache: true, useDiskCache: true, Compile);
+                Assert.Equal(1, compileCount);
+
+                RoslynCompilationCache.GetOrCompile("probe", "CacheProbeAssembly",
+                    OutputKind.DynamicallyLinkedLibrary, OptimizationLevel.Release,
+                    [referencePath], null, emitPdb: false, useCache: true, useDiskCache: true, Compile);
+                Assert.Equal(1, compileCount);
+
+                RoslynCompilationCache.ClearMemoryCache();
+                File.WriteAllBytes(referencePath, [1, 2, 3, 4]);
+                File.SetLastWriteTimeUtc(referencePath, DateTime.UtcNow.AddSeconds(5));
+                RoslynCompilationCache.GetOrCompile("probe", "CacheProbeAssembly",
+                    OutputKind.DynamicallyLinkedLibrary, OptimizationLevel.Release,
+                    [referencePath], null, emitPdb: false, useCache: true, useDiskCache: true, Compile);
+                Assert.Equal(2, compileCount);
+            }
+            finally
+            {
+                if (File.Exists(referencePath)) File.Delete(referencePath);
+            }
         });
     }
 

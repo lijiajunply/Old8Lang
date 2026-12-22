@@ -11,7 +11,7 @@ using Old8Lang.Runtime.Contracts;
 
 namespace Old8Lang.Compiler.Roslyn;
 
-/// <summary>Roslyn C# 转译后端的内存执行入口（R0 真实转译最小闭环）。</summary>
+/// <summary>Roslyn C# 转译后端的内存执行入口。</summary>
 public static class RoslynIlCompiler
 {
     /// <summary>生成当前程序对应的 C# 14 源码（用于 --dump-csharp / --emit-csharp）。</summary>
