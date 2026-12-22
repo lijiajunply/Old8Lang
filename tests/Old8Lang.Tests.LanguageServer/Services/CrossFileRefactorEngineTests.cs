@@ -1,6 +1,6 @@
 using Old8Lang.LanguageServer.Services;
 
-namespace Old8Lang.Tests.LanguageServer;
+namespace Old8Lang.Tests.LanguageServer.Services;
 
 public sealed class CrossFileRefactorEngineTests
 {
