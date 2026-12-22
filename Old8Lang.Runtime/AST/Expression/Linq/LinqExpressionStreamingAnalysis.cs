@@ -5,7 +5,7 @@ namespace Old8Lang.AST.Expression.Linq;
 /// </summary>
 /// <remarks>
 /// 该判定同时被 IL 后端（生成流式代码）与 Runtime 的类型推断使用，因此保留在共享层；
-/// 具体 IL 生成位于 <c>Old8Lang.Compiler</c> 的 <c>LinqExpressionRuntimeExtensions</c>。
+/// 具体 IL 生成由 IL 后端消费该判定并发射流式代码。
 /// </remarks>
 internal static class LinqExpressionStreamingAnalysis
 {

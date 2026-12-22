@@ -46,29 +46,21 @@ public class GenericNullableIlRetainedTests
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
 
-        Old8Lang.Compiler.Compiler.IlVerificationEnabled = false;
-        try
+        var options = new Old8Lang.Compiler.CompilationOptions(VerifyIl: false);
+        if (Old8Lang.Compiler.Compiler.ResolveIlEngine() ==
+            Old8Lang.Runtime.Contracts.IlEngineKind.RoslynCSharp)
         {
-            if (Old8Lang.Compiler.Compiler.ResolveIlEngine() ==
-                Old8Lang.Runtime.Contracts.IlEngineKind.RoslynCSharp)
-            {
-                // Roslyn 转译后端按方案支持裸类名默认 object 特化，不再复刻旧特化器对 T? 注解的推断限制。
-                var action = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
-                action();
-                Assert.NotNull(interpreter.Manager.GetValue(new Old8Lang.AST.Expression.LangId("box")));
-            }
-            else
-            {
-                var exception = Assert.ThrowsAny<Exception>(() =>
-                    Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter));
-
-                Assert.DoesNotContain("InvalidProgram", exception.GetType().Name);
-                Assert.Contains("泛型类", exception.Message);
-            }
+            // Roslyn 转译后端按方案支持裸类名默认 object 特化，不再复刻旧特化器对 T? 注解的推断限制。
+            var action = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter, options);
+            action();
+            Assert.NotNull(interpreter.Manager.GetValue(new Old8Lang.AST.Expression.LangId("box")));
         }
-        finally
+        else
         {
-            Old8Lang.Compiler.Compiler.IlVerificationEnabled = true;
+            var exception = Assert.Throws<Old8Lang.Error.CompilerException>(() =>
+                Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter, options));
+
+            Assert.Contains("泛型类", exception.Message);
         }
     }
 
@@ -77,14 +69,7 @@ public class GenericNullableIlRetainedTests
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
 
-        Old8Lang.Compiler.Compiler.IlVerificationEnabled = false;
-        try
-        {
-            Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter)();
-        }
-        finally
-        {
-            Old8Lang.Compiler.Compiler.IlVerificationEnabled = true;
-        }
+        Old8Lang.Compiler.Compiler.Compile(
+            ast, "test", interpreter, new Old8Lang.Compiler.CompilationOptions(VerifyIl: false))();
     }
 }

@@ -1,4 +1,5 @@
 using Old8Lang.Bytecode;
+using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Functions;
@@ -64,15 +65,21 @@ public class BuiltinShadowingTests
     {
         var interp = new LangInterpreter();
         var interpreterProgram = interp.Build(LocalShadowErrorCode);
-        Assert.ThrowsAny<Exception>(() => interpreterProgram.Run(interp.Manager));
+        var interpreterError = Assert.Throws<InvalidOperationError>(() => interpreterProgram.Run(interp.Manager));
+        Assert.Contains("不可调用", interpreterError.Message);
+        Assert.Contains("double", interpreterError.Message);
 
         var ilInterp = new LangInterpreter();
         var ilAction = Compiler.Compiler.Compile(
             ilInterp.Build(LocalShadowErrorCode), "local_shadow_error", ilInterp);
-        Assert.ThrowsAny<Exception>(ilAction);
+        var ilError = Assert.Throws<TypeError>(ilAction);
+        Assert.Contains("不可调用", ilError.Message);
+        Assert.Contains("double", ilError.Message);
 
         var vmInterp = new LangInterpreter();
         var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(LocalShadowErrorCode));
-        Assert.ThrowsAny<Exception>(() => new Bytecode.VM.VirtualMachine(bytecodeFile).Execute());
+        var vmError = Assert.Throws<TypeError>(() => new Bytecode.VM.VirtualMachine(bytecodeFile).Execute());
+        Assert.Contains("非函数", vmError.Message);
+        Assert.Contains("double", vmError.Message);
     }
 }

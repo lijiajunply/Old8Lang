@@ -1,3 +1,4 @@
+using Old8Lang.Error;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Types;
 
@@ -134,13 +135,13 @@ public class GenericBodyLocalAnnotationSpecializationTests
     [Fact]
     public void StructConstraint_StillRejectedAfterSpecialization_AllModes()
     {
-        var interpreterError = Assert.ThrowsAny<Exception>(() => RunInterpreter(ConstraintViolationCode));
+        var interpreterError = Assert.Throws<TypeError>(() => RunInterpreter(ConstraintViolationCode));
         Assert.Contains("struct", interpreterError.Message);
 
-        var ilError = Assert.ThrowsAny<Exception>(() => RunIl(ConstraintViolationCode));
+        var ilError = MigratedConformanceBridge.AssertThrowsUnwrapped<TypeError>(() => RunIl(ConstraintViolationCode));
         Assert.Contains("struct", ilError.Message);
 
-        var vmError = Assert.ThrowsAny<Exception>(() => RunVm(ConstraintViolationCode));
+        var vmError = Assert.Throws<TypeError>(() => RunVm(ConstraintViolationCode));
         Assert.Contains("struct", vmError.Message);
     }
 }

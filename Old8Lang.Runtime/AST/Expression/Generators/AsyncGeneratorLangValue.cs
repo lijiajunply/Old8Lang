@@ -1,5 +1,7 @@
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
+// AsyncGeneratorStateMachine 与 AsyncGeneratorState 仍由 Old8Lang.Interpreter 命名空间公开承载，
+// 迁移会破坏公开 API，故保留该引用而非在本轮治理中搬迁命名空间。
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.AST.Expression.Generators;

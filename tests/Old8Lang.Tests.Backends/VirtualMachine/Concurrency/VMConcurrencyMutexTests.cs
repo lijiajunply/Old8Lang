@@ -8,6 +8,7 @@ namespace Old8Lang.Tests.Backends.VirtualMachine.Concurrency;
 /// 虚拟机 Mutex 并发原语测试
 /// 测试 Mutex 的创建、锁定、解锁和释放功能
 /// </summary>
+[Collection("Sequential")]
 public class VMConcurrencyMutexTests
 {
     private string ExecuteVMCode(string code)
@@ -116,7 +117,7 @@ public class VMConcurrencyMutexTests
             }
 
             func tryLockTask() -> void {
-                CountDownLatchWaitTimeout(holderReady, 5000)
+                CountDownLatchWait(holderReady)
                 result <- MutexTryLock(mutex, 100)
                 if result {
                     PrintLine(""Lock acquired"")
@@ -144,7 +145,7 @@ public class VMConcurrencyMutexTests
         var output = ExecuteVMCode(code);
 
         // Assert
-        Assert.Contains("Lock timeout", output);
+        Assert.Equal("Lock timeout", output);
     }
 
     [Fact]

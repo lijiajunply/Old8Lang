@@ -112,19 +112,11 @@ public class TaskStaticMethodIlTests
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
 
-        Old8Lang.Compiler.Compiler.IlVerificationEnabled = false;
-        try
-        {
-            var error = Assert.ThrowsAny<Exception>(() =>
-                Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter));
+        var error = Assert.Throws<Old8Lang.Error.InvalidOperationError>(() =>
+            Old8Lang.Compiler.Compiler.Compile(
+                ast, "test", interpreter, new Old8Lang.Compiler.CompilationOptions(VerifyIl: false)));
 
-            Assert.DoesNotContain("InvalidProgram", error.GetType().Name);
-            Assert.Contains("NonExistentMethod", error.Message);
-        }
-        finally
-        {
-            Old8Lang.Compiler.Compiler.IlVerificationEnabled = true;
-        }
+        Assert.Contains("NonExistentMethod", error.Message);
     }
 
     private static Exception? CompileAndInvoke(string code)
@@ -132,15 +124,8 @@ public class TaskStaticMethodIlTests
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
 
-        Old8Lang.Compiler.Compiler.IlVerificationEnabled = false;
-        try
-        {
-            var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
-            return Record.Exception(() => compiledAction());
-        }
-        finally
-        {
-            Old8Lang.Compiler.Compiler.IlVerificationEnabled = true;
-        }
+        var compiledAction = Old8Lang.Compiler.Compiler.Compile(
+            ast, "test", interpreter, new Old8Lang.Compiler.CompilationOptions(VerifyIl: false));
+        return Record.Exception(() => compiledAction());
     }
 }

@@ -21,45 +21,69 @@ public class SyntaxBackendBoundaryTests
         "ILGenerator"
     ];
 
+    private static readonly string[] SyntaxBackendTokens =
+    [
+        .. BackendTypeNames,
+        "Old8Lang.Interpreter",
+        "Old8Lang.Compiler",
+        "Old8Lang.VirtualMachine",
+        "InterpreterVisitor",
+        "CompilerVisitor",
+        "BytecodeVisitor"
+    ];
+
     /// <summary>
-    /// 语句节点与表达式结构节点的源码不应出现解释器/IL/VM 类型。
+    /// 语法节点源码不应出现解释器/IL/VM 类型或命名空间；运行时值 AST 仅保留现存目录并禁止后端主类型。
     /// </summary>
     [Fact]
     public void SyntaxNodeSources_DoNotReferenceExecutionBackends()
     {
         var repoRoot = FindRepositoryRoot();
-        if (repoRoot is null)
-        {
-            // 源码不可用时（例如仅部署二进制）跳过源码边界检查。
-            return;
-        }
+        Assert.True(repoRoot is not null, "找不到仓库根（Old8Lang.slnx），无法执行源码边界检查。");
 
-        var astRoot = Path.Combine(repoRoot, "Old8Lang.Runtime", "AST");
-        Assert.True(Directory.Exists(astRoot), $"找不到 AST 目录: {astRoot}");
-
-        var syntaxDirectories = new[]
-        {
-            Path.Combine(astRoot, "Statement"),
-            Path.Combine(astRoot, "Expression", "Core"),
-            Path.Combine(astRoot, "Expression", "Advanced"),
-            Path.Combine(astRoot, "Expression", "Generics"),
-            Path.Combine(astRoot, "Expression", "Async"),
-            Path.Combine(astRoot, "Expression", "Linq"),
-            Path.Combine(astRoot, "Expression", "Generators")
-        };
+        var syntaxAstRoot = Path.Combine(repoRoot!, "Old8Lang.Syntax", "AST");
+        Assert.True(Directory.Exists(syntaxAstRoot), $"找不到语法节点目录: {syntaxAstRoot}");
+        var syntaxFiles = Directory.EnumerateFiles(syntaxAstRoot, "*.cs", SearchOption.AllDirectories).ToList();
+        Assert.NotEmpty(syntaxFiles);
 
         var violations = new List<string>();
-        foreach (var dir in syntaxDirectories.Where(Directory.Exists))
+        foreach (var file in syntaxFiles)
         {
-            foreach (var file in Directory.EnumerateFiles(dir, "*.cs", SearchOption.AllDirectories))
+            var text = File.ReadAllText(file);
+            foreach (var token in SyntaxBackendTokens)
             {
-                var text = File.ReadAllText(file);
-                foreach (var typeName in BackendTypeNames)
+                if (text.Contains(token, StringComparison.Ordinal))
                 {
-                    if (text.Contains(typeName, StringComparison.Ordinal))
-                    {
-                        violations.Add($"{Path.GetRelativePath(repoRoot, file)} 引用了 {typeName}");
-                    }
+                    violations.Add($"{Path.GetRelativePath(repoRoot, file)} 引用了 {token}");
+                }
+            }
+        }
+
+        var runtimeAstRoot = Path.Combine(repoRoot, "Old8Lang.Runtime", "AST");
+        var runtimeDirectories = new[]
+        {
+            Path.Combine(runtimeAstRoot, "Statement"),
+            Path.Combine(runtimeAstRoot, "Expression", "Advanced"),
+            Path.Combine(runtimeAstRoot, "Expression", "Linq"),
+            Path.Combine(runtimeAstRoot, "Expression", "Generators")
+        };
+        foreach (var dir in runtimeDirectories)
+        {
+            Assert.True(Directory.Exists(dir), $"缺少运行时 AST 目录: {dir}");
+        }
+
+        var runtimeFiles = runtimeDirectories
+            .SelectMany(dir => Directory.EnumerateFiles(dir, "*.cs", SearchOption.AllDirectories))
+            .ToList();
+        Assert.NotEmpty(runtimeFiles);
+        foreach (var file in runtimeFiles)
+        {
+            var text = File.ReadAllText(file);
+            foreach (var typeName in BackendTypeNames)
+            {
+                if (text.Contains(typeName, StringComparison.Ordinal))
+                {
+                    violations.Add($"{Path.GetRelativePath(repoRoot, file)} 引用了 {typeName}");
                 }
             }
         }

@@ -132,11 +132,9 @@ public class E2ExecutionIntegrityRegressionsTests
             t[0] <- 9
             """;
 
-        var error = Assert.ThrowsAny<Exception>(() =>
+        var ilError = MigratedConformanceBridge.AssertThrowsUnwrapped<TypeError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "t244_tuple_il"));
-        var unwrapped = Unwrap(error);
-        Assert.IsType<TypeError>(unwrapped);
-        Assert.Contains("无法对类型 Tuple 执行索引赋值", unwrapped.Message);
+        Assert.Contains("无法对类型 Tuple 执行索引赋值", ilError.Message);
     }
 
     [Fact]
@@ -147,11 +145,9 @@ public class E2ExecutionIntegrityRegressionsTests
             t[0] <- 9
             """;
 
-        var error = Assert.ThrowsAny<Exception>(() =>
+        var error = MigratedConformanceBridge.AssertThrowsUnwrapped<TypeError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code, "t244_tuple_interp.old8"));
-        var unwrapped = Unwrap(error);
-        Assert.IsType<TypeError>(unwrapped);
-        Assert.Contains("无法对类型 Tuple 执行索引赋值", unwrapped.Message);
+        Assert.Contains("无法对类型 Tuple 执行索引赋值", error.Message);
     }
 
     [Fact]
@@ -162,9 +158,9 @@ public class E2ExecutionIntegrityRegressionsTests
             t[0] <- 9
             """;
 
-        var error = Assert.ThrowsAny<Exception>(() =>
+        var error = Assert.Throws<TypeError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code, "t244_tuple_vm.old8"));
-        Assert.IsType<TypeError>(error);
+        Assert.Contains("无法对类型 Tuple 执行索引赋值", error.Message);
     }
 
     [Fact]
@@ -175,9 +171,8 @@ public class E2ExecutionIntegrityRegressionsTests
             x <- arr[1.5]
             """;
 
-        var actionError = Assert.ThrowsAny<Exception>(() =>
+        var error = MigratedConformanceBridge.AssertThrowsUnwrapped<TypeError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "t261_index_il"));
-        var error = Unwrap(actionError);
         Assert.Contains("索引类型不匹配", error.Message);
     }
 
@@ -189,8 +184,8 @@ public class E2ExecutionIntegrityRegressionsTests
             x <- arr["x"]
             """;
 
-        var error = Assert.ThrowsAny<Exception>(() =>
+        var error = Assert.Throws<TypeError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code, "t261_index_vm.old8"));
-        Assert.IsType<TypeError>(error);
+        Assert.Contains("类型不匹配", error.Message);
     }
 }

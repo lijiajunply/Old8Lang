@@ -1,3 +1,4 @@
+using Old8Lang.Error;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Types;
 
@@ -215,15 +216,15 @@ public class GenericInferenceRetainedTests
             PrintLine(ForwardDyn(nums, (x) -> x + 1))
             """;
 
-        var interpreterError = Assert.ThrowsAny<Exception>(() =>
+        var interpreterError = Assert.Throws<InvalidOperationError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
         Assert.Contains("无法推断泛型函数", interpreterError.ToString());
 
-        var ilError = Assert.ThrowsAny<Exception>(() =>
+        var ilError = MigratedConformanceBridge.AssertThrowsUnwrapped<TypeError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code));
         Assert.Contains("无法推断泛型函数", ilError.ToString());
 
-        var vmError = Assert.ThrowsAny<Exception>(() =>
+        var vmError = Assert.Throws<InvalidOperationError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
         Assert.Contains("无法推断泛型函数", vmError.ToString());
     }

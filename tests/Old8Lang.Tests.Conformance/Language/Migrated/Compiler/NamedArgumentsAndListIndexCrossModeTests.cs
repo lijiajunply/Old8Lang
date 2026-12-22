@@ -55,13 +55,12 @@ public class NamedArgumentsAndListIndexCrossModeTests
             f(a: 1, a: 2, b: 3)
             """;
 
-        var interpreterError = Assert.ThrowsAny<Exception>(() =>
+        var interpreterError = MigratedConformanceBridge.AssertThrowsUnwrapped<ArgumentError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
 
-        var vmError = Assert.ThrowsAny<Exception>(() =>
+        var vmError = MigratedConformanceBridge.AssertThrowsUnwrapped<ArgumentError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
 
-        Assert.IsType<ArgumentError>(interpreterError);
         // 错误消息带有时间戳与请求 ID，只比较语义部分。
         Assert.Contains("命名参数 'a' 重复指定", interpreterError.Message);
         Assert.Contains("命名参数 'a' 重复指定", vmError.Message);

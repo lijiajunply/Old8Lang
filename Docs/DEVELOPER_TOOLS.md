@@ -435,7 +435,7 @@ dotnet run --project apps/Old8Lang.Ide
 
 ### 快捷键
 
-「设置 → 导航与快捷键 → 快捷键预设」提供 **VS Code**（默认）与 **VS**（Visual Studio 2022 General）两套预设：切换前列出将改变用途、新增或移除的键，应用后立即生效并持久化到用户级 `settings.json` 的 `navigation.shortcutPreset`。JSON 写入 `"vscode"` / `"vs"`；旧版 `"old8Lang"` / `"old8"` / `"default"` / `"legacy"` 迁移读作 VS Code，`"visualStudio"` / `"vs2022"` / `"Visual Studio 2022"` 读作 VS；缺失、未知字符串或越界值安全回退 VS Code（不把整份设置判为损坏）。两套预设共用 `Old8Lang.Ide.Core/Ui` 的统一绑定表、分发器与命令注册表，设置页、命令面板、原生菜单、工具栏与悬停提示都由同一绑定表派生。官方来源与逐项映射调研见 [键位预设调研](../changes/2026-12-19-统一键位预设为VSCode与VS/research.md)。
+「设置 → 导航与快捷键 → 快捷键预设」提供 **VS Code**（默认）与 **VS**（Visual Studio 2022 General）两套预设：切换前列出将改变用途、新增或移除的键，应用后立即生效并持久化到用户级 `settings.json` 的 `navigation.shortcutPreset`。JSON 写入 `"vscode"` / `"vs"`；旧版 `"old8Lang"` / `"old8"` / `"default"` / `"legacy"` 迁移读作 VS Code，`"visualStudio"` / `"vs2022"` / `"Visual Studio 2022"` 读作 VS；缺失、未知字符串或越界值安全回退 VS Code（不把整份设置判为损坏）。两套预设共用 `Old8Lang.Ide.Core/Ui` 的统一绑定表、分发器与命令注册表，设置页、命令面板、原生菜单、工具栏与悬停提示都由同一绑定表派生。官方来源与逐项映射调研见 [键位预设调研](../archive/2026-12-19-统一键位预设为VSCode与VS/research.md)。
 
 **VS Code 预设（默认）**
 

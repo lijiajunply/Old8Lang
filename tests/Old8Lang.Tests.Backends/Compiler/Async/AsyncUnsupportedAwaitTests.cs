@@ -228,37 +228,26 @@ public class AsyncUnsupportedAwaitTests
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
 
-        Old8Lang.Compiler.Compiler.IlVerificationEnabled = false;
-        try
-        {
-            var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
-            return Record.Exception(() => compiledAction());
-        }
-        finally
-        {
-            Old8Lang.Compiler.Compiler.IlVerificationEnabled = true;
-        }
+        var compiledAction = Old8Lang.Compiler.Compiler.Compile(
+            ast, "test", interpreter, new Old8Lang.Compiler.CompilationOptions(VerifyIl: false));
+        return Record.Exception(() => compiledAction());
     }
 
     private static string CompileExpectingError(string code)
     {
-        // await 位置限制可能落在解析期（defer/守卫）或编译期，两阶段都纳入断言。
-        var error = Assert.ThrowsAny<Exception>(() =>
+        // defer 内 await 由解析期拒绝；若进入编译期，也必须是明确的编译错误。
+        var interpreter = new LangInterpreter();
+        Old8Lang.AST.Statement.BlockStatement? ast = null;
+        var buildError = Record.Exception(() => ast = interpreter.Build(code));
+        if (buildError is not null)
         {
-            var interpreter = new LangInterpreter();
-            var ast = interpreter.Build(code);
+            return Assert.IsType<Old8Lang.Error.SyntaxError>(buildError).Message;
+        }
 
-            Old8Lang.Compiler.Compiler.IlVerificationEnabled = false;
-            try
-            {
-                Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
-            }
-            finally
-            {
-                Old8Lang.Compiler.Compiler.IlVerificationEnabled = true;
-            }
-        });
-        Assert.DoesNotContain("InvalidProgram", error.GetType().Name);
+        Assert.NotNull(ast);
+        var error = Assert.Throws<Old8Lang.Error.CompilerException>(() =>
+            Old8Lang.Compiler.Compiler.Compile(
+                ast!, "test", interpreter, new Old8Lang.Compiler.CompilationOptions(VerifyIl: false)));
         return error.Message;
     }
 }

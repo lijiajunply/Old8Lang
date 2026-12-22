@@ -54,6 +54,13 @@ CALL_NAME_RE = re.compile(r"\b([A-Za-z_]\w*)\s*(?:<[^;{}()]*>)?\s*\(")
 WEAK_ASSERT_NAMES = {"NotNull"}
 TRIVIAL_BOOL_ASSERT_RE = re.compile(r"\bAssert\s*\.\s*(?:True|False)\s*\(\s*(?:true|false)\s*\)")
 WEAK_NOTSAME_NULL_RE = re.compile(r"\bAssert\s*\.\s*NotSame\s*\(\s*null\s*!?\s*,")
+GENERIC_EXCEPTION_ASSERT_RE = re.compile(
+    r"\bAssert\s*\.\s*(?:Throws|ThrowsAny|ThrowsAsync|ThrowsAnyAsync)\s*<\s*"
+    r"(?:global\s*::\s*)?(?:System\s*\.\s*)?Exception\s*>\s*\("
+)
+UNTYPED_RECORD_EXCEPTION_NOTNULL_RE = re.compile(
+    r"\bAssert\s*\.\s*NotNull\s*\(\s*(?:await\s+)?Record\s*\.\s*Exception(?:Async)?\s*\("
+)
 LANG_ASSERT_SENTINEL = "__O8_LANG_ASSERT__"
 
 
@@ -398,6 +405,16 @@ def scan_test_tree(
             if include_weak:
                 for method, _line, reason in weak_test_methods(text):
                     violations.append(Violation("R-LAYOUT-08", rel, f"{method}: {reason}"))
+                for match in GENERIC_EXCEPTION_ASSERT_RE.finditer(code):
+                    line = code.count("\n", 0, match.start()) + 1
+                    violations.append(Violation(
+                        "R-LAYOUT-08", rel,
+                        f"L{line}: 禁止笼统异常断言 {match.group(0).strip()}，请断言精确异常类型"))
+                for match in UNTYPED_RECORD_EXCEPTION_NOTNULL_RE.finditer(code):
+                    line = code.count("\n", 0, match.start()) + 1
+                    violations.append(Violation(
+                        "R-LAYOUT-08", rel,
+                        f"L{line}: 禁止 Assert.NotNull(Record.Exception(...)) 无类型弱断言，请精确断言异常类型"))
 
     return violations
 
@@ -452,8 +469,8 @@ def check_docs(repo: Path) -> list[str]:
     link_re = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
     for path in doc_files:
         text = path.read_text(encoding="utf-8", errors="replace")
-        # 忽略围栏代码块
-        text = re.sub(r"```.*?```", "", text, flags=re.S)
+        # 忽略围栏代码块，保留等量换行以维持后续链接的行号定位
+        text = re.sub(r"```.*?```", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
         for match in link_re.finditer(text):
             target = match.group(1).strip()
             if not target or target.startswith(("#", "http://", "https://", "mailto:")):
@@ -784,6 +801,51 @@ def _self_test() -> int:
         },
         "R-LAYOUT-08",
     )
+    for forbidden_name, body in (
+        ("M-06-throwsany-exception",
+         "Assert.ThrowsAny<Exception>(() => new object());"),
+        ("M-06-throws-exception",
+         "Assert.Throws<Exception>(() => new object());"),
+        ("M-06-throwsany-system-exception",
+         "Assert.ThrowsAny<System.Exception>(() => new object());"),
+        ("M-06-throws-global-system-exception",
+         "Assert.Throws<global::System.Exception>(() => new object());"),
+        ("M-06-throwsanyasync-exception",
+         "await Assert.ThrowsAnyAsync<Exception>(() => Task.CompletedTask);"),
+        ("M-06-throwsasync-exception",
+         "await Assert.ThrowsAsync<Exception>(() => Task.CompletedTask);"),
+        ("M-06-notnull-record-exception",
+         "Assert.NotNull(Record.Exception(() => new object()));"),
+        ("M-06-notnull-record-exceptionasync",
+         "Assert.NotNull(Record.ExceptionAsync(() => Task.CompletedTask));"),
+        ("M-06-notnull-await-record-exceptionasync",
+         "Assert.NotNull(await Record.ExceptionAsync(() => Task.CompletedTask));"),
+    ):
+        run_case(
+            forbidden_name,
+            {
+                "tests/Old8Lang.Tests.Parser/Lexing/ForbiddenExceptionAssertTests.cs":
+                    "namespace Old8Lang.Tests.Parser.Lexing;\n"
+                    "public class ForbiddenExceptionAssertTests {\n"
+                    f"    [Fact] public void A() {{ {body} Assert.Equal(1, 1); }}\n"
+                    "}\n"
+            },
+            "R-LAYOUT-08",
+        )
+    run_case(
+        "M-06-typed-record-exception-ok",
+        {
+            "tests/Old8Lang.Tests.Parser/Lexing/TypedRecordExceptionTests.cs":
+                "using Xunit.Sdk;\nnamespace Old8Lang.Tests.Parser.Lexing;\n"
+                "public class TypedRecordExceptionTests {\n"
+                "    [Fact] public void A() {\n"
+                "        var ex = Assert.IsType<InvalidOperationException>(Record.Exception(() => new object()));\n"
+                "        Assert.NotNull(ex.Message);\n"
+                "    }\n"
+                "}\n"
+        },
+        None,
+    )
     # M-07 Console.SetOut / 未标 Performance
     run_case(
         "M-07-console-setout",
@@ -848,6 +910,20 @@ def _self_test() -> int:
         docs_problems = check_docs(root)
         if len(docs_problems) != 1 or "[R-DOCS]" not in docs_problems[0]:
             failures.append(f"docs: 断链检测异常 {docs_problems}")
+
+    # M-docs-fence 围栏代码块后的断链行号不得偏移
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "Docs").mkdir()
+        (root / "Docs" / "a.md").write_text("ok\n", encoding="utf-8")
+        fenced = "intro\n```python\nbroken = 1\n```\nmid\n```old8\nprint(1)\n```\n[bad](Docs/missing.md)\n"
+        (root / "AGENTS.md").write_text(fenced, encoding="utf-8")
+        docs_problems = check_docs(root)
+        actual_line = fenced.splitlines().index("[bad](Docs/missing.md)") + 1
+        if len(docs_problems) != 1 or not docs_problems[0].startswith(f"[R-DOCS] AGENTS.md:{actual_line} "):
+            failures.append(f"docs: 代码块后断链行号偏移 {docs_problems}, expected line {actual_line}")
+        else:
+            checks.append(("M-docs-fence-line", "R-DOCS", True))
 
     if failures:
         print("布局门禁自测失败：", file=sys.stderr)

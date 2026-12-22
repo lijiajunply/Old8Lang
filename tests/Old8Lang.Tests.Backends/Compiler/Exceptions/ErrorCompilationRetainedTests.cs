@@ -142,21 +142,21 @@ public class ErrorCompilationRetainedTests
         Assert.Null(exception);
     }
 
-    private static Exception AssertCompileFails(string code)
+    private static CompilerException AssertCompileFails(string code)
     {
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
 
-        return Assert.ThrowsAny<Exception>(() =>
+        return Assert.Throws<CompilerException>(() =>
             Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter));
     }
 
-    private static Exception AssertExecutionFails(string code)
+    private static NameError AssertExecutionFails(string code)
     {
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
         var action = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
 
-        return Assert.ThrowsAny<Exception>(() => action());
+        return Assert.Throws<NameError>(() => action());
     }
 }

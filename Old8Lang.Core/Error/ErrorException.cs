@@ -50,11 +50,16 @@ public class CallStackFrame
 /// </summary>
 public class Old8Exception : Exception
 {
+    private static readonly AsyncLocal<ISourceContextProvider?> CurrentSourceContextProviderSlot = new();
+
     /// <summary>
-    /// 当前解释器实例，用于获取源代码上下文（线程隔离，避免并行测试互相污染）
+    /// 当前解释器实例，用于获取源代码上下文（按异步流隔离，避免并行编译/测试互相污染）
     /// </summary>
-    [field: ThreadStatic]
-    public static ISourceContextProvider? CurrentSourceContextProvider { get; set; }
+    public static ISourceContextProvider? CurrentSourceContextProvider
+    {
+        get => CurrentSourceContextProviderSlot.Value;
+        set => CurrentSourceContextProviderSlot.Value = value;
+    }
 
     /// <summary>
     /// 错误代码

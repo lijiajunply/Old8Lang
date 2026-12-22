@@ -20,14 +20,15 @@ public class CrossModeBlockScopeIsolationTests
     /// </summary>
     private static void AssertNameInvisibleAfterBlock(string code, string leakedName)
     {
-        var interpError = Assert.ThrowsAny<Old8Exception>(() =>
+        var interpError = Assert.Throws<NameError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
         Assert.Contains(leakedName, interpError.Message);
 
-        Assert.ThrowsAny<Exception>(() =>
+        var ilError = MigratedConformanceBridge.AssertThrowsUnwrapped<CompilerException>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "test"));
+        Assert.Contains(leakedName, ilError.Message);
 
-        var vmError = Assert.ThrowsAny<Old8Exception>(() =>
+        var vmError = Assert.Throws<NameError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
         Assert.Contains(leakedName, vmError.Message);
     }

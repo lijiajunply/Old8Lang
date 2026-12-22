@@ -9,6 +9,7 @@ namespace Old8Lang.Tests.Backends.VirtualMachine.Concurrency;
 /// 虚拟机 Semaphore 并发原语测试
 /// 测试 Semaphore 的创建、获取、释放和释放功能
 /// </summary>
+[Collection("Sequential")]
 public class VMConcurrencySemaphoreTests
 {
     /// <summary>
@@ -239,7 +240,7 @@ public class VMConcurrencySemaphoreTests
             })
             t.Start()
 
-            Sleep(200)
+            t.Join()
             SemaphoreDispose(sem)
         ";
 
@@ -247,7 +248,7 @@ public class VMConcurrencySemaphoreTests
         var output = ExecuteVMCode(code);
 
         // Assert
-        Assert.Contains("Timeout", output);
+        Assert.Equal("Timeout", output);
     }
 
     [Fact]

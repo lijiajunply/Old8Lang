@@ -1,6 +1,7 @@
 using System.Text;
 using Old8Lang.Bytecode;
 using Old8Lang.Bytecode.Core;
+using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Backends.VirtualMachine.BytecodeSerialization;
@@ -702,7 +703,8 @@ public class VMBytecodeSerializationTests
 
         using var stream = new MemoryStream(bytes);
         using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
-        Assert.ThrowsAny<Exception>(() => BytecodeFile.ReadFrom(reader));
+        var exception = Assert.Throws<FormatException>(() => BytecodeFile.ReadFrom(reader));
+        Assert.Contains("7-bit", exception.Message);
     }
 
     [Fact]
@@ -1543,7 +1545,8 @@ public class VMBytecodeSerializationTests
             result <- 10 / 0
         ";
 
-        Assert.ThrowsAny<Exception>(() => ExecuteVMCode(code));
+        var error = Assert.Throws<ZeroDivisionError>(() => ExecuteVMCode(code));
+        Assert.Contains("除零", error.Message);
     }
 
     #endregion

@@ -15,19 +15,17 @@ public class ClassBlockEofTests
     [Fact]
     public void UnclosedClass_ThrowsSyntaxError()
     {
-                var exception = Assert.ThrowsAny<Exception>(() => ParserTestHost.Parse("class A {"));
+        var exception = Assert.Throws<SyntaxError>(() => ParserTestHost.Parse("class A {"));
 
-        Assert.IsType<SyntaxError>(exception);
         Assert.Contains("右花括号", exception.Message);
     }
 
     [Fact]
     public void UnclosedClassWithField_ThrowsSyntaxError()
     {
-                var exception = Assert.ThrowsAny<Exception>(() =>
+        var exception = Assert.Throws<SyntaxError>(() =>
             ParserTestHost.Parse("class A {\n    public x:int <- 0"));
 
-        Assert.IsType<SyntaxError>(exception);
         Assert.Contains("右花括号", exception.Message);
     }
 }

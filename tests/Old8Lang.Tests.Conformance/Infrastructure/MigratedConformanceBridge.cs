@@ -2,6 +2,7 @@ using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using Old8Lang.Error;
 
 namespace Old8Lang.Tests.Conformance.Infrastructure;
 
@@ -70,7 +71,7 @@ public static class MigratedConformanceBridge
             CommonExpectation = ModeExpectation.Success(customVerifier: _ => null),
             Timeout = TimeSpan.FromSeconds(30)
         };
-        // IL 模式由 IlAdapter 按精确 CaseId 登记决定是否跳过 ILVerify；其余模式与嵌套调用跳过。
+        // 仅 IL 模式且调用栈未要求跳过时执行 ILVerify；其余模式或嵌套调用跳过。
         return mode == ExecutionMode.Il && !IlAdapter.SkipVerificationForCurrentCase.Value
             ? RunSingleDetailed(caseDef)
             : RunSingleDetailed(caseDef, skipIlVerification: true);
@@ -156,6 +157,49 @@ public static class MigratedConformanceBridge
         return output
             .Replace(tempDirectoryPath + Path.DirectorySeparatorChar, string.Empty, StringComparison.Ordinal)
             .Replace(tempDirectoryPath + Path.AltDirectorySeparatorChar, string.Empty, StringComparison.Ordinal);
+    }
+
+    public static TException AssertThrowsUnwrapped<TException>(Action action, string? context = null)
+        where TException : Exception
+    {
+        Exception? thrown = null;
+        try
+        {
+            action();
+        }
+        catch (Exception exception) when (exception is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
+        {
+            thrown = exception;
+        }
+
+        if (thrown is null)
+        {
+            Assert.Fail(context ?? $"期望抛出 {typeof(TException).Name}，但未抛出异常。");
+            throw new InvalidOperationException("Assert.Fail 未终止测试。");
+        }
+
+        Exception unwrapped = UnwrapKnownWrappers(thrown);
+        return Assert.IsType<TException>(unwrapped);
+    }
+
+    private static Exception UnwrapKnownWrappers(Exception exception)
+    {
+        while (true)
+        {
+            if (exception is System.Reflection.TargetInvocationException { InnerException: not null } wrapper)
+            {
+                exception = wrapper.InnerException!;
+                continue;
+            }
+
+            if (exception is Old8Lang.Bytecode.VM.VmException { Value: Old8Exception wrapped })
+            {
+                exception = wrapped;
+                continue;
+            }
+
+            return exception;
+        }
     }
 
     public static string ThrowingRun(ExecutionMode mode, string code, string? fileName = null,

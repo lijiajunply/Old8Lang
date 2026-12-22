@@ -214,9 +214,12 @@ public class IlInvalidProgramDefectRegressionTests
         // 虚拟机走 Assembly.Load，原样报 `X.dll`，三端消息不一致。
         const string code = """extern "NoSuchAssembly.dll" GhostLib Nope ghost""";
 
-        var interpreterMessage = Unwrap(Assert.ThrowsAny<Exception>(() => RunInterpreter(code))).Message;
-        var ilMessage = Unwrap(Assert.ThrowsAny<Exception>(() => RunIl(code))).Message;
-        var vmMessage = Unwrap(Assert.ThrowsAny<Exception>(() => RunVm(code))).Message;
+        var interpreterMessage = MigratedConformanceBridge.AssertThrowsUnwrapped<ImportError>(
+            () => RunInterpreter(code)).Message;
+        var ilMessage = MigratedConformanceBridge.AssertThrowsUnwrapped<ImportError>(
+            () => RunIl(code)).Message;
+        var vmMessage = MigratedConformanceBridge.AssertThrowsUnwrapped<IOError>(
+            () => RunVm(code)).Message;
 
         foreach (var message in new[] { interpreterMessage, ilMessage, vmMessage })
         {
@@ -230,13 +233,8 @@ public class IlInvalidProgramDefectRegressionTests
     /// </summary>
     private static void AssertRuntimeLanguageError(string code, string assemblyName, string expectedMessage)
     {
-        var exception = Assert.ThrowsAny<Exception>(() =>
+        var languageError = MigratedConformanceBridge.AssertThrowsUnwrapped<InvalidOperationError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, assemblyName));
-
-        // 编译阶段必须成功：失败会以 CompilerException([IL001]) 抛出
-        Assert.IsNotType<CompilerException>(exception);
-
-        var languageError = Assert.IsAssignableFrom<Old8Exception>(exception);
         Assert.Contains(expectedMessage, languageError.Message);
     }
 

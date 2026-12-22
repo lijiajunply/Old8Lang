@@ -123,8 +123,12 @@ public partial class BytecodeVisitor
         // 本闭包体内的嵌套闭包（例如 lambda 里的 func）需要的名字也要算进来：
         // 那些名字只出现在嵌套具名函数的函数体里，AnalyzeCaptures 不会把它算作本层的
         // 自由变量，但只有本层先捕获它，嵌套闭包才能沿父环境链取到。
-        // 本层自己声明的局部变量由本层直接提供，不算捕获。
+        // 本层自己声明的局部变量与形参由本层直接提供，不算捕获。
         var ownLocals = new HashSet<string>(analyzer.AssignedVariables, StringComparer.Ordinal);
+        foreach (var paramName in paramNames)
+        {
+            ownLocals.Add(paramName);
+        }
         foreach (var neededName in analyzer.NamesNeededByNestedClosures)
         {
             if (!ownLocals.Contains(neededName) && !candidates.Contains(neededName))

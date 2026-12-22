@@ -11,21 +11,9 @@ public class ModuleBridgeCallSiteTests
 
     private static Old8Exception RunIlExpectingLanguageError(string code) => Assert.ThrowsAny<Old8Exception>(() => MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code));
 
-    private static Old8Exception RunVmExpectingLanguageError(string code)
-    {
-        var exception = Assert.ThrowsAny<Exception>(() =>
+    private static Old8Exception RunVmExpectingLanguageError(string code) =>
+        MigratedConformanceBridge.AssertThrowsUnwrapped<ArgumentError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
-
-        for (Exception? current = exception; current is not null; current = current.InnerException)
-        {
-            if (current is Old8Exception old8Exception)
-                return old8Exception;
-            if (current is Bytecode.VM.VmException { Value: Old8Exception wrapped })
-                return wrapped;
-        }
-
-        throw new Xunit.Sdk.XunitException($"期望语言级错误，实际为 {exception.GetType().Name}: {exception.Message}");
-    }
 
     [Fact]
     public void ModuleVoidCallResult_IsVoidValueAcrossModes()

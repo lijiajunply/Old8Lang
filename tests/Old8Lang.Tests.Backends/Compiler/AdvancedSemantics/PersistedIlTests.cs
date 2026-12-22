@@ -1,5 +1,6 @@
 using System.Runtime.Loader;
 using Old8Lang.Compiler.Persistence;
+using Old8Lang.Compiler.Verification;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Backends.Compiler.AdvancedSemantics;
@@ -80,6 +81,8 @@ public class PersistedIlTests
                 CopyRuntimeDependencies = true
             }, new LangInterpreter(), sourcePath);
             Assert.True(result.Success, result.ErrorMessage);
+            var verification = EcmaIlVerificationService.VerifyAssemblyBytes(File.ReadAllBytes(path));
+            Assert.True(verification.IsValid, $"持久化泛型/闭包 DLL ILVerify 失败: {verification.ErrorSummary}");
 
             var context = new AssemblyLoadContext($"Stage4Persist-{Guid.NewGuid():N}", isCollectible: true);
             try

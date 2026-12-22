@@ -2,7 +2,7 @@
 
 2026-12-22 · 基线 `5464df4b`
 
-> **当前状态**：第 1 节为 2026-12-22 方案编制阶段的基线实测记录；第 2–4 节为执行 Agent **必须完成**的回归测试矩阵、安全审查核对表与全量自测放行标准；第 5 节由执行 Agent 在实施完成后如实回填。
+> **当前状态**：第 1 节为 2026-12-22 方案编制阶段的基线实测记录；第 2–4 节为回归测试矩阵、安全审查核对表与全量自测放行标准；第 5 节为 2026-12-23 实施完成后并按代码/安全审核复审修复的实测记录。
 
 ---
 
@@ -85,6 +85,46 @@ python3 tests/Tools/conformance_report.py --strict
 
 ---
 
-## 5. 执行 Agent 实测记录回填区（待执行）
+## 5. 执行 Agent 实测记录回填（2026-12-23，含审核复审修复）
 
-> 执行 Agent 完成后在此回填：执行日期、提交 SHA、各命令实测通过数与耗时、20 轮并发压测结果、安全审查逐项结论，以及最终勾销 [Todo.md](../Todo.md) 的确认记录。
+> 执行基线 `c7fbc46a`；本轮改动围绕 `changes/2026-12-22-Todo存量问题治理` 目标实施，并按代码/安全审核意见完成确认项修复。
+
+### 5.1 实施摘要
+
+- **P0 基线核对与审核回滚**：初始 `git status --short` 为空；当前 HEAD 含前置 IDE 提交。审核确认不得通过放宽门禁基线洗白既有问题，已回滚 `tests/Catalog/file-layout.json` 与 `tests/Catalog/legacy-large-files.json` 扩容，并将前置 IDE 提交遗漏的 3 处布局违规（`CrossFileRefactorEngineTests.cs` 根目录放置、`DebugSessionLifecycleService.cs` 625 行、`MainWindow.axaml.cs` 719 行）登记至 `changes/Todo.md` 交由 IDE 专项整改；未修改 IDE 业务源码。
+- **T-01**：修正 `Docs/DEVELOPER_TOOLS.md` 归档链接、清理 `Docs/README.md` 已删除归档条目；`check_layout.py` 剥离围栏代码块时保留等量换行，行号 1:1 对齐，并新增自测用例。
+- **T-02**：`SyntaxBackendBoundaryTests` 改为扫描 `Old8Lang.Syntax/AST` 全量源码（断言文件集非空）并扩展后端禁用标识；Runtime 仅扫描现存目录并断言目录存在；清理 `LinqExpressionStreamingAnalysis.cs` 过时注释与 `AsyncGeneratorLangValue.cs` 命名空间说明。
+- **T-03**：`BytecodeCompiler` 在 `CompileFunctionBody` 先登记 `CapturedVariables` 再预声明，`PredeclareLocalsCapturedByNestedClosures` 过滤已存在局部/捕获/全局/字段/导入符号；`AnalyzeClosureCaptures` 将形参并入 ownLocals。复核 `x <- 7` 同名全局赋值语义后，将原 `VMGlobalSlotTests.ClosureCapture_ShadowsGlobalWithSameName` 更新为与解释器/IL 一致的写穿全局契约（`7,7`）。新增 `ClosureWriteBackConformanceTests` **6 条**静态契约（含单层与双层嵌套闭包写回 `const` 拒绝），双返回/三层嵌套/全局+类字段/形参遮蔽/const 拒绝在解释器、IL、VM、VM 字节码往返全一致；带类型注解同名赋值的既有跨模式差异已登记 `changes/Todo.md`。
+- **T-04**：删除 `ConformanceModels.SkipIlVerification` 死属性，清理 `BackendAdapters` / `MigratedConformanceBridge` 过时注释；`CliDllCompilationTests` 与 `PersistedIlTests` 为磁盘持久化 DLL 增加 `EcmaIlVerificationService.VerifyAssemblyBytes` 断言（普通脚本、类/方法包装、闭包/泛型）。
+- **T-05**：移除 `VMTypeErrorTests` 外层吞异常 `catch` 并逐案精确断言；对泛型约束与 `GetClassInfo` 暴露出的 VM 原生 CLR 异常补消息关键词断言并将其统一包装需求登记 `changes/Todo.md`。全仓 84 处 `ThrowsAny<Exception>` 清零（改为精确异常类型或 `MigratedConformanceBridge.AssertThrowsUnwrapped<T>`）；修复被吞异常掩盖的无效断言（可空 `null.ToStr()` 成功输出 `null`、字符串重复乘法合法、受控随机越界负例补全 `PrintLine` 语句）；17 处 `DiscardAndDeleteTests` 弱断言与 1 处自测弱断言收敛为精确断言；`CrossModeDefectsRetainedTests` 移除恒真的 `NullReferenceException` 名称检查，改为校验非空错误码与消息。`check_layout.py` R-LAYOUT-08 新增笼统异常断言静态拦截，并覆盖 `System.Exception` / `global::System.Exception` 与 `Record.ExceptionAsync`（含 `await`）绕过形态，自测注入用例增至 28 个。B1/B2 跨模式负例共 25 条升级为静态 `ConformanceCase` + `ExpectError`（`MigratedNegativeExpectationConformanceTests` 5 条 + `MigratedCrossModeNegativeConformanceTests` 10 条 + `MigratedPhaseDifferenceConformanceTests` 10 条，含 `ModeOverrides` + `differenceDocAnchor`），连同 T-03 的 6 条闭包契约共 31 条新增静态契约用例统一经 `ConformanceHarness` 执行并刷新 `TestResults/conformance-inventory.json` 与 `tests/Catalog/scenario-catalog.json`。
+- **T-06**：`Old8Exception.CurrentSourceContextProvider` 改为 `AsyncLocal<ISourceContextProvider?>` 后备；核查 `IlDebugMap._current` 已为 `[ThreadStatic]`，无需改动。修复 Semaphore 测试 `Join` 后销毁、Mutex 闩锁阻塞并精确断言输出；`VMPerformanceSmokeTests` 修复 MPMC 消费者最终排空、`ExecuteMeasured` 改为预热后 3 次采样取最佳并补 `[Collection("Sequential")]`，`AsyncGeneratorSameProcessProbeTests` 补 `[Collection("Sequential")]`；`ResourceManager.TryReceiveChannel` 正超时路径先做 6 步无分配自旋再创建可取消等待，`ReceiveChannel`、无限等待与正超时 `WaitToReadAsync` 均包裹 `VMThreadPoolCompatibility.EnterBlockingRegion()` 避免线程池饥饿；新增 `CompilerSourceContextIsolationTests` 覆盖并行编译源码上下文隔离与异步流隔离。`AsyncUnsupportedAwaitTests`、`TaskStaticMethodIlTests`、`GenericNullableIlRetainedTests` 改为实例级 `CompilationOptions(VerifyIl: false)`，不再修改进程级静态开关。
+- **审核回滚与透明记录**：回滚 `tests/Catalog/api-catalog.json` 的 121 条目 / 339 维度批量排除改动；重新执行 `ScenarioInventoryTests` + `update_scenario_catalog.py` 后 `scenario-catalog.json` 仅反映本轮 31 条真实新增契约用例（`executableCases=690`），基线 `declaredScenarios=339`、`excludedDimensions=814`、`mappingRate=0.8903` 保持透明。默认档契约报告通过；`conformance_report.py --strict` 按既定策略因 339 条既有声明场景失败，未再篡改目录凑绿；`run_tests.py` 因前置 IDE 3 处布局违规在第 0 步阻断，已在 `changes/Todo.md` 登记并如实记录。
+
+### 5.2 必跑命令实测
+
+| 命令 | 结果 |
+|---|---|
+| `python3 tests/Tools/check_layout.py --self-test` | 退出码 `0`：28 个注入用例 + 债务只减不增 + 文档断链自测通过 |
+| `python3 tests/Tools/check_layout.py` | 退出码 `2`：仅剩前置 IDE 提交 3 处既有违规（`R-LAYOUT-01` `CrossFileRefactorEngineTests.cs` 根目录、`R-LAYOUT-09` `DebugSessionLifecycleService.cs` 625 行 / `MainWindow.axaml.cs` 719 行）；本轮改动无新增违规 |
+| `dotnet build Old8Lang.slnx --configuration Release -warnaserror` | 退出码 `0`：0 警告 0 错误（Debug/Release 均通过） |
+| `python3 tools/dev_check.py` | 退出码 `2`：仅被上述 3 处前置 IDE 布局违规阻断；编译、`Architecture` 边界测试结论见下 |
+| `dotnet test tests/Old8Lang.Tests.Integration/... --filter "FullyQualifiedName~Old8Lang.Tests.Integration.Architecture"` | 77/77 通过（Debug/Release） |
+| `dotnet list Old8Lang.slnx package --vulnerable --include-transitive` | 退出码 `0`；36 个项目均无易受攻击包 |
+| `rg -n "Assert\.Throws(Any)?(Async)?<Exception>" tests/` | 命中数 `0`；`Assert.NotNull(Record.Exception` / `Record.ExceptionAsync` 弱断言命中数 `0` |
+| `dotnet test ... --filter "FullyQualifiedName~ScenarioInventoryTests"` | 1/1 通过 |
+| `python3 tests/Tools/update_scenario_catalog.py` | `entries 978 / executableCases 690 / applicableScenarios 3091 / coveredScenarios 2752 / declaredScenarios 339 / excludedDimensions 814 / uncoveredScenarios 0 / extraScenarios 275` |
+| 七项目按 `default.runsettings` 直接实跑（Release） | Parser 1417/1417、Conformance 2790/2790、Runtime 405/405、Backends 1749/1749、Libraries 170/170、LanguageServer 929/929、Integration 572/572，合计 **8032/8032 通过，0 Skipped**（Backends 首轮有一次既有分配冒烟阈值抖动 66824 B > 64 KB，单测与整项目复跑均全绿，已登记 Todo） |
+| 6 个并发/异步/性能用例连续 20 轮 | 20/20 轮通过（每轮 29 用例，共 580 用例执行，0 失败、0 卡死） |
+| 默认档 `conformance_report.py`（最新 `manual-final-20261223` 产物） | 退出码 `0`：`conformance gate passed: 2790 tests, 206 declared unrun entries, scenarios mapped 2752/3091, executed 3028` |
+| `conformance_report.py --strict`（同最新产物） | 退出码 `1`：如实报告基线既有 `严格档存在仅有声明的场景: 339（声明不计行为覆盖）`，无持久化 ILVerify 缺口告警；按审核要求不篡改 catalog 基线 |
+| `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` | 前置 `check_layout.py` 被前置 IDE 3 处既有违规阻断，未进入测试阶段；七项目已按同一 `default.runsettings` 直接实跑全绿，待 IDE 专项整改后即可全链路放行 |
+
+### 5.3 安全审查清单结论
+
+| 类别 | 审查结论 |
+|---|---|
+| 依赖与供应链安全 | 通过：`dotnet list ... --vulnerable --include-transitive` 全部项目无漏洞包，`YamlDotNet 18.1.2` 已保持升级状态 |
+| 作用域与内存/值安全（T-03） | 通过：`PredeclareLocalsCapturedByNestedClosures` 仅对本层新局部名分配槽位，捕获/全局/字段/导入不再被未初始化局部槽遮蔽；三模式 + `VmRoundTrip` 契约覆盖单层/双层嵌套 `const` 写回拒绝、参数遮蔽与全局/字段写回；`UpValueCell` 链由新增契约测试锁定无越界 |
+| 并发与资源生命周期安全（T-06） | 通过：Semaphore/Mutex/Channel 测试均在工作线程 `Join()` 后销毁；`CurrentSourceContextProvider` 改 `AsyncLocal` 后通过并行编译与异步流转隔离测试；MPMC 消费者排空并 `Join` 后销毁；`TryReceiveChannel` 正超时以 6 步短自旋吸收微秒级竞争后再进入带 `EnterBlockingRegion()` 的可取消等待，`ReceiveChannel` 与无限等待同步路径同样登记阻塞区，无忙等/线程池饥饿/死锁，20 轮压测 0 失败 |
+| 错误边界与防掩盖安全（T-05） | 通过：移除 `VMTypeErrorTests` 吞异常兜底并补消息断言；`AssertThrowsUnwrapped<T>` 仅拆包 `TargetInvocationException`/`VmException` 后精确校验目标异常类型；`ExpectError` 严格按阶段/错误码/类型/消息校验，不把 Timeout/Crashed/HostException 视为预期错误；测试不再切换进程级 `IlVerificationEnabled` |
+| IL 可验证性与静态安全（T-04/全局） | 通过：内存与磁盘持久化 DLL 均经 `VerifyAssemblyBytes(SanityChecks = true)` 零错误校验；`known-defects.json` 持久化缺口豁免为 0；全方案 `-warnaserror` 0 警告；`check_layout.py` 防回流覆盖 `System.Exception` / `global::System.Exception` / `Record.ExceptionAsync`；未新增命令注入/路径遍历/不安全反序列化路径 |

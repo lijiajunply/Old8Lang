@@ -1,4 +1,5 @@
 using Old8Lang.Bytecode;
+using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using Xunit.Abstractions;
 
@@ -6,32 +7,25 @@ namespace Old8Lang.Tests.Backends.VirtualMachine.Exceptions;
 
 public class VMTypeErrorTests(ITestOutputHelper output)
 {
-    private void AssertVMThrowsTypeException(string code)
+    private void AssertVMThrowsTypeException(string code) => AssertVMThrows<TypeError>(code);
+
+    private void AssertVMThrows<TException>(string code, params string[] expectedMessageContains)
+        where TException : Exception
     {
         var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code);
-
-        var compiler = new BytecodeCompiler
+        var compiler = new BytecodeCompiler { Interpreter = interpreter };
+        BytecodeFile? bytecodeFile = null;
+        var compileError = Record.Exception(() => bytecodeFile = compiler.Compile(interpreter.Build(code)));
+        var exception = compileError is not null
+            ? Assert.IsType<TException>(compileError)
+            : Assert.Throws<TException>(() => new Bytecode.VM.VirtualMachine(bytecodeFile!).Execute());
+        Assert.False(string.IsNullOrWhiteSpace(exception.Message));
+        foreach (var fragment in expectedMessageContains)
         {
-            Interpreter = interpreter,
-        };
-
-        try
-        {
-            var bytecodeFile = compiler.Compile(ast);
-
-            var vm = new Bytecode.VM.VirtualMachine(bytecodeFile);
-            var exception = Assert.ThrowsAny<Exception>(() => vm.Execute());
-            output.WriteLine($"Exception type: {exception.GetType().Name}");
-            output.WriteLine($"Exception message: {exception.Message}");
+            Assert.Contains(fragment, exception.Message);
         }
-        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
-        {
-            // 编译时异常也是有效的类型错误
-            output.WriteLine($"Exception type: {ex.GetType().Name}");
-            output.WriteLine($"Exception message: {ex.Message}");
-            // 重新抛出以确保测试通过
-        }
+
+        output.WriteLine($"Exception type: {exception.GetType().Name}; message: {exception.Message}");
     }
 
     private string ExecuteVMCode(string code)
@@ -72,7 +66,7 @@ public class VMTypeErrorTests(ITestOutputHelper output)
             result <- int(str)
         ";
 
-        AssertVMThrowsTypeException(code);
+        AssertVMThrows<CastError>(code);
     }
 
     [Fact]
@@ -83,7 +77,7 @@ public class VMTypeErrorTests(ITestOutputHelper output)
             result <- double(str)
         ";
 
-        AssertVMThrowsTypeException(code);
+        AssertVMThrows<CastError>(code);
     }
 
     [Fact]
@@ -94,7 +88,7 @@ public class VMTypeErrorTests(ITestOutputHelper output)
             result <- bool(str)
         ";
 
-        AssertVMThrowsTypeException(code);
+        AssertVMThrows<CastError>(code);
     }
 
     #endregion
@@ -141,7 +135,7 @@ public class VMTypeErrorTests(ITestOutputHelper output)
             result <- process<string>(""hello"")
         ";
 
-        AssertVMThrowsTypeException(code);
+        AssertVMThrows<ArgumentException>(code, "约束");
     }
 
     #endregion
@@ -246,19 +240,21 @@ public class VMTypeErrorTests(ITestOutputHelper output)
             result <- a - b
         ";
 
-        AssertVMThrowsTypeException(code);
+        AssertVMThrows<InvalidOperationError>(code);
     }
 
     [Fact]
-    public void TypeErrors_MultiplicationTypeMismatch_ThrowsTypeException()
+    public void TypeErrors_MultiplicationStringRepeat_PreservesStringRepetition()
     {
+        // 整数 * 字符串是合法重复运算（三模式一致），并非类型错误。
         var code = @"
             a <- 10
             b <- ""hello""
             result <- a * b
+            PrintLine(result)
         ";
 
-        AssertVMThrowsTypeException(code);
+        Assert.Equal("hellohellohellohellohellohellohellohellohellohello", ExecuteVMCode(code));
     }
 
     [Fact]
@@ -270,7 +266,7 @@ public class VMTypeErrorTests(ITestOutputHelper output)
             result <- a / b
         ";
 
-        AssertVMThrowsTypeException(code);
+        AssertVMThrows<InvalidOperationError>(code);
     }
 
     [Fact]
@@ -282,7 +278,7 @@ public class VMTypeErrorTests(ITestOutputHelper output)
             result <- a > b
         ";
 
-        AssertVMThrowsTypeException(code);
+        AssertVMThrows<InvalidOperationError>(code);
     }
 
     [Fact]
@@ -380,7 +376,7 @@ public class VMTypeErrorTests(ITestOutputHelper output)
             y <- x as int
         ";
 
-        AssertVMThrowsTypeException(code);
+        AssertVMThrows<CastError>(code);
     }
 
     [Fact]
@@ -426,8 +422,10 @@ public class VMTypeErrorTests(ITestOutputHelper output)
     #region 可空类型错误测试
 
     [Fact]
-    public void TypeErrors_NullableTypeDereference_ThrowsTypeException()
+    public void TypeErrors_NullableNullValue_ToStrRendersNull()
     {
+        // 可空值绑定为 null 时，ToStr() 走空值渲染返回 "null"，不抛类型错误；
+        // 旧通用断言曾在吞异常兜底中掩盖了这个真实契约。
         var code = @"
             func getNumber() -> int? {
                 return null
@@ -437,7 +435,7 @@ public class VMTypeErrorTests(ITestOutputHelper output)
             PrintLine(result.ToStr())
         ";
 
-        AssertVMThrowsTypeException(code);
+        Assert.Equal("null", ExecuteVMCode(code));
     }
 
     [Fact]
@@ -581,7 +579,7 @@ public class VMTypeErrorTests(ITestOutputHelper output)
             classInfo <- GetClassInfo(value)
         ";
 
-        AssertVMThrowsTypeException(code);
+        AssertVMThrows<InvalidOperationException>(code, "对象不是类实例");
     }
 
     #endregion

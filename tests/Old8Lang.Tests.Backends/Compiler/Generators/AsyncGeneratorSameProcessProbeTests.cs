@@ -9,6 +9,7 @@ namespace Old8Lang.Tests.Backends.Compiler.Generators;
 /// 「先编译执行一段简单 IL 程序，再编译执行 async for + yield 转发管线」及其逆序，
 /// 记录每次 yield/恢复与结束，并断言完整序列、数量与总和。
 /// </summary>
+[Collection("Sequential")]
 public class AsyncGeneratorSameProcessProbeTests
 {
     private const string FirstProgram = """

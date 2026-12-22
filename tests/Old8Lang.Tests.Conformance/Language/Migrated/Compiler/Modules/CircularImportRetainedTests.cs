@@ -1,3 +1,4 @@
+using Old8Lang.Error;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Modules;
 
@@ -44,8 +45,8 @@ public class CircularImportRetainedTests : IDisposable
         var mainPath = WriteModule("main", "import \"a\"\nPrintLine(getA())\n");
 
         var code = File.ReadAllText(mainPath);
-        var error = Unwrap(Assert.ThrowsAny<Exception>(() =>
-            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, mainPath)));
+        var error = MigratedConformanceBridge.AssertThrowsUnwrapped<ImportError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, mainPath));
         Assert.Contains("循环依赖", error.Message);
     }
 
@@ -57,7 +58,7 @@ public class CircularImportRetainedTests : IDisposable
         var mainPath = WriteModule("main", "import \"a\"\nPrintLine(getA())\n");
 
         var code = File.ReadAllText(mainPath);
-        var error = Assert.ThrowsAny<Exception>(() =>
+        var error = Assert.Throws<ImportError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code, mainPath, _directory));
         Assert.Contains("循环依赖", error.Message);
     }

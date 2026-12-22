@@ -1,3 +1,4 @@
+using Old8Lang.Error;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -24,15 +25,15 @@ public class NullableStorageRegressionTests
 
     private static void AssertAllThreeModesThrowTypeMismatch(string code, string fileName)
     {
-        var interpreterError = Assert.ThrowsAny<Exception>(() =>
+        var interpreterError = Assert.Throws<TypeError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code, fileName));
         Assert.Contains("类型不匹配", interpreterError.Message);
 
-        var ilError = Unwrap(Assert.ThrowsAny<Exception>(() =>
-            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, fileName)));
+        var ilError = MigratedConformanceBridge.AssertThrowsUnwrapped<TypeError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, fileName));
         Assert.Contains("类型不匹配", ilError.Message);
 
-        var vmError = Assert.ThrowsAny<Exception>(() =>
+        var vmError = Assert.Throws<TypeError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code, fileName));
         Assert.Contains("类型不匹配", vmError.Message);
     }

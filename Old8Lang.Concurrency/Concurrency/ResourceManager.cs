@@ -393,6 +393,7 @@ public static class ResourceManager
     {
         var wrapper = ValidateAndGetResource(channelId, Channels, "Channel");
         wrapper.UpdateLastAccessTime();
+        using var blockingScope = VMThreadPoolCompatibility.EnterBlockingRegion();
         // 使用 AsTask().Result 来同步等待，避免 GetAwaiter().GetResult() 在异步操作未完成时抛出异常
         return wrapper.Resource.Reader.ReadAsync().AsTask().Result;
     }
@@ -423,12 +424,13 @@ public static class ResourceManager
         {
             if (timeoutMs < 0)
             {
+                using var infiniteBlockingScope = VMThreadPoolCompatibility.EnterBlockingRegion();
                 return ChannelReceiveResult.FromValue(reader.ReadAsync().AsTask().GetAwaiter().GetResult());
             }
 
+            // 先用极短无分配自旋吸收微秒级生产者追赶，命中时避免创建 CTS/定时器与 Task。
             var spinWait = new SpinWait();
-            var deadline = Stopwatch.GetTimestamp() + TimeoutToStopwatchTicks(timeoutMs);
-            while (Stopwatch.GetTimestamp() <= deadline)
+            for (var attempt = 0; attempt < 6; attempt++)
             {
                 if (reader.TryRead(out value))
                 {
@@ -443,6 +445,39 @@ public static class ResourceManager
                 spinWait.SpinOnce();
             }
 
+            if (reader.TryRead(out value))
+            {
+                return ChannelReceiveResult.FromValue(value);
+            }
+
+            if (reader.Completion.IsCompleted)
+            {
+                return ChannelReceiveResult.Closed;
+            }
+
+            // 自旋未命中后进入阻塞等待：登记阻塞区域避免线程池饥饿，并以可取消等待避免空旋。
+            using var timeoutBlockingScope = VMThreadPoolCompatibility.EnterBlockingRegion();
+            using var timeoutCts = new CancellationTokenSource(timeoutMs);
+            while (true)
+            {
+                if (reader.TryRead(out value))
+                {
+                    return ChannelReceiveResult.FromValue(value);
+                }
+
+                if (reader.Completion.IsCompleted)
+                {
+                    return ChannelReceiveResult.Closed;
+                }
+
+                if (!reader.WaitToReadAsync(timeoutCts.Token).AsTask().GetAwaiter().GetResult())
+                {
+                    return ChannelReceiveResult.Closed;
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
             return ChannelReceiveResult.Failed;
         }
         catch (ChannelClosedException)

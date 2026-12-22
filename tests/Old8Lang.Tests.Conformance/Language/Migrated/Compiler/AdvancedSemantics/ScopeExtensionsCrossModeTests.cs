@@ -1,3 +1,4 @@
+using Old8Lang.Error;
 using Old8Lang.AST.Expression;
 using Old8Lang.InstanceMethods.Core;
 
@@ -283,12 +284,15 @@ public class ScopeExtensionsCrossModeTests
         var unimported = """
             PrintLine(4.Let((x) -> x + 1).ToStr())
             """;
-        Assert.ThrowsAny<Exception>(() =>
+        var interpreterError = Assert.Throws<AttributeError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, unimported));
-        Assert.ThrowsAny<Exception>(() =>
+        Assert.Contains("Let", interpreterError.Message);
+        var ilError = MigratedConformanceBridge.AssertThrowsUnwrapped<AttributeError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, unimported, "scope_no_import"));
-        Assert.ThrowsAny<Exception>(() =>
+        Assert.Contains("Let", ilError.Message);
+        var vmError = Assert.Throws<MethodNotFoundError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, unimported));
+        Assert.Contains("Let", vmError.Message);
     }
 
     private static void AssertAllModesWithoutImport(string expected, string code) =>

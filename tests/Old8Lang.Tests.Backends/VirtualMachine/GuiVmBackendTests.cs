@@ -249,7 +249,7 @@ public class GuiVmBackendTests
             Gui.Run("Async", Body)
             """;
 
-        var asyncEx = Assert.ThrowsAny<Exception>(() => RunVm(asyncScript, new RecordingDesktop(_ => { })));
+        var asyncEx = Assert.Throws<Old8Exception>(() => RunVm(asyncScript, new RecordingDesktop(_ => { })));
         Assert.Contains("Gui.Button", asyncEx.Message);
         Assert.Contains("异步", asyncEx.Message);
         Assert.Null(NativeCallContext.Current);
@@ -264,7 +264,7 @@ public class GuiVmBackendTests
             Gui.Run("Param", WithParam)
             """;
 
-        var paramEx = Assert.ThrowsAny<Exception>(() => RunVm(paramScript, new RecordingDesktop(_ => { })));
+        var paramEx = Assert.Throws<Old8Exception>(() => RunVm(paramScript, new RecordingDesktop(_ => { })));
         Assert.Contains("Gui.Run", paramEx.Message);
         Assert.Contains("零参数", paramEx.Message);
         Assert.Null(NativeCallContext.Current);

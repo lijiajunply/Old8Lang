@@ -94,7 +94,9 @@ public class ConformanceFrameworkSelfTests
             var report = runner.Run(BasicCase(ModeExpectation.Success(
                 globals: new Dictionary<string, ObservedValue> { ["x"] = ObservedValue.Int(4) })));
             Assert.True(report.RawPassed);
-            Assert.NotNull(Record.Exception(() => ConformanceHarness.VerifyPostconditions(report)));
+            var postconditionError = Assert.ThrowsAny<Xunit.Sdk.XunitException>(() =>
+                ConformanceHarness.VerifyPostconditions(report));
+            Assert.Contains("Assert.All", postconditionError.Message);
         }
         finally
         {

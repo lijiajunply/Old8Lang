@@ -70,7 +70,7 @@ public class VMUnassignedGlobalReadCrossModeTests
         Assert.Equal(1, vmError.Position.Line);
 
         // IL 在编译期拒绝（已登记的阶段差异）。
-        var ilError = Assert.ThrowsAny<Exception>(() =>
+        var ilError = MigratedConformanceBridge.AssertThrowsUnwrapped<CompilerException>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, ReadBeforeAssignCode, "unassigned_global"));
         Assert.Contains("'x'", ilError.Message);
     }

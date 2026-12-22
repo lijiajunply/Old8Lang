@@ -295,10 +295,23 @@ public partial class BytecodeCompiler
 
         foreach (var neededName in preScan.NamesNeededByNestedClosures)
         {
-            if (preScan.AssignedVariables.Contains(neededName))
+            if (!preScan.AssignedVariables.Contains(neededName))
             {
-                DeclareLocalVariable(neededName);
+                continue;
             }
+
+            // 仅为本层真正新声明的局部变量预分配槽位；已存在的局部/形参、上层捕获变量、
+            // 全局变量、类字段与导入符号必须保留既有解析路径，避免虚假局部槽遮蔽外层绑定。
+            if (IsLocalVariable(neededName) ||
+                IsCapturedVariable(neededName) ||
+                IsGlobalVariable(neededName) ||
+                IsClassField(neededName) ||
+                IsImportedName(neededName))
+            {
+                continue;
+            }
+
+            DeclareLocalVariable(neededName);
         }
     }
 
@@ -407,19 +420,22 @@ public partial class BytecodeCompiler
 
         DeclareParameters(parameters, discardParameters);
 
-        // 嵌套闭包会按引用捕获本函数的局部变量，提前为这些变量分配槽位
-        PredeclareLocalsCapturedByNestedClosures(body, parameters);
-
         // 保存捕获的变量列表到函数元数据
         //
         // 捕获来的名字**不**声明为本函数的局部变量：它们在运行期由闭包环境按名解析，
         // 环境里存的是与外层共用的共享单元（UpValueCell），因此读写都直接落到外层那个
         // 变量上。此前把捕获值复制进局部变量的做法是一次性快照，外层之后再赋值闭包看不到，
         // 闭包内的赋值也传不回去。
+        //
+        // 必须先于嵌套闭包预声明登记，否则预声明无法把捕获变量识别为「已捕获」而会
+        // 误建未初始化局部槽，遮蔽闭包环境中的共享单元。
         if (capturedVars is { Count: > 0 })
         {
             func.CapturedVariables = new List<string>(capturedVars);
         }
+
+        // 嵌套闭包会按引用捕获本函数的局部变量，提前为这些变量分配槽位
+        PredeclareLocalsCapturedByNestedClosures(body, parameters);
 
         // 编译函数体
         var visitor = RuntimeVisitors.CreateBytecode(this);

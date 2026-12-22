@@ -32,8 +32,8 @@ public class TupleIndexAndCreateInstanceErrorTests
         Assert.Contains("索引 5 超出范围 [0, 2]", interpreterError.Message);
 
         // IL：常量越界下标改为运行期检查，不再在编译期抛宿主 InvalidOperationException。
-        var ilError = Assert.IsType<IndexError>(Unwrap(Assert.ThrowsAny<Exception>(() =>
-            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "tuple_oob"))));
+        var ilError = MigratedConformanceBridge.AssertThrowsUnwrapped<IndexError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "tuple_oob"));
         Assert.Equal("INDEX_ERROR", ((Old8Exception)ilError).ErrorCode);
         Assert.Contains("索引 5 超出范围 [0, 2]", ilError.Message);
 
@@ -62,8 +62,8 @@ public class TupleIndexAndCreateInstanceErrorTests
         Assert.Contains("参数 'n' 缺少实参且没有默认值", interpreterError.Message);
 
         // IL：此前会静默跳过 init 并返回实例；现在必须与解释器同错误码和消息。
-        var ilError = Assert.IsType<ArgumentError>(Unwrap(Assert.ThrowsAny<Exception>(() =>
-            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "create_instance_missing_init"))));
+        var ilError = MigratedConformanceBridge.AssertThrowsUnwrapped<ArgumentError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "create_instance_missing_init"));
         Assert.Equal("ARGUMENT_ERROR", ((Old8Exception)ilError).ErrorCode);
         Assert.Contains("参数 'n' 缺少实参且没有默认值", ilError.Message);
 

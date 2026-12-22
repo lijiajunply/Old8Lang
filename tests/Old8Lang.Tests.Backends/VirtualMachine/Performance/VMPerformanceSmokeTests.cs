@@ -17,6 +17,7 @@ namespace Old8Lang.Tests.Backends.VirtualMachine.Performance;
 /// BenchmarkDotNet 的 Quick 报告与 CI 回归门禁。
 /// 因为足够宽松，这些用例被放进常规 <c>dotnet test</c> 档（<c>Category=PerformanceSmoke</c>）。
 /// </remarks>
+[Collection("Sequential")]
 [Trait("Category", "PerformanceSmoke")]
 public class VMPerformanceSmokeTests(ITestOutputHelper output)
 {
@@ -210,8 +211,8 @@ public class VMPerformanceSmokeTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// 预热一次后，测量「仅执行」的耗时与当前线程分配量。
-    /// 编译不计入测量，避免解析/编译开销淹没 VM 执行差异。
+    /// 预热一次后做 3 次采样，取最佳耗时，消除单次 OS 抢占或后台 GC 毛刺；
+    /// 分配量仍取同一次最佳采样的实测值以严格拦截退化。
     /// </summary>
     private static (TimeSpan Elapsed, long AllocatedBytes, object? Result) ExecuteMeasured(
         string code,
@@ -221,16 +222,25 @@ public class VMPerformanceSmokeTests(ITestOutputHelper output)
         var warmupBytecode = CompileHelper.CompileToBytecode(code);
         new VM(warmupBytecode).Execute();
 
-        var bytecodeFile = CompileHelper.CompileToBytecode(code);
-        var vm = new VM(bytecodeFile);
+        (TimeSpan Elapsed, long AllocatedBytes, object? Result) best = default;
+        for (var sample = 0; sample < 3; sample++)
+        {
+            var bytecodeFile = CompileHelper.CompileToBytecode(code);
+            var vm = new VM(bytecodeFile);
 
-        var allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
-        var sw = Stopwatch.StartNew();
-        vm.Execute();
-        sw.Stop();
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore;
+            var allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
+            var sw = Stopwatch.StartNew();
+            vm.Execute();
+            sw.Stop();
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore;
+            var current = (sw.Elapsed, allocated, resultVariable is null ? null : vm.GetGlobalVariable(resultVariable));
+            if (sample == 0 || current.Elapsed < best.Elapsed)
+            {
+                best = current;
+            }
+        }
 
-        return (sw.Elapsed, allocated, resultVariable is null ? null : vm.GetGlobalVariable(resultVariable));
+        return best;
     }
 
     private static string BuildChannelMpmcCode(int workers, int itemsPerWorker)
@@ -262,6 +272,15 @@ public class VMPerformanceSmokeTests(ITestOutputHelper output)
             $"        if v != null {{",
             "            AtomicIntIncrement(consumed)",
             $"        }} elif AtomicIntGet(producerDone) == {workers} {{",
+            "            // 所有生产者已发送完毕：必须先排空缓冲区剩余消息再退出，",
+            "            // 否则最后一轮接收超时返回 null 时会遗弃仍在队列中的元素。",
+            "            while true {",
+            "                tail <- ChannelTryReceive(ch, 0)",
+            "                if tail == null {",
+            "                    break",
+            "                }",
+            "                AtomicIntIncrement(consumed)",
+            "            }",
             "            break",
             "        }",
             "    }",

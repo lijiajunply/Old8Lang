@@ -1,3 +1,4 @@
+using Old8Lang.Error;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -32,17 +33,17 @@ public class TodoGapRetainedMechanismTests
             readPerson().name <- "Bob"
             """;
 
-        var interpreterError = Assert.ThrowsAny<Exception>(() =>
+        var interpreterError = Assert.Throws<NullReferenceError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code, "r08_null_receiver.old8"));
-        Assert.DoesNotContain("Object reference not set", interpreterError.Message);
+        Assert.Equal("NULL_REFERENCE_ERROR", ((Old8Exception)interpreterError).ErrorCode);
 
-        var ilError = Unwrap(Assert.ThrowsAny<Exception>(() =>
-            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "r08_null_receiver.old8")));
-        Assert.DoesNotContain("Object reference not set", ilError.Message);
+        var ilError = MigratedConformanceBridge.AssertThrowsUnwrapped<NullReferenceError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "r08_null_receiver.old8"));
+        Assert.Equal("NULL_REFERENCE_ERROR", ((Old8Exception)ilError).ErrorCode);
 
-        var vmError = Assert.ThrowsAny<Exception>(() =>
+        var vmError = Assert.Throws<NullReferenceError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code, "r08_null_receiver.old8"));
-        Assert.DoesNotContain("Object reference not set", vmError.Message);
+        Assert.Equal("NULL_REFERENCE_ERROR", ((Old8Exception)vmError).ErrorCode);
     }
 
     private static (System.Runtime.Loader.AssemblyLoadContext Context, Type EntryType) CompilePersistedDll(

@@ -57,8 +57,7 @@
 
 ### 📊 项目待办
 
-- [方案一 · 管道退役、链式 API 与第一阶段开发体验](../archive/2026-12-16-管道退役与第一阶段开发体验/spec.md)（已完成，独立复审通过）。
-- [方案二 · 第二至第四阶段语言演进](../archive/2026-12-16-第二至第四阶段语言演进/spec.md)（规划中，含业务建模、静态检查、IDE 和高级语言能力）。
+- 已落地的语言演进记录见 [CHANGELOG.md](./CHANGELOG.md) 与 [LANGUAGE_FEATURES.md](./LANGUAGE_FEATURES.md)，进行中的待办统一经 [统一待办清单](../changes/Todo.md) 索引。
 
 - **[Old8Lang.Ide 桌面编辑器](./DEVELOPER_TOOLS.md#old8langide-桌面编辑器)** - 工作区、补全与悬浮、断点、项目脚本与 .env 表单等能力说明。
 

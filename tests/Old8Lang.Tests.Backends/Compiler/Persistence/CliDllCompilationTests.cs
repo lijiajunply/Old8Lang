@@ -4,6 +4,7 @@ using System.Runtime.Loader;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.Persistence;
+using Old8Lang.Compiler.Verification;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime.Contracts;
 using Old8Lang.Runtime.IlSupport;
@@ -38,6 +39,13 @@ public class CliDllCompilationTests : IDisposable
         catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略临时目录清理占用
         }
+    }
+
+    private static void AssertPersistedAssemblyVerifies(string dllPath)
+    {
+        Assert.True(File.Exists(dllPath), $"持久化 DLL 不存在: {dllPath}");
+        var verification = EcmaIlVerificationService.VerifyAssemblyBytes(File.ReadAllBytes(dllPath));
+        Assert.True(verification.IsValid, $"持久化 DLL ILVerify 失败: {verification.ErrorSummary}");
     }
 
     [Theory]
@@ -153,6 +161,7 @@ public class CliDllCompilationTests : IDisposable
 
         Assert.True(result.Success, result.ErrorMessage);
         Assert.True(File.Exists(dllPath));
+        AssertPersistedAssemblyVerifies(dllPath);
         Assert.Contains("add", result.ExportedFunctions);
         Assert.Contains("Point", result.ExportedClasses);
 
@@ -212,6 +221,7 @@ public class CliDllCompilationTests : IDisposable
             CopyRuntimeDependencies = false
         }, new LangInterpreter());
         Assert.True(result.Success, result.ErrorMessage);
+        AssertPersistedAssemblyVerifies(dllPath);
 
         var previousManager = RuntimeGlobalWriter.CurrentManager;
         RuntimeGlobalWriter.InstallContext(null);

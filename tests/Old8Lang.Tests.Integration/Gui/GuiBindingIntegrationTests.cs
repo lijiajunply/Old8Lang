@@ -127,7 +127,7 @@ public class GuiBindingIntegrationTests
             """;
 
         var desktop = new FakeDesktop();
-        var error = Assert.ThrowsAny<Exception>(() => RunScript(script, desktop));
+        var error = Assert.Throws<Old8Exception>(() => RunScript(script, desktop));
 
         Assert.Contains("Gui.Key", error.Message);
         Assert.Contains("dup", error.Message);
@@ -154,7 +154,7 @@ public class GuiBindingIntegrationTests
             """;
 
         var desktop = new FakeDesktop();
-        var error = Assert.ThrowsAny<Exception>(() => RunScript(script, desktop));
+        var error = Assert.Throws<InvalidOperationError>(() => RunScript(script, desktop));
 
         Assert.Contains("Gui.Set", error.Message);
         Assert.Contains("渲染期间", error.Message);
@@ -192,7 +192,7 @@ public class GuiBindingIntegrationTests
             Assert.Equal(1, d.Session!.RenderCount);
         };
 
-        var error = Assert.ThrowsAny<Exception>(() => RunScript(script, desktop));
+        var error = Assert.Throws<Old8Lang.Runtime.IlSupport.LangThrownException>(() => RunScript(script, desktop));
 
         Assert.Contains("cb boom", error.Message);
         Assert.NotNull(desktop.Session);
@@ -217,7 +217,7 @@ public class GuiBindingIntegrationTests
 
         var host = CreateHost(null);
         var interpreter = host.CreateInterpreter();
-        var error = Assert.ThrowsAny<Exception>(() =>
+        var error = Assert.Throws<Old8Exception>(() =>
         {
             var ast = interpreter.Build(script, "missing.old8");
             ast.Run(interpreter.Manager);
@@ -273,7 +273,7 @@ public class GuiBindingIntegrationTests
 
             Gui.Run("Async", Body)
             """;
-        var asyncError = Assert.ThrowsAny<Exception>(() => RunScript(script, new FakeDesktop()));
+        var asyncError = Assert.Throws<Old8Exception>(() => RunScript(script, new FakeDesktop()));
         Assert.Contains("Gui.Button", asyncError.Message);
         Assert.Contains("第 2 个参数", asyncError.Message);
         Assert.Contains("异步", asyncError.Message);
@@ -290,7 +290,7 @@ public class GuiBindingIntegrationTests
 
             Gui.Run("BadBody", WithParam)
             """;
-        var paramError = Assert.ThrowsAny<Exception>(() => RunScript(paramScript, new FakeDesktop()));
+        var paramError = Assert.Throws<Old8Exception>(() => RunScript(paramScript, new FakeDesktop()));
         Assert.Contains("Gui.Run", paramError.Message);
         Assert.Contains("第 2 个参数", paramError.Message);
         Assert.Contains("零参数", paramError.Message);
@@ -350,7 +350,7 @@ public class GuiBindingIntegrationTests
             func Body() { return Gui.Text("x") }
             Gui.Run("NoDesktop", Body)
             """;
-        var missingErr = Assert.ThrowsAny<Exception>(() => RunScriptInMode(runWithoutDesktop, desktop: null, mode));
+        var missingErr = Assert.Throws<Old8Exception>(() => RunScriptInMode(runWithoutDesktop, desktop: null, mode));
         Assert.Contains("未注册 Gui 桌面适配器", missingErr.Message);
 
         // 2. 双宿主 A/B 互不串用，且单次动作多次写入只刷新一次、同值写入不刷新
@@ -411,7 +411,7 @@ public class GuiBindingIntegrationTests
             Gui.Run("BadBody", Body)
             """;
         var badBodyDesktop = new FakeDesktop();
-        var badBodyErr = Assert.ThrowsAny<Exception>(() => RunScriptInMode(badBodyScript, badBodyDesktop, mode));
+        var badBodyErr = Assert.Throws<Old8Exception>(() => RunScriptInMode(badBodyScript, badBodyDesktop, mode));
         Assert.Contains("Gui.Run", badBodyErr.Message);
         Assert.Contains("Gui 视图", badBodyErr.Message);
         Assert.Equal(1, badBodyDesktop.Host.CloseCount);

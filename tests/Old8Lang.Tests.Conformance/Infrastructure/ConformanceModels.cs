@@ -471,9 +471,6 @@ public sealed record ConformanceCase
     /// <summary>可选的工作目录覆盖（保留遗留多文件模块测试的相对导入基准目录）。</summary>
     public string? SourceBaseDirectory { get; init; }
 
-    /// <summary>已登记 PersistedIlCompiler 缺口回退时跳过 ILVerify（仅兼容桥接内部使用）。</summary>
-    public bool SkipIlVerification { get; init; }
-
     public ExecutionPolicy Policy { get; init; } = ExecutionPolicy.FullRegression;
 
     /// <summary>

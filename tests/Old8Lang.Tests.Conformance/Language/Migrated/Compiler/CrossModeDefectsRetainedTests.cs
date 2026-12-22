@@ -69,12 +69,13 @@ public class CrossModeDefectsRetainedTests
             Assert.Throws<TypeError>(() =>
                 MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
 
-            // IL rejects at compile time (CompilerException / TypeError)
-            Assert.ThrowsAny<Exception>(() =>
+            // IL rejects at compile time
+            var ilError = MigratedConformanceBridge.AssertThrowsUnwrapped<CompilerException>(() =>
                 MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "test"));
+            Assert.Contains("类型不匹配", ilError.Message);
 
             // VM rejects at runtime
-            Assert.ThrowsAny<Exception>(() =>
+            Assert.Throws<TypeError>(() =>
                 MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
         }
     }
@@ -105,18 +106,32 @@ public class CrossModeDefectsRetainedTests
         return exception;
     }
 
-    /// <summary>三模式统一拒绝：返回各模式抛出的（已展开包装层的）异常消息。</summary>
+    private static Old8Exception CaptureLanguageError(Action action)
+    {
+        var thrown = Record.Exception(action);
+        if (thrown is null)
+        {
+            Assert.Fail("期望三模式之一抛出语言级异常，但执行成功。");
+        }
+
+        var error = Assert.IsAssignableFrom<Old8Exception>(Unwrap(thrown));
+        Assert.False(string.IsNullOrWhiteSpace(error.ErrorCode));
+        Assert.False(string.IsNullOrWhiteSpace(error.Message));
+        return error;
+    }
+
+    /// <summary>三模式统一拒绝：返回各模式抛出的（已展开包装层的）语言异常消息。</summary>
     private static (string Interpreter, string Il, string Vm) CaptureAllThreeModeErrors(string code)
     {
-        var interpreterMessage = Unwrap(Assert.ThrowsAny<Exception>(() =>
-            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code))).Message;
+        var interpreterMessage = CaptureLanguageError(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code)).Message;
 
-        var ilMessage = Unwrap(Assert.ThrowsAny<Exception>(() =>
-            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "test"))).Message;
+        var ilMessage = CaptureLanguageError(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "test")).Message;
 
         // VM 的编译期校验与执行一起纳入断言范围。
-        var vmMessage = Unwrap(Assert.ThrowsAny<Exception>(() =>
-            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code))).Message;
+        var vmMessage = CaptureLanguageError(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code)).Message;
 
         return (interpreterMessage, ilMessage, vmMessage);
     }
@@ -304,17 +319,17 @@ public class CrossModeDefectsRetainedTests
             ro <- 2
             """;
 
-        var interpreterError = Assert.IsAssignableFrom<Old8Exception>(Assert.ThrowsAny<Exception>(() =>
-            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code)));
-        Assert.Equal("TYPE_ERROR", interpreterError.ErrorCode);
+        var interpreterError = MigratedConformanceBridge.AssertThrowsUnwrapped<TypeError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
+        Assert.Equal("TYPE_ERROR", ((Old8Exception)interpreterError).ErrorCode);
 
-        var ilError = Assert.IsAssignableFrom<Old8Exception>(Assert.ThrowsAny<Exception>(() =>
-            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "test")));
-        Assert.Equal("TYPE_ERROR", ilError.ErrorCode);
+        var ilError = MigratedConformanceBridge.AssertThrowsUnwrapped<TypeError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "test"));
+        Assert.Equal("TYPE_ERROR", ((Old8Exception)ilError).ErrorCode);
 
-        var vmError = Assert.IsAssignableFrom<Old8Exception>(Assert.ThrowsAny<Exception>(() =>
-            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code)));
-        Assert.Equal("TYPE_ERROR", vmError.ErrorCode);
+        var vmError = MigratedConformanceBridge.AssertThrowsUnwrapped<TypeError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
+        Assert.Equal("TYPE_ERROR", ((Old8Exception)vmError).ErrorCode);
     }
 
     [Fact]

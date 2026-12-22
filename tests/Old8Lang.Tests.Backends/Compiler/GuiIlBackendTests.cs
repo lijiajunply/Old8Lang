@@ -263,7 +263,7 @@ public class GuiIlBackendTests
         var asyncInterp = asyncHost.CreateInterpreter();
         var asyncAst = asyncInterp.Build(asyncScript, "async_il.old8");
         var asyncAction = Old8Lang.Compiler.Compiler.Compile(asyncAst, "async_il.old8", asyncInterp);
-        var asyncError = Assert.ThrowsAny<Exception>(() => asyncAction());
+        var asyncError = Assert.Throws<Old8Exception>(() => asyncAction());
         Assert.Contains("Gui.Button", asyncError.Message);
         Assert.Contains("异步", asyncError.Message);
         Assert.Null(NativeCallContext.Current);
@@ -278,7 +278,7 @@ public class GuiIlBackendTests
             Gui.Run("Param", WithParam)
             """;
 
-        var paramError = Assert.ThrowsAny<Exception>(() => RunIl(paramScript, new RecordingDesktop(_ => { })));
+        var paramError = Assert.Throws<Old8Exception>(() => RunIl(paramScript, new RecordingDesktop(_ => { })));
         Assert.Contains("Gui.Run", paramError.Message);
         Assert.Contains("零参数", paramError.Message);
         Assert.Null(NativeCallContext.Current);
@@ -302,7 +302,7 @@ public class GuiIlBackendTests
             """;
 
         var desktop = new RecordingDesktop(d => d.Click("炸"));
-        var ex = Assert.ThrowsAny<Exception>(() => RunIl(callbackBoom, desktop));
+        var ex = Assert.Throws<Old8Exception>(() => RunIl(callbackBoom, desktop));
         Assert.Contains("il cb boom", ex.Message);
         Assert.True(desktop.Session!.IsClosed);
         Assert.Equal(1, desktop.CloseCount);
@@ -319,7 +319,7 @@ public class GuiIlBackendTests
             """;
 
         var desktop2 = new RecordingDesktop(_ => { });
-        var ex2 = Assert.ThrowsAny<Exception>(() => RunIl(renderWrite, desktop2));
+        var ex2 = Assert.Throws<InvalidOperationError>(() => RunIl(renderWrite, desktop2));
         Assert.Contains("Gui.Set", ex2.Message);
         Assert.Contains("渲染期间", ex2.Message);
         Assert.Equal(1, desktop2.CloseCount);

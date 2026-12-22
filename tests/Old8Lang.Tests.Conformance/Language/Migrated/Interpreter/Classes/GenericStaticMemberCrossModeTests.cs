@@ -1,3 +1,4 @@
+using Old8Lang.Error;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Interpreter.Classes;
 
@@ -200,17 +201,17 @@ public class GenericStaticMemberCrossModeTests
             PrintLine(Num.bump())
             """;
 
-        var interpreterError = Assert.ThrowsAny<Exception>(() =>
+        var interpreterError = Assert.Throws<TypeError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, bareCallCode));
         Assert.Contains("默认 object 特化", interpreterError.Message);
         Assert.Contains("Num<int>", interpreterError.Message);
 
-        var ilError = Assert.ThrowsAny<Exception>(() =>
+        var ilError = MigratedConformanceBridge.AssertThrowsUnwrapped<TypeError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, bareCallCode, "constraint_bare"));
         Assert.Contains("默认 object 特化", ilError.Message);
         Assert.Contains("Num<int>", ilError.Message);
 
-        var vmError = Assert.ThrowsAny<Exception>(() =>
+        var vmError = Assert.Throws<TypeError>(() =>
             MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, bareCallCode));
         Assert.Contains("默认 object 特化", vmError.Message);
         Assert.Contains("Num<int>", vmError.Message);

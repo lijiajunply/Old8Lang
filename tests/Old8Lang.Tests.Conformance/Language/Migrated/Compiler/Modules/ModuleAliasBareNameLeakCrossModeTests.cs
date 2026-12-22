@@ -99,14 +99,15 @@ public class ModuleAliasBareNameLeakCrossModeTests
     {
         InWorkspace<object?>(mainCode, (mainPath, tempDir) =>
         {
-            var interpreterError = Assert.ThrowsAny<Old8Exception>(() => RunInterpreter(mainCode, mainPath));
-            var vmError = Assert.ThrowsAny<Old8Exception>(() => RunVm(mainCode, mainPath, tempDir));
-            Assert.Equal(NameError.ErrorCode, interpreterError.ErrorCode);
-            Assert.Equal(NameError.ErrorCode, vmError.ErrorCode);
+            var interpreterError = Assert.Throws<NameError>(() => RunInterpreter(mainCode, mainPath));
+            var vmError = Assert.Throws<NameError>(() => RunVm(mainCode, mainPath, tempDir));
+            Assert.Equal("NAME_ERROR", ((Old8Exception)interpreterError).ErrorCode);
+            Assert.Equal("NAME_ERROR", ((Old8Exception)vmError).ErrorCode);
             Assert.Contains(expectedName, vmError.OriginalMessage);
 
             // IL 对未声明的名字是编译期诊断（已登记的阶段差异），不改成运行期 NAME_ERROR。
-            var ilError = Assert.ThrowsAny<Exception>(() => RunIl(mainCode, mainPath));
+            var ilError = MigratedConformanceBridge.AssertThrowsUnwrapped<CompilerException>(() =>
+                RunIl(mainCode, mainPath));
             Assert.Contains("未声明", ilError.Message);
             Assert.Contains(expectedName, ilError.Message);
             return null;

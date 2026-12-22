@@ -108,7 +108,9 @@ public class SemanticsReviewRegressionTests
             """;
         const string expected = "read=AccessViolationError\nwrite-ok\n";
         Assert.Equal(expected, RunInterpreter(privateGetter));
-        Assert.ThrowsAny<Exception>(() => RunIl(privateGetter));
+        var ilError = MigratedConformanceBridge.AssertThrowsUnwrapped<AccessViolationError>(() =>
+            RunIl(privateGetter));
+        Assert.Contains("private", ilError.Message);
         Assert.Equal(expected, RunVm(privateGetter));
     }
 

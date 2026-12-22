@@ -117,12 +117,8 @@ public class TupleTests
         var interpreter = new LangInterpreter();
 
         var ast = interpreter.Build(code);
-        var error = Assert.ThrowsAny<Exception>(() => ast.Run(interpreter.Manager));
-        var unwrapped = error is Error.Old8Exception
-            ? error
-            : (error.InnerException is Error.Old8Exception inner ? inner : error);
-        Assert.IsType<Error.TypeError>(unwrapped);
-        Assert.Contains("无法对类型 Tuple 执行索引赋值", unwrapped.Message);
+        var error = Assert.Throws<Error.TypeError>(() => ast.Run(interpreter.Manager));
+        Assert.Contains("无法对类型 Tuple 执行索引赋值", error.Message);
     }
 
     [Fact]

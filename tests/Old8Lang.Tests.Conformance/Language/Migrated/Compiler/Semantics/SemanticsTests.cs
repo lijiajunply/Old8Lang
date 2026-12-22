@@ -280,7 +280,11 @@ public class SemanticsTests
             Assert.Equal("1\n[2, 3, 1]\n", RunInterpreter(randomCode));
 
         using (LazySequenceRandom.UseControlledSource(_ => 99))
-            Assert.ThrowsAny<Exception>(() => RunInterpreter("[1, 2].AsLazy().Random()"));
+        {
+            var error = Assert.Throws<Old8Lang.Error.InvalidOperationError>(() =>
+                RunInterpreter("PrintLine([1, 2].AsLazy().Random().ToStr())"));
+            Assert.Contains("越界", error.Message);
+        }
     }
 
     [Fact]

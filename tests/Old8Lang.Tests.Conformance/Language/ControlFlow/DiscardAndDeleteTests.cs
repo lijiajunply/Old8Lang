@@ -425,23 +425,21 @@ public class DiscardAndDeleteTests
         const string code = "func keep() -> int { return 1 }\ndel keep";
 
         var interp = new LangInterpreter();
-        Assert.NotNull(Record.Exception(() => interp.Build(code).Run(interp.Manager))); Assert.NotNull(Record.Exception(() => interp.Build(code).Run(interp.Manager)));
+        var interpreterError = Assert.Throws<NameError>(() => interp.Build(code).Run(interp.Manager));
+        Assert.Contains("keep", interpreterError.Message);
 
         var ilInterp = new LangInterpreter();
-        Assert.NotNull(Record.Exception(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "del_func", ilInterp)())); Assert.NotNull(Record.Exception(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "del_func", ilInterp)()));
+        var ilError = Assert.Throws<CompilerException>(() =>
+            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "del_func", ilInterp)());
+        Assert.Contains("keep", ilError.Message);
 
         var vmInterp = new LangInterpreter();
-        Assert.NotNull(Record.Exception(() =>
+        var vmError = Assert.Throws<InvalidOperationError>(() =>
         {
             var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
             new Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
-        })); Assert.NotNull(Record.Exception(() =>
-        {
-            var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
-            new Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
-        }));
+        });
+        Assert.Contains("不能删除函数声明", vmError.Message);
     }
 
     [Fact]
@@ -450,23 +448,21 @@ public class DiscardAndDeleteTests
         const string code = "import Time\ndel Time";
 
         var interp = new LangInterpreter();
-        Assert.Throws<InvalidOperationError>(() => interp.Build(code).Run(interp.Manager));
+        var interpreterError = Assert.Throws<InvalidOperationError>(() => interp.Build(code).Run(interp.Manager));
+        Assert.Contains("不能删除导入的符号", interpreterError.Message);
 
         var ilInterp = new LangInterpreter();
-        Assert.NotNull(Record.Exception(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "del_import", ilInterp)())); Assert.NotNull(Record.Exception(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "del_import", ilInterp)()));
+        var ilError = Assert.Throws<CompilerException>(() =>
+            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "del_import", ilInterp)());
+        Assert.Contains("Time", ilError.Message);
 
         var vmInterp = new LangInterpreter();
-        Assert.NotNull(Record.Exception(() =>
+        var vmError = Assert.Throws<InvalidOperationError>(() =>
         {
             var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
             new Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
-        })); Assert.NotNull(Record.Exception(() =>
-        {
-            var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
-            new Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
-        }));
+        });
+        Assert.Contains("不能删除导入的符号", vmError.Message);
     }
 
     [Fact]
@@ -475,23 +471,21 @@ public class DiscardAndDeleteTests
         const string code = "class Person { name <- \"\" }\ndel Person";
 
         var interp = new LangInterpreter();
-        Assert.ThrowsAny<Old8Exception>(() => interp.Build(code).Run(interp.Manager));
+        var interpreterError = Assert.Throws<NameError>(() => interp.Build(code).Run(interp.Manager));
+        Assert.Contains("Person", interpreterError.Message);
 
         var ilInterp = new LangInterpreter();
-        Assert.NotNull(Record.Exception(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "del_class", ilInterp)())); Assert.NotNull(Record.Exception(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "del_class", ilInterp)()));
+        var ilError = Assert.Throws<CompilerException>(() =>
+            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "del_class", ilInterp)());
+        Assert.Contains("Person", ilError.Message);
 
         var vmInterp = new LangInterpreter();
-        Assert.NotNull(Record.Exception(() =>
+        var vmError = Assert.Throws<InvalidOperationError>(() =>
         {
             var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
             new Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
-        })); Assert.NotNull(Record.Exception(() =>
-        {
-            var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
-            new Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
-        }));
+        });
+        Assert.Contains("不能删除类声明", vmError.Message);
     }
 
     [Fact]
@@ -500,23 +494,21 @@ public class DiscardAndDeleteTests
         const string code = "del PrintLine";
 
         var interp = new LangInterpreter();
-        Assert.ThrowsAny<Old8Exception>(() => interp.Build(code).Run(interp.Manager));
+        var interpreterError = Assert.Throws<NameError>(() => interp.Build(code).Run(interp.Manager));
+        Assert.Contains("PrintLine", interpreterError.Message);
 
         var ilInterp = new LangInterpreter();
-        Assert.NotNull(Record.Exception(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "del_builtin", ilInterp)())); Assert.NotNull(Record.Exception(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "del_builtin", ilInterp)()));
+        var ilError = Assert.Throws<CompilerException>(() =>
+            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "del_builtin", ilInterp)());
+        Assert.Contains("PrintLine", ilError.Message);
 
         var vmInterp = new LangInterpreter();
-        Assert.NotNull(Record.Exception(() =>
+        var vmError = Assert.Throws<NameError>(() =>
         {
             var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
             new Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
-        })); Assert.NotNull(Record.Exception(() =>
-        {
-            var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
-            new Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
-        }));
+        });
+        Assert.Contains("PrintLine", vmError.Message);
     }
 
     [Theory]

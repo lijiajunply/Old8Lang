@@ -31,9 +31,9 @@ public class LockBindingTests
         var interpEx = Assert.Throws<InvalidOperationError>(() => interp.Build(code).Run(interp.Manager));
         Assert.Contains("不能删除被锁定的变量", interpEx.Message);
 
-        // IL/VM 的 del 检查在编译期完成，抛出的不是运行期 InvalidOperationError。
+        // IL/VM 的 del 检查在编译期完成，抛出 InvalidOperationError。
         var ilInterp = new LangInterpreter();
-        var ilEx = Assert.ThrowsAny<Exception>(() =>
+        var ilEx = Assert.Throws<InvalidOperationError>(() =>
             Compiler.Compiler.Compile(ilInterp.Build(code), "lock_del_il", ilInterp));
         Assert.Contains("不能删除被锁定的变量", ilEx.Message);
 

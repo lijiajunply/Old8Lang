@@ -1,3 +1,4 @@
+using Old8Lang.Error;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Backends.VirtualMachine.Types;
@@ -26,7 +27,7 @@ public class VMAnnotatedLocalAssignmentRetainedTests
             """;
 
         var bytecodeFile = CompileHelper.CompileToBytecode(code);
-        var error = Assert.ThrowsAny<Exception>(() => new VM(bytecodeFile).Execute());
+        var error = Assert.Throws<TypeError>(() => new VM(bytecodeFile).Execute());
         Assert.Contains("类型不匹配", error.Message);
     }
 
@@ -44,7 +45,7 @@ public class VMAnnotatedLocalAssignmentRetainedTests
             """;
 
         var bytecodeFile = CompileHelper.CompileToBytecode(code);
-        var error = Assert.ThrowsAny<Exception>(() => new VM(bytecodeFile).Execute());
+        var error = Assert.Throws<TypeError>(() => new VM(bytecodeFile).Execute());
         Assert.Contains("类型不匹配", error.Message);
     }
 
@@ -59,7 +60,7 @@ public class VMAnnotatedLocalAssignmentRetainedTests
             """;
 
         var bytecodeFile = CompileHelper.CompileToBytecode(code);
-        var error = Assert.ThrowsAny<Exception>(() => new VM(bytecodeFile).Execute());
+        var error = Assert.Throws<TypeError>(() => new VM(bytecodeFile).Execute());
         Assert.Contains("类型不匹配", error.Message);
     }
 
@@ -78,7 +79,7 @@ public class VMAnnotatedLocalAssignmentRetainedTests
             """;
 
         var bytecodeFile = CompileHelper.CompileToBytecode(code);
-        var error = Assert.ThrowsAny<Exception>(() => new VM(bytecodeFile).Execute());
+        var error = Assert.Throws<TypeError>(() => new VM(bytecodeFile).Execute());
         Assert.Contains("类型不匹配", error.Message);
     }
 
@@ -113,7 +114,7 @@ public class VMAnnotatedLocalAssignmentRetainedTests
             """;
 
         var bytecodeFile = CompileHelper.CompileToBytecode(code);
-        var error = Assert.ThrowsAny<Exception>(() => new VM(bytecodeFile).Execute());
+        var error = Assert.Throws<TypeError>(() => new VM(bytecodeFile).Execute());
         Assert.Contains("类型不匹配", error.Message);
     }
 }

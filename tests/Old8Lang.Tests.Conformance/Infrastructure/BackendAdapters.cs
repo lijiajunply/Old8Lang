@@ -601,7 +601,7 @@ public sealed class IlAdapter : InProcessBackendAdapter
         var globals = ReadInterpreterGlobals(interpreter, observedGlobals);
 
         // 每条可持久化编译的 IL 契约用例执行后都走 ECMA-335 全方法校验（含未执行分支、
-        // 类方法、闭包与状态机）；已登记的持久化编译器缺口按精确 CaseId 跳过。
+        // 类方法、闭包与状态机）；Migrated 桥接在非 IL 模式或嵌套调用时按上下文跳过。
         if (!SkipVerificationForCurrentCase.Value)
         {
             var verifyHost = IsolatedHostFactory.CreateHost();

@@ -58,8 +58,10 @@ public class VMGlobalSlotTests
     }
 
     [Fact]
-    public void ClosureCapture_ShadowsGlobalWithSameName()
+    public void ClosureCapture_WritesExistingGlobalAndSeesWriteBack()
     {
+        // 函数内对已存在全局名的赋值写穿到全局（与解释器/IL 一致），
+        // 嵌套闭包捕获的是同一全局槽位，读回写穿后的最新值。
         var vm = new VM(Compile("""
             x <- 100
             func make() {
@@ -76,7 +78,7 @@ public class VMGlobalSlotTests
         vm.Execute();
 
         Assert.Equal(7, Convert.ToInt32(vm.GetGlobalVariable("captured")));
-        Assert.Equal(100, Convert.ToInt32(vm.GetGlobalVariable("globalValue")));
+        Assert.Equal(7, Convert.ToInt32(vm.GetGlobalVariable("globalValue")));
     }
 
     [Fact]
