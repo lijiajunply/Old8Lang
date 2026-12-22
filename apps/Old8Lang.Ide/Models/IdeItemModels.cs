@@ -33,13 +33,13 @@ public sealed partial class TestCaseRowViewModel : ObservableObject
     public bool IsRuntimeDiscovered { get; init; }
 
     [ObservableProperty]
-    private string _status = "未运行";
+    public partial string Status { get; set; } = "未运行";
 
     [ObservableProperty]
-    private long? _durationMs;
+    public partial long? DurationMs { get; set; }
 
     [ObservableProperty]
-    private string? _error;
+    public partial string? Error { get; set; }
 
     public string LocationText => Line > 0 ? $"L{Line}:{Column + 1}" : "运行时";
     public string DisplayName => IsRuntimeDiscovered ? $"{Name}（运行时发现）" : Name;

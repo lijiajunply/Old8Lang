@@ -3,6 +3,7 @@ using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Error;
+using System.Globalization;
 
 // ReSharper disable once CheckNamespace
 namespace Old8Lang.Bytecode.VM;
@@ -46,7 +47,7 @@ public partial class VirtualMachine
                     };
 
                     // 执行类型转换
-                    object? convertedValue = targetTypeName.ToLower() switch
+                    object? convertedValue = targetTypeName.ToLowerInvariant() switch
                     {
                         "int" => value == null
                             ? throw new InvalidCastException("Cannot cast null to int")
@@ -56,7 +57,7 @@ public partial class VirtualMachine
                                 : Convert.ToInt32(rawValue),
                         "double" => value == null
                             ? throw new InvalidCastException("Cannot cast null to double")
-                            : Convert.ToDouble(rawValue),
+                            : Convert.ToDouble(rawValue, CultureInfo.InvariantCulture),
                         // 枚举值 as string 取成员名（Green），与解释器一致；
                         // ToStr()/显示仍走数值（见 EnumLangValue.TypeToString）。
                         "string" => value is EnumLangValue enumStringValue

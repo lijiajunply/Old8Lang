@@ -23,7 +23,7 @@ public sealed class TemplateFormatSpec
 /// </summary>
 /// <param name="list"></param>
 /// <param name="position"></param>
-public partial class StringTemplateValue(
+public class StringTemplateValue(
     List<LangExpression> list,
     SourcePosition position = default,
     bool isRaw = false,

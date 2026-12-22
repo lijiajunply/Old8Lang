@@ -1,6 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Classes;
 
@@ -19,16 +17,14 @@ public class FunctionKeywordMemberRejectedTests
     {
         var code = "class A {\n    " + member + "\n}\n";
 
-        Assert.ThrowsAny<SyntaxError>(() => new LangInterpreter().Build(code));
+        Assert.ThrowsAny<SyntaxError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
 
         Assert.ThrowsAny<SyntaxError>(() =>
-        {
-            var interpreter = new LangInterpreter();
-            Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "function_keyword", interpreter);
-        });
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "function_keyword"));
 
         Assert.ThrowsAny<SyntaxError>(() =>
-            new BytecodeCompiler().Compile(new LangInterpreter().Build(code)));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
     }
 
     [Fact]
@@ -46,13 +42,10 @@ public class FunctionKeywordMemberRejectedTests
             Assert.Equal(8, A.f() + 1)
             """;
 
-        var interpreter = new LangInterpreter();
-        interpreter.Build(code).Run(interpreter.Manager);
+        MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code);
 
-        var ilInterpreter = new LangInterpreter();
-        Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "function_keyword_ok", ilInterpreter)();
+        MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "function_keyword_ok");
 
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        new Old8Lang.Bytecode.VM.VirtualMachine(bytecode).Execute();
+        MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code);
     }
 }

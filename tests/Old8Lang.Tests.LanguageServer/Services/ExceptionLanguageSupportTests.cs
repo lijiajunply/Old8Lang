@@ -173,7 +173,7 @@ public class ExceptionLanguageSupportTests
         }, CancellationToken.None);
 
         Assert.NotNull(result);
-        var location = result!.First().Location!;
+        var location = result.First().Location!;
         Assert.Equal(Uri, location.Uri.ToString());
         Assert.Equal(0, location.Range.Start.Line);
         Assert.Equal(6, location.Range.Start.Character);
@@ -189,7 +189,7 @@ public class ExceptionLanguageSupportTests
 
         var signature = await SignatureAsync(code);
         Assert.NotNull(signature);
-        var label = Assert.Single(signature!.Signatures).Label;
+        var label = Assert.Single(signature.Signatures).Label;
         Assert.Contains("message:string", label);
         Assert.Contains("errors:array", label);
     }
@@ -204,7 +204,7 @@ public class ExceptionLanguageSupportTests
 
         var signature = await SignatureAsync(code);
         Assert.NotNull(signature);
-        var label = Assert.Single(signature!.Signatures).Label;
+        var label = Assert.Single(signature.Signatures).Label;
         Assert.Contains("message:string", label);
         Assert.Contains("statusCode:int", label);
         Assert.Contains("errorCode:string", label);
@@ -222,7 +222,7 @@ public class ExceptionLanguageSupportTests
 
         var signature = await SignatureAsync(code);
         Assert.NotNull(signature);
-        Assert.Contains("value:any", Assert.Single(signature!.Signatures).Label);
+        Assert.Contains("value:any", Assert.Single(signature.Signatures).Label);
     }
 
     [Fact]
@@ -295,7 +295,7 @@ public class ExceptionLanguageSupportTests
 
         var signature = await SignatureAsync(code);
         Assert.NotNull(signature);
-        Assert.Contains("value:any", Assert.Single(signature!.Signatures).Label);
+        Assert.Contains("value:any", Assert.Single(signature.Signatures).Label);
     }
 
     [Fact]
@@ -436,7 +436,7 @@ public class ExceptionLanguageSupportTests
         var (manager, position, text) = Prepare(code);
         var document = manager.GetDocument(Uri);
         Assert.NotNull(document);
-        Assert.Equal(text, document!.Text);
+        Assert.Equal(text, document.Text);
 
         var handler = new CompletionHandler(manager);
         var result = await handler.Handle(new CompletionParams

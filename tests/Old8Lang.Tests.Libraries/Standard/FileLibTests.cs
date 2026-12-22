@@ -237,7 +237,7 @@ public class FileLibTests
         try
         {
             // Act
-            Csv.WriteCsv(testFile, testData, null);
+            Csv.WriteCsv(testFile, testData);
             string[][] result = Csv.ReadCsv(testFile, false);
             
             // Assert
@@ -301,9 +301,13 @@ public class FileLibTests
             var result = FileLib.ReadYaml(testFile);
             
             // Assert
-            Assert.NotNull(result); Assert.NotSame(null, result);
-            // 注意：动态类型的断言在单元测试中可能不可靠
-            // 这里只验证基本功能正常
+            var map = Assert.IsType<Dictionary<object, object>>(result);
+            Assert.Equal("Alice", map["name"]?.ToString());
+            Assert.Equal("25", map["age"]?.ToString());
+            Assert.Equal("New York", map["city"]?.ToString());
+            var yaml = File.ReadAllText(testFile);
+            Assert.Contains("name: Alice", yaml);
+            Assert.Contains("age: 25", yaml);
         }
         finally
         {

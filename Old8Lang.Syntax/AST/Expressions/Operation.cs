@@ -14,14 +14,14 @@ namespace Old8Lang.AST.Expression;
 /// 该类是Old8Lang表达式系统的核心组件，用于表示各种运算符和操作，包括：
 /// - 算术运算符：+, -, *, /, %, ^
 /// - 比较运算符：>, &lt;, ==, !=, &gt;=, >=
-/// - 逻辑运算符：&&, ||, ^
+/// - 逻辑运算符：&amp;&amp;, ||, ^
 /// - 点运算符：.
 /// - 类型转换运算符：as
 /// - 成员访问和方法调用
 /// - 索引访问
 /// - 一元运算符：!, -
 /// </remarks>
-public partial class Operation(
+public class Operation(
     LangExpression? left,
     LangTokenType opera,
     LangExpression? right,

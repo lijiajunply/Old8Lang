@@ -174,6 +174,7 @@ public class ConcurrencyIdArgumentIlTests
                 Cancel(cts)
                 DisposeCancellationTokenSource(cts)
             }
+            PrintLine(""disposed"")
         ";
         CompileAndRun(code);
     }
@@ -183,14 +184,19 @@ public class ConcurrencyIdArgumentIlTests
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
 
-        Old8Lang.Compiler.Compiler.IlVerificationEnabled = false;
+        var writer = new StringWriter();
+        var original = TestOutput.Out;
+        TestOutput.SetOut(writer);
         try
         {
-            Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter)();
+            var action = Old8Lang.Compiler.Compiler.Compile(
+                ast, "test", interpreter, new Old8Lang.Compiler.CompilationOptions(VerifyIl: false));
+            action();
+            Assert.Equal("disposed", writer.ToString().Trim());
         }
         finally
         {
-            Old8Lang.Compiler.Compiler.IlVerificationEnabled = true;
+            TestOutput.SetOut(original);
         }
     }
 }

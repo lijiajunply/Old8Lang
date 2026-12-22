@@ -1,10 +1,7 @@
-using Old8Lang.AST.Expression;
-using Old8Lang.Syntax;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.Bytecode.Core;
-using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
 
 namespace Old8Lang.AST.Visitor;
@@ -245,7 +242,7 @@ public partial class BytecodeVisitor
             if (memberValueExpr is not null)
             {
                 // 有显式赋值：与解释器一致，接受整数字面量与整型常量表达式（如 1 + 2）。
-                if (Old8Lang.TypeSystem.EnumMemberValueEvaluator.TryEvaluate(memberValueExpr, out var intValue))
+                if (TypeSystem.EnumMemberValueEvaluator.TryEvaluate(memberValueExpr, out var intValue))
                 {
                     currentValue = intValue;
                 }

@@ -73,9 +73,9 @@ public class CrossModeComparisonBenchmarks
 
         _ilInterpreter = _host.CreateInterpreter();
         var ilAst = _ilInterpreter.Build(_scenario.SourceCode);
-        Old8Lang.Compiler.Compiler.CurrentLogLevel = Old8Lang.Compiler.Compiler.LogLevel.Error;
-        Old8Lang.Compiler.Compiler.IlVerificationEnabled = false;
-        _ilAction = Old8Lang.Compiler.Compiler.Compile(ilAst, $"{_scenario.Name}.old8", _ilInterpreter);
+        Compiler.Compiler.CurrentLogLevel = Compiler.Compiler.LogLevel.Error;
+        Compiler.Compiler.IlVerificationEnabled = false;
+        _ilAction = Compiler.Compiler.Compile(ilAst, $"{_scenario.Name}.old8", _ilInterpreter);
 
         // 首次正确性校验（同时验证重复执行 VM 实例不会因全局状态污染而改变结果）
         ValidateResult("CSharp", _scenario.CSharpBaseline());

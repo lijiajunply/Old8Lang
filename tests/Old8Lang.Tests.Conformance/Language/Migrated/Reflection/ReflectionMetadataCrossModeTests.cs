@@ -1,7 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Reflection;
 
@@ -17,22 +14,17 @@ public class ReflectionMetadataCrossModeTests
 {
     private static string RunInterpreter(string code)
     {
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code);
-        return Capture(() => ast.Run(interpreter.Manager));
+        return MigratedConformanceBridge.Interpreter(code).Trim();
     }
 
     private static string RunIl(string code)
     {
-        var interpreter = new LangInterpreter();
-        var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "reflection-metadata", interpreter);
-        return Capture(action);
+        return MigratedConformanceBridge.Il(code).Trim();
     }
 
     private static string RunVm(string code)
     {
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        return Capture(() => new VM(bytecode).Execute());
+        return MigratedConformanceBridge.Vm(code).Trim();
     }
 
     private static string Capture(Action action)
@@ -66,22 +58,21 @@ public class ReflectionMetadataCrossModeTests
         }
     }
 
-    private static string[] RunAllModes(string code)
+    private static string[] VerifyAllModes(string code)
     {
         return [RunInterpreter(code), RunIl(code), RunVm(code)];
     }
 
     private static Old8Exception[] RunAllModesExpectingError(string code)
     {
-        var interpreter = new LangInterpreter();
-        var ilInterpreter = new LangInterpreter();
         return
         [
-            CaptureError(() => interpreter.Build(code).Run(interpreter.Manager)),
-            CaptureError(() =>
-                Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "reflection-metadata", ilInterpreter)()),
-            CaptureError(() =>
-                new VM(new BytecodeCompiler().Compile(new LangInterpreter().Build(code))).Execute())
+            Assert.ThrowsAny<Old8Exception>(() =>
+                MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code)),
+            Assert.ThrowsAny<Old8Exception>(() =>
+                MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "reflection-metadata")),
+            Assert.ThrowsAny<Old8Exception>(() =>
+                MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code))
         ];
     }
 
@@ -118,7 +109,7 @@ public class ReflectionMetadataCrossModeTests
             PrintLine((Len(GetAllTypes()) >= 3).ToStr())
             """";
 
-        foreach (var output in RunAllModes(code))
+        foreach (var output in VerifyAllModes(code))
         {
             Assert.Equal("true\nfalse\ntrue", output);
         }
@@ -135,7 +126,7 @@ public class ReflectionMetadataCrossModeTests
             PrintLine((info["baseClass"] == null).ToStr())
             """";
 
-        foreach (var output in RunAllModes(code))
+        foreach (var output in VerifyAllModes(code))
         {
             Assert.Equal("true", output);
         }
@@ -154,7 +145,7 @@ public class ReflectionMetadataCrossModeTests
             PrintLine(GetClassInfo(Dog())["baseClass"].ToStr())
             """";
 
-        foreach (var output in RunAllModes(code))
+        foreach (var output in VerifyAllModes(code))
         {
             Assert.Equal("Animal", output);
         }
@@ -172,7 +163,7 @@ public class ReflectionMetadataCrossModeTests
             PrintLine(info["baseClass"].ToStr())
             """";
 
-        foreach (var output in RunAllModes(code))
+        foreach (var output in VerifyAllModes(code))
         {
             Assert.Equal("LangObject", output);
         }

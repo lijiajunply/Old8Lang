@@ -1,6 +1,5 @@
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 
@@ -238,7 +237,7 @@ public sealed class InstanceMethodRegistry
     /// </summary>
     /// <remarks>
     /// 虚拟机需要在原生 CLR 类型（如 <c>string</c>）与其语言等价类型（如
-    /// <see cref="StringLangValue"/>）之间查找：原生方法可能只登记在等价类型上，
+    /// <c>StringLangValue</c>）之间查找：原生方法可能只登记在等价类型上，
     /// 扩展方法则可能登记在任一类型上，二者必须放在同一次优先级比较里。
     /// </remarks>
     public IInstanceMethod? ResolveMethod(IReadOnlyList<Type> instanceTypes, string methodName,
@@ -565,7 +564,7 @@ public sealed class InstanceMethodRegistry
     /// 同一进程里先后执行的多段脚本会互相影响。测试用例用本方法在收尾时只回收
     /// 扩展方法，保留内置原生方法，避免使用 <see cref="Clear"/> 把整个内置表清空。
     /// </remarks>
-    /// <param name="targetType">扩展的目标类型（如 <see cref="StringLangValue"/>）</param>
+    /// <param name="targetType">扩展的目标类型（如 <c>StringLangValue</c>）</param>
     /// <returns>实际移除的扩展方法重载数量</returns>
     public int UnregisterExtensionMethods(Type targetType)
     {

@@ -1,4 +1,4 @@
-namespace Old8Lang.Runtime;
+namespace Old8Lang;
 
 /// <summary>
 /// 执行期输出汇：默认回退到 <see cref="Console.Out"/> / <see cref="Console.Error"/>，
@@ -32,11 +32,35 @@ public static class ExecutionOutput
         return new Scope(() => ErrorWriter.Value = previous);
     }
 
-    public static void Write(string? text) => Out.Write(text);
-    public static void WriteLine(string? text) => Out.WriteLine(text);
-    public static void WriteLine() => Out.WriteLine();
-    public static void ErrorWriteLine(string? text) => Error.WriteLine(text);
-    public static void ErrorWriteLine() => Error.WriteLine();
+    public static void Write(string? text)
+    {
+        var writer = Out;
+        lock (writer) writer.Write(text);
+    }
+
+    public static void WriteLine(string? text)
+    {
+        var writer = Out;
+        lock (writer) writer.WriteLine(text);
+    }
+
+    public static void WriteLine()
+    {
+        var writer = Out;
+        lock (writer) writer.WriteLine();
+    }
+
+    public static void ErrorWriteLine(string? text)
+    {
+        var writer = Error;
+        lock (writer) writer.WriteLine(text);
+    }
+
+    public static void ErrorWriteLine()
+    {
+        var writer = Error;
+        lock (writer) writer.WriteLine();
+    }
 
     private sealed class Scope(Action restore) : IDisposable
     {

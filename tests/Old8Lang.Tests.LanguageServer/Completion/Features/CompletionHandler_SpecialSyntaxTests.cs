@@ -36,7 +36,7 @@ public class CompletionHandler_SpecialSyntaxTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var keywords = result.Items.Where(item => item.Kind == CompletionItemKind.Keyword).ToList();
 
         Assert.Contains(keywords, item => item.Label == "match");
@@ -66,7 +66,7 @@ public class CompletionHandler_SpecialSyntaxTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var keywords = result.Items.Where(item => item.Kind == CompletionItemKind.Keyword).ToList();
 
         Assert.Contains(keywords, item => item.Label == "using");
@@ -96,7 +96,7 @@ public class CompletionHandler_SpecialSyntaxTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var keywords = result.Items.Where(item => item.Kind == CompletionItemKind.Keyword).ToList();
 
         Assert.Contains(keywords, item => item.Label == "select");
@@ -126,7 +126,7 @@ public class CompletionHandler_SpecialSyntaxTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var keywords = result.Items.Where(item => item.Kind == CompletionItemKind.Keyword).ToList();
 
         Assert.Contains(keywords, item => item.Label == "defer");
@@ -164,7 +164,7 @@ x <- Color.
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         _output.WriteLine($"枚举成员访问补全项数量: {result.Items.Count()}");
 
@@ -198,7 +198,7 @@ result <- match value {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var keywords = result.Items.Where(item => item.Kind == CompletionItemKind.Keyword).ToList();
 
         // 应该包含 case 关键字
@@ -233,7 +233,7 @@ select {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var keywords = result.Items.Where(item => item.Kind == CompletionItemKind.Keyword).ToList();
 
         // 应该包含 case 和 default 关键字
@@ -268,7 +268,7 @@ select {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         _output.WriteLine($"文档注释场景补全项数量: {result.Items.Count()}");
 
@@ -301,7 +301,7 @@ message <- $""Hello,
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         _output.WriteLine($"字符串模板场景补全项数量: {result.Items.Count()}");
 
@@ -333,7 +333,7 @@ func test(
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         _output.WriteLine($"参数列表场景补全项数量: {result.Items.Count()}");
 
@@ -366,7 +366,7 @@ using
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         // 应该包含变量 mutex
         var variables = result.Items.Where(item =>
@@ -409,7 +409,7 @@ defer
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         // 应该包含函数 cleanup
         var functions = result.Items.Where(item =>
@@ -450,7 +450,7 @@ result <- match value {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         _output.WriteLine($"Match case 模式场景补全项数量: {result.Items.Count()}");
 
@@ -480,7 +480,7 @@ result <- match value {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var keywords = result.Items.Where(item => item.Kind == CompletionItemKind.Keyword).ToList();
 
         // 特殊语法关键字

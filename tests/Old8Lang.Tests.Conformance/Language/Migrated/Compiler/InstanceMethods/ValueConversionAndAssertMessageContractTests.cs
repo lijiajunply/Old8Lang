@@ -1,5 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.InstanceMethods;
 
@@ -55,24 +53,18 @@ public class ValueConversionAndAssertMessageContractTests
 
     private static string RunIl(string code)
     {
-        var interp = new LangInterpreter();
-        var output = Capture(() =>
-            Old8Lang.Compiler.Compiler.Compile(interp.Build(code), "test", interp)());
-        return string.Join('\n', output.Split('\n').Where(line => !line.StartsWith("[编译信息]")));
+        return MigratedConformanceBridge.Il(code);
     }
 
     private static string RunVm(string code)
     {
-        var interp = new LangInterpreter();
-        return Capture(() =>
-            new Old8Lang.Bytecode.VM.VirtualMachine(new BytecodeCompiler().Compile(interp.Build(code))).Execute());
+        return MigratedConformanceBridge.Vm(code);
     }
 
     [Fact]
     public void BoolAndNumericToInt_AllModes()
     {
-        var interp = new LangInterpreter();
-        Assert.Equal(ToIntExpected, Capture(() => interp.Build(ToIntCode).Run(interp.Manager)));
+        Assert.Equal(ToIntExpected, MigratedConformanceBridge.Interpreter(ToIntCode));
         Assert.Equal(ToIntExpected, RunIl(ToIntCode));
         Assert.Equal(ToIntExpected, RunVm(ToIntCode));
     }
@@ -80,8 +72,7 @@ public class ValueConversionAndAssertMessageContractTests
     [Fact]
     public void AssertFailureMessage_QuotesStringsInAllModes()
     {
-        var interp = new LangInterpreter();
-        var interpreted = Capture(() => interp.Build(AssertMessageCode).Run(interp.Manager));
+        var interpreted = MigratedConformanceBridge.Interpreter(AssertMessageCode);
         Assert.Contains(AssertMessageExpected, interpreted);
 
         Assert.Contains(AssertMessageExpected, RunIl(AssertMessageCode));

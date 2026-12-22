@@ -1,4 +1,3 @@
-using Old8Lang.Runtime;
 using System.Diagnostics;
 using Old8Lang.Compiler;
 using Old8Lang.Compiler.Verification;
@@ -83,7 +82,7 @@ public class CompilerCommand : ICommand
         PreprocessorSymbols preprocessorSymbols = new PreprocessorSymbols(symbols);
 
         // 验证文件扩展名
-        var ext = Path.GetExtension(fileName).ToLower();
+        var ext = Path.GetExtension(fileName).ToLowerInvariant();
         if (ext is not ".old8" and not ".ol")
         {
             ExecutionOutput.WriteLine($"不支持的文件扩展名: {ext}，仅支持 .old8 和 .ol 文件");
@@ -91,7 +90,7 @@ public class CompilerCommand : ICommand
         }
 
         var perfOptions = PerformanceCliOptions.Parse(args);
-        Old8Lang.Runtime.Options.IlCompilerOptions.FunctionProfilingEnabled = perfOptions.Requested;
+        IlCompilerOptions.FunctionProfilingEnabled = perfOptions.Requested;
         IPerformanceMonitor? monitor = perfOptions.Requested ? new PerformanceMonitor() : null;
         var reporter = new PerformanceReporter();
         var interpreter = new LangInterpreter(monitor);
@@ -212,7 +211,7 @@ public class CompilerCommand : ICommand
             throw;
         }
 #else
-        catch (Exception e)
+        catch (Exception e) when (e is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             EditorDiagnostic.Report(e, args[0]);
             testSession?.MarkFailure(e.Message);

@@ -4,7 +4,7 @@ namespace Old8Lang.AST.Expression;
 /// 泛型参数定义
 /// 例如: &lt;T: IComparable> 中的 T
 /// 或: &lt;T?: IComparable> 中的可空类型参数 T?
-/// 或: &lt;T: new() & class & IComparable> 中的多约束类型参数
+/// 或: &lt;T: new() &amp; class &amp; IComparable> 中的多约束类型参数
 /// </summary>
 public class GenericParameter
 {
@@ -157,7 +157,7 @@ public class GenericParameter
     /// <summary>
     /// 获取约束的可读字符串
     /// </summary>
-    /// <param name="usePipe">是否使用 | 分隔符（默认），false 则使用 &</param>
+    /// <param name="usePipe">是否使用 | 分隔符（默认），false 则使用 &amp;</param>
     public string GetConstraintsString(bool usePipe = true)
     {
         if (StructuredConstraints is { Count: > 0 })

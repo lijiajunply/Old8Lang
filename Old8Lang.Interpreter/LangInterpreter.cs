@@ -2,7 +2,6 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
-using Old8Lang.Compiler;
 using Old8Lang.Error;
 using Old8Lang.LangParser;
 using Old8Lang.ModuleSystem.StandardLibrary;
@@ -37,7 +36,7 @@ public class LangInterpreter : ILangInterpreter, ISourceContextProvider
     public IPerformanceMonitor? PerformanceMonitor { get; set; }
 
     /// <inheritdoc />
-    public Old8Lang.Debugging.IDebugExecutionHook? DebugHook { get; set; }
+    public Debugging.IDebugExecutionHook? DebugHook { get; set; }
 
     /// <summary>
     /// 源代码
@@ -47,7 +46,7 @@ public class LangInterpreter : ILangInterpreter, ISourceContextProvider
     /// <summary>
     /// 输出提供者，用于控制解释器的输出方式
     /// </summary>
-    public AbsOutputProvider OutputProvider { get; set; } = new ConsoleOutputProvider();
+    public AbsOutputProvider OutputProvider { get; set; }
 
     /// <summary>
     /// 是否启用编译优化
@@ -86,7 +85,7 @@ public class LangInterpreter : ILangInterpreter, ISourceContextProvider
     /// </summary>
     /// <param name="standardLibraries">宿主提供的模块目录。</param>
     public LangInterpreter(StandardLibraryCatalog standardLibraries)
-        : this((IPerformanceMonitor?)null, standardLibraries)
+        : this(null, standardLibraries)
     {
     }
 
@@ -99,7 +98,7 @@ public class LangInterpreter : ILangInterpreter, ISourceContextProvider
     public LangInterpreter(
         IPerformanceMonitor? performanceMonitor,
         StandardLibraryCatalog standardLibraries,
-        Old8Lang.Runtime.Dsl.DslPluginDirectory? dslPlugins = null)
+        Runtime.Dsl.DslPluginDirectory? dslPlugins = null)
     {
         ArgumentNullException.ThrowIfNull(standardLibraries);
         PerformanceMonitor = performanceMonitor;
@@ -108,8 +107,9 @@ public class LangInterpreter : ILangInterpreter, ISourceContextProvider
             concretePerformanceMonitor.SetObjectPoolStatisticsSource(ObjectPoolManager.Instance.GetAllStats);
         }
         Manager.StandardLibraries = standardLibraries;
-        Manager.DslPlugins = dslPlugins ?? Old8Lang.Runtime.Dsl.DslPluginRegistry.DefaultDirectory;
+        Manager.DslPlugins = dslPlugins ?? Runtime.Dsl.DslPluginRegistry.DefaultDirectory;
         Manager.Interpreter = this;
+        OutputProvider = new ConsoleOutputProvider(Manager);
         Manager.LangInfo ??= Apis.ReadJson();
 
         // 初始化类型注解管理器
@@ -179,8 +179,8 @@ public class LangInterpreter : ILangInterpreter, ISourceContextProvider
             // 语法分析：将标记流转换为抽象语法树
             var langParser = new LangParser.LangParser(tokens, headerDirectives, code, fileName);
             var result = langParser.ParseProgram();
-            Old8Lang.Runtime.Contracts.ContractProgramValidator.ValidateProgram(result, fileName);
-            Old8Lang.Execution.ResultPrelude.Inject(
+            Runtime.Contracts.ContractProgramValidator.ValidateProgram(result, fileName);
+            Execution.ResultPrelude.Inject(
                 result,
                 tokens,
                 includeResult: moduleScope || Manager.GetAny(new LangId("Result")) is null,

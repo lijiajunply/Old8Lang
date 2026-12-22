@@ -47,7 +47,7 @@ public static class TaskRetryHelper
                     // 等待 Task 完成
                     return await newTask.AwaitAsync();
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     lastException = ex;
 

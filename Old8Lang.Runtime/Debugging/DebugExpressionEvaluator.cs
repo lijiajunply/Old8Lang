@@ -1,11 +1,9 @@
 using System.Collections;
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Bytecode.Metadata;
 using Old8Lang.LangParser;
 using Old8Lang.Syntax;
 
@@ -17,7 +15,7 @@ namespace Old8Lang.Debugging;
 /// <remarks>
 /// 设计约束（见 changes/2026-11-28-调试与监控演进/spec.md）：
 /// <list type="bullet">
-/// <item>不新写一套表达式语法：解析统一走 <see cref="LangParser.LangParser.ParseExpressionEntry"/>，
+/// <item>不新写一套表达式语法：解析统一走 <c>LangParser.LangParser.ParseExpressionEntry</c>，
 /// 因此调试器接受的表达式与语言本身保持一致（括号、结合律、短路、优先级全部由解析器负责）。</item>
 /// <item>求值只读：不赋值、不调用用户函数、不修改集合，函数调用仅限只读白名单。</item>
 /// <item>解析结果按表达式文本缓存，避免每步暂停都重新解析；缓存有上限，不会无限增长。</item>
@@ -59,7 +57,7 @@ public sealed class DebugExpressionEvaluator
         {
             ast = Parse(expression);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             error = ex.Message;
             return false;
@@ -75,7 +73,7 @@ public sealed class DebugExpressionEvaluator
             error = ex.Message;
             return false;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             error = ex.Message;
             return false;
@@ -357,7 +355,7 @@ public sealed class DebugExpressionEvaluator
             ((Operation)expression).Left!;
     }
 
-    private object? EvaluateCall(CallExpression call, IDebugVariableProvider provider)
+    private object EvaluateCall(CallExpression call, IDebugVariableProvider provider)
     {
         if (call.NamedArguments is { Count: > 0 })
         {
@@ -589,7 +587,7 @@ public sealed class DebugExpressionEvaluator
         _ => true
     };
 
-    private static object? InvokeGlobalFunction(string name, IReadOnlyList<object?> arguments)
+    private static object InvokeGlobalFunction(string name, IReadOnlyList<object?> arguments)
     {
         switch (name)
         {
@@ -659,7 +657,7 @@ public sealed class DebugExpressionEvaluator
         }
     }
 
-    private static object? InvokeMethod(object? target, string name, IReadOnlyList<object?> arguments)
+    private static object InvokeMethod(object? target, string name, IReadOnlyList<object?> arguments)
     {
         switch (target)
         {
@@ -675,7 +673,7 @@ public sealed class DebugExpressionEvaluator
         }
     }
 
-    private static object? InvokeStringMethod(string text, string name, IReadOnlyList<object?> arguments)
+    private static object InvokeStringMethod(string text, string name, IReadOnlyList<object?> arguments)
     {
         switch (name)
         {
@@ -735,7 +733,7 @@ public sealed class DebugExpressionEvaluator
         }
     }
 
-    private static object? InvokeListMethod(IList list, string name, IReadOnlyList<object?> arguments)
+    private static object InvokeListMethod(IList list, string name, IReadOnlyList<object?> arguments)
     {
         switch (name)
         {
@@ -764,7 +762,7 @@ public sealed class DebugExpressionEvaluator
         }
     }
 
-    private static object? InvokeDictionaryMethod(IDictionary dictionary, string name,
+    private static object InvokeDictionaryMethod(IDictionary dictionary, string name,
         IReadOnlyList<object?> arguments)
     {
         switch (name)

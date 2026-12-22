@@ -1,7 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -41,7 +38,7 @@ public class ConstAndLockedVariableScopingTests
                 TestOutput.SetOut(output);
                 Execute(code, mode);
             }
-            catch (Exception exception)
+            catch (Exception exception) when (exception is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 captured = exception;
             }
@@ -51,10 +48,10 @@ public class ConstAndLockedVariableScopingTests
             }
 
             Assert.NotNull(captured);
-            var actual = DescribeErrorCode(captured!);
+            var actual = DescribeErrorCode(captured);
             Assert.True(expectedCode == actual,
                 $"{mode} 模式错误码不一致。期望 {expectedCode}，实际 {actual}" +
-                $"（{captured!.GetType().Name}: {captured.Message}）");
+                $"（{captured.GetType().Name}: {captured.Message}）");
         }
     }
 
@@ -81,29 +78,7 @@ public class ConstAndLockedVariableScopingTests
 
     private static void Execute(string code, string mode)
     {
-        switch (mode)
-        {
-            case ModeInterpreter:
-            {
-                var interpreter = new LangInterpreter();
-                interpreter.Build(code).Run(interpreter.Manager);
-                return;
-            }
-            case ModeIl:
-            {
-                var interpreter = new LangInterpreter();
-                var action = Old8Lang.Compiler.Compiler.Compile(
-                    interpreter.Build(code), "const_locked_scoping", interpreter);
-                action();
-                return;
-            }
-            default:
-            {
-                var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-                new VM(bytecode).Execute();
-                return;
-            }
-        }
+        MigratedConformanceBridge.VerifyAllModesByName(code, mode);
     }
 
     private static string DescribeErrorCode(Exception exception)

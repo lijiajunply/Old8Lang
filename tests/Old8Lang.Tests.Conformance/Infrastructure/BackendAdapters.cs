@@ -11,7 +11,6 @@ using Old8Lang.Interpreter;
 using Old8Lang.LangParser;
 using Old8Lang.Modules.Official;
 using Old8Lang.Tests.Shared.Processes;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Infrastructure;
 
@@ -43,7 +42,6 @@ public interface IEnvironmentProbe
 /// <summary>
 /// 默认环境依赖探测器。
 /// </summary>
-[Trait("Category", "PerformanceSmoke")]
 public sealed class DefaultEnvironmentProbe : IEnvironmentProbe
 {
     public static DefaultEnvironmentProbe Instance { get; } = new();
@@ -74,9 +72,9 @@ public static class IsolatedHostFactory
         var builder = new Old8HostBuilder();
         OfficialModules.RegisterAll(builder);
         builder.UseGuiDesktop(new HeadlessGuiDesktop());
-        builder.RegisterDsl(Tests.Shared.Dsl.EchoDslPluginFactory.Instance);
-        builder.RegisterDsl(Tests.Shared.Dsl.StatsDslPluginFactory.Instance);
-        builder.RegisterDsl(Tests.Shared.Dsl.DiagnosticsDslPluginFactory.Instance);
+        builder.RegisterDsl(Shared.Dsl.EchoDslPluginFactory.Instance);
+        builder.RegisterDsl(Shared.Dsl.StatsDslPluginFactory.Instance);
+        builder.RegisterDsl(Shared.Dsl.DiagnosticsDslPluginFactory.Instance);
         return builder.Build();
     }
 }
@@ -98,7 +96,7 @@ public sealed class DefaultSyntaxGateChecker : ISyntaxGateChecker
             _ = interpreter.Build(preparedSource, caseDef.FileName, new PreprocessorSymbols());
             return null;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             var (status, diag) = ExceptionClassifier.Classify(ex, ExecutionStage.Parse);
             return diag with { Message = $"[{status}] {diag.Message}" };
@@ -148,7 +146,7 @@ public static class ExceptionClassifier
         }
 
         // VmException 是虚拟机在 C# 异常机制中传递语言级异常值的包装器，属于预期语言错误。
-        if (unwrapped is Old8Lang.Bytecode.VM.VmException vmEx)
+        if (unwrapped is Bytecode.VM.VmException vmEx)
         {
             return (
                 ExecutionStatus.LanguageError,
@@ -264,8 +262,7 @@ internal sealed class IsolatedTempWorkspace : IDisposable
                 Directory.Delete(DirectoryPath, recursive: true);
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             CleanupSucceeded = false;
         }
     }
@@ -274,108 +271,33 @@ internal sealed class IsolatedTempWorkspace : IDisposable
 }
 
 /// <summary>
-/// 进程级控制台、Culture 与编译器调试开关的互斥捕获作用域。
+/// 异步执行上下文级输出/输入/Culture 捕获作用域：不持有进程级锁，也不修改 Console 或编译器静态开关。
+/// 实例级编译器配置由调用方显式传入 <see cref="Old8Lang.Compiler.CompilationOptions"/>。
 /// </summary>
 internal sealed class ConsoleCaptureScope : IDisposable
 {
-    private static readonly Lock CaptureLock = new();
-    private static readonly AsyncLocal<StringWriter?> CurrentOut = new();
-    private static readonly AsyncLocal<StringWriter?> CurrentErr = new();
-    private static readonly RoutingTextWriter OutRouter = new(isError: false);
-    private static readonly RoutingTextWriter ErrRouter = new(isError: true);
-
-    /// <summary>
-    /// 把捕获写出定向到当前异步/线程上下文所属的用例；未捕获的并行线程写回基础 Console，
-    /// 避免不同用例的输出串流。
-    /// </summary>
-    private sealed class RoutingTextWriter(bool isError) : TextWriter
-    {
-        public TextWriter? BaseWriter { get; set; }
-
-        public override Encoding Encoding => Encoding.UTF8;
-
-        private TextWriter ResolveWriter()
-        {
-            var capture = isError ? CurrentErr.Value : CurrentOut.Value;
-            return capture ?? BaseWriter ?? TextWriter.Null;
-        }
-
-        private static void Synchronized(TextWriter writer, Action<TextWriter> write)
-        {
-            if (writer is StringWriter)
-            {
-                lock (writer)
-                {
-                    write(writer);
-                }
-
-                return;
-            }
-
-            write(writer);
-        }
-
-        public override void Write(char value) =>
-            Synchronized(ResolveWriter(), w => w.Write(value));
-
-        public override void Write(string? value) =>
-            Synchronized(ResolveWriter(), w => w.Write(value));
-
-        public override void Write(char[] buffer, int index, int count) =>
-            Synchronized(ResolveWriter(), w => w.Write(buffer, index, count));
-
-        public override void WriteLine() =>
-            Synchronized(ResolveWriter(), w => w.WriteLine());
-
-        public override void WriteLine(string? value) =>
-            Synchronized(ResolveWriter(), w => w.WriteLine(value));
-
-        public override void Flush() => ResolveWriter().Flush();
-    }
-
-    private readonly TextWriter _originalOut;
-    private readonly TextWriter _originalErr;
-    private readonly TextReader _originalIn;
     private readonly CultureInfo _originalCulture;
     private readonly CultureInfo _originalUiCulture;
-    private readonly bool _originalDebugOutput;
-    private readonly bool _originalTypeInferenceDebug;
-    private readonly bool _originalIlVerification;
-    private readonly Old8Lang.Compiler.Compiler.LogLevel _originalLogLevel;
+    private readonly IDisposable _outScope;
+    private readonly IDisposable _errorScope;
+    private readonly IDisposable? _inputScope;
 
     private readonly StringWriter _outWriter = new();
     private readonly StringWriter _errWriter = new();
 
     public ConsoleCaptureScope(string? standardInput)
     {
-        CaptureLock.Enter();
-        _originalOut = TestOutput.Out;
-        _originalErr = TestOutput.Error;
-        _originalIn = Console.In;
         _originalCulture = CultureInfo.CurrentCulture;
         _originalUiCulture = CultureInfo.CurrentUICulture;
-        _originalDebugOutput = Old8Lang.Compiler.Compiler.DebugOutputEnabled;
-        _originalTypeInferenceDebug = Old8Lang.Compiler.Compiler.TypeInferenceDebugOutput;
-        _originalIlVerification = Old8Lang.Compiler.Compiler.IlVerificationEnabled;
-        _originalLogLevel = Old8Lang.Compiler.Compiler.CurrentLogLevel;
 
-        OutRouter.BaseWriter = _originalOut;
-        ErrRouter.BaseWriter = _originalErr;
-        TestOutput.SetOut(OutRouter);
-        TestOutput.SetError(ErrRouter);
-        CurrentOut.Value = _outWriter;
-        CurrentErr.Value = _errWriter;
-        if (standardInput is not null)
-        {
-            Console.SetIn(new StringReader(standardInput));
-        }
+        _outScope = ExecutionOutput.PushOut(_outWriter);
+        _errorScope = ExecutionOutput.PushError(_errWriter);
+        _inputScope = standardInput is null
+            ? null
+            : ExecutionInput.Push(new StringReader(standardInput));
 
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
-        Old8Lang.Compiler.Compiler.DebugOutputEnabled = false;
-        Old8Lang.Compiler.Compiler.TypeInferenceDebugOutput = false;
-        Old8Lang.Compiler.Compiler.IlVerificationEnabled = true;
-        Old8Lang.Compiler.Compiler.CurrentLogLevel = Old8Lang.Compiler.Compiler.LogLevel.Error;
     }
 
     public string GetStdout()
@@ -396,34 +318,13 @@ internal sealed class ConsoleCaptureScope : IDisposable
 
     public void Dispose()
     {
-        try
-        {
-            if (ReferenceEquals(CurrentOut.Value, _outWriter))
-            {
-                CurrentOut.Value = null;
-            }
-            if (ReferenceEquals(CurrentErr.Value, _errWriter))
-            {
-                CurrentErr.Value = null;
-            }
-            TestOutput.SetOut(_originalOut);
-            TestOutput.SetError(_originalErr);
-            Console.SetIn(_originalIn);
-            OutRouter.BaseWriter = null;
-            ErrRouter.BaseWriter = null;
-            CultureInfo.CurrentCulture = _originalCulture;
-            CultureInfo.CurrentUICulture = _originalUiCulture;
-            Old8Lang.Compiler.Compiler.DebugOutputEnabled = _originalDebugOutput;
-            Old8Lang.Compiler.Compiler.TypeInferenceDebugOutput = _originalTypeInferenceDebug;
-            Old8Lang.Compiler.Compiler.IlVerificationEnabled = _originalIlVerification;
-            Old8Lang.Compiler.Compiler.CurrentLogLevel = _originalLogLevel;
-            _outWriter.Dispose();
-            _errWriter.Dispose();
-        }
-        finally
-        {
-            CaptureLock.Exit();
-        }
+        _inputScope?.Dispose();
+        _errorScope.Dispose();
+        _outScope.Dispose();
+        CultureInfo.CurrentCulture = _originalCulture;
+        CultureInfo.CurrentUICulture = _originalUiCulture;
+        _outWriter.Dispose();
+        _errWriter.Dispose();
     }
 }
 
@@ -444,7 +345,12 @@ public abstract class InProcessBackendAdapter : IBackendAdapter
         var stopwatch = Stopwatch.StartNew();
         using var workspace = new IsolatedTempWorkspace(caseDef.CaseId, Mode, caseDef.SupportFiles);
         var preparedSource = workspace.PrepareSource(caseDef.SourceCode);
-        var virtualFilePath = Path.Combine(workspace.DirectoryPath, caseDef.FileName);
+        var baseDirectory = string.IsNullOrWhiteSpace(caseDef.SourceBaseDirectory)
+            ? workspace.DirectoryPath
+            : caseDef.SourceBaseDirectory;
+        var virtualFilePath = Path.IsPathRooted(caseDef.FileName)
+            ? caseDef.FileName
+            : Path.Combine(baseDirectory, caseDef.FileName);
 
         ModeExecutionResult? capturedResult = null;
 
@@ -452,7 +358,9 @@ public abstract class InProcessBackendAdapter : IBackendAdapter
         {
             var completed = ExecuteWithTimeout(caseDef.Timeout, () =>
             {
+                // ReSharper disable AccessToDisposedClosure // ExecuteWithTimeout 返回后 using 作用域才释放 workspace/capture
                 capturedResult = ExecuteCore(caseDef, preparedSource, virtualFilePath, workspace, capture, stopwatch);
+                // ReSharper restore AccessToDisposedClosure
             });
 
             if (!completed)
@@ -479,6 +387,7 @@ public abstract class InProcessBackendAdapter : IBackendAdapter
             }
         }
 
+        // ReSharper disable once DisposeOnUsingVariable // 由 using 统一释放，闭包仅在释放前使用该对象
         workspace.Dispose();
         return capturedResult! with
         {
@@ -499,12 +408,13 @@ public abstract class InProcessBackendAdapter : IBackendAdapter
                 CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
                 action();
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 unhandled = ex;
             }
             finally
             {
+                // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
                 done.Set();
             }
         })
@@ -539,6 +449,9 @@ public abstract class InProcessBackendAdapter : IBackendAdapter
         try
         {
             var host = IsolatedHostFactory.CreateHost();
+            var baseDirectory = string.IsNullOrWhiteSpace(caseDef.SourceBaseDirectory)
+                ? workspace.DirectoryPath
+                : caseDef.SourceBaseDirectory;
 
             currentStage = ExecutionStage.Parse;
             var interpreter = host.CreateInterpreter();
@@ -551,7 +464,7 @@ public abstract class InProcessBackendAdapter : IBackendAdapter
                 preparedSource,
                 caseDef.CaseId,
                 virtualFilePath,
-                workspace.DirectoryPath,
+                baseDirectory,
                 caseDef.ObservedGlobals,
                 stage => currentStage = stage);
 
@@ -572,7 +485,7 @@ public abstract class InProcessBackendAdapter : IBackendAdapter
                 Duration = stopwatch.Elapsed
             };
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             stopwatch.Stop();
             var (status, diagnostic) = ExceptionClassifier.Classify(ex, currentStage);
@@ -588,6 +501,7 @@ public abstract class InProcessBackendAdapter : IBackendAdapter
                 Stderr = capture.GetStderr(),
                 ObservedFiles = fileSnapshots,
                 Diagnostic = diagnostic,
+                RawException = ex,
                 Duration = stopwatch.Elapsed
             };
         }
@@ -647,6 +561,8 @@ public sealed class InterpreterAdapter : InProcessBackendAdapter
 /// <summary>IL 编译模式 (-il) 适配器。</summary>
 public sealed class IlAdapter : InProcessBackendAdapter
 {
+    public static readonly AsyncLocal<bool> SkipVerificationForCurrentCase = new();
+
     public override ExecutionMode Mode => ExecutionMode.Il;
 
     protected override Dictionary<string, ObservedValue> RunBackend(
@@ -661,7 +577,11 @@ public sealed class IlAdapter : InProcessBackendAdapter
         Action<ExecutionStage> setStage)
     {
         setStage(ExecutionStage.Compile);
-        var compiled = Old8Lang.Compiler.Compiler.Compile(ast, virtualFilePath, interpreter);
+        var compiled = Compiler.Compiler.Compile(
+            ast,
+            virtualFilePath,
+            interpreter,
+            new Compiler.CompilationOptions(DebugOutput: false, LogLevel: Compiler.CompilerLogLevel.Error));
 
         setStage(ExecutionStage.Execute);
         compiled();
@@ -669,16 +589,16 @@ public sealed class IlAdapter : InProcessBackendAdapter
 
         // 每条可持久化编译的 IL 契约用例执行后都走 ECMA-335 全方法校验（含未执行分支、
         // 类方法、闭包与状态机）；已登记的持久化编译器缺口按精确 CaseId 跳过。
-        if (!PersistedIlVerificationGaps.ShouldSkip(caseId))
+        if (!SkipVerificationForCurrentCase.Value && !PersistedIlVerificationGaps.ShouldSkip(caseId))
         {
             var verifyHost = IsolatedHostFactory.CreateHost();
-            var verification = Old8Lang.Compiler.Verification.EcmaIlVerificationService.Verify(
+            var verification = Compiler.Verification.EcmaIlVerificationService.Verify(
                 verifyHost.CreateInterpreter(), sourceCode, virtualFilePath);
             if (!verification.IsValid)
             {
                 throw new CompilerException(
                     $"IL_VERIFICATION_FAILED: {verification.ErrorSummary}",
-                    new Old8Lang.SourcePosition(1, 1));
+                    new SourcePosition(1, 1));
             }
         }
 
@@ -788,7 +708,8 @@ public static class OutOfProcessCliAdapter
             CreateNoWindow = true
         };
 
-        using var process = new Process { StartInfo = startInfo };
+        using var process = new Process();
+        process.StartInfo = startInfo;
         var stdoutBuilder = new StringBuilder();
         var stderrBuilder = new StringBuilder();
         process.OutputDataReceived += (_, e) => { if (e.Data is not null) stdoutBuilder.AppendLine(e.Data); };
@@ -811,13 +732,13 @@ public static class OutOfProcessCliAdapter
             {
                 process.Kill(entireProcessTree: true);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or ObjectDisposedException) {
                 // 进程可能恰好退出
             }
 
             stopwatch.Stop();
             var filesOnTimeout = workspace.SnapshotFiles(caseDef.ObservedFiles);
+            // ReSharper disable once DisposeOnUsingVariable // 由 using 统一释放，闭包仅在释放前使用该对象
             workspace.Dispose();
 
             return new ModeExecutionResult
@@ -849,6 +770,7 @@ public static class OutOfProcessCliAdapter
         var stdout = NormalizeCliStdout(stdoutBuilder.ToString());
         var stderr = stderrBuilder.ToString();
         var fileSnapshots = workspace.SnapshotFiles(caseDef.ObservedFiles);
+        // ReSharper disable once DisposeOnUsingVariable // 由 using 统一释放，闭包仅在释放前使用该对象
         workspace.Dispose();
 
         var exitCode = process.ExitCode;
@@ -902,7 +824,7 @@ public static class OutOfProcessCliAdapter
     /// </summary>
     internal static string NormalizeCliStdout(string raw)
     {
-        var text = System.Text.RegularExpressions.Regex.Replace(raw, "\x1b\\[[0-9;]*m", "");
+        var text = System.Text.RegularExpressions.Regex.Replace(raw, "\u001b\\[[0-9;]*m", "");
         var lines = IsolatedTempWorkspace.NormalizeLineEndings(text).Split('\n').ToList();
         if (lines.Count > 0 && lines[^1].Length == 0)
         {

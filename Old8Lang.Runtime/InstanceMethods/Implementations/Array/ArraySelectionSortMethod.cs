@@ -67,7 +67,7 @@ public class ArraySelectionSortMethod : BaseInstanceMethod, IIlNativeValueInstan
         return typeof(object?[]);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         return ArraySortVmSupport.SortAndReturn(instance, SelectionSort);
     }

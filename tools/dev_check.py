@@ -11,9 +11,12 @@
 from __future__ import annotations
 
 import argparse
+import json
+import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -23,9 +26,19 @@ if hasattr(sys.stdout, "reconfigure"):
 REPO = Path(__file__).resolve().parents[1]
 
 
+def dotnet_env() -> dict[str, str]:
+    """固定 dotnet 测试输出语言并隔离遥测，保证门禁输出解析稳定。"""
+    env = os.environ.copy()
+    env["DOTNET_CLI_UI_LANGUAGE"] = "en"
+    env.setdefault("DOTNET_NOLOGO", "1")
+    env.setdefault("DOTNET_CLI_TELEMETRY_OPTOUT", "1")
+    return env
+
+
 def run_step(title: str, command: list[str], cwd: Path = REPO) -> int:
     print(f"\n==> {title}\n$ {' '.join(command)}")
-    completed = subprocess.run(command, cwd=cwd)
+    env = dotnet_env() if command and command[0] == "dotnet" else None
+    completed = subprocess.run(command, cwd=cwd, env=env)
     if completed.returncode != 0:
         print(f"步骤失败（退出码 {completed.returncode}）：{title}", file=sys.stderr)
     return completed.returncode
@@ -75,10 +88,11 @@ def main() -> int:
         "--nologo",
     ]
     print(f"\n==> Architecture 程序集边界测试\n$ {' '.join(test_command)}")
-    completed = subprocess.run(test_command, cwd=REPO, capture_output=True, text=True)
+    completed = subprocess.run(test_command, cwd=REPO, capture_output=True, text=True, env=dotnet_env())
     output = (completed.stdout or "") + (completed.stderr or "")
     print(output)
-    if completed.returncode != 0 or "Passed!" not in output:
+    passed_marker = any(marker in output for marker in ("Passed!", "已通过!"))
+    if completed.returncode != 0 or not passed_marker:
         print("Architecture 测试未通过或零发现。", file=sys.stderr)
         return completed.returncode or 1
 
@@ -91,18 +105,56 @@ def main() -> int:
         if not changed:
             print("没有变更的 .cs 文件，跳过 jb inspectcode。")
         else:
-            result = run_step(
-                "Rider inspectcode（变更文件）",
-                [
-                    jb, "inspectcode", str(REPO / "Old8Lang.slnx"),
-                    f"--properties:Configuration={args.configuration}",
-                    "--severity=WARNING", "--no-build", "--output=-",
-                ],
-            )
-            if result != 0:
-                return result
+            with tempfile.NamedTemporaryFile(suffix=".sarif", delete=False) as report_file:
+                report_path = Path(report_file.name)
+            try:
+                result = run_step(
+                    "Rider inspectcode（变更文件）",
+                    [
+                        jb, "inspectcode", str(REPO / "Old8Lang.slnx"),
+                        f"--properties:Configuration={args.configuration}",
+                        "--severity=WARNING", "--no-build",
+                        f"--include={';'.join(changed)}",
+                        "--format=Sarif", f"--output={report_path}",
+                    ],
+                )
+                if result != 0:
+                    return result
+                problems = parse_inspectcode_report(report_path)
+                if problems:
+                    print(f"Rider inspectcode 发现 {len(problems)} 条 warning/error：", file=sys.stderr)
+                    for problem in problems[:50]:
+                        print(f"- {problem}", file=sys.stderr)
+                    return 1
+            finally:
+                report_path.unlink(missing_ok=True)
     print("\n开发自检通过。")
     return 0
+
+
+def parse_inspectcode_report(path: Path) -> list[str]:
+    """读取 InspectCode SARIF 报告，返回 warning/error 级问题；jb 进程退出码本身不反映告警。"""
+    if not path.exists() or path.stat().st_size == 0:
+        return ["InspectCode 未生成 SARIF 报告"]
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    problems: list[str] = []
+    for run in payload.get("runs", []):
+        for result in run.get("results", []):
+            level = str(result.get("level", "warning")).lower()
+            if level not in {"warning", "error"}:
+                continue
+            rule_id = result.get("ruleId", "unknown")
+            message = (result.get("message") or {}).get("text", "")
+            locations = result.get("locations") or []
+            location = ""
+            if locations:
+                physical = locations[0].get("physicalLocation") or {}
+                artifact = (physical.get("artifactLocation") or {}).get("uri", "")
+                region = physical.get("region") or {}
+                line = region.get("startLine")
+                location = f"{artifact}:{line}" if line else artifact
+            problems.append(f"{location} [{rule_id}] {message}".strip())
+    return problems
 
 
 if __name__ == "__main__":

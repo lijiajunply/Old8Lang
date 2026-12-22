@@ -1,5 +1,4 @@
 using System.Runtime.CompilerServices;
-using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
@@ -123,6 +122,7 @@ public partial class VirtualMachine
         out ClosureEnvironment? targetEnvironment,
         out ConstantPool resolvedPool)
     {
+        _ = definingFile;
         target = null;
         targetEnvironment = null;
         resolvedPool = pool;

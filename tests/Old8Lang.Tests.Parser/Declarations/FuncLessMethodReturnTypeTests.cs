@@ -1,5 +1,4 @@
 using Old8Lang.AST.Statement;
-using Old8Lang.Tests.Parser.Infrastructure;
 
 namespace Old8Lang.Tests.Parser.Declarations;
 
@@ -64,7 +63,7 @@ public class FuncLessMethodReturnTypeTests
 
         var func = FindFunction(program, "add");
 
-        Assert.Equal("int", Assert.IsType<Old8Lang.AST.Expression.LangId>(func.Syntax.Id).AssumptionType);
+        Assert.Equal("int", Assert.IsType<AST.Expression.LangId>(func.Syntax.Id).AssumptionType);
     }
 
     [Fact]
@@ -78,7 +77,7 @@ public class FuncLessMethodReturnTypeTests
 
         var func = FindFunction(program, "add");
 
-        Assert.Equal("int", Assert.IsType<Old8Lang.AST.Expression.LangId>(func.Syntax.Id).AssumptionType);
+        Assert.Equal("int", Assert.IsType<AST.Expression.LangId>(func.Syntax.Id).AssumptionType);
     }
 
     private static FuncInit FindFunction(

@@ -13,7 +13,7 @@ namespace Old8Lang.Bytecode.Closures;
 /// </remarks>
 public sealed class ClosureEnvironment
 {
-    public static readonly ClosureEnvironment Empty = new([], [], null);
+    public static readonly ClosureEnvironment Empty = new([], []);
     private const int LinearScanThreshold = 4;
     private const int FrozenLookupThreshold = 6;
 

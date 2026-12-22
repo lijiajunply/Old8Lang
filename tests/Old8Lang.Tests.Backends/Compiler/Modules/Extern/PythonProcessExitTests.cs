@@ -93,8 +93,7 @@ public class PythonProcessExitTests
                 return versions;
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 反射探测失败时退回 Python.NET 3.2.1 的已知 ABI 范围。
         }
 
@@ -153,7 +152,7 @@ public class PythonProcessExitTests
             {
                 info = ProbePython(candidate);
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 continue;
             }
@@ -217,10 +216,10 @@ public class PythonProcessExitTests
         }
 
         var stdout = process.StandardOutput.ReadToEnd();
-        var stderr = process.StandardError.ReadToEnd();
+        _ = process.StandardError.ReadToEnd();
         if (!process.WaitForExit(5000))
         {
-            try { process.Kill(entireProcessTree: true); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            try { process.Kill(entireProcessTree: true); } catch (Exception caughtException) when (caughtException is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or ObjectDisposedException) { Trace.TraceWarning("{0}", caughtException); }
             return null;
         }
         if (process.ExitCode != 0)

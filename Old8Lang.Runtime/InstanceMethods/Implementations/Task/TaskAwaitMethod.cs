@@ -108,7 +108,7 @@ public class TaskAwaitMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         return typeof(object);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         // 字节码模式求值栈上放的是 TaskLangValue（OpCode.CallAsync 与 Task.* 静态方法都产出它），
         // 不是底层的 Task<object>。两者都要支持，否则 t.Wait() / t.Await() 会报“实例必须是 Task<object> 类型”。

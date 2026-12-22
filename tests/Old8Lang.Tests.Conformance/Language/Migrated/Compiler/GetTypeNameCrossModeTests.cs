@@ -1,6 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -14,63 +11,17 @@ public class GetTypeNameCrossModeTests
 {
     private static string RunInterpreter(string code)
     {
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code);
-
-        var originalOut = TestOutput.Out;
-        using var writer = new StringWriter();
-        TestOutput.SetOut(writer);
-        try
-        {
-            ast.Run(interpreter.Manager);
-            return writer.ToString().Trim();
-        }
-        finally
-        {
-            TestOutput.SetOut(originalOut);
-        }
+        return MigratedConformanceBridge.Interpreter(code).Trim();
     }
 
     private static string RunIl(string code)
     {
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code);
-
-        var originalOut = TestOutput.Out;
-        using var writer = new StringWriter();
-        TestOutput.SetOut(writer);
-        try
-        {
-            Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter)();
-            return string.Join(
-                "\n",
-                writer.ToString()
-                    .Split('\n')
-                    .Where(line => !line.StartsWith("[编译信息]", StringComparison.Ordinal)))
-                .Trim();
-        }
-        finally
-        {
-            TestOutput.SetOut(originalOut);
-        }
+        return MigratedConformanceBridge.Il(code).Trim();
     }
 
     private static string RunVm(string code)
     {
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-
-        var originalOut = TestOutput.Out;
-        using var writer = new StringWriter();
-        TestOutput.SetOut(writer);
-        try
-        {
-            new VM(bytecode).Execute();
-            return writer.ToString().Trim();
-        }
-        finally
-        {
-            TestOutput.SetOut(originalOut);
-        }
+        return MigratedConformanceBridge.Vm(code).Trim();
     }
 
     private static void AssertSameOutputInAllModes(string code, string expected)

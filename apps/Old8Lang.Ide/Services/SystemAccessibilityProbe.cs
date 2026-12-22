@@ -54,7 +54,7 @@ public static class SystemAccessibilityProbe
             if (proc is null) return false;
             if (!proc.WaitForExit(400))
             {
-                try { proc.Kill(); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+                try { proc.Kill(); } catch (Exception caughtException) when (caughtException is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or ObjectDisposedException) { Trace.TraceWarning("{0}", caughtException); }
                 return false;
             }
 
@@ -69,8 +69,7 @@ public static class SystemAccessibilityProbe
             succeeded = true;
             return output is "1" or "true" or "TRUE" or "YES";
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or ObjectDisposedException) {
             return false;
         }
     }

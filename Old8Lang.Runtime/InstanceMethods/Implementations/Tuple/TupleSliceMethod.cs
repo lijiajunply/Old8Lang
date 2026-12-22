@@ -19,7 +19,7 @@ public class TupleSliceMethod : BaseInstanceMethod
 {
     public override string[] Names => ["Slice", "slice"];
     public override Type TargetType => typeof(TupleLangValue);
-    public override string[]? ParameterNames => ["start", "end"];
+    public override string[] ParameterNames => ["start", "end"];
     public override int MinParameterCount => 2;
     public override int MaxParameterCount => 2;
 

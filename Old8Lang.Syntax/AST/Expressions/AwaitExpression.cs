@@ -6,7 +6,7 @@ namespace Old8Lang.AST.Expression;
 /// await 表达式
 /// 用于等待异步操作完成并获取结果
 /// </summary>
-public partial class AwaitExpression : LangExpression
+public class AwaitExpression : LangExpression
 {
     /// <inheritdoc />
     public override TResult Accept<TResult>(IVisitor<TResult> visitor) => visitor.VisitAwaitExpression(this);

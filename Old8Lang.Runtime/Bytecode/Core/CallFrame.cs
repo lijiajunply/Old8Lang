@@ -1,7 +1,6 @@
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Execution;
-using System.Diagnostics;
 
 namespace Old8Lang.Bytecode.Core;
 
@@ -23,7 +22,7 @@ public class CallFrame
     public bool UsesPooledLocals { get; private set; }
 
     /// <summary>指令指针(Instruction Pointer)</summary>
-    public int IP { get; set; } = 0;
+    public int IP { get; set; }
 
     /// <summary>返回地址(调用者的栈帧)</summary>
     public CallFrame? Caller { get; set; }
@@ -126,7 +125,7 @@ public class CallFrame
     public ConstantPool? ConstantPool { get; set; }
 
     /// <summary>函数所属字节码文件（用于模块函数索引到定义模块的函数表）</summary>
-    public Old8Lang.Bytecode.BytecodeFile? DefiningFile { get; set; }
+    public BytecodeFile? DefiningFile { get; set; }
 
     /// <summary>
     /// 帧入口时共享求值栈的深度（调用方已压入的操作数仍位于该深度之下）。
@@ -144,7 +143,7 @@ public class CallFrame
     /// <remarks>
     /// 调用约定要求"一次调用在求值栈上恰好留下一个值"：有 return 的函数由 Return 指令压入返回值，
     /// 无返回值的函数（ReturnVoid 或函数体执行到末尾）不会压入任何值。调用方据此补一个
-    /// VoidLangValue 占位，否则把无返回值的调用当作值使用时（例如 "r <- f()" 而 f 没有 return）
+    /// VoidLangValue 占位，否则把无返回值的调用当作值使用时（例如 "r &lt;- f()" 而 f 没有 return）
     /// 会读到空栈。
     /// </remarks>
     public bool LeftReturnValue { get; set; }
@@ -152,7 +151,7 @@ public class CallFrame
     /// <summary>
     /// 带规约函数入口时捕获的参数标量快照（仅函数有 requires/ensures 时分配）。
     /// </summary>
-    public Dictionary<int, Old8Lang.Runtime.Contracts.ContractScalar>? ContractParameterSnapshots { get; set; }
+    public Dictionary<int, Runtime.Contracts.ContractScalar>? ContractParameterSnapshots { get; set; }
 
     /// <summary>
     /// 创建调用栈帧（默认分配新的局部变量数组）

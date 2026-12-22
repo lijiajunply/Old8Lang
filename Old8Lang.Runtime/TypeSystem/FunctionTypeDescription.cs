@@ -100,7 +100,7 @@ internal static class FunctionTypeDescription
             return false;
         }
 
-        var parts = FuncLangValue.SplitGenericParameters(inner);
+        var parts = FuncGenericTypeSyntaxHelper.SplitGenericParameters(inner);
         if (parts.Count == 0)
         {
             return false;

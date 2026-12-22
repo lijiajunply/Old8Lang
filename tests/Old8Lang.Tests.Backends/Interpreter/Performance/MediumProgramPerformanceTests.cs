@@ -6,7 +6,7 @@ namespace Old8Lang.Tests.Backends.Interpreter.Performance;
 
 /// <summary>
 /// 中等规模程序性能测试
-/// 目标: 1000行程序执行时间 <2s，性能提升 ≥40%
+/// 目标: 1000行程序执行时间 &lt;2s，性能提升 ≥40%
 /// </summary>
 [Trait("Category", "Performance")]
 public class MediumProgramPerformanceTests
@@ -59,7 +59,7 @@ public class MediumProgramPerformanceTests
 
                 avgTime = CalculateAverage(times);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 threadException = ex;
             }
@@ -111,7 +111,7 @@ public class MediumProgramPerformanceTests
                 monitor.StopMonitoring();
                 metrics = monitor.GetMetrics();
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 threadException = ex;
             }
@@ -165,7 +165,7 @@ public class MediumProgramPerformanceTests
                 monitor.StopMonitoring();
                 metrics = monitor.GetMetrics();
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 threadException = ex;
             }

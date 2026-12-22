@@ -76,7 +76,7 @@ public class LangListIndexOfMethod : BaseLangListMethod, IIlNativeValueInstanceM
         return typeof(int);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is ILangList langList)
         {

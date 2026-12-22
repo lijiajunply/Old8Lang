@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using Old8Lang.Ide.Core.Lsp;
 using Old8Lang.Ide.Core.Ui;
 using Old8Lang.Ide.Models;
 
@@ -13,4 +12,31 @@ public sealed class LspNavigationCoordinator
     public ObservableCollection<ReferenceItemViewModel> References { get; } = [];
     public ObservableCollection<HierarchyNodeViewModel> HierarchyRoots { get; } = [];
     public ObservableCollection<string> ProblemProjectFilterOptions { get; } = ["全部"];
+
+    public void ReplaceProblems(IEnumerable<ProblemItemViewModel> items)
+    {
+        Problems.Clear();
+        foreach (var item in items)
+        {
+            Problems.Add(item);
+        }
+    }
+
+    public void ReplaceReferences(IEnumerable<ReferenceItemViewModel> items)
+    {
+        References.Clear();
+        foreach (var item in items)
+        {
+            References.Add(item);
+        }
+    }
+
+    public void ReplaceHierarchyRoots(IEnumerable<HierarchyNodeViewModel> items)
+    {
+        HierarchyRoots.Clear();
+        foreach (var item in items)
+        {
+            HierarchyRoots.Add(item);
+        }
+    }
 }

@@ -23,6 +23,7 @@ public class WebApiHttpServerTests
 
         var port = WebApiHttpServer.FindAvailableLoopbackPort();
         var started = new ManualResetEventSlim(false);
+        // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
         var runTask = Task.Run(() => server.Run("127.0.0.1", port, onStarted: () => started.Set()));
 
         try
@@ -48,9 +49,11 @@ public class WebApiHttpServerTests
         server.RegisterRoute("GET", "/boom", _ => throw new InvalidOperationException("boom"));
 
         var started = new ManualResetEventSlim(false);
+        // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
         var runTask = Task.Run(() => server.Run("127.0.0.1", port, onStarted: () => started.Set()));
 
-        using var http = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{port}") };
+        using var http = new HttpClient();
+        http.BaseAddress = new Uri($"http://127.0.0.1:{port}");
         try
         {
             Assert.True(started.Wait(TimeSpan.FromSeconds(5)));
@@ -67,7 +70,8 @@ public class WebApiHttpServerTests
             // 413 (chunked without Content-Length)
             var oversizedContent = new StreamContent(new MemoryStream(new byte[2048]));
             oversizedContent.Headers.ContentType = new MediaTypeHeaderValue("application/json");
-            using var chunkedReq = new HttpRequestMessage(HttpMethod.Post, "/echo") { Content = oversizedContent };
+            using var chunkedReq = new HttpRequestMessage(HttpMethod.Post, "/echo");
+            chunkedReq.Content = oversizedContent;
             chunkedReq.Headers.TransferEncodingChunked = true;
             var tooLarge = await http.SendAsync(chunkedReq);
             Assert.Equal(HttpStatusCode.RequestEntityTooLarge, tooLarge.StatusCode);
@@ -92,6 +96,7 @@ public class WebApiHttpServerTests
         using var server2 = new WebApiHttpServer();
         server2.RegisterRoute("GET", "/ok", _ => WebApiResponseSnapshot.PlainText("restarted"));
         var started2 = new ManualResetEventSlim(false);
+        // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
         var runTask2 = Task.Run(() => server2.Run("127.0.0.1", port, onStarted: () => started2.Set()));
         try
         {
@@ -123,9 +128,11 @@ public class WebApiHttpServerTests
         });
 
         var started = new ManualResetEventSlim(false);
+        // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
         var runTask = Task.Run(() => server.Run("127.0.0.1", port, onStarted: () => started.Set()));
 
-        using var http = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{port}") };
+        using var http = new HttpClient();
+        http.BaseAddress = new Uri($"http://127.0.0.1:{port}");
         try
         {
             Assert.True(started.Wait(TimeSpan.FromSeconds(5)));
@@ -163,14 +170,17 @@ public class WebApiHttpServerTests
         using var server = new WebApiHttpServer();
         server.RegisterRoute("POST", "/size", req =>
         {
+            // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
             Interlocked.Increment(ref handlerCalls);
             return WebApiResponseSnapshot.PlainText(req.BodyText.Length.ToString(CultureInfo.InvariantCulture));
         });
 
         var started = new ManualResetEventSlim(false);
+        // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
         var runTask = Task.Run(() => server.Run("127.0.0.1", port, onStarted: () => started.Set()));
 
-        using var http = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{port}") };
+        using var http = new HttpClient();
+        http.BaseAddress = new Uri($"http://127.0.0.1:{port}");
         try
         {
             Assert.True(started.Wait(TimeSpan.FromSeconds(5)));
@@ -246,13 +256,15 @@ public class WebApiHttpServerTests
         });
 
         var started = new ManualResetEventSlim(false);
+        // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
         var runTask = Task.Run(() => server.Run("127.0.0.1", port, onStarted: () =>
         {
             ownerThreadId = Environment.CurrentManagedThreadId;
             started.Set();
         }));
 
-        using var http = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{port}") };
+        using var http = new HttpClient();
+        http.BaseAddress = new Uri($"http://127.0.0.1:{port}");
         try
         {
             Assert.True(started.Wait(TimeSpan.FromSeconds(5)));
@@ -312,20 +324,25 @@ public class WebApiHttpServerTests
         {
             stopEntered.Set();
             Assert.True(allowStop.Wait(TimeSpan.FromSeconds(10)));
+            // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
             server.Stop();
+            // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
             server.Stop();
             return WebApiResponseSnapshot.PlainText("stopped");
         });
         server.RegisterRoute("GET", "/queued", _ =>
         {
+            // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
             Interlocked.Increment(ref queuedExecuted);
             return WebApiResponseSnapshot.PlainText("queued");
         });
 
         var started = new ManualResetEventSlim(false);
+        // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
         var runTask = Task.Run(() => server.Run("127.0.0.1", port, onStarted: () => started.Set()));
 
-        using var http = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{port}") };
+        using var http = new HttpClient();
+        http.BaseAddress = new Uri($"http://127.0.0.1:{port}");
         try
         {
             Assert.True(started.Wait(TimeSpan.FromSeconds(5)));
@@ -374,14 +391,17 @@ public class WebApiHttpServerTests
         });
         server.RegisterRoute("GET", "/queued", _ =>
         {
+            // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
             Interlocked.Increment(ref queuedExecuted);
             return WebApiResponseSnapshot.PlainText("queued");
         });
 
         var started = new ManualResetEventSlim(false);
+        // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
         var runTask = Task.Run(() => server.Run("127.0.0.1", port, onStarted: () => started.Set()));
 
-        using var http = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{port}") };
+        using var http = new HttpClient();
+        http.BaseAddress = new Uri($"http://127.0.0.1:{port}");
         try
         {
             Assert.True(started.Wait(TimeSpan.FromSeconds(5)));
@@ -419,7 +439,9 @@ public class WebApiHttpServerTests
         }
 
         // 重复 Dispose 不抛异常，释放后无法再次运行。
+        // ReSharper disable once DisposeOnUsingVariable // 由 using 统一释放，闭包仅在释放前使用该对象
         server.Dispose();
+        // ReSharper disable once DisposeOnUsingVariable // 由 using 统一释放，闭包仅在释放前使用该对象
         server.Dispose();
         Assert.Throws<ObjectDisposedException>(() => server.Run("127.0.0.1", port));
 
@@ -427,6 +449,7 @@ public class WebApiHttpServerTests
         using var restarted = new WebApiHttpServer();
         restarted.RegisterRoute("GET", "/ok", _ => WebApiResponseSnapshot.PlainText("rebound"));
         var startedAgain = new ManualResetEventSlim(false);
+        // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
         var runAgain = Task.Run(() => restarted.Run("127.0.0.1", port, onStarted: () => startedAgain.Set()));
         try
         {
@@ -460,7 +483,8 @@ public class WebApiHttpServerTests
         }
 
         content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
-        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = content };
+        using var request = new HttpRequestMessage(HttpMethod.Post, path);
+        request.Content = content;
         if (chunked)
         {
             request.Headers.TransferEncodingChunked = true;

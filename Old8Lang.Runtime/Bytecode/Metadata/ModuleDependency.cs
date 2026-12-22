@@ -13,17 +13,17 @@ public class ModuleDependency(string moduleName)
     /// <summary>
     /// 导入的符号列表（null表示导入整个模块）
     /// </summary>
-    public List<ImportedSymbol>? ImportedSymbols { get; set; } = null;
+    public List<ImportedSymbol>? ImportedSymbols { get; set; }
 
     /// <summary>
     /// 是否导入所有符号（import * from "module"）
     /// </summary>
-    public bool ImportAll { get; set; } = false;
+    public bool ImportAll { get; set; }
 
     /// <summary>
     /// 模块别名（import "module" as alias）
     /// </summary>
-    public string? ModuleAlias { get; set; } = null;
+    public string? ModuleAlias { get; set; }
 
     public override string ToString()
     {

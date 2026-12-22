@@ -1,4 +1,3 @@
-using Old8Lang.Tests.Shared.IO;
 using Old8Lang.Tests.Shared.Processes;
 
 namespace Old8Lang.Tests.Integration.Dsl;
@@ -28,7 +27,7 @@ public class DslCliIntegrationTests
 
     private static async Task<ProcessResult> RunCliAsync(string workingDirectory, params string[] args)
     {
-        var arguments = new List<string> { BuildArtifactLocator.AppAssemblyPath };
+        List<string> arguments = [BuildArtifactLocator.AppAssemblyPath];
         arguments.AddRange(args);
         return await ProcessRunner.RunAsync(
             "dotnet",
@@ -180,7 +179,7 @@ public class DslCliIntegrationTests
 
         var run = await ProcessRunner.RunAsync(
             "dotnet",
-            new List<string> { "dist/main.dll" },
+            ["dist/main.dll"],
             temp.Path,
             timeout: TimeSpan.FromMinutes(3));
 

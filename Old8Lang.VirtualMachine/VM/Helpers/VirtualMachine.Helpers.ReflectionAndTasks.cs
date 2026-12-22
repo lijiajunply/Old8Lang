@@ -104,7 +104,7 @@ public partial class VirtualMachine
 
     public object? InvokeInstanceMethod(object instance, string methodName, object?[] args)
     {
-        if (instance is not Bytecode.Metadata.BytecodeObjectInstance bytecodeObject)
+        if (instance is not Metadata.BytecodeObjectInstance bytecodeObject)
             throw new NotSupportedException($"对象 '{instance.GetType().Name}' 不支持语言方法 '{methodName}'");
         var className = bytecodeObject.Metadata?.Name ?? bytecodeObject.ClassName;
         var classMetadata = bytecodeObject.Metadata ?? FindClassMetadata(className);
@@ -145,7 +145,7 @@ public partial class VirtualMachine
 
         // 语言错误当值转字符串时只返回裸消息：默认 Exception.ToString() 会带上
         // 「Old8Lang.Error.Xxx: [CODE] …」前缀与错误码/时间等装饰。
-        if (obj is Old8Lang.Error.Old8Exception old8Error &&
+        if (obj is Old8Exception old8Error &&
             args.Length == 0 &&
             methodName is "ToStr" or "toStr" or "ToString" or "toString")
         {
@@ -160,10 +160,6 @@ public partial class VirtualMachine
             {
                 return IlNumericHelper.Sqrt(Convert.ToDouble(obj, System.Globalization.CultureInfo.InvariantCulture));
             }
-            catch (Old8Exception)
-            {
-                throw;
-            }
             catch (ArgumentException ex)
             {
                 // 该快路径绕过实例方法层，需与解释器一致包装成语言错误。
@@ -175,7 +171,7 @@ public partial class VirtualMachine
         // 先按 VM 的元组编码展平并转成语言值，再按普通实例方法分派：这样
         // Get/ToList 拿到 TupleLangValue，All/Filter/Map 的 lambda 也会走
         // ExecuteInVMInternal（vm.CallFunctionObject），而不是解释器路径。
-        if (obj is System.Runtime.CompilerServices.ITuple nativeTuple and not TupleLangValue)
+        if (obj is System.Runtime.CompilerServices.ITuple nativeTuple)
         {
             // FlattenVmTuple 按 VmTupleShape 登记的直接元素展开，嵌套元组元素不会被摊平，
             // null 元素也就无需再过滤掉。
@@ -198,7 +194,7 @@ public partial class VirtualMachine
             {
                 var namedValue = namedArgValues[i];
                 named.Add(new NamedArgument(namedArgNames[i],
-                    (LangExpression)(namedValue as LangValueType ??
+                    (namedValue as LangValueType ??
                                                   LangValueType.ObjToValue(namedValue))));
             }
 
@@ -219,7 +215,7 @@ public partial class VirtualMachine
             for (var i = 0; namedArgNames is not null && namedArgValues is not null && i < namedArgNames.Length; i++)
             {
                 named.Add(new NamedArgument(namedArgNames[i],
-                    (LangExpression)(namedArgValues[i] as LangValueType ??
+                    (namedArgValues[i] as LangValueType ??
                                                   LangValueType.ObjToValue(namedArgValues[i]))));
             }
 
@@ -239,7 +235,7 @@ public partial class VirtualMachine
             {
                 var namedValue = namedArgValues[i];
                 named.Add(new NamedArgument(namedArgNames[i],
-                    (LangExpression)(namedValue as LangValueType ??
+                    (namedValue as LangValueType ??
                                                   LangValueType.ObjToValue(namedValue))));
             }
 
@@ -256,7 +252,7 @@ public partial class VirtualMachine
             if (namedArgNames is { Length: > 0 })
             {
                 var namedPairs = namedArgNames
-                    .Select((name, index) => (name, Value: (object?)(namedArgValues?[index])))
+                    .Select((name, index) => (name, Value: (namedArgValues?[index])))
                     .ToList();
                 if (!StaticClassNamedArguments.TryReorder("Task.Factory.StartNew", args, namedPairs, null,
                         out var orderedArgs, out var reorderError))
@@ -271,7 +267,7 @@ public partial class VirtualMachine
         }
 
         // 用户类实例的扩展方法按语言类名登记，不参与 .NET 类型分派
-        if (obj is Bytecode.Metadata.BytecodeObjectInstance bytecodeObject)
+        if (obj is Metadata.BytecodeObjectInstance bytecodeObject)
         {
             var classExtension = TryGetVmClassExtensionMethod(bytecodeObject, methodName);
             if (classExtension != null)
@@ -375,7 +371,7 @@ public partial class VirtualMachine
         }
 
         Type? extensionType = null;
-        System.Reflection.MethodInfo? method = null;
+        MethodInfo? method = null;
         // Old8Lang 类型已经通过 InstanceMethods 系统处理，不需要在这里处理
 
         // 如果找到扩展类型，尝试查找扩展方法
@@ -441,7 +437,7 @@ public partial class VirtualMachine
                 // 避免回落到 allInstanceMethods[0] 后泄漏宿主 TargetParameterCountException。
                 if (!typeof(LangObject).IsAssignableFrom(objType) &&
                     !allInstanceMethods.Any(x => x.GetParameters() is [.., var last] &&
-                                                 last.GetCustomAttribute<System.ParamArrayAttribute>() is not null) &&
+                                                 last.GetCustomAttribute<ParamArrayAttribute>() is not null) &&
                     args.Length > allInstanceMethods.Max(x => x.GetParameters().Length))
                 {
                     var declaredMax = allInstanceMethods.Max(x => x.GetParameters().Length);
@@ -510,7 +506,7 @@ public partial class VirtualMachine
         {
             return method.Invoke(invokeInstance, [.. invokeArgs]);
         }
-        catch (System.Reflection.TargetInvocationException ex) when (ex.InnerException is not null)
+        catch (TargetInvocationException ex) when (ex.InnerException is not null)
         {
             // 反射调用会把被调用方法抛出的异常包装成 TargetInvocationException，
             // 其 Message 只有 "Exception has been thrown by the target of an invocation."，
@@ -538,7 +534,7 @@ public partial class VirtualMachine
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(inner).Throw();
             throw;
         }
-        catch (System.Reflection.TargetParameterCountException)
+        catch (TargetParameterCountException)
         {
             // 兜底：实参个数与选中的 CLR 重载不符时不得泄漏宿主异常。
             throw new ArgumentError(callPosition,

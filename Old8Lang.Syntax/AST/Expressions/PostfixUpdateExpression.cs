@@ -1,5 +1,4 @@
 using Old8Lang.AST.Visitor;
-using Old8Lang.LangParser;
 
 namespace Old8Lang.AST.Expression;
 
@@ -15,7 +14,7 @@ namespace Old8Lang.AST.Expression;
 /// <param name="target">被自增/自减的变量</param>
 /// <param name="isIncrement">是否为自增（<c>++</c>）；否则为自减（<c>--</c>）</param>
 /// <param name="position">源代码位置信息，用于错误报告</param>
-public partial class PostfixUpdateExpression(LangId target, bool isIncrement, SourcePosition position = default)
+public class PostfixUpdateExpression(LangId target, bool isIncrement, SourcePosition position = default)
     : LangExpression(position)
 {
     /// <summary>被自增/自减的变量。</summary>

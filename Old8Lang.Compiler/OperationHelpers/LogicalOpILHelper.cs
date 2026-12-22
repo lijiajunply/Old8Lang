@@ -9,18 +9,18 @@ namespace Old8Lang.AST.Expression.OperationHelpers;
 /// 逻辑运算符 IL 代码生成助手类
 /// </summary>
 /// <remarks>
-/// 该类负责生成逻辑运算符（&&、||、^）的IL代码。
+/// 该类负责生成逻辑运算符（&amp;&amp;、||、^）的IL代码。
 /// 逻辑运算符用于布尔值的逻辑运算，支持短路求值。
 ///
 /// 支持的运算符：
-/// - AND (&&): 逻辑与运算，短路求值（左操作数为false时不计算右操作数）
+/// - AND (&amp;&amp;): 逻辑与运算，短路求值（左操作数为false时不计算右操作数）
 /// - OR (||): 逻辑或运算，短路求值（左操作数为true时不计算右操作数）
 /// - XOR (^): 逻辑异或运算，不支持短路求值
 /// </remarks>
 public static class LogicalOpILHelper
 {
     /// <summary>
-    /// 生成逻辑 AND 运算符（&&）的IL代码
+    /// 生成逻辑 AND 运算符（&amp;&amp;）的IL代码
     /// </summary>
     /// <param name="left">左操作数表达式</param>
     /// <param name="right">右操作数表达式</param>

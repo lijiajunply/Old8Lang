@@ -50,9 +50,9 @@ public static class InlineVariableAnalyzer
             return InlineVariableResult.NotCandidate();
         }
 
-        var lspLine = (int)range.Start.Line;
-        var startChar = (int)range.Start.Character;
-        var endChar = (int)range.End.Character;
+        var lspLine = range.Start.Line;
+        var startChar = range.Start.Character;
+        var endChar = range.End.Character;
         if (lspLine < 0 || startChar < 0 || endChar < startChar)
         {
             return InlineVariableResult.NotCandidate();
@@ -373,6 +373,7 @@ public static class InlineVariableAnalyzer
 
     private static Range BuildDeleteLineRange(string text, int line, string[] lines)
     {
+        _ = text;
         if (line + 1 < lines.Length)
         {
             return new Range(new Position(line, 0), new Position(line + 1, 0));
@@ -393,7 +394,7 @@ public static class InlineVariableAnalyzer
         {
             tokens = [.. LangTokenizer.Tokenize(rhs).Where(token => token.Type is not LangTokenType.EndOfFile and not LangTokenType.DocComment)];
         }
-        catch
+        catch (Exception caughtException) when (caughtException is Error.Old8Exception or ArgumentException)
         {
             return false;
         }

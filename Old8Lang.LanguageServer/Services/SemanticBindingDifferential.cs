@@ -1,8 +1,6 @@
 using Old8Lang.LangParser;
 using Old8Lang.LanguageServer.Models;
 using Old8Lang.Semantic;
-using SymbolInfo = Old8Lang.LanguageServer.Models.SymbolInfo;
-using SymbolKind = Old8Lang.LanguageServer.Models.SymbolKind;
 
 namespace Old8Lang.LanguageServer.Services;
 

@@ -112,7 +112,7 @@ public class PerformanceAnalyzer
         if (session is null)
             throw new ArgumentNullException(nameof(session));
 
-        var bottlenecks = new List<PerformanceBottleneck>();
+        List<PerformanceBottleneck> bottlenecks = [];
 
         // 分析执行时间瓶颈
         bottlenecks.AddRange(AnalyzeExecutionTimeBottlenecks(session));
@@ -168,7 +168,7 @@ public class PerformanceAnalyzer
     /// </summary>
     private List<PerformanceBottleneck> AnalyzeMemoryUsageBottlenecks(ProfilingSession session)
     {
-        var bottlenecks = new List<PerformanceBottleneck>();
+        List<PerformanceBottleneck> bottlenecks = [];
 
         if (session.MemoryHistory.Count == 0)
             return bottlenecks;
@@ -202,7 +202,7 @@ public class PerformanceAnalyzer
     /// </summary>
     private List<PerformanceBottleneck> AnalyzeGarbageCollectionBottlenecks(ProfilingSession session)
     {
-        var bottlenecks = new List<PerformanceBottleneck>();
+        List<PerformanceBottleneck> bottlenecks = [];
 
         if (session.MemoryHistory.Count < 2)
             return bottlenecks;

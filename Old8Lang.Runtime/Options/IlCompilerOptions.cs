@@ -42,7 +42,7 @@ public static class IlCompilerOptions
     }
 
     /// <summary>
-    /// 是否在 IL 函数入口/出口发射 <see cref="Compiler.IlFunctionProfiler"/> 埋点（--perf 时开启）。
+    /// 是否在 IL 函数入口/出口发射 <c>Compiler.IlFunctionProfiler</c> 埋点（--perf 时开启）。
     /// </summary>
     public static bool FunctionProfilingEnabled { get; set; }
 

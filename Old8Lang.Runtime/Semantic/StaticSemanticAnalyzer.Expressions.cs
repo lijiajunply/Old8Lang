@@ -1,10 +1,7 @@
-using System.Runtime.CompilerServices;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
-using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Expression.Linq;
-using Old8Lang.AST.Statement;
 using Old8Lang.LangParser;
 using Old8Lang.Syntax;
 using Old8Lang.TypeSystem;
@@ -28,10 +25,10 @@ internal sealed partial class StaticSemanticAnalyzer
                 if (expected is { IsFunc: true } && expected.FunctionParameters.Count > 0)
                 {
                     return AnalyzeLambda(lambda, expected.FunctionParameters, expected.FunctionReturn,
-                        "lambda", out _, null);
+                        "lambda", out _);
                 }
 
-                return AnalyzeLambda(lambda, null, expected, "lambda", out _, null);
+                return AnalyzeLambda(lambda, null, expected, "lambda", out _);
             case FunctionCallExpression call:
                 return InferCallExpression(call, expected);
             case CallExpression call:
@@ -433,7 +430,7 @@ internal sealed partial class StaticSemanticAnalyzer
     private StaticType InferMemberAccess(Operation operation, bool isSafe)
     {
         var receiverExpression = operation.Left;
-        var receiverType = receiverExpression is null ? Unknown : InferExpression(receiverExpression, null);
+        var receiverType = receiverExpression is null ? Unknown : InferExpression(receiverExpression);
         var memberName = ExtractMemberName(operation.Right);
         if (memberName is null)
         {
@@ -490,6 +487,7 @@ internal sealed partial class StaticSemanticAnalyzer
 
     private void ReportUnknownMemberAccess(LangExpression receiverExpression, string receiverName, Operation operation, string memberName)
     {
+        _ = operation;
         var variable = LookupVariable(ResolveCanonical(receiverName));
         if (variable is { IsDynamicBoundary: true }) return;
         if (InTrial) return;
@@ -509,6 +507,7 @@ internal sealed partial class StaticSemanticAnalyzer
         string? receiverName,
         StaticType receiverType)
     {
+        _ = receiverType;
         if (receiverExpression is null) return null;
         if (receiverExpression is LangId id && id.IdName.StartsWith("<>__o8_compound_", StringComparison.Ordinal)) return null;
         if (operation.Position.Line <= 0 || operation.Position.Column < 0) return null;
@@ -527,12 +526,15 @@ internal sealed partial class StaticSemanticAnalyzer
 
 internal static class StaticTypeExtensions
 {
-    public static StaticType NumericOr(this StaticType type, StaticType fallback) =>
-        type.IsNumeric ? type : fallback;
+    extension(StaticType type)
+    {
+        public StaticType NumericOr(StaticType fallback) =>
+            type.IsNumeric ? type : fallback;
 
-    public static bool IsGenericParameterLike(this StaticType type) =>
-        type.Arguments.Count == 0 && (type.Name.Length == 1 ? char.IsUpper(type.Name[0]) : false);
+        public bool IsGenericParameterLike() =>
+            type.Arguments.Count == 0 && (type.Name.Length == 1 ? char.IsUpper(type.Name[0]) : false);
 
-    public static string NormalizeEnumName(this StaticType type) =>
-        type.Name.Contains('.') ? type.Name.Split('.')[0] : type.Name;
+        public string NormalizeEnumName() =>
+            type.Name.Contains('.') ? type.Name.Split('.')[0] : type.Name;
+    }
 }

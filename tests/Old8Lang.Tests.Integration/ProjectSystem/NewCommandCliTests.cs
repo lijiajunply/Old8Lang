@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using System.Text;
-using System.Text.Json;
 using Old8Lang.ProjectManagement.Templates;
 using Old8Lang.Tests.Shared.Processes;
 
@@ -32,8 +30,7 @@ public class NewCommandCliTests : IDisposable
                 Directory.Delete(_tempDir, recursive: true);
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略临时目录清理错误
         }
     }
@@ -332,9 +329,9 @@ public class NewCommandCliTests : IDisposable
 
     private static string ReadProjectName(string projectDir)
     {
-        var config = Old8Lang.ProjectManagement.ProjectConfig.LoadFromDirectory(projectDir);
+        var config = ProjectManagement.ProjectConfig.LoadFromDirectory(projectDir);
         Assert.NotNull(config);
-        return config!.ProjectName;
+        return config.ProjectName;
     }
 
     private (int ExitCode, string Stdout, string Stderr) RunApp(string workingDirectory, params string[] args)

@@ -9,7 +9,7 @@ namespace Old8Lang.Compiler;
 /// <remarks>
 /// <see cref="System.Reflection.Emit.DynamicMethod"/> 不提供 PDB，本映射由编译器在发射
 /// 位置标记时同步记录，供反汇编穿插源码、以及调试/诊断工具定位使用。
-/// 同一线程内通过 <see cref="Current"/> 暴露给 <see cref="Visitors.CompilerVisitor"/>，
+/// 同一线程内通过 <see cref="Current"/> 暴露给 <c>Visitors.CompilerVisitor</c>，
 /// 编译结束后恢复上一层映射，避免并行编译互相串扰。
 /// </remarks>
 public sealed class IlDebugMap

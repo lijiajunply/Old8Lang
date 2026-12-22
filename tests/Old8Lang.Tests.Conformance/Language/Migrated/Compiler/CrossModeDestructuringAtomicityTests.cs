@@ -1,7 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -32,32 +29,14 @@ public class CrossModeDestructuringAtomicityTests
         }
     }
 
-    private static string RunInterpreter(string code) => Capture(() =>
-    {
-        var interpreter = new LangInterpreter();
-        interpreter.Build(code).Run(interpreter.Manager);
-    });
+    private static string RunInterpreter(string code) => MigratedConformanceBridge.Interpreter(code).Trim();
 
     private static string RunIl(string code)
     {
-        var output = Capture(() =>
-        {
-            var interpreter = new LangInterpreter();
-            Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "cross_destructuring", interpreter)();
-        });
-
-        // IL 编译成功时会先打印一行横幅，跨模式比较 stdout 时去掉它。
-        const string compileBanner = "[编译信息] 编译成功";
-        return output.StartsWith(compileBanner, StringComparison.Ordinal)
-            ? output[compileBanner.Length..].TrimStart('\n')
-            : output;
+        return MigratedConformanceBridge.Il(code).Trim();
     }
 
-    private static string RunVm(string code) => Capture(() =>
-    {
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        new VM(bytecode).Execute();
-    });
+    private static string RunVm(string code) => MigratedConformanceBridge.Vm(code).Trim();
 
     private static void AssertAllModesOutput(string expected, string code)
     {
@@ -66,24 +45,11 @@ public class CrossModeDestructuringAtomicityTests
         Assert.Equal(expected, RunVm(code));
     }
 
-    private static Old8Exception RunInterpreterError(string code)
-    {
-        var interpreter = new LangInterpreter();
-        return Assert.ThrowsAny<Old8Exception>(() => interpreter.Build(code).Run(interpreter.Manager));
-    }
+    private static Old8Exception RunInterpreterError(string code) => Assert.ThrowsAny<Old8Exception>(() => MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
 
-    private static Old8Exception RunIlError(string code)
-    {
-        var interpreter = new LangInterpreter();
-        return Assert.ThrowsAny<Old8Exception>(() =>
-            Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "cross_destructuring", interpreter)());
-    }
+    private static Old8Exception RunIlError(string code) => Assert.ThrowsAny<Old8Exception>(() => MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code));
 
-    private static Old8Exception RunVmError(string code)
-    {
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        return Assert.ThrowsAny<Old8Exception>(() => new VM(bytecode).Execute());
-    }
+    private static Old8Exception RunVmError(string code) => Assert.ThrowsAny<Old8Exception>(() => MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
 
     private static void AssertAllModesThrow(string code, string expectedErrorCode, string expectedMessage)
     {

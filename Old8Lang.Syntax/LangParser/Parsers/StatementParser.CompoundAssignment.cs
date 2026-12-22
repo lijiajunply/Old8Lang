@@ -1,7 +1,6 @@
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Statement;
-using Old8Lang.Error;
 
 namespace Old8Lang.LangParser.Parsers;
 

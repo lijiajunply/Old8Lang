@@ -118,12 +118,12 @@ public class IlTodoLoweringRegressionTests
 
         var interpreter = new LangInterpreter();
         Assert.Contains("没有属性 'nope'",
-            Assert.ThrowsAny<Old8Lang.Error.Old8Exception>(() =>
+            Assert.ThrowsAny<Error.Old8Exception>(() =>
                 interpreter.Build(code).Run(interpreter.Manager)).Message);
 
         var ilInterpreter = new LangInterpreter();
         Assert.Contains("没有属性 'nope'",
-            Assert.ThrowsAny<Old8Lang.Error.Old8Exception>(() =>
+            Assert.ThrowsAny<Error.Old8Exception>(() =>
                 Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter)()).Message);
     }
 

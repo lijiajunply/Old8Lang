@@ -1,5 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Modules;
 
@@ -10,17 +8,7 @@ namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Modules;
 /// </summary>
 public class HostCollectionArgumentRegressionTests
 {
-    private static void RunAll(string code)
-    {
-        var interpreter = new LangInterpreter();
-        interpreter.Build(code).Run(interpreter.Manager);
-
-        var ilInterpreter = new LangInterpreter();
-        Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "host_collection", ilInterpreter)();
-
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        new Old8Lang.Bytecode.VM.VirtualMachine(bytecode).Execute();
-    }
+    private static void VerifyAll(string code) => MigratedConformanceBridge.VerifyAllModes(code);
 
     private static string TempPath(string extension) =>
         Path.Combine(Path.GetTempPath(), $"old8_host_collection_{Guid.NewGuid():N}{extension}").Replace('\\', '/');
@@ -31,7 +19,7 @@ public class HostCollectionArgumentRegressionTests
         var path = TempPath(".csv");
         try
         {
-            RunAll($$"""
+            VerifyAll($$"""
                 import "Csv"
                 path <- "{{path}}"
                 rows <- [["a", "b"], ["c", "d"]]
@@ -55,7 +43,7 @@ public class HostCollectionArgumentRegressionTests
         var path = TempPath(".csv");
         try
         {
-            RunAll($$"""
+            VerifyAll($$"""
                 import "Csv"
                 path <- "{{path}}"
                 data <- [{"name": "bob", "age": 3}, {"name": "alice", "age": 4}]
@@ -80,7 +68,7 @@ public class HostCollectionArgumentRegressionTests
         var path = TempPath(".csv");
         try
         {
-            RunAll($$"""
+            VerifyAll($$"""
                 import "Csv"
                 import "File"
                 path <- "{{path}}"
@@ -100,7 +88,7 @@ public class HostCollectionArgumentRegressionTests
     [Fact]
     public void TemplateEngine_WithLanguageVariables_RendersAcrossModes()
     {
-        RunAll("""
+        VerifyAll("""
             import "TemplateEngine"
             html <- TemplateEngine.RenderHtml("<h1>{{title}}</h1>", {"title": "Old8"})
             Assert.Equal("<h1>Old8</h1>", html)

@@ -150,49 +150,49 @@ public static class InstanceMethodInitializer
             // List 方法注册完成！
 
             // 注册 String 基础方法
-            registry.Register(new Implementations.String.StringLengthMethod());
-            registry.Register(new Implementations.String.StringSubstringMethod());
-            registry.Register(new Implementations.String.StringSubstringOneParamMethod());
-            registry.Register(new Implementations.String.StringReplaceMethod());
-            registry.Register(new Implementations.String.StringSplitMethod());
-            registry.Register(new Implementations.String.StringToUpperMethod());
-            registry.Register(new Implementations.String.StringToLowerMethod());
-            registry.Register(new Implementations.String.StringTrimMethod());
-            registry.Register(new Implementations.String.StringContainsMethod());
+            registry.Register(new StringLengthMethod());
+            registry.Register(new StringSubstringMethod());
+            registry.Register(new StringSubstringOneParamMethod());
+            registry.Register(new StringReplaceMethod());
+            registry.Register(new StringSplitMethod());
+            registry.Register(new StringToUpperMethod());
+            registry.Register(new StringToLowerMethod());
+            registry.Register(new StringTrimMethod());
+            registry.Register(new StringContainsMethod());
 
             // 注册 String 高级方法
-            registry.Register(new Implementations.String.StringIndexOfMethod());
-            registry.Register(new Implementations.String.StringStartsWithMethod());
-            registry.Register(new Implementations.String.StringEndsWithMethod());
-            registry.Register(new Implementations.String.StringPadLeftMethod());
-            registry.Register(new Implementations.String.StringPadRightMethod());
-            registry.Register(new Implementations.String.StringReverseMethod());
-            registry.Register(new Implementations.String.StringToCharArrayMethod());
+            registry.Register(new StringIndexOfMethod());
+            registry.Register(new StringStartsWithMethod());
+            registry.Register(new StringEndsWithMethod());
+            registry.Register(new StringPadLeftMethod());
+            registry.Register(new StringPadRightMethod());
+            registry.Register(new StringReverseMethod());
+            registry.Register(new StringToCharArrayMethod());
 
             // 注册 String 扩展方法（新增）
-            registry.Register(new Implementations.String.StringTrimStartMethod());
-            registry.Register(new Implementations.String.StringTrimEndMethod());
-            registry.Register(new Implementations.String.StringRepeatMethod());
-            registry.Register(new Implementations.String.StringToBase64Method());
-            registry.Register(new Implementations.String.StringFromBase64Method());
+            registry.Register(new StringTrimStartMethod());
+            registry.Register(new StringTrimEndMethod());
+            registry.Register(new StringRepeatMethod());
+            registry.Register(new StringToBase64Method());
+            registry.Register(new StringFromBase64Method());
 
             // D8/D9 文本安全转换与字符串操作
-            registry.Register(new Implementations.String.CommonStringMethod("ToIntOrNull", CommonStringArgKind.None, CommonStringReturnKind.Object));
-            registry.Register(new Implementations.String.CommonStringMethod("ToDoubleOrNull", CommonStringArgKind.None, CommonStringReturnKind.Object));
-            registry.Register(new Implementations.String.CommonStringMethod("ToBoolOrNull", CommonStringArgKind.None, CommonStringReturnKind.Object));
-            registry.Register(new Implementations.String.CommonStringMethod("TryToInt", CommonStringArgKind.None, CommonStringReturnKind.Tuple));
-            registry.Register(new Implementations.String.CommonStringMethod("TryToDouble", CommonStringArgKind.None, CommonStringReturnKind.Tuple));
-            registry.Register(new Implementations.String.CommonStringMethod("TryToBool", CommonStringArgKind.None, CommonStringReturnKind.Tuple));
-            registry.Register(new Implementations.String.CommonStringMethod("IsBlank", CommonStringArgKind.None, CommonStringReturnKind.Bool));
-            registry.Register(new Implementations.String.CommonStringMethod("EqualsIgnoreCase", CommonStringArgKind.String, CommonStringReturnKind.Bool));
-            registry.Register(new Implementations.String.CommonStringMethod("ContainsIgnoreCase", CommonStringArgKind.String, CommonStringReturnKind.Bool));
-            registry.Register(new Implementations.String.CommonStringMethod("RemovePrefix", CommonStringArgKind.String, CommonStringReturnKind.String));
-            registry.Register(new Implementations.String.CommonStringMethod("RemoveSuffix", CommonStringArgKind.String, CommonStringReturnKind.String));
-            registry.Register(new Implementations.String.CommonStringMethod("SubstringBefore", CommonStringArgKind.String, CommonStringReturnKind.String));
-            registry.Register(new Implementations.String.CommonStringMethod("SubstringAfter", CommonStringArgKind.String, CommonStringReturnKind.String));
-            registry.Register(new Implementations.String.CommonStringMethod("Lines", CommonStringArgKind.None, CommonStringReturnKind.List));
-            registry.Register(new Implementations.String.CommonStringMethod("Indent", CommonStringArgKind.Int, CommonStringReturnKind.String));
-            registry.Register(new Implementations.String.CommonStringMethod("Truncate", CommonStringArgKind.Int, CommonStringReturnKind.String));
+            registry.Register(new CommonStringMethod("ToIntOrNull", CommonStringArgKind.None, CommonStringReturnKind.Object));
+            registry.Register(new CommonStringMethod("ToDoubleOrNull", CommonStringArgKind.None, CommonStringReturnKind.Object));
+            registry.Register(new CommonStringMethod("ToBoolOrNull", CommonStringArgKind.None, CommonStringReturnKind.Object));
+            registry.Register(new CommonStringMethod("TryToInt", CommonStringArgKind.None, CommonStringReturnKind.Tuple));
+            registry.Register(new CommonStringMethod("TryToDouble", CommonStringArgKind.None, CommonStringReturnKind.Tuple));
+            registry.Register(new CommonStringMethod("TryToBool", CommonStringArgKind.None, CommonStringReturnKind.Tuple));
+            registry.Register(new CommonStringMethod("IsBlank", CommonStringArgKind.None, CommonStringReturnKind.Bool));
+            registry.Register(new CommonStringMethod("EqualsIgnoreCase", CommonStringArgKind.String, CommonStringReturnKind.Bool));
+            registry.Register(new CommonStringMethod("ContainsIgnoreCase", CommonStringArgKind.String, CommonStringReturnKind.Bool));
+            registry.Register(new CommonStringMethod("RemovePrefix", CommonStringArgKind.String, CommonStringReturnKind.String));
+            registry.Register(new CommonStringMethod("RemoveSuffix", CommonStringArgKind.String, CommonStringReturnKind.String));
+            registry.Register(new CommonStringMethod("SubstringBefore", CommonStringArgKind.String, CommonStringReturnKind.String));
+            registry.Register(new CommonStringMethod("SubstringAfter", CommonStringArgKind.String, CommonStringReturnKind.String));
+            registry.Register(new CommonStringMethod("Lines", CommonStringArgKind.None, CommonStringReturnKind.List));
+            registry.Register(new CommonStringMethod("Indent", CommonStringArgKind.Int, CommonStringReturnKind.String));
+            registry.Register(new CommonStringMethod("Truncate", CommonStringArgKind.Int, CommonStringReturnKind.String));
 
             // String 方法迁移完成！共 21 个方法
 
@@ -455,19 +455,19 @@ public static class InstanceMethodInitializer
             // ValueType 方法迁移完成！共 8 个方法
 
             // 注册惰性序列转换与链式操作（只在明确的惰性序列/允许来源上登记，不覆盖普通列表方法）
-            var lazyCatalog = Old8Lang.Runtime.LazySequenceCatalog.All;
-            var asLazy = Old8Lang.Runtime.LazySequenceCatalog.AsLazy;
+            var lazyCatalog = Runtime.LazySequenceCatalog.All;
+            var asLazy = Runtime.LazySequenceCatalog.AsLazy;
             Type[] asLazyTargets =
             [
-                typeof(Old8Lang.AST.Expression.Value.ListLangValue),
-                typeof(Old8Lang.AST.Expression.Value.ArrayLangValue),
-                typeof(Old8Lang.AST.Expression.Intermediates.RangeLangValue),
-                typeof(Old8Lang.AST.Expression.Generators.GeneratorLangValue),
-                typeof(Old8Lang.AST.Expression.Value.LazySequenceLangValue),
-                typeof(Old8Lang.Runtime.NativeLazySequenceValue),
+                typeof(AST.Expression.Value.ListLangValue),
+                typeof(AST.Expression.Value.ArrayLangValue),
+                typeof(AST.Expression.Intermediates.RangeLangValue),
+                typeof(AST.Expression.Generators.GeneratorLangValue),
+                typeof(AST.Expression.Value.LazySequenceLangValue),
+                typeof(Runtime.NativeLazySequenceValue),
                 typeof(Array),
-                typeof(Old8Lang.Runtime.IlSupport.IlSyncGenerator),
-                typeof(IEnumerable<Old8Lang.AST.Expression.LangValueType>),
+                typeof(IlSyncGenerator),
+                typeof(IEnumerable<AST.Expression.LangValueType>),
             ];
             foreach (var target in asLazyTargets)
             {
@@ -478,32 +478,32 @@ public static class InstanceMethodInitializer
             {
                 if (descriptor.Name is "AsLazy" or "OfType") continue;
                 registry.Register(new Implementations.LazySequence.LazySequenceOperationInstanceMethod(
-                    descriptor, typeof(Old8Lang.AST.Expression.Value.LazySequenceLangValue)));
+                    descriptor, typeof(AST.Expression.Value.LazySequenceLangValue)));
                 registry.Register(new Implementations.LazySequence.LazySequenceOperationInstanceMethod(
-                    descriptor, typeof(Old8Lang.Runtime.NativeLazySequenceValue)));
+                    descriptor, typeof(Runtime.NativeLazySequenceValue)));
             }
 
-            var asyncCatalog = Old8Lang.Runtime.AsyncSequenceCatalog.All;
-            var asAsync = Old8Lang.Runtime.AsyncSequenceCatalog.AsAsync;
+            var asyncCatalog = Runtime.AsyncSequenceCatalog.All;
+            var asAsync = Runtime.AsyncSequenceCatalog.AsAsync;
             Type[] asAsyncTargets =
             [
-                typeof(Old8Lang.AST.Expression.Value.ListLangValue),
-                typeof(Old8Lang.AST.Expression.Value.ArrayLangValue),
-                typeof(Old8Lang.AST.Expression.Intermediates.RangeLangValue),
-                typeof(Old8Lang.AST.Expression.Generators.GeneratorLangValue),
-                typeof(Old8Lang.AST.Expression.Value.LazySequenceLangValue),
-                typeof(Old8Lang.Runtime.NativeLazySequenceValue),
+                typeof(AST.Expression.Value.ListLangValue),
+                typeof(AST.Expression.Value.ArrayLangValue),
+                typeof(AST.Expression.Intermediates.RangeLangValue),
+                typeof(AST.Expression.Generators.GeneratorLangValue),
+                typeof(AST.Expression.Value.LazySequenceLangValue),
+                typeof(Runtime.NativeLazySequenceValue),
                 typeof(Array),
-                typeof(Old8Lang.Runtime.IlSupport.IlSyncGenerator),
-                typeof(IEnumerable<Old8Lang.AST.Expression.LangValueType>),
-                typeof(Old8Lang.AST.Expression.Value.AsyncSequenceLangValue),
-                typeof(Old8Lang.AST.Expression.Generators.AsyncGeneratorLangValue),
-                typeof(Old8Lang.AST.Expression.Value.AsyncStreamLangValue),
-                typeof(Old8Lang.Runtime.NativeAsyncSequenceValue),
-                typeof(Old8Lang.Runtime.IlSupport.IlAsyncGeneratorStream),
-                typeof(Old8Lang.Runtime.IAsyncSequenceProvider),
+                typeof(IlSyncGenerator),
+                typeof(IEnumerable<AST.Expression.LangValueType>),
+                typeof(AST.Expression.Value.AsyncSequenceLangValue),
+                typeof(AST.Expression.Generators.AsyncGeneratorLangValue),
+                typeof(AST.Expression.Value.AsyncStreamLangValue),
+                typeof(Runtime.NativeAsyncSequenceValue),
+                typeof(IlAsyncGeneratorStream),
+                typeof(Runtime.IAsyncSequenceProvider),
                 typeof(IAsyncEnumerable<object?>),
-                typeof(IAsyncEnumerable<Old8Lang.AST.Expression.LangValueType>),
+                typeof(IAsyncEnumerable<AST.Expression.LangValueType>),
             ];
             foreach (var target in asAsyncTargets)
             {
@@ -512,14 +512,14 @@ public static class InstanceMethodInitializer
 
             Type[] asyncOperationTargets =
             [
-                typeof(Old8Lang.AST.Expression.Value.AsyncSequenceLangValue),
-                typeof(Old8Lang.AST.Expression.Generators.AsyncGeneratorLangValue),
-                typeof(Old8Lang.AST.Expression.Value.AsyncStreamLangValue),
-                typeof(Old8Lang.Runtime.NativeAsyncSequenceValue),
-                typeof(Old8Lang.Runtime.IlSupport.IlAsyncGeneratorStream),
-                typeof(Old8Lang.Runtime.IAsyncSequenceProvider),
+                typeof(AST.Expression.Value.AsyncSequenceLangValue),
+                typeof(AST.Expression.Generators.AsyncGeneratorLangValue),
+                typeof(AST.Expression.Value.AsyncStreamLangValue),
+                typeof(Runtime.NativeAsyncSequenceValue),
+                typeof(IlAsyncGeneratorStream),
+                typeof(Runtime.IAsyncSequenceProvider),
                 typeof(IAsyncEnumerable<object?>),
-                typeof(IAsyncEnumerable<Old8Lang.AST.Expression.LangValueType>),
+                typeof(IAsyncEnumerable<AST.Expression.LangValueType>),
             ];
             foreach (var descriptor in asyncCatalog)
             {

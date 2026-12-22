@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -35,7 +34,7 @@ internal static class ParserRecordDumper
         {
             (tokens, headerDirectives, docComments) = LangTokenizer.TokenizeWithDirectivesAndDocs(source);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             AppendError(sb, "tokenize", ex);
             return sb.ToString();
@@ -76,7 +75,7 @@ internal static class ParserRecordDumper
             sb.Append("ast:\n");
             AstCanonicalWriter.Write(ast, sb);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             AppendError(sb, "parse", ex);
         }
@@ -443,7 +442,7 @@ internal static class AstCanonicalWriter
             {
                 memberValue = read();
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 if (!first)
                 {
@@ -468,11 +467,11 @@ internal static class AstCanonicalWriter
             {
                 continue;
             }
-            if (name == "RecordFields" && memberValue is System.Collections.ICollection { Count: 0 })
+            if (name == "RecordFields" && memberValue is ICollection { Count: 0 })
             {
                 continue;
             }
-            if (name == "NamedArgs" && memberValue is null or System.Collections.ICollection { Count: 0 })
+            if (name == "NamedArgs" && memberValue is null or ICollection { Count: 0 })
             {
                 continue;
             }
@@ -480,7 +479,7 @@ internal static class AstCanonicalWriter
             {
                 continue;
             }
-            if (name == "UnionTags" && memberValue is System.Collections.ICollection { Count: 0 })
+            if (name == "UnionTags" && memberValue is ICollection { Count: 0 })
             {
                 continue;
             }

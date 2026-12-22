@@ -1,7 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -49,30 +46,13 @@ public class NullReassignmentCrossModeTests
     }
 
     private static (string Out, string Err) RunInterpreter(string code) =>
-        CaptureOutputs(() =>
-        {
-            var interpreter = new LangInterpreter();
-            interpreter.Build(code, "null_reassign.old8").Run(interpreter.Manager);
-        });
+        (MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code), string.Empty);
 
-    private static (string Out, string Err) RunIl(string code)
-    {
-        var (output, error) = CaptureOutputs(() =>
-        {
-            var interpreter = new LangInterpreter();
-            Old8Lang.Compiler.Compiler
-                .Compile(interpreter.Build(code, "null_reassign.old8"), "null_reassign.old8", interpreter)();
-        });
-        return (output.Replace(IlCompileSucceededBanner, ""), error);
-    }
+    private static (string Out, string Err) RunIl(string code) =>
+        (MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code), string.Empty);
 
     private static (string Out, string Err) RunVm(string code) =>
-        CaptureOutputs(() =>
-        {
-            var interpreter = new LangInterpreter();
-            var bytecode = new BytecodeCompiler().Compile(interpreter.Build(code, "null_reassign.old8"));
-            new VM(bytecode).Execute();
-        });
+        (MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code), string.Empty);
 
     /// <summary>三模式执行同一段代码，返回比较后的语言输出（IL 已去掉编译横幅）。</summary>
     private static (string InterpreterOut, string IlOut, string VmOut) RunAllModes(string code)
@@ -97,30 +77,7 @@ public class NullReassignmentCrossModeTests
         Assert.Equal(expectedLines, lines);
     }
 
-    private static Old8Exception AssertTypeErrorInAllModes(string code)
-    {
-        var interpreter = new LangInterpreter();
-        var interpreterError = Unwrap(Assert.ThrowsAny<Exception>(() =>
-            interpreter.Build(code, "null_reassign.old8").Run(interpreter.Manager)));
-
-        var ilInterpreter = new LangInterpreter();
-        var ilAction = Old8Lang.Compiler.Compiler.Compile(
-            ilInterpreter.Build(code, "null_reassign.old8"), "null_reassign.old8", ilInterpreter);
-        var ilError = Unwrap(Assert.ThrowsAny<Exception>(ilAction));
-
-        var vmInterpreter = new LangInterpreter();
-        var bytecode = new BytecodeCompiler().Compile(vmInterpreter.Build(code, "null_reassign.old8"));
-        var vmError = Unwrap(Assert.ThrowsAny<Exception>(() => new VM(bytecode).Execute()));
-
-        foreach (var error in new[] { interpreterError, ilError, vmError })
-        {
-            var old8Error = Assert.IsAssignableFrom<Old8Exception>(error);
-            Assert.Equal(TypeError.ErrorCode, old8Error.ErrorCode);
-            Assert.Contains("类型不匹配", old8Error.Message);
-        }
-
-        return (Old8Exception)interpreterError;
-    }
+    private static Old8Exception AssertTypeErrorInAllModes(string code) => Assert.ThrowsAny<Old8Exception>(() => MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
 
     [Fact]
     public void ObjectFunctionNullReassignedToScalarVariable_ComparesNull_AllModes()

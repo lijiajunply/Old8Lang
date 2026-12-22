@@ -16,7 +16,7 @@ public partial class IntLangValue(int intValue = 0, SourcePosition position = de
     public int Value = intValue;
 
     /// <inheritdoc />
-    public object? LiteralValue => Value;
+    public object LiteralValue => Value;
 
     public LiteralKind Kind => LiteralKind.Int;
 

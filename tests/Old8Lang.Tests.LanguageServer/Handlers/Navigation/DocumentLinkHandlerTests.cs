@@ -37,7 +37,7 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var links = result.ToList();
 
         testOutputHelper.WriteLine($"Found {links.Count} document links");
@@ -78,16 +78,17 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var links = result.ToList();
 
         testOutputHelper.WriteLine($"Found {links.Count} document links for local file");
 
-        // 本地文件导入可能生成链接
-        foreach (var link in links)
+        // 本地文件导入可能生成链接；生成时必须带目标与提示
+        Assert.All(links, link =>
         {
-            testOutputHelper.WriteLine($"Link target: {link.Target}");
-        }
+            Assert.NotNull(link.Target);
+            Assert.False(string.IsNullOrWhiteSpace(link.Tooltip));
+        });
     }
 
     [Fact]
@@ -113,7 +114,7 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var links = result.ToList();
 
         testOutputHelper.WriteLine($"Document with no imports has {links.Count} links");
@@ -148,15 +149,16 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var links = result.ToList();
 
         testOutputHelper.WriteLine($"Found {links.Count} links for multiple imports");
 
-        foreach (var link in links)
+        Assert.All(links, link =>
         {
-            testOutputHelper.WriteLine($"Link: {link.Tooltip}");
-        }
+            Assert.NotNull(link.Target);
+            Assert.False(string.IsNullOrWhiteSpace(link.Tooltip));
+        });
     }
 
     [Fact]
@@ -178,7 +180,7 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.Empty(result);
 
         testOutputHelper.WriteLine("Empty document has no links");
@@ -198,8 +200,8 @@ func test() -> void {
         );
 
         // Assert
-        Assert.NotNull(options); Assert.IsAssignableFrom<object>(options);
-        Assert.NotNull(options.DocumentSelector); Assert.IsAssignableFrom<object>(options.DocumentSelector);
+        Assert.NotNull(options);
+        Assert.NotNull(options.DocumentSelector);
         Assert.False(options.ResolveProvider);
 
         testOutputHelper.WriteLine($"Document link options: ResolveProvider={options.ResolveProvider}");
@@ -229,9 +231,14 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var links = result.ToList();
 
+        Assert.All(links, link =>
+        {
+            Assert.NotNull(link.Target);
+            Assert.False(string.IsNullOrWhiteSpace(link.Tooltip));
+        });
         testOutputHelper.WriteLine($"From syntax: found {links.Count} links");
     }
 }

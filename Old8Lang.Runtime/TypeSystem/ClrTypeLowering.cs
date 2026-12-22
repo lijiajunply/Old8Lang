@@ -17,7 +17,6 @@ public static class ClrTypeLowering
     {
         return typeInfo switch
         {
-            null => typeof(object),
             VoidTypeInfo => typeof(void),
             NullTypeInfo => typeof(object),
             AnyTypeInfo => typeof(object),

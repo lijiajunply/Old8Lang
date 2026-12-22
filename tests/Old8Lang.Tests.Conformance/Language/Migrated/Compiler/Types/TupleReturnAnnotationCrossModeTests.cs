@@ -1,6 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Types;
 
@@ -31,24 +29,17 @@ public class TupleReturnAnnotationCrossModeTests
 
     private static string RunInterpreter(string code)
     {
-        var interp = new LangInterpreter();
-        return Capture(() => interp.Build(code).Run(interp.Manager));
+        return MigratedConformanceBridge.Interpreter(code);
     }
 
     private static string RunIl(string code)
     {
-        var ilInterp = new LangInterpreter();
-        var output = Capture(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "tuple-ret", ilInterp)());
-        return string.Join('\n', output.Split('\n').Where(line =>
-            !line.StartsWith("[DEBUG]") && !line.StartsWith("[编译信息]")));
+        return MigratedConformanceBridge.Il(code);
     }
 
     private static string RunVm(string code)
     {
-        return Capture(() =>
-            new Old8Lang.Bytecode.VM.VirtualMachine(new BytecodeCompiler().Compile(new LangInterpreter().Build(code)))
-                .Execute());
+        return MigratedConformanceBridge.Vm(code);
     }
 
     private static void AssertAllModes(string code, string expected)

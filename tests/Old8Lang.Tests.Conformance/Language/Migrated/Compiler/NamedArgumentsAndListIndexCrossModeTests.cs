@@ -1,7 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -12,36 +9,7 @@ public class NamedArgumentsAndListIndexCrossModeTests
 {
     private static string RunAllThreeModes(string code)
     {
-        var originalOut = TestOutput.Out;
-        using var writer = new StringWriter();
-        TestOutput.SetOut(writer);
-
-        try
-        {
-            var interpreter = new LangInterpreter();
-            interpreter.Build(code).Run(interpreter.Manager);
-            var expected = writer.ToString();
-            writer.GetStringBuilder().Clear();
-
-            var ilInterpreter = new LangInterpreter();
-            var ilAction = Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "named_args", ilInterpreter);
-            writer.GetStringBuilder().Clear();
-            ilAction();
-            var ilOutput = writer.ToString();
-            writer.GetStringBuilder().Clear();
-
-            var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-            new VM(bytecode).Execute();
-            var vmOutput = writer.ToString();
-
-            Assert.Equal(expected, ilOutput);
-            Assert.Equal(expected, vmOutput);
-            return expected;
-        }
-        finally
-        {
-            TestOutput.SetOut(originalOut);
-        }
+        return MigratedConformanceBridge.VerifyAllModesAgree(code);
     }
 
     [Fact]
@@ -87,12 +55,11 @@ public class NamedArgumentsAndListIndexCrossModeTests
             f(a: 1, a: 2, b: 3)
             """;
 
-        var interpreter = new LangInterpreter();
         var interpreterError = Assert.ThrowsAny<Exception>(() =>
-            interpreter.Build(code).Run(interpreter.Manager));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
 
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        var vmError = Assert.ThrowsAny<Exception>(() => new VM(bytecode).Execute());
+        var vmError = Assert.ThrowsAny<Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
 
         Assert.IsType<ArgumentError>(interpreterError);
         // 错误消息带有时间戳与请求 ID，只比较语义部分。

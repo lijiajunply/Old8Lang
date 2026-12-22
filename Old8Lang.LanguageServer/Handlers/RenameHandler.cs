@@ -6,7 +6,6 @@ using OmniSharp.Extensions.LanguageServer.Protocol.Client.Capabilities;
 using OmniSharp.Extensions.LanguageServer.Protocol.Document;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using SymbolInfo = Old8Lang.LanguageServer.Models.SymbolInfo;
-using SymbolKind = Old8Lang.LanguageServer.Models.SymbolKind;
 
 namespace Old8Lang.LanguageServer.Handlers;
 
@@ -48,8 +47,8 @@ public class RenameHandler(DocumentManager documentManager, WorkspaceIndex? work
             return Task.FromResult<WorkspaceEdit?>(null);
         }
 
-        var line = (int)request.Position.Line;
-        var column = (int)request.Position.Character;
+        var line = request.Position.Line;
+        var column = request.Position.Character;
         var effectiveWorkspace = workspaceIndex ?? _documentManager.WorkspaceIndex;
 
         // 第三阶段新增符号位置：record 字段（含 with/对象初始化器/命名参数）与具名元组字段
@@ -360,7 +359,7 @@ public class RenameHandler(DocumentManager documentManager, WorkspaceIndex? work
             return false;
         }
 
-        if (name!.Length == 0 || !(char.IsLetter(name[0]) || name[0] == '_'))
+        if (name.Length == 0 || !(char.IsLetter(name[0]) || name[0] == '_'))
         {
             return false;
         }

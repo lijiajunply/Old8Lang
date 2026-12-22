@@ -78,7 +78,7 @@ public class ArrayQuickSortMethod : BaseInstanceMethod, IIlNativeValueInstanceMe
         return typeof(object?[]);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         return ArraySortVmSupport.SortAndReturn(instance, QuickSort);
     }

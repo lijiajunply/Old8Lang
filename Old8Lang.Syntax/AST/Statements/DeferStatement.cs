@@ -8,7 +8,7 @@ namespace Old8Lang.AST.Statement;
 /// </summary>
 /// <param name="statement">要延迟执行的语句</param>
 /// <param name="position">位置信息</param>
-public partial class DeferStatement(
+public class DeferStatement(
     OldStatement statement,
     SourcePosition position = default) : OldStatement(position)
 {

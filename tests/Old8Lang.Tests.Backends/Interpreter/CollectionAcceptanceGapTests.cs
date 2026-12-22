@@ -13,7 +13,7 @@ public class CollectionAcceptanceGapTests
         var interpreter = new LangInterpreter();
         string literal = System.Text.Json.JsonSerializer.Serialize(json);
         interpreter.Build($"source <- {literal}; restored <- JsonDeserialize(source); encoded <- JsonSerialize(restored); {assertions}").Run(interpreter.Manager);
-        var encoded = (Old8Lang.AST.Expression.Value.StringLangValue)interpreter.Manager.GetValue(new Old8Lang.AST.Expression.LangId("encoded"))!;
+        var encoded = (AST.Expression.Value.StringLangValue)interpreter.Manager.GetValue(new AST.Expression.LangId("encoded"))!;
         using var expected = System.Text.Json.JsonDocument.Parse(json);
         using var actual = System.Text.Json.JsonDocument.Parse(encoded.Value);
         Assert.True(System.Text.Json.JsonElement.DeepEquals(expected.RootElement, actual.RootElement));

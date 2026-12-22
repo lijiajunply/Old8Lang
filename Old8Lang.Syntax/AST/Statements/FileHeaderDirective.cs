@@ -63,7 +63,7 @@ public class FileHeaderDirectives
     {
         DirectiveList.Add(directive);
         // 如果有重复的指令名，后面的会覆盖前面的
-        _directivesDict[directive.DirectiveName.ToLower()] = directive.DirectiveValue;
+        _directivesDict[directive.DirectiveName.ToLowerInvariant()] = directive.DirectiveValue;
     }
 
     /// <summary>
@@ -71,7 +71,7 @@ public class FileHeaderDirectives
     /// </summary>
     public string? GetDirective(string name)
     {
-        return _directivesDict.GetValueOrDefault(name.ToLower());
+        return _directivesDict.GetValueOrDefault(name.ToLowerInvariant());
     }
 
     /// <summary>
@@ -79,7 +79,7 @@ public class FileHeaderDirectives
     /// </summary>
     public bool HasDirective(string name)
     {
-        return _directivesDict.ContainsKey(name.ToLower());
+        return _directivesDict.ContainsKey(name.ToLowerInvariant());
     }
 
     /// <summary>
@@ -90,7 +90,7 @@ public class FileHeaderDirectives
         var value = GetDirective(name);
         if (value is null) return defaultValue;
 
-        return value.ToLower() switch
+        return value.ToLowerInvariant() switch
         {
             "true" => true,
             "false" => false,

@@ -2,7 +2,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Old8Lang.LangParser;
-using Old8Lang.Tests.Shared.IO;
 
 namespace Old8Lang.Tests.Parser.Infrastructure;
 
@@ -78,7 +77,7 @@ internal static class ParserCorpusCatalog
         {
             return CountTokensOrThrow(source);
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             return -1;
         }

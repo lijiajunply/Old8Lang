@@ -1,8 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using Old8Lang.AST;
-using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.ModuleObjects;
@@ -78,13 +76,3 @@ internal sealed class CompilerIlSpecializationProvider : ICompilerIlSpecializati
         [NotNullWhen(true)] out NativeAnyLangValue? nativeClass) =>
         StandardLibraryILHelper.TryResolveNativeClass(left, local, out nativeClass);
 }
-
-#pragma warning disable CA2255
-/// <summary>程序集加载即注册 Runtime 侧桥接实现。</summary>
-internal static class CompilerIlSpecializationModuleInitializer
-{
-    [ModuleInitializer]
-    internal static void Initialize() =>
-        CompilerIlSpecialization.Register(new CompilerIlSpecializationProvider());
-}
-#pragma warning restore CA2255

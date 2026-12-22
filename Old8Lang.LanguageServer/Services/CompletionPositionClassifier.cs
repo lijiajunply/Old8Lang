@@ -185,7 +185,7 @@ public static class CompletionPositionClassifier
             lineEnd = text.Length;
         }
 
-        var caret = Math.Min(lineStart + (int)position.Character, lineEnd);
+        var caret = Math.Min(lineStart + position.Character, lineEnd);
         return text[lineStart..caret].TrimEnd('\r');
     }
 

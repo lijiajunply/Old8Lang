@@ -4,6 +4,7 @@ using Old8Lang.LanguageServer.Models;
 using Old8Lang.LanguageServer.Services;
 using Old8Lang.Profiler;
 using Old8Lang.Debugger;
+using System.Globalization;
 
 namespace Old8Lang.LanguageServer.Handlers;
 
@@ -186,7 +187,7 @@ public class GetProfilingStatusHandler(DebugProfilerService service, ILogger<Get
             SessionId = status.GetValueOrDefault("sessionId")?.ToString(),
             SessionName = session.SessionName,
             ExecutionMode = session.ExecutionMode,
-            DurationMs = Convert.ToDouble(status.GetValueOrDefault("durationMs") ?? 0),
+            DurationMs = Convert.ToDouble(status.GetValueOrDefault("durationMs") ?? 0, CultureInfo.InvariantCulture),
             FunctionCallCount = Convert.ToInt32(status.GetValueOrDefault("functionCount") ?? 0),
             DataPointCount = Convert.ToInt32(status.GetValueOrDefault("dataPointCount") ?? 0),
             StartTime = session.StartTime
@@ -301,7 +302,7 @@ public class AddBreakpointHandler(DebugProfilerService service, ILogger<AddBreak
 
             return Task.FromResult(true);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or KeyNotFoundException or IOException)
         {
             logger.LogError(ex, "Failed to add breakpoint");
             return Task.FromResult(false);
@@ -345,7 +346,7 @@ public class RemoveBreakpointHandler(DebugProfilerService service, ILogger<Remov
 
             return Task.FromResult(removed);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or KeyNotFoundException or IOException)
         {
             logger.LogError(ex, "Failed to remove breakpoint");
             return Task.FromResult(false);
@@ -397,7 +398,7 @@ public class DebugControlHandler(DebugProfilerService service, ILogger<DebugCont
 
             return Task.FromResult(true);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or KeyNotFoundException or IOException)
         {
             logger.LogError(ex, "Failed to execute debug command");
             return Task.FromResult(false);

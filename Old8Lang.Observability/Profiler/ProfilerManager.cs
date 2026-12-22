@@ -242,7 +242,7 @@ public class ProfilerManager : IDisposable
                 {
                     _collector.StopProfiling();
                 }
-                catch
+                catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     // 忽略停止异常
                 }
@@ -266,7 +266,7 @@ public class ProfilerManager : IDisposable
                 {
                     _collector.StopProfiling();
                 }
-                catch
+                catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     // 会话可能已经停止，忽略重复停止异常。
                 }

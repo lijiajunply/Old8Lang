@@ -20,8 +20,8 @@ public class DocumentHighlightHandler(DocumentManager documentManager) : Documen
             return Task.FromResult<DocumentHighlightContainer?>(null);
         }
 
-        var line = (int)request.Position.Line;
-        var column = (int)request.Position.Character;
+        var line = request.Position.Line;
+        var column = request.Position.Character;
 
         // 查找光标位置的符号（作用域感知）
         var symbol = SymbolFinder.FindSymbolAtPosition(document, line, column, documentManager.WorkspaceIndex);

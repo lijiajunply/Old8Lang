@@ -393,7 +393,7 @@ public class IdeShortcutEditingSupportTests
     [Fact]
     public void GoToLine_EmptyInput_ReturnsError()
     {
-        foreach (var input in new string?[] { null, "", "   ", "\t" })
+        foreach (var input in new[] { null, "", "   ", "\t" })
         {
             var result = GoToLineNavigation.Parse(input, 10);
 

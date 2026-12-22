@@ -1,7 +1,6 @@
 using System.Collections;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
-using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 
 namespace Old8Lang.Execution;
@@ -91,14 +90,14 @@ public static class SliceAssignmentRuntime
 
         if (isLangList)
         {
-            var langList = (ILangList)collection!;
+            var langList = (ILangList)collection;
             langList.SetSlice(start, end, newValues.Select(item => ToLangValue(item)));
             return;
         }
 
         if (isArray)
         {
-            var array = (Array)collection!;
+            var array = (Array)collection;
             var rangeLength = end - start;
             if (newValues.Count != rangeLength)
             {
@@ -115,7 +114,7 @@ public static class SliceAssignmentRuntime
             return;
         }
 
-        var list = (IList)collection!;
+        var list = (IList)collection;
         var removeCount = end - start;
         for (var i = 0; i < removeCount; i++)
         {

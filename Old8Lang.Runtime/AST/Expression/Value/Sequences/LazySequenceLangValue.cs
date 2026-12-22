@@ -4,6 +4,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
+using System.Globalization;
 
 namespace Old8Lang.AST.Expression.Value;
 
@@ -88,6 +89,7 @@ public sealed class LazyOrderedSequenceLangValue : LazySequenceLangValue
         VariateManager manager,
         SourcePosition position)
     {
+        _ = position;
         var items = new List<LangValueType>();
         foreach (var item in LazySequenceRuntime.EnumerateSource(source,
                      s => LazySequenceLanguageRuntime.EnumerateSource(s, manager)))
@@ -130,10 +132,10 @@ public sealed class LazyOrderedSequenceLangValue : LazySequenceLangValue
         if (av is IConvertible && bv is IConvertible &&
             av is not string && bv is not string &&
             IsNumber(av) && IsNumber(bv))
-            return Convert.ToDouble(av).CompareTo(Convert.ToDouble(bv));
+            return Convert.ToDouble(av, CultureInfo.InvariantCulture).CompareTo(Convert.ToDouble(bv, CultureInfo.InvariantCulture));
         if (av is IComparable && bv is IComparable && av.GetType() == bv.GetType())
         {
-            try { return ((IComparable)av).CompareTo(bv); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            try { return ((IComparable)av).CompareTo(bv); } catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException)) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
         }
         return string.CompareOrdinal(a.ToString(), b.ToString());
     }

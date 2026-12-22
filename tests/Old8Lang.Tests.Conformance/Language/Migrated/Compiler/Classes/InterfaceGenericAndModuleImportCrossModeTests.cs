@@ -1,6 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Classes;
 
@@ -35,33 +32,15 @@ public class InterfaceGenericAndModuleImportCrossModeTests
 
     private static string Run(string code, string workspace, string mode)
     {
-        var originalOut = TestOutput.Out;
-        using var writer = new StringWriter();
-        TestOutput.SetOut(writer);
-        try
+        var entry = Path.Combine(workspace, "main.old8");
+        var output = mode switch
         {
-            var entry = Path.Combine(workspace, "main.old8");
-            var interpreter = new LangInterpreter();
-            var ast = interpreter.Build(code, entry);
-            switch (mode)
-            {
-                case ModeInterpreter:
-                    ast.Run(interpreter.Manager);
-                    break;
-                case ModeIl:
-                    Old8Lang.Compiler.Compiler.Compile(ast, entry, interpreter)();
-                    break;
-                default:
-                    new VM(new BytecodeCompiler().Compile(ast), workspace).Execute();
-                    break;
-            }
+            ModeInterpreter => MigratedConformanceBridge.Interpreter(code, entry),
+            ModeIl => MigratedConformanceBridge.Il(code, entry),
+            _ => MigratedConformanceBridge.Vm(code, entry, workspace)
+        };
 
-            return Normalize(writer.ToString());
-        }
-        finally
-        {
-            TestOutput.SetOut(originalOut);
-        }
+        return Normalize(output);
     }
 
     private static string CreateWorkspace()

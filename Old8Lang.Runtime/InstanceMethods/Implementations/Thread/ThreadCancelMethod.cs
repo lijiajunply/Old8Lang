@@ -60,7 +60,7 @@ public class ThreadCancelMethod : BaseInstanceMethod, IIlNativeValueInstanceMeth
         return typeof(LangValueType);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         // VM 模式的线程对象是 VMThreadLangValue（整数线程 id + Concurrency.ResourceManager），
         // 与解释器的 ThreadLangValue 不同构，且 ResourceManager 没有取消原语，

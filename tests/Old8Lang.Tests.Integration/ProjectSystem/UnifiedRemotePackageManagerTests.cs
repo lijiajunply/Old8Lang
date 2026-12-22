@@ -166,7 +166,7 @@ public class UnifiedRemotePackageManagerTests
 
             // 5. IL 模式
             var ilInterp = new LangInterpreter();
-            var compiled = Old8Lang.Compiler.Compiler.Compile(
+            var compiled = Compiler.Compiler.Compile(
                 ilInterp.Build(directConsumerCode, consumerFile), consumerFile, ilInterp);
             compiled();
 

@@ -1,6 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Expressions;
 
@@ -19,26 +16,8 @@ public class IntegerMultiplicationOverflowCrossModeTests
     /// <summary>
     /// 依次在解释器、IL、虚拟机中执行同一段代码，捕获各自的输出并断言逐字一致。
     /// </summary>
-    private static string RunAllThreeModes(string code)
-    {
-        var interpreterOutput = CaptureOutput(() =>
-        {
-            var interpreter = new LangInterpreter();
-            interpreter.Build(code).Run(interpreter.Manager);
-        });
-
-        // 编译信息由编译器直接写到 TestOutput.Out，放在捕获区间之外，只比较执行阶段的输出。
-        var ilInterpreter = new LangInterpreter();
-        var ilEntry = Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter);
-        var ilOutput = CaptureOutput(ilEntry);
-
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        var vmOutput = CaptureOutput(() => new VM(bytecode).Execute());
-
-        Assert.Equal(interpreterOutput, ilOutput);
-        Assert.Equal(interpreterOutput, vmOutput);
-        return interpreterOutput;
-    }
+    private static string RunAllThreeModes(string code) =>
+        MigratedConformanceBridge.VerifyAllModesAgree(code, "test");
 
     private static string CaptureOutput(Action action)
     {

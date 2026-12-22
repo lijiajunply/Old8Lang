@@ -1,6 +1,5 @@
 using Old8Lang.InstanceMethods.Core;
 using System.Reflection;
-using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 
@@ -23,13 +22,13 @@ public class StringToLowerMethod : StringMethodBase
     /// </summary>
     public static string ToLowerHelper(LangValueType strValue)
     {
-        return IlHelperGuards.String(strValue).Value.ToLower();
+        return IlHelperGuards.String(strValue).Value.ToLowerInvariant();
     }
 
     protected override LangValueType ExecuteOnString(string value, SourcePosition position)
     {
-        return new StringLangValue(value.ToLower());
+        return new StringLangValue(value.ToLowerInvariant());
     }
 
-    protected override object ExecuteOnStringInVm(string value) => value.ToLower();
+    protected override object ExecuteOnStringInVm(string value) => value.ToLowerInvariant();
 }

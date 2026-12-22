@@ -1,7 +1,6 @@
 using Old8Lang.AST.Statement;
 using Old8Lang.Interpreter;
 using Old8Lang.LanguageServer.Services;
-using Old8Lang.Profiler;
 
 namespace Old8Lang.Tests.LanguageServer.Services;
 
@@ -185,7 +184,7 @@ public class DebugProfilerServiceTests
         var uri = "file:///test.old8";
 
         // Start first session
-        var session1 = service.StartProfilingSession(uri, "Session1", "interpreter");
+        var session1 = service.StartProfilingSession(uri, "Session1");
         Assert.NotNull(session1);
 
         // Act - Start second session with same URI
@@ -210,7 +209,7 @@ public class DebugProfilerServiceTests
         var service = new DebugProfilerService();
         var uri = "file:///test.old8";
 
-        var session = service.StartProfilingSession(uri, "Test Session", "interpreter");
+        var session = service.StartProfilingSession(uri, "Test Session");
         Assert.Same(session, service.GetProfilingSession(uri));
 
         // Act
@@ -244,7 +243,7 @@ public class DebugProfilerServiceTests
         // Arrange
         var service = new DebugProfilerService();
         var uri = "file:///test.old8";
-        var expectedSession = service.StartProfilingSession(uri, "Test Session", "interpreter");
+        var expectedSession = service.StartProfilingSession(uri, "Test Session");
 
         // Act
         var actualSession = service.GetProfilingSession(uri);
@@ -275,11 +274,11 @@ public class DebugProfilerServiceTests
         var service = new DebugProfilerService();
         var uri = "file:///test.old8";
 
-        var session = service.StartProfilingSession(uri, "Test Session", "interpreter");
+        var session = service.StartProfilingSession(uri, "Test Session");
         Assert.Same(session, service.GetProfilingSession(uri));
 
         // Act
-        var report = service.GeneratePerformanceReport(uri, ReportFormat.Markdown);
+        var report = service.GeneratePerformanceReport(uri);
 
         // Assert
         Assert.NotNull(report);
@@ -322,7 +321,7 @@ public class DebugProfilerServiceTests
 
         service.StartDebugSession(debugUri1, interpreter1, ast);
         service.StartDebugSession(debugUri2, interpreter2, ast);
-        service.StartProfilingSession(profileUri1, "Profile1", "interpreter");
+        service.StartProfilingSession(profileUri1, "Profile1");
         service.StartProfilingSession(profileUri2, "Profile2", "compiler");
 
         // Verify all sessions exist
@@ -355,7 +354,7 @@ public class DebugProfilerServiceTests
 
         // Act - Start both debug and profiling sessions for different URIs
         var debugSession = service.StartDebugSession(debugUri, interpreter, ast);
-        var profileSession = service.StartProfilingSession(profileUri, "Profile", "interpreter");
+        var profileSession = service.StartProfilingSession(profileUri, "Profile");
 
         // Assert
         Assert.NotNull(debugSession);

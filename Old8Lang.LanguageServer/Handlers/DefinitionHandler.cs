@@ -31,8 +31,8 @@ public class DefinitionHandler(DocumentManager documentManager, WorkspaceIndex? 
             return Task.FromResult<LocationOrLocationLinks?>(new LocationOrLocationLinks());
         }
 
-        var line = (int)request.Position.Line;
-        var column = (int)request.Position.Character;
+        var line = request.Position.Line;
+        var column = request.Position.Character;
         var effectiveWorkspace = workspaceIndex ?? documentManager.WorkspaceIndex;
 
         // 与补全、引用、诊断、重命名共用同一套绑定解析（词法作用域 → 实际导入 → 模块导出 → 推测候选）
@@ -105,8 +105,8 @@ public class ReferencesHandler(DocumentManager documentManager, WorkspaceIndex? 
             return Task.FromResult<LocationContainer?>(null);
         }
 
-        var line = (int)request.Position.Line;
-        var column = (int)request.Position.Character;
+        var line = request.Position.Line;
+        var column = request.Position.Character;
         var effectiveWorkspace = workspaceIndex ?? documentManager.WorkspaceIndex;
 
         var resolver = BindingResolver.ForDocument(document, effectiveWorkspace);

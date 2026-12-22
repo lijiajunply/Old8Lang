@@ -3,7 +3,6 @@ using System.Runtime.Loader;
 using Old8Lang.Compiler.Persistence;
 using Old8Lang.Interpreter;
 using Old8Lang.Tests.Shared.Processes;
-using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.Tests.Backends.Compiler.Persistence;
 
@@ -31,8 +30,7 @@ public class CliDllCompilationTests : IDisposable
                 Directory.Delete(_tempDir, recursive: true);
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略临时目录清理占用
         }
     }
@@ -161,7 +159,7 @@ public class CliDllCompilationTests : IDisposable
             Assert.NotNull(apiType);
 
             // 执行顶层初始化（设置 counter <- 10）
-            apiType!.GetMethod("Execute")!.Invoke(null, null);
+            apiType.GetMethod("Execute")!.Invoke(null, null);
 
             // 调用导出的静态函数
             var addResult = apiType.GetMethod("add")!.Invoke(null, [19, 23]);
@@ -182,9 +180,9 @@ public class CliDllCompilationTests : IDisposable
             // 实例化导出的用户类
             var pointType = assembly.GetType("Point");
             Assert.NotNull(pointType);
-            var pointObj = Activator.CreateInstance(pointType!);
+            var pointObj = Activator.CreateInstance(pointType);
             Assert.NotNull(pointObj);
-            pointType!.GetMethod("init")!.Invoke(pointObj, [3, 4]);
+            pointType.GetMethod("init")!.Invoke(pointObj, [3, 4]);
             var sumResult = pointType.GetMethod("sum")!.Invoke(pointObj, null);
             Assert.Equal(7, sumResult);
         }

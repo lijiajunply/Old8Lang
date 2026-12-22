@@ -24,8 +24,6 @@ class Program
                     return await MakePartialCommand([.. args.Skip(1)]);
                 case "generate-stubs":
                     return await GenerateStubsCommand([.. args.Skip(1)]);
-                default:
-                    break; // 继续执行默认的 generate-visitor 命令
             }
         }
 
@@ -68,7 +66,7 @@ class Program
             await GenerateVisitorCode(configPath, preview, incremental);
             return 0;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             Console.WriteLine();
             Console.WriteLine("[ERROR] 代码生成失败！");
@@ -171,7 +169,7 @@ class Program
 
             return 0;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidOperationException or ArgumentException or FormatException)
         {
             Console.WriteLine();
             Console.WriteLine("[ERROR] make-partial 命令失败！");
@@ -379,8 +377,7 @@ class Program
 
             return 0;
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             Console.WriteLine();
             Console.WriteLine("[ERROR] generate-stubs 命令失败！");
             Console.WriteLine($"错误信息: {ex.Message}");

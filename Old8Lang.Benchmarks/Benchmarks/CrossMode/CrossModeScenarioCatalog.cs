@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 
 namespace Old8Lang.Benchmarks.Benchmarks.CrossMode;
 
@@ -481,7 +480,7 @@ public static class CrossModeScenarioCatalog
                         }
                         sum += i;
                     }
-                    catch
+                    catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                     {
                         sum += 3;
                     }

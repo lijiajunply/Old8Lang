@@ -1,5 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Types;
 
@@ -88,25 +86,17 @@ public class GenericBodyLocalAnnotationSpecializationTests
 
     private static string RunInterpreter(string code)
     {
-        var interp = new LangInterpreter();
-        return Capture(() => interp.Build(code).Run(interp.Manager));
+        return MigratedConformanceBridge.Interpreter(code);
     }
 
     private static string RunIl(string code)
     {
-        var interp = new LangInterpreter();
-        var raw = Capture(() =>
-            Old8Lang.Compiler.Compiler.Compile(interp.Build(code), "test", interp)());
-        // IL 的编译横幅与递归特化调试行与执行结果无关，剥离后再比对
-        return string.Join('\n', raw.Split('\n').Where(line =>
-            !line.StartsWith("[DEBUG]") && !line.StartsWith("[编译信息]")));
+        return MigratedConformanceBridge.Il(code);
     }
 
     private static string RunVm(string code)
     {
-        var interp = new LangInterpreter();
-        var bytecode = new BytecodeCompiler().Compile(interp.Build(code));
-        return Capture(() => new Old8Lang.Bytecode.VM.VirtualMachine(bytecode).Execute());
+        return MigratedConformanceBridge.Vm(code);
     }
 
     [Fact]

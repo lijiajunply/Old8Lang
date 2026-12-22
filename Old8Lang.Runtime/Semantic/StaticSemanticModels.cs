@@ -64,7 +64,7 @@ public sealed record TypeCheckSource(
     bool IsValid = true)
 {
     public static TypeCheckSource Default { get; } =
-        new(TypeCheckSourceKind.Default, "默认 Dynamic", null, "dynamic", true);
+        new(TypeCheckSourceKind.Default, "默认 Dynamic", null, "dynamic");
 }
 
 public sealed record TypeCheckSelection(
@@ -206,7 +206,7 @@ public sealed record StaticSemanticOptions
 {
     public required string Uri { get; init; }
     public required string SourceText { get; init; }
-    public required Old8Lang.AST.Statement.BlockStatement Ast { get; init; }
+    public required AST.Statement.BlockStatement Ast { get; init; }
     public string? FilePath { get; init; }
     public TypeCheckSelection TypeCheck { get; init; } = TypeCheckSelection.DynamicDefault;
     public SemanticTargetMode Mode { get; init; } = SemanticTargetMode.Interpreter;
@@ -229,7 +229,7 @@ public sealed record StaticResolvedModule(
     string Uri,
     string? FilePath,
     string SourceText,
-    Old8Lang.AST.Statement.BlockStatement Ast,
+    AST.Statement.BlockStatement Ast,
     IReadOnlyList<FileHeaderDirectiveInfo> HeaderDirectives,
     TypeCheckSelection TypeCheck);
 

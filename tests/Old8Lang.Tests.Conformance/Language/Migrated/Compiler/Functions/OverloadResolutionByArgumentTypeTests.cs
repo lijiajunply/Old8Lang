@@ -1,7 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Functions;
 
@@ -27,14 +24,7 @@ public class OverloadResolutionByArgumentTypeTests
 
     private static void RunAllThreeModes(string code)
     {
-        var interp = new LangInterpreter();
-        interp.Build(code).Run(interp.Manager);
-
-        var ilInterp = new LangInterpreter();
-        Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "test", ilInterp)();
-
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        new VM(bytecode).Execute();
+        MigratedConformanceBridge.VerifyAllModes(code);
     }
 
     [Fact]
@@ -102,18 +92,11 @@ public class OverloadResolutionByArgumentTypeTests
             only(3.14)
             """;
 
-        var interpreter = new LangInterpreter();
-        var interpreterError = Assert.ThrowsAny<Old8Exception>(() =>
-            interpreter.Build(code).Run(interpreter.Manager));
-        Assert.Contains("类型不匹配", interpreterError.Message);
-
-        var ilInterpreter = new LangInterpreter();
-        var compiled = Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter);
-        var ilError = Assert.ThrowsAny<Old8Exception>(() => compiled());
-        Assert.Contains("类型不匹配", ilError.Message);
-
-        var vm = new VM(new BytecodeCompiler().Compile(new LangInterpreter().Build(code)));
-        var vmError = Assert.ThrowsAny<Old8Exception>(() => vm.Execute());
-        Assert.Contains("类型不匹配", vmError.Message);
+        foreach (var mode in new[] { ExecutionMode.Interpreter, ExecutionMode.Il, ExecutionMode.Vm })
+        {
+            var error = Assert.ThrowsAny<Old8Exception>(() =>
+                MigratedConformanceBridge.ThrowingRun(mode, code));
+            Assert.Contains("类型不匹配", error.Message);
+        }
     }
 }

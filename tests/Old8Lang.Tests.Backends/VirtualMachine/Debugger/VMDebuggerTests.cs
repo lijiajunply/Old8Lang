@@ -1,6 +1,5 @@
 using Old8Lang.Bytecode.Debugger;
 using VmMachine = Old8Lang.Bytecode.VM.VirtualMachine;
-using Old8Lang.Tests.Backends.VirtualMachine;
 
 namespace Old8Lang.Tests.Backends.VirtualMachine.Debugger;
 
@@ -71,7 +70,7 @@ public class VMDebuggerTests
         }
         else
         {
-            Assert.Throws<Old8Lang.Bytecode.VM.VmException>(() => vm.Execute());
+            Assert.Throws<Bytecode.VM.VmException>(() => vm.Execute());
         }
 
         Assert.Equal(1, paused);

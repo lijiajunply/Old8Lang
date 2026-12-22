@@ -1,5 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Values;
 
@@ -89,18 +87,13 @@ public class CharComparisonCrossModeTests
     [Fact]
     public void CharComparisons_AndCompareTo_AreIdenticalAcrossAllModes()
     {
-        var interp = new LangInterpreter();
-        Assert.Equal(Expected, Capture(() => interp.Build(Code).Run(interp.Manager)));
+        Assert.Equal(Expected, MigratedConformanceBridge.Interpreter(Code));
 
-        var ilInterp = new LangInterpreter();
-        var ilStdout = Capture(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(Code), "test", ilInterp)());
+        var ilStdout = MigratedConformanceBridge.Il(Code);
         var filtered = string.Join('\n', ilStdout.Split('\n').Where(line =>
             !line.StartsWith("[DEBUG]") && !line.StartsWith("[编译信息]")));
         Assert.Equal(Expected, filtered);
 
-        var vmInterp = new LangInterpreter();
-        Assert.Equal(Expected, Capture(() =>
-            new Old8Lang.Bytecode.VM.VirtualMachine(new BytecodeCompiler().Compile(vmInterp.Build(Code))).Execute()));
+        Assert.Equal(Expected, MigratedConformanceBridge.Vm(Code));
     }
 }

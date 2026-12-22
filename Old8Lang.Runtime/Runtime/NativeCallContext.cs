@@ -1,4 +1,3 @@
-using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
@@ -147,6 +146,6 @@ public sealed class RejectedAsyncNativeCallback(int declaredParameterCount) : IB
 
     public bool IsAsync => true;
 
-    public object? Invoke() =>
+    public object Invoke() =>
         throw new InvalidOperationException("同步原生调用上下文不支持执行异步回调");
 }

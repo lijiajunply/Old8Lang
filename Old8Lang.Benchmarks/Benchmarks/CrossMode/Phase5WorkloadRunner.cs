@@ -55,8 +55,8 @@ public static class Phase5WorkloadRunner
         OfficialModules.RegisterAll(hostBuilder);
         var host = hostBuilder.Build();
         host.InstallAsDefault();
-        Old8Lang.Compiler.Compiler.CurrentLogLevel = Old8Lang.Compiler.Compiler.LogLevel.Error;
-        Old8Lang.Compiler.Compiler.IlVerificationEnabled = false;
+        Compiler.Compiler.CurrentLogLevel = Compiler.Compiler.LogLevel.Error;
+        Compiler.Compiler.IlVerificationEnabled = false;
 
         bool success = true;
         switch (mode)
@@ -324,16 +324,16 @@ public static class Phase5WorkloadRunner
             var bc = host.CreateBytecodeCompiler().Compile(ast);
 
             LangInterpreter? ilInterp = null;
-            Action? ilAction = null;
+            Action? ilAction;
             string? ilErr = null;
             try
             {
                 ilInterp = host.CreateInterpreter();
                 var ilAst = ilInterp.Build(sc.SourceCode);
-                ilAction = Old8Lang.Compiler.Compiler.Compile(ilAst, $"{sc.Name}.old8", ilInterp);
+                ilAction = Compiler.Compiler.Compile(ilAst, $"{sc.Name}.old8", ilInterp);
                 ilAction();
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 ilErr = $"{ex.GetType().Name}: {ex.Message}";
                 ilAction = null;
@@ -388,7 +388,7 @@ public static class Phase5WorkloadRunner
                     {
                         var vInterp = host.CreateInterpreter();
                         var vAst = vInterp.Build(jsonVerifyScript);
-                        var vAction = Old8Lang.Compiler.Compiler.Compile(vAst, "RealWorld_JsonSerialize_1k_verify.old8", vInterp);
+                        var vAction = Compiler.Compiler.Compile(vAst, "RealWorld_JsonSerialize_1k_verify.old8", vInterp);
                         vAction();
                         return ExtractStringList(vInterp.Manager.GetValue(new LangId("records")));
                     });
@@ -460,7 +460,7 @@ public static class Phase5WorkloadRunner
                 errors[backend] = error ?? "全量 JSON 语义校验失败";
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is InvalidOperationException or FormatException or ArgumentException or JsonException)
         {
             errors[backend] = $"全量 JSON 语义校验异常: {ex.Message}";
         }
@@ -469,7 +469,7 @@ public static class Phase5WorkloadRunner
     private static List<string> ExtractStringList(object? value)
     {
         var result = new List<string>();
-        if (value is Old8Lang.AST.Expression.Value.ListLangValue listVal)
+        if (value is AST.Expression.Value.ListLangValue listVal)
         {
             foreach (var item in listVal.Values)
             {
@@ -508,7 +508,7 @@ public static class Phase5WorkloadRunner
             {
                 ValidateJson(records[i], i);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is InvalidOperationException or FormatException or ArgumentException or JsonException)
             {
                 error = $"第 {i} 条 JSON 校验失败: {ex.Message}";
                 return false;
@@ -572,7 +572,7 @@ public static class Phase5WorkloadRunner
                     }
                     lastResults[b] = r;
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     errors[b] = ex.Message;
                 }
@@ -599,7 +599,7 @@ public static class Phase5WorkloadRunner
                     }
                     lastResults[b] = r;
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     errors[b] = ex.Message;
                 }
@@ -622,7 +622,7 @@ public static class Phase5WorkloadRunner
             double mean = times[b].Average();
             double median = times[b][measureRounds / 2];
             double stdDev = Math.Sqrt(times[b].Select(t => (t - mean) * (t - mean)).Sum() / (measureRounds - 1));
-            sb.AppendLine($"| {sc.Name} | {backendName} | {median:F3} | {mean:F3} | {stdDev:F3} | {allocs[b][measureRounds / 2]:N0} | {lastResults[b]:N0} | OK |");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"| {sc.Name} | {backendName} | {median:F3} | {mean:F3} | {stdDev:F3} | {allocs[b][measureRounds / 2]:N0} | {lastResults[b]:N0} | OK |");
         }
 
         return allPassed;
@@ -709,9 +709,9 @@ public static class Phase5WorkloadRunner
                 long medAlloc = totalAllocs[rounds / 2];
                 double throughput = totalMsgs / (p50 / 1000.0);
 
-                sb.AppendLine($"| {mode} | {workers}P+{workers}C | {totalMsgs:N0} | {p50:F2} | {p95:F2} | {p99:F2} | {throughput:N0} | {medAlloc:N0} | {(double)medAlloc / totalMsgs:F1} | PASS ({totalMsgs}/{totalMsgs}) |");
+                sb.AppendLine(CultureInfo.InvariantCulture, $"| {mode} | {workers}P+{workers}C | {totalMsgs:N0} | {p50:F2} | {p95:F2} | {p99:F2} | {throughput:N0} | {medAlloc:N0} | {(double)medAlloc / totalMsgs:F1} | PASS ({totalMsgs}/{totalMsgs}) |");
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 success = false;
                 sb.AppendLine($"| {mode} | {workers}P+{workers}C | {totalMsgs:N0} | - | - | - | - | - | - | FAIL: {ex.Message.Replace("|", "/")} |");
@@ -810,10 +810,10 @@ public static class Phase5WorkloadRunner
             double p95 = Percentile(latencyUs, 0.95);
             double p99 = Percentile(latencyUs, 0.99);
             double probeThroughput = totalMsgs / swAll.Elapsed.TotalSeconds;
-            sb.AppendLine($"| {label} | {workers}P+{workers}C | {totalMsgs:N0} | {p50:F2} | {p95:F2} | {p99:F2} | {probeThroughput:N0} | PASS ({totalMsgs}/{totalMsgs}) |");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"| {label} | {workers}P+{workers}C | {totalMsgs:N0} | {p50:F2} | {p95:F2} | {p99:F2} | {probeThroughput:N0} | PASS ({totalMsgs}/{totalMsgs}) |");
             return true;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             sb.AppendLine($"| {label} | {workers}P+{workers}C | 0 | - | - | - | - | FAIL: {ex.Message.Replace("|", "/")} |");
             return false;
@@ -862,7 +862,7 @@ public static class Phase5WorkloadRunner
                 double ilMs = MeasureCliProcessMedian(appDll, $"-il \"{scriptPath}\"", expected.ToString(CultureInfo.InvariantCulture));
                 double vmMs = MeasureCliProcessMedian(appDll, $"-vm \"{scriptPath}\"", expected.ToString(CultureInfo.InvariantCulture));
 
-                sb.AppendLine($"| {name} | {fMs:F2} | {ilMs:F2} | {vmMs:F2} | OK ({expected}) |");
+                sb.AppendLine(CultureInfo.InvariantCulture, $"| {name} | {fMs:F2} | {ilMs:F2} | {vmMs:F2} | OK ({expected}) |");
             }
 
             sb.AppendLine();
@@ -956,7 +956,7 @@ public static class Phase5WorkloadRunner
                 Array.Sort(dllLoadExecTimes);
                 Array.Sort(dllHotExecTimes);
 
-                sb.AppendLine($"| {name} | {swSave.Elapsed.TotalMilliseconds:F3} | {o8bLoadTimes[2]:F3} | {o8bSize:N0} | {swDllCompile.Elapsed.TotalMilliseconds:F2} | {dllLoadExecTimes[2]:F3} | {dllHotExecTimes[2]:F4} | {dllSize:N0} |");
+                sb.AppendLine(CultureInfo.InvariantCulture, $"| {name} | {swSave.Elapsed.TotalMilliseconds:F3} | {o8bLoadTimes[2]:F3} | {o8bSize:N0} | {swDllCompile.Elapsed.TotalMilliseconds:F2} | {dllLoadExecTimes[2]:F3} | {dllHotExecTimes[2]:F4} | {dllSize:N0} |");
             }
 
             var path = Path.Combine(outputDir, $"phase5_startup_{DateTime.Now:yyyyMMdd_HHmmss}.md");
@@ -964,8 +964,7 @@ public static class Phase5WorkloadRunner
             Console.WriteLine($"冷启动与摊销报告: {path}");
             return true;
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             Console.WriteLine($"冷启动与摊销测试失败: {ex.Message}");
             return false;
         }
@@ -973,7 +972,7 @@ public static class Phase5WorkloadRunner
         {
             if (Directory.Exists(tempDir))
             {
-                try { Directory.Delete(tempDir, recursive: true); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+                try { Directory.Delete(tempDir, recursive: true); } catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) { Trace.TraceWarning("{0}", caughtException); }
             }
         }
     }
@@ -1130,7 +1129,7 @@ public static class Phase5WorkloadRunner
 
         var ilInterp = host.CreateInterpreter();
         var ilAst = ilInterp.Build(soakScript);
-        var ilAction = Old8Lang.Compiler.Compiler.Compile(ilAst, "soak.old8", ilInterp);
+        var ilAction = Compiler.Compiler.Compile(ilAst, "soak.old8", ilInterp);
 
         // 预热
         host.CreateVirtualMachine(bc).Execute();
@@ -1210,7 +1209,7 @@ public static class Phase5WorkloadRunner
         md.AppendLine();
         md.AppendLine($"- 结论: **{(eval.Passed ? "PASS" : "FAIL")}**");
         md.AppendLine($"- 稳态强制 GC 样本数: `{eval.SteadyForcedSampleCount}`");
-        md.AppendLine($"- 存活量前后段中位数: `{eval.FirstHalfMedianLiveMb:F2} MB` -> `{eval.SecondHalfMedianLiveMb:F2} MB`（增量 `{eval.LiveGrowthMb:+0.00;-0.00;0.00} MB`，允许上限 `{eval.AllowedGrowthMb:F2} MB`）");
+        md.AppendLine(CultureInfo.InvariantCulture, $"- 存活量前后段中位数: `{eval.FirstHalfMedianLiveMb:F2} MB` -> `{eval.SecondHalfMedianLiveMb:F2} MB`（增量 `{eval.LiveGrowthMb:+0.00;-0.00;0.00} MB`，允许上限 `{eval.AllowedGrowthMb:F2} MB`）");
         md.AppendLine($"- 静态并发资源数: `{eval.InitialSteadyResources}` -> `{eval.FinalResources}`");
         if (eval.FailureReasons.Count > 0)
         {
@@ -1254,7 +1253,7 @@ public static class Phase5WorkloadRunner
 
         csv.AppendLine(FormattableString.Invariant(
             $"{elapsedSec},{phase},{vmIters},{ilIters},{mpmcBatches},{heapMb:F2},{(forcedLiveMb.HasValue ? forcedLiveMb.Value.ToString("F2", CultureInfo.InvariantCulture) : "")},{wsMb:F2},{g0},{g1},{g2},{totalAllocMb:F1},{resSnap.Threads},{resSnap.ThreadPayloads},{resSnap.Channels},{resSnap.TotalTrackedResources}"));
-        md.AppendLine(
+        md.AppendLine(CultureInfo.InvariantCulture, 
             $"| {elapsedSec} | {phase} | {vmIters:N0} | {ilIters:N0} | {mpmcBatches:N0} | {heapMb:F2} | {(forcedLiveMb.HasValue ? forcedLiveMb.Value.ToString("F2", CultureInfo.InvariantCulture) : "-")} | {wsMb:F2} | {g0}/{g1}/{g2} | {totalAllocMb:F1} | {resSnap.Threads}/{resSnap.ThreadPayloads}/{resSnap.Channels}/{resSnap.TotalTrackedResources} |");
         Console.WriteLine($"  [Soak t={elapsedSec}s {phase}] VM={vmIters:N0}, IL={ilIters:N0}, MPMC={mpmcBatches:N0}, Heap={heapMb:F2}MB, Live={(forcedLiveMb.HasValue ? $"{forcedLiveMb.Value:F2}MB" : "-")}, WS={wsMb:F2}MB, GC={g0}/{g1}/{g2}, Res={resSnap.Threads}/{resSnap.ThreadPayloads}/{resSnap.Channels}/{resSnap.TotalTrackedResources}");
 

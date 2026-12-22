@@ -1,6 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -15,15 +12,7 @@ public class SpawnAndAssertArgumentContractCrossModeTests
 {
     private static void RunAllThreeModes(string code)
     {
-        var interp = new LangInterpreter();
-        interp.Build(code).Run(interp.Manager);
-
-        var ilInterp = new LangInterpreter();
-        var ilAction = Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "spawn_assert_contract", ilInterp);
-        ilAction();
-
-        var vm = new VM(new BytecodeCompiler().Compile(new LangInterpreter().Build(code)));
-        vm.Execute();
+        MigratedConformanceBridge.VerifyAllModes(code);
     }
 
     [Fact]

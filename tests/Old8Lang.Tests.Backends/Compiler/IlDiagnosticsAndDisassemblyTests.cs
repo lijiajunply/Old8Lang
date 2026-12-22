@@ -1,8 +1,6 @@
 using Old8Lang.Compiler;
 using Old8Lang.Compiler.Verification;
 using Old8Lang.Interpreter;
-using Xunit;
-using Old8Lang.Runtime.IlSupport;
 using Old8Lang.Runtime.Options;
 
 namespace Old8Lang.Tests.Backends.Compiler;
@@ -105,7 +103,7 @@ public class IlDiagnosticsAndDisassemblyTests
         var ast = interpreter.Build(code, "runtime_pos.old8");
         var action = Old8Lang.Compiler.Compiler.Compile(ast, "runtime_pos.old8", interpreter);
 
-        var error = Assert.ThrowsAny<Old8Lang.Error.Old8Exception>(action);
+        var error = Assert.ThrowsAny<Error.Old8Exception>(action);
         Assert.Equal("runtime_pos.old8", error.Position.FileName);
         Assert.Equal(3, error.Position.Line);
     }
@@ -118,15 +116,15 @@ public class IlDiagnosticsAndDisassemblyTests
         var ast = interpreter.Build(code, "no_marker.old8");
         var debugMap = new IlDebugMap();
 
-        var previous = Old8Lang.Runtime.Options.IlCompilerOptions.DebugLocationsEnabled;
+        var previous = IlCompilerOptions.DebugLocationsEnabled;
         try
         {
-            Old8Lang.Runtime.Options.IlCompilerOptions.DebugLocationsEnabled = false;
+            IlCompilerOptions.DebugLocationsEnabled = false;
             Old8Lang.Compiler.Compiler.Compile(ast, "no_marker.old8", interpreter, debugMap);
         }
         finally
         {
-            Old8Lang.Runtime.Options.IlCompilerOptions.DebugLocationsEnabled = previous;
+            IlCompilerOptions.DebugLocationsEnabled = previous;
         }
 
         Assert.Empty(debugMap.Locations);

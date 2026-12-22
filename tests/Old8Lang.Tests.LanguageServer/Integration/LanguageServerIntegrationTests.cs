@@ -236,12 +236,12 @@ result2 <- originalVar + 1
         Assert.NotNull(variableRename.Changes); Assert.NotNull(variableRename.Changes);
 
         // Function rename should have 2 edits (definition + usage)
-        var funcChanges = functionRename.Changes[new Uri(uri)];
-        Assert.Equal(2, funcChanges.Count());
+        var funcChanges = functionRename.Changes[new Uri(uri)].ToList();
+        Assert.Equal(2, funcChanges.Count);
 
         // Variable rename should have 2 edits (definition + usage)
-        var varChanges = variableRename.Changes[new Uri(uri)];
-        Assert.Equal(2, varChanges.Count());
+        var varChanges = variableRename.Changes[new Uri(uri)].ToList();
+        Assert.Equal(2, varChanges.Count);
 
         // Check that all edits use the new name
         foreach (var edit in funcChanges.Concat(varChanges))
@@ -249,8 +249,8 @@ result2 <- originalVar + 1
             Assert.True(edit.NewText is "newFunctionName" or "newVarName");
         }
 
-        testOutputHelper.WriteLine($"Function rename edits: {funcChanges.Count()}");
-        testOutputHelper.WriteLine($"Variable rename edits: {varChanges.Count()}");
+        testOutputHelper.WriteLine($"Function rename edits: {funcChanges.Count}");
+        testOutputHelper.WriteLine($"Variable rename edits: {varChanges.Count}");
     }
 
     [Fact]

@@ -27,7 +27,7 @@ public static class ExtensionDeclarationRuntimeExtensions
     public static Type? ResolveTargetType(string typeName)
     {
         // 内置类型映射到 Old8Lang 的包装类型
-        return typeName.ToLower() switch
+        return typeName.ToLowerInvariant() switch
         {
             "string" => typeof(StringLangValue),
             "int" => typeof(IntLangValue),

@@ -2,7 +2,6 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Statement;
 using Old8Lang.Error;
-using Old8Lang.Tests.Parser.Infrastructure;
 
 namespace Old8Lang.Tests.Parser.Statements;
 
@@ -297,14 +296,14 @@ enum Temperature {
         var first = matchExpr.Cases[0];
         Assert.Equal(PatternType.Value, first.Type);
         var firstPattern = Assert.IsType<Operation>(first.Pattern);
-        Assert.Equal(Old8Lang.LangParser.LangTokenType.Dot, firstPattern.Opera);
+        Assert.Equal(LangParser.LangTokenType.Dot, firstPattern.Opera);
         Assert.Equal("Color", Assert.IsType<LangId>(firstPattern.Left).IdName);
         Assert.Equal("Red", Assert.IsType<LangId>(firstPattern.Right).IdName);
 
         var second = matchExpr.Cases[1];
         Assert.Equal(PatternType.Value, second.Type);
         var secondPattern = Assert.IsType<Operation>(second.Pattern);
-        Assert.Equal(Old8Lang.LangParser.LangTokenType.Dot, secondPattern.Opera);
+        Assert.Equal(LangParser.LangTokenType.Dot, secondPattern.Opera);
 
         Assert.Equal(PatternType.VariableBinding, matchExpr.Cases[2].Type);
         Assert.Equal("other", matchExpr.Cases[2].BindingVariable);

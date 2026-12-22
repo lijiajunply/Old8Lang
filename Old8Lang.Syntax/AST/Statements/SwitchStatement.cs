@@ -5,7 +5,7 @@ namespace Old8Lang.AST.Statement;
 /// <summary>
 /// switch 语句。
 /// </summary>
-public partial class SwitchStatement(
+public class SwitchStatement(
     LangExpression switchExpression,
     List<CaseStatement> switchCaseList,
     BlockStatement? defaultBlockStatement = null,
@@ -26,7 +26,7 @@ public partial class SwitchStatement(
 /// <summary>
 /// switch 的单个 case 分支。
 /// </summary>
-public partial class CaseStatement(
+public class CaseStatement(
     LangExpression expression,
     BlockStatement blockStatement,
     SourcePosition position = default)

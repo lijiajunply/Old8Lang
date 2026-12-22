@@ -1,19 +1,13 @@
-using System.Diagnostics.CodeAnalysis;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
-using Old8Lang.Bytecode.Generators;
 using Old8Lang.Bytecode.Interop;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Bytecode.ModuleSystem;
 using Old8Lang.Error;
-using Old8Lang.Error.Enhanced;
-using Old8Lang.Execution;
 using Old8Lang.GlobalFunctions.Core;
-using Old8Lang.InstanceMethods.Core;
-using ClassMetadata = Old8Lang.Bytecode.Metadata.ClassMetadata;
 
 // ReSharper disable once CheckNamespace
 namespace Old8Lang.Bytecode.VM;
@@ -264,7 +258,7 @@ public partial class VirtualMachine
             {
                 var nativeArgs = PopArguments(argCount);
                 var expressions = nativeArgs.Select(value => (AST.LangExpression)
-                    (value as AST.Expression.LangValueType ?? AST.Expression.LangValueType.ObjToValue(value))).ToList();
+                    (value as LangValueType ?? LangValueType.ObjToValue(value))).ToList();
                 var result = nativeFunction.Run(
                     new Interpreter.VariateManager { StandardLibraries = _standardLibraries },
                     expressions, null, position);
@@ -308,10 +302,10 @@ public partial class VirtualMachine
 
             // import { Vector2 } from "Vector"：导入的原生类按构造调用，每次得到独立对象
             if (TryGetGlobalValue(funcName, out var nativeClassObj) &&
-                nativeClassObj is AST.Expression.Intermediates.NativeAnyLangValue nativeClass)
+                nativeClassObj is NativeAnyLangValue nativeClass)
             {
                 var holder = nativeClass.CreateInstanceHolder();
-                holder.New([.. fallbackArgs.Select(item => item is AST.Expression.LangValueType langItem
+                holder.New([.. fallbackArgs.Select(item => item is LangValueType langItem
                     ? Apis.ListToObjects([langItem]).First()
                     : item)!]);
                 Stack.PushObject(UnwrapToVmValue(holder));

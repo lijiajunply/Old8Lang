@@ -41,7 +41,7 @@ public class DictMapMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
                 var result = func.Run(manager, [value]);
                 newDict.Value.Add((key, result));
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 如果转换失败，保留原值
                 newDict.Value.Add((key, value));
@@ -97,7 +97,7 @@ public class DictMapMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
                 var result = function.Run(manager, [value]);
                 newDict[IlValueBridge.Unwrap(key)!] = IlValueBridge.Unwrap(result);
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 如果转换失败，保留原值
                 newDict[IlValueBridge.Unwrap(key)!] = IlValueBridge.Unwrap(value);
@@ -112,7 +112,7 @@ public class DictMapMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         return typeof(Dictionary<object, object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is Dictionary<object, object> dict && arguments.Length > 0)
         {
@@ -127,7 +127,7 @@ public class DictMapMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
                     var result = vm.CallFunctionObject(func, [value]);
                     newDict[key] = result!;
                 }
-                catch
+                catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     // 如果转换失败，保留原值
                     newDict[key] = value;

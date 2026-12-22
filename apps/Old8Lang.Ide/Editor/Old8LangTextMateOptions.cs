@@ -2,7 +2,6 @@ using System.Reflection;
 using System.Text.Json;
 using TextMateSharp.Grammars;
 using TextMateSharp.Internal.Grammars.Reader;
-using TextMateSharp.Internal.Themes.Reader;
 using TextMateSharp.Internal.Types;
 using TextMateSharp.Registry;
 using TextMateSharp.Themes;
@@ -102,8 +101,7 @@ public static class Old8SnippetLoader
 
             return list;
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is JsonException or IOException or NotSupportedException or ArgumentException or InvalidOperationException) {
             return [];
         }
     }

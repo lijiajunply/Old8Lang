@@ -650,7 +650,7 @@ public class ParserCoreBenchmark
             var parser = new LangParserClass(tokens, code);
             parser.ParseProgram();
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             // 预期会抛出异常
         }
@@ -671,7 +671,7 @@ public class ParserCoreBenchmark
             """;
 
         // 并发解析 4 次
-        Parallel.For(0, 4, i =>
+        Parallel.For(0, 4, _ =>
         {
             var tokens = LangTokenizer.Tokenize(code);
             var parser = new LangParserClass(tokens, code);

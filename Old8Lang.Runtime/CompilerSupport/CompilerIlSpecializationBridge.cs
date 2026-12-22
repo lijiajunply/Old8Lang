@@ -1,7 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Old8Lang.AST;
-using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.ModuleObjects;
@@ -75,29 +74,27 @@ public interface ICompilerIlSpecializationProvider
         [NotNullWhen(true)] out NativeAnyLangValue? nativeClass);
 }
 
-/// <summary>Runtime 侧特化服务入口：转发到已加载的 Compiler 程序集实现。</summary>
+/// <summary>Runtime 侧特化服务入口：由组合根显式注册具体实现，Runtime 不反射加载任何后端程序集。</summary>
 public static class CompilerIlSpecialization
 {
-    private static ICompilerIlSpecializationProvider? _provider;
+    private static volatile ICompilerIlSpecializationProvider? _provider;
 
-    public static void Register(ICompilerIlSpecializationProvider provider) => _provider = provider;
+    public static bool IsRegistered => _provider is not null;
+
+    public static void Register(ICompilerIlSpecializationProvider provider)
+    {
+        ArgumentNullException.ThrowIfNull(provider);
+        _provider = provider;
+    }
 
     private static ICompilerIlSpecializationProvider Provider
     {
         get
         {
             if (_provider is not null) return _provider;
-            try
-            {
-                Assembly.Load("Old8Lang.Compiler");
-            }
-            catch
-            {
-                // 仅当 Runtime 被无编译器宿主直接调用泛型 IL 类型推断时才会走到无提供者分支。
-            }
 
-            return _provider ?? throw new InvalidOperationException(
-                "IL 编译器程序集 Old8Lang.Compiler 尚未加载，无法执行泛型特化或标准库 IL 解析。");
+            throw new InvalidOperationException(
+                "IL 编译器特化提供者尚未注册：请在组合根引用 Old8Lang.Compiler 并调用 CompilerBackend.Register()。");
         }
     }
 

@@ -26,7 +26,7 @@ public class DebuggableInterpreter(ILangInterpreter interpreter, Debugger debugg
             // 离开主函数
             debugger.ExitFunction();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             debugger.HandleError(ex, statement.Position, "main");
         }
@@ -35,6 +35,7 @@ public class DebuggableInterpreter(ILangInterpreter interpreter, Debugger debugg
     /// <summary>
     /// 创建调试版的变量管理器
     /// </summary>
+    /// <param name="debugger">参数。</param>
     /// <param name="original">原始变量管理器</param>
     /// <returns>调试版变量管理器</returns>
     public static VariateManager CreateDebuggableManager(VariateManager original, Debugger debugger)

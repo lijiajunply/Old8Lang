@@ -107,7 +107,7 @@ public static class ErrorSyntaxScanner
     /// </para>
     /// </remarks>
     public static bool NeedsVmErrorCapture(BlockStatement ast)
-        => NeedsVmErrorCapture((OldStatement)ast, new HashSet<OldStatement>(ReferenceEqualityComparer.Instance));
+        => NeedsVmErrorCapture(ast, new HashSet<OldStatement>(ReferenceEqualityComparer.Instance));
 
     private static bool NeedsVmErrorCapture(OldStatement? statement, HashSet<OldStatement> visited)
     {

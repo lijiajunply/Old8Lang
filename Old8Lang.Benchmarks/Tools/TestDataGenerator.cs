@@ -1,4 +1,5 @@
 using System.Text;
+using System.Globalization;
 
 namespace Old8Lang.Benchmarks.Tools;
 
@@ -19,7 +20,7 @@ public static class TestDataGenerator
         // 文件头注释（约 10 行）
         sb.AppendLine("// Old8Lang 性能测试脚本");
         sb.AppendLine($"// 目标行数: {lineCount}");
-        sb.AppendLine("// 生成时间: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+        sb.AppendLine("// 生成时间: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
         sb.AppendLine();
 
         int currentLine = 4;

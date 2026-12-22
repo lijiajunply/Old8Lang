@@ -1,6 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Classes;
 
@@ -29,24 +26,17 @@ public class ClassFieldDefaultExpressionCrossModeTests
 
     private static string RunInterpreter(string code)
     {
-        var interpreter = new LangInterpreter();
-        return Capture(() => interpreter.Build(code).Run(interpreter.Manager));
+        return MigratedConformanceBridge.Interpreter(code);
     }
 
     private static string RunIl(string code)
     {
-        var interpreter = new LangInterpreter();
-        var output = Capture(() =>
-            Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "class_field_default_test", interpreter)());
-        // IL 模式会向 stdout 打印编译横幅，剥掉后只留程序输出
-        return string.Join('\n', output.Split('\n').Where(line =>
-            !line.StartsWith("[DEBUG]") && !line.StartsWith("[编译信息]")));
+        return MigratedConformanceBridge.Il(code);
     }
 
     private static string RunVm(string code)
     {
-        var interpreter = new LangInterpreter();
-        return Capture(() => new VM(new BytecodeCompiler().Compile(interpreter.Build(code))).Execute());
+        return MigratedConformanceBridge.Vm(code);
     }
 
     private static void AssertAllModes(string code, params string[] expectedLines)
@@ -125,7 +115,7 @@ public class ClassFieldDefaultExpressionCrossModeTests
         AssertAllModes(code, "42", "hi");
 
         // 常量默认值仍走编译期常量池，不应生成延后求值的字段初始化函数
-        var compiled = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
+        var compiled = MigratedHostInspection.CompileBytecode(code);
         Assert.DoesNotContain(compiled.Functions, f => f.Name.Contains("<field_default:", StringComparison.Ordinal));
     }
 }

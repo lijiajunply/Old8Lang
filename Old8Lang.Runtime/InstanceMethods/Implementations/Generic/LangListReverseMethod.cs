@@ -64,7 +64,7 @@ public class LangListReverseMethod : BaseLangListMethod, IIlNativeValueInstanceM
         return TargetType == typeof(ArrayLangValue) ? typeof(object?[]) : typeof(List<object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         var items = GetItemsForVM(instance).ToList();
         items.Reverse();

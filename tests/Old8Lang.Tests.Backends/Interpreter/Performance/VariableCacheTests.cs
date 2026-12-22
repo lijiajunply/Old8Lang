@@ -15,7 +15,7 @@ public class VariableCacheTests
         var cache = new VariableCache(10);
 
         // Act & Assert - 添加和获取
-        cache.Set("x", 42, 0);
+        cache.Set("x", 42);
         Assert.True(cache.TryGet("x", out var value));
         Assert.Equal(42, value);
 
@@ -46,10 +46,10 @@ public class VariableCacheTests
         var cache = new VariableCache(3); // 小缓存用于测试
 
         // Act - 添加4个变量，应该淘汰第一个
-        cache.Set("a", 1, 0);
-        cache.Set("b", 2, 0);
-        cache.Set("c", 3, 0);
-        cache.Set("d", 4, 0); // 这会淘汰 "a"
+        cache.Set("a", 1);
+        cache.Set("b", 2);
+        cache.Set("c", 3);
+        cache.Set("d", 4); // 这会淘汰 "a"
 
         // Assert
         Assert.False(cache.TryGet("a", out _)); // "a" 应该被淘汰
@@ -63,7 +63,7 @@ public class VariableCacheTests
     {
         // Arrange
         var cache = new VariableCache(10);
-        cache.Set("global", 1, 0);
+        cache.Set("global", 1);
         cache.Set("local1", 2, 1);
         cache.Set("local2", 3, 2);
 
@@ -81,7 +81,7 @@ public class VariableCacheTests
     {
         // Arrange
         var cache = new VariableCache(10);
-        cache.Set("x", 42, 0);
+        cache.Set("x", 42);
 
         // Act
         cache.TryGet("x", out _); // 命中

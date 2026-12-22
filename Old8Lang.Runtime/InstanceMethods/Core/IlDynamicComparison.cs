@@ -8,7 +8,7 @@ namespace Old8Lang.InstanceMethods.Core;
 /// <remarks>
 /// <c>a &lt; b</c> 两侧静态类型都是 object（例如数组元素与从元素赋值的变量）时，
 /// IL 之前落到数值/引用比较分支，恒为 false。这里包装成语言值后调用
-/// <see cref="LangValueType.Less"/> 等实现，与解释器/虚拟机一致。
+/// <c>LangValueType.Less</c> 等实现，与解释器/虚拟机一致。
 /// </remarks>
 public static class IlDynamicComparison
 {

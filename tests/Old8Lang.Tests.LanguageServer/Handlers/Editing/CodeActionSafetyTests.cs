@@ -78,7 +78,7 @@ public class CodeActionSafetyTests
     private static TextEdit SingleEdit(WorkspaceEdit? edit)
     {
         Assert.NotNull(edit);
-        var change = Assert.Single(edit!.DocumentChanges!);
+        var change = Assert.Single(edit.DocumentChanges!);
         Assert.True(change.IsTextDocumentEdit);
         return Assert.Single(change.TextDocumentEdit!.Edits);
     }
@@ -150,7 +150,7 @@ public class CodeActionSafetyTests
     {
         const string code = "a <- 10\nb <- 20\nc <- unknownVar + b\nPrintLine(c)\n";
         var selection = new Range(new Position(2, 0), new Position(3, 10));
-        var (_, _, actions) = await QueryAsync(code, null, requestRange: selection);
+        var (_, _, actions) = await QueryAsync(code,  requestRange: selection);
         var allKinds = actions.Select(action => action.Kind.ToString()).ToHashSet();
         Assert.Contains("quickfix", allKinds);
         Assert.Contains("refactor.extract", allKinds);

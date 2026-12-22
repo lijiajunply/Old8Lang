@@ -68,7 +68,7 @@ public class LangListConcatMethod : BaseLangListMethod, IIlNativeValueInstanceMe
         return typeof(List<object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         return GetItemsForVM(instance).Concat(GetItemsForVM(arguments[0])).ToList();
     }

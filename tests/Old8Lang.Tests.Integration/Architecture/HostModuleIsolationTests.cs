@@ -45,14 +45,14 @@ public class HostModuleIsolationTests
     public void CompilePathImport_UsesOnlyItsHostCatalog()
     {
         var configured = CreateHostWithTestModule().Build().CreateInterpreter();
-        var action = Old8Lang.Compiler.Compiler.Compile(
+        var action = Compiler.Compiler.Compile(
             configured.Build(TestModuleCode), "host-isolation-il", configured);
         action();
 
         var empty = CreateEmptyHost().Build().CreateInterpreter();
         var ast = empty.Build(TestModuleCode);
         Assert.Throws<ImportError>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ast, "host-isolation-il", empty));
+            Compiler.Compiler.Compile(ast, "host-isolation-il", empty));
     }
 
     [Fact]
@@ -102,7 +102,7 @@ public class HostModuleIsolationTests
 
         Assert.Same(expected, new LangInterpreter().Manager.StandardLibraries);
         Assert.Same(expected, new BytecodeCompiler().StandardLibraries);
-        Assert.Same(expected, new Old8Lang.Bytecode.VM.VirtualMachine(new BytecodeFile()).StandardLibraries);
+        Assert.Same(expected, new Bytecode.VM.VirtualMachine(new BytecodeFile()).StandardLibraries);
     }
 
     [Fact]

@@ -6,7 +6,7 @@ namespace Old8Lang.AST.Statement;
 /// <summary>
 /// 异步函数声明语句：承载纯语法模型，运行时值由 <c>AsyncFuncInitRuntimeExtensions</c> 按需创建。
 /// </summary>
-public partial class AsyncFuncInit(FunctionSyntax syntax, SourcePosition position = default)
+public class AsyncFuncInit(FunctionSyntax syntax, SourcePosition position = default)
     : OldStatement(position), IBlockDeclaration
 {
     /// <summary>函数语法模型（函数名、参数、函数体、装饰器与文档注释）。</summary>

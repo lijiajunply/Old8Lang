@@ -54,8 +54,7 @@ public class CrossFileNavigationTests : IDisposable
         {
             Directory.Delete(_root, recursive: true);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略清理失败
         }
     }
@@ -78,7 +77,7 @@ public class CrossFileNavigationTests : IDisposable
         var result = await handler.Handle(CreateReferenceRequest(), CancellationToken.None);
 
         Assert.NotNull(result);
-        var locations = result!.ToList();
+        var locations = result.ToList();
         Assert.Equal(3, locations.Count);
         Assert.Contains(locations, location => location.Uri.ToString() == _definitionUri);
         Assert.Contains(locations, location => location.Uri.ToString() == _usageUri);
@@ -108,7 +107,7 @@ public class CrossFileNavigationTests : IDisposable
         }, CancellationToken.None);
 
         Assert.NotNull(result);
-        var location = Assert.Single(result!.ToList());
+        var location = Assert.Single(result.ToList());
         Assert.True(location.IsLocation);
         Assert.Equal(_definitionUri, location.Location!.Uri.ToString());
         Assert.Equal(0, location.Location.Range.Start.Line);
@@ -127,7 +126,7 @@ public class CrossFileNavigationTests : IDisposable
         }, CancellationToken.None);
 
         Assert.NotNull(result);
-        Assert.NotNull(result!.Changes);
+        Assert.NotNull(result.Changes);
         Assert.Equal(2, result.Changes!.Count());
 
         var editsByUri = result.Changes!.ToDictionary(
@@ -150,6 +149,6 @@ public class CrossFileNavigationTests : IDisposable
             CancellationToken.None);
 
         Assert.NotNull(result);
-        Assert.Contains(result!, symbol => symbol.Name == "sharedAdd");
+        Assert.Contains(result, symbol => symbol.Name == "sharedAdd");
     }
 }

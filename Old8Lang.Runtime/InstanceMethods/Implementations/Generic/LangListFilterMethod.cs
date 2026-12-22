@@ -96,7 +96,7 @@ public class LangListFilterMethod : BaseLangListMethod, IIlNativeValueInstanceMe
         return [.. FilterHelper(instance, predicate)];
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         // 获取集合元素
         List<object?> items;

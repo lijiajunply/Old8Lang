@@ -18,7 +18,7 @@ public class LangListToListMethod : BaseLangListMethod, IIlNativeValueInstanceMe
     public override string[]? ParameterNames => null;
     public override int MinParameterCount => 0;
     public override int MaxParameterCount => 0;
-    public override Type? DeclaredReturnType => typeof(ListLangValue);
+    public override Type DeclaredReturnType => typeof(ListLangValue);
 
     protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
         VariateManager manager, SourcePosition position)
@@ -67,7 +67,7 @@ public class LangListToListMethod : BaseLangListMethod, IIlNativeValueInstanceMe
         return typeof(List<object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is List<object?> list)
         {

@@ -43,7 +43,7 @@ public sealed class HasMemberFunction : BaseGlobalFunction
             return new BoolLangValue(hasMethod || hasField || hasStatic);
         }
 
-        return new BoolLangValue(false);
+        return new BoolLangValue();
     }
 
     protected override void GenerateIlInternal(
@@ -60,7 +60,7 @@ public sealed class HasMemberFunction : BaseGlobalFunction
 
         // 调用 ReflectionHelper.HasMember(object, string)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ReflectionHelper), nameof(ReflectionHelper.HasMember));
-        ilGenerator.Emit(OpCodes.Call, method!);
+        ilGenerator.Emit(OpCodes.Call, method);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)

@@ -32,7 +32,7 @@ public class CompletionHandler_ExpressionsTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
 
@@ -65,11 +65,11 @@ public class CompletionHandler_ExpressionsTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         var xVar = items.FirstOrDefault(i => i.Label == "x");
-        Assert.NotNull(xVar); Assert.IsAssignableFrom<object>(xVar);
+        Assert.Contains(items, i => i.Label == "x");         Assert.NotNull(xVar);
         Assert.Equal(CompletionItemKind.Variable, xVar.Kind);
 
         output.WriteLine($"Found {items.Count} items");
@@ -96,7 +96,7 @@ public class CompletionHandler_ExpressionsTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         Assert.Contains(items, i => i.Label == "flag1");
@@ -132,18 +132,18 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         Assert.Contains(items, i => i.Label == "name");
         Assert.Contains(items, i => i.Label == "greet");
 
         var nameItem = items.FirstOrDefault(i => i.Label == "name");
-        Assert.NotNull(nameItem); Assert.IsAssignableFrom<object>(nameItem);
+        Assert.Contains(items, i => i.Label == "name");         Assert.NotNull(nameItem);
         Assert.Equal(CompletionItemKind.Property, nameItem.Kind);
 
         var greetItem = items.FirstOrDefault(i => i.Label == "greet");
-        Assert.NotNull(greetItem); Assert.IsAssignableFrom<object>(greetItem);
+        Assert.Contains(items, i => i.Label == "greet");         Assert.NotNull(greetItem);
         Assert.Equal(CompletionItemKind.Method, greetItem.Kind);
 
         output.WriteLine($"Found {items.Count} member items");
@@ -173,11 +173,11 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         var arrVar = items.FirstOrDefault(i => i.Label == "arr");
-        Assert.NotNull(arrVar); Assert.IsAssignableFrom<object>(arrVar);
+        Assert.Contains(items, i => i.Label == "arr");         Assert.NotNull(arrVar);
         Assert.Equal(CompletionItemKind.Variable, arrVar.Kind);
 
         output.WriteLine($"Found {items.Count} items");
@@ -203,7 +203,7 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         Assert.Contains(items, i => i.Label == "dict");
@@ -232,7 +232,7 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         Assert.Contains(items, i => i.Label == "a");
@@ -262,11 +262,11 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         var xVar = items.FirstOrDefault(i => i.Label == "x");
-        Assert.NotNull(xVar); Assert.IsAssignableFrom<object>(xVar);
+        Assert.Contains(items, i => i.Label == "x");         Assert.NotNull(xVar);
 
         output.WriteLine($"Found {items.Count} items");
     }
@@ -292,7 +292,7 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         Assert.Contains(items, i => i.Label == "name");
@@ -321,11 +321,11 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         var squareVar = items.FirstOrDefault(i => i.Label == "square");
-        Assert.NotNull(squareVar); Assert.IsAssignableFrom<object>(squareVar);
+        Assert.Contains(items, i => i.Label == "square");         Assert.NotNull(squareVar);
         Assert.Equal(CompletionItemKind.Variable, squareVar.Kind);
 
         output.WriteLine($"Found {items.Count} items");
@@ -355,11 +355,11 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         var valueVar = items.FirstOrDefault(i => i.Label == "value");
-        Assert.NotNull(valueVar); Assert.IsAssignableFrom<object>(valueVar);
+        Assert.Contains(items, i => i.Label == "value");         Assert.NotNull(valueVar);
 
         output.WriteLine($"Found {items.Count} items");
     }
@@ -399,7 +399,7 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         Assert.Contains(items, i => i.Label == "value");
@@ -434,7 +434,7 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         Assert.Contains(items, i => i.Label == "a");
@@ -467,11 +467,11 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         var calculateFunc = items.FirstOrDefault(i => i.Label == "calculate");
-        Assert.NotNull(calculateFunc); Assert.IsAssignableFrom<object>(calculateFunc);
+        Assert.Contains(items, i => i.Label == "calculate");         Assert.NotNull(calculateFunc);
         Assert.Equal(CompletionItemKind.Function, calculateFunc.Kind);
 
         output.WriteLine($"Found {items.Count} items");
@@ -497,11 +497,11 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         var arrVar = items.FirstOrDefault(i => i.Label == "arr");
-        Assert.NotNull(arrVar); Assert.IsAssignableFrom<object>(arrVar);
+        Assert.Contains(items, i => i.Label == "arr");         Assert.NotNull(arrVar);
 
         output.WriteLine($"Found {items.Count} items");
     }

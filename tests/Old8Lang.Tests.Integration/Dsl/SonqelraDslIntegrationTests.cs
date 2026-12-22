@@ -1,7 +1,6 @@
 using System.Text;
 using Old8Lang.Hosting;
 using Old8Lang.Runtime.Dsl;
-using Old8Lang.Tests.Shared.IO;
 using Old8Lang.Tests.Shared.Processes;
 
 namespace Old8Lang.Tests.Integration.Dsl;

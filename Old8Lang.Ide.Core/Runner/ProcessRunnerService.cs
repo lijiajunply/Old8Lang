@@ -242,8 +242,7 @@ public sealed class ProcessRunnerService(ToolPathsResolver pathsResolver) : IDis
             {
                 proc.Kill(entireProcessTree: true);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or ObjectDisposedException) {
                 // 进程可能已退出
             }
         }
@@ -260,7 +259,7 @@ public sealed class ProcessRunnerService(ToolPathsResolver pathsResolver) : IDis
                 callback(line);
             }
         }
-        catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException)) { Trace.TraceWarning("{0}", caughtException); }
     }
 
     public void Dispose() => Stop();

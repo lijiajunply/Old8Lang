@@ -4,12 +4,10 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.AST.Visitor;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Concurrency;
 using Old8Lang.Error;
-using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
 
@@ -66,10 +64,10 @@ public abstract class AsyncSequenceFunctionBase : LazySequenceFunctionBase
             {
                 case AsyncFuncLangValue asyncFunc:
                     return AwaitTaskLangValue(
-                        asyncFunc.RunAsync(manager, new List<LangExpression> { argument }, token));
+                        asyncFunc.RunAsync(manager, [argument], token));
                 case FuncLangValue function:
                 {
-                    var result = function.Run(manager, new List<LangExpression> { argument });
+                    var result = function.Run(manager, [argument]);
                     return result is TaskLangValue taskLangValue
                         ? AwaitTaskLangValue(taskLangValue)
                         : throw new TypeError(position,
@@ -132,11 +130,11 @@ public abstract class AsyncSequenceFunctionBase : LazySequenceFunctionBase
 public sealed class ParallelMapFunction : AsyncSequenceFunctionBase
 {
     public override string[] Names => ["ParallelMap"];
-    public override string[]? ParameterNames =>
+    public override string[] ParameterNames =>
         ["source", "callback", "concurrency", "capacity", "ordered"];
     public override int MinParameterCount => 5;
     public override int MaxParameterCount => 5;
-    public override string? Documentation => "并发异步投影序列，返回有界异步序列";
+    public override string Documentation => "并发异步投影序列，返回有界异步序列";
 
     protected override LangValueType ExecuteInternal(
         List<LangExpression> parameters,
@@ -187,7 +185,7 @@ public sealed class ParallelMapFunction : AsyncSequenceFunctionBase
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
         typeof(NativeAsyncSequenceValue);
 
-    protected override object? ExecuteInVMInternal(object?[] arguments) =>
+    protected override object ExecuteInVMInternal(object?[] arguments) =>
         NativeAsyncSequenceRuntime.ParallelMap(
             arguments[0],
             arguments[1],
@@ -204,10 +202,10 @@ public sealed class ParallelMapFunction : AsyncSequenceFunctionBase
 public sealed class BufferFunction : AsyncSequenceFunctionBase
 {
     public override string[] Names => ["Buffer"];
-    public override string[]? ParameterNames => ["source", "capacity"];
+    public override string[] ParameterNames => ["source", "capacity"];
     public override int MinParameterCount => 2;
     public override int MaxParameterCount => 2;
-    public override string? Documentation => "建立有界缓冲阶段，容量满时停止读取上游";
+    public override string Documentation => "建立有界缓冲阶段，容量满时停止读取上游";
 
     protected override LangValueType ExecuteInternal(
         List<LangExpression> parameters,
@@ -243,7 +241,7 @@ public sealed class BufferFunction : AsyncSequenceFunctionBase
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
         typeof(NativeAsyncSequenceValue);
 
-    protected override object? ExecuteInVMInternal(object?[] arguments) =>
+    protected override object ExecuteInVMInternal(object?[] arguments) =>
         NativeAsyncSequenceRuntime.Buffer(
             arguments[0],
             NativeAsyncSequenceRuntime.ToIntArgument(arguments[1], "capacity"),
@@ -256,10 +254,10 @@ public sealed class BufferFunction : AsyncSequenceFunctionBase
 public sealed class WithCancellationFunction : AsyncSequenceFunctionBase
 {
     public override string[] Names => ["WithCancellation"];
-    public override string[]? ParameterNames => ["source", "token"];
+    public override string[] ParameterNames => ["source", "token"];
     public override int MinParameterCount => 2;
     public override int MaxParameterCount => 2;
-    public override string? Documentation => "把外部取消令牌链接到异步序列";
+    public override string Documentation => "把外部取消令牌链接到异步序列";
 
     protected override LangValueType ExecuteInternal(
         List<LangExpression> parameters,
@@ -296,7 +294,7 @@ public sealed class WithCancellationFunction : AsyncSequenceFunctionBase
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
         typeof(NativeAsyncSequenceValue);
 
-    protected override object? ExecuteInVMInternal(object?[] arguments) =>
+    protected override object ExecuteInVMInternal(object?[] arguments) =>
         NativeAsyncSequenceRuntime.WithCancellation(
             arguments[0],
             NativeAsyncSequenceRuntime.ToCancellationToken(arguments[1]),
@@ -309,10 +307,10 @@ public sealed class WithCancellationFunction : AsyncSequenceFunctionBase
 public sealed class ToListAsyncFunction : AsyncSequenceFunctionBase
 {
     public override string[] Names => ["ToListAsync"];
-    public override string[]? ParameterNames => ["source"];
+    public override string[] ParameterNames => ["source"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 1;
-    public override string? Documentation => "异步消费序列并返回列表任务";
+    public override string Documentation => "异步消费序列并返回列表任务";
 
     protected override LangValueType ExecuteInternal(
         List<LangExpression> parameters,
@@ -342,7 +340,7 @@ public sealed class ToListAsyncFunction : AsyncSequenceFunctionBase
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
         typeof(Task<object?>);
 
-    protected override object? ExecuteInVMInternal(object?[] arguments) =>
+    protected override object ExecuteInVMInternal(object?[] arguments) =>
         NativeAsyncSequenceRuntime.ToListAsync(arguments[0], VmSourceEnumerator());
 }
 
@@ -352,10 +350,10 @@ public sealed class ToListAsyncFunction : AsyncSequenceFunctionBase
 public sealed class ForEachAsyncFunction : AsyncSequenceFunctionBase
 {
     public override string[] Names => ["ForEachAsync"];
-    public override string[]? ParameterNames => ["source", "action"];
+    public override string[] ParameterNames => ["source", "action"];
     public override int MinParameterCount => 2;
     public override int MaxParameterCount => 2;
-    public override string? Documentation => "按顺序对每个元素等待异步动作";
+    public override string Documentation => "按顺序对每个元素等待异步动作";
 
     protected override LangValueType ExecuteInternal(
         List<LangExpression> parameters,
@@ -387,7 +385,7 @@ public sealed class ForEachAsyncFunction : AsyncSequenceFunctionBase
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
         typeof(Task<object?>);
 
-    protected override object? ExecuteInVMInternal(object?[] arguments) =>
+    protected override object ExecuteInVMInternal(object?[] arguments) =>
         NativeAsyncSequenceRuntime.ForEachAsync(
             arguments[0],
             arguments[1],

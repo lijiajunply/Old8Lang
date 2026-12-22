@@ -1,6 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -11,14 +8,7 @@ public class TupleAndDictionaryCrossModeContractTests
 {
     private static void RunAllThreeModes(string code)
     {
-        var interp = new LangInterpreter();
-        interp.Build(code).Run(interp.Manager);
-
-        var ilInterp = new LangInterpreter();
-        Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "test", ilInterp)();
-
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        new VM(bytecode).Execute();
+        MigratedConformanceBridge.VerifyAllModes(code);
     }
 
     [Fact]

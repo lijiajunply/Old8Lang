@@ -1,4 +1,3 @@
-using Old8Lang.Runtime;
 using Old8Lang.App.Services;
 using Old8Lang.ProjectManagement;
 
@@ -82,7 +81,7 @@ public class SearchCommand : ICommand
 
             return 0;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             CommandHelper.PrintError($"搜索失败: {ex.Message}");
             return 1;

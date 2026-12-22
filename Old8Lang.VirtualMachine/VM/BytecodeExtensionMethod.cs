@@ -24,7 +24,7 @@ public class BytecodeExtensionMethod(
 
     public Type TargetType => targetType;
 
-    public string[]? ParameterNames =>
+    public string[] ParameterNames =>
         // 跳过第一个参数（this），返回其余参数
         [.. function.Parameters.Skip(1)];
 

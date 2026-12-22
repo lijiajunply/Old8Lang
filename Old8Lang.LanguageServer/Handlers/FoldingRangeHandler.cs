@@ -168,17 +168,7 @@ public class FoldingRangeHandler(DocumentManager documentManager) : FoldingRange
     /// </summary>
     private FoldingRangeKind? DetermineFoldingKind(LangTokenType? contextType)
     {
-        if (contextType == null)
-        {
-            return FoldingRangeKind.Region;
-        }
-
-        return contextType switch
-        {
-            LangTokenType.Class => FoldingRangeKind.Region,
-            LangTokenType.Func => FoldingRangeKind.Region,
-            LangTokenType.Async => FoldingRangeKind.Region,
-            _ => FoldingRangeKind.Region
-        };
+        _ = contextType;
+        return FoldingRangeKind.Region;
     }
 }

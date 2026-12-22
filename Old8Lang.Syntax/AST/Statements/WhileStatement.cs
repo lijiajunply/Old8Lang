@@ -5,7 +5,7 @@ namespace Old8Lang.AST.Statement;
 /// <summary>
 /// while 语句。
 /// </summary>
-public partial class WhileStatement(LangExpression expression, OldStatement blockStatement, SourcePosition position = default)
+public class WhileStatement(LangExpression expression, OldStatement blockStatement, SourcePosition position = default)
     : OldStatement(position)
 {
     public LangExpression Condition => expression;

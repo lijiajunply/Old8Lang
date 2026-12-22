@@ -47,7 +47,7 @@ public class VMResourceCleanupTests
             var vm = new Bytecode.VM.VirtualMachine(bytecodeFile);
             vm.Execute();
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             // 忽略异常，只关心输出
         }

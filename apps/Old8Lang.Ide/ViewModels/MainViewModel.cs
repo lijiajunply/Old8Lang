@@ -1,27 +1,15 @@
 using System.Collections.ObjectModel;
-using System.Collections.Specialized;
-using System.ComponentModel;
-using System.Security.Cryptography;
-using System.Text;
-using Avalonia;
-using Avalonia.Styling;
-using Avalonia.Threading;
-using AvaloniaEdit.Document;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using Old8Lang.Ide.Core;
 using Old8Lang.Ide.Core.Dap;
 using Old8Lang.Ide.Core.Documents;
 using Old8Lang.Ide.Core.Lsp;
-using Old8Lang.Ide.Core.Profiler;
 using Old8Lang.Ide.Core.Runner;
 using Old8Lang.Ide.Core.Ui;
 using Old8Lang.Ide.Core.Worker;
 using Old8Lang.Ide.Core.Workspace;
 using Old8Lang.Ide.Models;
 using Old8Lang.Ide.Services;
-using Old8Lang.Ide.Core.Sessions;
-using Old8Lang.Ide.Core.Testing;
 using Old8Lang.Tooling.Protocol;
 
 namespace Old8Lang.Ide.ViewModels;
@@ -30,25 +18,41 @@ namespace Old8Lang.Ide.ViewModels;
 /// Old8Lang Avalonia IDE 主视图模型：编排工作区、多标签文档、LSP/AST、Worker 纯构建、CLI 运行、DAP 调试与性能分析。
 /// 严格不直接引用任何执行后端或 AST 活对象。
 /// </summary>
-public partial class MainViewModel : ViewModelBase, IAsyncDisposable
+public partial class MainViewModel : ViewModelBase, IAsyncDisposable, ITestRunHost, IDocumentFileHost, IDocumentEditHost, IWorkspaceFolderOpenHost, IRunConfigurationHost, IStartupHost, IWorkspaceFileOperationsHost, IBreakpointEditHost, IInterpreterSessionHost, IWorkspaceBuildHost, IWorkspaceIndexStatusHost, IFormattedDocumentHost, IWorkspaceEditDocumentHost, ILanguageServiceLifecycleHost, IProjectInspectionHost, IUnifiedSearchHost, INavigationHistoryHost, ILspTextQueryHost, ILspNavigationQueryHost, ILspDocumentDecorationsHost, ILspHierarchySessionHost, IGlobalSettingsHost, ISourceNavigationHost, IDocumentFormsServiceHost, IChangeSignatureImpactHost, ICommandExecutionHost, ISessionPersistenceHost
 {
     private readonly ToolPathsResolver _pathsResolver = new();
     private readonly WorkspaceService _workspaceService = new();
-    private readonly IdeSettingsStore _settingsStore;
     private readonly LspClient _lspClient;
     private readonly ILspFeatureGateway _lspFeatureGateway;
+    private readonly TestDiscoveryService _testDiscoveryService;
+    private readonly DocumentSaveService _documentSaveService;
+    private readonly LspDocumentSessionService _lspDocumentSession;
+    private readonly TestRunCoordinator _testRunCoordinator;
+    private readonly DocumentSaveAllService _documentSaveAllService;
+    private readonly DocumentFileService _documentFileService;
+    private readonly DocumentEditService _documentEditService;
+    private readonly WorkspaceFolderOpenService _workspaceFolderOpenService;
+    private readonly RunConfigurationService _runConfigurationService;
+    private readonly StartupService _startupService;
+    private readonly WorkspaceFileOperationsService _workspaceFileOperationsService;
+    private readonly BreakpointEditService _breakpointEditService;
+    private readonly InterpreterSessionService _interpreterSessionService;
+    private readonly WorkspaceBuildService _workspaceBuildService;
+    private readonly WorkspaceIndexStatusService _workspaceIndexStatusService;
+    private readonly DocumentFormatService _documentFormatService;
+    private readonly ProjectInspectionService _projectInspectionService;
+    private readonly NavigationHistoryService _navigationHistoryService;
+    private readonly LspTextQueryService _lspTextQueryService;
+    private readonly LspNavigationQueryService _lspNavigationQueryService;
     internal TimeSpan FormattingRequestTimeout { get; set; } = TimeSpan.FromSeconds(10);
-    internal bool IsLspRequestAvailable =>
-        _lspClient.IsRunning || _lspFeatureGateway.IsRequestAvailable;
-    public bool IsLspStillChecking =>
-        _workspaceIndexIncomplete || _projectInspectionCts is { IsCancellationRequested: false };
+    internal bool IsLspRequestAvailable => _lspClient.IsRunning || _lspFeatureGateway.IsRequestAvailable;
+    public bool IsLspStillChecking => _workspaceIndexIncomplete || _projectInspectionService.IsInspecting;
     public event Action<DocumentTabViewModel>? FormattingStarted;
     public event Action<DocumentTabViewModel>? FormattingApplied;
     private readonly ProcessRunnerService _runnerService;
     private readonly ToolingWorkerClient _workerClient;
     private readonly DapClient _dapClient;
-    private readonly FileBreakpointSyncCoordinator _breakpointSync = new();
-    private bool _isApplyingGlobalSettings;
+    private readonly DebugSessionSyncService _debugSessionSync;
     private const string DefaultEnvironmentLabel = WorkspaceExplorerViewModel.DefaultEnvironmentLabel;
     private WorkspaceState _activeProjectContext = new();
     private string? _activeContextKey;
@@ -58,19 +62,10 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             ? StringComparer.OrdinalIgnoreCase
             : StringComparer.Ordinal);
     private sealed record ProjectContextSelection(ExecutionMode Mode, string Environment, string? TargetId);
-
-    private CancellationTokenSource? _astDebounceCts;
-    private CancellationTokenSource? _localDocDebounceCts;
     private CancellationTokenSource? _runCts;
-    private CancellationTokenSource? _buildCts;
-    private readonly List<string> _recentFiles = [];
-    private readonly List<string> _recentCommandIds = [];
     private readonly ExecutionSessionController _runSession = new();
     private readonly DebugSessionController _debugSession = new();
     private string? _lastScriptName;
-    private string? _activeShortcutHint;
-    private int _diagnosticNavIndex = -1;
-
     public WorkspaceExplorerViewModel WorkspaceExplorer { get; } = new();
     public DocumentTabsViewModel DocumentTabs { get; } = new();
     public LspNavigationCoordinator LspNavigation { get; } = new();
@@ -79,28 +74,102 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     public ExecutionOutputViewModel ExecutionOutput { get; } = new();
     public DebugViewModel Debug => DebugSession.Debug;
 
-    public MainViewModel() : this(null, null)
-    {
-    }
-
-    public MainViewModel(IdeSettingsStore? settingsStore) : this(settingsStore, null)
-    {
-    }
+    public MainViewModel() : this(null, null) { }
+    public MainViewModel(IdeSettingsStore? settingsStore) : this(settingsStore, null) { }
 
     public MainViewModel(IdeSettingsStore? settingsStore, ILspFeatureGateway? lspFeatureGateway)
     {
-        _settingsStore = settingsStore ?? new IdeSettingsStore();
+        var resolvedSettingsStore = settingsStore ?? new IdeSettingsStore();
         _lspClient = new LspClient(_pathsResolver);
+        _lspDocumentDecorationsService = new LspDocumentDecorationsService(_lspClient, this);
         _lspFeatureGateway = lspFeatureGateway ?? new LspClientFeatureGateway(
             _lspClient,
-            isCall => isCall ? _lspCapabilities.CallHierarchy : _lspCapabilities.TypeHierarchy);
+            isCall => isCall ? _lspDocumentDecorationsService.Capabilities.CallHierarchy : _lspDocumentDecorationsService.Capabilities.TypeHierarchy);
+        _lspHierarchySessionService = new LspHierarchySessionService(_lspFeatureGateway, this);
+        _globalSettingsService = new GlobalSettingsService(_pathsResolver, resolvedSettingsStore, this);
+        var formattingService = new DocumentFormattingService(_lspFeatureGateway, () => FormattingRequestTimeout);
+        _testDiscoveryService = new TestDiscoveryService(_lspClient);
+        _documentSaveService = new DocumentSaveService(
+            _lspClient,
+            () => OpenTabs,
+            () => _activeProjectContext,
+            labels => ConfirmSaveDirtyFilesAsync is not null ? ConfirmSaveDirtyFilesAsync(labels) : null,
+            () => RefreshWorkspaceIndexStatusAsync(),
+            RefreshWorkspaceFromSavedConfig,
+            () => _ = RefreshTestsAsync(),
+            message => StatusBarMessage = message);
         _runnerService = new ProcessRunnerService(_pathsResolver);
         _workerClient = new ToolingWorkerClient(_pathsResolver);
         _dapClient = new DapClient(_pathsResolver);
+        _testRunCoordinator = new TestRunCoordinator(_runnerService, _workspaceService, _runSession, TestExplorer, this);
+        _documentSaveAllService = new DocumentSaveAllService(
+            () => OpenTabs,
+            async tab =>
+            {
+                var outcome = await PrepareSaveFormattingAsync(tab);
+                return (outcome.Abort, outcome.SkipReason, outcome.AbortMessage);
+            },
+            tab => _documentSaveService.SaveTabAsync(tab),
+            message => StatusBarMessage = message);
+        _debugSessionSync = new DebugSessionSyncService(
+            _dapClient,
+            _lspClient,
+            DebugSession,
+            _debugSession,
+            new FileBreakpointSyncCoordinator(),
+            FindOpenTabByPath,
+            SelectDebugFrameAsync,
+            AppendBuildLog,
+            () => EditorDecorationsChanged?.Invoke());
 
         Ast = new AstViewModel();
+        _lspDocumentSession = new LspDocumentSessionService(
+            _lspClient,
+            Ast,
+            DocumentTabs.DocumentOutline,
+            () => ActiveTab,
+            () => PreprocessorSymbolsText,
+            text => LspStatusText = text,
+            AppendBuildLog,
+            OnLspStarted,
+            PushProjectConfigurationAsync,
+            RefreshWorkspaceIndexStatusAsync,
+            text => CurrentSymbolName = text,
+            UpdateCaretContext);
+        _documentFileService = new DocumentFileService(
+            _workspaceService,
+            _lspClient,
+            _lspDocumentSession,
+            _documentSaveService,
+            this);
+        _documentEditService = new DocumentEditService(
+            _lspClient,
+            _lspDocumentDecorationsService,
+            Ast,
+            DebugSession,
+            this,
+            AppendBuildLog);
+        _workspaceFolderOpenService = new WorkspaceFolderOpenService(
+            _workspaceService,
+            WorkspaceExplorer,
+            this);
+        _runConfigurationService = new RunConfigurationService(_workspaceService, this);
+        _startupService = new StartupService(_workspaceService, resolvedSettingsStore, _lspClient, this);
+        _workspaceFileOperationsService = new WorkspaceFileOperationsService(
+            _workspaceService, WorkspaceExplorer, _dapClient, _debugSessionSync, this);
+        _breakpointEditService = new BreakpointEditService(_dapClient, _debugSessionSync, DebugSession, this);
+        _interpreterSessionService = new InterpreterSessionService(_workspaceService, _pathsResolver, _runConfigurationService, this);
+        _workspaceBuildService = new WorkspaceBuildService(_runConfigurationService, _documentSaveService, _workspaceService, _workerClient, this);
+        _workspaceIndexStatusService = new WorkspaceIndexStatusService(_lspClient, this);
+        _documentFormatService = new DocumentFormatService(formattingService, this);
+        _projectInspectionService = new ProjectInspectionService(_lspClient, _lspDocumentSession, _workspaceService, this);
+        _navigationHistoryService = new NavigationHistoryService(this);
+        _sourceNavigationService = new SourceNavigationService(_navigationHistoryService, this);
+        _documentFormsService = new DocumentFormsService(_workspaceService, _debugSessionSync, this);
+        _sessionPersistenceService = new SessionPersistenceService(_workspaceService, _runConfigurationService, this);
+        _lspTextQueryService = new LspTextQueryService(_lspClient, _lspFeatureGateway, this);
+        _lspNavigationQueryService = new LspNavigationQueryService(_lspClient, this);
         Artifact = new ArtifactViewModel();
-        Debug.Breakpoints.CollectionChanged += OnBreakpointCollectionChanged;
         ExecutionOutput.PropertyChanged += (_, e) => OnPropertyChanged(e.PropertyName);
         TestExplorer.PropertyChanged += (_, e) =>
             OnPropertyChanged(e.PropertyName == nameof(TestExplorerViewModel.StatusText)
@@ -108,17 +177,19 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 : e.PropertyName);
         Profiler = new ProfilerViewModel();
         CommandRegistry = IdeCommandRegistry.CreateDefault();
+        _commandExecutionService = new CommandExecutionService(_workspaceService, CommandRegistry, _recentHistoryService, this);
+        var unifiedSearchService = new UnifiedSearchService(_workspaceService, _lspClient, this);
         UnifiedSearch = new UnifiedSearchViewModel(
             CommandRegistry,
             BuildCommandContext,
-            () => [.. _recentFiles],
-            () => [.. _recentCommandIds],
+            () => [.. _recentHistoryService.RecentFiles],
+            () => [.. _recentHistoryService.RecentCommandIds],
             ct => Task.Run(() => _workspaceService.ListWorkspaceFiles(cancellationToken: ct), ct),
-            SearchSymbolsForUnifiedSearchAsync,
-            ExecuteUnifiedSearchItemAsync);
+            unifiedSearchService.SearchSymbolsAsync,
+            unifiedSearchService.ExecuteItemAsync);
         Settings = new SettingsViewModel(
             CommandRegistry,
-            _settingsStore.SettingsFilePath,
+            resolvedSettingsStore.SettingsFilePath,
             updated => ApplyGlobalSettings(updated, persist: true, syncSessionRunFields: true),
             ResetLayout,
             RestartLspAsync,
@@ -172,69 +243,14 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         }
     }
 
-    public string TestStatusText
-    {
-        get => TestExplorer.StatusText;
-        set
-        {
-            if (string.Equals(TestExplorer.StatusText, value, StringComparison.Ordinal)) return;
-            TestExplorer.StatusText = value;
-            OnPropertyChanged();
-        }
-    }
-
-    public string OutputText
-    {
-        get => ExecutionOutput.OutputText;
-        set
-        {
-            if (string.Equals(ExecutionOutput.OutputText, value, StringComparison.Ordinal)) return;
-            ExecutionOutput.OutputText = value;
-            OnPropertyChanged();
-        }
-    }
-
-    public string BuildLogText
-    {
-        get => ExecutionOutput.BuildLogText;
-        set
-        {
-            if (string.Equals(ExecutionOutput.BuildLogText, value, StringComparison.Ordinal)) return;
-            ExecutionOutput.BuildLogText = value;
-            OnPropertyChanged();
-        }
-    }
-
-    public string StdinText
-    {
-        get => ExecutionOutput.StdinText;
-        set
-        {
-            if (string.Equals(ExecutionOutput.StdinText, value, StringComparison.Ordinal)) return;
-            ExecutionOutput.StdinText = value;
-            OnPropertyChanged();
-        }
-    }
-
-    public string SessionOutputText
-    {
-        get => ExecutionOutput.SessionOutputText;
-        set
-        {
-            if (string.Equals(ExecutionOutput.SessionOutputText, value, StringComparison.Ordinal)) return;
-            ExecutionOutput.SessionOutputText = value;
-            OnPropertyChanged();
-        }
-    }
+    [ObservableProperty]
+    public partial RunTargetOption? SelectedRunTarget { get; set; }
 
     [ObservableProperty]
-    private RunTargetOption? _selectedRunTarget;
+    public partial ExecutionSessionState RunSessionState { get; set; } = ExecutionSessionState.Idle;
 
     [ObservableProperty]
-    private ExecutionSessionState _runSessionState = ExecutionSessionState.Idle;
-
-    [ObservableProperty]
-    private string _runSessionStatusText = "空闲";
+    public partial string RunSessionStatusText { get; set; } = "空闲";
 
     public bool CanStartRun => RunSessionState is ExecutionSessionState.Idle or ExecutionSessionState.Exited or ExecutionSessionState.Failed;
     public bool CanStopRun => RunSessionState is ExecutionSessionState.Starting or ExecutionSessionState.Running;
@@ -256,140 +272,136 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         [ExecutionMode.Interpreter, ExecutionMode.Vm, ExecutionMode.Il];
 
     [ObservableProperty]
-    private DocumentTabViewModel? _activeTab;
+    public partial DocumentTabViewModel? ActiveTab { get; set; }
 
     [ObservableProperty]
-    private ExecutionMode _selectedMode = ExecutionMode.Interpreter;
+    public partial ExecutionMode SelectedMode { get; set; } = ExecutionMode.Interpreter;
 
     [ObservableProperty]
-    private string _selectedEnvironment = DefaultEnvironmentLabel;
+    public partial string SelectedEnvironment { get; set; } = DefaultEnvironmentLabel;
 
     [ObservableProperty]
-    private string _preprocessorSymbolsText = "";
+    public partial string PreprocessorSymbolsText { get; set; } = "";
 
     [ObservableProperty]
-    private string _workspaceTitle = "未打开工作区（可直接打开单个 .old8 文件）";
+    public partial string WorkspaceTitle { get; set; } = "未打开工作区（可直接打开单个 .old8 文件）";
 
     [ObservableProperty]
-    private string _statusBarMessage = "就绪";
+    public partial string StatusBarMessage { get; set; } = "就绪";
 
     [ObservableProperty]
-    private string _sessionStatusText = "解释会话: 空闲";
+    public partial string SessionStatusText { get; set; } = "解释会话: 空闲";
 
     private sealed record PendingTestDebug(string EventsPath, string RunId, TestCaseRowViewModel Row);
     private string? _testEntryFilePath;
     private PendingTestDebug? _pendingTestDebug;
-    private InterpreterSessionClient? _interpreterSession;
-    private bool _sessionExecuting;
-    private string? _sessionKey;
-    private string? _sessionRoot;
     private string _workspaceIndexDetailText = "";
     private bool _workspaceIndexIncomplete;
 
     [ObservableProperty]
-    private string _lspStatusText = "LSP: 未连接";
+    public partial string LspStatusText { get; set; } = "LSP: 未连接";
 
     [ObservableProperty]
-    private string _workerStatusText = "Worker: 待命";
+    public partial string WorkerStatusText { get; set; } = "Worker: 待命";
 
     [ObservableProperty]
-    private string _workspaceIndexStatusText = "索引: 未连接";
+    public partial string WorkspaceIndexStatusText { get; set; } = "索引: 未连接";
 
     [ObservableProperty]
-    private string _searchQuery = "";
+    public partial string SearchQuery { get; set; } = "";
 
     [ObservableProperty]
-    private string _workspaceSymbolQuery = "";
+    public partial string WorkspaceSymbolQuery { get; set; } = "";
 
     [ObservableProperty]
-    private string _problemSeverityFilter = "全部";
+    public partial string ProblemSeverityFilter { get; set; } = "全部";
 
     [ObservableProperty]
-    private bool _isRunning;
+    public partial bool IsRunning { get; set; }
 
     [ObservableProperty]
-    private bool _isBuilding;
+    public partial bool IsBuilding { get; set; }
 
     [ObservableProperty]
-    private bool _lspTraceEnabled;
+    public partial bool LspTraceEnabled { get; set; }
 
     [ObservableProperty]
-    private int _leftTabIndex; // 0=Files, 1=Outline, 2=Search, 3=Debug
+    public partial int LeftTabIndex { get; set; } // 0=Files, 1=Outline, 2=Search, 3=Debug
 
     [ObservableProperty]
-    private int _rightTabIndex; // 0=AST, 1=VM, 2=IL
+    public partial int RightTabIndex { get; set; } // 0=AST, 1=VM, 2=IL
 
     [ObservableProperty]
-    private int _bottomTabIndex; // 0=Problems, 1=Output, 2=Build/LSP, 3=Profiler
+    public partial int BottomTabIndex { get; set; } // 0=Problems, 1=Output, 2=Build/LSP, 3=Profiler
 
     [ObservableProperty]
-    private bool _isLeftSidebarVisible = true;
+    public partial bool IsLeftSidebarVisible { get; set; } = true;
 
     [ObservableProperty]
-    private bool _isRightInspectorVisible;
+    public partial bool IsRightInspectorVisible { get; set; }
 
     [ObservableProperty]
-    private bool _isBottomDebugAreaVisible = true;
+    public partial bool IsBottomDebugAreaVisible { get; set; } = true;
 
     [ObservableProperty]
-    private UiThemePreference _themePreference = UiThemePreference.System;
+    public partial UiThemePreference ThemePreference { get; set; } = UiThemePreference.System;
 
     [ObservableProperty]
-    private UiDensity _densityPreference = UiDensity.Standard;
+    public partial UiDensity DensityPreference { get; set; } = UiDensity.Standard;
 
     [ObservableProperty]
-    private bool _highContrastEnabled;
+    public partial bool HighContrastEnabled { get; set; }
 
     [ObservableProperty]
-    private UiMotionPreference _motionPreference = UiMotionPreference.System;
+    public partial UiMotionPreference MotionPreference { get; set; } = UiMotionPreference.System;
 
     [ObservableProperty]
-    private bool _doubleShiftSearchEnabled = true;
+    public partial bool DoubleShiftSearchEnabled { get; set; } = true;
 
     [ObservableProperty]
-    private int _doubleShiftWindowMs = NavigationSettings.DefaultDoubleShiftWindowMs;
+    public partial int DoubleShiftWindowMs { get; set; } = NavigationSettings.DefaultDoubleShiftWindowMs;
 
     [ObservableProperty]
-    private ShortcutPreset _shortcutPreset = ShortcutPreset.VSCode;
+    public partial ShortcutPreset ShortcutPreset { get; set; } = ShortcutPreset.VSCode;
 
     [ObservableProperty]
-    private bool _useIslandsLayout = true;
+    public partial bool UseIslandsLayout { get; set; } = true;
 
     [ObservableProperty]
-    private bool _enableWindowTransparency = true;
+    public partial bool EnableWindowTransparency { get; set; } = true;
 
     [ObservableProperty]
-    private double _leftPaneWidth = LayoutRules.DefaultLeftWidth;
+    public partial double LeftPaneWidth { get; set; } = LayoutRules.DefaultLeftWidth;
 
     [ObservableProperty]
-    private double _rightPaneWidth = LayoutRules.DefaultRightWidth;
+    public partial double RightPaneWidth { get; set; } = LayoutRules.DefaultRightWidth;
 
     [ObservableProperty]
-    private double _bottomPaneHeight = LayoutRules.DefaultBottomHeight;
+    public partial double BottomPaneHeight { get; set; } = LayoutRules.DefaultBottomHeight;
 
     [ObservableProperty]
-    private int _errorCount;
+    public partial int ErrorCount { get; set; }
 
     [ObservableProperty]
-    private int _warningCount;
+    public partial int WarningCount { get; set; }
 
     [ObservableProperty]
-    private string _currentSymbolName = "";
+    public partial string CurrentSymbolName { get; set; } = "";
 
     [ObservableProperty]
-    private string _caretPositionText = "Ln 1, Col 1";
+    public partial string CaretPositionText { get; set; } = "Ln 1, Col 1";
 
     [ObservableProperty]
-    private ProjectScriptEntry? _activeProjectScript;
+    public partial ProjectScriptEntry? ActiveProjectScript { get; set; }
 
     [ObservableProperty]
-    private string _projectScriptStatus = "未选择脚本";
+    public partial string ProjectScriptStatus { get; set; } = "未选择脚本";
 
     [ObservableProperty]
-    private bool _hasLastScript;
+    public partial bool HasLastScript { get; set; }
 
     [ObservableProperty]
-    private bool _isProjectScriptRunning;
+    public partial bool IsProjectScriptRunning { get; set; }
 
     public Func<string, Task<bool>>? ConfirmSaveAndRunAsync { get; set; }
 
@@ -506,12 +518,14 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     partial void OnWorkspaceTitleChanged(string value)
     {
+        _ = value;
         OnPropertyChanged(nameof(WorkspaceDisplayName));
         OnPropertyChanged(nameof(WorkspaceFullPathTooltip));
     }
 
     partial void OnLspStatusTextChanged(string value)
     {
+        _ = value;
         OnPropertyChanged(nameof(IsLspConnected));
         OnPropertyChanged(nameof(ServiceHealthBadgeText));
         OnPropertyChanged(nameof(ServiceHealthTooltip));
@@ -519,11 +533,13 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     partial void OnWorkerStatusTextChanged(string value)
     {
+        _ = value;
         OnPropertyChanged(nameof(ServiceHealthTooltip));
     }
 
     partial void OnWorkspaceIndexStatusTextChanged(string value)
     {
+        _ = value;
         OnPropertyChanged(nameof(ServiceHealthTooltip));
     }
 

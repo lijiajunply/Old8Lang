@@ -19,8 +19,7 @@ public class SessionProtocolTests : IDisposable
         {
             if (Directory.Exists(_tempDir)) Directory.Delete(_tempDir, recursive: true);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略清理
         }
     }
@@ -32,13 +31,13 @@ public class SessionProtocolTests : IDisposable
 
         var first = SessionProtocol.ExtractStatementAtOffset(source, source.IndexOf("x <- 1", StringComparison.Ordinal));
         Assert.NotNull(first);
-        Assert.Equal("x <- 1", first!.Code);
+        Assert.Equal("x <- 1", first.Code);
         Assert.Equal(0, first.StartLine);
         Assert.True(first.Complete);
 
         var block = SessionProtocol.ExtractStatementAtOffset(source, source.IndexOf("y <- 2", StringComparison.Ordinal));
         Assert.NotNull(block);
-        Assert.True(block!.Complete);
+        Assert.True(block.Complete);
         Assert.StartsWith("if true {", block.Code);
         Assert.Contains("y <- 2", block.Code);
         Assert.Equal(1, block.StartLine);
@@ -48,7 +47,7 @@ public class SessionProtocolTests : IDisposable
             incompleteSource,
             incompleteSource.IndexOf("x <- 1", StringComparison.Ordinal));
         Assert.NotNull(incomplete);
-        Assert.False(incomplete!.Complete);
+        Assert.False(incomplete.Complete);
         Assert.Contains("未闭合", incomplete.Reason);
 
         Assert.Null(SessionProtocol.ExtractStatementAtOffset("   \n", 0));
@@ -65,7 +64,7 @@ public class SessionProtocolTests : IDisposable
         var parsed = SessionProtocol.ParseEventLine(
             "{\"protocolVersion\":1,\"kind\":\"result\",\"id\":\"e1\",\"status\":\"ok\"}");
         Assert.NotNull(parsed);
-        Assert.Equal("result", parsed!.Kind);
+        Assert.Equal("result", parsed.Kind);
         Assert.Equal("ok", parsed.Status);
         Assert.Equal("e1", parsed.Id);
 
@@ -148,6 +147,7 @@ public class SessionProtocolTests : IDisposable
         Assert.Contains("in=hello\n", outputs);
         Assert.Empty(stderr);
 
+        // ReSharper disable once DisposeOnUsingVariable // 由 using 统一释放，闭包仅在释放前使用该对象
         client.Dispose();
         await Task.Delay(100);
         Assert.Contains(exits, entry => entry.Expected);

@@ -47,19 +47,23 @@
     <InternalsVisibleTo Include="Old8Lang.Tests.Integration" />
   </ItemGroup>
 
-  <!-- 仅作为伴随进程构建依赖：把 LanguageServer / Tooling.Worker 产物复制到 IDE 输出目录，
-       供 ToolPathsResolver 以同目录边车方式启动，不在编译期引用其程序集。 -->
+  <!-- 仅作为伴随进程构建依赖：把 LanguageServer / Tooling.Worker 产物隔离复制到 tools\<ToolName>\ 子目录，
+       供 ToolPathsResolver 以随附边车方式启动，避免与 IDE 自身依赖（如 SkiaSharp）互相覆盖。 -->
   <Target Name="CopySidecarTools" AfterTargets="Build">
     <ItemGroup>
-      <SidecarLspFiles Include="$(MSBuildProjectDirectory)\..\..\Old8Lang.LanguageServer\bin\$(Configuration)\net10.0\*.*" />
-      <SidecarWorkerFiles Include="$(MSBuildProjectDirectory)\..\Old8Lang.Tooling.Worker\bin\$(Configuration)\net10.0\*.*" />
+      <SidecarLspFiles Include="$(MSBuildProjectDirectory)\..\..\Old8Lang.LanguageServer\bin\$(Configuration)\net10.0\**\*" />
+      <SidecarWorkerFiles Include="$(MSBuildProjectDirectory)\..\Old8Lang.Tooling.Worker\bin\$(Configuration)\net10.0\**\*" />
     </ItemGroup>
     <Copy SourceFiles="@(SidecarLspFiles)"
-          DestinationFiles="@(SidecarLspFiles->'$(OutDir)%(Filename)%(Extension)')"
+          DestinationFiles="@(SidecarLspFiles->'$(OutDir)tools\Old8Lang.LanguageServer\%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
     <Copy SourceFiles="@(SidecarWorkerFiles)"
-          DestinationFiles="@(SidecarWorkerFiles->'$(OutDir)%(Filename)%(Extension)')"
+          DestinationFiles="@(SidecarWorkerFiles->'$(OutDir)tools\Old8Lang.Tooling.Worker\%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="CleanSidecarTools" AfterTargets="Clean">
+    <RemoveDir Directories="$(OutDir)tools\Old8Lang.LanguageServer;$(OutDir)tools\Old8Lang.Tooling.Worker" />
   </Target>
 
   <ItemGroup>

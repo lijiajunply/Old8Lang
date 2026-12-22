@@ -5,9 +5,7 @@ using Old8Lang.LangParser;
 using Old8Lang.LanguageServer.Models;
 using Old8Lang.Semantic;
 using Old8Lang.TypeSystem;
-using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using SymbolInfo = Old8Lang.LanguageServer.Models.SymbolInfo;
-using SymbolKind = Old8Lang.LanguageServer.Models.SymbolKind;
 
 namespace Old8Lang.LanguageServer.Services;
 
@@ -15,7 +13,7 @@ namespace Old8Lang.LanguageServer.Services;
 /// 只读语义模型的旁路构建器：复用现有绑定身份、项目快照与诊断编号，
 /// 不接管执行、不改写文档诊断，也不调用 BindingResolver.ResolveToken。
 /// </summary>
-public static partial class ReadOnlySemanticModelBuilder
+public static class ReadOnlySemanticModelBuilder
 {
     public static SemanticAnalysisSnapshot Build(
         DocumentParseResult document,
@@ -34,7 +32,7 @@ public static partial class ReadOnlySemanticModelBuilder
         var resolver = BindingResolver.ForDocument(document, workspaceIndex);
         var currentFile = resolver.FindFileByUri(document.Uri);
         var dependencyVersion = ComputeDependencyExportVersion(resolver, currentFile, projectContext);
-        var cacheKey = BuildCacheKey(
+        var cacheKey = SemanticModelBuilderHelpers.BuildCacheKey(
             projectContext,
             document,
             configuration?.ConfigRevision ?? 0,
@@ -139,10 +137,10 @@ public static partial class ReadOnlySemanticModelBuilder
 
         var limitations = readiness == SemanticModelReadiness.Blocked
             ? new List<SemanticModeLimitation>()
-            : BuildModeLimitations(document, mode);
+            : SemanticModelBuilderHelpers.BuildModeLimitations(document, mode);
         if (mode == null)
         {
-            AddUnknown(
+            SemanticModelBuilderHelpers.AddUnknown(
                 unknownReasons,
                 SemanticUnknownReason.ModeNotConfigured,
                 "项目目标执行模式未配置或无法识别，未计算模式限制；请显式配置 interpreter/il/vm。");
@@ -150,10 +148,10 @@ public static partial class ReadOnlySemanticModelBuilder
 
         foreach (var occurrence in occurrences)
         {
-            AddUnknown(unknownReasons, occurrence.UnknownReason, occurrence.UnknownMessage, occurrence.DiagnosticCode);
+            SemanticModelBuilderHelpers.AddUnknown(unknownReasons, occurrence.UnknownReason, occurrence.UnknownMessage, occurrence.DiagnosticCode);
             if (occurrence.TypeEvidence.UnknownReason != SemanticUnknownReason.None)
             {
-                AddUnknown(
+                SemanticModelBuilderHelpers.AddUnknown(
                     unknownReasons,
                     occurrence.TypeEvidence.UnknownReason,
                     occurrence.TypeEvidence.Reason);

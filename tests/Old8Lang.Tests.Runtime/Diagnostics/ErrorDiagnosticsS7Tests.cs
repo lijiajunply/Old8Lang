@@ -136,7 +136,7 @@ public class ErrorDiagnosticsS7Tests
     public void ToDict_WhitelistAndAggregateWidthBudget()
     {
         var body = Body("ValueError", "plain");
-        var dict = LangErrorAccess.ToDict(new CapturedLangError(body, null));
+        var dict = LangErrorAccess.ToDict(new CapturedLangError(body));
 
         Assert.Equal(
             ["Type", "ErrorCode", "Message", "Line", "Column", "Cause", "Context", "Errors", "Truncated"],
@@ -151,7 +151,7 @@ public class ErrorDiagnosticsS7Tests
         var aggregate = Body("AggregateError", "many");
         for (var i = 0; i < 300; i++)
             aggregate.Errors.Add(Body("ValueError", "e" + i.ToString(CultureInfo.InvariantCulture)));
-        var aggregateDict = LangErrorAccess.ToDict(new CapturedLangError(aggregate, null));
+        var aggregateDict = LangErrorAccess.ToDict(new CapturedLangError(aggregate));
         var members = Assert.IsType<List<object?>>(aggregateDict["Errors"]);
         Assert.Equal(LangErrorAccess.ToDictMaxNodes - 1, members.Count);
         Assert.Equal(true, aggregateDict["Truncated"]);
@@ -171,7 +171,7 @@ public class ErrorDiagnosticsS7Tests
             current = next;
         }
 
-        var dict = LangErrorAccess.ToDict(new CapturedLangError(head, null));
+        var dict = LangErrorAccess.ToDict(new CapturedLangError(head));
         var depth = 0;
         var node = dict;
         while (node["Cause"] is Dictionary<string, object?> child)
@@ -224,7 +224,7 @@ public class ErrorDiagnosticsS7Tests
     public void Format_WithoutSourceMapping_OmitsFileAndSnippet_AndSkipsDataCallbacks()
     {
         var body = Body("ValueError", "no-map");
-        var record = LangErrorRuntime.CreateThrownRecord(body, new SourcePosition(0, 0, null));
+        var record = LangErrorRuntime.CreateThrownRecord(body, new SourcePosition(0, 0));
         var capture = new CapturedLangError(body, record);
 
         var text = LangErrorAccess.Format(capture);

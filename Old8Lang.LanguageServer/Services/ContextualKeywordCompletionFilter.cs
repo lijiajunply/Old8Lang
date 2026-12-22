@@ -28,8 +28,8 @@ public static class ContextualKeywordCompletionFilter
             return StatementKeywords();
         }
 
-        var line = (int)position.Line;
-        var character = (int)position.Character;
+        var line = position.Line;
+        var character = position.Character;
         var before = new List<int>();
         for (var i = 0; i < tokens.Count; i++)
         {

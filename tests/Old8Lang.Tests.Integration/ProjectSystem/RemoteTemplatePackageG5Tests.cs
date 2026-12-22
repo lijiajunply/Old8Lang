@@ -8,7 +8,6 @@ using System.Text;
 using System.Text.Json;
 using Old8Lang.App.Commands;
 using Old8Lang.App.Services;
-using Old8Lang.PackageManager.Core.Interfaces;
 using Old8Lang.PackageManager.Core.Models;
 using Old8Lang.PackageManager.Core.Services;
 using Old8Lang.ProjectManagement;
@@ -475,8 +474,7 @@ public sealed class RemoteTemplatePackageG5Tests : IDisposable
                 Directory.Delete(_tempRoot, recursive: true);
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // ignore
         }
     }
@@ -549,7 +547,7 @@ public sealed class RemoteTemplatePackageG5Tests : IDisposable
                 {
                     ctx = await _listener.GetContextAsync();
                 }
-                catch
+                catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     break;
                 }
@@ -710,15 +708,14 @@ public sealed class RemoteTemplatePackageG5Tests : IDisposable
 
                 await WriteJsonAsync(res, 404, new { message = "Route not found" });
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 try
                 {
                     res.StatusCode = 500;
                     res.Close();
                 }
-                catch
-                {
+                catch (Exception templateException) when (templateException is ObjectDisposedException or AggregateException or InvalidOperationException or IOException or SocketException or OperationCanceledException) {
                     // ignore
                 }
             }
@@ -901,9 +898,9 @@ public sealed class RemoteTemplatePackageG5Tests : IDisposable
         public void Dispose()
         {
             _cts.Cancel();
-            try { _listener.Stop(); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
-            try { _listener.Close(); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
-            try { _loopTask.Wait(1000); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            try { _listener.Stop(); } catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException)) { Trace.TraceWarning("{0}", caughtException); }
+            try { _listener.Close(); } catch (Exception caughtException) when (caughtException is IOException or ObjectDisposedException or OperationCanceledException or SocketException or System.Net.WebSockets.WebSocketException or HttpListenerException or InvalidOperationException) { Trace.TraceWarning("{0}", caughtException); }
+            try { _loopTask.Wait(1000); } catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException)) { Trace.TraceWarning("{0}", caughtException); }
             _cts.Dispose();
         }
     }

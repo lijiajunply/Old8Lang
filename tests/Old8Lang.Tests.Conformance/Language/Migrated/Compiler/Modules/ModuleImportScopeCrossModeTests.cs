@@ -1,6 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Modules;
 
@@ -83,27 +81,20 @@ public class ModuleImportScopeCrossModeTests
 
     private static string RunInterpreter(string mainCode, string mainPath)
     {
-        var interp = new LangInterpreter();
-        return Capture(() => interp.Build(mainCode, mainPath).Run(interp.Manager));
+        return MigratedConformanceBridge.Interpreter(mainCode, mainPath);
     }
 
     private static string RunVm(string mainCode, string mainPath, string tempDir)
     {
-        var vmInterp = new LangInterpreter();
-        return Capture(() =>
-            new Old8Lang.Bytecode.VM.VirtualMachine(
-                    new BytecodeCompiler().Compile(vmInterp.Build(mainCode, mainPath)), baseDirectory: tempDir)
-                .Execute());
+        return MigratedConformanceBridge.Vm(mainCode, mainPath, tempDir);
     }
 
     private static string RunIl(string mainCode, string mainPath)
     {
-        var ilInterp = new LangInterpreter();
-        return Normalize(Capture(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(mainCode, mainPath), mainPath, ilInterp)()));
+        return MigratedConformanceBridge.Il(mainCode, mainPath);
     }
 
-    private static (string Interpreter, string Il, string Vm) RunAllModes(
+    private static (string Interpreter, string Il, string Vm) VerifyAllModes(
         string mainCode,
         params (string Name, string Code)[] files) =>
         InWorkspace(mainCode, files, (mainPath, tempDir) => (
@@ -122,7 +113,7 @@ public class ModuleImportScopeCrossModeTests
             PrintLine(h.label())
             """;
 
-        var (interpreted, il, vm) = RunAllModes(main, ("scope_helper.old8", ScopeHelperModule));
+        var (interpreted, il, vm) = VerifyAllModes(main, ("scope_helper.old8", ScopeHelperModule));
 
         const string expected = "21\n42\nhelper\n";
         Assert.Equal(expected, interpreted);
@@ -140,7 +131,7 @@ public class ModuleImportScopeCrossModeTests
             PrintLine(hd(4).ToStr())
             """;
 
-        var (interpreted, il, vm) = RunAllModes(main, ("scope_helper.old8", ScopeHelperModule));
+        var (interpreted, il, vm) = VerifyAllModes(main, ("scope_helper.old8", ScopeHelperModule));
 
         const string expected = "21\n8\n";
         Assert.Equal(expected, interpreted);
@@ -167,7 +158,7 @@ public class ModuleImportScopeCrossModeTests
             PrintLine(xb.tag)
             """;
 
-        var (interpreted, il, vm) = RunAllModes(
+        var (interpreted, il, vm) = VerifyAllModes(
             main,
             ("tag_a.old8", moduleA),
             ("tag_b.old8", moduleB));
@@ -204,7 +195,7 @@ public class ModuleImportScopeCrossModeTests
             PrintLine(b.payload.ToStr())
             """;
 
-        var (interpreted, il, vm) = RunAllModes(
+        var (interpreted, il, vm) = VerifyAllModes(
             main,
             ("alias_a.old8", moduleA),
             ("alias_b.old8", moduleB));
@@ -252,7 +243,7 @@ public class ModuleImportScopeCrossModeTests
             PrintLine(m.Sqrt(25).ToStr())
             """;
 
-        var (interpreted, il, vm) = RunAllModes(main);
+        var (interpreted, il, vm) = VerifyAllModes(main);
 
         const string expected = "4\n5\n";
         Assert.Equal(expected, interpreted);

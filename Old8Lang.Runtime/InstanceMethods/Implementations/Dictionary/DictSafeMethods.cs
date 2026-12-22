@@ -5,7 +5,6 @@ using Old8Lang.AST.Visitor;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Bytecode.VM;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -116,7 +115,7 @@ public sealed class DictTryGetValueMethod : BaseInstanceMethod
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local) =>
         typeof(TupleLangValue);
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is DictionaryLangValue langDict && arguments.Length > 0)
         {
@@ -158,7 +157,7 @@ public sealed class DictTryAddMethod : BaseInstanceMethod
         var key = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager));
         var value = parameters[1].Accept(RuntimeVisitors.CreateInterpreter(manager));
         if (DictionarySafeRuntime.TryFind(dict, key, out _))
-            return new BoolLangValue(false);
+            return new BoolLangValue();
 
         dict.Value.Add((key, value));
         return new BoolLangValue(true);
@@ -171,7 +170,7 @@ public sealed class DictTryAddMethod : BaseInstanceMethod
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local) =>
         typeof(bool);
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is DictionaryLangValue langDict && arguments.Length > 1)
         {
@@ -182,7 +181,7 @@ public sealed class DictTryAddMethod : BaseInstanceMethod
             lock (langDict)
             {
                 if (DictionarySafeRuntime.TryFind(langDict, key, out _))
-                    return new BoolLangValue(false);
+                    return new BoolLangValue();
                 langDict.Value.Add((key, value));
                 return new BoolLangValue(true);
             }
@@ -234,7 +233,7 @@ public sealed class DictTryRemoveMethod : BaseInstanceMethod
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local) =>
         typeof(TupleLangValue);
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is DictionaryLangValue langDict && arguments.Length > 0)
         {
@@ -382,7 +381,7 @@ public sealed class DictGetOrAddMethod : BaseInstanceMethod, IIlNativeValueInsta
         {
             var key = arguments[0];
             if (key is null) throw new ArgumentNullException(nameof(arguments), "字典键不能为 null");
-            object? existing = null;
+            object? existing;
             lock (dict)
             {
                 if (dict.TryGetValue(key, out existing))

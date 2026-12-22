@@ -1,14 +1,9 @@
 using System.Reflection;
 using System.Reflection.Emit;
-using System.Runtime.CompilerServices;
-using Old8Lang.AST;
-using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Statement;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Compiler.CodeGeneration;
-using Old8Lang.Compiler.Helpers;
-using Old8Lang.Error;
 using Old8Lang.Execution;
 
 namespace Old8Lang.AsyncGeneration;
@@ -19,7 +14,6 @@ namespace Old8Lang.AsyncGeneration;
 /// </summary>
 public partial class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
 {
-    private readonly ILGenerator IlGenerator;
     private readonly LocalManager LocalManager;
     private readonly BlockStatement BlockStatement;
     private readonly string _functionName;
@@ -259,6 +253,10 @@ public partial class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
     /// <summary>
     /// 构造函数
     /// </summary>
+    /// <param name="functionName">参数。</param>
+    /// <param name="functionPosition">参数。</param>
+    /// <param name="isAsyncGenerator">参数。</param>
+    /// <param name="mayBeDeleted">参数。</param>
     /// <param name="ilGenerator">IL生成器</param>
     /// <param name="localManager">局部变量管理器</param>
     /// <param name="blockStatement">异步函数体</param>
@@ -271,7 +269,7 @@ public partial class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
         string? functionName = null,
         SourcePosition functionPosition = default)
     {
-        IlGenerator = ilGenerator;
+        _ = ilGenerator;
         LocalManager = localManager;
         IsAsyncGenerator = isAsyncGenerator;
         _mayBeDeleted = mayBeDeleted;

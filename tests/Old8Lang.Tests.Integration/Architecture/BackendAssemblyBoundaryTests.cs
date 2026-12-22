@@ -91,9 +91,9 @@ public class BackendAssemblyBoundaryTests
     public void VirtualMachineEngine_LivesInVirtualMachineAssembly_AndRuntimeOnlySeesContract()
     {
         Assert.Equal("Old8Lang.VirtualMachine",
-            typeof(Old8Lang.Bytecode.VM.VirtualMachine).Assembly.GetName().Name);
+            typeof(Bytecode.VM.VirtualMachine).Assembly.GetName().Name);
         Assert.Equal("Old8Lang.Runtime", typeof(IVirtualMachine).Assembly.GetName().Name);
-        Assert.NotEqual(typeof(Old8Lang.Bytecode.VM.VirtualMachine).Assembly,
+        Assert.NotEqual(typeof(Bytecode.VM.VirtualMachine).Assembly,
             typeof(IVirtualMachine).Assembly);
     }
 

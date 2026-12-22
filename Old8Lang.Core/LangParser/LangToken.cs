@@ -70,7 +70,7 @@ public static class LangTokenizer
     /// 静态缓存关键字集合，避免每次Tokenize时重新创建，提高性能
     /// </summary>
     private static readonly HashSet<string> KeywordSet =
-        [.. Enum.GetNames<KeywordType>().Select(x => x.ToLower())];
+        [.. Enum.GetNames<KeywordType>().Select(x => x.ToLowerInvariant())];
 
     /// <summary>
     /// 关键字到 TokenType 的映射表（处理驼峰命名等特殊情况）
@@ -78,7 +78,7 @@ public static class LangTokenizer
     private static readonly Dictionary<string, LangTokenType> KeywordToTokenType =
         Enum.GetValues<KeywordType>()
             .ToDictionary(
-                k => k.ToString().ToLower(),
+                k => k.ToString().ToLowerInvariant(),
                 k => Enum.Parse<LangTokenType>(k.ToString()));
 
     /// <summary>
@@ -309,7 +309,7 @@ public static class LangTokenizer
                         tokens.Add(ContextualKeywordRegistry.CreateIdentifier(ContextualKeywordType.Dsl, line, i - column));
                         tokens.Add(ContextualKeywordRegistry.CreateIdentifier(idText, line,
                             region.IdentifierStart - column));
-                        tokens.Add(new LangToken(bodyText, LangTokenType.RawDslBlock, bodyLine, 0));
+                        tokens.Add(new LangToken(bodyText, LangTokenType.RawDslBlock, bodyLine));
 
                         for (var k = i; k < region.End; k++)
                         {

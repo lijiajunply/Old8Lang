@@ -1,7 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -30,35 +27,26 @@ public class ParserLineAndScopeContractTests
 
     private static string[] RunAllThreeModes(string code)
     {
-        // IL 编译阶段会输出编译信息，先编译再捕获执行输出，保证三种模式只比较程序输出
-        var ilInterpreter = new LangInterpreter();
-        var ilProgram = Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter);
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-
         return
         [
-            CaptureOutput(() =>
-            {
-                var interpreter = new LangInterpreter();
-                interpreter.Build(code).Run(interpreter.Manager);
-            }),
-            CaptureOutput(ilProgram),
-            CaptureOutput(() => new VM(bytecode).Execute())
+            MigratedConformanceBridge.Interpreter(code).Trim(),
+            MigratedConformanceBridge.Il(code).Trim(),
+            MigratedConformanceBridge.Vm(code).Trim()
         ];
     }
 
     private static void AssertAllModesRejectAtParse(string code, string expectedFragment)
     {
-        var interpreterError = Assert.ThrowsAny<SyntaxError>(() => new LangInterpreter().Build(code));
+        var interpreterError = Assert.ThrowsAny<SyntaxError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
         Assert.Contains(expectedFragment, interpreterError.Message);
 
-        var ilInterpreter = new LangInterpreter();
         var ilError = Assert.ThrowsAny<SyntaxError>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code));
         Assert.Contains(expectedFragment, ilError.Message);
 
         var vmError = Assert.ThrowsAny<SyntaxError>(() =>
-            new BytecodeCompiler().Compile(new LangInterpreter().Build(code)));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
         Assert.Contains(expectedFragment, vmError.Message);
     }
 
@@ -115,14 +103,14 @@ public class ParserLineAndScopeContractTests
     {
         const string code = "r <- 5 |> twice";
 
-        Assert.ThrowsAny<SyntaxError>(() => new LangInterpreter().Build(code));
-
-        var ilInterpreter = new LangInterpreter();
         Assert.ThrowsAny<SyntaxError>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
 
         Assert.ThrowsAny<SyntaxError>(() =>
-            new BytecodeCompiler().Compile(new LangInterpreter().Build(code)));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code));
+
+        Assert.ThrowsAny<SyntaxError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
     }
 
     [Fact]

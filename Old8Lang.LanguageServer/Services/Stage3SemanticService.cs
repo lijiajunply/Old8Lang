@@ -173,6 +173,7 @@ public static class Stage3SemanticService
         DocumentParseResult document,
         WorkspaceIndex workspaceIndex)
     {
+        _ = document;
         var raw = importString.Trim().Trim('"', '\'');
         if (string.IsNullOrWhiteSpace(raw) || string.IsNullOrWhiteSpace(fromFilePath))
         {
@@ -184,8 +185,7 @@ public static class Stage3SemanticService
         {
             baseDir = Path.GetDirectoryName(Path.GetFullPath(fromFilePath));
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             return null;
         }
 
@@ -215,8 +215,7 @@ public static class Stage3SemanticService
             {
                 fullPath = Path.GetFullPath(candidate);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 continue;
             }
 
@@ -330,10 +329,10 @@ public static class Stage3SemanticService
 
             var severity = diagnostic.Severity switch
             {
-                StaticSemanticDiagnosticSeverity.Error => Models.DiagnosticSeverity.Error,
-                StaticSemanticDiagnosticSeverity.Warning => Models.DiagnosticSeverity.Warning,
-                StaticSemanticDiagnosticSeverity.Information => Models.DiagnosticSeverity.Information,
-                _ => Models.DiagnosticSeverity.Hint
+                StaticSemanticDiagnosticSeverity.Error => DiagnosticSeverity.Error,
+                StaticSemanticDiagnosticSeverity.Warning => DiagnosticSeverity.Warning,
+                StaticSemanticDiagnosticSeverity.Information => DiagnosticSeverity.Information,
+                _ => DiagnosticSeverity.Hint
             };
 
             document.Diagnostics.Add(new DiagnosticInfo
@@ -372,8 +371,7 @@ public static class Stage3SemanticService
         {
             return OmniSharp.Extensions.LanguageServer.Protocol.DocumentUri.From(uri).GetFileSystemPath();
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is UriFormatException or ArgumentException or InvalidOperationException or NotSupportedException) {
             return null;
         }
     }

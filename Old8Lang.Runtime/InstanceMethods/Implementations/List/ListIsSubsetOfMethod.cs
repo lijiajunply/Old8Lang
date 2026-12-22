@@ -37,7 +37,7 @@ public class ListIsSubsetOfMethod : BaseInstanceMethod
         {
             if (!otherList.Values.Any(x => x.Equal(item)))
             {
-                return new BoolLangValue(false);
+                return new BoolLangValue();
             }
         }
 
@@ -69,7 +69,7 @@ public class ListIsSubsetOfMethod : BaseInstanceMethod
         return typeof(bool);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is List<object?> list && arguments.Length > 0)
         {

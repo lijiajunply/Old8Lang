@@ -48,7 +48,7 @@ public class ListWithIndexMethod : BaseInstanceMethod
 
         for (var i = 0; i < list.Count; i++)
         {
-            result.Add(new object?[] { i, list[i] });
+            result.Add(new[] { i, list[i] });
         }
 
         return result;
@@ -59,7 +59,7 @@ public class ListWithIndexMethod : BaseInstanceMethod
         return typeof(List<object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is List<object?> list)
         {

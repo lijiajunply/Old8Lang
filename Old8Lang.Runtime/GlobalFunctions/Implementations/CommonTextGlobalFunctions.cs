@@ -25,7 +25,7 @@ public sealed class CommonStringNullCheckFunction : BaseGlobalFunction
     }
 
     public override string[] Names => [_name];
-    public override string[]? ParameterNames => ["value"];
+    public override string[] ParameterNames => ["value"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 1;
 

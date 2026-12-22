@@ -45,7 +45,7 @@ public abstract class StringMethodBase : BaseInstanceMethod
         return ReturnType;
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is string value)
         {

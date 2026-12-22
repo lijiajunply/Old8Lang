@@ -1,6 +1,5 @@
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
-using Old8Lang.Syntax;
 using Old8Lang.AST.Statement;
 
 namespace Old8Lang.AST.Expression.AnyValues;
@@ -105,7 +104,7 @@ public class ClassMetadata(
     public IReadOnlyList<string> UnionTypeArguments { get; } = unionTypeArguments ?? [];
 
     /// <summary>类型不变量契约（仅带 invariant 的普通类）。</summary>
-    public Old8Lang.Runtime.Contracts.BoundClassContract? Contract { get; internal set; }
+    public Runtime.Contracts.BoundClassContract? Contract { get; internal set; }
 
     /// <summary>
     /// 继承深度缓存

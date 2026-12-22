@@ -3,9 +3,7 @@ using System.Reflection.Emit;
 using Old8Lang.AST.Statement;
 using Old8Lang.AST.Visitor;
 using Old8Lang.AsyncGeneration;
-using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
-using Old8Lang.Compiler.Helpers;
 using Old8Lang.Compiler.Verification;
 using Old8Lang.Execution;
 using Old8Lang.Runtime.IlSupport;
@@ -23,148 +21,6 @@ namespace Old8Lang.AST.Expression.Value;
 /// </remarks>
 internal static class AsyncFuncLangValueIlCompilerExtensions
 {
-    /// <summary>
-    /// 生成异步方法体（状态机启动代码）。
-    /// </summary>
-    internal static void GenerateMethodBody(this AsyncFuncLangValue func, ILGenerator ilGenerator, LocalManager local)
-    {
-        if (!IlCompilerOptions.EnableAsyncStateMachineAwait)
-        {
-            local.AsyncStateMachineGenerator = null;
-
-            var returnValueLocal = ilGenerator.DeclareLocal(typeof(object));
-            var returnLabel = ilGenerator.DefineLabel();
-            local.ReturnValueLocal = returnValueLocal;
-            local.ReturnLabel = returnLabel;
-
-            ilGenerator.BeginExceptionBlock();
-            // 纯计算函数（无 try/throw）保持无分配入口：不登记调用帧，避免每次调用分配。
-            var fallbackScopeLocal = ErrorSyntaxScanner.ContainsTryOrThrow(func.BlockStatement)
-                ? Old8Lang.Error.Enhanced.LangErrorBridge.EmitBeginFunctionScope(ilGenerator,
-                    func.Id?.IdName ?? "anonymous async", func.Position)
-                : Old8Lang.Error.Enhanced.LangErrorBridge.EmitBeginFunctionScope(ilGenerator);
-            func.BlockStatement.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-            if (func.BlockStatement.Count == 0 || func.BlockStatement[^1] is not ReturnStatement)
-            {
-                ilGenerator.Emit(OpCodes.Ldnull);
-                ilGenerator.Emit(OpCodes.Stloc, returnValueLocal);
-            }
-
-            ilGenerator.Emit(OpCodes.Leave, returnLabel);
-            ilGenerator.BeginFinallyBlock();
-            Old8Lang.Error.Enhanced.LangErrorBridge.EmitDisposeFunctionScope(ilGenerator, fallbackScopeLocal);
-            ilGenerator.EndExceptionBlock();
-
-            ilGenerator.MarkLabel(returnLabel);
-            ilGenerator.Emit(OpCodes.Ldloc, returnValueLocal);
-
-            var fromResultMethod = typeof(Task)
-                .GetMethods(BindingFlags.Public | BindingFlags.Static)
-                .First(m => m is { Name: "FromResult", IsGenericMethodDefinition: true });
-            ilGenerator.Emit(OpCodes.Call, fromResultMethod.MakeGenericMethod(typeof(object)));
-            ilGenerator.Emit(OpCodes.Ret);
-            return;
-        }
-
-        // 创建动态程序集和类型来生成状态机（持久化模式下复用目标持久化 ModuleBuilder，内存模式复用所属编译会话的可回收模块）
-        var moduleBuilder = local.IsPersistedAssemblyMode && local.DynamicModule is not null
-            ? local.DynamicModule
-            : local.EnsureDynamicModule();
-        var typeBuilder = moduleBuilder.DefineType(
-            $"AsyncStateMachine_{func.Id?.IdName ?? "Anonymous"}_{Guid.NewGuid():N}",
-            TypeAttributes.Public |
-            TypeAttributes.Sealed |
-            TypeAttributes.AutoLayout | // 使用 AutoLayout 而不是 SequentialLayout
-            TypeAttributes.AnsiClass |
-            TypeAttributes.BeforeFieldInit,
-            typeof(ValueType));
-
-        var stateMachineGenerator =
-            new AsyncStateMachineGenerator(ilGenerator, local, func.BlockStatement,
-                mayBeDeleted: local.MayBeDeleted,
-                functionName: func.Id?.IdName ?? "anonymous async",
-                functionPosition: func.Position.Line > 0 ? func.Position : func.Id?.Position ?? func.Position)
-            {
-                TypeBuilder = typeBuilder
-            };
-
-        local.AsyncStateMachineGenerator = stateMachineGenerator;
-
-        // 提升参数与已解包的闭包捕获变量到状态机字段
-        var hoistedLocals = new List<(string Name, LocalBuilder Local)>();
-        foreach (var (varName, varLocal) in local.LocalVar)
-        {
-            stateMachineGenerator.DefineVariable(varName, varLocal.LocalType);
-            hoistedLocals.Add((varName, varLocal));
-        }
-
-        stateMachineGenerator.GenerateStateMachine(typeBuilder);
-
-        var stateMachineType = typeBuilder.CreateType()!;
-        var stateField = stateMachineType.GetField(stateMachineGenerator.StateField!.Name)!;
-        var builderField = stateMachineType.GetField(stateMachineGenerator.BuilderField!.Name)!;
-
-        if (IlCompilerOptions.DebugOutputEnabled)
-        {
-            var moveNext = stateMachineType.GetMethod("MoveNext", BindingFlags.Public | BindingFlags.Instance);
-            if (moveNext != null) Console.WriteLine(IlDisassembler.Disassemble(moveNext));
-        }
-
-        var smLocal = ilGenerator.DeclareLocal(stateMachineType);
-
-        // 1. sm = default;
-        ilGenerator.Emit(OpCodes.Ldloca, smLocal);
-        ilGenerator.Emit(OpCodes.Initobj, stateMachineType);
-
-        // 初始化提升的参数与捕获变量字段
-        foreach (var (varName, varLocal) in hoistedLocals)
-        {
-            if (!stateMachineGenerator.VariableFields.TryGetValue(varName, out var fieldBuilder)) continue;
-            var field = stateMachineType.GetField(fieldBuilder.Name)!;
-            ilGenerator.Emit(OpCodes.Ldloca, smLocal);
-            ilGenerator.Emit(OpCodes.Ldloc, varLocal);
-            ilGenerator.Emit(OpCodes.Stfld, field);
-        }
-
-        // 删除有效性字段初始为有效：未赋值前读取保持原默认值行为，只有 `del` 过的绑定才不可读。
-        foreach (var trackedName in stateMachineGenerator.DeletionTrackedNames)
-        {
-            if (stateMachineGenerator.GetDeletionValidField(trackedName) is not { } validFieldBuilder) continue;
-            var validField = stateMachineType.GetField(validFieldBuilder.Name)!;
-            ilGenerator.Emit(OpCodes.Ldloca, smLocal);
-            ilGenerator.Emit(OpCodes.Ldc_I4_1);
-            ilGenerator.Emit(OpCodes.Stfld, validField);
-        }
-
-        // 2. sm.builder = AsyncTaskMethodBuilder<object>.Create();
-        ilGenerator.Emit(OpCodes.Ldloca, smLocal);
-        ilGenerator.Emit(OpCodes.Call,
-            typeof(System.Runtime.CompilerServices.AsyncTaskMethodBuilder<object>).GetMethod("Create")!);
-        ilGenerator.Emit(OpCodes.Stfld, builderField);
-
-        // 3. sm.state = -1;
-        ilGenerator.Emit(OpCodes.Ldloca, smLocal);
-        ilGenerator.Emit(OpCodes.Ldc_I4_M1);
-        ilGenerator.Emit(OpCodes.Stfld, stateField);
-
-        // 4. sm.builder.Start(ref sm); 在独立任务作用域内启动，避免继承调用者活跃处理器。
-        ilGenerator.Emit(OpCodes.Ldloca, smLocal);
-        ilGenerator.Emit(OpCodes.Ldflda, builderField);
-        ilGenerator.Emit(OpCodes.Ldloca, smLocal);
-        ilGenerator.Emit(OpCodes.Call,
-            typeof(Old8Lang.Error.Enhanced.LangErrorRuntime)
-                .GetMethod(nameof(Old8Lang.Error.Enhanced.LangErrorRuntime.StartIsolatedStateMachine))!
-                .MakeGenericMethod(stateMachineType));
-
-        // 5. return sm.builder.Task;
-        ilGenerator.Emit(OpCodes.Ldloca, smLocal);
-        ilGenerator.Emit(OpCodes.Ldflda, builderField);
-        ilGenerator.Emit(OpCodes.Call,
-            typeof(System.Runtime.CompilerServices.AsyncTaskMethodBuilder<object>).GetProperty("Task")!
-                .GetGetMethod()!);
-        ilGenerator.Emit(OpCodes.Ret);
-    }
 
     /// <summary>
     /// 生成异步生成器函数体（返回 <see cref="IAsyncEnumerable{T}"/>）。
@@ -209,7 +65,7 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
     private static void GenerateGeneratorMethodBodyCore(
         string funcName,
         List<LangId>? ids,
-        Old8Lang.AST.Statement.BlockStatement blockStatement,
+        BlockStatement blockStatement,
         ILGenerator ilGenerator,
         LocalManager local,
         Type wrapperType,
@@ -256,7 +112,7 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
         }
 
         stateMachineGenerator.GenerateStateMachine(smTypeBuilder);
-        var stateMachineType = smTypeBuilder.CreateType()!;
+        var stateMachineType = smTypeBuilder.CreateType();
 
         var smStateField = stateMachineType.GetField(stateMachineGenerator.StateField!.Name)!;
         var smBuilderField = stateMachineType.GetField(stateMachineGenerator.BuilderField!.Name)!;
@@ -332,8 +188,8 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
         startIl.Emit(OpCodes.Ldflda, smBuilderField);
         startIl.Emit(OpCodes.Ldloca, smLocal);
         startIl.Emit(OpCodes.Call,
-            typeof(Old8Lang.Error.Enhanced.LangErrorRuntime)
-                .GetMethod(nameof(Old8Lang.Error.Enhanced.LangErrorRuntime.StartIsolatedStateMachine))!
+            typeof(Error.Enhanced.LangErrorRuntime)
+                .GetMethod(nameof(Error.Enhanced.LangErrorRuntime.StartIsolatedStateMachine))!
                 .MakeGenericMethod(stateMachineType));
 
         // return sm.<>t__builder.Task;
@@ -344,7 +200,7 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
                 .GetGetMethod()!);
         startIl.Emit(OpCodes.Ret);
 
-        var starterType = starterTypeBuilder.CreateType()!;
+        var starterType = starterTypeBuilder.CreateType();
         var runtimeStarterCtor = starterType.GetConstructor(Type.EmptyTypes)!;
         var runtimeStartMethod = starterType.GetMethod("Start", [typeof(IlAsyncYieldEmitter)])!;
 
@@ -369,5 +225,150 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
         ilGenerator.Emit(OpCodes.Newobj,
             wrapperType.GetConstructor([typeof(Func<IlAsyncYieldEmitter, Task<object?>>)])!);
         ilGenerator.Emit(OpCodes.Ret);
+    }
+    extension(AsyncFuncLangValue func)
+    {
+        /// <summary>
+        /// 生成异步方法体（状态机启动代码）。
+        /// </summary>
+        internal void GenerateMethodBody(ILGenerator ilGenerator, LocalManager local)
+        {
+            if (!IlCompilerOptions.EnableAsyncStateMachineAwait)
+            {
+                local.AsyncStateMachineGenerator = null;
+
+                var returnValueLocal = ilGenerator.DeclareLocal(typeof(object));
+                var returnLabel = ilGenerator.DefineLabel();
+                local.ReturnValueLocal = returnValueLocal;
+                local.ReturnLabel = returnLabel;
+
+                ilGenerator.BeginExceptionBlock();
+                // 纯计算函数（无 try/throw）保持无分配入口：不登记调用帧，避免每次调用分配。
+                var fallbackScopeLocal = ErrorSyntaxScanner.ContainsTryOrThrow(func.BlockStatement)
+                    ? Error.Enhanced.LangErrorBridge.EmitBeginFunctionScope(ilGenerator,
+                        func.Id?.IdName ?? "anonymous async", func.Position)
+                    : Error.Enhanced.LangErrorBridge.EmitBeginFunctionScope(ilGenerator);
+                func.BlockStatement.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+
+                if (func.BlockStatement.Count == 0 || func.BlockStatement[^1] is not ReturnStatement)
+                {
+                    ilGenerator.Emit(OpCodes.Ldnull);
+                    ilGenerator.Emit(OpCodes.Stloc, returnValueLocal);
+                }
+
+                ilGenerator.Emit(OpCodes.Leave, returnLabel);
+                ilGenerator.BeginFinallyBlock();
+                Error.Enhanced.LangErrorBridge.EmitDisposeFunctionScope(ilGenerator, fallbackScopeLocal);
+                ilGenerator.EndExceptionBlock();
+
+                ilGenerator.MarkLabel(returnLabel);
+                ilGenerator.Emit(OpCodes.Ldloc, returnValueLocal);
+
+                var fromResultMethod = typeof(Task)
+                    .GetMethods(BindingFlags.Public | BindingFlags.Static)
+                    .First(m => m is { Name: "FromResult", IsGenericMethodDefinition: true });
+                ilGenerator.Emit(OpCodes.Call, fromResultMethod.MakeGenericMethod(typeof(object)));
+                ilGenerator.Emit(OpCodes.Ret);
+                return;
+            }
+
+            // 创建动态程序集和类型来生成状态机（持久化模式下复用目标持久化 ModuleBuilder，内存模式复用所属编译会话的可回收模块）
+            var moduleBuilder = local.IsPersistedAssemblyMode && local.DynamicModule is not null
+                ? local.DynamicModule
+                : local.EnsureDynamicModule();
+            var typeBuilder = moduleBuilder.DefineType(
+                $"AsyncStateMachine_{func.Id?.IdName ?? "Anonymous"}_{Guid.NewGuid():N}",
+                TypeAttributes.Public |
+                TypeAttributes.Sealed |
+                TypeAttributes.AutoLayout | // 使用 AutoLayout 而不是 SequentialLayout
+                TypeAttributes.AnsiClass |
+                TypeAttributes.BeforeFieldInit,
+                typeof(ValueType));
+
+            var stateMachineGenerator =
+                new AsyncStateMachineGenerator(ilGenerator, local, func.BlockStatement,
+                    mayBeDeleted: local.MayBeDeleted,
+                    functionName: func.Id?.IdName ?? "anonymous async",
+                    functionPosition: func.Position.Line > 0 ? func.Position : func.Id?.Position ?? func.Position)
+                {
+                    TypeBuilder = typeBuilder
+                };
+
+            local.AsyncStateMachineGenerator = stateMachineGenerator;
+
+            // 提升参数与已解包的闭包捕获变量到状态机字段
+            var hoistedLocals = new List<(string Name, LocalBuilder Local)>();
+            foreach (var (varName, varLocal) in local.LocalVar)
+            {
+                stateMachineGenerator.DefineVariable(varName, varLocal.LocalType);
+                hoistedLocals.Add((varName, varLocal));
+            }
+
+            stateMachineGenerator.GenerateStateMachine(typeBuilder);
+
+            var stateMachineType = typeBuilder.CreateType();
+            var stateField = stateMachineType.GetField(stateMachineGenerator.StateField!.Name)!;
+            var builderField = stateMachineType.GetField(stateMachineGenerator.BuilderField!.Name)!;
+
+            if (IlCompilerOptions.DebugOutputEnabled)
+            {
+                var moveNext = stateMachineType.GetMethod("MoveNext", BindingFlags.Public | BindingFlags.Instance);
+                if (moveNext != null) Console.WriteLine(IlDisassembler.Disassemble(moveNext));
+            }
+
+            var smLocal = ilGenerator.DeclareLocal(stateMachineType);
+
+            // 1. sm = default;
+            ilGenerator.Emit(OpCodes.Ldloca, smLocal);
+            ilGenerator.Emit(OpCodes.Initobj, stateMachineType);
+
+            // 初始化提升的参数与捕获变量字段
+            foreach (var (varName, varLocal) in hoistedLocals)
+            {
+                if (!stateMachineGenerator.VariableFields.TryGetValue(varName, out var fieldBuilder)) continue;
+                var field = stateMachineType.GetField(fieldBuilder.Name)!;
+                ilGenerator.Emit(OpCodes.Ldloca, smLocal);
+                ilGenerator.Emit(OpCodes.Ldloc, varLocal);
+                ilGenerator.Emit(OpCodes.Stfld, field);
+            }
+
+            // 删除有效性字段初始为有效：未赋值前读取保持原默认值行为，只有 `del` 过的绑定才不可读。
+            foreach (var trackedName in stateMachineGenerator.DeletionTrackedNames)
+            {
+                if (stateMachineGenerator.GetDeletionValidField(trackedName) is not { } validFieldBuilder) continue;
+                var validField = stateMachineType.GetField(validFieldBuilder.Name)!;
+                ilGenerator.Emit(OpCodes.Ldloca, smLocal);
+                ilGenerator.Emit(OpCodes.Ldc_I4_1);
+                ilGenerator.Emit(OpCodes.Stfld, validField);
+            }
+
+            // 2. sm.builder = AsyncTaskMethodBuilder<object>.Create();
+            ilGenerator.Emit(OpCodes.Ldloca, smLocal);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(System.Runtime.CompilerServices.AsyncTaskMethodBuilder<object>).GetMethod("Create")!);
+            ilGenerator.Emit(OpCodes.Stfld, builderField);
+
+            // 3. sm.state = -1;
+            ilGenerator.Emit(OpCodes.Ldloca, smLocal);
+            ilGenerator.Emit(OpCodes.Ldc_I4_M1);
+            ilGenerator.Emit(OpCodes.Stfld, stateField);
+
+            // 4. sm.builder.Start(ref sm); 在独立任务作用域内启动，避免继承调用者活跃处理器。
+            ilGenerator.Emit(OpCodes.Ldloca, smLocal);
+            ilGenerator.Emit(OpCodes.Ldflda, builderField);
+            ilGenerator.Emit(OpCodes.Ldloca, smLocal);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(Error.Enhanced.LangErrorRuntime)
+                    .GetMethod(nameof(Error.Enhanced.LangErrorRuntime.StartIsolatedStateMachine))!
+                    .MakeGenericMethod(stateMachineType));
+
+            // 5. return sm.builder.Task;
+            ilGenerator.Emit(OpCodes.Ldloca, smLocal);
+            ilGenerator.Emit(OpCodes.Ldflda, builderField);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(System.Runtime.CompilerServices.AsyncTaskMethodBuilder<object>).GetProperty("Task")!
+                    .GetGetMethod()!);
+            ilGenerator.Emit(OpCodes.Ret);
+        }
     }
 }

@@ -6,7 +6,7 @@ namespace Old8Lang.AST.Statement;
 /// <summary>
 /// if 语句。
 /// </summary>
-public partial class IfStatement(
+public class IfStatement(
     IfChild ifChildBlock,
     List<IfChild?> elifBlock,
     BlockStatement? elseBlockStatement,

@@ -43,7 +43,7 @@ public class TypeInferenceEngine
 
         if (_config.DebugOutput)
         {
-            Console.WriteLine("=== 开始渐进式类型推断 ===\n");
+            ExecutionOutput.WriteLine("=== 开始渐进式类型推断 ===\n");
         }
 
         try
@@ -65,11 +65,11 @@ public class TypeInferenceEngine
 
             return success;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             if (_config.DebugOutput)
             {
-                Console.WriteLine($"类型推断失败: {ex.Message}");
+                ExecutionOutput.WriteLine($"类型推断失败: {ex.Message}");
             }
 
             return false;
@@ -88,7 +88,7 @@ public class TypeInferenceEngine
 
             if (_config.DebugOutput)
             {
-                Console.WriteLine($"注册函数: {funcName}");
+                ExecutionOutput.WriteLine($"注册函数: {funcName}");
             }
         }
         else if (tree is AsyncFuncInit asyncFuncInit)
@@ -281,7 +281,7 @@ public class TypeInferenceEngine
 
         if (_config.DebugOutput)
         {
-            Console.WriteLine($"分析函数调用: {funcName}");
+            ExecutionOutput.WriteLine($"分析函数调用: {funcName}");
         }
     }
 
@@ -305,7 +305,7 @@ public class TypeInferenceEngine
 
             if (_config.DebugOutput)
             {
-                Console.WriteLine($"分析函数调用: {funcName}");
+                ExecutionOutput.WriteLine($"分析函数调用: {funcName}");
             }
         }
     }
@@ -317,7 +317,7 @@ public class TypeInferenceEngine
     {
         if (_config.DebugOutput)
         {
-            Console.WriteLine("\n=== 应用推断结果 ===");
+            ExecutionOutput.WriteLine("\n=== 应用推断结果 ===");
         }
 
         foreach (var (typeVar, inferredType) in _context.TypeVariableBindings)
@@ -376,7 +376,7 @@ public class TypeInferenceEngine
 
         if (_config.DebugOutput)
         {
-            Console.WriteLine($"  ✓ 推断参数类型: {funcName}.{param.IdName} = {inferredType.Name}");
+            ExecutionOutput.WriteLine($"  ✓ 推断参数类型: {funcName}.{param.IdName} = {inferredType.Name}");
         }
     }
 
@@ -395,7 +395,7 @@ public class TypeInferenceEngine
 
         if (_config.DebugOutput)
         {
-            Console.WriteLine($"  ✓ 推断返回类型: {funcName} -> {inferredType.Name}");
+            ExecutionOutput.WriteLine($"  ✓ 推断返回类型: {funcName} -> {inferredType.Name}");
         }
     }
 
@@ -428,11 +428,11 @@ public class TypeInferenceEngine
 
             return success;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             if (_config.DebugOutput)
             {
-                Console.WriteLine($"函数 {funcInit.GetFuncValue().Id?.IdName} 类型推断失败: {ex.Message}");
+                ExecutionOutput.WriteLine($"函数 {funcInit.GetFuncValue().Id?.IdName} 类型推断失败: {ex.Message}");
             }
 
             return _config.FallbackToDynamic;

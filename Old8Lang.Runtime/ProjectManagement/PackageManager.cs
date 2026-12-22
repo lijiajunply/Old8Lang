@@ -94,8 +94,7 @@ public class PackageManager
                 AddSearchPath(localPackages);
             }
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             LogDebug($"Error adding search paths from source file: {ex.Message}");
         }
     }
@@ -241,7 +240,7 @@ public class PackageManager
 
             return true;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             LogDebug($"    Error loading package '{packageName}': {ex.Message}");
             module = null;

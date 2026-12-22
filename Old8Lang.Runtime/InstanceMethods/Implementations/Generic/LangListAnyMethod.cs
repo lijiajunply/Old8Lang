@@ -18,7 +18,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 public class LangListAnyMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
 {
     public override string[] Names => ["Any", "any", "Some", "some"];
-    public override string[]? ParameterNames => ["predicate"];
+    public override string[] ParameterNames => ["predicate"];
     public override int MinParameterCount => 0;
     public override int MaxParameterCount => 1;
 

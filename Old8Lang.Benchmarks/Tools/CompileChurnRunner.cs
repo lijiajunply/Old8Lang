@@ -298,6 +298,7 @@ public static class CompileChurnRunner
         int maxMinutes)
     {
         long assemblyLoadCount = 0;
+        // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
         AssemblyLoadEventHandler onAssemblyLoad = (_, _) => Interlocked.Increment(ref assemblyLoadCount);
         AppDomain.CurrentDomain.AssemblyLoad += onAssemblyLoad;
 
@@ -319,7 +320,7 @@ public static class CompileChurnRunner
                 var host = new Old8HostBuilder().Build();
                 precompiledInterp = host.CreateInterpreter();
                 var ast = precompiledInterp.Build(SameLambdaCode);
-                precompiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "control_exec.old8", precompiledInterp);
+                precompiledAction = Compiler.Compiler.Compile(ast, "control_exec.old8", precompiledInterp);
             }
 
             if (group == "retain-closures")
@@ -493,7 +494,7 @@ public static class CompileChurnRunner
                 var host = new Old8HostBuilder().Build();
                 var interp = host.CreateInterpreter();
                 var ast = interp.Build(NoLambdaCode);
-                var action = Old8Lang.Compiler.Compiler.Compile(ast, "no_lambda.old8", interp);
+                var action = Compiler.Compiler.Compile(ast, "no_lambda.old8", interp);
                 action();
                 var val = (IntLangValue)interp.Manager.GetValue(new LangId("result"))!;
                 if (val.Value != 42) throw new InvalidOperationException($"Unexpected result: {val.Value}");
@@ -505,7 +506,7 @@ public static class CompileChurnRunner
                 var host = new Old8HostBuilder().Build();
                 var interp = host.CreateInterpreter();
                 var ast = interp.Build(SameLambdaCode);
-                var action = Old8Lang.Compiler.Compiler.Compile(ast, "same_lambda.old8", interp);
+                var action = Compiler.Compiler.Compile(ast, "same_lambda.old8", interp);
                 action();
                 var val = (IntLangValue)interp.Manager.GetValue(new LangId("result"))!;
                 if (val.Value != 42) throw new InvalidOperationException($"Unexpected result: {val.Value}");
@@ -515,7 +516,7 @@ public static class CompileChurnRunner
             {
                 var interp = sharedHost!.CreateInterpreter();
                 var ast = interp.Build(SameLambdaCode);
-                var action = Old8Lang.Compiler.Compiler.Compile(ast, "reuse_host_lambda.old8", interp);
+                var action = Compiler.Compiler.Compile(ast, "reuse_host_lambda.old8", interp);
                 action();
                 var val = (IntLangValue)interp.Manager.GetValue(new LangId("result"))!;
                 if (val.Value != 42) throw new InvalidOperationException($"Unexpected result: {val.Value}");
@@ -526,7 +527,7 @@ public static class CompileChurnRunner
                 var host = new Old8HostBuilder().Build();
                 var interp = host.CreateInterpreter();
                 var ast = interp.Build(BuildDiffLambdaCode(index));
-                var action = Old8Lang.Compiler.Compiler.Compile(ast, $"diff_{index}.old8", interp);
+                var action = Compiler.Compiler.Compile(ast, $"diff_{index}.old8", interp);
                 action();
                 var val = (IntLangValue)interp.Manager.GetValue(new LangId("result"))!;
                 if (val.Value != index + 2) throw new InvalidOperationException($"Unexpected result: {val.Value}");
@@ -544,7 +545,7 @@ public static class CompileChurnRunner
             var host = new Old8HostBuilder().Build();
             var interp = host.CreateInterpreter();
             var ast = interp.Build(BuildDiffLambdaCode(index));
-            var action = Old8Lang.Compiler.Compiler.Compile(ast, $"conc_{index}.old8", interp);
+            var action = Compiler.Compiler.Compile(ast, $"conc_{index}.old8", interp);
             action();
             var val = (IntLangValue)interp.Manager.GetValue(new LangId("result"))!;
             if (val.Value != index + 2)
@@ -560,10 +561,10 @@ public static class CompileChurnRunner
         var host = new Old8HostBuilder().Build();
         var interp = host.CreateInterpreter();
         var ast = interp.Build(BuildDiffLambdaCode(offset));
-        var action = Old8Lang.Compiler.Compiler.Compile(ast, $"retain_{offset}.old8", interp);
+        var action = Compiler.Compiler.Compile(ast, $"retain_{offset}.old8", interp);
         action();
         var wrapped = (NativeAnyLangValue)interp.Manager.GetValue(new LangId("f"))!;
-        return (Delegate)wrapped.GetValue()!;
+        return (Delegate)wrapped.GetValue();
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -588,7 +589,7 @@ public static class CompileChurnRunner
         var host = new Old8HostBuilder().Build();
         var interp = host.CreateInterpreter();
         var ast = interp.Build("result:int <- 1");
-        var action = Old8Lang.Compiler.Compiler.Compile(ast, "clear.old8", interp);
+        var action = Compiler.Compiler.Compile(ast, "clear.old8", interp);
         action();
     }
 
@@ -722,7 +723,7 @@ public static class CompileChurnRunner
         sb.AppendLine($"- GeneratedAtUtc: `{report.GeneratedAtUtc:O}`");
         sb.AppendLine($"- Runtime: `{report.RuntimeVersion}`");
         sb.AppendLine($"- Warmup: `{report.WarmupIterations}` | Completed: `{report.CompletedIterations}` | StoppedEarly: `{report.StoppedEarly}` ({report.StopReason ?? "none"})");
-        sb.AppendLine($"- Baseline ManagedAfterGC: `{report.BaselineManagedBytesAfterGc / (1024.0 * 1024.0):F2} MiB` | Baseline WorkingSet: `{report.BaselineWorkingSetBytes / (1024.0 * 1024.0):F2} MiB`");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"- Baseline ManagedAfterGC: `{report.BaselineManagedBytesAfterGc / (1024.0 * 1024.0):F2} MiB` | Baseline WorkingSet: `{report.BaselineWorkingSetBytes / (1024.0 * 1024.0):F2} MiB`");
         var acceptance = report.Acceptance ?? EvaluateAcceptance(report);
         sb.AppendLine($"- FinalRetainedClosuresValid: `{report.FinalRetainedClosuresValid}` | Acceptance: `{(acceptance.Passed ? "PASS" : "FAIL")}` (Policy: `{acceptance.Policy}`)");
         if (!acceptance.Passed)
@@ -736,7 +737,7 @@ public static class CompileChurnRunner
         {
             var dManaged = (s.ManagedBytesAfterGc - report.BaselineManagedBytesAfterGc) / (1024.0 * 1024.0);
             var dWs = (s.WorkingSetBytes - report.BaselineWorkingSetBytes) / (1024.0 * 1024.0);
-            sb.AppendLine(
+            sb.AppendLine(CultureInfo.InvariantCulture, 
                 $"| {s.Iteration} | {s.CumulativeWorkMs:F1} | {s.AvgWorkMs:F3} | {s.TotalAllocatedBytes / (1024.0 * 1024.0):F2} | {s.ManagedBytesAfterGc / (1024.0 * 1024.0):F2} | {dManaged:+0.00;-0.00;0.00} | {s.WorkingSetBytes / (1024.0 * 1024.0):F2} | {dWs:+0.00;-0.00;0.00} | {s.AssemblyLoadsDelta} | {s.LiveCollectibleDynamicAssemblies} | {s.StaticDelegatesCount}/{s.StaticFunctionValuesCount}/{s.StaticClosureTemplatesCount} | {s.WeakAssembliesAliveAfterGc}/{s.WeakAssembliesTracked} | {s.RetainedClosuresValid} |");
         }
 

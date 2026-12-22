@@ -49,7 +49,7 @@ public class ListSkipWhileMethod : BaseInstanceMethod, IIlNativeValueInstanceMet
                         result.Add(item);
                     }
                 }
-                catch
+                catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     skipping = false;
                     result.Add(item);
@@ -114,7 +114,7 @@ public class ListSkipWhileMethod : BaseInstanceMethod, IIlNativeValueInstanceMet
                         result.Add(IlValueBridge.Unwrap(item));
                     }
                 }
-                catch
+                catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     skipping = false;
                     result.Add(IlValueBridge.Unwrap(item));
@@ -134,7 +134,7 @@ public class ListSkipWhileMethod : BaseInstanceMethod, IIlNativeValueInstanceMet
         return typeof(List<object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is List<object?> list && arguments.Length > 0)
         {
@@ -156,7 +156,7 @@ public class ListSkipWhileMethod : BaseInstanceMethod, IIlNativeValueInstanceMet
                             result.Add(item);
                         }
                     }
-                    catch
+                    catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                     {
                         skipping = false;
                         result.Add(item);

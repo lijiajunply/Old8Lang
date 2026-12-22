@@ -1,5 +1,4 @@
 using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Media;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Rendering;
@@ -118,7 +117,7 @@ public sealed class EditorOverlayRenderer : IBackgroundRenderer
         ctx.DrawGeometry(null, pen, wave);
     }
 
-    private static TextSegment? TryCreateSegment(TextDocument doc, LspRange range)
+    private static TextSegment TryCreateSegment(TextDocument doc, LspRange range)
     {
         var startLine = Math.Clamp(range.Start.Line + 1, 1, doc.LineCount);
         var endLine = Math.Clamp(range.End.Line + 1, 1, doc.LineCount);
@@ -199,7 +198,7 @@ public sealed class InlineHintElementGenerator : VisualLineElementGenerator
 
 
 /// <summary>按语义令牌调色板为可见文本着色；开关关闭或能力缺失时不接入，回落到 TextMate 语法着色。</summary>
-public sealed class SemanticTokenColorizer : AvaloniaEdit.Rendering.DocumentColorizingTransformer
+public sealed class SemanticTokenColorizer : DocumentColorizingTransformer
 {
     public IReadOnlyList<LspSemanticToken> Tokens { get; set; } = [];
     public bool Enabled { get; set; }

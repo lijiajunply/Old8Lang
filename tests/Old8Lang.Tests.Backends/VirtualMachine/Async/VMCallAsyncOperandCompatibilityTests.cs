@@ -42,7 +42,7 @@ public class VMCallAsyncOperandCompatibilityTests
         Assert.True(operands.Length >= 3);
 
         // 模拟旧格式: [argCount, funcName]
-        callAsyncInstruction.Operand = new object[] { operands[0], operands[1] };
+        callAsyncInstruction.Operand = new[] { operands[0], operands[1] };
 
         var vm = new VM(bytecodeFile);
         vm.Execute();

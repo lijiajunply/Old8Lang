@@ -1,8 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using Xunit;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -13,42 +9,7 @@ public class NumericSeparatorCrossModeTests
 {
     private static string CaptureOutput(string code, string mode)
     {
-        var writer = new StringWriter();
-        var original = TestOutput.Out;
-        TestOutput.SetOut(writer);
-        try
-        {
-            switch (mode)
-            {
-                case "interpreter":
-                {
-                    var interpreter = new LangInterpreter();
-                    interpreter.Build(code).Run(interpreter.Manager);
-                    break;
-                }
-                case "il":
-                {
-                    var interpreter = new LangInterpreter();
-                    Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "numeric_separator", interpreter)();
-                    break;
-                }
-                default:
-                {
-                    var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-                    new VM(bytecode).Execute();
-                    break;
-                }
-            }
-        }
-        finally
-        {
-            TestOutput.SetOut(original);
-        }
-
-        var output = writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');
-        return string.Join("\n", output.Split('\n')
-            .Where(line => !line.StartsWith("[编译信息]", StringComparison.Ordinal)
-                           && !line.StartsWith("[DEBUG]", StringComparison.Ordinal))).Trim();
+        return MigratedConformanceBridge.RunModeByName(code, mode).Trim();
     }
 
     [Fact]

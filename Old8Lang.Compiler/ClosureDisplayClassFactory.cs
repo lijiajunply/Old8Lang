@@ -30,13 +30,13 @@ internal static class ClosureDisplayClassFactory
         FuncLangValue func,
         LocalManager local,
         string methodName,
-        IReadOnlyList<FuncLangValueIlCompilerExtensions.CapturedLocalValue> capturedValues)
+        IReadOnlyList<FuncLangValueCaptureCellEmitter.CapturedLocalValue> capturedValues)
     {
         try
         {
             return Build(func, local, methodName, capturedValues);
         }
-        catch (Exception)
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             return null;
         }
@@ -46,7 +46,7 @@ internal static class ClosureDisplayClassFactory
         FuncLangValue func,
         LocalManager local,
         string methodName,
-        IReadOnlyList<FuncLangValueIlCompilerExtensions.CapturedLocalValue> capturedValues)
+        IReadOnlyList<FuncLangValueCaptureCellEmitter.CapturedLocalValue> capturedValues)
     {
         var funcLocal = FuncLangValueIlCompilerExtensions.CreateChildLocalManager(local, func.BlockStatement);
 
@@ -87,7 +87,7 @@ internal static class ClosureDisplayClassFactory
         FuncLangValueIlCompilerExtensions.ApplyLambdaParameterSourceTypes(func, funcLocal,
             local.ExpectedLambdaParamTypeInfos.Count > 0 ? local.ExpectedLambdaParamTypeInfos.Peek() : null);
 
-        var returnType = FuncLangValue.GetItemType(func.BlockStatement, funcLocal);
+        var returnType = FuncReturnTypeInferenceHelper.GetItemType(func.BlockStatement, funcLocal);
 
         Type delegateType;
         try
@@ -147,7 +147,7 @@ internal static class ClosureDisplayClassFactory
                 }
             }
 
-            var constructor = typeBuilder.DefineDefaultConstructor(MethodAttributes.Public);
+            _ = typeBuilder.DefineDefaultConstructor(MethodAttributes.Public);
             var invokeBuilder = typeBuilder.DefineMethod(
                 "Invoke", MethodAttributes.Public, returnType, parameterTypes);
             var invokeIl = invokeBuilder.GetILGenerator(64 * 1024);
@@ -190,7 +190,7 @@ internal static class ClosureDisplayClassFactory
         {
             var environmentField = typeBuilder.DefineField(
                 "__environment", typeof(object[]), FieldAttributes.Public);
-            var constructor = typeBuilder.DefineDefaultConstructor(MethodAttributes.Public);
+            _ = typeBuilder.DefineDefaultConstructor(MethodAttributes.Public);
             var invokeBuilder = typeBuilder.DefineMethod(
                 "Invoke", MethodAttributes.Public, returnType, parameterTypes);
             var invokeIl = invokeBuilder.GetILGenerator(64 * 1024);
@@ -266,6 +266,7 @@ internal static class ClosureDisplayClassFactory
         ILGenerator ilGenerator,
         Type returnType)
     {
+        _ = returnType;
         // 统一出口标签：保护区域（try/catch/finally）内的 return 必须用 leave 离开。
         funcLocal.ReturnLabel = ilGenerator.DefineLabel();
         ilGenerator.BeginExceptionBlock();

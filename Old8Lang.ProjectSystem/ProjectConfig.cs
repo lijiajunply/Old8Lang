@@ -118,8 +118,7 @@ public class ProjectConfig : PackageConfiguration
             };
             return JsonSerializer.Deserialize<ProjectConfig>(json, options);
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is JsonException or IOException or NotSupportedException or ArgumentException or InvalidOperationException) {
             Console.WriteLine($"Error loading project config from {filePath}: {ex.Message}");
             return null;
         }

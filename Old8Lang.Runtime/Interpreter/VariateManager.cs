@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
@@ -55,10 +54,10 @@ public partial class VariateManager
         var previous = _currentNativeCallManager;
         _currentNativeCallManager = manager;
         IDisposable? contextScope = null;
-        if (Old8Lang.Runtime.NativeCallContext.Current is null or Old8Lang.Runtime.InterpreterNativeCallContext)
+        if (Runtime.NativeCallContext.Current is null or Runtime.InterpreterNativeCallContext)
         {
-            contextScope = Old8Lang.Runtime.NativeCallContext.Push(
-                new Old8Lang.Runtime.InterpreterNativeCallContext(manager));
+            contextScope = Runtime.NativeCallContext.Push(
+                new Runtime.InterpreterNativeCallContext(manager));
         }
 
         return new NativeCallManagerScope(previous, contextScope);
@@ -85,15 +84,15 @@ public partial class VariateManager
     /// <summary>实例级输出流；未显式设置时回退到当前异步执行上下文的 ExecutionOutput。</summary>
     public TextWriter Output
     {
-        get => Old8Lang.Runtime.ExecutionOutput.Out;
-        set => Old8Lang.Runtime.ExecutionOutput.SetOut(value);
+        get => field ?? ExecutionOutput.Out;
+        set => field = value;
     }
 
     /// <summary>
     /// 当前会话的扩展方法作用域。克隆作用域与模块执行管理器按引用共享，
     /// 使同一脚本/模块导入链内的 <c>extension</c> 声明只对该会话可见。
     /// </summary>
-    public Old8Lang.InstanceMethods.Core.ExtensionMethodScope Extensions { get; set; } = new();
+    public InstanceMethods.Core.ExtensionMethodScope Extensions { get; set; } = new();
 
     /// <summary>
     /// 当前执行上下文可见的 DSL 插件目录。
@@ -101,7 +100,7 @@ public partial class VariateManager
     /// <remarks>
     /// 默认是共享的空目录；宿主装配插件后显式传入冻结目录，克隆作用域时随执行状态复制。
     /// </remarks>
-    public Old8Lang.Runtime.Dsl.DslPluginDirectory DslPlugins { get; set; } = Old8Lang.Runtime.Dsl.DslPluginDirectory.Empty;
+    public Runtime.Dsl.DslPluginDirectory DslPlugins { get; set; } = Runtime.Dsl.DslPluginDirectory.Empty;
 
     /// <summary>
     /// 当前源代码文件路径
@@ -149,22 +148,22 @@ public partial class VariateManager
     /// <summary>
     /// 当前正在执行声明收集的块内前向类声明栈（按 VariateManager 实例隔离，供冒号继承解析前向引用）。
     /// </summary>
-    private readonly Stack<Dictionary<string, AST.Statement.ClassSyntax>> _pendingClassSyntaxesStack = new();
+    private readonly Stack<Dictionary<string, ClassSyntax>> _pendingClassSyntaxesStack = new();
 
     /// <summary>
     /// 将块内所有顶层类声明（以及静态导入的本地模块中的类声明，仅做 AST 扫描无副作用）登记到当前上下文的前向符号表。
     /// </summary>
-    public bool PushPendingClassDeclarations(AST.Statement.BlockStatement block)
+    public bool PushPendingClassDeclarations(BlockStatement block)
     {
-        Dictionary<string, AST.Statement.ClassSyntax>? pendingClasses = null;
+        Dictionary<string, ClassSyntax>? pendingClasses = null;
         foreach (var statement in block.ImportStatements.Concat(block.OtherStatements))
         {
-            if (statement is AST.Statement.ClassInit classInit)
+            if (statement is ClassInit classInit)
             {
-                pendingClasses ??= new Dictionary<string, AST.Statement.ClassSyntax>(StringComparer.Ordinal);
+                pendingClasses ??= new Dictionary<string, ClassSyntax>(StringComparer.Ordinal);
                 pendingClasses.TryAdd(classInit.Syntax.ClassName, classInit.Syntax);
             }
-            else if (statement is AST.Statement.ImportStatement { IsDynamicImport: false } importStatement)
+            else if (statement is ImportStatement { IsDynamicImport: false } importStatement)
             {
                 CollectImportedClassSyntaxes(importStatement, ref pendingClasses);
             }
@@ -180,8 +179,8 @@ public partial class VariateManager
     }
 
     private void CollectImportedClassSyntaxes(
-        AST.Statement.ImportStatement importStatement,
-        ref Dictionary<string, AST.Statement.ClassSyntax>? pendingClasses)
+        ImportStatement importStatement,
+        ref Dictionary<string, ClassSyntax>? pendingClasses)
     {
         try
         {
@@ -205,10 +204,10 @@ public partial class VariateManager
 
             var host = RuntimeVisitors.CreateInterpreterHost(StandardLibraries);
             var moduleBlock = host.BuildModule(File.ReadAllText(resolution.ResolvedPath), resolution.ResolvedPath);
-            var moduleClasses = new Dictionary<string, AST.Statement.ClassSyntax>(StringComparer.Ordinal);
+            var moduleClasses = new Dictionary<string, ClassSyntax>(StringComparer.Ordinal);
             foreach (var stmt in moduleBlock.ImportStatements.Concat(moduleBlock.OtherStatements))
             {
-                if (stmt is AST.Statement.ClassInit importedClass)
+                if (stmt is ClassInit importedClass)
                 {
                     moduleClasses.TryAdd(importedClass.Syntax.ClassName, importedClass.Syntax);
                 }
@@ -219,7 +218,7 @@ public partial class VariateManager
                 return;
             }
 
-            pendingClasses ??= new Dictionary<string, AST.Statement.ClassSyntax>(StringComparer.Ordinal);
+            pendingClasses ??= new Dictionary<string, ClassSyntax>(StringComparer.Ordinal);
             var specifiers = importStatement.GetImportSpecifiers();
             if (importStatement.GetFromClause() && specifiers.Count > 0)
             {
@@ -239,8 +238,7 @@ public partial class VariateManager
                 }
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 探测失败不影响正常执行/编译流程
         }
     }
@@ -259,7 +257,7 @@ public partial class VariateManager
     /// <summary>
     /// 在当前上下文的前向类声明栈中查找类语法。
     /// </summary>
-    public bool TryGetPendingClassSyntax(string name, out AST.Statement.ClassSyntax? syntax)
+    public bool TryGetPendingClassSyntax(string name, out ClassSyntax? syntax)
     {
         foreach (var scopeClasses in _pendingClassSyntaxesStack)
         {
@@ -473,7 +471,7 @@ public partial class VariateManager
     /// <summary>
     /// 解释执行的调试探针（DAP 解释模式使用）；为 null 时代码路径完全不变。
     /// </summary>
-    public Old8Lang.Debugging.IDebugExecutionHook? DebugHook { get; set; }
+    public Debugging.IDebugExecutionHook? DebugHook { get; set; }
 
     /// <summary>
     /// 获取当前可见的所有变量（当前作用域优先，向上合并，重名以最近作用域为准）。
@@ -855,7 +853,7 @@ public partial class VariateManager
     /// <summary>
     /// 当前函数的泛型类型参数映射（用于泛型函数和泛型类方法）
     /// </summary>
-    public Dictionary<string, TypeSystem.ITypeInfo>? CurrentFunctionTypeArgumentMapping { get; set; }
+    public Dictionary<string, ITypeInfo>? CurrentFunctionTypeArgumentMapping { get; set; }
 
     /// <summary>
     /// 当前是否处于类内部
@@ -1045,12 +1043,12 @@ public partial class VariateManager
                     InvalidateFunctionCallCache();
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // defer中的异常被捕获并打印，但继续执行后续defer
                 // 这符合Go语言defer的语义
-                Old8Lang.Runtime.ExecutionOutput.ErrorWriteLine($"Defer执行异常: {ex.Message}");
-                Old8Lang.Runtime.ExecutionOutput.ErrorWriteLine($"堆栈: {ex.StackTrace}");
+                ExecutionOutput.ErrorWriteLine($"Defer执行异常: {ex.Message}");
+                ExecutionOutput.ErrorWriteLine($"堆栈: {ex.StackTrace}");
             }
         }
     }

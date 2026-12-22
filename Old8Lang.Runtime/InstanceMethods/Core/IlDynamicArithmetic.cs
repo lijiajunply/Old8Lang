@@ -1,6 +1,7 @@
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using LangObject = Old8Lang.Runtime.LangObject;
+using System.Globalization;
 
 namespace Old8Lang.InstanceMethods.Core;
 
@@ -35,7 +36,7 @@ public static class IlDynamicArithmetic
 
         if ((left is int or double) && (right is int or double))
         {
-            return Convert.ToDouble(left) + Convert.ToDouble(right);
+            return Convert.ToDouble(left, CultureInfo.InvariantCulture) + Convert.ToDouble(right, CultureInfo.InvariantCulture);
         }
 
         return IlValueBridge.Unwrap(IlValueBridge.Wrap(left).Plus(IlValueBridge.Wrap(right)));
@@ -89,7 +90,7 @@ public static class IlDynamicArithmetic
 
         if ((left is int or double) && (right is int or double))
         {
-            return Convert.ToDouble(left) - Convert.ToDouble(right);
+            return Convert.ToDouble(left, CultureInfo.InvariantCulture) - Convert.ToDouble(right, CultureInfo.InvariantCulture);
         }
 
         return IlValueBridge.Unwrap(IlValueBridge.Wrap(left).Minus(IlValueBridge.Wrap(right)));
@@ -116,7 +117,7 @@ public static class IlDynamicArithmetic
 
         if ((left is int or double) && (right is int or double))
         {
-            return Convert.ToDouble(left) * Convert.ToDouble(right);
+            return Convert.ToDouble(left, CultureInfo.InvariantCulture) * Convert.ToDouble(right, CultureInfo.InvariantCulture);
         }
 
         return IlValueBridge.Unwrap(IlValueBridge.Wrap(left).Times(IlValueBridge.Wrap(right)));
@@ -141,13 +142,13 @@ public static class IlDynamicArithmetic
 
         if ((left is int or double) && (right is int or double))
         {
-            var rd = Convert.ToDouble(right);
+            var rd = Convert.ToDouble(right, CultureInfo.InvariantCulture);
             if (Math.Abs(rd) < 1e-12)
             {
                 throw new ZeroDivisionError(new SourcePosition());
             }
 
-            return Convert.ToDouble(left) / rd;
+            return Convert.ToDouble(left, CultureInfo.InvariantCulture) / rd;
         }
 
         return IlValueBridge.Unwrap(IlValueBridge.Wrap(left).Divide(IlValueBridge.Wrap(right)));
@@ -172,13 +173,13 @@ public static class IlDynamicArithmetic
 
         if ((left is int or double) && (right is int or double))
         {
-            var rd = Convert.ToDouble(right);
+            var rd = Convert.ToDouble(right, CultureInfo.InvariantCulture);
             if (Math.Abs(rd) < 1e-12)
             {
                 throw new ZeroDivisionError(new SourcePosition());
             }
 
-            return Convert.ToDouble(left) % rd;
+            return Convert.ToDouble(left, CultureInfo.InvariantCulture) % rd;
         }
 
         return IlValueBridge.Unwrap(IlValueBridge.Wrap(left).Mod(IlValueBridge.Wrap(right)));
@@ -204,7 +205,7 @@ public static class IlDynamicArithmetic
 
         if ((left is int or double) && (right is int or double))
         {
-            return Math.Pow(Convert.ToDouble(left), Convert.ToDouble(right));
+            return Math.Pow(Convert.ToDouble(left, CultureInfo.InvariantCulture), Convert.ToDouble(right, CultureInfo.InvariantCulture));
         }
 
         return IlValueBridge.Unwrap(IlValueBridge.Wrap(left).Power(IlValueBridge.Wrap(right)));

@@ -145,6 +145,8 @@ public class IdeShortcutBindingTests
         IdeKey key,
         IdeKeyModifiers modifiers)
     {
+        _ = key;
+        _ = modifiers;
         Assert.Null(Table.GetHint(commandId, preset, platform));
         Assert.DoesNotContain(
             Table.GetBindings(preset, platform),
@@ -403,7 +405,7 @@ public class IdeShortcutBindingTests
                     preset: ShortcutPreset.VSCode, platform: platform, commandContext: ctx);
                 Assert.Equal(ShortcutDispatchKind.SequenceWaiting, first.Kind);
                 var saveAll = Press(
-                    dispatcher, IdeKey.S, None,
+                    dispatcher, IdeKey.S, 
                     preset: ShortcutPreset.VSCode, platform: platform, commandContext: ctx);
                 AssertExecuted(saveAll, IdeCommandRegistry.FileSaveAll);
                 Assert.Equal("Ctrl+K, S", Table.GetHint(IdeCommandRegistry.FileSaveAll, ShortcutPreset.VSCode, platform));
@@ -488,7 +490,7 @@ public class IdeShortcutBindingTests
 
         // 按住 F5：首次 Execute，重复事件 Swallow 且不产生命令；松开后再按仍可执行
         var dispatcher = new ShortcutDispatcher();
-        var idleCtx = CommandCtx(ShortcutPreset.VSCode, IdePlatform.Windows);
+        var idleCtx = CommandCtx();
         var firstPress = Press(dispatcher, IdeKey.F5, commandContext: idleCtx);
         AssertExecuted(firstPress, IdeCommandRegistry.DebugStart);
 
@@ -679,7 +681,7 @@ public class IdeShortcutBindingTests
         AssertPassThrough(Press(
             new ShortcutDispatcher(), IdeKey.Enter, Alt,
             preset: ShortcutPreset.VS, platform: IdePlatform.Windows,
-            commandContext: CommandCtx(ShortcutPreset.VS, IdePlatform.Windows)));
+            commandContext: CommandCtx(ShortcutPreset.VS)));
         AssertUnbound(ShortcutPreset.VS, IdePlatform.Windows, IdeCommandRegistry.RunStop, IdeKey.Period, Ctrl);
         AssertUnbound(ShortcutPreset.VS, IdePlatform.Windows, IdeCommandRegistry.DebugPause, IdeKey.F6, None);
     }
@@ -693,7 +695,7 @@ public class IdeShortcutBindingTests
     {
         const ShortcutPreset vs = ShortcutPreset.VS;
         const IdePlatform win = IdePlatform.Windows;
-        var vsCtx = CommandCtx(vs, win);
+        var vsCtx = CommandCtx(vs);
 
         var gestures = new (IdeKey Key, IdeKeyModifiers Mods)[]
         {
@@ -855,7 +857,7 @@ public class IdeShortcutBindingTests
                         IdeCommandRegistry.EditUncommentLines,
                         IdeCommandRegistry.EditFormat
                     },
-                    candidates!.Select(c => c.CommandId).ToArray());
+                    candidates.Select(c => c.CommandId).ToArray());
                 Assert.Equal("注释", candidates[0].Label);
                 Assert.Equal("取消注释", candidates[1].Label);
                 Assert.Equal("格式化", candidates[2].Label);
@@ -876,14 +878,14 @@ public class IdeShortcutBindingTests
     {
         const ShortcutPreset vs = ShortcutPreset.VS;
         const IdePlatform win = IdePlatform.Windows;
-        var ctx = CommandCtx(vs, win);
+        var ctx = CommandCtx(vs);
 
         // Esc 取消：返回 Swallow + 提示，清空等待
         var escDispatcher = new ShortcutDispatcher();
         Assert.Equal(
             ShortcutDispatchKind.SequenceWaiting,
             Press(escDispatcher, IdeKey.K, Ctrl, preset: vs, platform: win, commandContext: ctx).Kind);
-        var esc = Press(escDispatcher, IdeKey.Escape, None, preset: vs, platform: win, commandContext: ctx);
+        var esc = Press(escDispatcher, IdeKey.Escape,  preset: vs, platform: win, commandContext: ctx);
         Assert.Equal(ShortcutDispatchKind.Swallow, esc.Kind);
         Assert.True(esc.Handled);
         Assert.Null(esc.CommandId);
@@ -916,7 +918,7 @@ public class IdeShortcutBindingTests
         Assert.Equal(
             ShortcutDispatchKind.SequenceWaiting,
             Press(plainDispatcher, IdeKey.K, Ctrl, preset: vs, platform: win, commandContext: ctx).Kind);
-        var plain = Press(plainDispatcher, IdeKey.C, None, preset: vs, platform: win, commandContext: ctx);
+        var plain = Press(plainDispatcher, IdeKey.C,  preset: vs, platform: win, commandContext: ctx);
         Assert.Equal(ShortcutDispatchKind.PassThrough, plain.Kind);
         Assert.Null(plain.CommandId);
         Assert.False(string.IsNullOrWhiteSpace(plain.StatusMessage));
@@ -939,7 +941,7 @@ public class IdeShortcutBindingTests
     {
         const ShortcutPreset vs = ShortcutPreset.VS;
         const IdePlatform win = IdePlatform.Windows;
-        var ctx = CommandCtx(vs, win);
+        var ctx = CommandCtx(vs);
 
         // 默认超时为 2 秒
         Assert.Equal(2000, ShortcutBindingTable.DefaultSequenceTimeoutMs);
@@ -989,7 +991,7 @@ public class IdeShortcutBindingTests
         Assert.Equal(
             ShortcutDispatchKind.SequenceWaiting,
             Press(presetDispatcher, IdeKey.K, Ctrl, preset: vs, platform: win, commandContext: ctx).Kind);
-        var legacyCtx = CommandCtx(ShortcutPreset.VSCode, win);
+        var legacyCtx = CommandCtx();
         var afterPresetChange = Press(
             presetDispatcher, IdeKey.C, Ctrl,
             preset: ShortcutPreset.VSCode, platform: win, commandContext: legacyCtx);
@@ -1061,8 +1063,8 @@ public class IdeShortcutBindingTests
 
             var candidates = first.SequenceCandidates;
             Assert.NotNull(candidates);
-            Assert.Single(candidates!);
-            Assert.Equal(IdeCommandRegistry.ViewShowProblems, candidates![0].CommandId);
+            Assert.Single(candidates);
+            Assert.Equal(IdeCommandRegistry.ViewShowProblems, candidates[0].CommandId);
             Assert.Equal(new ShortcutGesture(IdeKey.E, Ctrl), candidates[0].Gesture);
             Assert.Equal("显示问题", candidates[0].Label);
 
@@ -1336,12 +1338,13 @@ public class IdeShortcutBindingTests
         var registry = NewRegistry();
         using var engine = new UnifiedSearchEngine(registry, debounceDelay: TimeSpan.Zero);
         var vsCtx = CommandCtx(
-            ShortcutPreset.VS, IdePlatform.Windows,
+            ShortcutPreset.VS, 
             hasUnsavedDocuments: true, hasLocatableProblems: true);
-        var vscodeCtx = CommandCtx(ShortcutPreset.VSCode, IdePlatform.Windows);
+        var vscodeCtx = CommandCtx();
 
         async Task<UnifiedSearchResult> SearchCommandsAsync(string query, IdeCommandContext context)
         {
+            // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
             var result = await engine.SearchAsync(
                 query,
                 UnifiedSearchScope.Commands,
@@ -1352,7 +1355,7 @@ public class IdeShortcutBindingTests
                 (_, _) => Task.FromResult<IReadOnlyList<SearchSymbolCandidate>>([]),
                 skipDebounce: true);
             Assert.NotNull(result);
-            return result!;
+            return result;
         }
 
         // 按 F5 查找：调试启动与继续都命中

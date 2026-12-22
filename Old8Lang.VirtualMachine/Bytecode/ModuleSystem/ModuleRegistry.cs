@@ -37,8 +37,6 @@ public class ModuleRegistry
         var normalizedSource = NormalizeSourceFile(sourceFile);
         if (_aliases.TryGetValue((normalizedSource, rawName), out var identity))
             return identity;
-        if (_modules.ContainsKey(rawName))
-            return rawName;
         return rawName;
     }
 
@@ -56,8 +54,7 @@ public class ModuleRegistry
         {
             return Path.GetFullPath(sourceFile);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             return sourceFile;
         }
     }

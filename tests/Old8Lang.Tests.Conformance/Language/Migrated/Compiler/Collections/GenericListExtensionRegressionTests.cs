@@ -1,4 +1,3 @@
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Collections;
 
@@ -20,9 +19,7 @@ Assert.Equal(7, result)
 Assert.Equal(8, result + 1)
 Assert.Equal(1, result.CompareTo(6))
 ";
-        var interpreter = new LangInterpreter();
-        var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter);
-        action();
+        Assert.Empty(MigratedConformanceBridge.Il(code, "test").Trim());
     }
 
     [Fact]
@@ -38,13 +35,11 @@ receiver <- {items}
 Assert.Equal(1, receiver.phaseOneCyclicArray())
 Assert.Equal(1, items.Length())
 ";
-        var interpreter = new LangInterpreter();
-        var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter);
-        action();
+        var manager = MigratedHostInspection.CompileAndRunIlWithManager(code, "test", "test");
         var items = Assert.IsType<AST.Expression.Value.ArrayLangValue>(
-            interpreter.Manager.GetValue(new AST.Expression.LangId("items")));
+            manager.GetValue(new AST.Expression.LangId("items")));
         var receiver = Assert.IsType<AST.Expression.Value.ListLangValue>(
-            interpreter.Manager.GetValue(new AST.Expression.LangId("receiver")));
+            manager.GetValue(new AST.Expression.LangId("receiver")));
         Assert.Same(items, items.RunResult[0]);
         Assert.Same(items, receiver.Values[0]);
     }
@@ -59,9 +54,7 @@ extension list<T> where T: struct {
 values <- {1, ""text""}
 values.phaseOneMixedConstraint()
 ";
-        var interpreter = new LangInterpreter();
-        var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter);
-        Assert.Throws<Old8Lang.Error.TypeError>(action);
+        Assert.Throws<Error.TypeError>(() => MigratedConformanceBridge.Il(code, "test"));
     }
 
     [Fact]
@@ -74,9 +67,7 @@ extension int {
 value <- 3
 Assert.Equal(8, value.phaseOneAdd(5))
 ";
-        var interpreter = new LangInterpreter();
-        var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter);
-        action();
+        Assert.Empty(MigratedConformanceBridge.Il(code, "test").Trim());
     }
 
     [Fact]
@@ -94,9 +85,7 @@ items.phaseOneAppend()
 Assert.Equal(4, items.Count())
 Assert.Equal(4, alias[3])
 ";
-        var interpreter = new LangInterpreter();
-        var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter);
-        action();
+        Assert.Empty(MigratedConformanceBridge.Il(code, "test").Trim());
     }
 
     [Fact]
@@ -115,9 +104,7 @@ extension list<T> {
 items <- {1, 2, 3}
 Assert.Equal(6, items.phaseOneListSum())
 ";
-        var interpreter = new LangInterpreter();
-        var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter);
-        action();
+        Assert.Empty(MigratedConformanceBridge.Il(code, "test").Trim());
     }
 
     [Fact]
@@ -137,9 +124,7 @@ returned.phaseOneGrowFirst(4)
 Assert.Equal({{1, 2, 3, 4}}, nested)
 Assert.Equal({1, 2, 3, 4}, innerAlias)
 ";
-        var interpreter = new LangInterpreter();
-        var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter);
-        action();
+        Assert.Empty(MigratedConformanceBridge.Il(code, "test").Trim());
     }
 
     [Fact]
@@ -158,9 +143,7 @@ receiver.phaseOneAppendTo(argument)
 Assert.Equal(2, alias.Count())
 Assert.Equal(9, argument[1])
 ";
-        var interpreter = new LangInterpreter();
-        var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter);
-        action();
+        Assert.Empty(MigratedConformanceBridge.Il(code, "test").Trim());
     }
 
     [Fact]
@@ -173,9 +156,7 @@ extension list<T> where T: struct {
 values <- {1}
 Assert.Equal(1, values.phaseOneValueOnly())
 ";
-        var interpreter = new LangInterpreter();
-        var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(validCode), "test", interpreter);
-        action();
+        Assert.Empty(MigratedConformanceBridge.Il(validCode, "test").Trim());
 
         const string invalidCode = @"
 extension list<T> where T: struct {
@@ -184,9 +165,8 @@ extension list<T> where T: struct {
 values <- {""text""}
 values.phaseOneStructOnly()
 ";
-        var invalidInterpreter = new LangInterpreter();
-        var invalidAction = Old8Lang.Compiler.Compiler.Compile(invalidInterpreter.Build(invalidCode), "test", invalidInterpreter);
-        Assert.Throws<Old8Lang.Error.TypeError>(invalidAction);
+        Assert.Throws<Error.TypeError>(() =>
+            MigratedConformanceBridge.Il(invalidCode, "test"));
 
         const string targetBindingCode = @"
 extension list<T> {
@@ -195,10 +175,8 @@ extension list<T> {
 values <- {1}
 values.phaseOneTypedReturn()
 ";
-        var bindingInterpreter = new LangInterpreter();
-        var bindingAction = Old8Lang.Compiler.Compiler.Compile(
-            bindingInterpreter.Build(targetBindingCode), "test", bindingInterpreter);
-        Assert.Throws<Old8Lang.Error.TypeError>(bindingAction);
+        Assert.Throws<Error.TypeError>(() =>
+            MigratedConformanceBridge.Il(targetBindingCode, "test"));
     }
 
     [Fact]
@@ -227,8 +205,7 @@ otherAlias <- other
 d.mutateNested(other)
 Assert.Equal(99, otherAlias[""added""])
 ";
-        var interpreter = new LangInterpreter();
-        Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter)();
+        Assert.Empty(MigratedConformanceBridge.Il(code, "test").Trim());
     }
 
     [Fact]
@@ -249,8 +226,7 @@ Assert.Equal(100, arr[0])
 Assert.Equal(100, alias[0])
 Assert.Equal(3, arr.Length())
 ";
-        var interpreter = new LangInterpreter();
-        Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter)();
+        Assert.Empty(MigratedConformanceBridge.Il(code, "test").Trim());
     }
 
     [Fact]
@@ -275,8 +251,7 @@ Assert.Equal(5, emptyList.fallbackValue(5))
 Assert.Equal(0, emptyArr.arrayLen())
 Assert.Equal(0, emptyDict.entryCount())
 ";
-        var interpreter = new LangInterpreter();
-        Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter)();
+        Assert.Empty(MigratedConformanceBridge.Il(code, "test").Trim());
     }
 
     [Fact]
@@ -291,21 +266,12 @@ res <- d.crossOk()
 Assert.Equal(2, res)
 ";
         // Interpreter
-        var interp = new LangInterpreter();
-        interp.Build(validCode).Run(interp.Manager);
+        Assert.Empty(MigratedConformanceBridge.Interpreter(validCode).Trim());
         // IL
-        var ilInterp = new LangInterpreter();
-        Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(validCode), "test", ilInterp)();
+        Assert.Empty(MigratedConformanceBridge.Il(validCode, "test").Trim());
         // VM (including bytecode serialization roundtrip)
-        var bytecode = VirtualMachine.CompileHelper.CompileToBytecode(validCode);
-        using var ms = new MemoryStream();
-        using (var writer = new BinaryWriter(ms, System.Text.Encoding.UTF8, leaveOpen: true))
-            bytecode.WriteTo(writer);
-        ms.Position = 0;
-        Bytecode.BytecodeFile reloaded;
-        using (var reader = new BinaryReader(ms, System.Text.Encoding.UTF8, leaveOpen: true))
-            reloaded = Bytecode.BytecodeFile.ReadFrom(reader);
-        var vm = new Old8Lang.Bytecode.VM.VirtualMachine(reloaded);
+        // 宿主内省：直接执行以读取全局变量 res 的宿主值。
+        var vm = MigratedHostInspection.CreateVmRoundTrip(validCode);
         vm.Execute();
         Assert.Equal(2, vm.GetGlobalVariable("res"));
 
@@ -317,15 +283,14 @@ d <- {1: 2, 3: ""mismatch""}
 d.crossFail()
 ";
         // Interpreter rejects mismatched later entry
-        var badInterp = new LangInterpreter();
-        Assert.Throws<Old8Lang.Error.TypeError>(() => badInterp.Build(invalidCode).Run(badInterp.Manager));
+        Assert.Throws<Error.TypeError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, invalidCode));
         // IL rejects mismatched later entry
-        var badIlInterp = new LangInterpreter();
-        var badAction = Old8Lang.Compiler.Compiler.Compile(badIlInterp.Build(invalidCode), "test", badIlInterp);
-        Assert.Throws<Old8Lang.Error.TypeError>(badAction);
+        Assert.Throws<Error.TypeError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, invalidCode, "test"));
         // VM rejects mismatched later entry
-        var badVm = new Old8Lang.Bytecode.VM.VirtualMachine(VirtualMachine.CompileHelper.CompileToBytecode(invalidCode));
-        Assert.Throws<Old8Lang.Error.TypeError>(() => badVm.Execute());
+        Assert.Throws<Error.TypeError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, invalidCode));
     }
 
     [Fact]
@@ -339,10 +304,8 @@ extension list<T> where T: struct & new() {
 nums <- {10, 20}
 Assert.Equal(30, nums.extNewValid(30))
 ";
-        var interp1 = new LangInterpreter();
-        interp1.Build(validNew).Run(interp1.Manager);
-        var il1 = new LangInterpreter();
-        Old8Lang.Compiler.Compiler.Compile(il1.Build(validNew), "test", il1)();
+        Assert.Empty(MigratedConformanceBridge.Interpreter(validNew).Trim());
+        Assert.Empty(MigratedConformanceBridge.Il(validNew, "test").Trim());
 
         // 参数绑定违背 T = int
         const string badParam = @"
@@ -352,11 +315,10 @@ extension list<T> {
 nums <- {1, 2}
 nums.extParamCheck(""not an int"")
 ";
-        var badParamInterp = new LangInterpreter();
-        Assert.Throws<Old8Lang.Error.TypeError>(() => badParamInterp.Build(badParam).Run(badParamInterp.Manager));
-        var badParamIl = new LangInterpreter();
-        Assert.Throws<Old8Lang.Error.TypeError>(() =>
-            Old8Lang.Compiler.Compiler.Compile(badParamIl.Build(badParam), "test", badParamIl)());
+        Assert.Throws<Error.TypeError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, badParam));
+        Assert.Throws<Error.TypeError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, badParam, "test"));
 
         // class & new() 约束对 Old8Lang 自定义类生效（有/无无参 init）
         const string userClassNewValid = @"
@@ -370,8 +332,7 @@ extension list<T> where T: class & new() {
 items <- {WithDefault()}
 Assert.Equal(1, items.extClassNewOk())
 ";
-        var uInterp = new LangInterpreter();
-        uInterp.Build(userClassNewValid).Run(uInterp.Manager);
+        Assert.Empty(MigratedConformanceBridge.Interpreter(userClassNewValid).Trim());
 
         const string userClassNewInvalid = @"
 class NoDefault {
@@ -384,8 +345,8 @@ extension list<T> where T: class & new() {
 items <- {NoDefault(5)}
 items.extClassNewFail()
 ";
-        var uBadInterp = new LangInterpreter();
-        Assert.Throws<Old8Lang.Error.TypeError>(() => uBadInterp.Build(userClassNewInvalid).Run(uBadInterp.Manager));
+        Assert.Throws<Error.TypeError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, userClassNewInvalid));
 
         // VM class 约束拒绝值类型
         const string vmClassFail = @"
@@ -395,7 +356,7 @@ extension list<T> where T: class {
 nums <- {1, 2}
 nums.vmClassOnly()
 ";
-        var vmFail = new Old8Lang.Bytecode.VM.VirtualMachine(VirtualMachine.CompileHelper.CompileToBytecode(vmClassFail));
-        Assert.Throws<Old8Lang.Error.TypeError>(() => vmFail.Execute());
+        Assert.Throws<Error.TypeError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, vmClassFail));
     }
 }

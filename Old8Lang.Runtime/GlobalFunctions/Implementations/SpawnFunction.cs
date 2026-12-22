@@ -4,7 +4,6 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
-using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
@@ -131,11 +130,13 @@ public sealed class SpawnFunction : BaseGlobalFunction
 
                 // 设置线程结果
                 // 直接保存 funcResult 对象，不进行转换
+                // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
                 tempThread?.SetResult(funcResult);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 设置线程异常
+                // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
                 tempThread?.SetException(ex);
             }
         }
@@ -299,6 +300,7 @@ public sealed class SpawnFunction : BaseGlobalFunction
             try
             {
                 var result = spawnFunc.Run(new VariateManager(), [.. arguments]);
+                // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
                 thread?.SetResult(result);
                 try
                 {
@@ -309,8 +311,9 @@ public sealed class SpawnFunction : BaseGlobalFunction
                     // 若兄弟线程正并发修改共享可变集合，回写将在后续线程退出或主线程结束时完成，不应覆盖当前线程的成功结果。
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
+                // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
                 thread?.SetException(ex);
             }
             finally

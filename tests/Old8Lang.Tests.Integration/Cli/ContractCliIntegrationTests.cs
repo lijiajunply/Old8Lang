@@ -19,8 +19,7 @@ public class ContractCliIntegrationTests : IDisposable
         {
             Directory.Delete(_directory, recursive: true);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 清理失败不影响断言结果
         }
     }

@@ -3,7 +3,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:models="using:Old8Lang.Ide.Models"
         xmlns:vm="using:Old8Lang.Ide.ViewModels"
-        xmlns:prof="using:Old8Lang.Ide.Core.Profiler"
         x:Class="Old8Lang.Ide.Views.Shell.ReferencesPanelView"
         x:DataType="vm:MainViewModel">
 

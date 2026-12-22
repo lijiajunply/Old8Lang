@@ -1,7 +1,5 @@
 using Old8Lang.AST.Statement;
 using Old8Lang.LangParser;
-using Old8Lang.Tests.Parser.Infrastructure;
-using Old8Lang.Tests.Shared.IO;
 
 namespace Old8Lang.Tests.Parser.Differential;
 

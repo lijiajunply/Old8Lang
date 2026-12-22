@@ -25,7 +25,7 @@ public class TypeConstraintSolver(TypeInferenceContext context, TypeInferenceCon
 
             if (config.DebugOutput)
             {
-                Console.WriteLine($"\n=== 类型推断迭代 {iteration} ===");
+                ExecutionOutput.WriteLine($"\n=== 类型推断迭代 {iteration} ===");
             }
 
             // 按优先级排序约束（置信度高的优先）
@@ -87,7 +87,7 @@ public class TypeConstraintSolver(TypeInferenceContext context, TypeInferenceCon
                             context.BindTypeVariable(typeVar, merged);
                             if (config.DebugOutput)
                             {
-                                Console.WriteLine($"  ✓ 合并冲突: {typeVar} = {merged.Name}({existingBinding.Name} + {constraint.TargetType.Name})");
+                                ExecutionOutput.WriteLine($"  ✓ 合并冲突: {typeVar} = {merged.Name}({existingBinding.Name} + {constraint.TargetType.Name})");
                             }
                             return true;
                         }
@@ -95,7 +95,7 @@ public class TypeConstraintSolver(TypeInferenceContext context, TypeInferenceCon
 
                     if (config.DebugOutput)
                     {
-                        Console.WriteLine($"  ⚠️  约束冲突: {typeVar} 已绑定为 {existingBinding.Name}，新约束要求 {constraint.TargetType.Name}");
+                        ExecutionOutput.WriteLine($"  ⚠️  约束冲突: {typeVar} 已绑定为 {existingBinding.Name}，新约束要求 {constraint.TargetType.Name}");
                     }
                     return false;
                 }
@@ -107,7 +107,7 @@ public class TypeConstraintSolver(TypeInferenceContext context, TypeInferenceCon
                     context.BindTypeVariable(typeVar, refinedType);
                     if (config.DebugOutput)
                     {
-                        Console.WriteLine($"  ✓ 精化类型: {typeVar} = {refinedType.Name}");
+                        ExecutionOutput.WriteLine($"  ✓ 精化类型: {typeVar} = {refinedType.Name}");
                     }
                     return true;
                 }
@@ -125,13 +125,13 @@ public class TypeConstraintSolver(TypeInferenceContext context, TypeInferenceCon
 
                 if (config.DebugOutput)
                 {
-                    Console.WriteLine($"  ✓ 绑定类型: {typeVar} = {constraint.TargetType.Name} (置信度: {constraint.Confidence:F2})");
+                    ExecutionOutput.WriteLine($"  ✓ 绑定类型: {typeVar} = {constraint.TargetType.Name} (置信度: {constraint.Confidence:F2})");
                 }
                 return true;
             }
             else if (config.DebugOutput)
             {
-                Console.WriteLine($"  ⚠️  置信度过低: {typeVar} = {constraint.TargetType.Name} (置信度: {constraint.Confidence:F2} < {config.MinimumConfidence:F2})");
+                ExecutionOutput.WriteLine($"  ⚠️  置信度过低: {typeVar} = {constraint.TargetType.Name} (置信度: {constraint.Confidence:F2} < {config.MinimumConfidence:F2})");
             }
         }
 
@@ -168,7 +168,7 @@ public class TypeConstraintSolver(TypeInferenceContext context, TypeInferenceCon
 
                     if (config.DebugOutput)
                     {
-                        Console.WriteLine($"  ✓ 多约束推断: {typeVar} = {inferredType.Name}");
+                        ExecutionOutput.WriteLine($"  ✓ 多约束推断: {typeVar} = {inferredType.Name}");
                     }
                 }
             }
@@ -353,10 +353,10 @@ public class TypeConstraintSolver(TypeInferenceContext context, TypeInferenceCon
         {
             if (config.DebugOutput)
             {
-                Console.WriteLine($"\n⚠️  {unresolvedConstraints.Count} 个约束未解决:");
+                ExecutionOutput.WriteLine($"\n⚠️  {unresolvedConstraints.Count} 个约束未解决:");
                 foreach (var constraint in unresolvedConstraints)
                 {
-                    Console.WriteLine($"  - {constraint}");
+                    ExecutionOutput.WriteLine($"  - {constraint}");
                 }
             }
 
@@ -370,7 +370,7 @@ public class TypeConstraintSolver(TypeInferenceContext context, TypeInferenceCon
                         context.BindTypeVariable(constraint.TypeVariable, typeof(object));
                         if (config.DebugOutput)
                         {
-                            Console.WriteLine($"  ✓ 回退到动态类型: {constraint.TypeVariable} = object");
+                            ExecutionOutput.WriteLine($"  ✓ 回退到动态类型: {constraint.TypeVariable} = object");
                         }
                     }
                 }
@@ -388,14 +388,14 @@ public class TypeConstraintSolver(TypeInferenceContext context, TypeInferenceCon
     /// </summary>
     private void PrintSolutionSummary()
     {
-        Console.WriteLine("\n=== 类型推断结果 ===");
-        Console.WriteLine($"总约束数: {context.Constraints.Count}");
-        Console.WriteLine($"已解决类型变量数: {context.TypeVariableBindings.Count}");
+        ExecutionOutput.WriteLine("\n=== 类型推断结果 ===");
+        ExecutionOutput.WriteLine($"总约束数: {context.Constraints.Count}");
+        ExecutionOutput.WriteLine($"已解决类型变量数: {context.TypeVariableBindings.Count}");
 
-        Console.WriteLine("\n类型绑定:");
-        foreach (var (varName, type) in context.TypeVariableBindings.OrderBy(kv => kv.Key))
+        ExecutionOutput.WriteLine("\n类型绑定:");
+        foreach (var (varName, type) in context.TypeVariableBindings.OrderBy(kv => kv.Key, StringComparer.Ordinal))
         {
-            Console.WriteLine($"  {varName} = {type.Name}");
+            ExecutionOutput.WriteLine($"  {varName} = {type.Name}");
         }
     }
 }

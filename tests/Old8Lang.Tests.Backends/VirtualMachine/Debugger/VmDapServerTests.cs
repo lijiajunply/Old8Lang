@@ -38,8 +38,7 @@ public class VmDapServerTests : IDisposable
                 Directory.Delete(_tempDir, recursive: true);
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略临时目录清理异常
         }
     }
@@ -123,7 +122,7 @@ public class VmDapServerTests : IDisposable
 
         var localsRef = localsScope!["variablesReference"]!.GetValue<int>();
         var globalsRef = globalsScope!["variablesReference"]!.GetValue<int>();
-        var runtimeRef = runtimeScope!["variablesReference"]!.GetValue<int>();
+        var runtimeRef = runtimeScope["variablesReference"]!.GetValue<int>();
 
         var localsResp = await client.SendRequestAsync("variables", new JsonObject { ["variablesReference"] = localsRef });
         var locals = localsResp["body"]!["variables"]!.AsArray()
@@ -517,7 +516,8 @@ public class VmDapServerTests : IDisposable
 
         await client.SendRequestAsync("configurationDone", new JsonObject());
         // 被 catch 的异常不应命中 uncaught 断点：直接正常结束
-        await client.WaitForEventAsync("terminated");
+        var terminated = await client.WaitForEventAsync("terminated");
+        Assert.Equal("terminated", terminated["event"]!.GetValue<string>());
         await client.SendRequestAsync("disconnect", new JsonObject());
         await c2s.Writer.CompleteAsync();
         await serverTask.WaitAsync(TimeSpan.FromSeconds(5));
@@ -1022,8 +1022,8 @@ public class VmDapServerTests : IDisposable
             while (true)
             {
                 var msg = await ReadMessageAsync(cts.Token);
-                Assert.NotNull(msg); Assert.IsAssignableFrom<object>(msg);
-                if (msg!["type"]?.GetValue<string>() == "response" &&
+                Assert.NotNull(msg);
+                if (msg["type"]?.GetValue<string>() == "response" &&
                     msg["request_seq"]?.GetValue<int>() == seq)
                 {
                     return msg;
@@ -1056,8 +1056,8 @@ public class VmDapServerTests : IDisposable
             while (true)
             {
                 var msg = await ReadMessageAsync(cts.Token);
-                Assert.NotNull(msg); Assert.IsAssignableFrom<object>(msg);
-                if (msg!["type"]?.GetValue<string>() == "event")
+                Assert.NotNull(msg);
+                if (msg["type"]?.GetValue<string>() == "event")
                 {
                     if (msg["event"]?.GetValue<string>() == eventName)
                     {

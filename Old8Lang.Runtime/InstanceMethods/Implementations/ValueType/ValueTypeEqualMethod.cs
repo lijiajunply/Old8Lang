@@ -15,10 +15,10 @@ namespace Old8Lang.InstanceMethods.Implementations.ValueType;
 public class ValueTypeEqualMethod : BaseValueTypeMethod
 {
     public override string[] Names => ["Equal", "equal", "EqualsTo", "equalsTo"];
-    public override string[]? ParameterNames => ["otherValue"];
+    public override string[] ParameterNames => ["otherValue"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 1;
-    public override Type? DeclaredReturnType => typeof(BoolLangValue);
+    public override Type DeclaredReturnType => typeof(BoolLangValue);
 
     protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
         VariateManager manager, SourcePosition position)
@@ -48,7 +48,7 @@ public class ValueTypeEqualMethod : BaseValueTypeMethod
         return typeof(bool);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (arguments.Length != 1)
         {

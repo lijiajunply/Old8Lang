@@ -247,6 +247,34 @@ def load_conformance_defects(path: Path, errors: list[str]) -> list[dict]:
     return entries
 
 
+def load_persisted_il_gaps(path: Path, errors: list[str]) -> list[str]:
+    if not path.exists():
+        fail(errors, f"缺陷基线不存在: {path}")
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        fail(errors, f"缺陷基线解析失败 {path}: {exc}")
+        return []
+    gaps = data.get("persistedIlVerificationGaps")
+    if not isinstance(gaps, list):
+        fail(errors, f"缺陷基线缺少 persistedIlVerificationGaps 数组: {path}")
+        return []
+    case_ids: list[str] = []
+    seen: set[str] = set()
+    for entry in gaps:
+        case_id = entry.get("caseId") if isinstance(entry, dict) else None
+        if not case_id or not str(case_id).strip():
+            fail(errors, f"persistedIlVerificationGaps 存在空 caseId: {path}")
+            continue
+        if case_id in seen:
+            fail(errors, f"persistedIlVerificationGaps 存在重复 caseId: {case_id}")
+            continue
+        seen.add(case_id)
+        case_ids.append(str(case_id))
+    return sorted(case_ids)
+
+
 def match_conformance_defect(row: dict, entries: list[dict]) -> dict | None:
     case_id = row.get("caseId")
     mode = row.get("mode")
@@ -695,12 +723,15 @@ def build_report_lines(
     manifest_summary: dict,
     strict: bool,
     errors: list[str],
+    persisted_gap_ids: list[str] | None = None,
+    warnings: list[str] | None = None,
 ) -> list[str]:
     applicable = scenario_stats.get("applicable", 0) or 0
     lines = [
         "# Conformance 覆盖与门禁报告",
         "",
         f"- 模式: {'严格收口档' if strict else '默认档（KnownFailure 容忍并单列）'}",
+        f"- 严格档持久化 IL 缺口策略: {'单列 WARN（要求清单精确登记，归零目标见 Todo）' if strict else '登记项跳过 ILVerify'}",
         f"- TRX: total={trx['total']} passed={trx['passed']} failed={trx['failed']} skipped={trx['skipped']}",
     ]
     if inventory:
@@ -739,12 +770,14 @@ def build_report_lines(
             f"（{execution_stats['passed'] / applicable:.2%}）" if applicable else "- 正确契约通过率: n/a",
             f"- 共享文件清单: entries={manifest_summary.get('entries')} resources={manifest_summary.get('resources')}",
             f"- 阶段契约向量: {stage_stats['vectors']} 条，覆盖 {', '.join(stage_stats['stages'])}",
+            f"- 持久化 IL 校验缺口: cases={len(persisted_gap_ids or [])} (persistedIlVerificationGaps；按精确 CaseId 跳过 ILVerify，非静默通过)",
             "- 未预期跨模式差异由 ConformanceRunner 的差分比较直接判失败，本报告不重复计算。",
             "",
             "## 门禁结果",
             "",
         ]
     )
+    lines.extend(f"- WARN: {warning}" for warning in (warnings or []))
     lines.extend(f"- FAIL: {error}" for error in errors) if errors else lines.append("- PASS: 全部门禁通过")
     return lines
 
@@ -1292,6 +1325,14 @@ def main() -> int:
         entry.get("id") for catalog in (api_catalog, syntax_catalog) for entry in catalog.get("entries", [])
     }
     defect_entries = load_conformance_defects(Path(args.known_defects).resolve(), errors)
+    persisted_gap_ids = load_persisted_il_gaps(Path(args.known_defects).resolve(), errors)
+    warnings: list[str] = []
+    if args.strict and persisted_gap_ids:
+        preview = ", ".join(persisted_gap_ids[:12]) + (" ..." if len(persisted_gap_ids) > 12 else "")
+        warnings.append(
+            f"严格档存在 {len(persisted_gap_ids)} 项已登记持久化 IL 校验缺口 "
+            f"(persistedIlVerificationGaps，精确 CaseId 跳过 ILVerify): {preview}"
+        )
 
     snapshot = {
         "trx": trx,
@@ -1312,6 +1353,7 @@ def main() -> int:
         "syntax_catalog": syntax_catalog,
         "catalog_entry_ids": catalog_entry_ids,
         "defect_entries": defect_entries,
+        "persistedIlVerificationGaps": persisted_gap_ids,
         "_load_errors": bool(trx_errors or evidence_load_errors),
     }
 
@@ -1407,6 +1449,11 @@ def main() -> int:
             "cases": environment_report,
         },
         "stageContract": stage_stats,
+        "persistedIlVerificationGaps": {
+            "count": len(persisted_gap_ids),
+            "caseIds": persisted_gap_ids,
+            "strictPolicy": "warn" if args.strict else "registered-skip",
+        },
         "syntax": syntax_coverage,
         "api": api_coverage,
         "fileManifest": manifest_summary,
@@ -1424,7 +1471,7 @@ def main() -> int:
 
     report = build_report_lines(
         trx, inventory, evidence_stats, scenario_stats, execution_stats, stage_stats,
-        manifest_summary, args.strict, errors,
+        manifest_summary, args.strict, errors, persisted_gap_ids, warnings,
     )
     (output / "conformance-report.md").write_text("\n".join(report) + "\n", encoding="utf-8")
 

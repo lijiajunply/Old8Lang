@@ -1,8 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using Xunit;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Async;
 
@@ -115,40 +111,23 @@ public class AwaitPlacementCrossModeTests
         }
     }
 
-    private static string RunInterpreter(string code) => Capture(() =>
-    {
-        var interpreter = new LangInterpreter();
-        interpreter.Build(code).Run(interpreter.Manager);
-    });
+    private static string RunInterpreter(string code) => MigratedConformanceBridge.Interpreter(code).Trim();
 
     private static string RunIl(string code)
     {
-        var output = Capture(() =>
-        {
-            var interpreter = new LangInterpreter();
-            Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "await_placement", interpreter)();
-        });
-
-        const string compileBanner = "[编译信息] 编译成功";
-        return output.StartsWith(compileBanner, StringComparison.Ordinal)
-            ? output[compileBanner.Length..].TrimStart('\n')
-            : output;
+        return MigratedConformanceBridge.Il(code).Trim();
     }
 
-    private static string RunVm(string code) => Capture(() =>
-    {
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        new VM(bytecode).Execute();
-    });
+    private static string RunVm(string code) => MigratedConformanceBridge.Vm(code).Trim();
 
     private static SyntaxError AssertSyntaxErrorInAllModes(string code)
     {
-        var interpreterError = Assert.Throws<SyntaxError>(() => new LangInterpreter().Build(code));
+        var interpreterError = Assert.Throws<SyntaxError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
         Assert.Throws<SyntaxError>(() =>
-            Old8Lang.Compiler.Compiler.Compile(new LangInterpreter().Build(code), "await_placement",
-                new LangInterpreter()));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "await_placement"));
         Assert.Throws<SyntaxError>(() =>
-            new BytecodeCompiler().Compile(new LangInterpreter().Build(code)));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
         return interpreterError;
     }
 
@@ -176,7 +155,7 @@ public class AwaitPlacementCrossModeTests
         var error = AssertSyntaxErrorInAllModes(DeferAwaitCode);
 
         // ErrorCode 在 SyntaxError 上是隐藏基类实例属性的 const，必须按实例属性读取实际错误码。
-        Assert.Equal(SyntaxError.ErrorCode, ((Old8Lang.Error.Old8Exception)error).ErrorCode);
+        Assert.Equal(SyntaxError.ErrorCode, ((Old8Exception)error).ErrorCode);
         Assert.Contains("defer 块内不支持 await", error.Message);
     }
 
@@ -186,7 +165,7 @@ public class AwaitPlacementCrossModeTests
         var error = AssertSyntaxErrorInAllModes(MatchGuardAwaitCode);
 
         // ErrorCode 在 SyntaxError 上是隐藏基类实例属性的 const，必须按实例属性读取实际错误码。
-        Assert.Equal(SyntaxError.ErrorCode, ((Old8Lang.Error.Old8Exception)error).ErrorCode);
+        Assert.Equal(SyntaxError.ErrorCode, ((Old8Exception)error).ErrorCode);
         Assert.Contains("match 守卫内不支持 await", error.Message);
     }
 }

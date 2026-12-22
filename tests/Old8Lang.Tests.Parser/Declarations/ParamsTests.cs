@@ -1,5 +1,4 @@
 using Old8Lang.AST.Statement;
-using Old8Lang.Tests.Parser.Infrastructure;
 
 namespace Old8Lang.Tests.Parser.Declarations;
 
@@ -27,7 +26,7 @@ func sum(params args:array<int>) -> int {
         Assert.Equal(1, ast.Total);
 
         var funcInit = Assert.IsType<FuncInit>(ast.GetImportStatement(0));
-        var parameters = Assert.IsType<List<Old8Lang.AST.Expression.LangId>>(funcInit.Syntax.Parameters);
+        var parameters = Assert.IsType<List<AST.Expression.LangId>>(funcInit.Syntax.Parameters);
         var paramsParam = Assert.Single(parameters);
         Assert.Equal("args", paramsParam.IdName);
         Assert.True(paramsParam.IsParams);
@@ -53,7 +52,7 @@ func format(fmt:string, params args:array<object>) -> string {
         Assert.Equal(1, ast.Total);
 
         var funcInit = Assert.IsType<FuncInit>(ast.GetImportStatement(0));
-        var parameters = Assert.IsType<List<Old8Lang.AST.Expression.LangId>>(funcInit.Syntax.Parameters);
+        var parameters = Assert.IsType<List<AST.Expression.LangId>>(funcInit.Syntax.Parameters);
         Assert.Equal(2, parameters.Count);
 
         // 第一个参数是普通参数
@@ -92,12 +91,12 @@ func printDoubles(params values:array<double>) -> void {
         Assert.Equal(2, ast.Total);
 
         var funcInit1 = Assert.IsType<FuncInit>(ast.GetImportStatement(0));
-        var paramsParam1 = Assert.Single(Assert.IsType<List<Old8Lang.AST.Expression.LangId>>(funcInit1.Syntax.Parameters));
+        var paramsParam1 = Assert.Single(Assert.IsType<List<AST.Expression.LangId>>(funcInit1.Syntax.Parameters));
         Assert.True(paramsParam1.IsParams);
         Assert.Equal("array<string>", paramsParam1.AssumptionType);
 
         var funcInit2 = Assert.IsType<FuncInit>(ast.GetImportStatement(1));
-        var paramsParam2 = Assert.Single(Assert.IsType<List<Old8Lang.AST.Expression.LangId>>(funcInit2.Syntax.Parameters));
+        var paramsParam2 = Assert.Single(Assert.IsType<List<AST.Expression.LangId>>(funcInit2.Syntax.Parameters));
         Assert.True(paramsParam2.IsParams);
         Assert.Equal("array<double>", paramsParam2.AssumptionType);
     }

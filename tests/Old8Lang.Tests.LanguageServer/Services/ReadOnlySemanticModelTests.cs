@@ -2,7 +2,6 @@ using System.Reflection.Emit;
 using Newtonsoft.Json.Linq;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
@@ -31,8 +30,7 @@ public class ReadOnlySemanticModelTests : IDisposable
         {
             Directory.Delete(_root, recursive: true);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略清理失败
         }
     }
@@ -410,8 +408,8 @@ public class ReadOnlySemanticModelTests : IDisposable
         var manager = new DocumentManager();
         var store = new WorkspaceConfigurationStore();
         manager.AttachConfigurationStore(store);
-        var docA = manager.UpdateDocument(UriOf(fileA), source, documentVersion: 1);
-        var docB = manager.UpdateDocument(UriOf(fileB), source, documentVersion: 1);
+        manager.UpdateDocument(UriOf(fileA), source, documentVersion: 1);
+        manager.UpdateDocument(UriOf(fileB), source, documentVersion: 1);
         var index = new WorkspaceIndex(manager);
         index.SetRoots([rootA, rootB]);
 
@@ -424,8 +422,8 @@ public class ReadOnlySemanticModelTests : IDisposable
             }
             """));
         manager.ReanalyzeOpenDocuments();
-        docA = manager.GetDocument(UriOf(fileA))!;
-        docB = manager.GetDocument(UriOf(fileB))!;
+        var docA = manager.GetDocument(UriOf(fileA))!;
+        var docB = manager.GetDocument(UriOf(fileB))!;
         Assert.DoesNotContain(docA.Diagnostics, d => d.Code == DiagnosticCodes.UnsupportedModeFeature);
         Assert.DoesNotContain(docB.Diagnostics, d => d.Code == DiagnosticCodes.UnsupportedModeFeature);
         var diagnosticsBeforeA = docA.Diagnostics
@@ -1175,12 +1173,12 @@ public class ReadOnlySemanticModelTests : IDisposable
         var file = resolver.FindFileByUri(uri);
         Assert.NotNull(file);
 
-        var classUsage = resolver.ResolveAt(file!, 4, 8);
-        var variableUsage = resolver.ResolveAt(file!, 5, 7);
+        var classUsage = resolver.ResolveAt(file, 4, 8);
+        var variableUsage = resolver.ResolveAt(file, 5, 7);
         Assert.NotNull(classUsage);
         Assert.NotNull(variableUsage);
-        Assert.Equal("Greeter", classUsage!.Symbol.Name);
-        Assert.Equal("g", variableUsage!.Symbol.Name);
+        Assert.Equal("Greeter", classUsage.Symbol.Name);
+        Assert.Equal("g", variableUsage.Symbol.Name);
 
         var analysis = StaticSemanticAnalysis.AnalyzeText(source, uri);
         Assert.Contains(analysis.Evidence,

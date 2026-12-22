@@ -1,6 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Interpreter.Classes;
 
@@ -25,14 +22,7 @@ public class GenericStaticMemberCrossModeTests
 
     private static void RunAllThreeModes(string code)
     {
-        var interpreter = new LangInterpreter();
-        interpreter.Build(code).Run(interpreter.Manager);
-
-        var ilInterpreter = new LangInterpreter();
-        Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter)();
-
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        new VM(bytecode).Execute();
+        MigratedConformanceBridge.VerifyAllModes(code);
     }
 
     private static string Capture(Action action)
@@ -51,33 +41,14 @@ public class GenericStaticMemberCrossModeTests
         }
     }
 
-    private static string RunInterpreter(string code) => Capture(() =>
-    {
-        var interpreter = new LangInterpreter();
-        interpreter.Build(code).Run(interpreter.Manager);
-    });
+    private static string RunInterpreter(string code) => MigratedConformanceBridge.Interpreter(code);
 
     private static string RunIl(string code)
     {
-        var output = Capture(() =>
-        {
-            var interpreter = new LangInterpreter();
-            Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "generic_static", interpreter)();
-        });
-
-        const string compileBanner = "[编译信息] 编译成功";
-        // 编译提示可能带前缀（空行/颜色码），按出现位置截断而不是只认首行。
-        var bannerIndex = output.IndexOf(compileBanner, StringComparison.Ordinal);
-        return bannerIndex < 0
-            ? output
-            : output[(bannerIndex + compileBanner.Length)..].TrimStart('\n', '\r', ' ');
+        return MigratedConformanceBridge.Il(code);
     }
 
-    private static string RunVm(string code) => Capture(() =>
-    {
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        new VM(bytecode).Execute();
-    });
+    private static string RunVm(string code) => MigratedConformanceBridge.Vm(code);
 
     /// <summary>
     /// Todo 402 的最小复现：静态字段未标注类型时，类体内 <c>Counter&lt;T&gt;.count</c>
@@ -229,26 +200,18 @@ public class GenericStaticMemberCrossModeTests
             PrintLine(Num.bump())
             """;
 
-        var interpreter = new LangInterpreter();
         var interpreterError = Assert.ThrowsAny<Exception>(() =>
-            interpreter.Build(bareCallCode).Run(interpreter.Manager));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, bareCallCode));
         Assert.Contains("默认 object 特化", interpreterError.Message);
         Assert.Contains("Num<int>", interpreterError.Message);
 
         var ilError = Assert.ThrowsAny<Exception>(() =>
-        {
-            var ilInterpreter = new LangInterpreter();
-            Old8Lang.Compiler.Compiler.Compile(
-                ilInterpreter.Build(bareCallCode), "constraint_bare", ilInterpreter)();
-        });
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, bareCallCode, "constraint_bare"));
         Assert.Contains("默认 object 特化", ilError.Message);
         Assert.Contains("Num<int>", ilError.Message);
 
         var vmError = Assert.ThrowsAny<Exception>(() =>
-        {
-            var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(bareCallCode));
-            new VM(bytecode).Execute();
-        });
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, bareCallCode));
         Assert.Contains("默认 object 特化", vmError.Message);
         Assert.Contains("Num<int>", vmError.Message);
 

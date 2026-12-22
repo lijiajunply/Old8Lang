@@ -178,7 +178,7 @@ public class IdeWorkspaceEditSafetyTests
 
         var parsed = LspClient.ParseWorkspaceEdit(json.RootElement);
         Assert.NotNull(parsed);
-        Assert.True(parsed!.Changes.ContainsKey("file:///tmp/legacy.old8"));
+        Assert.True(parsed.Changes.ContainsKey("file:///tmp/legacy.old8"));
         Assert.Equal(2, parsed.AffectedFileCount);
         var effective = parsed.EffectiveDocumentChanges;
         Assert.Equal(2, effective.Count);
@@ -199,7 +199,7 @@ public class IdeWorkspaceEditSafetyTests
         """);
         var legacyParsed = LspClient.ParseWorkspaceEdit(legacy.RootElement);
         Assert.NotNull(legacyParsed);
-        var legacyChange = Assert.Single(legacyParsed!.EffectiveDocumentChanges);
+        var legacyChange = Assert.Single(legacyParsed.EffectiveDocumentChanges);
         Assert.Null(legacyChange.Version);
         Assert.Equal("file:///tmp/a.old8", legacyChange.Uri);
 
@@ -229,7 +229,7 @@ public class IdeWorkspaceEditSafetyTests
         }
         """);
         Assert.NotNull(completion);
-        Assert.NotNull(completion!.TextEdit);
+        Assert.NotNull(completion.TextEdit);
         var additional = Assert.Single(completion.AdditionalTextEdits!);
         Assert.Equal("import Math\n", additional.NewText);
         Assert.Equal(new LspPosition(0, 0), additional.Range.Start);

@@ -19,8 +19,8 @@ public class ErrorSharedModelTests
     [Fact]
     public void ConstructibleWhitelist_AndDescriptors_AreStable()
     {
-        var constructible = LangErrorTypes.All.Where(d => d.Constructible).Select(d => d.Name).OrderBy(n => n).ToArray();
-        var expected = BaseConstructibleTypes.Append("HttpError").OrderBy(n => n).ToArray();
+        var constructible = LangErrorTypes.All.Where(d => d.Constructible).Select(d => d.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray();
+        var expected = BaseConstructibleTypes.Append("HttpError").OrderBy(n => n, StringComparer.Ordinal).ToArray();
         Assert.Equal(expected, constructible);
 
         Assert.False(LangErrorTypes.IsConstructible("Exception"));

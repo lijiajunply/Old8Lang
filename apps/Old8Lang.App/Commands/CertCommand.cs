@@ -1,4 +1,3 @@
-using Old8Lang.Runtime;
 using Old8Lang.App.Services;
 
 namespace Old8Lang.App.Commands;
@@ -59,7 +58,7 @@ export 子命令选项:
             return 0;
         }
 
-        var subCommand = args[0].ToLower();
+        var subCommand = args[0].ToLowerInvariant();
         var subArgs = args.Skip(1).ToArray();
 
         return subCommand switch
@@ -115,8 +114,7 @@ export 子命令选项:
 
             return 0;
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             CommandHelper.PrintError($"生成证书失败: {ex.Message}");
 #if DEBUG
             ExecutionOutput.WriteLine($"堆栈跟踪: {ex.StackTrace}");
@@ -160,8 +158,7 @@ export 子命令选项:
 
             return 0;
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             CommandHelper.PrintError($"读取证书失败: {ex.Message}");
 #if DEBUG
             ExecutionOutput.WriteLine($"堆栈跟踪: {ex.StackTrace}");
@@ -223,8 +220,7 @@ export 子命令选项:
 
             return 0;
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             CommandHelper.PrintError($"导出证书失败: {ex.Message}");
 #if DEBUG
             ExecutionOutput.WriteLine($"堆栈跟踪: {ex.StackTrace}");

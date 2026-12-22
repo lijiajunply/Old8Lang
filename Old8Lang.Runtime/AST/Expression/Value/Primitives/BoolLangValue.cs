@@ -14,7 +14,7 @@ public partial class BoolLangValue(bool value = false, SourcePosition position =
     public bool Value = value;
 
     /// <inheritdoc />
-    public object? LiteralValue => Value;
+    public object LiteralValue => Value;
 
     public LiteralKind Kind => LiteralKind.Bool;
     public override string ToString() => Value ? "true" : "false";

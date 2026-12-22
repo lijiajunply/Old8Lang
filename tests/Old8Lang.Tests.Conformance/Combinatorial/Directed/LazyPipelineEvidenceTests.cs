@@ -8,6 +8,7 @@ using Old8Lang.Interpreter;
 using Old8Lang.ModuleSystem.StandardLibrary;
 using Old8Lang.TypeSystem;
 using Xunit.Abstractions;
+using System.Globalization;
 
 namespace Old8Lang.Tests.Conformance.Combinatorial.Directed;
 
@@ -145,7 +146,7 @@ public class LazyPipelineEvidenceTests
         _output.WriteLine(
             $"立即全量(生成器 200000) 进程级分配={string.Join(", ", eagerAlloc)}B 中位={eagerMedian}B ({eagerMedian / 1024.0 / 1024.0:F2}MB)");
         _output.WriteLine(
-            $"分配比(立即/惰性)={eagerMedian / (double)Math.Max(1, lazyMedian):F1}x 惰性耗时={string.Join(", ", lazyTimes.Select(t => t.ToString("F2")))}ms 立即耗时={string.Join(", ", eagerTimes.Select(t => t.ToString("F2")))}ms");
+            $"分配比(立即/惰性)={eagerMedian / (double)Math.Max(1, lazyMedian):F1}x 惰性耗时={string.Join(", ", lazyTimes.Select(t => t.ToString("F2", CultureInfo.InvariantCulture)))}ms 立即耗时={string.Join(", ", eagerTimes.Select(t => t.ToString("F2", CultureInfo.InvariantCulture)))}ms");
         _output.WriteLine($"全量消费吞吐(中位)={throughput:F0} 元素/秒");
 
         Assert.True(lazyMedian * 20 < eagerMedian);
@@ -275,8 +276,8 @@ public class LazyPipelineEvidenceTests
         Assert.NotNull(listenersField); Assert.NotNull(listenersField);
         Assert.NotNull(capturedFrameField); Assert.NotNull(capturedFrameField);
 
-        var listeners = (System.Collections.IList)listenersField!.GetValue(manager)!;
-        var capturedFrame = capturedFrameField!.GetValue(manager);
+        var listeners = (System.Collections.IList)listenersField.GetValue(manager)!;
+        var capturedFrame = capturedFrameField.GetValue(manager);
 
         _output.WriteLine(
             $"长寿命宿主批量创建/释放 {batches} 次后：帧出栈监听器={listeners.Count}，捕获环境={(capturedFrame is null ? "已解绑" : "仍保留")}");
@@ -301,7 +302,7 @@ public class LazyPipelineEvidenceTests
             "异步 ParallelMap(64 项, 并发 4, 容量 8, 有序) 进程级分配=" +
             $"{string.Join(", ", allocations)}B 中位={Median(allocations)}B ({Median(allocations) / 1024.0 / 1024.0:F2}MB)");
         _output.WriteLine(
-            $"异步耗时={string.Join(", ", times.Select(t => t.ToString("F2")))}ms 中位={Median(times):F2}ms 单项延迟约={Median(times) / 64.0:F3}ms");
+            $"异步耗时={string.Join(", ", times.Select(t => t.ToString("F2", CultureInfo.InvariantCulture)))}ms 中位={Median(times):F2}ms 单项延迟约={Median(times) / 64.0:F3}ms");
         _output.WriteLine("说明：分配计数为进程级 GC 总量（含线程池工作线程），未使用线程局部计数。");
 
         Assert.True(Median(allocations) > 0);
@@ -314,7 +315,7 @@ public class LazyPipelineEvidenceTests
         var ilInterpreter = ilHost.CreateInterpreter();
         var ilAst = ilInterpreter.Build(LazyTake10Code);
         var ilWatch = Stopwatch.StartNew();
-        var ilAction = Old8Lang.Compiler.Compiler.Compile(ilAst, "p6-evidence-il", ilInterpreter);
+        var ilAction = Compiler.Compiler.Compile(ilAst, "p6-evidence-il", ilInterpreter);
         ilWatch.Stop();
         ilAction();
 
@@ -355,7 +356,7 @@ public class LazyPipelineEvidenceTests
     }
 
     private static string Fmt(IEnumerable<double> values) =>
-        string.Join(", ", values.Select(v => v.ToString("F2")));
+        string.Join(", ", values.Select(v => v.ToString("F2", CultureInfo.InvariantCulture)));
 
     private static double Median(IReadOnlyList<double> values)
     {

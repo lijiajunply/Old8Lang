@@ -1,7 +1,4 @@
 using System.Diagnostics;
-using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.Value;
-using Old8Lang.Interpreter;
 using Xunit.Abstractions;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Collections;
@@ -95,21 +92,7 @@ public class CollectionPerformanceSmokeTests(ITestOutputHelper output)
 
     private void Measure(string code, bool vm, int expected, long budget)
     {
-        Action execute;
-        Func<int> result;
-        if (vm)
-        {
-            var bytecode = VirtualMachine.CompileHelper.CompileToBytecode(code);
-            var engine = new Old8Lang.Bytecode.VM.VirtualMachine(bytecode);
-            execute = () => engine.Execute();
-            result = () => Convert.ToInt32(engine.GetGlobalVariable("result"));
-        }
-        else
-        {
-            var interpreter = new LangInterpreter();
-            execute = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "round2_smoke.old8", interpreter);
-            result = () => Assert.IsType<IntLangValue>(interpreter.Manager.GetValue(new LangId("result"))).Value;
-        }
+        var (execute, result) = MigratedHostInspection.BuildPerformanceProbe(vm, code);
         for (int i = 0; i < 10; i++) execute();
         long before = GC.GetAllocatedBytesForCurrentThread();
         long start = Stopwatch.GetTimestamp();

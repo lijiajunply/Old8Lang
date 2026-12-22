@@ -2,14 +2,11 @@ using System.Security.Cryptography;
 using System.Text;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.Intermediates;
-using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.LangParser;
 using Old8Lang.Syntax;
 using Old8Lang.TypeSystem;
 using Old8Lang.Interpreter;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Execution;
 
 namespace Old8Lang.Semantic;
@@ -43,7 +40,7 @@ public static class StaticSemanticAnalysis
             {
                 Level = level,
                 Source = new TypeCheckSource(TypeCheckSourceKind.Default, $"显式级别 {level.ToString().ToLowerInvariant()}", null,
-                    level.ToString().ToLowerInvariant(), true)
+                    level.ToString().ToLowerInvariant())
             };
         }
 
@@ -281,7 +278,7 @@ internal sealed partial class StaticSemanticAnalyzer
         diagnostics = [.. diagnostics
             .GroupBy(d => (d.Code, d.Uri, d.Line, d.Column, d.Message))
             .Select(g => g.First())
-            .OrderBy(d => d.Line).ThenBy(d => d.Column).ThenBy(d => d.Code)];
+            .OrderBy(d => d.Line).ThenBy(d => d.Column).ThenBy(d => d.Code, StringComparer.Ordinal)];
 
         return new StaticSemanticResult(
             _uri,
@@ -411,7 +408,7 @@ internal sealed partial class StaticSemanticAnalyzer
         }
 
         var methods = new List<FunctionDecl>();
-        var classStatements = syntax.Body.ImportStatements.Concat(syntax.Body.OtherStatements);
+        var classStatements = syntax.Body.ImportStatements.Concat(syntax.Body.OtherStatements).ToList();
         foreach (var statement in classStatements)
         {
             if (statement is ClassFuncInitStatement methodInit)
@@ -754,7 +751,7 @@ internal sealed partial class StaticSemanticAnalyzer
             _options.Cache?.StoreModuleInfo(cacheKey, extra);
             return extra;
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             _notes.Add($"导入模块 '{path}' 无法读取或解析，已跳过其导出声明。");
             return null;
@@ -833,6 +830,7 @@ internal sealed partial class StaticSemanticAnalyzer
 
     private StaticModuleSummary BuildModuleSummary(string uri, string text, BlockStatement ast, ModuleInfoSnapshot snapshot)
     {
+        _ = ast;
         var exports = new List<StaticExportedSymbol>();
         foreach (var pair in snapshot.Functions)
         {

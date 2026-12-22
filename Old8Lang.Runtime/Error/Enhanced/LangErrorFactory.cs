@@ -53,10 +53,7 @@ public static class LangErrorFactory
         public object? ErrorCode;
         public object? StatusCode;
         public object? Errors;
-        public bool HasMessage;
         public bool HasErrorCode;
-        public bool HasStatusCode;
-        public bool HasErrors;
     }
 
     private static ArgumentSlots BuildArguments(
@@ -97,7 +94,7 @@ public static class LangErrorFactory
         if (!values.TryGetValue("message", out var message))
             throw new ArgumentError(position, $"{typeName} 构造函数缺少必需参数 'message'");
 
-        var slots = new ArgumentSlots { Message = message, HasMessage = true };
+        var slots = new ArgumentSlots { Message = message };
         if (values.TryGetValue("errorCode", out var code) && values.ContainsKey("errorCode"))
         {
             slots.ErrorCode = code;
@@ -109,7 +106,6 @@ public static class LangErrorFactory
             if (!values.TryGetValue("statusCode", out var status))
                 throw new ArgumentError(position, $"{typeName} 构造函数缺少必需参数 'statusCode'");
             slots.StatusCode = status;
-            slots.HasStatusCode = true;
         }
 
         if (descriptor.HasAggregateErrors)
@@ -117,7 +113,6 @@ public static class LangErrorFactory
             if (!values.TryGetValue("errors", out var errors))
                 throw new ArgumentError(position, $"{typeName} 构造函数缺少必需参数 'errors'");
             slots.Errors = errors;
-            slots.HasErrors = true;
         }
 
         return slots;
@@ -134,6 +129,7 @@ public static class LangErrorFactory
 
     private static int RequireInt(object? value, string parameterName, SourcePosition position)
     {
+        _ = parameterName;
         if (value is int integer)
             return integer;
         if (value is IntLangValue langInt)
@@ -181,7 +177,7 @@ public static class LangErrorFactory
                 ErrorLangValue error => error.Capture,
                 CapturedLangError captured => captured,
                 Old8Exception old8 => LangErrorRuntime.FromException(old8),
-                Old8Lang.Runtime.IlSupport.ExceptionWrapper wrapper => wrapper.Capture,
+                ExceptionWrapper wrapper => wrapper.Capture,
                 LangErrorBody body => new CapturedLangError(body),
                 _ => null
             };
@@ -195,7 +191,7 @@ public static class LangErrorFactory
         return members;
     }
 
-    public static object? WrapResultForLanguage(CapturedLangError capture)
+    public static object WrapResultForLanguage(CapturedLangError capture)
     {
         return new ErrorLangValue(capture.Body, capture.Record, exception: null);
     }

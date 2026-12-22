@@ -26,7 +26,7 @@ public abstract class ModuleImportTestBase(ITestOutputHelper output) : IDisposab
     /// 所有模块测试共用的临时根目录。放在系统临时目录下，避免在仓库里生成 OldLib/temp。
     /// </summary>
     private static readonly string TempRoot =
-        Old8Lang.Tests.Shared.IO.TemporaryDirectory.ProcessScopedRoot("old8lang-module-tests");
+        TemporaryDirectory.ProcessScopedRoot("old8lang-module-tests");
 
     private string TempDirectory => Path.Combine(
         TempRoot,
@@ -36,7 +36,7 @@ public abstract class ModuleImportTestBase(ITestOutputHelper output) : IDisposab
     /// 获取测试文件目录的绝对路径
     /// </summary>
     private static string GetTestFilesDirectory() =>
-        Old8Lang.Tests.Shared.IO.ResourceLocator.ResolveTestFile("Libraries/OldLib");
+        ResourceLocator.ResolveTestFile("Libraries/OldLib");
 
     /// <summary>
     /// 创建解释器实例
@@ -101,7 +101,7 @@ public abstract class ModuleImportTestBase(ITestOutputHelper output) : IDisposab
             var ast = interpreter.Build(code, fullPath);
             ast.Run(interpreter.Manager);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             exception = ex;
             Output.WriteLine($"执行异常: {ex.Message}");
@@ -207,8 +207,7 @@ public abstract class ModuleImportTestBase(ITestOutputHelper output) : IDisposab
             {
                 Directory.Delete(tempDir, true);
             }
-            catch (Exception ex)
-            {
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 Output.WriteLine($"清理临时文件失败: {ex.Message}");
             }
         }

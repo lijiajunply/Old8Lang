@@ -1,23 +1,9 @@
 using Old8Lang.AST.Statement;
-using Old8Lang.Error;
-using Old8Lang.Error.Enhanced;
 using System.Reflection.Emit;
-using Old8Lang.Compiler.Helpers;
-using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.AnyValues;
-using Old8Lang.AST.Expression.Intermediates;
-using Old8Lang.AST.Expression.ModuleObjects;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.AsyncGeneration;
 using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
-using Old8Lang.Compiler.Specialization;
-using Old8Lang.Execution;
 using Old8Lang.InstanceMethods.Core;
-using Old8Lang.Interpreter;
-using Old8Lang.ModuleSystem.Resolution;
-using Old8Lang.ModuleSystem.StandardLibrary;
-using Old8Lang.Runtime;
 using Old8Lang.TypeSystem;
 using System.Reflection;
 using Old8Lang.Runtime.IlSupport;
@@ -176,7 +162,7 @@ public partial class CompilerVisitor
                     ilGenerator.Emit(OpCodes.Ldloc, local.ReturnValueLocal);
                 }
                 ilGenerator.Emit(OpCodes.Ret);
-                ilGenerator.MarkLabel(afterReturnLabel!.Value);
+                ilGenerator.MarkLabel(afterReturnLabel.Value);
                 local.ReturnLabel = previousReturnLabel;
             }
         }
@@ -363,7 +349,7 @@ public partial class CompilerVisitor
                 true);
             var forwarderIl = forwarder.GetILGenerator();
             forwarderIl.Emit(OpCodes.Ldstr, methodName);
-            forwarderIl.Emit(OpCodes.Ldc_I4, parameterTypes!.Length);
+            forwarderIl.Emit(OpCodes.Ldc_I4, parameterTypes.Length);
             forwarderIl.Emit(OpCodes.Newarr, typeof(object));
             for (var index = 0; index < parameterTypes.Length; index++)
             {
@@ -406,15 +392,15 @@ public partial class CompilerVisitor
         }
 
         // 定义新的方法（持久化模式下定义在 PersistedTypeBuilder 上作为 public static 方法）
-        var paramTypeNames = string.Join("_", parameterTypes!.Select(t => t!.Name));
+        var paramTypeNames = string.Join("_", parameterTypes.Select(t => t!.Name));
         var delegateKey = $"{methodName}${paramTypeNames}";
-        System.Reflection.MethodInfo compiledAsyncMethod;
+        MethodInfo compiledAsyncMethod;
         ILGenerator methodIl;
         if (local.IsPersistedAssemblyMode && local.PersistedTypeBuilder is not null)
         {
             var methodBuilder = local.PersistedTypeBuilder.DefineMethod(
                 methodName,
-                System.Reflection.MethodAttributes.Public | System.Reflection.MethodAttributes.Static,
+                MethodAttributes.Public | MethodAttributes.Static,
                 returnType,
                 parameterTypes!);
             compiledAsyncMethod = methodBuilder;

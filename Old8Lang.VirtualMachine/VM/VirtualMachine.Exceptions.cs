@@ -35,7 +35,7 @@ public partial class VirtualMachine
                         break;
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 ReportDeferFailure(ex);
             }
@@ -74,7 +74,7 @@ public partial class VirtualMachine
                     }
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 ReportDeferFailure(ex);
             }
@@ -120,7 +120,7 @@ public partial class VirtualMachine
         var exceptionObject = exceptionValue.ToObject();
         debugger.ReportException(
             exceptionObject,
-            Old8Lang.Debugging.DebugValueAccess.Format(exceptionObject));
+            Debugging.DebugValueAccess.Format(exceptionObject));
         DebugPaused?.Invoke(this, frame, instruction);
     }
 
@@ -240,7 +240,6 @@ public partial class VirtualMachine
                         }
 
                         RecordInlineExecutedFinally(frame, entry.FinallyStart);
-                        continue;
                     }
                 }
             }
@@ -312,7 +311,7 @@ public partial class VirtualMachine
         {
             // 携带原始语言值的抛出载体（异步任务跨线程还原等）按载荷绑定，
             // 与解释器/IL 的 catch 变量口径一致。
-            Old8Lang.Runtime.IlSupport.LangThrownException thrown => UnwrapToVmValue(thrown.GetNativePayload()),
+            LangThrownException thrown => UnwrapToVmValue(thrown.GetNativePayload()),
             VmException vmException => vmException.Value,
             _ => exception
         };
@@ -401,7 +400,6 @@ public partial class VirtualMachine
 
                         // finally块执行完后，继续查找外层的异常处理器
                         // 不返回true，让异常继续向外传播
-                        continue;
                     }
                 }
             }

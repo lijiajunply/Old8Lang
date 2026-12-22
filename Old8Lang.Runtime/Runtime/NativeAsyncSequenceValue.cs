@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Runtime.CompilerServices;
 using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Concurrency;
@@ -103,6 +102,7 @@ public static class NativeAsyncSequenceRuntime
     {
         return new NativeAsyncSequenceValue(token => AsyncSequenceRuntime.WithCancellation(
             innerToken => AsyncSequenceRuntime.EnumerateSourceAsync(source, sourceEnumerator, innerToken),
+            // ReSharper disable once PossiblyMistakenUseOfCancellationToken
             externalToken)(token));
     }
 

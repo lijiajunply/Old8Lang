@@ -1,10 +1,8 @@
-using System.Collections;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Statement;
-using Old8Lang.Compiler;
 using Old8Lang.Error;
 using Old8Lang.LangParser;
 using Old8Lang.Syntax;
@@ -400,7 +398,8 @@ public static class ContractBinder
 
     private static void ValidateInvariantClassMembers(ContractClassModel model, SourcePosition firstPosition)
     {
-        foreach (var (methodSyntax, isStatic) in model.Methods)
+        _ = firstPosition;
+        foreach (var (methodSyntax, _) in model.Methods)
         {
             if (methodSyntax.IsAsync || ContainsYield(methodSyntax.Body))
             {

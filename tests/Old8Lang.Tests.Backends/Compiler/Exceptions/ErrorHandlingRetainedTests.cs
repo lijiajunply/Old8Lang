@@ -350,12 +350,12 @@ public class ErrorHandlingRetainedTests
         var interpreter = new LangInterpreter();
 
         // 临时禁用类型推断，以测试 IL 模式的严格类型检查
-        var previousInferenceEnabled = Old8Lang.TypeSystem.TypeInferenceConfig.Instance.EnableTypeInference;
-        var previousInferReturnTypes = Old8Lang.TypeSystem.TypeInferenceConfig.Instance.InferReturnTypesFromBody;
+        var previousInferenceEnabled = TypeSystem.TypeInferenceConfig.Instance.EnableTypeInference;
+        var previousInferReturnTypes = TypeSystem.TypeInferenceConfig.Instance.InferReturnTypesFromBody;
         try
         {
-            Old8Lang.TypeSystem.TypeInferenceConfig.Instance.EnableTypeInference = false;
-            Old8Lang.TypeSystem.TypeInferenceConfig.Instance.InferReturnTypesFromBody = false;
+            TypeSystem.TypeInferenceConfig.Instance.EnableTypeInference = false;
+            TypeSystem.TypeInferenceConfig.Instance.InferReturnTypesFromBody = false;
 
             // Act & Assert - IL 模式要求函数参数有类型注解
             var ast = interpreter.Build(code);
@@ -363,8 +363,8 @@ public class ErrorHandlingRetainedTests
         }
         finally
         {
-            Old8Lang.TypeSystem.TypeInferenceConfig.Instance.EnableTypeInference = previousInferenceEnabled;
-            Old8Lang.TypeSystem.TypeInferenceConfig.Instance.InferReturnTypesFromBody = previousInferReturnTypes;
+            TypeSystem.TypeInferenceConfig.Instance.EnableTypeInference = previousInferenceEnabled;
+            TypeSystem.TypeInferenceConfig.Instance.InferReturnTypesFromBody = previousInferReturnTypes;
         }
     }
 
@@ -380,12 +380,12 @@ public class ErrorHandlingRetainedTests
         var interpreter = new LangInterpreter();
 
         // 临时禁用类型推断，以测试 IL 模式的严格类型检查
-        var previousInferenceEnabled = Old8Lang.TypeSystem.TypeInferenceConfig.Instance.EnableTypeInference;
-        var previousInferReturnTypes = Old8Lang.TypeSystem.TypeInferenceConfig.Instance.InferReturnTypesFromBody;
+        var previousInferenceEnabled = TypeSystem.TypeInferenceConfig.Instance.EnableTypeInference;
+        var previousInferReturnTypes = TypeSystem.TypeInferenceConfig.Instance.InferReturnTypesFromBody;
         try
         {
-            Old8Lang.TypeSystem.TypeInferenceConfig.Instance.EnableTypeInference = false;
-            Old8Lang.TypeSystem.TypeInferenceConfig.Instance.InferReturnTypesFromBody = false;
+            TypeSystem.TypeInferenceConfig.Instance.EnableTypeInference = false;
+            TypeSystem.TypeInferenceConfig.Instance.InferReturnTypesFromBody = false;
 
             // Act & Assert - IL 模式要求函数返回值有类型注解
             var ast = interpreter.Build(code);
@@ -393,8 +393,8 @@ public class ErrorHandlingRetainedTests
         }
         finally
         {
-            Old8Lang.TypeSystem.TypeInferenceConfig.Instance.EnableTypeInference = previousInferenceEnabled;
-            Old8Lang.TypeSystem.TypeInferenceConfig.Instance.InferReturnTypesFromBody = previousInferReturnTypes;
+            TypeSystem.TypeInferenceConfig.Instance.EnableTypeInference = previousInferenceEnabled;
+            TypeSystem.TypeInferenceConfig.Instance.InferReturnTypesFromBody = previousInferReturnTypes;
         }
     }
 
@@ -411,7 +411,7 @@ public class ErrorHandlingRetainedTests
         Assert.NotNull(compiledAction);
         
         // 执行可能成功或失败，取决于类型注解的具体实现
-        var exception = Record.Exception(() => compiledAction());
+        _ = Record.Exception(() => compiledAction());
         // 这里根据具体实现决定期望的行为
     }
 

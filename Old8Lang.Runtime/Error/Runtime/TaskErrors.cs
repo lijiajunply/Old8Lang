@@ -52,7 +52,7 @@ public class TaskFaultError : RuntimeError
     /// <param name="operation">出错的操作名，如 <c>Task.WaitAll</c></param>
     /// <param name="exception">等待任务时抛出的聚合异常</param>
     /// <param name="position">位置信息</param>
-    public static TaskFaultError FromAggregate(string operation, System.AggregateException exception,
+    public static TaskFaultError FromAggregate(string operation, AggregateException exception,
         SourcePosition position)
     {
         var messages = exception.Flatten().InnerExceptions

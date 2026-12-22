@@ -66,7 +66,7 @@ public class ReturnConversionRegressionTests
         ";
         var badInterpreter = new LangInterpreter();
         var badAction = Old8Lang.Compiler.Compiler.Compile(badInterpreter.Build(badCode), "test", badInterpreter);
-        Assert.Throws<Old8Lang.Error.TypeError>(() => badAction());
+        Assert.Throws<Error.TypeError>(() => badAction());
     }
 
     [Fact]
@@ -128,7 +128,7 @@ public class ReturnConversionRegressionTests
         ";
         var badInterpreter = new LangInterpreter();
         var badAction = Old8Lang.Compiler.Compiler.Compile(badInterpreter.Build(badCode), "test", badInterpreter);
-        Assert.Throws<Old8Lang.Error.TypeError>(() => badAction());
+        Assert.Throws<Error.TypeError>(() => badAction());
     }
 
     [Fact]
@@ -205,8 +205,8 @@ public class ReturnConversionRegressionTests
         Assert.Equal('a', IlTypeErrors.ConvertReturn('a', typeof(char)));
         Assert.Null(IlTypeErrors.ConvertReturn(null, typeof(int?)));
         Assert.Equal(7, IlTypeErrors.ConvertReturn("7", typeof(int?)));
-        Assert.Throws<Old8Lang.Error.TypeError>(() => IlTypeErrors.ConvertReturn("bad", typeof(decimal)));
-        Assert.Throws<Old8Lang.Error.TypeError>(() => IlTypeErrors.ConvertReturn(null, typeof(uint)));
+        Assert.Throws<Error.TypeError>(() => IlTypeErrors.ConvertReturn("bad", typeof(decimal)));
+        Assert.Throws<Error.TypeError>(() => IlTypeErrors.ConvertReturn(null, typeof(uint)));
     }
 
     [Fact]
@@ -215,7 +215,7 @@ public class ReturnConversionRegressionTests
         const string code = "func value() -> int { return \"not a number\" } value()";
         var interpreter = new LangInterpreter();
         var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter);
-        Assert.ThrowsAny<Old8Lang.Error.Old8Exception>(() => action());
+        Assert.ThrowsAny<Error.Old8Exception>(() => action());
     }
 
     [Fact]
@@ -224,7 +224,7 @@ public class ReturnConversionRegressionTests
         const string code = "func value() -> int { values <- {\"bad\"} return values[0] } value()";
         var interpreter = new LangInterpreter();
         var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter);
-        Assert.Throws<Old8Lang.Error.TypeError>(() => action());
+        Assert.Throws<Error.TypeError>(() => action());
     }
 
     [Fact]

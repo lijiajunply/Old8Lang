@@ -1,5 +1,4 @@
 using Old8Lang.Error;
-using Old8Lang.Tests.Parser.Infrastructure;
 
 namespace Old8Lang.Tests.Parser.Statements;
 
@@ -176,6 +175,8 @@ public class ControlFlowStatementTests
         const string code = "func f() -> int { while true { break } return 1 }";
 
         var ast = new Old8Lang.LangParser.LangParser(ParserTestHost.Tokenize(code), code).ParseProgram();
-        Assert.NotNull(ast); Assert.IsAssignableFrom<object>(ast);
+        Assert.NotNull(ast);
+        Assert.NotEmpty(ast.ImportStatements);
+        Assert.Contains(ast.ImportStatements, statement => statement is AST.Statement.FuncInit);
     }
 }

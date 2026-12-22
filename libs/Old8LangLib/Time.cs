@@ -20,7 +20,7 @@ public static class Time
     public static string GetLocalTime(string? format = null)
     {
         DateTime now = DateTime.Now;
-        return string.IsNullOrEmpty(format) ? now.ToString(CultureInfo.InvariantCulture) : now.ToString(format);
+        return string.IsNullOrEmpty(format) ? now.ToString(CultureInfo.InvariantCulture) : now.ToString(format, CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -31,7 +31,7 @@ public static class Time
     public static string GetUtcTime(string? format = null)
     {
         DateTime now = DateTime.UtcNow;
-        return string.IsNullOrEmpty(format) ? now.ToString(CultureInfo.InvariantCulture) : now.ToString(format);
+        return string.IsNullOrEmpty(format) ? now.ToString(CultureInfo.InvariantCulture) : now.ToString(format, CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -47,7 +47,7 @@ public static class Time
             TimeZoneInfo timeZone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
             DateTimeOffset now = DateTimeOffset.UtcNow;
             DateTimeOffset timeInZone = TimeZoneInfo.ConvertTime(now, timeZone);
-            return string.IsNullOrEmpty(format) ? timeInZone.ToString() : timeInZone.ToString(format);
+            return string.IsNullOrEmpty(format) ? timeInZone.ToString(CultureInfo.InvariantCulture) : timeInZone.ToString(format, CultureInfo.InvariantCulture);
         }
         catch (TimeZoneNotFoundException ex)
         {
@@ -70,7 +70,7 @@ public static class Time
     public static string LocalToUtc(DateTime localTime, string? format = null)
     {
         DateTime utcTime = localTime.ToUniversalTime();
-        return string.IsNullOrEmpty(format) ? utcTime.ToString(CultureInfo.InvariantCulture) : utcTime.ToString(format);
+        return string.IsNullOrEmpty(format) ? utcTime.ToString(CultureInfo.InvariantCulture) : utcTime.ToString(format, CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -84,7 +84,7 @@ public static class Time
         DateTime localTime = utcTime.ToLocalTime();
         return string.IsNullOrEmpty(format)
             ? localTime.ToString(CultureInfo.InvariantCulture)
-            : localTime.ToString(format);
+            : localTime.ToString(format, CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -112,7 +112,7 @@ public static class Time
             var fromTime = new DateTimeOffset(time, fromTimeZone.GetUtcOffset(time));
             var toTime = TimeZoneInfo.ConvertTime(fromTime, toTimeZone);
 
-            return string.IsNullOrEmpty(format) ? toTime.ToString() : toTime.ToString(format);
+            return string.IsNullOrEmpty(format) ? toTime.ToString(CultureInfo.InvariantCulture) : toTime.ToString(format, CultureInfo.InvariantCulture);
         }
         catch (TimeZoneNotFoundException ex)
         {
@@ -153,7 +153,7 @@ public static class Time
     public static string FromUnixTimeSeconds(long seconds, string? format = null)
     {
         var dateTimeOffset = DateTimeOffset.FromUnixTimeSeconds(seconds);
-        return string.IsNullOrEmpty(format) ? dateTimeOffset.ToString() : dateTimeOffset.ToString(format);
+        return string.IsNullOrEmpty(format) ? dateTimeOffset.ToString(CultureInfo.InvariantCulture) : dateTimeOffset.ToString(format, CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -165,7 +165,7 @@ public static class Time
     public static string FromUnixTimeMilliseconds(long milliseconds, string? format = null)
     {
         var dateTimeOffset = DateTimeOffset.FromUnixTimeMilliseconds(milliseconds);
-        return string.IsNullOrEmpty(format) ? dateTimeOffset.ToString() : dateTimeOffset.ToString(format);
+        return string.IsNullOrEmpty(format) ? dateTimeOffset.ToString(CultureInfo.InvariantCulture) : dateTimeOffset.ToString(format, CultureInfo.InvariantCulture);
     }
 
     // ========== 时间测量 ==========
@@ -239,7 +239,7 @@ public static class Time
             throw new ArgumentNullException(nameof(format), "时间格式不能为空");
         }
 
-        return dateTime.ToString(format);
+        return dateTime.ToString(format, CultureInfo.InvariantCulture);
     }
 
     // ========== 时间操作 ==========
@@ -254,7 +254,7 @@ public static class Time
     public static string AddDays(DateTime dateTime, int days, string? format = null)
     {
         var result = dateTime.AddDays(days);
-        return string.IsNullOrEmpty(format) ? result.ToString(CultureInfo.InvariantCulture) : result.ToString(format);
+        return string.IsNullOrEmpty(format) ? result.ToString(CultureInfo.InvariantCulture) : result.ToString(format, CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -267,7 +267,7 @@ public static class Time
     public static string AddHours(DateTime dateTime, int hours, string? format = null)
     {
         var result = dateTime.AddHours(hours);
-        return string.IsNullOrEmpty(format) ? result.ToString(CultureInfo.InvariantCulture) : result.ToString(format);
+        return string.IsNullOrEmpty(format) ? result.ToString(CultureInfo.InvariantCulture) : result.ToString(format, CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -280,7 +280,7 @@ public static class Time
     public static string AddMinutes(DateTime dateTime, int minutes, string? format = null)
     {
         var result = dateTime.AddMinutes(minutes);
-        return string.IsNullOrEmpty(format) ? result.ToString(CultureInfo.InvariantCulture) : result.ToString(format);
+        return string.IsNullOrEmpty(format) ? result.ToString(CultureInfo.InvariantCulture) : result.ToString(format, CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -293,7 +293,7 @@ public static class Time
     public static string AddSeconds(DateTime dateTime, int seconds, string? format = null)
     {
         var result = dateTime.AddSeconds(seconds);
-        return string.IsNullOrEmpty(format) ? result.ToString(CultureInfo.InvariantCulture) : result.ToString(format);
+        return string.IsNullOrEmpty(format) ? result.ToString(CultureInfo.InvariantCulture) : result.ToString(format, CultureInfo.InvariantCulture);
     }
 
     // ========== 偏移时间点适配（语言 DateTime 值直传） ==========
@@ -303,21 +303,21 @@ public static class Time
     {
         if (string.IsNullOrEmpty(format))
             throw new ArgumentNullException(nameof(format), "时间格式不能为空");
-        return dateTime.ToString(format);
+        return dateTime.ToString(format, CultureInfo.InvariantCulture);
     }
 
     /// <summary>将带偏移的时间点转为 UTC 字符串。</summary>
     public static string LocalToUtcOffset(DateTimeOffset localTime, string? format = null)
     {
         var utcTime = localTime.ToUniversalTime();
-        return string.IsNullOrEmpty(format) ? utcTime.ToString(CultureInfo.InvariantCulture) : utcTime.ToString(format);
+        return string.IsNullOrEmpty(format) ? utcTime.ToString(CultureInfo.InvariantCulture) : utcTime.ToString(format, CultureInfo.InvariantCulture);
     }
 
     /// <summary>将带偏移的时间点转为本地时间字符串。</summary>
     public static string UtcToLocalOffset(DateTimeOffset utcTime, string? format = null)
     {
         var localTime = utcTime.ToLocalTime();
-        return string.IsNullOrEmpty(format) ? localTime.ToString(CultureInfo.InvariantCulture) : localTime.ToString(format);
+        return string.IsNullOrEmpty(format) ? localTime.ToString(CultureInfo.InvariantCulture) : localTime.ToString(format, CultureInfo.InvariantCulture);
     }
 
     /// <summary>在命名的目标时区格式化带偏移的时间点。</summary>
@@ -327,7 +327,7 @@ public static class Time
         {
             var toTimeZone = TimeZoneInfo.FindSystemTimeZoneById(toTimeZoneId);
             var toTime = TimeZoneInfo.ConvertTime(time, toTimeZone);
-            return string.IsNullOrEmpty(format) ? toTime.ToString("O", CultureInfo.InvariantCulture) : toTime.ToString(format);
+            return string.IsNullOrEmpty(format) ? toTime.ToString("O", CultureInfo.InvariantCulture) : toTime.ToString(format, CultureInfo.InvariantCulture);
         }
         catch (TimeZoneNotFoundException ex) { throw new ArgumentException("无效的时区ID", ex); }
         catch (InvalidTimeZoneException ex) { throw new ArgumentException("无效的时区", ex); }
@@ -347,7 +347,7 @@ public static class Time
         => FormatOffsetValue(dateTime.AddSeconds(seconds), format);
 
     private static string FormatOffsetValue(DateTimeOffset value, string? format) =>
-        string.IsNullOrEmpty(format) ? value.ToString("O", CultureInfo.InvariantCulture) : value.ToString(format);
+        string.IsNullOrEmpty(format) ? value.ToString("O", CultureInfo.InvariantCulture) : value.ToString(format, CultureInfo.InvariantCulture);
 
     // ========== 兼容性方法 ==========
 

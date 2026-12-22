@@ -1,5 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Decorators;
 
@@ -48,7 +46,7 @@ public class DecoratedFunctionAsArgumentCrossModeTests
             Assert.Equal(11, apply(base, 5))
         ";
 
-        RunInAllThreeModes(code);
+        VerifyInAllThreeModes(code);
     }
 
     [Fact]
@@ -73,26 +71,8 @@ public class DecoratedFunctionAsArgumentCrossModeTests
             Assert.Equal(11, apply(base, 5))
         ";
 
-        RunInAllThreeModes(code);
+        VerifyInAllThreeModes(code);
     }
 
-    private static void RunInAllThreeModes(string code)
-    {
-        // 1. 解释器
-        var interpreter = new LangInterpreter();
-        var interpAst = interpreter.Build(code);
-        interpAst.Run(interpreter.Manager);
-
-        // 2. IL 模式
-        var ilInterpreter = new LangInterpreter();
-        var ilAst = ilInterpreter.Build(code);
-        Old8Lang.Compiler.Compiler.Compile(ilAst, "decorated_arg_cross_mode", ilInterpreter)();
-
-        // 3. VM 模式
-        var vmInterpreter = new LangInterpreter();
-        var vmAst = vmInterpreter.Build(code);
-        var bytecodeFile = new BytecodeCompiler().Compile(vmAst);
-        var vm = new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile);
-        vm.Execute();
-    }
+    private static void VerifyInAllThreeModes(string code) => MigratedConformanceBridge.VerifyAllModes(code);
 }

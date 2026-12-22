@@ -56,10 +56,10 @@ public class GuiLibTests
     [Fact]
     public void State_AcceptsOnlyFiniteScalars_AndKeepsKind()
     {
-        AssertGuiError(() => new GuiState(null), "Gui.State", "第 1 个参数");
-        AssertGuiError(() => new GuiState(new object()), "Gui.State", "第 1 个参数");
-        AssertGuiError(() => new GuiState(double.NaN), "Gui.State", "第 1 个参数");
-        AssertGuiError(() => new GuiState(double.NegativeInfinity), "Gui.State", "第 1 个参数");
+        AssertGuiError(() => { _ = new GuiState(null); }, "Gui.State", "第 1 个参数");
+        AssertGuiError(() => { _ = new GuiState(new object()); }, "Gui.State", "第 1 个参数");
+        AssertGuiError(() => { _ = new GuiState(double.NaN); }, "Gui.State", "第 1 个参数");
+        AssertGuiError(() => { _ = new GuiState(double.NegativeInfinity); }, "Gui.State", "第 1 个参数");
 
         var state = new GuiState("hello");
         Assert.Equal(GuiValueKind.String, state.Kind);
@@ -402,13 +402,13 @@ public class GuiLibTests
     [Fact]
     public void Reconciler_MatchesKeyedByKeyAndUnkeyedByPositionAndKind()
     {
-        var oldViews = new GuiView[]
+        var oldViews = new[]
         {
             new TextGuiView("a").Key("first"),
             new TextGuiView("b"),
             new ButtonGuiView("ok", () => { }).Key("action")
         };
-        var moved = new GuiView[]
+        var moved = new[]
         {
             new ButtonGuiView("new label", () => { }).Key("action"),
             new TextGuiView("c").Key("first")
@@ -434,7 +434,7 @@ public class GuiLibTests
         };
         Assert.Equal([null, null], GuiChildReconciler.MatchOldIndices(oldViews, shiftedUnkeyed));
 
-        var kindChanged = new GuiView[]
+        var kindChanged = new[]
         {
             new ButtonGuiView("replace", () => { }).Key("first")
         };
@@ -449,11 +449,11 @@ public class GuiLibTests
     [Fact]
     public void Reconciler_RequiresSameStackOrientationForReuse()
     {
-        var oldViews = new GuiView[] { new StackGuiView(GuiStackOrientation.Vertical, []).Key("stack") };
-        var newViews = new GuiView[] { new StackGuiView(GuiStackOrientation.Horizontal, []).Key("stack") };
+        var oldViews = new[] { new StackGuiView(GuiStackOrientation.Vertical, []).Key("stack") };
+        var newViews = new[] { new StackGuiView(GuiStackOrientation.Horizontal, []).Key("stack") };
         Assert.Equal([null], GuiChildReconciler.MatchOldIndices(oldViews, newViews));
 
-        var sameOrientation = new GuiView[] { new StackGuiView(GuiStackOrientation.Vertical, []).Key("stack") };
+        var sameOrientation = new[] { new StackGuiView(GuiStackOrientation.Vertical, []).Key("stack") };
         Assert.Equal([0], GuiChildReconciler.MatchOldIndices(oldViews, sameOrientation));
     }
 

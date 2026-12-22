@@ -134,7 +134,7 @@ public sealed class ExtensionMethodScope
                 {
                     ordered = InstanceMethodArgumentBinder.Reorder(method, positional, named, position);
                 }
-                catch (Old8Lang.Error.Old8Exception ex)
+                catch (Error.Old8Exception ex)
                 {
                     firstNamedError ??= ex;
                     continue;

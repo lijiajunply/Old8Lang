@@ -3,7 +3,6 @@ using System.Text.Json;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.InstanceMethods.Core;
-using Old8Lang.Compiler;
 using Old8Lang.Execution;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime.IlSupport;
@@ -122,7 +121,7 @@ public static class IlMatchRegistry
     }
 
     private static object?[] PrepareDescriptorForPersistence(object?[] descriptor) =>
-        descriptor.Select(PrepareDescriptorValue).ToArray()!;
+        [.. descriptor.Select(PrepareDescriptorValue)];
 
     private static object? PrepareDescriptorValue(object? value) => value switch
     {

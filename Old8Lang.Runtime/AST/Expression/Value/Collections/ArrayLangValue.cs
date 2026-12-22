@@ -89,7 +89,7 @@ public partial class ArrayLangValue : LangValueType, ILangList
     {
         if (otherLangValueType is ArrayLangValue other)
         {
-            var items = new List<LangValueType>();
+            List<LangValueType> items = [];
             items.AddRange(GetItems());
             items.AddRange(other.GetItems());
             return new ArrayLangValue(items, ElementType, Position);
@@ -176,7 +176,7 @@ public partial class ArrayLangValue : LangValueType, ILangList
     public LangValueType Slice(int start, int end, int step)
     {
         var length = RunResult.Length;
-        var result = new List<LangValueType>();
+        List<LangValueType> result = [];
 
         if (step > 0)
         {

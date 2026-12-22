@@ -1,16 +1,7 @@
-using System.Collections;
-using System.Diagnostics.CodeAnalysis;
-using System.Diagnostics;
-using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 using System.Security.Cryptography;
-using Old8Lang.Bytecode.Core;
-using Old8Lang.Bytecode.Metadata;
-using Old8Lang.Bytecode.Profiler;
 using Old8Lang.Bytecode.VM;
-using Old8Lang.Debugging;
 using Old8Lang.LangParser;
 using Old8Lang.ModuleSystem.StandardLibrary;
 using Old8Lang.Testing;
@@ -127,8 +118,7 @@ public sealed partial class VmDapServer : IDisposable
             {
                 node = JsonNode.Parse(rawJson);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is System.Text.Json.JsonException or IOException or NotSupportedException or ArgumentException or InvalidOperationException) {
                 continue;
             }
 
@@ -245,8 +235,8 @@ public sealed partial class VmDapServer : IDisposable
                     break;
             }
         }
-        catch (Exception ex)
-        {
+        // DAP 线程/请求隔离边界：语言运行时或处理器可抛任意非致命异常，必须转成协议错误事件而不是终止进程。
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException)) {
             SendErrorResponse(requestSeq, command, ex.Message);
         }
     }
@@ -429,7 +419,7 @@ public sealed partial class VmDapServer : IDisposable
             var serverRoot = entry?["remoteRoot"]?.GetValue<string>();
             if (!string.IsNullOrWhiteSpace(clientRoot) && !string.IsNullOrWhiteSpace(serverRoot))
             {
-                pairs.Add((clientRoot!, serverRoot!));
+                pairs.Add((clientRoot, serverRoot));
             }
         }
 

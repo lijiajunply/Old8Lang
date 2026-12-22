@@ -464,6 +464,16 @@ public sealed record ConformanceCase
     public TimeSpan Timeout { get; init; } = TimeSpan.FromSeconds(10);
     public int? Seed { get; init; }
     public bool IncludeVmRoundTrip { get; init; }
+
+    /// <summary>可选的单模式/自定义模式集合（迁移兼容桥接用，不影响常规三模式契约）。</summary>
+    public IReadOnlyList<ExecutionMode>? ModesOverride { get; init; }
+
+    /// <summary>可选的工作目录覆盖（保留遗留多文件模块测试的相对导入基准目录）。</summary>
+    public string? SourceBaseDirectory { get; init; }
+
+    /// <summary>已登记 PersistedIlCompiler 缺口回退时跳过 ILVerify（仅兼容桥接内部使用）。</summary>
+    public bool SkipIlVerification { get; init; }
+
     public ExecutionPolicy Policy { get; init; } = ExecutionPolicy.FullRegression;
 
     /// <summary>
@@ -499,9 +509,11 @@ public sealed record ConformanceCase
         (mode == ExecutionMode.VmRoundTrip && ModeOverrides.ContainsKey(ExecutionMode.Vm));
 
     public IReadOnlyList<ExecutionMode> GetTargetModes() =>
-        IncludeVmRoundTrip
-            ? [ExecutionMode.Interpreter, ExecutionMode.Il, ExecutionMode.Vm, ExecutionMode.VmRoundTrip]
-            : [ExecutionMode.Interpreter, ExecutionMode.Il, ExecutionMode.Vm];
+        ModesOverride is { Count: > 0 }
+            ? ModesOverride
+            : IncludeVmRoundTrip
+                ? [ExecutionMode.Interpreter, ExecutionMode.Il, ExecutionMode.Vm, ExecutionMode.VmRoundTrip]
+                : [ExecutionMode.Interpreter, ExecutionMode.Il, ExecutionMode.Vm];
 
     /// <summary>
     /// 解析用例覆盖的场景 ID：显式声明优先，否则按 ScenarioKind 推导常用维度。
@@ -565,6 +577,9 @@ public sealed record ModeExecutionResult
     public ObservedDiagnostic? Diagnostic { get; init; }
     public TimeSpan Duration { get; init; }
     public string? Note { get; init; }
+
+    /// <summary>进程内适配器保留的原始异常（不序列化）；供兼容桥接精确保留异常类型。</summary>
+    public Exception? RawException { get; init; }
     public bool CleanupSucceeded { get; init; } = true;
     public string? TempDirectoryPath { get; init; }
 }
@@ -683,7 +698,7 @@ public sealed record ConformanceReport
         foreach (var modeResult in ModeResults)
         {
             var exec = modeResult.Execution;
-            sb.AppendLine($"--- Mode: {modeResult.Mode} | Passed: {modeResult.Passed} | Status: {exec.Status} | Stage: {exec.ActualStage} | Duration: {exec.Duration.TotalMilliseconds:F1}ms ---");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"--- Mode: {modeResult.Mode} | Passed: {modeResult.Passed} | Status: {exec.Status} | Stage: {exec.ActualStage} | Duration: {exec.Duration.TotalMilliseconds:F1}ms ---");
             if (!string.IsNullOrWhiteSpace(modeResult.Expectation.DifferenceDocAnchor))
             {
                 sb.AppendLine($"  DocAnchor: {modeResult.Expectation.DifferenceDocAnchor}");

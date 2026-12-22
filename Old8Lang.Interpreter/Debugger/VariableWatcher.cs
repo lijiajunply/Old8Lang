@@ -155,7 +155,7 @@ public class VariableWatcher
             watch.VariableType = value?.GetType().Name ?? "null";
             watch.LastUpdated = DateTime.Now;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             watch.CurrentValue = $"错误: {ex.Message}";
             watch.VariableType = "错误";

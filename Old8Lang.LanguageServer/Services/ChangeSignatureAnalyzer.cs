@@ -1,6 +1,5 @@
 using Old8Lang.LangParser;
 using Old8Lang.LanguageServer.Models;
-using Old8Lang.LanguageServer.Services;
 using SymbolInfo = Old8Lang.LanguageServer.Models.SymbolInfo;
 using SymbolKind = Old8Lang.LanguageServer.Models.SymbolKind;
 
@@ -74,7 +73,7 @@ public sealed record SignatureImpactResult(
 /// 限制性参数改名的安全子集为当前文件顶层非导出、无逃逸、无嵌套遮蔽冲突的函数参数，
 /// 同步参数声明、函数体引用及已绑定直接调用的命名实参，任一不确定项整组拒绝且零编辑。
 /// </summary>
-public static partial class ChangeSignatureAnalyzer
+public static class ChangeSignatureAnalyzer
 {
     // 上下文关键字保留同名标识符兼容，不进入改名禁用词表；全局保留关键字（含 record/required）禁止作为改名目标
     private static readonly HashSet<string> KeywordNames = Enum.GetNames<KeywordType>()
@@ -88,7 +87,7 @@ public static partial class ChangeSignatureAnalyzer
             return false;
         }
 
-        if (name!.Length == 0 || !(char.IsLetter(name[0]) || name[0] == '_'))
+        if (name.Length == 0 || !(char.IsLetter(name[0]) || name[0] == '_'))
         {
             return false;
         }
@@ -138,7 +137,7 @@ public static partial class ChangeSignatureAnalyzer
             return new SignatureImpactResult(failed, null, null);
         }
 
-        var analysis = AnalyzeFunction(target.Function, targetFile, resolver, currentFile, workspaceIndex);
+        var analysis = ChangeSignatureFunctionAnalyzer.AnalyzeFunction(target.Function, targetFile, resolver, currentFile, workspaceIndex);
         if (target.Speculative)
         {
             analysis = analysis with { TargetSpeculative = true };
@@ -161,7 +160,7 @@ public static partial class ChangeSignatureAnalyzer
             }
             else
             {
-                preview = PlanRenameFromAnalysis(
+                preview = ChangeSignatureRenamePlanner.PlanRenameFromAnalysis(
                     document,
                     currentFile,
                     targetFile,
@@ -169,7 +168,7 @@ public static partial class ChangeSignatureAnalyzer
                     analysis,
                     target.Function,
                     parameter,
-                    newName!);
+                    newName);
             }
         }
 
@@ -209,13 +208,13 @@ public static partial class ChangeSignatureAnalyzer
             return ParameterRenamePlan.Refused(target.Function, target.Parameter, "无法定位目标函数所在文件。", newName);
         }
 
-        var analysis = AnalyzeFunction(target.Function, targetFile, resolver, currentFile, workspaceIndex);
+        var analysis = ChangeSignatureFunctionAnalyzer.AnalyzeFunction(target.Function, targetFile, resolver, currentFile, workspaceIndex);
         if (target.Speculative)
         {
             analysis = analysis with { TargetSpeculative = true };
         }
 
-        return PlanRenameFromAnalysis(
+        return ChangeSignatureRenamePlanner.PlanRenameFromAnalysis(
             document,
             currentFile,
             targetFile,
@@ -344,6 +343,8 @@ public static partial class ChangeSignatureAnalyzer
         SymbolInfo parameter,
         WorkspaceIndex? workspaceIndex)
     {
+        _ = currentFile;
+        _ = workspaceIndex;
         if (parameter.Parent != null &&
             parameter.Parent.Kind is SymbolKind.Function or SymbolKind.Method)
         {

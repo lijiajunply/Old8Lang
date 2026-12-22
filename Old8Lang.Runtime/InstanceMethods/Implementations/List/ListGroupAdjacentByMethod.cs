@@ -33,14 +33,14 @@ public class ListGroupAdjacentByMethod : BaseInstanceMethod, IIlNativeValueInsta
             throw new ArgumentError(position, "keySelector 参数必须是函数类型");
         }
 
-        var result = new List<LangValueType>();
+        List<LangValueType> result = [];
 
         if (list.Values.Count == 0)
         {
             return new ListLangValue(result);
         }
 
-        var currentGroup = new List<LangValueType> { list.Values[0] };
+        List<LangValueType> currentGroup = [list.Values[0]];
         var currentKey = keySelector.Run(manager, [list.Values[0]]);
 
         for (int i = 1; i < list.Values.Count; i++)
@@ -54,7 +54,7 @@ public class ListGroupAdjacentByMethod : BaseInstanceMethod, IIlNativeValueInsta
             else
             {
                 result.Add(new ListLangValue(currentGroup));
-                currentGroup = new List<LangValueType> { list.Values[i] };
+                currentGroup = [list.Values[i]];
                 currentKey = key;
             }
         }
@@ -98,14 +98,14 @@ public class ListGroupAdjacentByMethod : BaseInstanceMethod, IIlNativeValueInsta
         }
 
         var manager = new VariateManager();
-        var result = new List<object?>();
+        List<object?> result = [];
 
         if (list.Values.Count == 0)
         {
             return result;
         }
 
-        var currentGroup = new List<LangValueType> { list.Values[0] };
+        List<LangValueType> currentGroup = [list.Values[0]];
         var currentKey = func.Run(manager, [list.Values[0]]);
 
         for (int i = 1; i < list.Values.Count; i++)
@@ -119,7 +119,7 @@ public class ListGroupAdjacentByMethod : BaseInstanceMethod, IIlNativeValueInsta
             else
             {
                 result.Add(currentGroup.Select(IlValueBridge.Unwrap).ToList());
-                currentGroup = new List<LangValueType> { list.Values[i] };
+                currentGroup = [list.Values[i]];
                 currentKey = key;
             }
         }
@@ -133,7 +133,7 @@ public class ListGroupAdjacentByMethod : BaseInstanceMethod, IIlNativeValueInsta
         return typeof(List<object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         // 支持 List<object?> 和 object?[] 两种类型
         List<object?> list;
@@ -154,14 +154,14 @@ public class ListGroupAdjacentByMethod : BaseInstanceMethod, IIlNativeValueInsta
         {
             var keySelector = arguments[0];
             var vm = VMContext.CurrentVM!;
-            var result = new List<object?>();
+            List<object?> result = [];
 
             if (list.Count == 0)
             {
                 return result;
             }
 
-            var currentGroup = new List<object?> { list[0] };
+            List<object?> currentGroup = [list[0]];
             var currentKey = vm.CallFunctionObject(keySelector, [list[0]]);
 
             for (int i = 1; i < list.Count; i++)
@@ -175,7 +175,7 @@ public class ListGroupAdjacentByMethod : BaseInstanceMethod, IIlNativeValueInsta
                 else
                 {
                     result.Add(currentGroup.ToArray());
-                    currentGroup = new List<object?> { list[i] };
+                    currentGroup = [list[i]];
                     currentKey = key;
                 }
             }

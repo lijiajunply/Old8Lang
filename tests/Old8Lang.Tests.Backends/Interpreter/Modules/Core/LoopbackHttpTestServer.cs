@@ -118,8 +118,7 @@ public sealed class LoopbackHttpTestServer : IDisposable
                 await stream.WriteAsync(responseBodyBytes, ct).ConfigureAwait(false);
                 await stream.FlushAsync(ct).ConfigureAwait(false);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or ObjectDisposedException or OperationCanceledException or SocketException or System.Net.WebSockets.WebSocketException or HttpListenerException or InvalidOperationException) {
                 // 客户端断开连接或测试结束时忽略
             }
         }
@@ -158,7 +157,7 @@ public sealed class LoopbackHttpTestServer : IDisposable
         {
             _listener.Stop();
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             // 忽略关闭异常
         }
@@ -171,7 +170,7 @@ public sealed class LoopbackHttpTestServer : IDisposable
             _acceptLoop.Wait(TimeSpan.FromSeconds(1));
 #pragma warning restore VSTHRD002
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             // 忽略等待取消异常
         }

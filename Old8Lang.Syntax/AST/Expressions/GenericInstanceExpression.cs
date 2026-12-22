@@ -7,7 +7,7 @@ namespace Old8Lang.AST.Expression;
 /// 泛型实例化表达式
 /// 例如: Box&lt;int>(), map&lt;string>(arr, func)
 /// </summary>
-public partial class GenericInstanceExpression : LangExpression
+public class GenericInstanceExpression : LangExpression
 {
     /// <summary>
     /// 基础表达式（通常是标识符）

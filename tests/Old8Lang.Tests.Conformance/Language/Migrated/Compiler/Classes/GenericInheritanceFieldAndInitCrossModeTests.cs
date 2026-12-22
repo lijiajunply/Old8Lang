@@ -1,7 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Classes;
 
@@ -32,32 +29,14 @@ public class GenericInheritanceFieldAndInitCrossModeTests
         }
     }
 
-    private static string RunInterpreter(string code) => Capture(() =>
-    {
-        var interpreter = new LangInterpreter();
-        interpreter.Build(code).Run(interpreter.Manager);
-    });
+    private static string RunInterpreter(string code) => MigratedConformanceBridge.Interpreter(code);
 
     private static string RunIl(string code)
     {
-        var output = Capture(() =>
-        {
-            var interpreter = new LangInterpreter();
-            Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "generic_inherit_field", interpreter)();
-        });
-
-        const string compileBanner = "[编译信息] 编译成功";
-        var bannerIndex = output.IndexOf(compileBanner, StringComparison.Ordinal);
-        return bannerIndex < 0
-            ? output
-            : output[(bannerIndex + compileBanner.Length)..].TrimStart('\n', '\r', ' ');
+        return MigratedConformanceBridge.Il(code);
     }
 
-    private static string RunVm(string code) => Capture(() =>
-    {
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        new VM(bytecode).Execute();
-    });
+    private static string RunVm(string code) => MigratedConformanceBridge.Vm(code);
 
     private const string InheritedInitCode = """
         class Base {
@@ -155,15 +134,13 @@ public class GenericInheritanceFieldAndInitCrossModeTests
             }
             """;
 
-        Assert.ThrowsAny<SyntaxError>(() => new LangInterpreter().Build(code));
+        Assert.ThrowsAny<SyntaxError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
 
         Assert.ThrowsAny<SyntaxError>(() =>
-        {
-            var interpreter = new LangInterpreter();
-            Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "generic_inherit_reject", interpreter);
-        });
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "generic_inherit_reject"));
 
         Assert.ThrowsAny<SyntaxError>(() =>
-            new BytecodeCompiler().Compile(new LangInterpreter().Build(code)));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
     }
 }

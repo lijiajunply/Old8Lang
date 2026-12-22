@@ -12,6 +12,8 @@ public static class CollectionHelper
     /// <summary>
     /// 对数组执行切片操作
     /// </summary>
+    /// <param name="hasEnd">参数。</param>
+    /// <param name="hasStart">参数。</param>
     /// <param name="array">源数组</param>
     /// <param name="start">起始索引</param>
     /// <param name="end">结束索引</param>
@@ -65,6 +67,8 @@ public static class CollectionHelper
     /// <summary>
     /// 对列表执行切片操作
     /// </summary>
+    /// <param name="hasEnd">参数。</param>
+    /// <param name="hasStart">参数。</param>
     /// <param name="list">源列表</param>
     /// <param name="start">起始索引</param>
     /// <param name="end">结束索引</param>
@@ -133,6 +137,8 @@ public static class CollectionHelper
     /// <summary>
     /// 通用切片操作，自动识别集合类型
     /// </summary>
+    /// <param name="hasEnd">参数。</param>
+    /// <param name="hasStart">参数。</param>
     /// <param name="collection">源集合（数组或列表）</param>
     /// <param name="start">起始索引</param>
     /// <param name="end">结束索引</param>

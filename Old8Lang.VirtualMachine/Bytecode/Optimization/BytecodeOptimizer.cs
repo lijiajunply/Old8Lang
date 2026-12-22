@@ -12,7 +12,7 @@ namespace Old8Lang.Bytecode.Optimization;
 /// Pass 4: 局部变量槽位压缩（Local Slot Compaction）
 /// 所有修改指令序列的 Pass 均严格保护跳转目标、Defer 目标与异常表边界，并原子重映射所有偏移。
 /// </summary>
-public static partial class BytecodeOptimizer
+public static class BytecodeOptimizer
 {
     /// <summary>
     /// 对字节码文件中的全部函数、类方法与扩展方法执行优化。
@@ -71,10 +71,10 @@ public static partial class BytecodeOptimizer
         }
 
         // 超级指令融合（放在常量折叠和死代码消除之后）
-        RunSuperinstructionFusion(func, constantPool);
+        BytecodeOptimizationPasses.RunSuperinstructionFusion(func, constantPool);
 
         // 局部变量槽位压缩
-        RunLocalSlotCompaction(func);
+        BytecodeOptimizationPasses.RunLocalSlotCompaction(func);
     }
 
     // =========================================================================
@@ -89,7 +89,7 @@ public static partial class BytecodeOptimizer
             return false;
         }
 
-        var protectedTargets = CollectProtectedTargets(func);
+        var protectedTargets = BytecodeOptimizationPasses.CollectProtectedTargets(func);
         var result = new List<Instruction>(count);
         var oldToNew = new int[count + 1];
         Array.Fill(oldToNew, -1);
@@ -171,7 +171,7 @@ public static partial class BytecodeOptimizer
 
         if (changed)
         {
-            ApplyRewrittenInstructions(func, result, oldToNew);
+            BytecodeOptimizationPasses.ApplyRewrittenInstructions(func, result, oldToNew);
         }
 
         return changed;
@@ -394,7 +394,7 @@ public static partial class BytecodeOptimizer
         for (int i = 0; i < count; i++)
         {
             var instr = instructions[i];
-            if (!IsJumpOpCode(instr.OpCode))
+            if (!BytecodeOptimizationPasses.IsJumpOpCode(instr.OpCode))
             {
                 continue;
             }
@@ -408,7 +408,7 @@ public static partial class BytecodeOptimizer
             {
                 int next = instructions[target].IntOperand;
                 if (func.ExceptionTable.Count > 0 &&
-                    FoldWouldBypassFinallyUnwind(func, instructions, i, instr, target, next))
+                    BytecodeOptimizationPasses.FoldWouldBypassFinallyUnwind(func, instructions, i, instr, target, next))
                 {
                     break;
                 }
@@ -424,7 +424,7 @@ public static partial class BytecodeOptimizer
             }
         }
 
-        var protectedTargets = CollectProtectedTargets(func);
+        var protectedTargets = BytecodeOptimizationPasses.CollectProtectedTargets(func);
         var result = new List<Instruction>(count);
         var oldToNew = new int[count + 1];
         Array.Fill(oldToNew, -1);
@@ -500,7 +500,7 @@ public static partial class BytecodeOptimizer
 
         if (structuralChanged)
         {
-            ApplyRewrittenInstructions(func, result, oldToNew);
+            BytecodeOptimizationPasses.ApplyRewrittenInstructions(func, result, oldToNew);
             changed = true;
         }
 

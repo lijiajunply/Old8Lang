@@ -333,8 +333,7 @@ public class AsyncGeneratorStateMachine
                         break;
                 }
             }
-            catch (Exception ex)
-            {
+            catch (Exception ex) when (ex is Error.Old8Exception or ObjectDisposedException or AggregateException or InvalidOperationException or IOException or System.Net.Sockets.SocketException or OperationCanceledException) {
                 firstError ??= ex;
             }
         }
@@ -362,8 +361,7 @@ public class AsyncGeneratorStateMachine
                         break;
                 }
             }
-            catch (Exception ex)
-            {
+            catch (Exception ex) when (ex is Error.Old8Exception or ObjectDisposedException or AggregateException or InvalidOperationException or IOException or System.Net.Sockets.SocketException or OperationCanceledException) {
                 firstError ??= ex;
             }
         }

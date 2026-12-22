@@ -1,6 +1,6 @@
-using System.Diagnostics;
 using System.Text;
 using Old8Lang.Bytecode.Core;
+using System.Globalization;
 
 namespace Old8Lang.Bytecode.Profiler;
 
@@ -98,7 +98,7 @@ public class VMProfiler
 
         foreach (var func in sortedFunctions)
         {
-            sb.AppendLine($"{func.Name,-30} {func.CallCount,10} {func.TotalTime,12:F2} {func.AverageTime,10:F4} {func.MinTime,10:F4} {func.MaxTime,10:F4} {func.AllocatedBytes / 1024.0,12:F1}");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"{func.Name,-30} {func.CallCount,10} {func.TotalTime,12:F2} {func.AverageTime,10:F4} {func.MinTime,10:F4} {func.MaxTime,10:F4} {func.AllocatedBytes / 1024.0,12:F1}");
         }
 
         sb.AppendLine();

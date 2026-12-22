@@ -1,7 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
-using Xunit;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -26,41 +22,17 @@ public class ModuleImportCrossModeTests
         return dir;
     }
 
-    private static void Execute(string code, string workspace, string mode)
+    private static string CaptureOutput(string code, string workspace, string mode)
     {
         var entry = Path.Combine(workspace, "main.old8");
         File.WriteAllText(entry, code);
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code, entry);
-        switch (mode)
+        var output = mode switch
         {
-            case ModeInterpreter:
-                ast.Run(interpreter.Manager);
-                return;
-            case ModeIl:
-                Old8Lang.Compiler.Compiler.Compile(ast, entry, interpreter)();
-                return;
-            default:
-                new VM(new BytecodeCompiler().Compile(ast), workspace).Execute();
-                return;
-        }
-    }
-
-    private static string CaptureOutput(string code, string workspace, string mode)
-    {
-        var writer = new StringWriter();
-        var original = TestOutput.Out;
-        TestOutput.SetOut(writer);
-        try
-        {
-            Execute(code, workspace, mode);
-        }
-        finally
-        {
-            TestOutput.SetOut(original);
-        }
-
-        return writer.ToString().Trim();
+            ModeInterpreter => MigratedConformanceBridge.Interpreter(code, entry),
+            ModeIl => MigratedConformanceBridge.Il(code, entry),
+            _ => MigratedConformanceBridge.Vm(code, entry, workspace)
+        };
+        return output.Trim();
     }
 
     [Fact]

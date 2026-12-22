@@ -19,7 +19,7 @@ internal static class OperationRuntimeExtensions
     internal static bool CheckIsInstance(LangValueType value, string typeName, VariateManager manager)
     {
         // 处理基本类型
-        switch (typeName.ToLower())
+        switch (typeName.ToLowerInvariant())
         {
             case "int":
                 return value is IntLangValue;
@@ -61,7 +61,7 @@ internal static class OperationRuntimeExtensions
                     return anyValue.Metadata.IsAssignableTo(targetMetadata, manager);
                 }
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 类型不存在,返回false
                 return false;

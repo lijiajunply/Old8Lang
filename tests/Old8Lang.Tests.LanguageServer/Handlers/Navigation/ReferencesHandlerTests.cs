@@ -18,8 +18,9 @@ public class ScopedReferencesHandlerTests
         var handler = new ReferencesHandler(new DocumentManager());
         var options = handler.GetRegistrationOptions(new ReferenceCapability(), new ClientCapabilities());
 
-        Assert.NotNull(options); Assert.IsAssignableFrom<object>(options);
-        Assert.NotNull(options.DocumentSelector); Assert.IsAssignableFrom<object>(options.DocumentSelector);
+        Assert.NotNull(options);
+        Assert.NotNull(options.DocumentSelector);
+        Assert.Contains("old8lang", options.DocumentSelector.ToString());
     }
 
     [Fact]
@@ -120,7 +121,7 @@ public class ScopedReferencesHandlerTests
             Context = new ReferenceContext { IncludeDeclaration = true }
         }, CancellationToken.None);
 
-        Assert.NotNull(onNumber); Assert.IsAssignableFrom<object>(onNumber);
-        Assert.Empty(onNumber!);
+        Assert.NotNull(onNumber);
+        Assert.Empty(onNumber);
     }
 }

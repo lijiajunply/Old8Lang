@@ -9,13 +9,16 @@ namespace Old8Lang.AST.Expression.Linq;
 /// </remarks>
 internal static class LinqExpressionStreamingAnalysis
 {
-    /// <summary>
-    /// 仅由 let/where 子句与 select 终止子句组成、且没有 continuation 的查询可流式生成。
-    /// </summary>
-    internal static bool CanGenerateStreamingQuery(this LinqExpression node) =>
-        node.Continuation is null && node.TerminationClause is SelectClause &&
-        node.BodyClauses.Take(node.BodyClauses.LastOrDefault() is OrderByClause
-                ? node.BodyClauses.Count - 1
-                : node.BodyClauses.Count)
-            .All(clause => clause is LetClause or WhereClause);
+    extension(LinqExpression node)
+    {
+        /// <summary>
+        /// 仅由 let/where 子句与 select 终止子句组成、且没有 continuation 的查询可流式生成。
+        /// </summary>
+        internal bool CanGenerateStreamingQuery() =>
+            node.Continuation is null && node.TerminationClause is SelectClause &&
+            node.BodyClauses.Take(node.BodyClauses.LastOrDefault() is OrderByClause
+                    ? node.BodyClauses.Count - 1
+                    : node.BodyClauses.Count)
+                .All(clause => clause is LetClause or WhereClause);
+    }
 }

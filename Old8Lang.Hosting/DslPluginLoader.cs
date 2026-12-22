@@ -106,7 +106,8 @@ public static class DslPluginLoader
 
         var requirement = ParseRequirement(versionRange);
         var candidates = new List<(Version Version, string Directory)>();
-        var searchedRoots = packagesRoots.Where(root => !string.IsNullOrWhiteSpace(root)).Distinct().ToList();
+        var allRoots = packagesRoots.ToList();
+        var searchedRoots = allRoots.Where(root => !string.IsNullOrWhiteSpace(root)).Distinct().ToList();
 
         foreach (var root in searchedRoots)
         {
@@ -130,7 +131,7 @@ public static class DslPluginLoader
         if (candidates.Count == 0)
         {
             var roots = searchedRoots.Count == 0
-                ? string.Join("、", packagesRoots)
+                ? string.Join("、", allRoots)
                 : string.Join("、", searchedRoots);
             throw new InvalidOperationException(
                 $"未找到满足版本 '{versionRange}' 的已安装 DSL 插件包 '{packageId}'（搜索目录：{roots}）。" +

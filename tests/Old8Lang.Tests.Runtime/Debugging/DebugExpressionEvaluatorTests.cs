@@ -21,7 +21,7 @@ public class DebugExpressionEvaluatorTests
     private static object? Eval(string expression, Dictionary<string, object?>? variables = null)
     {
         var provider = new DictionaryDebugVariableProvider(variables ?? CreateVariables());
-        var succeeded = DebugExpressionEvaluator.Shared.TryEvaluate(expression, provider, out var result, out var error);
+        var succeeded = DebugExpressionEvaluator.Shared.TryEvaluate(expression, provider, out var result, out _);
         Assert.True(succeeded);
         return result;
     }

@@ -1,5 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Types;
 
@@ -107,19 +105,14 @@ public class GenericInferenceRetainedTests
     [Fact]
     public void ImplicitTypeArguments_RecursiveAndForwardingTiers_AllModes()
     {
-        var interp = new LangInterpreter();
-        Assert.Equal(Expected, Capture(() => interp.Build(Code).Run(interp.Manager)));
+        Assert.Equal(Expected, MigratedConformanceBridge.Interpreter(Code));
 
-        var ilInterp = new LangInterpreter();
-        var ilStdout = Capture(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(Code), "test", ilInterp)());
+        var ilStdout = MigratedConformanceBridge.Il(Code);
         var filtered = string.Join('\n', ilStdout.Split('\n').Where(line =>
             !line.StartsWith("[DEBUG]") && !line.StartsWith("[编译信息]")));
         Assert.Equal(Expected, filtered);
 
-        var vmInterp = new LangInterpreter();
-        Assert.Equal(Expected, Capture(() =>
-            new Old8Lang.Bytecode.VM.VirtualMachine(new BytecodeCompiler().Compile(vmInterp.Build(Code))).Execute()));
+        Assert.Equal(Expected, MigratedConformanceBridge.Vm(Code));
     }
 
     private const string ForwardedCode = """
@@ -196,16 +189,12 @@ public class GenericInferenceRetainedTests
     [Fact]
     public void ForwardedFunctionTypes_DirectWrappedTwiceAndDynamicFallback_AllModes()
     {
-        var interp = new LangInterpreter();
-        Assert.Equal(ForwardedExpected, Capture(() => interp.Build(ForwardedCode).Run(interp.Manager)));
+        Assert.Equal(ForwardedExpected, MigratedConformanceBridge.Interpreter(ForwardedCode));
 
-        var ilInterp = new LangInterpreter();
-        Assert.Equal(ForwardedExpected, FilterIlOutput(Capture(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(ForwardedCode), "test", ilInterp)())));
+        var ilStdout = MigratedConformanceBridge.Il(ForwardedCode);
+        Assert.Equal(ForwardedExpected, FilterIlOutput(ilStdout));
 
-        var vmInterp = new LangInterpreter();
-        Assert.Equal(ForwardedExpected, Capture(() =>
-            new Old8Lang.Bytecode.VM.VirtualMachine(new BytecodeCompiler().Compile(vmInterp.Build(ForwardedCode))).Execute()));
+        Assert.Equal(ForwardedExpected, MigratedConformanceBridge.Vm(ForwardedCode));
     }
 
     [Fact]
@@ -226,18 +215,16 @@ public class GenericInferenceRetainedTests
             PrintLine(ForwardDyn(nums, (x) -> x + 1))
             """;
 
-        var interpreter = new LangInterpreter();
-        var interpreterError = CaptureError(() => interpreter.Build(code).Run(interpreter.Manager));
+        var interpreterError = Assert.ThrowsAny<Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
         Assert.Contains("无法推断泛型函数", interpreterError.ToString());
 
-        var ilInterpreter = new LangInterpreter();
-        var ilError = CaptureError(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter)());
+        var ilError = Assert.ThrowsAny<Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code));
         Assert.Contains("无法推断泛型函数", ilError.ToString());
 
-        var vmInterpreter = new LangInterpreter();
-        var vmError = CaptureError(() =>
-            new Old8Lang.Bytecode.VM.VirtualMachine(new BytecodeCompiler().Compile(vmInterpreter.Build(code))).Execute());
+        var vmError = Assert.ThrowsAny<Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
         Assert.Contains("无法推断泛型函数", vmError.ToString());
     }
 
@@ -250,7 +237,7 @@ public class GenericInferenceRetainedTests
         {
             action();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             return ex;
         }

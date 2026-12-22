@@ -1,5 +1,4 @@
 using Old8Lang.LangParser;
-using Xunit;
 
 namespace Old8Lang.Tests.Parser.Infrastructure;
 
@@ -69,11 +68,11 @@ public class MemoryLeakTest
         var buffer3 = LangParser.Optimization.CharBufferPool.Rent(256);
         var buffer4 = LangParser.Optimization.CharBufferPool.Rent(512);
 
+        Assert.True(buffer3.Span.Length >= 256);
+        Assert.True(buffer4.Span.Length >= 512);
+
         buffer3.Dispose();
         buffer4.Dispose();
-
-        // 如果能够执行到这里，说明对象池归还逻辑正常
-        Assert.True(true);
     }
 
     /// <summary>
@@ -87,8 +86,8 @@ public class MemoryLeakTest
         var list2 = LangParser.Optimization.TokenListPool.Rent();
 
         // 添加一些数据
-        list1.Add(new LangToken("test", LangTokenType.Identifier, 1, 0));
-        list2.Add(new LangToken("test2", LangTokenType.Identifier, 1, 0));
+        list1.Add(new LangToken("test", LangTokenType.Identifier, 1));
+        list2.Add(new LangToken("test2", LangTokenType.Identifier, 1));
 
         // 归还列表
         LangParser.Optimization.TokenListPool.Return(list1);

@@ -6,7 +6,7 @@ namespace Old8Lang.Tests.Backends.Interpreter.Performance;
 
 /// <summary>
 /// 小型脚本性能测试
-/// 目标: 50行脚本执行时间 <100ms，性能提升 ≥50%
+/// 目标: 50行脚本执行时间 &lt;100ms，性能提升 ≥50%
 /// </summary>
 [Trait("Category", "Performance")]
 public class SmallScriptPerformanceTests

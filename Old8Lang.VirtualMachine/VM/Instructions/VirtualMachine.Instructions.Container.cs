@@ -5,7 +5,6 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
-using Old8Lang.Execution;
 
 // ReSharper disable once CheckNamespace
 namespace Old8Lang.Bytecode.VM;
@@ -254,7 +253,7 @@ public partial class VirtualMachine
                     // 桥接包装的原生对象（如冻结快照里的 VM 类实例）按虚拟机原生值取出，
                     // 否则后续字段/方法访问会落到 NativeObject 包装器而不是对象本身。
                     var item = items[idx];
-                    Stack.PushObject(item is AST.Expression.Intermediates.NativeAnyLangValue nativeAny
+                    Stack.PushObject(item is NativeAnyLangValue nativeAny
                         ? nativeAny.GetNativeObject()
                         : item);
                 }

@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <RootNamespace>Old8Lang.ProjectManagement</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>

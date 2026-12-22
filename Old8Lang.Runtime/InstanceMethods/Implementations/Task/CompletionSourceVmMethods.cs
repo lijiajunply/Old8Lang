@@ -62,7 +62,7 @@ public class TaskCompletionSourceSetResultMethod : CompletionSourceVmMethodBase
 
     public override string[] Names => ["SetResult"];
     public override Type TargetType => typeof(TaskCompletionSourceLangValue);
-    public override string[]? ParameterNames => ["result"];
+    public override string[] ParameterNames => ["result"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 1;
 
@@ -79,10 +79,10 @@ public class TaskCompletionSourceSetResultMethod : CompletionSourceVmMethodBase
         instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
         EmitObjectArg(parameters[0], ilGenerator, local);
         ilGenerator.Emit(OpCodes.Call,
-            typeof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper.SetResult))!);
+            typeof(IlCompletionSourceHelper).GetMethod(nameof(IlCompletionSourceHelper.SetResult))!);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         ((TaskCompletionSourceLangValue)instance!).SetResult(ToLangValue(arguments[0]));
         return VoidLangValue.Instance;
@@ -96,7 +96,7 @@ public class TaskCompletionSourceSetExceptionMethod : CompletionSourceVmMethodBa
 
     public override string[] Names => ["SetException"];
     public override Type TargetType => typeof(TaskCompletionSourceLangValue);
-    public override string[]? ParameterNames => ["exception"];
+    public override string[] ParameterNames => ["exception"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 1;
 
@@ -114,10 +114,10 @@ public class TaskCompletionSourceSetExceptionMethod : CompletionSourceVmMethodBa
         instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
         EmitObjectArg(parameters[0], ilGenerator, local);
         ilGenerator.Emit(OpCodes.Call,
-            typeof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper.SetException))!);
+            typeof(IlCompletionSourceHelper).GetMethod(nameof(IlCompletionSourceHelper.SetException))!);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         var message = ToExceptionMessage(ToLangValue(arguments[0]));
         ((TaskCompletionSourceLangValue)instance!).SetException(new Exception(message));
@@ -152,10 +152,10 @@ public class TaskCompletionSourceSetCanceledMethod : CompletionSourceVmMethodBas
     {
         instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
         ilGenerator.Emit(OpCodes.Call,
-            typeof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper.SetCanceled))!);
+            typeof(IlCompletionSourceHelper).GetMethod(nameof(IlCompletionSourceHelper.SetCanceled))!);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         ((TaskCompletionSourceLangValue)instance!).SetCanceled();
         return VoidLangValue.Instance;
@@ -169,7 +169,7 @@ public class TaskCompletionSourceTrySetResultMethod : CompletionSourceVmMethodBa
 
     public override string[] Names => ["TrySetResult"];
     public override Type TargetType => typeof(TaskCompletionSourceLangValue);
-    public override string[]? ParameterNames => ["result"];
+    public override string[] ParameterNames => ["result"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 1;
 
@@ -186,10 +186,10 @@ public class TaskCompletionSourceTrySetResultMethod : CompletionSourceVmMethodBa
         instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
         EmitObjectArg(parameters[0], ilGenerator, local);
         ilGenerator.Emit(OpCodes.Call,
-            typeof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper.TrySetResult))!);
+            typeof(IlCompletionSourceHelper).GetMethod(nameof(IlCompletionSourceHelper.TrySetResult))!);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         return ((TaskCompletionSourceLangValue)instance!).SetResult(ToLangValue(arguments[0]));
     }
@@ -202,7 +202,7 @@ public class TaskCompletionSourceTrySetExceptionMethod : CompletionSourceVmMetho
 
     public override string[] Names => ["TrySetException"];
     public override Type TargetType => typeof(TaskCompletionSourceLangValue);
-    public override string[]? ParameterNames => ["exception"];
+    public override string[] ParameterNames => ["exception"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 1;
 
@@ -220,10 +220,10 @@ public class TaskCompletionSourceTrySetExceptionMethod : CompletionSourceVmMetho
         instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
         EmitObjectArg(parameters[0], ilGenerator, local);
         ilGenerator.Emit(OpCodes.Call,
-            typeof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper.TrySetException))!);
+            typeof(IlCompletionSourceHelper).GetMethod(nameof(IlCompletionSourceHelper.TrySetException))!);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         var message = TaskCompletionSourceSetExceptionMethod.ToExceptionMessage(ToLangValue(arguments[0]));
         return ((TaskCompletionSourceLangValue)instance!).SetException(new Exception(message));
@@ -252,10 +252,10 @@ public class TaskCompletionSourceTrySetCanceledMethod : CompletionSourceVmMethod
     {
         instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
         ilGenerator.Emit(OpCodes.Call,
-            typeof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper.TrySetCanceled))!);
+            typeof(IlCompletionSourceHelper).GetMethod(nameof(IlCompletionSourceHelper.TrySetCanceled))!);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         return ((TaskCompletionSourceLangValue)instance!).SetCanceled();
     }
@@ -287,10 +287,10 @@ public class CancellationTokenSourceCancelMethod : CompletionSourceVmMethodBase
     {
         instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
         ilGenerator.Emit(OpCodes.Call,
-            typeof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper.Cancel))!);
+            typeof(IlCompletionSourceHelper).GetMethod(nameof(IlCompletionSourceHelper.Cancel))!);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         ((CancellationTokenSourceLangValue)instance!).Cancel();
         return VoidLangValue.Instance;
@@ -304,7 +304,7 @@ public class CancellationTokenSourceCancelAfterMethod : CompletionSourceVmMethod
 
     public override string[] Names => ["CancelAfter"];
     public override Type TargetType => typeof(CancellationTokenSourceLangValue);
-    public override string[]? ParameterNames => ["millisecondsDelay"];
+    public override string[] ParameterNames => ["millisecondsDelay"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 1;
 
@@ -333,10 +333,10 @@ public class CancellationTokenSourceCancelAfterMethod : CompletionSourceVmMethod
         }
 
         ilGenerator.Emit(OpCodes.Call,
-            typeof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper.CancelAfter))!);
+            typeof(IlCompletionSourceHelper).GetMethod(nameof(IlCompletionSourceHelper.CancelAfter))!);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (arguments[0] is not int delayMs)
         {
@@ -371,10 +371,10 @@ public class CancellationTokenSourceDisposeMethod : CompletionSourceVmMethodBase
     {
         instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
         ilGenerator.Emit(OpCodes.Call,
-            typeof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper).GetMethod(nameof(Old8Lang.Runtime.IlSupport.IlCompletionSourceHelper.Dispose))!);
+            typeof(IlCompletionSourceHelper).GetMethod(nameof(IlCompletionSourceHelper.Dispose))!);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         ((CancellationTokenSourceLangValue)instance!).Dispose();
         return VoidLangValue.Instance;

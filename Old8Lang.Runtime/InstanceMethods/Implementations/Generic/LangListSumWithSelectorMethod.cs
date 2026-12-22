@@ -1,7 +1,6 @@
 using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Compiler.CodeGeneration;
@@ -26,17 +25,17 @@ public class LangListSumWithSelectorMethod : BaseLangListMethod, IIlNativeValueI
     /// <summary>
     /// 参数类型：selector 必须是函数
     /// </summary>
-    public override Type?[]? ParameterTypes => [typeof(FuncLangValue)];
+    public override Type?[] ParameterTypes => [typeof(FuncLangValue)];
 
     /// <summary>
     /// 返回类型
     /// </summary>
-    public override Type? DeclaredReturnType => typeof(LangValueType);
+    public override Type DeclaredReturnType => typeof(LangValueType);
 
     /// <summary>
     /// 方法文档
     /// </summary>
-    public override string? Documentation => "对列表元素应用选择器后求和";
+    public override string Documentation => "对列表元素应用选择器后求和";
 
     protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
         VariateManager manager, SourcePosition position)
@@ -149,7 +148,7 @@ public class LangListSumWithSelectorMethod : BaseLangListMethod, IIlNativeValueI
         return typeof(LangValueType);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         var items = GetItemsForVM(instance);
 

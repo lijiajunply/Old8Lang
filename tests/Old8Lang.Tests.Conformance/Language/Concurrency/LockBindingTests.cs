@@ -17,12 +17,12 @@ public class LockBindingTests
         interp.Build(code).Run(interp.Manager);
 
         var ilInterp = new LangInterpreter();
-        var ilAction = Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "lock_binding", ilInterp);
+        var ilAction = Compiler.Compiler.Compile(ilInterp.Build(code), "lock_binding", ilInterp);
         ilAction();
 
         var vmInterp = new LangInterpreter();
         var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
-        new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
+        new Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
     }
 
     private static void AssertLockDelRejectedInAllThreeModes(string code)
@@ -34,7 +34,7 @@ public class LockBindingTests
         // IL/VM 的 del 检查在编译期完成，抛出的不是运行期 InvalidOperationError。
         var ilInterp = new LangInterpreter();
         var ilEx = Assert.ThrowsAny<Exception>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "lock_del_il", ilInterp));
+            Compiler.Compiler.Compile(ilInterp.Build(code), "lock_del_il", ilInterp));
         Assert.Contains("不能删除被锁定的变量", ilEx.Message);
 
         var vmInterp = new LangInterpreter();
@@ -149,12 +149,12 @@ public class LockBindingTests
         Assert.Throws<TypeError>(() => interp.Build(code).Run(interp.Manager));
 
         var ilInterp = new LangInterpreter();
-        var ilAction = Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "lock_update_type_il", ilInterp);
+        var ilAction = Compiler.Compiler.Compile(ilInterp.Build(code), "lock_update_type_il", ilInterp);
         Assert.Throws<TypeError>(ilAction);
 
         var vmInterp = new LangInterpreter();
         var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
-        Assert.Throws<TypeError>(() => new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute());
+        Assert.Throws<TypeError>(() => new Bytecode.VM.VirtualMachine(bytecodeFile).Execute());
     }
 
     [Fact]
@@ -175,12 +175,12 @@ public class LockBindingTests
             Assert.Throws<TypeError>(() => interp.Build(code).Run(interp.Manager));
 
             var ilInterp = new LangInterpreter();
-            var ilAction = Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "lock_int_type_il", ilInterp);
+            var ilAction = Compiler.Compiler.Compile(ilInterp.Build(code), "lock_int_type_il", ilInterp);
             Assert.Throws<TypeError>(ilAction);
 
             var vmInterp = new LangInterpreter();
             var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
-            Assert.Throws<TypeError>(() => new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute());
+            Assert.Throws<TypeError>(() => new Bytecode.VM.VirtualMachine(bytecodeFile).Execute());
         }
     }
 
@@ -197,12 +197,12 @@ public class LockBindingTests
 
         var vmInterp = new LangInterpreter();
         var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
-        Assert.Throws<MethodNotFoundError>(() => new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute());
+        Assert.Throws<MethodNotFoundError>(() => new Bytecode.VM.VirtualMachine(bytecodeFile).Execute());
 
         // IL 对未支持的成员签名沿用编译期拒绝契约，脚本不会执行。
         var ilInterp = new LangInterpreter();
         var ilEx = Assert.Throws<InvalidOperationError>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "lock_arity_il", ilInterp));
+            Compiler.Compiler.Compile(ilInterp.Build(code), "lock_arity_il", ilInterp));
         Assert.Contains("锁定变量不支持方法", ilEx.Message);
     }
 
@@ -232,7 +232,7 @@ public class LockBindingTests
     [Trait("Category", "Performance")]
     public void LockedVariable_ConcurrentIncrements_AreAtomic()
     {
-        var locked = Old8Lang.AST.Expression.Value.LockedVariableLangValue.CreateForIl(0, "counter");
+        var locked = AST.Expression.Value.LockedVariableLangValue.CreateForIl(0, "counter");
         const int threadCount = 8;
         const int iterations = 2000;
 

@@ -55,7 +55,7 @@ public partial class InterpreterVisitor
             LangValueType value => value,
             null => new NullLangValue(position),
             Old8Exception exception => new ErrorLangValue(exception),
-            Old8Lang.Runtime.IlSupport.ExceptionWrapper wrapper => FromCaptured(LangErrorRuntime.FromException(wrapper.Exception)),
+            ExceptionWrapper wrapper => FromCaptured(LangErrorRuntime.FromException(wrapper.Exception)),
             CapturedLangError captured => new ErrorLangValue(captured.Body, captured.Record),
             _ => FromCaptured(LangErrorRuntime.FromException(new InvalidOperationException(result?.ToString() ?? "null")))
         };

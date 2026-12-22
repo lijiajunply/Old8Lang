@@ -18,7 +18,7 @@ public class ThreadRetryMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
 {
     public override string[] Names => ["Retry", "retry"];
     public override Type TargetType => typeof(ThreadLangValue);
-    public override string[]? ParameterNames => ["retryCount", "delayMs"];
+    public override string[] ParameterNames => ["retryCount", "delayMs"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 2;
 
@@ -73,7 +73,7 @@ public class ThreadRetryMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
     /// IL 模式的辅助方法：按次数重试线程（无延迟）。
     /// </summary>
     public static ThreadLangValue RetryHelper(LangValueType instance, LangValueType retryCount) =>
-        RetryHelperWithDelay(instance, retryCount, new IntLangValue(0));
+        RetryHelperWithDelay(instance, retryCount, new IntLangValue());
 
     /// <summary>
     /// IL 模式的辅助方法：按次数与延迟重试线程。
@@ -94,7 +94,7 @@ public class ThreadRetryMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
         return typeof(ThreadLangValue);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         // VM 线程模型已在 2026-10-10 补齐：VM 的线程是 VMThreadLangValue，与本方法的 TargetType 不同构。
         throw new NotSupportedException(

@@ -5,6 +5,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
+using System.Globalization;
 
 // ReSharper disable once CheckNamespace
 namespace Old8Lang.Bytecode.VM;
@@ -18,7 +19,7 @@ public partial class VirtualMachine
     private static bool IsNullValue(VmValue value) =>
         value.Kind == VmValueKind.Null ||
         (value.Kind == VmValueKind.Object &&
-         value.ObjectRef is null or Old8Lang.AST.Expression.Value.NullLangValue);
+         value.ObjectRef is null or NullLangValue);
 
     private bool Equals(VmValue a, VmValue b)
     {
@@ -103,7 +104,7 @@ public partial class VirtualMachine
         // 连带 `3 >= 3.0` / `3.0 <= 3` 也被判成 false。
         if (IsNumericValue(a) && IsNumericValue(b))
         {
-            return Convert.ToDouble(a) == Convert.ToDouble(b);
+            return Convert.ToDouble(a, CultureInfo.InvariantCulture) == Convert.ToDouble(b, CultureInfo.InvariantCulture);
         }
 
         if (a is bool ba && b is bool bb) return ba == bb;
@@ -117,10 +118,10 @@ public partial class VirtualMachine
 
         // 数组 / 列表 / 字典按集合深度值相等（与解释器一致）；
         // object.Equals 对原生集合只比较引用，内容相同也返回 false。
-        if (Old8Lang.Runtime.LangCollectionEquality.IsCollection(a) ||
-            Old8Lang.Runtime.LangCollectionEquality.IsCollection(b))
+        if (Runtime.LangCollectionEquality.IsCollection(a) ||
+            Runtime.LangCollectionEquality.IsCollection(b))
         {
-            return Old8Lang.Runtime.LangCollectionEquality.DeepEquals(a, b);
+            return Runtime.LangCollectionEquality.DeepEquals(a, b);
         }
 
         return object.Equals(a, b);
@@ -159,10 +160,10 @@ public partial class VirtualMachine
             return a.AsLong > b.AsLong;
 
         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Long)
-            return (long)a.AsInt > b.AsLong;
+            return a.AsInt > b.AsLong;
 
         if (a.Kind == VmValueKind.Long && b.Kind == VmValueKind.Int)
-            return a.AsLong > (long)b.AsInt;
+            return a.AsLong > b.AsInt;
 
         if (a.Kind == VmValueKind.Long && b.Kind == VmValueKind.Double)
             return a.AsLong > b.AsDouble;
@@ -226,10 +227,10 @@ public partial class VirtualMachine
             return a.AsLong < b.AsLong;
 
         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Long)
-            return (long)a.AsInt < b.AsLong;
+            return a.AsInt < b.AsLong;
 
         if (a.Kind == VmValueKind.Long && b.Kind == VmValueKind.Int)
-            return a.AsLong < (long)b.AsInt;
+            return a.AsLong < b.AsInt;
 
         if (a.Kind == VmValueKind.Long && b.Kind == VmValueKind.Double)
             return a.AsLong < b.AsDouble;
@@ -293,10 +294,10 @@ public partial class VirtualMachine
             return a.AsLong >= b.AsLong;
 
         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Long)
-            return (long)a.AsInt >= b.AsLong;
+            return a.AsInt >= b.AsLong;
 
         if (a.Kind == VmValueKind.Long && b.Kind == VmValueKind.Int)
-            return a.AsLong >= (long)b.AsInt;
+            return a.AsLong >= b.AsInt;
 
         // Char 按字符码比较，与解释器 CharLangValue.GreaterEqual 保持一致
         if (a.Kind == VmValueKind.Char && b.Kind == VmValueKind.Char)
@@ -357,10 +358,10 @@ public partial class VirtualMachine
             return a.AsLong <= b.AsLong;
 
         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Long)
-            return (long)a.AsInt <= b.AsLong;
+            return a.AsInt <= b.AsLong;
 
         if (a.Kind == VmValueKind.Long && b.Kind == VmValueKind.Int)
-            return a.AsLong <= (long)b.AsInt;
+            return a.AsLong <= b.AsInt;
 
         // Char 按字符码比较，与解释器 CharLangValue.LessEqual 保持一致
         if (a.Kind == VmValueKind.Char && b.Kind == VmValueKind.Char)

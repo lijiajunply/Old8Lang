@@ -43,7 +43,7 @@ public class ArrayOverlapsMethod : BaseInstanceMethod
             }
         }
 
-        return new BoolLangValue(false);
+        return new BoolLangValue();
     }
 
     protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
@@ -72,7 +72,7 @@ public class ArrayOverlapsMethod : BaseInstanceMethod
         return typeof(bool);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is object?[] array && arguments.Length > 0)
         {

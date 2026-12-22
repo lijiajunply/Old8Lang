@@ -12,33 +12,14 @@ public class TaskAdvancedRetainedTests
 {
     #region TaskCompletionSource 测试
 
-    /// <summary>
-    /// 测试 TaskCompletionSource 基础用法
-    /// </summary>
 
-    /// <summary>
-    /// 测试 TaskCompletionSource.SetException
-    /// </summary>
-
-    /// <summary>
-    /// 测试 TaskCompletionSource.TrySetResult
-    /// </summary>
 
     #endregion
 
     #region Task.WhenAll 和 Task.WhenAny
 
-    /// <summary>
-    /// 测试 Task.WhenAll 等待所有任务完成
-    /// </summary>
 
-    /// <summary>
-    /// 测试 Task.WhenAny 等待任意任务完成
-    /// </summary>
 
-    /// <summary>
-    /// 测试 Task.WhenAll 处理异常
-    /// </summary>
 
     #endregion
 
@@ -82,9 +63,6 @@ result <- delayedTask()";
         Assert.NotNull(result);
     }
 
-    /// <summary>
-    /// 测试 Task.Delay 零毫秒
-    /// </summary>
 
     /// <summary>
     /// 测试 Task.Delay 与 CancellationToken
@@ -132,25 +110,12 @@ for waitStep in [1~100] {
 
     #region Task.FromResult 测试
 
-    /// <summary>
-    /// 测试 Task.FromResult 返回已完成的任务
-    /// </summary>
-
-    /// <summary>
-    /// 测试 Task.FromResult 不同类型
-    /// </summary>
 
     #endregion
 
     #region Task 异常聚合
 
-    /// <summary>
-    /// 测试异步任务异常传播
-    /// </summary>
 
-    /// <summary>
-    /// 测试多个异步任务的异常处理
-    /// </summary>
 
     /// <summary>
     /// 测试异步任务中的嵌套异常

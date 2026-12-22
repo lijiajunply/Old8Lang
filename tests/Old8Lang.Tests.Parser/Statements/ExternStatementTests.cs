@@ -1,6 +1,5 @@
 using Old8Lang.AST.Statement;
 using Old8Lang.Error;
-using Old8Lang.Tests.Parser.Infrastructure;
 
 namespace Old8Lang.Tests.Parser.Statements;
 
@@ -27,7 +26,7 @@ public class ExternStatementTests
         ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.Equal(1, result.Total);
         Assert.IsType<ExternStatement>(result.ImportStatements[0]);
         var externStmt = (ExternStatement)result.ImportStatements[0];
@@ -55,7 +54,7 @@ extern ""kernel32.dll"" {
         ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.Equal(1, result.Total);
         Assert.IsType<ExternStatement>(result.ImportStatements[0]);
     }
@@ -76,7 +75,7 @@ extern ""kernel32.dll"" {
         ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.Equal(1, result.Total);
         Assert.IsType<ExternStatement>(result.ImportStatements[0]);
     }
@@ -97,7 +96,7 @@ extern ""kernel32.dll"" {
         ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.Equal(1, result.Total);
         Assert.IsType<ExternStatement>(result.ImportStatements[0]);
     }
@@ -126,7 +125,7 @@ extern ""math_utils.py"" {
         ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.Equal(1, result.Total);
         Assert.IsType<ExternStatement>(result.ImportStatements[0]);
         Assert.Equal(ExternType.PythonScript, ExternStatement.DetectExternType("math_utils.py"));
@@ -148,7 +147,7 @@ extern ""math_utils.py"" {
         ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.Equal(1, result.Total);
         Assert.IsType<ExternStatement>(result.ImportStatements[0]);
         Assert.Equal(ExternType.PythonScript, ExternStatement.DetectExternType("py:utils.py"));
@@ -174,7 +173,7 @@ extern ""pymodule:math"" {
         ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.Equal(1, result.Total);
         Assert.IsType<ExternStatement>(result.ImportStatements[0]);
         Assert.Equal(ExternType.PythonModule, ExternStatement.DetectExternType("pymodule:math"));
@@ -204,7 +203,7 @@ extern ""utils.js"" {
         ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.Equal(1, result.Total);
         Assert.IsType<ExternStatement>(result.ImportStatements[0]);
         Assert.Equal(ExternType.JavaScript, ExternStatement.DetectExternType("utils.js"));
@@ -226,7 +225,7 @@ extern ""utils.js"" {
         ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.Equal(1, result.Total);
         Assert.IsType<ExternStatement>(result.ImportStatements[0]);
         Assert.Equal(ExternType.JavaScript, ExternStatement.DetectExternType("js:app.js"));
@@ -256,7 +255,7 @@ extern ""utils.js"" func greet(name:string) -> string
         ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.Equal(3, result.ImportStatements.Count);
         Assert.All(result.ImportStatements, stmt => Assert.IsType<ExternStatement>(stmt));
     }
@@ -282,7 +281,7 @@ extern ""test.dll"" stdcall {
         ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.Equal(1, result.Total);
         Assert.IsType<ExternStatement>(result.ImportStatements[0]);
     }
@@ -319,7 +318,9 @@ extern ""test.dll"" stdcall {
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program); Assert.IsAssignableFrom<object>(program);
+        Assert.NotNull(program);
+        Assert.Equal(1, program.Total);
+        Assert.IsType<ExternStatement>(program.ImportStatements[0]);
     }
 
     #endregion

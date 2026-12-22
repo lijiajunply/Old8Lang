@@ -1,4 +1,3 @@
-using Old8Lang.Runtime;
 using System.Diagnostics;
 using Old8Lang.Bytecode;
 using Old8Lang.Bytecode.VM;
@@ -128,7 +127,7 @@ public class VMCommand : ICommand
         var preprocessorSymbols = new PreprocessorSymbols(symbols);
 
         // 验证文件扩展名
-        var ext = Path.GetExtension(fileName).ToLower();
+        var ext = Path.GetExtension(fileName).ToLowerInvariant();
         if (ext is not ".old8" and not ".ol")
         {
             ExecutionOutput.WriteLine($"不支持的文件扩展名: {ext}，仅支持 .old8 和 .ol 文件");
@@ -164,7 +163,7 @@ public class VMCommand : ICommand
 
             // 编译为字节码
             stopwatch.Restart();
-            Old8Lang.Bytecode.BytecodeFile bytecodeFile;
+            BytecodeFile bytecodeFile;
             try
             {
                 var compiler = new BytecodeCompiler
@@ -175,7 +174,7 @@ public class VMCommand : ICommand
                 };
                 bytecodeFile = compiler.Compile(ast);
             }
-            catch (Exception e)
+            catch (Exception e) when (e is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 EditorDiagnostic.Report(e, fileName);
 #if DEBUG
@@ -318,7 +317,7 @@ public class VMCommand : ICommand
 
             return 0;
         }
-        catch (Exception e)
+        catch (Exception e) when (e is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             EditorDiagnostic.Report(e, args[0]);
             testSession?.MarkFailure(e.Message);

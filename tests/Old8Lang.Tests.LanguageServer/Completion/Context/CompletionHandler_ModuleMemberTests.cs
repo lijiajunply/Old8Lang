@@ -150,7 +150,7 @@ public class CompletionHandler_ModuleMemberTests
     {
         var first = StandardLibraryMemberCompletionProvider.Build("Math");
         Assert.NotNull(first);
-        first!.Clear();
+        first.Clear();
 
         var second = StandardLibraryMemberCompletionProvider.Build("Math");
         Assert.NotNull(second);
@@ -167,8 +167,8 @@ public class CompletionHandler_ModuleMemberTests
         Assert.All(results, items =>
         {
             Assert.NotNull(items);
-            Assert.Contains(items!, item => item.Label == "Sqrt");
-            items!.Clear();
+            Assert.Contains(items, item => item.Label == "Sqrt");
+            items.Clear();
         });
     }
 

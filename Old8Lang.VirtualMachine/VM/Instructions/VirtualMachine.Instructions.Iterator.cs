@@ -38,6 +38,7 @@ public partial class VirtualMachine
                 }
                 else if (collection is IEnumerable enumerable)
                 {
+                    // ReSharper disable once GenericEnumeratorNotDisposed
                     var enumerator = enumerable.GetEnumerator();
                     Stack.PushRef(enumerator);
                 }
@@ -45,6 +46,7 @@ public partial class VirtualMachine
                 {
                     // Old8Lang 列表只实现 ILangList（既不是 IList 也不是 IEnumerable），
                     // 必须单独处理，否则 await Task.WhenAll(...) 之类产出的列表值无法 for-in。
+                    // ReSharper disable once GenericEnumeratorNotDisposed
                     Stack.PushRef(langList.GetItems().GetEnumerator());
                 }
                 else
@@ -151,7 +153,7 @@ public partial class VirtualMachine
                         }
                     }
 
-                    object? resultTuple = Runtime.VmTupleShape.FromElements([.. slicedList]);
+                    object resultTuple = Runtime.VmTupleShape.FromElements([.. slicedList]);
                     Stack.PushObject(resultTuple);
                 }
                 else

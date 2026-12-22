@@ -69,7 +69,7 @@ public class LangListSkipMethod : BaseLangListMethod, IIlNativeValueInstanceMeth
         return TargetType == typeof(ArrayLangValue) ? typeof(object?[]) : typeof(List<object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (arguments[0] is not int count)
             throw new ArgumentException("Skip 的参数必须是整数");

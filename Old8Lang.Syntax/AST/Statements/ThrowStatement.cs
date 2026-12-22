@@ -2,7 +2,7 @@ using Old8Lang.AST.Visitor;
 
 namespace Old8Lang.AST.Statement;
 
-public partial class ThrowStatement : OldStatement
+public class ThrowStatement : OldStatement
 {
     public ThrowStatement(LangExpression? expression, SourcePosition position = default)
         : this(expression, null, default, position)

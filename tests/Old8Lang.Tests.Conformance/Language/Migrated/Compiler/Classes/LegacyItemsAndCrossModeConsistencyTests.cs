@@ -1,7 +1,4 @@
 using System.Reflection;
-using Old8Lang.Bytecode;
-using Old8Lang.Compiler.Verification;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Classes;
 
@@ -66,9 +63,7 @@ public class LegacyItemsAndCrossModeConsistencyTests
             Assert.Equal(7, obj.closureCallsThis(5))
         ";
 
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code);
-        Old8Lang.Compiler.Compiler.Compile(ast, "direct_callvirt_test", interpreter)();
+        _ = MigratedHostInspection.CompileAndRunIlWithManager(code, "direct_callvirt_test", "direct_callvirt_test");
 
         // 反汇编最近生成的 DirectDispatchTarget.entry，验证已直接 callvirt 且不再回退 InvokeDynamicObjectMethod。
         var targetType = AppDomain.CurrentDomain.GetAssemblies()
@@ -77,14 +72,14 @@ public class LegacyItemsAndCrossModeConsistencyTests
             .SelectMany(a =>
             {
                 try { return a.GetTypes(); }
-                catch { return []; }
+                catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException)) { return []; }
             })
             .FirstOrDefault(t => t.Name == "DirectDispatchTarget");
 
         Assert.NotNull(targetType);
-        var entryMethod = targetType!.GetMethod("entry", BindingFlags.Public | BindingFlags.Instance);
+        var entryMethod = targetType.GetMethod("entry", BindingFlags.Public | BindingFlags.Instance);
         Assert.NotNull(entryMethod);
-        var disassembly = IlDisassembler.Disassemble(entryMethod!);
+        var disassembly = MigratedHostInspection.DisassembleIl(entryMethod);
         Assert.Contains("callvirt", disassembly, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("InvokeDynamicObjectMethod", disassembly, StringComparison.Ordinal);
     }
@@ -121,9 +116,8 @@ public class LegacyItemsAndCrossModeConsistencyTests
             Assert.Equal(42, box.applyTransform())
         ";
 
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code);
-        Old8Lang.Compiler.Compiler.Compile(ast, "generic_direct_callvirt_test", interpreter)();
+        var output = MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "generic_direct_callvirt_test");
+        Assert.Empty(output.Trim());
     }
 
     [Fact]
@@ -155,7 +149,7 @@ public class LegacyItemsAndCrossModeConsistencyTests
             Assert.Equal(1, b2.nested[0].Count())
         ";
 
-        RunInAllThreeModes(code);
+        VerifyInAllThreeModes(code);
     }
 
     [Fact]
@@ -181,26 +175,8 @@ public class LegacyItemsAndCrossModeConsistencyTests
             Assert.Equal(""Dictionary"", type({""k"": 1}).ToStr())
         ";
 
-        RunInAllThreeModes(code);
+        VerifyInAllThreeModes(code);
     }
 
-    private static void RunInAllThreeModes(string code)
-    {
-        // 1. 解释器
-        var interpreter = new LangInterpreter();
-        var interpAst = interpreter.Build(code);
-        interpAst.Run(interpreter.Manager);
-
-        // 2. IL 模式
-        var ilInterpreter = new LangInterpreter();
-        var ilAst = ilInterpreter.Build(code);
-        Old8Lang.Compiler.Compiler.Compile(ilAst, "cross_mode_legacy_test", ilInterpreter)();
-
-        // 3. VM 模式
-        var vmInterpreter = new LangInterpreter();
-        var vmAst = vmInterpreter.Build(code);
-        var bytecodeFile = new BytecodeCompiler().Compile(vmAst);
-        var vm = new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile);
-        vm.Execute();
-    }
+    private static void VerifyInAllThreeModes(string code) => MigratedConformanceBridge.VerifyAllModes(code);
 }

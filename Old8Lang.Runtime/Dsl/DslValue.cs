@@ -59,7 +59,7 @@ public sealed class DslValue : LangValueType
     }
 
     /// <inheritdoc />
-    public override object? GetValue() => this;
+    public override object GetValue() => this;
 
     /// <inheritdoc />
     public override string TypeToString() => "object";

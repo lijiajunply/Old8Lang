@@ -1,5 +1,4 @@
 using System.Collections;
-using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
@@ -118,7 +117,7 @@ public static class AsyncSequenceInstanceRuntime
         AsyncSequenceCatalog.TryGet(methodName, out _);
 
     /// <summary>动态接收者（静态类型 object）的分派入口；方法名未知时按语言方法未找到报错。</summary>
-    public static object? InvokeDynamic(object? receiver, string methodName, object?[] arguments)
+    public static object InvokeDynamic(object? receiver, string methodName, object?[] arguments)
     {
         return (methodName, arguments.Length) switch
         {
@@ -201,7 +200,7 @@ public static class AsyncSequenceInstanceRuntime
     }
 
     /// <summary>IL 命名参数调用：先按源码顺序求值，再按形参名重排并分派。</summary>
-    public static object? InvokeNamedSourceOrder(object? receiver, string methodName, int positionalCount,
+    public static object InvokeNamedSourceOrder(object? receiver, string methodName, int positionalCount,
         object?[] sourceOrderValues, string[] namedNames)
     {
         var positional = sourceOrderValues[..positionalCount];
@@ -210,7 +209,7 @@ public static class AsyncSequenceInstanceRuntime
         return InvokeDynamic(receiver, methodName, ordered);
     }
 
-    public static object? InvokeDynamicNamed(object? receiver, string methodName, object?[] positional,
+    public static object InvokeDynamicNamed(object? receiver, string methodName, object?[] positional,
         string?[]? namedNames, object?[]? namedValues)
     {
         if (!AsyncSequenceCatalog.TryGet(methodName, out _))

@@ -11,7 +11,7 @@ namespace Old8Lang.AST.Expression.Intermediates;
 /// 6. 范围匹配: case [0~12] -> "child"
 /// 7. 守卫条件: case x:int if x > 0 -> "positive"
 /// </summary>
-public partial class MatchCase
+public class MatchCase
 {
     /// <summary>
     /// 模式类型

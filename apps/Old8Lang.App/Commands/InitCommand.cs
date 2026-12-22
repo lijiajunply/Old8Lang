@@ -1,4 +1,3 @@
-using Old8Lang.Runtime;
 using System.Text;
 using Old8Lang.ProjectManagement;
 using Old8Lang.ProjectManagement.Templates;
@@ -356,11 +355,10 @@ public class InitCommand : ICommand
             config.SaveToDirectory(projectRoot);
             return true;
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             foreach (var f in createdFiles)
             {
-                try { if (File.Exists(f)) File.Delete(f); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+                try { if (File.Exists(f)) File.Delete(f); } catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
             }
 
             errorMessage = $"初始化项目文件失败: {ex.Message}";

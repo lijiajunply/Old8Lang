@@ -10,13 +10,13 @@ public sealed partial class HierarchyNodeViewModel : ObservableObject
     public ObservableCollection<HierarchyNodeViewModel> Children { get; } = [];
 
     [ObservableProperty]
-    private string _label = "";
+    public partial string Label { get; set; } = "";
 
     [ObservableProperty]
-    private bool _isLoading;
+    public partial bool IsLoading { get; set; }
 
     [ObservableProperty]
-    private bool _isLoaded;
+    public partial bool IsLoaded { get; set; }
 
     public bool IsPlaceholder { get; private init; }
     public bool IsOccurrence => Model?.Role == HierarchyNodeRole.CallSite;

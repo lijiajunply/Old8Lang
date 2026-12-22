@@ -64,7 +64,7 @@ public class ListSingleOrDefaultMethod : BaseInstanceMethod, IIlNativeValueInsta
                         foundCount++;
                     }
                 }
-                catch
+                catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     // 忽略执行错误
                 }
@@ -149,7 +149,7 @@ public class ListSingleOrDefaultMethod : BaseInstanceMethod, IIlNativeValueInsta
                     foundCount++;
                 }
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 忽略执行错误
             }
@@ -210,7 +210,7 @@ public class ListSingleOrDefaultMethod : BaseInstanceMethod, IIlNativeValueInsta
                             foundCount++;
                         }
                     }
-                    catch
+                    catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                     {
                         // 忽略执行错误
                     }

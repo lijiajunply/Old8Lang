@@ -29,14 +29,14 @@ public static partial class DeclarationNameCompletionFilter
         }
 
         var lines = text.Split('\n');
-        var lineNumber = (int)position.Line;
+        var lineNumber = position.Line;
         if (lineNumber >= lines.Length)
         {
             return false;
         }
 
         var line = lines[lineNumber].TrimEnd('\r');
-        var character = Math.Min((int)position.Character, line.Length);
+        var character = Math.Min(position.Character, line.Length);
         var prefix = line[..character].TrimEnd();
         if (line[character..].Trim().Length > 0)
         {

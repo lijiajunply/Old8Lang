@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Diagnostics.CodeAnalysis;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
@@ -159,7 +158,7 @@ public partial class VirtualMachine
     /// <summary>
     /// 调用静态类在 <c>VmReusableMethods</c> 里登记的、可以直接复用的实现。
     /// </summary>
-    private object? InvokeReusableStaticClassMethod(string className, string canonicalMethod, object?[] args,
+    private object InvokeReusableStaticClassMethod(string className, string canonicalMethod, object?[] args,
         SourcePosition position)
     {
         var method = FindReusableStaticClassMethod(className, canonicalMethod)
@@ -261,7 +260,7 @@ public partial class VirtualMachine
     /// <summary>
     /// <c>Task.Run</c> / <c>Task.StartNew</c>：在线程池上执行一个虚拟机函数值。
     /// </summary>
-    private object? InvokeTaskRun(object?[] args, SourcePosition position, string qualifiedName)
+    private object InvokeTaskRun(object?[] args, SourcePosition position, string qualifiedName)
     {
         if (args.Length != 1)
         {
@@ -280,7 +279,7 @@ public partial class VirtualMachine
         // 在调用方线程上执行 worker 会让栈语义错位（与 OpCode.CallAsync 的既有写法保持一致）。
         var task = Task.Run(() =>
         {
-            using var taskScope = Old8Lang.Error.Enhanced.LangErrorRuntime.BeginTaskScope();
+            using var taskScope = Error.Enhanced.LangErrorRuntime.BeginTaskScope();
             var workerVm = CreateWorkerVirtualMachine();
             return workerVm.ConvertResultToLangValue(workerVm.CallCallableAndGetResult(callable, []));
         });
@@ -291,7 +290,7 @@ public partial class VirtualMachine
     /// <summary>
     /// <c>Task.Retry(factory, attempts, delay, shouldRetry, token)</c>：虚拟机函数值重试。
     /// </summary>
-    private object? InvokeTaskRetry(object?[] args, SourcePosition position)
+    private object InvokeTaskRetry(object?[] args, SourcePosition position)
     {
         if (args.Length is < 2 or > 5)
             throw new ArgumentError(position,
@@ -330,7 +329,7 @@ public partial class VirtualMachine
             position,
             ct => Task.Run(async () =>
             {
-                using var taskScope = Old8Lang.Error.Enhanced.LangErrorRuntime.BeginTaskScope();
+                using var taskScope = Error.Enhanced.LangErrorRuntime.BeginTaskScope();
                 ct.ThrowIfCancellationRequested();
                 var workerVm = CreateWorkerVirtualMachine();
                 var raw = workerVm.CallCallableAndGetResult(factory, []);
@@ -341,7 +340,7 @@ public partial class VirtualMachine
             }, CancellationToken.None),
             (error, ct) => Task.Run(() =>
             {
-                using var taskScope = Old8Lang.Error.Enhanced.LangErrorRuntime.BeginTaskScope();
+                using var taskScope = Error.Enhanced.LangErrorRuntime.BeginTaskScope();
                 ct.ThrowIfCancellationRequested();
                 var workerVm = CreateWorkerVirtualMachine();
                 var raw = workerVm.CallCallableAndGetResult(predicate, [error]);
@@ -356,7 +355,7 @@ public partial class VirtualMachine
     /// <c>Task.Factory.StartNew</c>：与 <c>Task.Run</c> 相同，额外接受一个可选的
     /// <see cref="TaskSchedulerLangValue"/>。（当前实现忽略调度器，语义与解释器一致。）
     /// </summary>
-    private object? InvokeTaskFactoryStartNew(object?[] args, SourcePosition position)
+    private object InvokeTaskFactoryStartNew(object?[] args, SourcePosition position)
     {
         if (args.Length is < 1 or > 2)
         {
@@ -379,7 +378,7 @@ public partial class VirtualMachine
     /// <c>TestRunner.Describe</c> / <c>It</c> / <c>Test</c> / <c>RunTest</c>：
     /// 执行虚拟机里的函数值（解释器版本要求 <c>FuncLangValue</c> + <c>VariateManager</c>）。
     /// </summary>
-    private object? InvokeTestRunnerCallback(string qualifiedName, object?[] args, SourcePosition position)
+    private object InvokeTestRunnerCallback(string qualifiedName, object?[] args, SourcePosition position)
     {
         if (args.Length != 2)
         {
@@ -428,7 +427,7 @@ public partial class VirtualMachine
     /// <summary>
     /// <c>Assert.Throws</c> / <c>Assert.NotThrows</c>：执行函数值并检查是否抛异常。
     /// </summary>
-    private object? InvokeAssertThrows(string qualifiedName, object?[] args, SourcePosition position)
+    private object InvokeAssertThrows(string qualifiedName, object?[] args, SourcePosition position)
     {
         bool expectThrow = qualifiedName == "Assert.AssertThrows";
         string displayName = expectThrow ? "AssertThrows" : "AssertNotThrows";

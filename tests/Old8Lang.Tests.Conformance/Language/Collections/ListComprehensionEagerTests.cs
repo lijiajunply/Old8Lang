@@ -17,13 +17,13 @@ public class ListComprehensionEagerTests
 
         // 2. IL 编译模式（保留 IL 验证，确保生成代码合法）
         var ilInterp = new LangInterpreter();
-        var ilAction = Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "list_comprehension_eager", ilInterp);
+        var ilAction = Compiler.Compiler.Compile(ilInterp.Build(code), "list_comprehension_eager", ilInterp);
         ilAction();
 
         // 3. 虚拟机模式
         var vmInterp = new LangInterpreter();
         var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
-        new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
+        new Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
     }
 
     private const string MatrixCode = """

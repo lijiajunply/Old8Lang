@@ -16,7 +16,7 @@ public partial class DoubleLangValue(double doubleValue = 0, SourcePosition posi
     public double Value = doubleValue;
 
     /// <inheritdoc />
-    public object? LiteralValue => Value;
+    public object LiteralValue => Value;
 
     public LiteralKind Kind => LiteralKind.Double;
 
@@ -33,7 +33,7 @@ public partial class DoubleLangValue(double doubleValue = 0, SourcePosition posi
         if (otherLangValueType is not IntLangValue and not DoubleLangValue)
             throw new InvalidOperationError(this, $"不支持浮点数与类型 '{otherLangValueType.GetType().Name}' 的加法操作");
 
-        var result = Value + double.Parse(otherLangValueType.ToString());
+        var result = Value + double.Parse(otherLangValueType.ToString(), CultureInfo.InvariantCulture);
         if (double.IsNaN(result))
         {
             throw new OverflowError(this, "浮点数加法产生NaN");
@@ -49,7 +49,7 @@ public partial class DoubleLangValue(double doubleValue = 0, SourcePosition posi
         if (otherLangValueType is not IntLangValue and not DoubleLangValue)
             throw new InvalidOperationError(this, $"不支持浮点数与类型 '{otherLangValueType.GetType().Name}' 的减法操作");
 
-        var result = Value - double.Parse(otherLangValueType.ToString());
+        var result = Value - double.Parse(otherLangValueType.ToString(), CultureInfo.InvariantCulture);
         if (double.IsNaN(result))
         {
             throw new OverflowError(this, "浮点数减法产生NaN");
@@ -65,7 +65,7 @@ public partial class DoubleLangValue(double doubleValue = 0, SourcePosition posi
         if (otherLangValueType is not IntLangValue and not DoubleLangValue)
             throw new InvalidOperationError(this, $"不支持浮点数与类型 '{otherLangValueType.GetType().Name}' 的乘法操作");
 
-        var result = Value * double.Parse(otherLangValueType.ToString());
+        var result = Value * double.Parse(otherLangValueType.ToString(), CultureInfo.InvariantCulture);
         if (double.IsNaN(result))
         {
             throw new OverflowError(this, "浮点数乘法产生NaN");

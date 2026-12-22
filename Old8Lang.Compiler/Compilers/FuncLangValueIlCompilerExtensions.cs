@@ -1,6 +1,4 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Reflection.Emit;
-using Old8Lang.AsyncGeneration;
 using Old8Lang.AST.Statement;
 using Old8Lang.AST.Visitor;
 using Old8Lang.Compiler;
@@ -18,7 +16,7 @@ namespace Old8Lang.AST.Expression.Value;
 /// 这些成员原先是 Runtime 中的 <c>FuncLangValue</c> partial；它们只被 IL 后端使用，
 /// 因此改为 <c>Old8Lang.Compiler</c> 中的扩展方法，Runtime 不再包含 IL 发射代码。
 /// </remarks>
-internal static partial class FuncLangValueIlCompilerExtensions
+internal static class FuncLangValueIlCompilerExtensions
 {
     /// <summary>
     /// 解析函数或 lambda 形参的静态类型。
@@ -118,7 +116,7 @@ internal static partial class FuncLangValueIlCompilerExtensions
             }
 
             var parameter = func.Ids[i];
-            var sourceType = i < expectedTypeInfos?.Count ? expectedTypeInfos![i] : null;
+            var sourceType = i < expectedTypeInfos?.Count ? expectedTypeInfos[i] : null;
             var annotation = !string.IsNullOrWhiteSpace(parameter.AssumptionType)
                 ? parameter.AssumptionType.Trim()
                 : sourceType?.Name;
@@ -147,7 +145,7 @@ internal static partial class FuncLangValueIlCompilerExtensions
         this FuncLangValue func,
         LocalManager local,
         string methodName,
-        IReadOnlyList<CapturedLocalValue> capturedValues)
+        IReadOnlyList<FuncLangValueCaptureCellEmitter.CapturedLocalValue> capturedValues)
     {
         var funcLocal = CreateChildLocalManager(local, func.BlockStatement);
 
@@ -194,7 +192,7 @@ internal static partial class FuncLangValueIlCompilerExtensions
             local.ExpectedLambdaParamTypeInfos.Count > 0 ? local.ExpectedLambdaParamTypeInfos.Peek() : null);
 
         // 获取返回类型
-        var returnType = FuncLangValue.GetItemType(func.BlockStatement, funcLocal);
+        var returnType = FuncReturnTypeInferenceHelper.GetItemType(func.BlockStatement, funcLocal);
 
         // 定义新的方法
         var dynamicMethod = new DynamicMethod(
@@ -228,9 +226,9 @@ internal static partial class FuncLangValueIlCompilerExtensions
         methodIl.BeginExceptionBlock();
         // 纯计算函数（无 try/throw）保持无分配入口：不登记调用帧，避免每次调用分配。
         var functionScopeLocal = ErrorSyntaxScanner.ContainsTryOrThrow(func.BlockStatement)
-            ? Old8Lang.Error.Enhanced.LangErrorBridge.EmitBeginFunctionScope(methodIl,
+            ? Error.Enhanced.LangErrorBridge.EmitBeginFunctionScope(methodIl,
                 func.Id?.IdName ?? "anonymous", func.Position)
-            : Old8Lang.Error.Enhanced.LangErrorBridge.EmitBeginFunctionScope(methodIl);
+            : Error.Enhanced.LangErrorBridge.EmitBeginFunctionScope(methodIl);
 
         func.BlockStatement.Accept(RuntimeVisitors.CreateCompiler(methodIl, funcLocal));
 
@@ -254,7 +252,7 @@ internal static partial class FuncLangValueIlCompilerExtensions
             funcLocal.GenerateDeferIL(methodIl);
             funcLocal.IsInFinallyBlock = false;
         }
-        Old8Lang.Error.Enhanced.LangErrorBridge.EmitDisposeFunctionScope(methodIl, functionScopeLocal);
+        Error.Enhanced.LangErrorBridge.EmitDisposeFunctionScope(methodIl, functionScopeLocal);
 
         methodIl.EndExceptionBlock();
 
@@ -302,7 +300,7 @@ internal static partial class FuncLangValueIlCompilerExtensions
     internal static void CopyCapturedDelegateSignatures(
         LocalManager parent,
         LocalManager child,
-        IReadOnlyList<CapturedLocalValue> capturedValues,
+        IReadOnlyList<FuncLangValueCaptureCellEmitter.CapturedLocalValue> capturedValues,
         HashSet<string> parameterNames)
     {
         foreach (var captured in capturedValues)
@@ -335,10 +333,10 @@ internal static partial class FuncLangValueIlCompilerExtensions
             ? idName
             : $"{methodName}${Interlocked.Increment(ref AnonymousLambdaCounter)}";
 
-        var capturedValues = PrepareSharedCaptureCells(ilGenerator, local, GetCapturedLocalValues(local));
+        var capturedValues = FuncLangValueCaptureCellEmitter.PrepareSharedCaptureCells(ilGenerator, local, FuncLangValueCaptureCellEmitter.GetCapturedLocalValues(local));
         if (local.IsPersistedAssemblyMode && local.PersistedTypeBuilder is not null)
         {
-            var persistedMethod = Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitPersistedLambdaClosure(
+            var persistedMethod = Compiler.Persistence.PersistedAssemblyHelper.EmitPersistedLambdaClosure(
                 func, ilGenerator, local, effectiveMethodName, capturedValues);
             RegisterFunctionReflection(func, persistedMethod);
             return persistedMethod;
@@ -382,7 +380,7 @@ internal static partial class FuncLangValueIlCompilerExtensions
         ILGenerator ilGenerator,
         LocalManager local,
         DisplayClosureTemplate template,
-        IReadOnlyList<CapturedLocalValue> capturedValues)
+        IReadOnlyList<FuncLangValueCaptureCellEmitter.CapturedLocalValue> capturedValues)
     {
         var delegateCtor = template.DelegateType.GetConstructor([typeof(object), typeof(IntPtr)])
                            ?? throw new InvalidOperationException(
@@ -394,7 +392,7 @@ internal static partial class FuncLangValueIlCompilerExtensions
             for (var i = 0; i < capturedValues.Count; i++)
             {
                 ilGenerator.Emit(OpCodes.Dup);
-                EmitLoadCapturedSourceValue(ilGenerator, local, capturedValues[i]);
+                FuncLangValueCaptureCellEmitter.EmitLoadCapturedSourceValue(ilGenerator, local, capturedValues[i]);
                 ilGenerator.Emit(OpCodes.Stfld, directFields[i]);
             }
             ilGenerator.Emit(OpCodes.Ldftn, template.InvokeMethod);
@@ -406,7 +404,7 @@ internal static partial class FuncLangValueIlCompilerExtensions
         {
             ilGenerator.Emit(OpCodes.Newobj, template.Constructor);
             ilGenerator.Emit(OpCodes.Dup);
-            EmitCaptureArray(ilGenerator, local, capturedValues);
+            FuncLangValueCaptureCellEmitter.EmitCaptureArray(ilGenerator, local, capturedValues);
             ilGenerator.Emit(OpCodes.Stfld, template.EnvironmentField);
             ilGenerator.Emit(OpCodes.Ldftn, template.InvokeMethod);
             ilGenerator.Emit(OpCodes.Newobj, delegateCtor);
@@ -426,7 +424,7 @@ internal static partial class FuncLangValueIlCompilerExtensions
         ILGenerator ilGenerator,
         LocalManager local,
         CompiledDelegateRegistry.ClosureTemplate template,
-        IReadOnlyList<CapturedLocalValue> capturedValues)
+        IReadOnlyList<FuncLangValueCaptureCellEmitter.CapturedLocalValue> capturedValues)
     {
         if (template.OpenBody is not null &&
             template.BodyDelegateType is not null &&
@@ -447,7 +445,7 @@ internal static partial class FuncLangValueIlCompilerExtensions
             }
 
             ilGenerator.Emit(OpCodes.Castclass, template.BodyDelegateType);
-            EmitCaptureArray(ilGenerator, local, capturedValues);
+            FuncLangValueCaptureCellEmitter.EmitCaptureArray(ilGenerator, local, capturedValues);
             ilGenerator.Emit(OpCodes.Newobj, invokerCtor);
             // 对泛型实例 dup 后再 ldftn 会被 CLR 验证器拒绝，改用强类型局部变量中转。
             var invokerLocal = ilGenerator.DeclareLocal(template.InvokerType);
@@ -461,13 +459,13 @@ internal static partial class FuncLangValueIlCompilerExtensions
         if (local.CompilationSession is CompilationSession fallbackSession)
         {
             fallbackSession.EmitCreateClosurePrefix(ilGenerator, template.Id);
-            EmitCaptureArray(ilGenerator, local, capturedValues);
+            FuncLangValueCaptureCellEmitter.EmitCaptureArray(ilGenerator, local, capturedValues);
             fallbackSession.EmitCreateClosureInvoke(ilGenerator);
             return;
         }
 
         ilGenerator.Emit(OpCodes.Ldc_I4, template.Id);
-        EmitCaptureArray(ilGenerator, local, capturedValues);
+        FuncLangValueCaptureCellEmitter.EmitCaptureArray(ilGenerator, local, capturedValues);
         ilGenerator.Emit(OpCodes.Call,
             typeof(CompiledDelegateRegistry).GetMethod(nameof(CompiledDelegateRegistry.CreateClosure))!);
     }

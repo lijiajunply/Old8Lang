@@ -1,7 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -23,15 +20,14 @@ public class TypeValueAssignableFromCrossModeTests
         } catch (e) {
             caught <- 1
         }
+        PrintLine(caught)
         """;
 
     [Fact]
     public void NonTypeArgument_InterpreterRaisesInvalidOperation()
     {
-        var interpreter = new LangInterpreter();
-
         var error = Assert.Throws<InvalidOperationError>(() =>
-            interpreter.Build(UncaughtCode).Run(interpreter.Manager));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, UncaughtCode));
 
         Assert.Equal("INVALID_OPERATION_ERROR", ((Old8Exception)error).ErrorCode);
         Assert.Equal(NonTypeArgumentMessage, error.OriginalMessage);
@@ -41,12 +37,10 @@ public class TypeValueAssignableFromCrossModeTests
     public void NonTypeArgument_IlRaisesInvalidOperationAtRuntime()
     {
         // 原先这里在编译期就以 [IL001]（无效 IL）失败，拿不到任何语言级错误
-        var interpreter = new LangInterpreter();
-
         var error = Assert.ThrowsAny<Old8Exception>(() =>
-            Old8Lang.Compiler.Compiler.Compile(interpreter.Build(UncaughtCode), "test", interpreter)());
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, UncaughtCode));
 
-        Assert.Equal("INVALID_OPERATION_ERROR", ((Old8Exception)error).ErrorCode);
+        Assert.Equal("INVALID_OPERATION_ERROR", (error).ErrorCode);
         Assert.Equal(NonTypeArgumentMessage, error.OriginalMessage);
     }
 
@@ -54,11 +48,10 @@ public class TypeValueAssignableFromCrossModeTests
     public void NonTypeArgument_VmRaisesInvalidOperation()
     {
         // 原先 VM 静默返回 false
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(UncaughtCode));
+        var error = Assert.ThrowsAny<Old8Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, UncaughtCode));
 
-        var error = Assert.ThrowsAny<Old8Exception>(() => new VM(bytecode).Execute());
-
-        Assert.Equal("INVALID_OPERATION_ERROR", ((Old8Exception)error).ErrorCode);
+        Assert.Equal("INVALID_OPERATION_ERROR", (error).ErrorCode);
         Assert.Equal(NonTypeArgumentMessage, error.OriginalMessage);
     }
 
@@ -66,7 +59,19 @@ public class TypeValueAssignableFromCrossModeTests
     public void NonTypeArgument_IsCatchableInAllThreeModes()
     {
         // 三种模式都能进入 catch 继续执行；任一模式让错误逃逸，这里就会抛异常
-        RunAllThreeModes(CaughtCode);
+        var (interpreterOutput, ilOutput, vmOutput) = RunAllThreeModesWithOutput(CaughtCode);
+
+        Assert.Equal("1\n", interpreterOutput);
+        Assert.Equal(interpreterOutput, ilOutput);
+        Assert.Equal(interpreterOutput, vmOutput);
+    }
+
+    private static (string Interpreter, string Il, string Vm) RunAllThreeModesWithOutput(string code)
+    {
+        var interpreterOutput = MigratedConformanceBridge.Interpreter(code);
+        var ilOutput = MigratedConformanceBridge.Il(code);
+        var vmOutput = MigratedConformanceBridge.VmRoundTrip(code);
+        return (interpreterOutput, ilOutput, vmOutput);
     }
 
     [Fact]
@@ -85,18 +90,6 @@ public class TypeValueAssignableFromCrossModeTests
 
     private static void RunAllThreeModes(string code)
     {
-        var interp = new LangInterpreter();
-        interp.Build(code).Run(interp.Manager);
-
-        var ilInterp = new LangInterpreter();
-        Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "test", ilInterp)();
-
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        using var ms = new MemoryStream();
-        using (var writer = new BinaryWriter(ms, System.Text.Encoding.UTF8, leaveOpen: true))
-            bytecode.WriteTo(writer);
-        ms.Position = 0;
-        using var reader = new BinaryReader(ms);
-        new VM(BytecodeFile.ReadFrom(reader)).Execute();
+        MigratedConformanceBridge.VerifyAllModes(code);
     }
 }

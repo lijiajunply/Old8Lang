@@ -1,5 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Modules;
 
@@ -59,18 +57,11 @@ public class EntryFunctionBeforeImportModuleVariableCrossModeTests
             var mainPath = Path.Combine(tempDir, "main.old8");
             File.WriteAllText(mainPath, mainCode);
 
-            var interpreter = new LangInterpreter();
-            var interpreted = Capture(() => interpreter.Build(mainCode, mainPath).Run(interpreter.Manager));
+            var interpreted = MigratedConformanceBridge.Interpreter(mainCode, mainPath);
 
-            var ilInterpreter = new LangInterpreter();
-            var il = Normalize(Capture(() =>
-                Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(mainCode, mainPath), mainPath, ilInterpreter)()));
+            var il = Normalize(MigratedConformanceBridge.Il(mainCode, mainPath));
 
-            var vmInterpreter = new LangInterpreter();
-            var vm = Capture(() =>
-                new Old8Lang.Bytecode.VM.VirtualMachine(
-                        new BytecodeCompiler().Compile(vmInterpreter.Build(mainCode, mainPath)), baseDirectory: tempDir)
-                    .Execute());
+            var vm = MigratedConformanceBridge.Vm(mainCode, mainPath, tempDir);
 
             return (interpreted, il, vm);
         }

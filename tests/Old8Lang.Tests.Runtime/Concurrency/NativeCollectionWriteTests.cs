@@ -100,7 +100,7 @@ public class NativeCollectionWriteTests
                     {
                         removeAt.ExecuteInVM(list, [0]);
                     }
-                    catch (Exception ex) when (ex is ArgumentOutOfRangeException or Old8Lang.Error.InvalidOperationError)
+                    catch (Exception ex) when (ex is ArgumentOutOfRangeException or Error.InvalidOperationError)
                     {
                         break;
                     }

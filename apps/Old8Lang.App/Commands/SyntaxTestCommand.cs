@@ -1,5 +1,3 @@
-using Old8Lang.Runtime;
-using Old8Lang.Interpreter;
 using Old8Lang.Semantic;
 
 namespace Old8Lang.App.Commands;
@@ -22,7 +20,7 @@ public class SyntaxTestCommand : ICommand
             return 1;
         }
 
-        var ext = Path.GetExtension(args[0]).ToLower();
+        var ext = Path.GetExtension(args[0]).ToLowerInvariant();
         if (ext is not ".old8" and not ".ol")
         {
             ExecutionOutput.WriteLine($"不支持的文件扩展名: {ext}，仅支持 .old8 和 .ol 文件");
@@ -77,8 +75,7 @@ public class SyntaxTestCommand : ICommand
             throw;
         }
 #else
-        catch (Exception e)
-        {
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             EditorDiagnostic.Report(e, args[0]);
             ExecutionOutput.WriteLine(e.Message);
             return 1;

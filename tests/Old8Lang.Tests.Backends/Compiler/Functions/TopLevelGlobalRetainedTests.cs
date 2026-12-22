@@ -27,7 +27,7 @@ public class TopLevelGlobalRetainedTests
     {
         var value = interpreter.Manager.GetValue(new LangId(name));
         Assert.IsType<IntLangValue>(value);
-        return ((IntLangValue)value!).Value;
+        return ((IntLangValue)value).Value;
     }
 
 

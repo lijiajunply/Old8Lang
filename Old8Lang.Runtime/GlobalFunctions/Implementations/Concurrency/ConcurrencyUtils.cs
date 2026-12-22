@@ -78,7 +78,7 @@ public static class ConcurrencyIlHelpers
             IntLangValue intLangValue => intLangValue.Value,
             DoubleLangValue doubleLangValue => (int)doubleLangValue.Value,
             _ => throw new InvalidOperationError(
-                new Old8Lang.SourcePosition(), $"参数必须是整数类型，实际为 {value?.GetType().Name ?? "null"}")
+                new SourcePosition(), $"参数必须是整数类型，实际为 {value?.GetType().Name ?? "null"}")
         };
     }
 

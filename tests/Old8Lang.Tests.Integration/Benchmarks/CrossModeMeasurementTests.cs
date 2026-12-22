@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Old8Lang.Benchmarks.Benchmarks.CrossMode;
-using Xunit;
 
 namespace Old8Lang.Tests.Integration.Benchmarks;
 

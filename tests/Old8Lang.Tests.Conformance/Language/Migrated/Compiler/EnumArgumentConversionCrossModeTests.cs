@@ -1,7 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
-using Xunit;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -12,27 +8,7 @@ public class EnumArgumentConversionCrossModeTests
 {
     private static void Execute(string code, string mode)
     {
-        switch (mode)
-        {
-            case "interpreter":
-            {
-                var interpreter = new LangInterpreter();
-                interpreter.Build(code).Run(interpreter.Manager);
-                return;
-            }
-            case "il":
-            {
-                var interpreter = new LangInterpreter();
-                Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "enum_argument", interpreter)();
-                return;
-            }
-            default:
-            {
-                var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-                new VM(bytecode).Execute();
-                return;
-            }
-        }
+        MigratedConformanceBridge.VerifyAllModesByName(code, mode);
     }
 
     private static string CaptureOutput(string code, string mode)

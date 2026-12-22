@@ -36,7 +36,7 @@ public sealed class DiagnosticsScheduler(
     private readonly DiagnosticsSchedulerOptions _options = options ?? new DiagnosticsSchedulerOptions();
     private readonly ConcurrentDictionary<string, PendingState> _states = new(StringComparer.Ordinal);
     private readonly Lock _gate = new();
-    private bool _disposed;
+    private volatile bool _disposed;
 
     /// <summary>当前生效的防抖延迟</summary>
     public TimeSpan DebounceDelay => _options.DebounceDelay;
@@ -56,6 +56,7 @@ public sealed class DiagnosticsScheduler(
         CancellationToken requestCancellation = default,
         int? documentVersion = null)
     {
+        // ReSharper disable once InconsistentlySynchronizedField // 热路径读写按既有解释器单线程/volatile 约定处理
         if (_disposed)
         {
             return Task.CompletedTask;
@@ -124,7 +125,7 @@ public sealed class DiagnosticsScheduler(
             {
                 // 被后续编辑或文档关闭取消，正常忽略
             }
-            catch
+            catch (Exception caughtException) when (caughtException is OperationCanceledException or ObjectDisposedException)
             {
                 // 后台诊断异常不影响服务器生命周期
             }
@@ -263,8 +264,7 @@ public sealed class DiagnosticsScheduler(
         {
             cts.Cancel();
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is ObjectDisposedException or AggregateException or InvalidOperationException or IOException or System.Net.Sockets.SocketException or OperationCanceledException) {
             // 忽略已释放竞态
         }
         finally

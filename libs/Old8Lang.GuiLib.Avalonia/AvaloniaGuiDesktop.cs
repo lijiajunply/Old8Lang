@@ -2,7 +2,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Themes.Fluent;
-using Old8Lang.GuiLib;
 
 namespace Old8Lang.GuiLib.Avalonia;
 
@@ -39,7 +38,7 @@ public sealed class AvaloniaGuiDesktop : IGuiDesktop
             throw new GuiException("Gui.Run: 不支持嵌套 Run，也不支持在同一进程内第二次启动 GUI");
         }
 
-        ClassicDesktopStyleApplicationLifetime? lifetime = null;
+        ClassicDesktopStyleApplicationLifetime? lifetime;
         Window? window = null;
         try
         {
@@ -87,8 +86,7 @@ public sealed class AvaloniaGuiDesktop : IGuiDesktop
             {
                 window?.Close();
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is ObjectDisposedException or AggregateException or InvalidOperationException or IOException or System.Net.Sockets.SocketException or OperationCanceledException) {
                 // 窗口已在平台层销毁时忽略
             }
         }

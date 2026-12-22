@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Old8Lang.Ide.Core.Profiler;
 using Old8Lang.Ide.ViewModels;
 
 namespace Old8Lang.Ide.Views.Shell;

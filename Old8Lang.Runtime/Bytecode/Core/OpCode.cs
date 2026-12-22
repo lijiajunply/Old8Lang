@@ -98,7 +98,7 @@ public enum OpCode : byte
     In = 0x26,
 
     // ===== 逻辑运算 (0x30-0x3F) =====
-    /// <summary>逻辑与: b, a → (a && b)</summary>
+    /// <summary>逻辑与: b, a → (a &amp;&amp; b)</summary>
     And = 0x30,
 
     /// <summary>逻辑或: b, a → (a || b)</summary>

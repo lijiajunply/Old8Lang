@@ -35,7 +35,7 @@ public class VmDeepRecursionChildTests
     public void DeepRecursion_OnDedicatedStackThread_ReturnsExpectedUnderThreshold()
     {
         object? result = null;
-        System.Exception? failure = null;
+        Exception? failure = null;
         var elapsed = TimeSpan.Zero;
 
         var thread = new Thread(() =>
@@ -50,7 +50,7 @@ public class VmDeepRecursionChildTests
                 elapsed = sw.Elapsed;
                 result = vm.GetGlobalVariable("result");
             }
-            catch (System.Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 failure = ex;
             }
@@ -72,7 +72,7 @@ public class VmDeepRecursionChildTests
         {
             int i => i,
             long l => (int)l,
-            Old8Lang.AST.Expression.Value.IntLangValue ilv => ilv.Value,
+            AST.Expression.Value.IntLangValue ilv => ilv.Value,
             _ => Convert.ToInt32(value)
         };
     }

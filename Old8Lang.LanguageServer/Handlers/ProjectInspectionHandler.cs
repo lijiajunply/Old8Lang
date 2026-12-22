@@ -2,9 +2,7 @@ using MediatR;
 using Newtonsoft.Json;
 using OmniSharp.Extensions.JsonRpc;
 using OmniSharp.Extensions.LanguageServer.Protocol;
-using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using OmniSharp.Extensions.LanguageServer.Protocol.Server;
-using Old8Lang.LanguageServer.Models;
 using Old8Lang.LanguageServer.Services;
 
 namespace Old8Lang.LanguageServer.Handlers;
@@ -349,7 +347,7 @@ public sealed class ProjectInspectionHandler(
         {
             throw;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is Error.Old8Exception or InvalidOperationException or ArgumentException)
         {
             response.Failed++;
             response.FailedFiles.Add(new ProjectInspectionSkippedFile
@@ -400,8 +398,7 @@ public sealed class ProjectInspectionHandler(
             {
                 return DocumentUri.From(raw).GetFileSystemPath();
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is UriFormatException or ArgumentException or InvalidOperationException or NotSupportedException) {
                 return raw;
             }
         }
@@ -410,8 +407,7 @@ public sealed class ProjectInspectionHandler(
         {
             return Path.GetFullPath(raw);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             return raw;
         }
     }
@@ -498,8 +494,7 @@ public sealed class ProjectInspectionHandler(
                 {
                     size = new FileInfo(fullPath).Length;
                 }
-                catch
-                {
+                catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                     // 读取阶段会报告具体错误
                 }
 
@@ -537,8 +532,7 @@ public sealed class ProjectInspectionHandler(
                         continue;
                     }
                 }
-                catch
-                {
+                catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                     continue;
                 }
 
@@ -566,8 +560,7 @@ public sealed class ProjectInspectionHandler(
             path = Path.GetFullPath(resolved);
             return true;
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             return false;
         }
     }
@@ -578,8 +571,7 @@ public sealed class ProjectInspectionHandler(
         {
             return DocumentUri.FromFileSystemPath(path).ToString();
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is UriFormatException or ArgumentException or InvalidOperationException or NotSupportedException) {
             return path;
         }
     }

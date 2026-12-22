@@ -1,5 +1,4 @@
 using System.Reflection.Emit;
-using Old8Lang.Runtime.IlSupport;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
@@ -28,11 +27,11 @@ public abstract class LazySequenceInstanceMethodBase : BaseInstanceMethod, IIlNa
 
     public override string[] Names => [Descriptor.Name];
     public override Type TargetType => _targetType;
-    public override string[]? ParameterNames => Descriptor.ParameterNames;
+    public override string[] ParameterNames => Descriptor.ParameterNames;
     public override int MinParameterCount => Descriptor.MinParameterCount;
     public override int MaxParameterCount => Descriptor.MaxParameterCount;
-    public override string? Documentation => Descriptor.Documentation;
-    public override Type? DeclaredReturnType => Descriptor.Name switch
+    public override string Documentation => Descriptor.Documentation;
+    public override Type DeclaredReturnType => Descriptor.Name switch
     {
         "Where" or "Select" or "SelectMany" or "Take" or "Skip" or "DistinctBy" or "WhereNotNull"
             or "SelectNotNull" or "OrderBy" or "OrderByDescending" or "ThenBy" or "ThenByDescending"
@@ -160,7 +159,7 @@ public sealed class AsLazyInstanceMethod(LazySequenceOperationDescriptor descrip
             typeof(LazySequenceInstanceRuntime).GetMethod(nameof(LazySequenceInstanceRuntime.AsLazy))!);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is NativeLazySequenceValue lazy) return lazy;
         return LazySequenceInstanceRuntime.AsLazyVm(instance);

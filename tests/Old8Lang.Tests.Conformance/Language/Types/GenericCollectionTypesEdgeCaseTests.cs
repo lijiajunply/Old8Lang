@@ -374,7 +374,7 @@ func test() -> int {
         // Act & Assert
         var ast = interpreter.Build(code);
         var exception = Assert.Throws<CompilerException>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter)
+            Compiler.Compiler.Compile(ast, "test", interpreter)
         );
 
         Assert.Contains("类型不匹配", exception.Message);
@@ -399,7 +399,7 @@ func test() -> int {
         // Act & Assert
         var ast = interpreter.Build(code);
         var exception = Assert.Throws<CompilerException>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter)
+            Compiler.Compiler.Compile(ast, "test", interpreter)
         );
 
         Assert.Contains("类型不匹配", exception.Message);
@@ -424,7 +424,7 @@ func test() -> int {
         // Act & Assert
         var ast = interpreter.Build(code);
         var exception = Assert.Throws<CompilerException>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter)
+            Compiler.Compiler.Compile(ast, "test", interpreter)
         );
 
         Assert.Contains("类型不匹配", exception.Message);
@@ -449,7 +449,7 @@ func test() -> int {
         // Act & Assert
         var ast = interpreter.Build(code);
         var exception = Assert.Throws<CompilerException>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter)
+            Compiler.Compiler.Compile(ast, "test", interpreter)
         );
 
         Assert.Contains("类型不匹配", exception.Message);
@@ -475,7 +475,7 @@ func test() -> int {
         // Act & Assert
         var ast = interpreter.Build(code);
         var exception = Assert.Throws<CompilerException>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter)
+            Compiler.Compiler.Compile(ast, "test", interpreter)
         );
 
         Assert.NotNull(exception);

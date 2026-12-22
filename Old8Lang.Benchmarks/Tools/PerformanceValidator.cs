@@ -54,7 +54,7 @@ public class PerformanceValidator
             Console.WriteLine($"  🎯 目标: < 100ms");
             Console.WriteLine($"  {(sw.ElapsedMilliseconds < 100 ? "✅ 通过" : "❌ 未达标")}");
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             Console.WriteLine($"  ❌ 错误: {ex.Message}");
         }
@@ -89,7 +89,7 @@ public class PerformanceValidator
             Console.WriteLine($"  🎯 目标: < 500ms");
             Console.WriteLine($"  {(sw.ElapsedMilliseconds < 500 ? "✅ 通过" : "❌ 未达标")}");
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             Console.WriteLine($"  ❌ 错误: {ex.Message}");
         }
@@ -128,7 +128,7 @@ public class PerformanceValidator
             Console.WriteLine($"  🎯 目标: < 800ms, < 50MB");
             Console.WriteLine($"  {(sw.ElapsedMilliseconds < 800 && memoryUsed < 50 ? "✅ 通过" : "❌ 未达标")}");
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             Console.WriteLine($"  ❌ 错误: {ex.Message}");
         }
@@ -170,7 +170,7 @@ func test3() {
         {
             // 使用 TokenizeOptimized 方法（如果存在）
             // 由于我们还没有实现这个方法，这里只是演示概念
-            var tokens = LangTokenizer.Tokenize(testCode);
+            _ = LangTokenizer.Tokenize(testCode);
 
             // 手动测试缓存
             var identifiers = new[] { "x", "y", "z", "test1", "test2", "test3" };
@@ -191,7 +191,7 @@ func test3() {
             Console.WriteLine($"  🎯 目标: > 50%");
             Console.WriteLine($"  {(stats.HitRate > 0.5 ? "✅ 通过" : "❌ 未达标")}");
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             Console.WriteLine($"  ❌ 错误: {ex.Message}");
         }

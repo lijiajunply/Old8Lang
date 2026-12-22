@@ -18,7 +18,7 @@ public abstract class BaseNumericSqrtMethod : BaseInstanceMethod
     public override string[]? ParameterNames => null;
     public override int MinParameterCount => 0;
     public override int MaxParameterCount => 0;
-    public override Type? DeclaredReturnType => typeof(DoubleLangValue);
+    public override Type DeclaredReturnType => typeof(DoubleLangValue);
 
     protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
         VariateManager manager, SourcePosition position)
@@ -50,7 +50,7 @@ public abstract class BaseNumericSqrtMethod : BaseInstanceMethod
         return typeof(double);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         return IlNumericHelper.Sqrt(Convert.ToDouble(instance, System.Globalization.CultureInfo.InvariantCulture));
     }

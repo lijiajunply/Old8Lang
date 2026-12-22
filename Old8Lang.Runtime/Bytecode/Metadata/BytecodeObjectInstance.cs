@@ -263,7 +263,7 @@ public class BytecodeObjectInstance
         {
             var builder = new StringBuilder();
             if (metadata.IsUnion &&
-                Old8Lang.Execution.UnionRuntime.TryGetUnionParts(this, out var unionClass,
+                Execution.UnionRuntime.TryGetUnionParts(this, out var unionClass,
                     out var unionTag, out var unionTags, out var unionPayload))
             {
                 builder.Append(unionClass).Append('.').Append(unionTag);
@@ -351,7 +351,7 @@ public class BytecodeObjectInstance
                 {
                     seen.Remove(value);
                 }
-            case Old8Lang.AST.Expression.LangValueType lang:
+            case AST.Expression.LangValueType lang:
                 return lang.ToString();
             default:
                 return Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? "null";
@@ -371,9 +371,9 @@ public class BytecodeObjectInstance
             if (!UnionIdentityEquals(leftMeta.UnionIdentity, rightMeta.UnionIdentity)) return false;
             if (!leftMeta.UnionTypeArguments.SequenceEqual(rightMeta.UnionTypeArguments, StringComparer.Ordinal))
                 return false;
-            if (!Old8Lang.Execution.UnionRuntime.TryGetUnionParts(this, out _, out var leftTag,
+            if (!Execution.UnionRuntime.TryGetUnionParts(this, out _, out var leftTag,
                     out _, out var leftPayload) ||
-                !Old8Lang.Execution.UnionRuntime.TryGetUnionParts(other, out _, out var rightTag,
+                !Execution.UnionRuntime.TryGetUnionParts(other, out _, out var rightTag,
                     out _, out var rightPayload))
                 return false;
             if (!string.Equals(leftTag, rightTag, StringComparison.Ordinal)) return false;
@@ -429,7 +429,7 @@ public class BytecodeObjectInstance
 
         var hash = new HashCode();
         if (metadata.IsUnion &&
-            Old8Lang.Execution.UnionRuntime.TryGetUnionParts(this, out _, out var unionTag,
+            Execution.UnionRuntime.TryGetUnionParts(this, out _, out var unionTag,
                 out _, out var unionPayload))
         {
             hash.Add(metadata.UnionIdentity is string identityText
@@ -445,7 +445,7 @@ public class BytecodeObjectInstance
         hash.Add(RuntimeHelpers.GetHashCode(metadata));
         foreach (var field in metadata.RecordFields)
         {
-            object? value = null;
+            object? value;
             if (Layout != null && SlotCount > 0 &&
                 Layout.TryGetSlotIndex(PropertyRuntime.BackingFieldName(field.Name), out var slot))
                 value = GetSlotUnchecked(slot).ToObject();

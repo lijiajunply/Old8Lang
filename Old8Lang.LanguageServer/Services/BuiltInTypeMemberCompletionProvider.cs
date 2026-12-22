@@ -159,7 +159,7 @@ public static class BuiltInTypeMemberCompletionProvider
             {
                 clr = method.GetReturnType(runtimeType, [], new LocalManager());
             }
-            catch
+            catch (Exception caughtException) when (caughtException is System.Reflection.TargetInvocationException or System.Reflection.AmbiguousMatchException or System.Reflection.ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException)
             {
                 clr = null;
             }

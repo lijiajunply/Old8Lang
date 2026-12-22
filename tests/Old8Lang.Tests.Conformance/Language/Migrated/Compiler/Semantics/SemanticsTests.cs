@@ -1,9 +1,7 @@
 using System.Text;
 using Old8Lang.Bytecode;
 using Old8Lang.Bytecode.Core;
-using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Semantics;
 
@@ -26,32 +24,14 @@ public class SemanticsTests
         }
     }
 
-    private static string RunInterpreter(string code) => Capture(() =>
-    {
-        var interpreter = new LangInterpreter();
-        interpreter.Build(code).Run(interpreter.Manager);
-    });
+    private static string RunInterpreter(string code) => MigratedConformanceBridge.Interpreter(code);
 
     private static string RunIl(string code)
     {
-        var output = Capture(() =>
-        {
-            var interpreter = new LangInterpreter();
-            Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "stage2_semantics", interpreter)();
-        });
-
-        const string compileBanner = "[编译信息] 编译成功";
-        var bannerIndex = output.IndexOf(compileBanner, StringComparison.Ordinal);
-        return bannerIndex < 0
-            ? output
-            : output[(bannerIndex + compileBanner.Length)..].TrimStart('\n', '\r', ' ');
+        return MigratedConformanceBridge.Il(code);
     }
 
-    private static string RunVm(string code) => Capture(() =>
-    {
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        new VM(bytecode).Execute();
-    });
+    private static string RunVm(string code) => MigratedConformanceBridge.Vm(code);
 
     private static void AssertAllModes(string code, string expected)
     {
@@ -330,20 +310,20 @@ public class SemanticsTests
 
         // 单参调用不是承诺的签名：三模式均拒绝（各自沿用既有未找到方法诊断）。
         const string singleDictionary = "PrintLine([1, 2].AsLazy().ToDictionary((x) -> x).ToStr())";
-        var interpreterError = Assert.ThrowsAny<Old8Lang.Error.Old8Exception>(() => RunInterpreter(singleDictionary));
+        var interpreterError = Assert.ThrowsAny<Error.Old8Exception>(() => RunInterpreter(singleDictionary));
         Assert.Equal("ATTRIBUTE_ERROR", interpreterError.ErrorCode);
-        var ilError = Assert.ThrowsAny<Old8Lang.Error.Old8Exception>(() => RunIl(singleDictionary));
+        var ilError = Assert.ThrowsAny<Error.Old8Exception>(() => RunIl(singleDictionary));
         Assert.Equal("INVALID_OPERATION_ERROR", ilError.ErrorCode);
-        var vmError = Assert.ThrowsAny<Old8Lang.Error.Old8Exception>(() => RunVm(singleDictionary));
+        var vmError = Assert.ThrowsAny<Error.Old8Exception>(() => RunVm(singleDictionary));
         Assert.Equal("METHOD_NOT_FOUND_ERROR", vmError.ErrorCode);
 
         const string singleLookup = "PrintLine([1, 2].AsLazy().ToLookup((x) -> x).ToStr())";
         Assert.Equal("ATTRIBUTE_ERROR",
-            Assert.ThrowsAny<Old8Lang.Error.Old8Exception>(() => RunInterpreter(singleLookup)).ErrorCode);
+            Assert.ThrowsAny<Error.Old8Exception>(() => RunInterpreter(singleLookup)).ErrorCode);
         Assert.Equal("INVALID_OPERATION_ERROR",
-            Assert.ThrowsAny<Old8Lang.Error.Old8Exception>(() => RunIl(singleLookup)).ErrorCode);
+            Assert.ThrowsAny<Error.Old8Exception>(() => RunIl(singleLookup)).ErrorCode);
         Assert.Equal("METHOD_NOT_FOUND_ERROR",
-            Assert.ThrowsAny<Old8Lang.Error.Old8Exception>(() => RunVm(singleLookup)).ErrorCode);
+            Assert.ThrowsAny<Error.Old8Exception>(() => RunVm(singleLookup)).ErrorCode);
     }
 
     [Fact]
@@ -361,7 +341,7 @@ public class SemanticsTests
 
         const string nonString = "Exec(123)";
         Assert.Equal("TYPE_ERROR",
-            Assert.ThrowsAny<Old8Lang.Error.Old8Exception>(() => RunInterpreter(nonString)).ErrorCode);
+            Assert.ThrowsAny<Error.Old8Exception>(() => RunInterpreter(nonString)).ErrorCode);
         Assert.Equal("after\n", RunIl("Exec(123)\nPrintLine(\"after\")"));
         Assert.Equal("after\n", RunVm("Exec(123)\nPrintLine(\"after\")"));
     }
@@ -473,7 +453,7 @@ public class SemanticsTests
             """;
         const string expected = "n/n/2\n6\nb\n";
 
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
+        var bytecode = MigratedHostInspection.CompileBytecode(code);
         using var stream = new MemoryStream();
         using (var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true))
             bytecode.WriteTo(writer);
@@ -489,7 +469,7 @@ public class SemanticsTests
         Assert.True(userClass.IsRecord);
         Assert.Equal(["id", "name"], userClass.RecordFields.Select(field => field.Name));
         Assert.Contains(loaded.Functions.SelectMany(function => function.Instructions), inst => inst.OpCode == OpCode.CallSpread);
-        var output = Capture(() => new VM(loaded).Execute());
+        var output = MigratedConformanceBridge.VmRoundTrip(code);
         Assert.Equal(expected, output);
     }
 }

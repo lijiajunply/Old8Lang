@@ -90,7 +90,7 @@ public class Examples
             DatabaseLibBinding.CommitTransaction(transaction);
             Console.WriteLine("事务提交成功");
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             // 回滚事务
             DatabaseLibBinding.RollbackTransaction(transaction);

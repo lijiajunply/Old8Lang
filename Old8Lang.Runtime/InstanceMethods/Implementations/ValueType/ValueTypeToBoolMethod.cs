@@ -18,7 +18,7 @@ public class ValueTypeToBoolMethod : BaseValueTypeMethod
     public override string[]? ParameterNames => null;
     public override int MinParameterCount => 0;
     public override int MaxParameterCount => 0;
-    public override Type? DeclaredReturnType => typeof(BoolLangValue);
+    public override Type DeclaredReturnType => typeof(BoolLangValue);
 
     protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
         VariateManager manager, SourcePosition position)
@@ -46,7 +46,7 @@ public class ValueTypeToBoolMethod : BaseValueTypeMethod
         return typeof(bool);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         var langValue = ConvertToLangValueType(instance);
         var result = ConvertToBool(langValue);

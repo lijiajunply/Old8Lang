@@ -1,6 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Modules;
 
@@ -74,27 +72,20 @@ public class ModuleTopLevelVariableCrossModeTests
 
     private static string RunInterpreter(string mainCode, string mainPath)
     {
-        var interp = new LangInterpreter();
-        return Capture(() => interp.Build(mainCode, mainPath).Run(interp.Manager));
+        return MigratedConformanceBridge.Interpreter(mainCode, mainPath);
     }
 
     private static string RunIl(string mainCode, string mainPath)
     {
-        var ilInterp = new LangInterpreter();
-        return Normalize(Capture(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(mainCode, mainPath), mainPath, ilInterp)()));
+        return MigratedConformanceBridge.Il(mainCode, mainPath);
     }
 
     private static string RunVm(string mainCode, string mainPath, string tempDir)
     {
-        var vmInterp = new LangInterpreter();
-        return Capture(() =>
-            new Old8Lang.Bytecode.VM.VirtualMachine(
-                    new BytecodeCompiler().Compile(vmInterp.Build(mainCode, mainPath)), baseDirectory: tempDir)
-                .Execute());
+        return MigratedConformanceBridge.Vm(mainCode, mainPath, tempDir);
     }
 
-    private static (string Interpreter, string Il, string Vm) RunAllModes(
+    private static (string Interpreter, string Il, string Vm) VerifyAllModes(
         string mainCode,
         params (string Name, string Code)[] files) =>
         InWorkspace(mainCode, files, (mainPath, tempDir) => (
@@ -115,7 +106,7 @@ public class ModuleTopLevelVariableCrossModeTests
             PrintLine(c.count)
             """;
 
-        var (interpreted, il, vm) = RunAllModes(main, ("counter.old8", CounterModule));
+        var (interpreted, il, vm) = VerifyAllModes(main, ("counter.old8", CounterModule));
 
         const string expected = "42\n41\n42\n41\n";
         Assert.Equal(expected, interpreted);
@@ -134,7 +125,7 @@ public class ModuleTopLevelVariableCrossModeTests
             PrintLine(bumpAgain())
             """;
 
-        var (interpreted, il, vm) = RunAllModes(main, ("counter.old8", CounterModule));
+        var (interpreted, il, vm) = VerifyAllModes(main, ("counter.old8", CounterModule));
 
         const string expected = "42\n42\n";
         Assert.Equal(expected, interpreted);
@@ -180,7 +171,7 @@ public class ModuleTopLevelVariableCrossModeTests
             PrintLine(b.readOwn())
             """;
 
-        var (interpreted, il, vm) = RunAllModes(
+        var (interpreted, il, vm) = VerifyAllModes(
             main,
             ("twovar_a.old8", moduleA),
             ("twovar_b.old8", moduleB));
@@ -219,7 +210,7 @@ public class ModuleTopLevelVariableCrossModeTests
             PrintLine(b.payload)
             """;
 
-        var (interpreted, il, vm) = RunAllModes(
+        var (interpreted, il, vm) = VerifyAllModes(
             main,
             ("isovar_a.old8", moduleA),
             ("isovar_b.old8", moduleB));
@@ -255,7 +246,7 @@ public class ModuleTopLevelVariableCrossModeTests
             PrintLine(c.get())
             """;
 
-        var (interpreted, il, vm) = RunAllModes(main, ("counterw.old8", counter));
+        var (interpreted, il, vm) = VerifyAllModes(main, ("counterw.old8", counter));
 
         const string expected = "1\n2\n3\n";
         Assert.Equal(expected, interpreted);
@@ -290,13 +281,13 @@ public class ModuleTopLevelVariableCrossModeTests
             """;
         var files = new[] { ("prom_a.old8", moduleA), ("prom_b.old8", moduleB) };
 
-        var (fwInterpreter, fwIl, fwVm) = RunAllModes(forward, files);
+        var (fwInterpreter, fwIl, fwVm) = VerifyAllModes(forward, files);
         const string forwardExpected = "100\n100\n1\n";
         Assert.Equal(forwardExpected, fwInterpreter);
         Assert.Equal(forwardExpected, fwIl);
         Assert.Equal(forwardExpected, fwVm);
 
-        var (rvInterpreter, rvIl, rvVm) = RunAllModes(reverse, files);
+        var (rvInterpreter, rvIl, rvVm) = VerifyAllModes(reverse, files);
         const string reverseExpected = "1\n";
         Assert.Equal(reverseExpected, rvInterpreter);
         Assert.Equal(reverseExpected, rvIl);

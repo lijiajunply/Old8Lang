@@ -159,7 +159,7 @@ public class LinqParser(ParserContext context, Func<ExpressionParser> expression
 
     /// <summary>
     /// 解析 let 子句
-    /// 语法: let variable <- expression
+    /// 语法: let variable &lt;- expression
     /// </summary>
     private LetClause ParseLetClause()
     {

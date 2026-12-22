@@ -1,7 +1,4 @@
 using System.Diagnostics;
-using System.Text;
-using Old8Lang.Bytecode;
-using Old8Lang.Bytecode.Debugger;
 using Old8Lang.Hosting;
 using Old8Lang.Modules.Official;
 
@@ -71,9 +68,9 @@ public static class VmObjectAllocationDiagnostics
             {
                 foreach (var ins in f.Instructions)
                 {
-                    if (ins.OpCode == Old8Lang.Bytecode.Core.OpCode.CallMethod)
+                    if (ins.OpCode == Bytecode.Core.OpCode.CallMethod)
                     {
-                        var icField = typeof(Old8Lang.Bytecode.Core.Instruction).GetField("InlineCache", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+                        var icField = typeof(Bytecode.Core.Instruction).GetField("InlineCache", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
                         var icVal = icField?.GetValue(ins);
                         var primaryField = icVal?.GetType().GetField("_primary", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
                         var primaryVal = primaryField?.GetValue(icVal);
@@ -90,7 +87,7 @@ public static class VmObjectAllocationDiagnostics
     {
         if (operand is object[] arr)
         {
-            return "[" + string.Join(", ", arr.Select(static x => x?.ToString() ?? "null")) + "]";
+            return "[" + string.Join(", ", arr.Select(static x => x.ToString() ?? "null")) + "]";
         }
         return operand?.ToString() ?? "";
     }

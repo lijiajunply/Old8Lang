@@ -1,3 +1,4 @@
+using Old8Lang.AST.Expression;
 using Old8Lang.Compiler.Verification;
 using Old8Lang.Interpreter;
 
@@ -8,6 +9,26 @@ namespace Old8Lang.Tests.Backends.Compiler.Unit;
 /// </summary>
 public class IlGenerationTests
 {
+    private static string ReadGlobal(LangInterpreter interpreter, string name) =>
+        interpreter.Manager.GetValue(new LangId(name))?.ToDisplayString()
+        ?? throw new Xunit.Sdk.XunitException($"缺少全局变量 {name}");
+
+    private static string Capture(Action action)
+    {
+        var writer = new StringWriter();
+        var original = TestOutput.Out;
+        TestOutput.SetOut(writer);
+        try
+        {
+            action();
+            return writer.ToString().Replace("\r\n", "\n").Trim();
+        }
+        finally
+        {
+            TestOutput.SetOut(original);
+        }
+    }
+
     /// <summary>
     /// 测试BlockStatement的IL生成
     /// </summary>
@@ -32,6 +53,7 @@ public class IlGenerationTests
         var verification = EcmaIlVerificationService.Verify(verifyAst, verifyInterpreter, "test.old8");
         Assert.Empty(verification.Issues);
         compiledAction();
+        Assert.Equal("579", ReadGlobal(interpreter, "c"));
     }
 
     /// <summary>
@@ -44,11 +66,13 @@ public class IlGenerationTests
         var code = """
 
                                a <- 10
+                               result <- 0
                                if a > 5 {
                                    result <- 1
                                } else {
                                    result <- 0
                                }
+                               PrintLine(result)
                            
                    """;
         var interpreter = new LangInterpreter();
@@ -62,7 +86,7 @@ public class IlGenerationTests
         var verifyAst = verifyInterpreter.Build(code);
         var verification = EcmaIlVerificationService.Verify(verifyAst, verifyInterpreter, "test.old8");
         Assert.Empty(verification.Issues);
-        compiledAction();
+        Assert.Equal("1", Capture(compiledAction));
     }
 
     /// <summary>
@@ -74,6 +98,7 @@ public class IlGenerationTests
         // Arrange
         var code = @"
             a <- 10
+            result <- 0
             if a > 15 {
                 result <- 2
             } elif a > 5 {
@@ -81,6 +106,7 @@ public class IlGenerationTests
             } else {
                 result <- 0
             }
+            PrintLine(result)
         ";
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
@@ -93,7 +119,7 @@ public class IlGenerationTests
         var verifyAst = verifyInterpreter.Build(code);
         var verification = EcmaIlVerificationService.Verify(verifyAst, verifyInterpreter, "test.old8");
         Assert.Empty(verification.Issues);
-        compiledAction();
+        Assert.Equal("1", Capture(compiledAction));
     }
 
     /// <summary>
@@ -122,6 +148,7 @@ public class IlGenerationTests
         var verification = EcmaIlVerificationService.Verify(verifyAst, verifyInterpreter, "test.old8");
         Assert.Empty(verification.Issues);
         compiledAction();
+        Assert.Equal("45", ReadGlobal(interpreter, "sum"));
     }
 
     /// <summary>
@@ -151,6 +178,7 @@ public class IlGenerationTests
         var verification = EcmaIlVerificationService.Verify(verifyAst, verifyInterpreter, "test.old8");
         Assert.Empty(verification.Issues);
         compiledAction();
+        Assert.Equal("55", ReadGlobal(interpreter, "sum"));
     }
 
     /// <summary>
@@ -189,6 +217,7 @@ public class IlGenerationTests
         var verification = EcmaIlVerificationService.Verify(verifyAst, verifyInterpreter, "test.old8");
         Assert.Empty(verification.Issues);
         compiledAction();
+        Assert.Equal("20", ReadGlobal(interpreter, "result"));
     }
 
     /// <summary>
@@ -203,6 +232,7 @@ public class IlGenerationTests
                 a <- 123
                 return a
             }
+            result <- test_return()
         ";
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
@@ -216,6 +246,7 @@ public class IlGenerationTests
         var verification = EcmaIlVerificationService.Verify(verifyAst, verifyInterpreter, "test.old8");
         Assert.Empty(verification.Issues);
         compiledAction();
+        Assert.Equal("123", ReadGlobal(interpreter, "result"));
     }
 
     /// <summary>
@@ -242,6 +273,7 @@ public class IlGenerationTests
         var verification = EcmaIlVerificationService.Verify(verifyAst, verifyInterpreter, "test.old8");
         Assert.Empty(verification.Issues);
         compiledAction();
+        Assert.Equal("456", ReadGlobal(interpreter, "a"));
     }
 
     /// <summary>
@@ -251,12 +283,11 @@ public class IlGenerationTests
     public void FuncRunStatement_GenerateIl_ShouldGenerateCorrectIL()
     {
         // Arrange
-        // 简化测试：只测试函数声明，不测试函数调用
-        // 因为函数调用的IL生成有已知问题
         var code = """
                                func add:int(a:int, b:int) {
                                    return a + b
                                }
+                               result <- add(2, 3)
                    """;
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
@@ -270,6 +301,7 @@ public class IlGenerationTests
         var verification = EcmaIlVerificationService.Verify(verifyAst, verifyInterpreter, "test.old8");
         Assert.Empty(verification.Issues);
         compiledAction();
+        Assert.Equal("5", ReadGlobal(interpreter, "result"));
     }
 
     /// <summary>
@@ -299,6 +331,7 @@ public class IlGenerationTests
         var verification = EcmaIlVerificationService.Verify(verifyAst, verifyInterpreter, "test.old8");
         Assert.Empty(verification.Issues);
         compiledAction();
+        Assert.Equal("0", ReadGlobal(interpreter, "a"));
     }
 
     /// <summary>
@@ -335,6 +368,7 @@ public class IlGenerationTests
         var verification = EcmaIlVerificationService.Verify(verifyAst, verifyInterpreter, "test.old8");
         Assert.Empty(verification.Issues);
         compiledAction();
+        Assert.Equal("0", ReadGlobal(interpreter, "result"));
     }
 
     /// <summary>
@@ -344,12 +378,9 @@ public class IlGenerationTests
     public void LambdaExpression_GenerateIl_ShouldGenerateCorrectIL()
     {
         // Arrange
-        // 简化测试：只测试函数声明，不测试函数调用
-        // 因为lambda表达式和函数调用的IL生成有已知问题
         var code = @"
-            func add:int(a:int, b:int) {
-                return a + b
-            }
+            add <- (x:int, y:int) -> x + y
+            result <- add(2, 3)
         ";
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
@@ -363,5 +394,6 @@ public class IlGenerationTests
         var verification = EcmaIlVerificationService.Verify(verifyAst, verifyInterpreter, "test.old8");
         Assert.Empty(verification.Issues);
         compiledAction();
+        Assert.Equal("5", ReadGlobal(interpreter, "result"));
     }
 }

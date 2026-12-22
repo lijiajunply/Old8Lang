@@ -1,4 +1,3 @@
-using Old8Lang.Compiler;
 using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.Runtime.Dsl;
@@ -173,8 +172,7 @@ public static class DslRuntimeBridge
             var fullPath = Path.GetFullPath(sourceFile);
             return Path.GetDirectoryName(fullPath) ?? Environment.CurrentDirectory;
         }
-        catch (Exception)
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             return Environment.CurrentDirectory;
         }
     }

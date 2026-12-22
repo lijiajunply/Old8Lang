@@ -1,4 +1,5 @@
 using Old8Lang.AST.Expression.Value;
+using System.Globalization;
 
 namespace Old8Lang.AST.Expression.ValueFunctions;
 
@@ -56,7 +57,7 @@ internal static class LangValueConversion
             }
 
             // Try to parse as double and convert to int
-            if (double.TryParse(str, out var doubleResult))
+            if (double.TryParse(str,CultureInfo.InvariantCulture,  out var doubleResult))
             {
                 return new IntLangValue(Convert.ToInt32(doubleResult));
             }
@@ -81,7 +82,7 @@ internal static class LangValueConversion
 
         if (type is IntLangValue intValue)
         {
-            return new DoubleLangValue(Convert.ToDouble(intValue.Value));
+            return new DoubleLangValue(Convert.ToDouble(intValue.Value, CultureInfo.InvariantCulture));
         }
 
         if (type is StringLangValue stringValue)
@@ -104,7 +105,7 @@ internal static class LangValueConversion
             }
 
             // Try to parse as double
-            if (double.TryParse(str, out var doubleResult))
+            if (double.TryParse(str,CultureInfo.InvariantCulture,  out var doubleResult))
             {
                 return new DoubleLangValue(doubleResult);
             }
@@ -167,7 +168,7 @@ internal static class LangValueConversion
                 return new BoolLangValue(intResult != 0);
             }
 
-            if (double.TryParse(str, out var doubleResult))
+            if (double.TryParse(str,CultureInfo.InvariantCulture,  out var doubleResult))
             {
                 return new BoolLangValue(doubleResult != 0.0);
             }

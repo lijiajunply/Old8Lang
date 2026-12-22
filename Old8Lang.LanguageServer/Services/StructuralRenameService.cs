@@ -1,11 +1,7 @@
-using System.Collections;
-using System.Reflection;
-using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Statement;
 using Old8Lang.LanguageServer.Models;
 using Old8Lang.LangParser;
-using Old8Lang.Syntax;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using SymbolKind = Old8Lang.LanguageServer.Models.SymbolKind;
 
@@ -15,7 +11,7 @@ namespace Old8Lang.LanguageServer.Services;
 /// 第三阶段新增符号位置的结构化重命名规划：复用既有 BindingResolver、SymbolFinder、
 /// TypeResolver 与符号身份，仅补充 record 字段/with/对象初始化器/命名参数和具名元组标签位置。
 /// </summary>
-public static partial class StructuralRenameService
+public static class StructuralRenameService
 {
     public enum PlanStatus
     {
@@ -108,14 +104,14 @@ public static partial class StructuralRenameService
                 synthetic.Name.StartsWith("tuple(", StringComparison.OrdinalIgnoreCase) &&
                 synthetic.Members.ContainsKey(token.Value))
             {
-                shape = CanonicalTupleShape(synthetic.Name);
+                shape = StructuralRenameLocationHelpers.CanonicalTupleShape(synthetic.Name);
                 fieldName = token.Value;
                 return true;
             }
         }
 
         // 元组字面量标签位置
-        foreach (var node in WalkAst(document.Ast!))
+        foreach (var node in StructuralRenameLocationHelpers.WalkAst(document.Ast!))
         {
             if (node is not TupleLiteralExpression tupleLiteral ||
                 tupleLiteral.FieldNames == null ||
@@ -144,7 +140,7 @@ public static partial class StructuralRenameService
                         document.Uri);
                     if (inferred != null && inferred.StartsWith("tuple(", StringComparison.OrdinalIgnoreCase))
                     {
-                        shape = CanonicalTupleShape(inferred);
+                        shape = StructuralRenameLocationHelpers.CanonicalTupleShape(inferred);
                         fieldName = name;
                         return true;
                     }
@@ -168,20 +164,20 @@ public static partial class StructuralRenameService
         reason = string.Empty;
 
         // 元组是结构类型：按字段形状比较，避免误改不同形状的同名字段
-        var currentFieldIndex = FindNamedTupleFieldIndex(targetShape, oldName);
+        var currentFieldIndex = StructuralRenameLocationHelpers.FindNamedTupleFieldIndex(targetShape, oldName);
         if (currentFieldIndex < 0)
         {
             reason = "无法定位具名元组字段";
             return false;
         }
 
-        if (FindNamedTupleFieldIndex(targetShape, newName) >= 0)
+        if (StructuralRenameLocationHelpers.FindNamedTupleFieldIndex(targetShape, newName) >= 0)
         {
             reason = $"具名元组中已存在字段 '{newName}'";
             return false;
         }
 
-        var documents = GetRelevantDocuments(currentDocument, currentUri, workspaceIndex);
+        var documents = StructuralRenameLocationHelpers.GetRelevantDocuments(currentDocument, currentUri, workspaceIndex);
         foreach (var (fileUri, doc) in documents)
         {
             if (doc.Ast == null || doc.SymbolTable == null)
@@ -189,11 +185,11 @@ public static partial class StructuralRenameService
                 continue;
             }
 
-            foreach (var node in WalkAst(doc.Ast))
+            foreach (var node in StructuralRenameLocationHelpers.WalkAst(doc.Ast))
             {
                 var scope = doc.RootScope?.FindInnermostScope(
-                    Math.Max(0, GetNodeLine(node) - 1),
-                    Math.Max(0, GetNodeColumn(node)));
+                    Math.Max(0, StructuralRenameLocationHelpers.GetNodeLine(node) - 1),
+                    Math.Max(0, StructuralRenameLocationHelpers.GetNodeColumn(node)));
 
                 if (node is TupleLiteralExpression tupleLiteral &&
                     tupleLiteral.FieldNames is { } names &&
@@ -202,7 +198,7 @@ public static partial class StructuralRenameService
                     var inferred = TypeResolver.InferExpressionType(
                         tupleLiteral, scope, doc.SymbolTable, workspaceIndex, fileUri);
                     if (inferred == null ||
-                        !string.Equals(CanonicalTupleShape(inferred), targetShape, StringComparison.Ordinal))
+                        !string.Equals(StructuralRenameLocationHelpers.CanonicalTupleShape(inferred), targetShape, StringComparison.Ordinal))
                     {
                         continue;
                     }
@@ -220,7 +216,7 @@ public static partial class StructuralRenameService
                             return false;
                         }
 
-                        AddPosition(grouped, fileUri, tupleLiteral.FieldNamePositions[i], oldName);
+                        StructuralRenameLocationHelpers.AddPosition(grouped, fileUri, tupleLiteral.FieldNamePositions[i], oldName);
                     }
                 }
                 else if (node is Operation { Opera: LangTokenType.Dot or LangTokenType.QuestionDot, Right: LangId member } dot)
@@ -238,17 +234,17 @@ public static partial class StructuralRenameService
                         return false;
                     }
 
-                    if (!string.Equals(CanonicalTupleShape(receiverType), targetShape, StringComparison.Ordinal))
+                    if (!string.Equals(StructuralRenameLocationHelpers.CanonicalTupleShape(receiverType), targetShape, StringComparison.Ordinal))
                     {
                         continue;
                     }
 
-                    AddPosition(grouped, fileUri, member.Position, oldName);
+                    StructuralRenameLocationHelpers.AddPosition(grouped, fileUri, member.Position, oldName);
                 }
             }
         }
 
-        return FinalizeGrouped(grouped, currentDocument, currentUri, workspaceIndex, newName, out reason);
+        return StructuralRenameLocationHelpers.FinalizeGrouped(grouped, currentDocument, currentUri, workspaceIndex, newName, out reason);
     }
 
     private static bool TryDetectRecordField(
@@ -263,7 +259,7 @@ public static partial class StructuralRenameService
         fieldName = string.Empty;
 
         // 声明处：record 的字段列表
-        foreach (var cls in WalkAst(document.Ast!).OfType<ClassSyntax>().Where(c => c.IsRecord))
+        foreach (var cls in StructuralRenameLocationHelpers.WalkAst(document.Ast!).OfType<ClassSyntax>().Where(c => c.IsRecord))
         {
             foreach (var field in cls.RecordFields)
             {
@@ -320,7 +316,7 @@ public static partial class StructuralRenameService
         out string reason)
     {
         reason = string.Empty;
-        var classKey = ClassIdentity(recordClass);
+        var classKey = StructuralRenameLocationHelpers.ClassIdentity(recordClass);
 
         if (recordClass.Members.TryGetValue(newName, out var existingMember) &&
             !string.Equals(existingMember.Name, oldName, StringComparison.Ordinal))
@@ -329,7 +325,7 @@ public static partial class StructuralRenameService
             return false;
         }
 
-        var documents = GetRelevantDocuments(currentDocument, currentUri, workspaceIndex);
+        var documents = StructuralRenameLocationHelpers.GetRelevantDocuments(currentDocument, currentUri, workspaceIndex);
         foreach (var (fileUri, doc) in documents)
         {
             if (doc.Ast == null || doc.SymbolTable == null)
@@ -337,23 +333,23 @@ public static partial class StructuralRenameService
                 continue;
             }
 
-            foreach (var node in WalkAst(doc.Ast))
+            foreach (var node in StructuralRenameLocationHelpers.WalkAst(doc.Ast))
             {
-                var scopeLine = Math.Max(0, GetNodeLine(node) - 1);
-                var scopeColumn = Math.Max(0, GetNodeColumn(node));
+                var scopeLine = Math.Max(0, StructuralRenameLocationHelpers.GetNodeLine(node) - 1);
+                var scopeColumn = Math.Max(0, StructuralRenameLocationHelpers.GetNodeColumn(node));
                 var scope = doc.RootScope?.FindInnermostScope(scopeLine, scopeColumn);
 
                 switch (node)
                 {
                     case ClassSyntax cls when cls.IsRecord &&
                                               (string.Equals(cls.ClassName, recordClass.Name, StringComparison.Ordinal) ||
-                                               ResolveClassKey(cls.ClassName, doc, workspaceIndex, fileUri) == classKey):
+                                               StructuralRenameLocationHelpers.ResolveClassKey(cls.ClassName, doc, workspaceIndex, fileUri) == classKey):
                     {
                         foreach (var field in cls.RecordFields)
                         {
                             if (string.Equals(field.Name, oldName, StringComparison.Ordinal))
                             {
-                                AddPosition(grouped, fileUri, field.Position, oldName);
+                                StructuralRenameLocationHelpers.AddPosition(grouped, fileUri, field.Position, oldName);
                             }
                         }
 
@@ -364,7 +360,7 @@ public static partial class StructuralRenameService
                     {
                         var targetType = TypeResolver.InferExpressionType(
                             withExpr.Target, scope, doc.SymbolTable, workspaceIndex, fileUri);
-                        var receiverClass = ResolveClassKey(targetType, doc, workspaceIndex, fileUri);
+                        var receiverClass = StructuralRenameLocationHelpers.ResolveClassKey(targetType, doc, workspaceIndex, fileUri);
                         if (receiverClass == null && withExpr.Updates.Any(u => u.Name == oldName))
                         {
                             reason = $"无法确定 {fileUri} 中 with 表达式的目标类型";
@@ -380,7 +376,7 @@ public static partial class StructuralRenameService
                         {
                             if (string.Equals(update.Name, oldName, StringComparison.Ordinal))
                             {
-                                AddPosition(grouped, fileUri, update.Position, oldName);
+                                StructuralRenameLocationHelpers.AddPosition(grouped, fileUri, update.Position, oldName);
                             }
                         }
 
@@ -389,8 +385,8 @@ public static partial class StructuralRenameService
 
                     case CallExpression call:
                     {
-                        var callClass = ResolveConstructedClassKey(call.Id.IdName, doc, workspaceIndex, fileUri);
-                        AddCallStructuralLocations(call.NamedArguments, call.Initializers, callClass, classKey, oldName, fileUri, grouped);
+                        var callClass = StructuralRenameLocationHelpers.ResolveConstructedClassKey(call.Id.IdName, doc, workspaceIndex, fileUri);
+                        StructuralRenameLocationHelpers.AddCallStructuralLocations(call.NamedArguments, call.Initializers, callClass, classKey, oldName, fileUri, grouped);
                         break;
                     }
 
@@ -404,8 +400,8 @@ public static partial class StructuralRenameService
                         };
                         var callClass = calleeName == null
                             ? null
-                            : ResolveConstructedClassKey(calleeName, doc, workspaceIndex, fileUri);
-                        AddCallStructuralLocations(funcCall.NamedArguments, funcCall.Initializers, callClass, classKey, oldName, fileUri, grouped);
+                            : StructuralRenameLocationHelpers.ResolveConstructedClassKey(calleeName, doc, workspaceIndex, fileUri);
+                        StructuralRenameLocationHelpers.AddCallStructuralLocations(funcCall.NamedArguments, funcCall.Initializers, callClass, classKey, oldName, fileUri, grouped);
                         break;
                     }
 
@@ -414,8 +410,8 @@ public static partial class StructuralRenameService
                         var calleeName = genericCall.BaseExpression is LangId id ? id.IdName : null;
                         var callClass = calleeName == null
                             ? null
-                            : ResolveConstructedClassKey(calleeName, doc, workspaceIndex, fileUri);
-                        AddCallStructuralLocations(genericCall.NamedArgs, genericCall.Initializers, callClass, classKey, oldName, fileUri, grouped);
+                            : StructuralRenameLocationHelpers.ResolveConstructedClassKey(calleeName, doc, workspaceIndex, fileUri);
+                        StructuralRenameLocationHelpers.AddCallStructuralLocations(genericCall.NamedArgs, genericCall.Initializers, callClass, classKey, oldName, fileUri, grouped);
                         break;
                     }
 
@@ -428,7 +424,7 @@ public static partial class StructuralRenameService
 
                         var receiverType = TypeResolver.InferExpressionType(
                             dot.Left, scope, doc.SymbolTable, workspaceIndex, fileUri);
-                        var receiverClass = ResolveClassKey(receiverType, doc, workspaceIndex, fileUri);
+                        var receiverClass = StructuralRenameLocationHelpers.ResolveClassKey(receiverType, doc, workspaceIndex, fileUri);
                         if (receiverClass == null)
                         {
                             reason = $"无法确定 {fileUri}:{Math.Max(1, member.Position.Line)} 处成员访问的接收者类型";
@@ -437,7 +433,7 @@ public static partial class StructuralRenameService
 
                         if (receiverClass == classKey)
                         {
-                            AddPosition(grouped, fileUri, member.Position, oldName);
+                            StructuralRenameLocationHelpers.AddPosition(grouped, fileUri, member.Position, oldName);
                         }
 
                         break;
@@ -463,14 +459,14 @@ public static partial class StructuralRenameService
             {
                 if (relevantUris.Contains(location.Uri))
                 {
-                    AddLocation(grouped, location);
+                    StructuralRenameLocationHelpers.AddLocation(grouped, location);
                 }
             }
         }
 
         // 同项目内同名标识符但无法解析为其他符号时拒绝，避免漏改造成部分重命名
         var resolverCheck = BindingResolver.ForDocument(currentDocument, workspaceIndex);
-        foreach (var (fileUri, doc) in documents)
+        foreach (var (fileUri, _) in documents)
         {
             var indexed = resolverCheck.FindFileByUri(fileUri);
             if (indexed == null)
@@ -494,7 +490,7 @@ public static partial class StructuralRenameService
                     continue;
                 }
 
-                if (IsNamedArgumentKey(indexed.Tokens, i) || IsWithUpdateKey(indexed.Tokens, i))
+                if (StructuralRenameLocationHelpers.IsNamedArgumentKey(indexed.Tokens, i) || StructuralRenameLocationHelpers.IsWithUpdateKey(indexed.Tokens, i))
                 {
                     continue;
                 }
@@ -508,7 +504,7 @@ public static partial class StructuralRenameService
             }
         }
 
-        return FinalizeGrouped(grouped, currentDocument, currentUri, workspaceIndex, newName, out reason);
+        return StructuralRenameLocationHelpers.FinalizeGrouped(grouped, currentDocument, currentUri, workspaceIndex, newName, out reason);
     }
 }
 

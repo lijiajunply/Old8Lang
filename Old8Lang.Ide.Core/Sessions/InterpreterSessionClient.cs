@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using System.Text;
 using System.Text.Json;
 
 namespace Old8Lang.Ide.Core.Sessions;
@@ -241,8 +240,7 @@ public sealed class InterpreterSessionClient : IDisposable
                 process.StandardInput.Flush();
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is JsonException or IOException or NotSupportedException or ArgumentException or InvalidOperationException) {
             // 忽略写入失败
         }
 
@@ -254,8 +252,7 @@ public sealed class InterpreterSessionClient : IDisposable
                 process.WaitForExit(500);
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or ObjectDisposedException) {
             // 忽略等待失败
         }
 
@@ -267,8 +264,7 @@ public sealed class InterpreterSessionClient : IDisposable
                 process.WaitForExit(1000);
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or ObjectDisposedException) {
             // 忽略已退出
         }
         finally

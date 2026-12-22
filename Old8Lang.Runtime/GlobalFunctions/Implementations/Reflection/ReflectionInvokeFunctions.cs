@@ -1,5 +1,4 @@
 using System.Reflection.Emit;
-using Old8Lang.Compiler;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
@@ -48,7 +47,7 @@ public sealed class InvokeMethodFunction : BaseGlobalFunction
         }
 
         // 将 LangValueType 转换为 LangExpression
-        var arguments = argsList.Value.Select(v => (LangExpression)v).ToList();
+        var arguments = argsList.Value.Select(v => v).ToList();
 
         return anyValue.ReflectionInvokeMethod(methodName, arguments, manager);
     }
@@ -75,7 +74,7 @@ public sealed class InvokeMethodFunction : BaseGlobalFunction
 
         // 调用 ReflectionHelper.InvokeMethod(object, string, object, VariateManager)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ReflectionHelper), nameof(ReflectionHelper.InvokeMethod));
-        ilGenerator.Emit(OpCodes.Call, method!);
+        ilGenerator.Emit(OpCodes.Call, method);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)

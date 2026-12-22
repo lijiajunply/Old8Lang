@@ -1,5 +1,4 @@
 using System.Reflection;
-using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 
@@ -19,11 +18,11 @@ public class CharToUpperMethod : CharMethodBase
 
     public static char ToUpperHelper(char c)
     {
-        return char.ToUpper(c);
+        return char.ToUpperInvariant(c);
     }
 
     protected override LangValueType ExecuteOnChar(char value, SourcePosition position) =>
-        CharLangValue.Create(char.ToUpper(value), position);
+        CharLangValue.Create(char.ToUpperInvariant(value), position);
 
-    protected override object ExecuteOnCharInVm(char value) => char.ToUpper(value);
+    protected override object ExecuteOnCharInVm(char value) => char.ToUpperInvariant(value);
 }

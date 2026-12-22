@@ -81,7 +81,7 @@ public class LangListDistinctMethod : BaseLangListMethod, IIlNativeValueInstance
         return TargetType == typeof(ArrayLangValue) ? typeof(object?[]) : typeof(List<object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         var result = new List<object?>();
         foreach (var item in GetItemsForVM(instance))

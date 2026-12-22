@@ -1,7 +1,5 @@
 using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
-using Old8Lang.LangParser;
-using Old8Lang.AST.Statement;
 using Old8Lang.Error;
 using Old8Lang.LanguageServer.Models;
 using Old8Lang.Semantic;
@@ -87,7 +85,7 @@ public class DocumentManager
             }
 
             var effectiveDocumentVersion = documentVersion ??
-                (_latestDocumentVersions.TryGetValue(uri, out var currentDocVersion) ? currentDocVersion : (int?)null);
+                (_latestDocumentVersions.TryGetValue(uri, out var currentDocVersion) ? currentDocVersion : null);
 
             var version = Interlocked.Increment(ref _versionSequence);
             _latestInternalVersions[uri] = version;
@@ -401,7 +399,7 @@ public class DocumentManager
             // 同时保留原始 Tokens 与真实 SyntaxError 诊断，确保成员补全与导航在编辑中断时仍可用。
             TryRecoverSymbolsOnSyntaxError(uri, text, result);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is Old8Exception or InvalidOperationException or ArgumentException)
         {
             result.Diagnostics.Add(new DiagnosticInfo
             {
@@ -544,7 +542,7 @@ public class DocumentManager
                 result.TopLevelCalls = builder.TopLevelCalls;
                 return;
             }
-            catch
+            catch (Exception caughtException) when (caughtException is Old8Exception or InvalidOperationException or ArgumentException)
             {
                 // 占位恢复失败时继续走最近有效快照回退
             }
@@ -574,7 +572,7 @@ public class DocumentManager
             var semanticDiagnostics = analyzer.Analyze();
             result.Diagnostics.AddRange(semanticDiagnostics);
         }
-        catch
+        catch (Exception caughtException) when (caughtException is Old8Exception or InvalidOperationException or ArgumentException)
         {
             // 语义分析失败不影响基本功能
         }

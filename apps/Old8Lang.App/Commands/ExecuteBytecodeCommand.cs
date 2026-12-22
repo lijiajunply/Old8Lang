@@ -1,4 +1,3 @@
-using Old8Lang.Runtime;
 using System.Diagnostics;
 using Old8Lang.Bytecode;
 using Old8Lang.Bytecode.VM;
@@ -45,7 +44,7 @@ public class ExecuteBytecodeCommand : ICommand
         }
 
         // 验证文件扩展名
-        var ext = Path.GetExtension(fileName).ToLower();
+        var ext = Path.GetExtension(fileName).ToLowerInvariant();
         if (ext != ".o8c")
         {
             ExecutionOutput.WriteLine($"警告: 文件扩展名应为 .o8c，当前为: {ext}");
@@ -93,7 +92,7 @@ public class ExecuteBytecodeCommand : ICommand
 
             return 0;
         }
-        catch (Exception e)
+        catch (Exception e) when (e is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             Console.ForegroundColor = ConsoleColor.Red;
             ExecutionOutput.WriteLine($"执行错误: {e.Message}");

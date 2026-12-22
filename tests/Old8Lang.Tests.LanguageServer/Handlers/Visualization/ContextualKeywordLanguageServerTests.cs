@@ -48,24 +48,24 @@ public class ContextualKeywordLanguageServerTests
                 public x:int { <CURSOR> }
             }
             """));
-        Assert.Equal(new HashSet<string> { "get", "set", "init" }, propertyBody);
+        Assert.Equal(["get", "set", "init"], propertyBody);
 
         var afterAccessor = ContextualLabels(await CompleteAtAsync("""
             class C {
                 public x:int { get; <CURSOR> }
             }
             """));
-        Assert.Equal(new HashSet<string> { "get", "set", "init" }, afterAccessor);
+        Assert.Equal(["get", "set", "init"], afterAccessor);
 
         var fieldInitializer = ContextualLabels(await CompleteAtAsync("""
             class C {
                 public x:int <- <CURSOR>
             }
             """));
-        Assert.Equal(new HashSet<string> { "nameof", "dsl" }, fieldInitializer);
+        Assert.Equal(["nameof", "dsl"], fieldInitializer);
 
         var recordDefault = ContextualLabels(await CompleteAtAsync("record R(x:int <- <CURSOR>) {}"));
-        Assert.Equal(new HashSet<string> { "nameof", "dsl" }, recordDefault);
+        Assert.Equal(["nameof", "dsl"], recordDefault);
 
         var accessorExpression = ContextualLabels(await CompleteAtAsync("""
             class C {
@@ -74,7 +74,7 @@ public class ContextualKeywordLanguageServerTests
                 }
             }
             """));
-        Assert.Equal(new HashSet<string> { "nameof", "dsl" }, accessorExpression);
+        Assert.Equal(["nameof", "dsl"], accessorExpression);
 
         var accessorBlock = ContextualLabels(await CompleteAtAsync("""
             class C {
@@ -83,17 +83,17 @@ public class ContextualKeywordLanguageServerTests
                 }
             }
             """));
-        Assert.Equal(new HashSet<string> { "nameof", "dsl" }, accessorBlock);
+        Assert.Equal(["nameof", "dsl"], accessorBlock);
 
         var externConvention = ContextualLabels(await CompleteAtAsync("extern \"lib\" <CURSOR>"));
-        Assert.Equal(new HashSet<string> { "cdecl", "stdcall", "winapi" }, externConvention);
+        Assert.Equal(["cdecl", "stdcall", "winapi"], externConvention);
 
         var externBlock = ContextualLabels(await CompleteAtAsync("""
             extern "lib" {
                 <CURSOR>
             }
             """));
-        Assert.Equal(new HashSet<string> { "cdecl", "stdcall", "winapi" }, externBlock);
+        Assert.Equal(["cdecl", "stdcall", "winapi"], externBlock);
 
         var externSignature = ContextualLabels(await CompleteAtAsync("extern \"lib\" func <CURSOR>"));
         Assert.Empty(externSignature);
@@ -474,7 +474,7 @@ public class ContextualKeywordLanguageServerTests
 
     private static List<(int Line, int Start, int Length, int Type)> Decode(IEnumerable<int>? data)
     {
-        var result = new List<(int Line, int Start, int Length, int Type)>();
+        List<(int Line, int Start, int Length, int Type)> result = [];
         if (data == null)
         {
             return result;

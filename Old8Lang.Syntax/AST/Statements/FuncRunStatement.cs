@@ -5,7 +5,7 @@ namespace Old8Lang.AST.Statement;
 /// <summary>
 /// 表达式语句：求值一个表达式并丢弃结果。
 /// </summary>
-public partial class FuncRunStatement : OldStatement
+public class FuncRunStatement : OldStatement
 {
     private readonly LangExpression? _expression;
 

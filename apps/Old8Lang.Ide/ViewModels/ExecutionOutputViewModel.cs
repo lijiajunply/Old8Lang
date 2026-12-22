@@ -1,5 +1,6 @@
 using System.Text;
 using Old8Lang.Ide.Core.Runner;
+using System.Globalization;
 
 namespace Old8Lang.Ide.ViewModels;
 
@@ -16,50 +17,46 @@ public sealed class ExecutionOutputViewModel : ViewModelBase
     public StringBuilder SessionBuffer { get; } = new();
     public RunDiagnostic? RunDiagnostic { get; set; }
 
-    private string _outputText = "";
     public string OutputText
     {
-        get => _outputText;
+        get => field ?? "";
         set
         {
-            if (string.Equals(_outputText, value, StringComparison.Ordinal)) return;
-            _outputText = value;
+            if (string.Equals(field, value, StringComparison.Ordinal)) return;
+            field = value;
             OnPropertyChanged();
         }
     }
 
-    private string _buildLogText = "";
     public string BuildLogText
     {
-        get => _buildLogText;
+        get => field ?? "";
         set
         {
-            if (string.Equals(_buildLogText, value, StringComparison.Ordinal)) return;
-            _buildLogText = value;
+            if (string.Equals(field, value, StringComparison.Ordinal)) return;
+            field = value;
             OnPropertyChanged();
         }
     }
 
-    private string _stdinText = "";
     public string StdinText
     {
-        get => _stdinText;
+        get => field ?? "";
         set
         {
-            if (string.Equals(_stdinText, value, StringComparison.Ordinal)) return;
-            _stdinText = value;
+            if (string.Equals(field, value, StringComparison.Ordinal)) return;
+            field = value;
             OnPropertyChanged();
         }
     }
 
-    private string _sessionOutputText = "";
     public string SessionOutputText
     {
-        get => _sessionOutputText;
+        get => field ?? "";
         set
         {
-            if (string.Equals(_sessionOutputText, value, StringComparison.Ordinal)) return;
-            _sessionOutputText = value;
+            if (string.Equals(field, value, StringComparison.Ordinal)) return;
+            field = value;
             OnPropertyChanged();
         }
     }
@@ -77,13 +74,36 @@ public sealed class ExecutionOutputViewModel : ViewModelBase
 
     public void AppendBuildLog(string line)
     {
-        BuildLogBuffer.AppendLine($"[{DateTime.Now:HH:mm:ss}] {line}");
+        BuildLogBuffer.AppendLine(CultureInfo.InvariantCulture, $"[{DateTime.Now:HH:mm:ss}] {line}");
         if (BuildLogBuffer.Length > MaxBuildLogLength)
         {
             BuildLogBuffer.Remove(0, BuildLogBuffer.Length - TrimBuildLogToLength);
         }
 
         BuildLogText = BuildLogBuffer.ToString();
+    }
+
+    public void AppendSessionOutput(string text)
+    {
+        SessionBuffer.Append(text);
+        if (SessionBuffer.Length > 120_000)
+        {
+            SessionBuffer.Remove(0, SessionBuffer.Length - 90_000);
+        }
+
+        SessionOutputText = SessionBuffer.ToString();
+    }
+
+    public void ClearBuildLog()
+    {
+        BuildLogBuffer.Clear();
+        BuildLogText = "";
+    }
+
+    public void ClearSessionOutput()
+    {
+        SessionBuffer.Clear();
+        SessionOutputText = "";
     }
 
     public void ClearOutput()

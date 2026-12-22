@@ -422,7 +422,7 @@ public partial class BytecodeVisitor
             // 这是方法调用：object.method(args) 或 super.method(args)
             // 左操作数（对象或super）已经在栈上
 
-            if (Old8Lang.Execution.CallSpreadRuntime.HasSpread(instance.Ids))
+            if (Execution.CallSpreadRuntime.HasSpread(instance.Ids))
             {
                 EmitRawCallArguments(instance.Ids);
                 var spreadNamed = instance.NamedArgs ?? [];

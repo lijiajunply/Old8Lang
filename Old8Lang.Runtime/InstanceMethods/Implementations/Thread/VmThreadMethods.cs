@@ -35,7 +35,7 @@ public class VmThreadThenMethod : BaseInstanceMethod
 {
     public override string[] Names => ["Then", "then"];
     public override Type TargetType => typeof(VMThreadLangValue);
-    public override string[]? ParameterNames => ["continuation"];
+    public override string[] ParameterNames => ["continuation"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 1;
 
@@ -54,7 +54,7 @@ public class VmThreadThenMethod : BaseInstanceMethod
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters,
         LocalManager local) => typeof(VMThreadLangValue);
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is not VMThreadLangValue thread)
         {
@@ -95,7 +95,7 @@ public class VmThreadWithTimeoutMethod : BaseInstanceMethod
 {
     public override string[] Names => ["WithTimeout", "withTimeout"];
     public override Type TargetType => typeof(VMThreadLangValue);
-    public override string[]? ParameterNames => ["timeoutMs"];
+    public override string[] ParameterNames => ["timeoutMs"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 1;
 
@@ -114,7 +114,7 @@ public class VmThreadWithTimeoutMethod : BaseInstanceMethod
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters,
         LocalManager local) => typeof(VMThreadLangValue);
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is not VMThreadLangValue thread)
         {
@@ -149,7 +149,7 @@ public class VmThreadRetryMethod : BaseInstanceMethod
 {
     public override string[] Names => ["Retry", "retry"];
     public override Type TargetType => typeof(VMThreadLangValue);
-    public override string[]? ParameterNames => ["retryCount", "delayMs"];
+    public override string[] ParameterNames => ["retryCount", "delayMs"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 2;
 
@@ -168,7 +168,7 @@ public class VmThreadRetryMethod : BaseInstanceMethod
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters,
         LocalManager local) => typeof(VMThreadLangValue);
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is not VMThreadLangValue thread)
         {
@@ -201,7 +201,7 @@ public class VmThreadRetryMethod : BaseInstanceMethod
                 {
                     return vm.ExecuteFunctionObjectInWorker(funcObject, funcArguments);
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     lastException = ex;
 
@@ -250,7 +250,7 @@ public class VmThreadCancelMethod : BaseInstanceMethod
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters,
         LocalManager local) => typeof(VoidLangValue);
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is not VMThreadLangValue thread)
         {

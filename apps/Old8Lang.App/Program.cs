@@ -64,7 +64,7 @@ public abstract class Program
         {
             RegisterConfiguredDslPlugins(hostBuilder, parsedArgs);
         }
-        catch (Exception e)
+        catch (Exception e) when (e is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             Console.WriteLine($"错误: DSL 插件配置无效: {e.Message}");
             return 1;
@@ -145,7 +145,7 @@ public abstract class Program
             {
                 return command.Execute(commandArgs);
             }
-            catch (Exception e)
+            catch (Exception e) when (e is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 Console.ForegroundColor = ConsoleColor.Red;
                 Console.WriteLine($"命令执行错误: {e.Message}");
@@ -191,7 +191,7 @@ public abstract class Program
             return;
         }
 
-        var dependencies = new List<Old8Lang.Runtime.Dsl.DslPluginDependency>();
+        var dependencies = new List<Runtime.Dsl.DslPluginDependency>();
         foreach (var plugin in config.Old8Lang.Plugins)
         {
             var reference = config.References.FirstOrDefault(item =>
@@ -202,7 +202,7 @@ public abstract class Program
                     $"DSL 插件包 '{plugin.PackageId}' 未在项目 References 中声明版本。");
             }
 
-            dependencies.Add(new Old8Lang.Runtime.Dsl.DslPluginDependency(
+            dependencies.Add(new Runtime.Dsl.DslPluginDependency(
                 plugin.PackageId,
                 reference.Version,
                 plugin.EntryAssembly,
@@ -364,9 +364,8 @@ public abstract class Program
     /// <summary>
     /// 解析调试和日志选项
     /// </summary>
+    /// <param name="testOptions">参数。</param>
     /// <param name="args">原始参数数组</param>
-    /// <param name="debugEnabled">调试启用标志</param>
-    /// <param name="logLevel">日志级别</param>
     /// <returns>处理后的参数数组</returns>
     private static string[] ParseTestOptions(string[] args, out TestRunOptions testOptions)
     {
@@ -425,7 +424,7 @@ public abstract class Program
             {
                 if (i + 1 < processedArgs.Count)
                 {
-                    var levelStr = processedArgs[i + 1].ToLower();
+                    var levelStr = processedArgs[i + 1].ToLowerInvariant();
                     switch (levelStr)
                     {
                         case "error":
@@ -503,7 +502,7 @@ public abstract class Program
                         command.Execute(commandArgs);
                         continue;
                     }
-                    catch (Exception e)
+                    catch (Exception e) when (e is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                     {
                         Console.ForegroundColor = ConsoleColor.Red;
                         Console.WriteLine($"命令执行错误: {e.Message}");
@@ -520,7 +519,7 @@ public abstract class Program
                 var ast = interpreter.Build(code: code);
                 ast.Accept(new InterpreterVisitor(interpreter.Manager));
             }
-            catch (Exception e)
+            catch (Exception e) when (e is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 Console.ForegroundColor = ConsoleColor.Red;
                 Console.WriteLine($"执行错误: {e.Message}");

@@ -90,7 +90,7 @@ public class LangListUnionMethod : BaseLangListMethod, IIlNativeValueInstanceMet
         return typeof(List<object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         var items = GetItemsForVM(instance).ToList();
         foreach (var item in GetItemsForVM(arguments[0]))

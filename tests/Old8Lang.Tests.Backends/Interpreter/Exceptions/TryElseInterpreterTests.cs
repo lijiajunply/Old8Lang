@@ -6,7 +6,7 @@ namespace Old8Lang.Tests.Backends.Interpreter.Exceptions;
 /// <summary>
 /// S5 成功分支：解释器的顺序、清理、早退、传播、确定赋值与生成器恢复。
 /// </summary>
-public partial class TryElseInterpreterTests
+public class TryElseInterpreterTests
 {
     private sealed record RunResult(string Output, Exception? Error);
 
@@ -28,7 +28,7 @@ public partial class TryElseInterpreterTests
         {
             action();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             error = ex;
         }

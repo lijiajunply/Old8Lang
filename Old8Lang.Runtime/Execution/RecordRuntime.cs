@@ -424,7 +424,7 @@ public static class RecordRuntime
         if (normalized.ToLowerInvariant() is "any" or "object" or "dynamic" or "") return true;
         var unwrapped = value switch
         {
-            IntLangValue i => (object)i.Value,
+            IntLangValue i => i.Value,
             DoubleLangValue d => d.Value,
             StringLangValue s => s.Value,
             BoolLangValue b => b.Value,
@@ -494,13 +494,13 @@ public static class RecordRuntime
         if (target is not LangObject langObject || !IlRecords.TryGetValue(target.GetType(), out _))
             throw new InvalidOperationError(position, "with 左值必须是 record 实例");
         var cloneMethod = typeof(object).GetMethod("MemberwiseClone",
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+            BindingFlags.Instance | BindingFlags.NonPublic)!;
         return cloneMethod.Invoke(langObject, null)!;
     }
 
     public static object ApplyIlRecordUpdates(object clone, string[] names, object?[] values, SourcePosition position)
     {
-        if (clone is not LangObject langObject || !IlRecords.TryGetValue(clone.GetType(), out var info))
+        if (clone is not LangObject || !IlRecords.TryGetValue(clone.GetType(), out var info))
             throw new InvalidOperationError(position, "with 左值必须是 record 实例");
         for (int i = 0; i < names.Length; i++)
         {
@@ -513,8 +513,8 @@ public static class RecordRuntime
         for (int i = 0; i < names.Length; i++)
         {
             var backing = clone.GetType().GetField(BackingName(names[i]),
-                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public |
-                System.Reflection.BindingFlags.NonPublic);
+                BindingFlags.Instance | BindingFlags.Public |
+                BindingFlags.NonPublic);
             if (backing is null)
                 throw new InvalidOperationError(position, $"record 主字段 '{names[i]}' 缺少隐藏存储");
             var value = values[i];
@@ -739,8 +739,8 @@ public static class RecordRuntime
     {
         var type = value.GetType();
         var field = type.GetField(BackingName(propertyName),
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public |
-            System.Reflection.BindingFlags.NonPublic);
+            BindingFlags.Instance | BindingFlags.Public |
+            BindingFlags.NonPublic);
         return field?.GetValue(value);
     }
 
@@ -760,7 +760,7 @@ public static class RecordRuntime
             return ReferenceEquals(a, b);
         if (a is LangValueType la) return la.Equal(LangValueType.ObjToValue(b));
         if (b is LangValueType lb) return LangValueType.ObjToValue(a).Equal(lb);
-        return object.Equals(a, b);
+        return Equals(a, b);
     }
 
     private static int IlFieldHash(object? value)

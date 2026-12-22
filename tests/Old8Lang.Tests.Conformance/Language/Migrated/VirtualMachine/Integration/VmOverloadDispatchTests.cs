@@ -1,6 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.VirtualMachine.Integration;
 
@@ -16,60 +13,17 @@ public class VmOverloadDispatchTests
 
     private static string RunInterpreter(string code)
     {
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code);
-
-        var originalOut = TestOutput.Out;
-        using var writer = new StringWriter();
-        TestOutput.SetOut(writer);
-        try
-        {
-            ast.Run(interpreter.Manager);
-            return Normalize(writer);
-        }
-        finally
-        {
-            TestOutput.SetOut(originalOut);
-        }
+        return MigratedConformanceBridge.Interpreter(code).Trim();
     }
 
     private static string RunIl(string code)
     {
-        var interpreter = new LangInterpreter();
-        var action = Old8Lang.Compiler.Compiler.Compile(
-            interpreter.Build(code), "test", interpreter);
-
-        var originalOut = TestOutput.Out;
-        using var writer = new StringWriter();
-        TestOutput.SetOut(writer);
-        try
-        {
-            action();
-            return Normalize(writer);
-        }
-        finally
-        {
-            TestOutput.SetOut(originalOut);
-        }
+        return MigratedConformanceBridge.Il(code).Trim();
     }
 
     private static string RunVm(string code)
     {
-        var interpreter = new LangInterpreter();
-        var bytecode = new BytecodeCompiler().Compile(interpreter.Build(code));
-
-        var originalOut = TestOutput.Out;
-        using var writer = new StringWriter();
-        TestOutput.SetOut(writer);
-        try
-        {
-            new VM(bytecode).Execute();
-            return Normalize(writer);
-        }
-        finally
-        {
-            TestOutput.SetOut(originalOut);
-        }
+        return MigratedConformanceBridge.Vm(code).Trim();
     }
 
     private static void AssertThreeModesAgree(string code)

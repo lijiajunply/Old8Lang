@@ -25,12 +25,12 @@ public class StringSubstringMethod : BaseInstanceMethod
     /// <summary>
     /// 返回类型：string
     /// </summary>
-    public override Type? DeclaredReturnType => typeof(StringLangValue);
+    public override Type DeclaredReturnType => typeof(StringLangValue);
 
     /// <summary>
     /// 方法文档
     /// </summary>
-    public override string? Documentation => "获取从指定位置开始、指定长度的子字符串";
+    public override string Documentation => "获取从指定位置开始、指定长度的子字符串";
 
     protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
         VariateManager manager, SourcePosition position)

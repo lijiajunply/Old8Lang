@@ -37,14 +37,22 @@ public partial class EnvFormViewModel : ViewModelBase
 
     private string TabPath => _tab.FilePath;
 
-    [ObservableProperty] private string _scopeNotice = "";
-    [ObservableProperty] private string _searchText = "";
-    [ObservableProperty] private string _newKey = "";
-    [ObservableProperty] private string _newValue = "";
-    [ObservableProperty] private string _diagnosticsText = "";
-    [ObservableProperty] private string _diffPreview = "";
-    [ObservableProperty] private bool _showDiff;
-    [ObservableProperty] private string _statusMessage = "";
+    [ObservableProperty]
+    public partial string ScopeNotice { get; set; } = "";
+    [ObservableProperty]
+    public partial string SearchText { get; set; } = "";
+    [ObservableProperty]
+    public partial string NewKey { get; set; } = "";
+    [ObservableProperty]
+    public partial string NewValue { get; set; } = "";
+    [ObservableProperty]
+    public partial string DiagnosticsText { get; set; } = "";
+    [ObservableProperty]
+    public partial string DiffPreview { get; set; } = "";
+    [ObservableProperty]
+    public partial bool ShowDiff { get; set; }
+    [ObservableProperty]
+    public partial string StatusMessage { get; set; } = "";
 
     public ObservableCollection<EnvFormRow> Rows { get; } = [];
 
@@ -52,7 +60,11 @@ public partial class EnvFormViewModel : ViewModelBase
 
     public event Action<int>? LocateLineRequested;
 
-    partial void OnSearchTextChanged(string value) => ApplyFilter();
+    partial void OnSearchTextChanged(string value)
+    {
+        _ = value;
+        ApplyFilter();
+    }
 
     public void ReloadFromText()
     {
@@ -283,9 +295,9 @@ public partial class EnvFormRow : ViewModelBase
         _form = form;
         LineNumber = entry.FirstLineNumber;
         OriginalKey = entry.Key;
-        _key = entry.Key;
-        _value = entry.Value;
-        _isRevealed = isRevealed;
+        Key = entry.Key;
+        Value = entry.Value;
+        IsRevealed = isRevealed;
         IsSupported = entry.IsSupported;
         IsMultiline = entry.IsMultiline;
         DuplicateLines = duplicateLines;
@@ -297,9 +309,12 @@ public partial class EnvFormRow : ViewModelBase
     public bool IsMultiline { get; }
     public IReadOnlyList<int> DuplicateLines { get; }
 
-    [ObservableProperty] private string _key;
-    [ObservableProperty] private string _value;
-    [ObservableProperty] private bool _isRevealed;
+    [ObservableProperty]
+    public partial string Key { get; set; }
+    [ObservableProperty]
+    public partial string Value { get; set; }
+    [ObservableProperty]
+    public partial bool IsRevealed { get; set; }
 
     public bool IsDuplicate => DuplicateLines.Count > 1;
     public string DuplicateNotice => IsDuplicate
@@ -308,8 +323,16 @@ public partial class EnvFormRow : ViewModelBase
     public string RowNotice => !IsSupported ? "多行或无法安全解析，请使用源码编辑" : "";
     public string DisplayValue => IsRevealed ? Value : "••••••";
 
-    partial void OnValueChanged(string value) => OnPropertyChanged(nameof(DisplayValue));
-    partial void OnIsRevealedChanged(bool value) => OnPropertyChanged(nameof(DisplayValue));
+    partial void OnValueChanged(string value)
+    {
+        _ = value;
+        OnPropertyChanged(nameof(DisplayValue));
+    }
+    partial void OnIsRevealedChanged(bool value)
+    {
+        _ = value;
+        OnPropertyChanged(nameof(DisplayValue));
+    }
 
     public void CommitValue() => _form.CommitValue(this);
     public void CommitKey() => _form.CommitKey(this);

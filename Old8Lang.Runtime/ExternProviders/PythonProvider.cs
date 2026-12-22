@@ -39,7 +39,7 @@ public class PythonProvider : IExternProvider
                 {
                     PythonEngine.EndAllowThreads(_mainThreadState);
                 }
-                catch
+                catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     // 忽略非初始化线程释放状态异常，继续尝试清理运行时
                 }
@@ -379,8 +379,7 @@ public class PythonProvider : IExternProvider
                 }
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or ObjectDisposedException) {
             // 如果命令执行失败,继续尝试其他方法
         }
 
@@ -434,8 +433,7 @@ public class PythonProvider : IExternProvider
                 return Path.GetFullPath(targetPath);
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 如果解析失败,返回原路径
         }
 
@@ -481,8 +479,7 @@ public class PythonProvider : IExternProvider
                 }
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or ObjectDisposedException) {
             // 如果命令执行失败,继续尝试其他方法
         }
 

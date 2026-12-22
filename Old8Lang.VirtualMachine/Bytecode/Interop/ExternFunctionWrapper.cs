@@ -214,7 +214,7 @@ public class ExternFunctionWrapper(
         engine.Execute(scriptContent);
 
         var jsArgs = args.Select(a => Jint.Native.JsValue.FromObject(engine, a)).ToArray();
-        var result = engine.Invoke(funcName, jsArgs);
+        var result = engine.Invoke(funcName, Array.ConvertAll(jsArgs, static v => (object?)v));
 
         return result.ToObject();
     }
@@ -298,7 +298,7 @@ public class ExternFunctionWrapper(
     /// </summary>
     private Type ConvertOld8TypeToCSharpType(string old8Type)
     {
-        return old8Type.ToLower() switch
+        return old8Type.ToLowerInvariant() switch
         {
             "int" => typeof(int),
             "long" => typeof(long),
@@ -357,6 +357,7 @@ public class ExternFunctionWrapper(
             CallingConventions.Standard,
             [typeof(object), typeof(IntPtr)]);
         ctorBuilder.SetImplementationFlags(
+            // ReSharper disable once BitwiseOperatorOnEnumWithoutFlags // BCL 反射 Emit 枚举常量组合用法
             MethodImplAttributes.Runtime |
             MethodImplAttributes.Managed);
 
@@ -370,10 +371,11 @@ public class ExternFunctionWrapper(
             returnType,
             paramTypes);
         invokeBuilder.SetImplementationFlags(
+            // ReSharper disable once BitwiseOperatorOnEnumWithoutFlags // BCL 反射 Emit 枚举常量组合用法
             MethodImplAttributes.Runtime |
             MethodImplAttributes.Managed);
 
-        return typeBuilder.CreateType()!;
+        return typeBuilder.CreateType();
     }
 
     /// <summary>
@@ -462,7 +464,7 @@ public class ExternFunctionWrapper(
             {
                 NativeLibrary.Free(_cachedLibHandle);
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 忽略释放错误
             }

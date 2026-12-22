@@ -17,7 +17,7 @@ public class ThreadStartMethod : BaseInstanceMethod
 {
     public override string[] Names => ["Start", "start"];
     public override Type TargetType => typeof(ThreadLangValue);
-    public override string[]? ParameterNames => ["parameter"];
+    public override string[] ParameterNames => ["parameter"];
     public override int MinParameterCount => 0;
     public override int MaxParameterCount => 1;
 
@@ -94,7 +94,7 @@ public class ThreadStartMethod : BaseInstanceMethod
         return typeof(LangValueType);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is not System.Threading.Thread thread)
         {

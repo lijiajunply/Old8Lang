@@ -95,8 +95,7 @@ public class DocumentLinkHandler(DocumentManager documentManager) : IDocumentLin
                 Tooltip = $"跳转到 {moduleName}"
             };
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is UriFormatException or ArgumentException or InvalidOperationException or NotSupportedException) {
             // 如果解析失败，返回 null
             return null;
         }
@@ -137,8 +136,7 @@ public class DocumentLinkHandler(DocumentManager documentManager) : IDocumentLin
                     return null;
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is UriFormatException or ArgumentException or InvalidOperationException or NotSupportedException) {
             return null;
         }
     }
@@ -215,8 +213,7 @@ public class DocumentLinkHandler(DocumentManager documentManager) : IDocumentLin
                                 return fullPath;
                             }
                         }
-                        catch
-                        {
+                        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                             // 忽略路径解析错误，继续下一个
                         }
                     }
@@ -248,8 +245,7 @@ public class DocumentLinkHandler(DocumentManager documentManager) : IDocumentLin
                             }
                         }
                     }
-                    catch
-                    {
+                    catch (Exception caughtException) when (caughtException is IOException or ObjectDisposedException or OperationCanceledException or System.Net.Sockets.SocketException or System.Net.WebSockets.WebSocketException or System.Net.HttpListenerException or InvalidOperationException) {
                         // 忽略
                     }
                 }
@@ -258,8 +254,7 @@ public class DocumentLinkHandler(DocumentManager documentManager) : IDocumentLin
             // 其他扩展库暂不支持源码链接
             return null;
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or ObjectDisposedException or OperationCanceledException or System.Net.Sockets.SocketException or System.Net.WebSockets.WebSocketException or System.Net.HttpListenerException or InvalidOperationException) {
             return null;
         }
     }

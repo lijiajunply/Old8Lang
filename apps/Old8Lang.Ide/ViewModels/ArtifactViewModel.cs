@@ -14,34 +14,34 @@ public partial class ArtifactViewModel : ViewModelBase
     private BuildResultDto? _lastBuildResult;
 
     [ObservableProperty]
-    private bool _isSupported;
+    public partial bool IsSupported { get; set; }
 
     [ObservableProperty]
-    private string _unsupportedMessage = "等待打开 .old8 文档";
+    public partial string UnsupportedMessage { get; set; } = "等待打开 .old8 文档";
 
     [ObservableProperty]
-    private string _buildStatusText = "尚未构建（点击“构建”只编译，不执行程序）";
+    public partial string BuildStatusText { get; set; } = "尚未构建（点击“构建”只编译，不执行程序）";
 
     [ObservableProperty]
-    private string _buildFingerprint = "";
+    public partial string BuildFingerprint { get; set; } = "";
 
     [ObservableProperty]
-    private bool _isStale;
+    public partial bool IsStale { get; set; }
 
     [ObservableProperty]
-    private string _vmNotice = "切换到 VM 模式并点击“构建”以查看字节码。";
+    public partial string VmNotice { get; set; } = "切换到 VM 模式并点击“构建”以查看字节码。";
 
     [ObservableProperty]
-    private string _ilNotice = "切换到 IL 模式并点击“构建”以查看 .NET IL 指令。";
+    public partial string IlNotice { get; set; } = "切换到 IL 模式并点击“构建”以查看 .NET IL 指令。";
 
     [ObservableProperty]
-    private VmFunctionDto? _selectedVmFunction;
+    public partial VmFunctionDto? SelectedVmFunction { get; set; }
 
     [ObservableProperty]
-    private IlMethodDto? _selectedIlMethod;
+    public partial IlMethodDto? SelectedIlMethod { get; set; }
 
     [ObservableProperty]
-    private string _ilMethodFilter = "";
+    public partial string IlMethodFilter { get; set; } = "";
 
     public BuildResultDto? LastBuildResult => _lastBuildResult;
 
@@ -73,7 +73,11 @@ public partial class ArtifactViewModel : ViewModelBase
         }
     }
 
-    partial void OnIlMethodFilterChanged(string value) => RefreshFilteredIlMethods();
+    partial void OnIlMethodFilterChanged(string value)
+    {
+        _ = value;
+        RefreshFilteredIlMethods();
+    }
 
     public void SetActiveDocument(bool isOld8File, string? fileName = null)
     {

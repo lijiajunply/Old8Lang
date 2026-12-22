@@ -6,7 +6,7 @@ namespace Old8Lang.AST.Statement;
 /// <summary>
 /// del 语句：删除单个变量绑定。
 /// </summary>
-public partial class DelStatement(LangId id, SourcePosition position = default) : OldStatement(position)
+public class DelStatement(LangId id, SourcePosition position = default) : OldStatement(position)
 {
     public LangId Id { get; } = id;
 

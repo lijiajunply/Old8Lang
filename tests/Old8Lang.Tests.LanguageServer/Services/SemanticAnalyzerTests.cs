@@ -258,7 +258,7 @@ func foo() -> int {
         }
         finally
         {
-            try { Directory.Delete(root, recursive: true); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            try { Directory.Delete(root, recursive: true); } catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
         }
     }
 

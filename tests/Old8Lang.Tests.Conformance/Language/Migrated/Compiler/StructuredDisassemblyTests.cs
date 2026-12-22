@@ -1,8 +1,5 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Bytecode.Debugger;
 using Old8Lang.Compiler;
-using Old8Lang.Compiler.Verification;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -24,10 +21,7 @@ public class StructuredDisassemblyTests
             x <- add(3, 5)
             """;
 
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code, "vm_struct.old8");
-        var compiler = new BytecodeCompiler { Interpreter = interpreter };
-        var bytecodeFile = compiler.Compile(ast);
+        var bytecodeFile = MigratedHostInspection.CompileBytecode(code, "vm_struct.old8");
 
         Assert.True(bytecodeFile.Functions.Count >= 2);
 
@@ -52,23 +46,18 @@ public class StructuredDisassemblyTests
                 res:int <- doubleVal(21)
                 """;
 
-            var interpreter = new LangInterpreter();
-            var ast = interpreter.Build(code, "il_struct.old8");
             var debugMap = new IlDebugMap();
 
             // 纯编译：绝不调用返回的 Action
-            _ = Old8Lang.Compiler.Compiler.Compile(ast, "il_struct.old8", interpreter, debugMap);
+            _ = MigratedHostInspection.CompileIlOnly(code, "il_struct.old8", debugMap);
 
-            Assert.NotNull(debugMap.Method);
-            var entryDisasm = IlDisassembler.DisassembleStructured(debugMap.Method!, debugMap, isEntryMethod: true);
-            Assert.Equal("ok", entryDisasm.IlReadStatus);
-            Assert.True(entryDisasm.IlByteLength > 0);
-            Assert.NotEmpty(entryDisasm.Instructions);
+            var entryDisasm = MigratedHostInspection.DisassembleIlDebugEntry(debugMap);
+            Assert.Equal("ok", entryDisasm.Status);
+            Assert.True(entryDisasm.ByteLength > 0);
+            Assert.True(entryDisasm.InstructionCount > 0);
 
-            var allMethods = debugMap.CompiledMethods
-                .Select(m => IlDisassembler.DisassembleStructured(m, debugMap))
-                .ToList();
-            Assert.Contains(allMethods, m => m.Name.Contains("doubleVal", StringComparison.OrdinalIgnoreCase) && m.IlReadStatus == "ok");
+            var allMethods = MigratedHostInspection.DisassembleIlDebugMethods(debugMap);
+            Assert.Contains(allMethods, m => m.Name.Contains("doubleVal", StringComparison.OrdinalIgnoreCase) && m.Status == "ok");
             Assert.False(File.Exists(sentinel));
         }
         finally

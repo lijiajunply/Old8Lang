@@ -78,7 +78,7 @@ public class VMNamedArgumentsRetainedTests
     public void NativeNamedArguments_InvalidBindingThrowsArgumentError(string call)
     {
         var vm = new VM(CompileHelper.CompileToBytecode(call));
-        Assert.Throws<Old8Lang.Error.ArgumentError>(() => vm.Execute());
+        Assert.Throws<Error.ArgumentError>(() => vm.Execute());
     }
 
     [Fact]

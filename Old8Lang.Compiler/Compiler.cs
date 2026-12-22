@@ -1,18 +1,12 @@
 using System.Reflection.Emit;
-using Old8Lang.AST;
 using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Statement;
 using Old8Lang.Compiler.CodeGeneration;
-using Old8Lang.Compiler.Helpers;
-using Old8Lang.Compiler.Verification;
 using Old8Lang.Error;
-using Old8Lang.Execution;
 using Old8Lang.Interpreter;
-using Old8Lang.Runtime;
 using Old8Lang.ModuleSystem.Resolution;
 using Old8Lang.TypeSystem;
 
-using Old8Lang.AST.Visitor;
 using Old8Lang.Runtime.IlSupport;
 using Old8Lang.Runtime.Options;
 using Old8Lang.Semantic;
@@ -30,7 +24,7 @@ namespace Old8Lang.Compiler;
 /// - 处理编译错误和日志输出
 /// - 支持不同级别的日志记录
 /// </remarks>
-public static partial class Compiler
+public static class Compiler
 {
     /// <summary>
     /// 调试输出开关，默认为关闭
@@ -86,9 +80,46 @@ public static partial class Compiler
     }
 
     /// <summary>
-    /// 当前日志级别，默认为 Info
+    /// 当前异步执行上下文的日志级别，默认 Error；使用 <see cref="AsyncLocal{T}"/> 隔离并行编译。
     /// </summary>
-    public static LogLevel CurrentLogLevel { get; set; } = LogLevel.Error;
+    private static readonly AsyncLocal<int?> CurrentLogLevelState = new();
+
+    /// <summary>
+    /// 当前编译调用显式传入的实例级配置；未传入时回退到静态/AsyncLocal 兼容开关。
+    /// </summary>
+    private static readonly AsyncLocal<CompilationOptions?> ActiveOptions = new();
+
+    public static LogLevel CurrentLogLevel
+    {
+        get => (LogLevel)(CurrentLogLevelState.Value ?? (int)LogLevel.Error);
+        set => CurrentLogLevelState.Value = (int)value;
+    }
+
+    private static bool EffectiveDebugOutput => ActiveOptions.Value?.DebugOutput ?? DebugOutputEnabled;
+
+    internal static bool EffectiveIlVerification => ActiveOptions.Value?.VerifyIl ?? IlVerificationEnabled;
+
+    internal static LogLevel EffectiveLogLevel => ActiveOptions.Value is { } options
+        ? options.LogLevel switch
+        {
+            CompilerLogLevel.Warning => LogLevel.Warning,
+            CompilerLogLevel.Info => LogLevel.Info,
+            CompilerLogLevel.Debug => LogLevel.Debug,
+            _ => LogLevel.Error
+        }
+        : CurrentLogLevel;
+
+    private static IDisposable PushCompilationOptions(CompilationOptions options)
+    {
+        var previous = ActiveOptions.Value;
+        ActiveOptions.Value = options;
+        return new CompilationOptionsScope(() => ActiveOptions.Value = previous);
+    }
+
+    private sealed class CompilationOptionsScope(Action restore) : IDisposable
+    {
+        public void Dispose() => restore();
+    }
 
     /// <summary>
     /// 获取或设置类型推断配置
@@ -118,12 +149,12 @@ public static partial class Compiler
     /// </summary>
     /// <param name="message">调试信息</param>
     /// <param name="level">日志级别</param>
-    private static void Log(string message, LogLevel level = LogLevel.Info)
+    internal static void Log(string message, LogLevel level = LogLevel.Info)
     {
-        if (!DebugOutputEnabled && level > LogLevel.Info)
+        if (!EffectiveDebugOutput && level > LogLevel.Info)
             return;
 
-        if (level > CurrentLogLevel)
+        if (level > EffectiveLogLevel)
             return;
 
         string levelPrefix = level switch
@@ -147,12 +178,12 @@ public static partial class Compiler
     /// <param name="format">格式化字符串</param>
     /// <param name="level">日志级别</param>
     /// <param name="args">格式化参数</param>
-    private static void LogFormat(string format, LogLevel level = LogLevel.Info, params object[] args)
+    internal static void LogFormat(string format, LogLevel level = LogLevel.Info, params object[] args)
     {
-        if (!DebugOutputEnabled && level > LogLevel.Info)
+        if (!EffectiveDebugOutput && level > LogLevel.Info)
             return;
 
-        if (level > CurrentLogLevel)
+        if (level > EffectiveLogLevel)
             return;
 
         string levelPrefix = level switch
@@ -176,7 +207,7 @@ public static partial class Compiler
     /// 生成“把顶层变量写回解释器管理器”的 IL。
     /// 这段代码放在返回标签之后，因此顶层 <c>return</c> 也会经过它。
     /// </summary>
-    private static void EmitGlobalWriteBack(ILGenerator ilGenerator, LocalManager local)
+    internal static void EmitGlobalWriteBack(ILGenerator ilGenerator, LocalManager local)
     {
         var writeMethod = typeof(RuntimeGlobalWriter).GetMethod(nameof(RuntimeGlobalWriter.Write))!;
 
@@ -284,35 +315,14 @@ public static partial class Compiler
     public static Action Compile(BlockStatement statement, string path, ILangInterpreter i, CompilationOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        var previousDebug = DebugOutputEnabled;
-        var previousVerify = IlVerificationEnabled;
-        var previousLevel = CurrentLogLevel;
         using var writerScope = options.DiagnosticWriter is null
             ? null
             : ExecutionOutput.PushOut(options.DiagnosticWriter);
         using var errorScope = options.DiagnosticWriter is null
             ? null
             : ExecutionOutput.PushError(options.DiagnosticWriter);
-        try
-        {
-            DebugOutputEnabled = options.DebugOutput;
-            IlVerificationEnabled = options.VerifyIl;
-            CurrentLogLevel = options.LogLevel switch
-            {
-                CompilerLogLevel.Error => LogLevel.Error,
-                CompilerLogLevel.Warning => LogLevel.Warning,
-                CompilerLogLevel.Info => LogLevel.Info,
-                CompilerLogLevel.Debug => LogLevel.Debug,
-                _ => LogLevel.Error
-            };
-            return Compile(statement, path, i, debugMap: null);
-        }
-        finally
-        {
-            DebugOutputEnabled = previousDebug;
-            IlVerificationEnabled = previousVerify;
-            CurrentLogLevel = previousLevel;
-        }
+        using var optionScope = PushCompilationOptions(options);
+        return Compile(statement, path, i, debugMap: null);
     }
 
     /// <summary>
@@ -335,9 +345,9 @@ public static partial class Compiler
 
         try
         {
-            Old8Lang.Runtime.Contracts.ContractProgramValidator.ValidateProgram(statement, path);
+            Runtime.Contracts.ContractProgramValidator.ValidateProgram(statement, path);
             DeletionAnalysis.Current.Value = DeletionAnalysis.Analyze(statement);
-            return CompileCore(statement, path, i, debugMap);
+            return CompilerCompilationPipeline.CompileCore(statement, path, i, debugMap);
         }
         finally
         {
@@ -351,7 +361,7 @@ public static partial class Compiler
     /// 编译前把导入模块里的扩展方法声明预执行到注册表，使 IL 的方法查找在生成代码时可见。
     /// 只执行模块的声明语句（不含顶层副作用），不会把模块普通变量写入调用方全局。
     /// </summary>
-    private static void PreRegisterImportedExtensionDeclarations(
+    internal static void PreRegisterImportedExtensionDeclarations(
         BlockStatement root, string currentFilePath, ILangInterpreter interpreter, HashSet<string> visited)
     {
         if (!string.IsNullOrWhiteSpace(currentFilePath))
@@ -360,8 +370,7 @@ public static partial class Compiler
             {
                 visited.Add(Path.GetFullPath(currentFilePath));
             }
-            catch (Exception)
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 // 非法路径交给后续模块解析报错
             }
         }
@@ -390,7 +399,7 @@ public static partial class Compiler
                 var sourceInfo = interpreter.Manager.StandardLibraries.GetLibraryInfo(moduleName);
                 if (sourceInfo?.SourceCode is not null)
                 {
-                    Old8Lang.ModuleSystem.StandardLibrary.StandardLibraryLoader.ExecuteSourceModule(moduleName, sourceInfo, interpreter.Manager);
+                    ModuleSystem.StandardLibrary.StandardLibraryLoader.ExecuteSourceModule(moduleName, sourceInfo, interpreter.Manager);
                 }
 
                 continue;
@@ -402,7 +411,7 @@ public static partial class Compiler
                 resolution = new ModuleResolver(interpreter.Manager.StandardLibraries)
                     .ResolveModule(moduleName, currentFilePath);
             }
-            catch (Exception)
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 continue;
             }
@@ -428,8 +437,7 @@ public static partial class Compiler
                     : Apis.FromFile(resolvedPath);
                 moduleBlock = interpreter.BuildModule(code, resolvedPath);
             }
-            catch (Exception)
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 // 解析失败交由真正的导入流程报告
                 continue;
             }
@@ -457,5 +465,13 @@ public static partial class Compiler
             }
         }
     }
+
+    /// <summary>编译整个源文件路径对应的程序入口。</summary>
+    public static Action Compile(string path, ILangInterpreter i) =>
+        CompilerCompilationPipeline.Compile(path, i);
+
+    /// <summary>应用文件头指令到 IL 编译选项。</summary>
+    public static void ApplyHeaderDirectives(FileHeaderDirectives directives) =>
+        CompilerCompilationPipeline.ApplyHeaderDirectives(directives);
 }
 

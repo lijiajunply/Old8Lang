@@ -125,7 +125,7 @@ public static class ReflectionHelper
                 new TupleLangValue([new StringLangValue("fields"), new ListLangValue(fields)]),
                 new TupleLangValue([new StringLangValue("isInterface"), new BoolLangValue(type.IsInterface)]),
                 new TupleLangValue([new StringLangValue("isAbstract"), new BoolLangValue(type.IsAbstract)]),
-                new TupleLangValue([new StringLangValue("isMixin"), new BoolLangValue(false)]),
+                new TupleLangValue([new StringLangValue("isMixin"), new BoolLangValue()]),
                 new TupleLangValue([new StringLangValue("baseClass"), baseClass]),
                 new TupleLangValue([new StringLangValue("interfaces"), new ListLangValue(interfaces)])
             };
@@ -798,7 +798,7 @@ public static class ReflectionHelper
     private static Type? FindNativeType(string className)
     {
         // 优先在当前编译会话自己的动态程序集中查找，避免多宿主或并发执行时命中其他会话的同名类。
-        if (Old8Lang.Runtime.IlSupport.RuntimeGlobalWriter.CurrentSessionAssembly is { } currentAssembly)
+        if (RuntimeGlobalWriter.CurrentSessionAssembly is { } currentAssembly)
         {
             var sessionType = TryFindTypeInAssembly(currentAssembly, className);
             if (sessionType is not null)
@@ -1070,7 +1070,7 @@ public static class ReflectionHelper
     /// </summary>
     public static TypeLangValue TypeOf(object? obj)
     {
-        if (Old8Lang.Error.Enhanced.BusinessErrorRuntime.GetTypeName(obj) is { } businessClassName)
+        if (Error.Enhanced.BusinessErrorRuntime.GetTypeName(obj) is { } businessClassName)
         {
             return new TypeLangValue(businessClassName);
         }
@@ -1119,7 +1119,7 @@ public static class ReflectionHelper
     /// 构建类型信息字典（反射辅助与 GetTypeInfo 全局函数共用）。
     /// </summary>
     internal static DictionaryLangValue BuildTypeInfoDictionary(TypeTemplate template,
-        Old8Lang.AST.Expression.AnyValues.ClassMetadata metadata)
+        AST.Expression.AnyValues.ClassMetadata metadata)
     {
         var tuples = new List<TupleLangValue>
         {

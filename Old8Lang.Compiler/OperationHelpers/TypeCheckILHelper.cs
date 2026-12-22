@@ -4,8 +4,6 @@ using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Compiler.Helpers;
 using Old8Lang.Runtime;
-using Old8Lang.Syntax;
-using Old8Lang.AST.Expression.Value;
 
 using Old8Lang.AST.Visitor;
 
@@ -22,9 +20,9 @@ namespace Old8Lang.AST.Expression.OperationHelpers;
 /// - IS (is): 类型检查，检查值是否为指定类型
 /// - IS NOT (is not): 否定类型检查，检查值是否不是指定类型
 /// </remarks>
-public static partial class TypeCheckILHelper
+public static class TypeCheckILHelper
 {
-    private static readonly MethodInfo UnwrapMethod =
+    internal static readonly MethodInfo UnwrapMethod =
         typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.Unwrap), [typeof(LangValueType)])!;
 
     /// <summary>
@@ -268,7 +266,7 @@ public static partial class TypeCheckILHelper
     {
         // 处理类型检查操作：left is right
         // 右侧应该是一个类型标识符，如 int, double, string 等
-        if (IsNullLiteralOperand(right))
+        if (RuntimeTypeCheckIlEmitter.IsNullLiteralOperand(right))
         {
             // null 字面量不是 LangId，按语言 null 身份判定；值类型装箱后恒不为 null。
             left.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
@@ -323,7 +321,7 @@ public static partial class TypeCheckILHelper
             }
             else if (targetType is not null)
             {
-                GenerateTypeCheck(left, ilGenerator, local, leftType, targetType, isNegated: false);
+                RuntimeTypeCheckIlEmitter.GenerateTypeCheck(left, ilGenerator, local, leftType, targetType, isNegated: false);
             }
             else
             {
@@ -372,7 +370,7 @@ public static partial class TypeCheckILHelper
     {
         // 处理否定类型检查操作：left is not right
         // 右侧应该是一个类型标识符，如 int, double, string 等
-        if (IsNullLiteralOperand(right))
+        if (RuntimeTypeCheckIlEmitter.IsNullLiteralOperand(right))
         {
             // null 字面量不是 LangId：先做 null 身份判定，再取反。
             left.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
@@ -428,7 +426,7 @@ public static partial class TypeCheckILHelper
             }
             else if (targetType is not null)
             {
-                GenerateTypeCheck(left, ilGenerator, local, leftType, targetType, isNegated: true);
+                RuntimeTypeCheckIlEmitter.GenerateTypeCheck(left, ilGenerator, local, leftType, targetType, isNegated: true);
             }
             else
             {

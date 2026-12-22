@@ -38,7 +38,7 @@ public class GenericTypeInferenceRetainedTests
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(100, ((IntLangValue)result!).Value);
+        Assert.Equal(100, ((IntLangValue)result).Value);
     }
 
 

@@ -106,8 +106,7 @@ public static class TestProtocol
                     events.Add(parsed);
                 }
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is System.Text.Json.JsonException or IOException or NotSupportedException or ArgumentException or InvalidOperationException) {
                 // 忽略损坏行，完整性由 finish 事件判定
             }
         }

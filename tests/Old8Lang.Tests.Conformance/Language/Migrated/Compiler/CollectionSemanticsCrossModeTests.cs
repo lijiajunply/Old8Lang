@@ -1,7 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -12,14 +9,7 @@ public class CollectionSemanticsCrossModeTests
 {
     private static void RunAllThreeModes(string code)
     {
-        var interp = new LangInterpreter();
-        interp.Build(code).Run(interp.Manager);
-
-        var ilInterp = new LangInterpreter();
-        Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "test", ilInterp)();
-
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        new VM(bytecode).Execute();
+        MigratedConformanceBridge.VerifyAllModes(code);
     }
 
     [Fact]
@@ -32,20 +22,18 @@ public class CollectionSemanticsCrossModeTests
             """;
         const string message = "无法对类型 Array 和 List 执行加法";
 
-        var interpreter = new LangInterpreter();
         var interpreted = Assert.ThrowsAny<Old8Exception>(() =>
-            interpreter.Build(code).Run(interpreter.Manager));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
         Assert.Equal(InvalidOperationError.ErrorCode, interpreted.ErrorCode);
         Assert.Contains(message, interpreted.Message);
 
-        var ilInterpreter = new LangInterpreter();
         var compiled = Assert.ThrowsAny<Old8Exception>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter)());
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "test"));
         Assert.Equal(InvalidOperationError.ErrorCode, compiled.ErrorCode);
         Assert.Contains(message, compiled.Message);
 
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        var virtualMachine = Assert.ThrowsAny<Old8Exception>(() => new VM(bytecode).Execute());
+        var virtualMachine = Assert.ThrowsAny<Old8Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
         Assert.Equal(InvalidOperationError.ErrorCode, virtualMachine.ErrorCode);
         Assert.Contains(message, virtualMachine.Message);
     }
@@ -127,20 +115,18 @@ public class CollectionSemanticsCrossModeTests
             """;
         const string message = "切片步长不能为0";
 
-        var interpreter = new LangInterpreter();
         var interpreted = Assert.ThrowsAny<Old8Exception>(() =>
-            interpreter.Build(code).Run(interpreter.Manager));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
         Assert.Equal(InvalidOperationError.ErrorCode, interpreted.ErrorCode);
         Assert.Contains(message, interpreted.Message);
 
-        var ilInterpreter = new LangInterpreter();
         var compiled = Assert.ThrowsAny<Old8Exception>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter)());
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "test"));
         Assert.Equal(InvalidOperationError.ErrorCode, compiled.ErrorCode);
         Assert.Contains(message, compiled.Message);
 
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        var virtualMachine = Assert.ThrowsAny<Old8Exception>(() => new VM(bytecode).Execute());
+        var virtualMachine = Assert.ThrowsAny<Old8Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
         Assert.Equal(InvalidOperationError.ErrorCode, virtualMachine.ErrorCode);
         Assert.Contains(message, virtualMachine.Message);
     }
@@ -169,20 +155,18 @@ public class CollectionSemanticsCrossModeTests
             """;
         const string message = "键 'nope' 不存在";
 
-        var interpreter = new LangInterpreter();
         var interpreted = Assert.ThrowsAny<Old8Exception>(() =>
-            interpreter.Build(code).Run(interpreter.Manager));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
         Assert.Equal(KeyError.ErrorCode, interpreted.ErrorCode);
         Assert.Contains(message, interpreted.Message);
 
-        var ilInterpreter = new LangInterpreter();
         var compiled = Assert.ThrowsAny<Old8Exception>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter)());
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "test"));
         Assert.Equal(KeyError.ErrorCode, compiled.ErrorCode);
         Assert.Contains(message, compiled.Message);
 
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        var virtualMachine = Assert.ThrowsAny<Old8Exception>(() => new VM(bytecode).Execute());
+        var virtualMachine = Assert.ThrowsAny<Old8Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
         Assert.Equal(KeyError.ErrorCode, virtualMachine.ErrorCode);
         Assert.Contains(message, virtualMachine.Message);
     }

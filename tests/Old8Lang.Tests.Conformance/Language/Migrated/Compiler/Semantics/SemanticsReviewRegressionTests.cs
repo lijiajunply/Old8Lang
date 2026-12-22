@@ -1,8 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using Old8Lang.Runtime;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Semantics;
 
@@ -24,29 +20,14 @@ public class SemanticsReviewRegressionTests
         }
     }
 
-    private static string RunInterpreter(string code) => Capture(() =>
-    {
-        var interpreter = new LangInterpreter();
-        interpreter.Build(code).Run(interpreter.Manager);
-    });
+    private static string RunInterpreter(string code) => MigratedConformanceBridge.Interpreter(code);
 
     private static string RunIl(string code)
     {
-        var output = Capture(() =>
-        {
-            var interpreter = new LangInterpreter();
-            Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "stage2_review", interpreter)();
-        });
-        const string compileBanner = "[编译信息] 编译成功";
-        var bannerIndex = output.IndexOf(compileBanner, StringComparison.Ordinal);
-        return bannerIndex < 0 ? output : output[(bannerIndex + compileBanner.Length)..].TrimStart('\n', '\r', ' ');
+        return MigratedConformanceBridge.Il(code);
     }
 
-    private static string RunVm(string code) => Capture(() =>
-    {
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        new VM(bytecode).Execute();
-    });
+    private static string RunVm(string code) => MigratedConformanceBridge.Vm(code);
 
     private static void AssertAllModes(string code, string expected)
     {

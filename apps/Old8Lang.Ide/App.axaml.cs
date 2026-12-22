@@ -6,7 +6,7 @@ using Old8Lang.Ide.Views;
 
 namespace Old8Lang.Ide;
 
-public partial class App : Application
+public class App : Application
 {
     public override void Initialize()
     {

@@ -38,7 +38,7 @@ test()
 
         // Act - 启用缓存
         var interpreter2 = new LangInterpreter();
-        interpreter2.Manager.EnableEnhancedCache(1000);
+        interpreter2.Manager.EnableEnhancedCache();
         var sw2 = Stopwatch.StartNew();
         var ast2 = interpreter2.Build(code);
         ast2.Run(interpreter2.Manager);
@@ -53,12 +53,12 @@ test()
         Assert.True(hitRate > 0);
 
         // 输出性能对比
-        var improvement = timeWithoutCache > 0
+        _ = timeWithoutCache > 0
             ? ((double)(timeWithoutCache - timeWithCache) / timeWithoutCache * 100)
             : 0;
 
         // 注意：由于测试环境的差异，我们不强制要求性能提升，只验证缓存工作
-        Assert.True(true);
+        Assert.Equal(hitCount, interpreter2.Manager.GetCacheStats().hitCount);
     }
 
     [Fact]
@@ -136,7 +136,7 @@ test()
 
         // Act - 启用增强缓存（包括全局变量缓存）
         var interpreter = new LangInterpreter();
-        interpreter.Manager.EnableEnhancedCache(1000);
+        interpreter.Manager.EnableEnhancedCache();
 
         var sw = Stopwatch.StartNew();
         var ast = interpreter.Build(code);

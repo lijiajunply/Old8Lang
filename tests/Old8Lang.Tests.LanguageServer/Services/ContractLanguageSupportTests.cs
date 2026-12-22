@@ -31,7 +31,7 @@ public class ContractLanguageSupportTests
         var related = Assert.Single(document.SemanticResult!.Diagnostics,
             item => item.Code == StaticDiagnosticCodes.ContractPreconditionViolation).RelatedLocations;
         Assert.NotNull(related);
-        Assert.Contains(related!, location => location.Line == 3);
+        Assert.Contains(related, location => location.Line == 3);
     }
 
     [Fact]

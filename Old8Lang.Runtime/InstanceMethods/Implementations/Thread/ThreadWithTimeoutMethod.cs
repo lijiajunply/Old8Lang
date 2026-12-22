@@ -18,7 +18,7 @@ public class ThreadWithTimeoutMethod : BaseInstanceMethod, IIlNativeValueInstanc
 {
     public override string[] Names => ["WithTimeout", "withTimeout"];
     public override Type TargetType => typeof(ThreadLangValue);
-    public override string[]? ParameterNames => ["timeoutMs"];
+    public override string[] ParameterNames => ["timeoutMs"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 1;
 
@@ -70,7 +70,7 @@ public class ThreadWithTimeoutMethod : BaseInstanceMethod, IIlNativeValueInstanc
         return typeof(ThreadLangValue);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         // VM 线程模型已在 2026-10-10 补齐：VM 的线程是 VMThreadLangValue，与本方法的 TargetType 不同构。
         throw new NotSupportedException(

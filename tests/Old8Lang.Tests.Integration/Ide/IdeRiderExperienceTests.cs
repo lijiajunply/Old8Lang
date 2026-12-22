@@ -242,7 +242,7 @@ public class IdeRiderExperienceTests
 
         var rootState = store.GetSummary(root);
         Assert.NotNull(rootState); Assert.NotNull(rootState);
-        Assert.True(rootState!.IsPartial);
+        Assert.True(rootState.IsPartial);
         Assert.Equal(3, rootState.Total);
         Assert.Equal(2, rootState.Analyzed);
         Assert.Equal(0, rootState.Skipped);
@@ -609,11 +609,11 @@ public class IdeRiderExperienceTests
     {
         var groups = CodeActionMenuBuilder.Group([
             new LspCodeAction("修改变量名", "quickfix", new LspWorkspaceEdit(
-                new Dictionary<string, IReadOnlyList<LspTextEdit>>(StringComparer.Ordinal), null)),
+                new Dictionary<string, IReadOnlyList<LspTextEdit>>(StringComparer.Ordinal))),
             new LspCodeAction("提取函数", "refactor.extract", new LspWorkspaceEdit(
-                new Dictionary<string, IReadOnlyList<LspTextEdit>>(StringComparer.Ordinal), null)),
+                new Dictionary<string, IReadOnlyList<LspTextEdit>>(StringComparer.Ordinal))),
             new LspCodeAction("整理导入", "source.organizeImports", new LspWorkspaceEdit(
-                new Dictionary<string, IReadOnlyList<LspTextEdit>>(StringComparer.Ordinal), null))
+                new Dictionary<string, IReadOnlyList<LspTextEdit>>(StringComparer.Ordinal)))
         ]);
         Assert.Equal(["修复当前问题", "重构选区", "文件操作"], [.. groups.Select(group => group.Title)]);
         Assert.Equal("修改变量名", Assert.Single(groups[0].Actions).Title);

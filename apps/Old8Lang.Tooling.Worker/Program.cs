@@ -50,8 +50,7 @@ public static class Program
             {
                 request = JsonSerializer.Deserialize<WorkerRequestEnvelope>(line, JsonOptions);
             }
-            catch (Exception ex)
-            {
+            catch (Exception ex) when (ex is JsonException or IOException or NotSupportedException or ArgumentException or InvalidOperationException) {
                 await WriteResponseAsync(protocolOut, new WorkerResponseEnvelope(
                     ToolingProtocolConstants.ProtocolVersion,
                     "",
@@ -132,8 +131,7 @@ public static class Program
                         $"未知 Worker 方法：{request.Method}");
             }
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is JsonException or IOException or NotSupportedException or ArgumentException or InvalidOperationException) {
             return new WorkerResponseEnvelope(
                 ToolingProtocolConstants.ProtocolVersion,
                 request.RequestId,
@@ -309,7 +307,7 @@ public static class Program
                 diagnostics,
                 sourceSnapshots);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             diagnostics.Add(new ToolingDiagnosticDto(
                 "error",

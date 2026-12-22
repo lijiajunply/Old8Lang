@@ -175,7 +175,7 @@ public static class AstSnapshotBuilder
                 {
                     child = statement[i];
                 }
-                catch
+                catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     break;
                 }
@@ -205,8 +205,7 @@ public static class AstSnapshotBuilder
             {
                 value = prop.GetValue(node);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is TargetInvocationException or AmbiguousMatchException or ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
                 continue;
             }
 

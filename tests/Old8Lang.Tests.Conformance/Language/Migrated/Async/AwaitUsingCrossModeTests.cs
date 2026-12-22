@@ -1,8 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using Xunit;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Async;
 
@@ -58,23 +54,38 @@ public class AwaitUsingCrossModeTests
         }
     }
 
-    private static (string Stdout, string Stderr) RunInterpreter(string code) => Capture(() =>
+    private static (string Stdout, string Stderr) RunInterpreter(string code)
     {
-        var interpreter = new LangInterpreter();
-        interpreter.Build(code).Run(interpreter.Manager);
-    });
+        var (output, stderr, error) = MigratedConformanceBridge.RunOutcomeWithStderr(ExecutionMode.Interpreter, code);
+        if (error is not null)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+        }
 
-    private static (string Stdout, string Stderr) RunIl(string code) => Capture(() =>
-    {
-        var interpreter = new LangInterpreter();
-        Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "await_using", interpreter)();
-    });
+        return (output.Trim(), stderr.Trim());
+    }
 
-    private static (string Stdout, string Stderr) RunVm(string code) => Capture(() =>
+    private static (string Stdout, string Stderr) RunIl(string code)
     {
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        new VM(bytecode).Execute();
-    });
+        var (output, stderr, error) = MigratedConformanceBridge.RunOutcomeWithStderr(ExecutionMode.Il, code);
+        if (error is not null)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+        }
+
+        return (output.Trim(), stderr.Trim());
+    }
+
+    private static (string Stdout, string Stderr) RunVm(string code)
+    {
+        var (output, stderr, error) = MigratedConformanceBridge.RunOutcomeWithStderr(ExecutionMode.Vm, code);
+        if (error is not null)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+        }
+
+        return (output.Trim(), stderr.Trim());
+    }
 
     private static string NormalizeIlStdout(string stdout)
     {
@@ -117,16 +128,16 @@ public class AwaitUsingCrossModeTests
     [InlineData("async func f() { await using r <- await Res() { PrintLine(\"x\") } }")]
     public void AwaitUsingSyntax_IsDeferredAndRejectedAtParseTimeInAllModes(string code)
     {
-        var interpreterError = Assert.Throws<SyntaxError>(() => new LangInterpreter().Build(code));
+        var interpreterError = Assert.Throws<SyntaxError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
         Assert.Contains("尚未发布", interpreterError.Message);
         Assert.Contains("4.3", interpreterError.Message);
         Assert.Contains("try/finally", interpreterError.Message);
 
         Assert.Throws<SyntaxError>(() =>
-            Old8Lang.Compiler.Compiler.Compile(new LangInterpreter().Build(code), "await_using",
-                new LangInterpreter()));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "await_using"));
         Assert.Throws<SyntaxError>(() =>
-            new BytecodeCompiler().Compile(new LangInterpreter().Build(code)));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
     }
 
     [Fact]
@@ -141,13 +152,13 @@ public class AwaitUsingCrossModeTests
                 }
             }
             """;
-        var interpreterError = Assert.Throws<SyntaxError>(() => new LangInterpreter().Build(code));
+        var interpreterError = Assert.Throws<SyntaxError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
         Assert.Contains("defer 块内不支持 await using", interpreterError.Message);
         Assert.Throws<SyntaxError>(() =>
-            Old8Lang.Compiler.Compiler.Compile(new LangInterpreter().Build(code), "await_using",
-                new LangInterpreter()));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "await_using"));
         Assert.Throws<SyntaxError>(() =>
-            new BytecodeCompiler().Compile(new LangInterpreter().Build(code)));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
     }
 
     [Fact]

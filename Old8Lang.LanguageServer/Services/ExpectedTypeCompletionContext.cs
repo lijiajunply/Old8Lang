@@ -22,8 +22,8 @@ public static class ExpectedTypeCompletionContext
             return null;
         }
 
-        var line = (int)position.Line;
-        var character = (int)position.Character;
+        var line = position.Line;
+        var character = position.Character;
         var argumentExpectedType = TryGetArgumentExpectedType(
             document,
             tokens,
@@ -414,7 +414,7 @@ public static class ExpectedTypeCompletionContext
             return null;
         }
 
-        if (symbol.Kind == Old8Lang.LanguageServer.Models.SymbolKind.Class)
+        if (symbol.Kind == Models.SymbolKind.Class)
         {
             return symbol.Members.TryGetValue("init", out var constructor)
                 ? GetParameterExpectedType(constructor, argumentIndex, namedArgument)

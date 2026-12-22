@@ -1,6 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Modules;
 
@@ -33,21 +30,9 @@ public class MathVectorAddListArgumentTests
     {
         return
         [
-            Capture(() =>
-            {
-                var interpreter = new LangInterpreter();
-                interpreter.Build(code).Run(interpreter.Manager);
-            }),
-            Capture(() =>
-            {
-                var interpreter = new LangInterpreter();
-                Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "math_vector_add", interpreter)();
-            }),
-            Capture(() =>
-            {
-                var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-                new VM(bytecode).Execute();
-            })
+            MigratedConformanceBridge.Interpreter(code),
+            MigratedConformanceBridge.Il(code),
+            MigratedConformanceBridge.Vm(code)
         ];
     }
 

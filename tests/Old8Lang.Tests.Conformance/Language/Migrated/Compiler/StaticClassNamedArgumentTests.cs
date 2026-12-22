@@ -1,7 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -27,23 +24,13 @@ public class StaticClassNamedArgumentTests
         }
     }
 
-    private static string RunInterpreter(string code) => Capture(() =>
-    {
-        var interpreter = new LangInterpreter();
-        interpreter.Build(code).Run(interpreter.Manager);
-    });
+    private static string RunInterpreter(string code) => MigratedConformanceBridge.Interpreter(code).Trim();
 
-    private static string RunVm(string code) => Capture(() =>
-    {
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        new VM(bytecode).Execute();
-    });
+    private static string RunVm(string code) => MigratedConformanceBridge.Vm(code).Trim();
 
     private static string RunIl(string code)
     {
-        var ilInterp = new LangInterpreter();
-        var compiled = Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "test", ilInterp);
-        return Capture(() => compiled());
+        return MigratedConformanceBridge.Il(code).Trim();
     }
 
     [Fact]
@@ -97,14 +84,11 @@ public class StaticClassNamedArgumentTests
         Assert.Contains("expected", interpreterError.Message);
 
         var ilError = Assert.Throws<ArgumentError>(() =>
-        {
-            var ilInterp = new LangInterpreter();
-            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "test", ilInterp);
-        });
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code));
         Assert.Contains("expected", ilError.Message);
 
         var vmError = Assert.Throws<ArgumentError>(() =>
-            new BytecodeCompiler().Compile(new LangInterpreter().Build(code)));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
         Assert.Contains("expected", vmError.Message);
     }
 

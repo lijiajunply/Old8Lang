@@ -9,7 +9,6 @@ using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
 
-using Old8Lang.AST.Visitor;
 
 namespace Old8Lang.GlobalFunctions.Implementations.Reflection;
 

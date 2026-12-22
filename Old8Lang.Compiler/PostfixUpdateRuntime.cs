@@ -16,7 +16,7 @@ public static class PostfixUpdateRuntime
 {
     /// <summary>校验操作数是数值（<c>int</c> 或 <c>double</c>），是则原样返回。</summary>
     /// <exception cref="InvalidOperationError">操作数不是数值时抛出。</exception>
-    public static object? EnsureNumeric(object? value, int line, int column)
+    public static object EnsureNumeric(object? value, int line, int column)
     {
         if (value is int or double)
             return value;

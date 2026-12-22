@@ -9,7 +9,7 @@ using SymbolKind = Old8Lang.LanguageServer.Models.SymbolKind;
 namespace Old8Lang.LanguageServer.Services;
 
 /// <summary>为补全构造不会进入文档缓存或工作区索引的临时作用域。</summary>
-internal static partial class CompletionRecovery
+internal static class CompletionRecovery
 {
     private static readonly Regex DanglingDotPattern = new(
         @"(?<![0-9.])(?<question>\??)\.(?=\s*(?:\r?\n|$|[)\]}]))",
@@ -18,12 +18,6 @@ internal static partial class CompletionRecovery
     private static readonly Regex BareMemberStatementPattern = new(
         @"^[ \t]*[\p{L}_][\p{L}\p{Nd}_]*(?:(?:\?\.|\.)[\p{L}_][\p{L}\p{Nd}_]*)+[ \t]*$",
         RegexOptions.Compiled | RegexOptions.Multiline);
-
-    private sealed record FallbackDeclaration(
-        string Name,
-        LangToken Token,
-        Old8Lang.LanguageServer.Models.SymbolKind Kind,
-        int FrameId);
 
     public static DocumentParseResult? TryCloseCurrentLineCalls(
         DocumentParseResult source, Position position, CancellationToken cancellationToken)
@@ -328,9 +322,9 @@ internal static partial class CompletionRecovery
             return null;
         }
 
-        var previousPosition = PositionFromOffset(previous.Text, previousOffset.Value);
-        var previousLineStarts = BuildLineStarts(previous.Text);
-        var currentLineStarts = BuildLineStarts(document.Text);
+        var previousPosition = CompletionRecoveryHeuristics.PositionFromOffset(previous.Text, previousOffset.Value);
+        var previousLineStarts = CompletionRecoveryHeuristics.BuildLineStarts(previous.Text);
+        var currentLineStarts = CompletionRecoveryHeuristics.BuildLineStarts(document.Text);
         var previousScope = new ScopeAnalyzer(
             previous.Ast,
             previousPosition,
@@ -340,19 +334,19 @@ internal static partial class CompletionRecovery
             null,
             []);
         var previousSymbols = previousScope.GetVisibleSymbols();
-        var currentLocals = TryCollectConservativeLocals(document, position, cancellationToken);
+        var currentLocals = CompletionRecoveryHeuristics.TryCollectConservativeLocals(document, position, cancellationToken);
         var currentLocalOffsets = new List<(string Name, int Offset)>();
         foreach (var local in currentLocals)
         {
-            var offset = OffsetOfLocation(document.Text, currentLineStarts, local.Location);
+            var offset = CompletionRecoveryHeuristics.OffsetOfLocation(document.Text, currentLineStarts, local.Location);
             if (offset >= 0)
             {
                 currentLocalOffsets.Add((local.Name, offset));
             }
         }
 
-        var previousCursorDepth = BraceDepthAt(previous.Tokens, previousLineStarts, previousOffset.Value);
-        var currentCursorDepth = BraceDepthAt(document.Tokens, currentLineStarts, currentOffset);
+        var previousCursorDepth = CompletionRecoveryHeuristics.BraceDepthAt(previous.Tokens, previousLineStarts, previousOffset.Value);
+        var currentCursorDepth = CompletionRecoveryHeuristics.BraceDepthAt(document.Tokens, currentLineStarts, currentOffset);
         var result = new List<SymbolInfo>();
         foreach (var symbol in previousSymbols)
         {
@@ -362,7 +356,7 @@ internal static partial class CompletionRecovery
                 continue;
             }
 
-            var declarationPrevious = OffsetOfLocation(previous.Text, previousLineStarts, symbol.Location);
+            var declarationPrevious = CompletionRecoveryHeuristics.OffsetOfLocation(previous.Text, previousLineStarts, symbol.Location);
             if (declarationPrevious < 0)
             {
                 continue;
@@ -372,7 +366,7 @@ internal static partial class CompletionRecovery
             if (declarationCurrent is null ||
                 declarationCurrent.Value < 0 ||
                 declarationCurrent.Value >= document.Text.Length ||
-                !NameStartsAt(document.Text, declarationCurrent.Value, symbol.Name))
+                !CompletionRecoveryHeuristics.NameStartsAt(document.Text, declarationCurrent.Value, symbol.Name))
             {
                 continue;
             }
@@ -383,7 +377,7 @@ internal static partial class CompletionRecovery
                 continue;
             }
 
-            if (!DeclarationLineUnchanged(
+            if (!CompletionRecoveryHeuristics.DeclarationLineUnchanged(
                     previous.Text,
                     document.Text,
                     previousLineStarts,
@@ -394,8 +388,8 @@ internal static partial class CompletionRecovery
                 continue;
             }
 
-            var previousDeclarationDepth = BraceDepthAt(previous.Tokens, previousLineStarts, declarationPrevious);
-            var currentDeclarationDepth = BraceDepthAt(
+            var previousDeclarationDepth = CompletionRecoveryHeuristics.BraceDepthAt(previous.Tokens, previousLineStarts, declarationPrevious);
+            var currentDeclarationDepth = CompletionRecoveryHeuristics.BraceDepthAt(
                 document.Tokens,
                 currentLineStarts,
                 declarationCurrent.Value);
@@ -474,7 +468,7 @@ internal static partial class CompletionRecovery
         }
     }
 
-    private static TextMapping? BuildMapping(string previousText, string currentText)
+    private static TextMapping BuildMapping(string previousText, string currentText)
     {
         if (string.Equals(previousText, currentText, StringComparison.Ordinal))
         {
@@ -529,7 +523,7 @@ internal static partial class CompletionRecovery
             lineEnd--;
         }
 
-        return lineStart + Math.Min((int)position.Character, lineEnd - lineStart);
+        return lineStart + Math.Min(position.Character, lineEnd - lineStart);
     }
 }
 

@@ -33,7 +33,7 @@ globalConst <- ""constant""
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         Assert.Contains(items, i => i.Label == "globalFunc");
@@ -78,16 +78,16 @@ func test() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         var getValueMethod = items.FirstOrDefault(i => i.Label == "getValue");
         var addMethod = items.FirstOrDefault(i => i.Label == "add");
         var valueField = items.FirstOrDefault(i => i.Label == "value");
 
-        Assert.NotNull(getValueMethod); Assert.IsAssignableFrom<object>(getValueMethod);
-        Assert.NotNull(addMethod); Assert.IsAssignableFrom<object>(addMethod);
-        Assert.NotNull(valueField); Assert.IsAssignableFrom<object>(valueField);
+        Assert.Contains(items, i => i.Label == "getValue");         Assert.NotNull(getValueMethod);
+        Assert.Contains(items, i => i.Label == "add");         Assert.NotNull(addMethod);
+        Assert.Contains(items, i => i.Label == "value");         Assert.NotNull(valueField);
 
         output.WriteLine($"Found {items.Count} items");
         output.WriteLine("Class method scope completions verified");
@@ -120,7 +120,7 @@ func test() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         Assert.Contains(items, i => i.Label == "global");
@@ -155,14 +155,14 @@ func test() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         var value1Var = items.FirstOrDefault(i => i.Label == "value1");
         var value2Var = items.FirstOrDefault(i => i.Label == "value2");
 
-        Assert.NotNull(value1Var); Assert.IsAssignableFrom<object>(value1Var);
-        Assert.NotNull(value2Var); Assert.IsAssignableFrom<object>(value2Var);
+        Assert.Contains(items, i => i.Label == "value1");         Assert.NotNull(value1Var);
+        Assert.Contains(items, i => i.Label == "value2");         Assert.NotNull(value2Var);
 
         output.WriteLine($"Found {items.Count} items");
     }
@@ -195,14 +195,14 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
 
         var getDataMethod = items.FirstOrDefault(i => i.Label == "getData");
         var secretField = items.FirstOrDefault(i => i.Label == "data");
 
-        Assert.NotNull(getDataMethod); Assert.IsAssignableFrom<object>(getDataMethod);
+        Assert.Contains(items, i => i.Label == "getData");         Assert.NotNull(getDataMethod);
         // 私有成员 data 不应该在类外部补全中显示
         Assert.Null(secretField);
 
@@ -240,7 +240,7 @@ func test() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         Assert.Contains(items, i => i.Label == "riskyOperation");
@@ -274,7 +274,7 @@ func test() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
 
@@ -316,7 +316,7 @@ func test() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         // 在函数内部应该能看到函数参数和全局函数
@@ -356,13 +356,13 @@ func test() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
 
         // 在类的方法内部应该能看到类的字段和方法
         var innerField = items.FirstOrDefault(i => i.Label == "inner");
-        Assert.NotNull(innerField); Assert.IsAssignableFrom<object>(innerField);
+        Assert.Contains(items, i => i.Label == "inner");         Assert.NotNull(innerField);
 
         output.WriteLine($"Found {items.Count} items");
     }
@@ -390,7 +390,7 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
 
@@ -426,7 +426,7 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
 
@@ -463,7 +463,7 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
 
@@ -512,15 +512,15 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         // 在 main 函数内，应该能看到全局定义的类 MyClass 和函数 main
         var classItem = items.FirstOrDefault(i => i.Label == "MyClass");
         var mainItem = items.FirstOrDefault(i => i.Label == "main");
 
-        Assert.NotNull(classItem); Assert.IsAssignableFrom<object>(classItem);
-        Assert.NotNull(mainItem); Assert.IsAssignableFrom<object>(mainItem);
+        Assert.Contains(items, i => i.Label == "MyClass");         Assert.NotNull(classItem);
+        Assert.Contains(items, i => i.Label == "main");         Assert.NotNull(mainItem);
 
         output.WriteLine($"Found {items.Count} items");
     }
@@ -569,15 +569,15 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         // 在 main 函数内，可以访问全局函数 methodB 和 类 A
         var classA = items.FirstOrDefault(i => i.Label == "A");
         var methodB = items.FirstOrDefault(i => i.Label == "methodB");
 
-        Assert.NotNull(classA); Assert.IsAssignableFrom<object>(classA);
-        Assert.NotNull(methodB); Assert.IsAssignableFrom<object>(methodB);
+        Assert.Contains(items, i => i.Label == "A");         Assert.NotNull(classA);
+        Assert.Contains(items, i => i.Label == "methodB");         Assert.NotNull(methodB);
 
         output.WriteLine($"Found {items.Count} items");
     }
@@ -620,15 +620,15 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         // 在静态方法内部，应该能看到静态字段
         var counterVar = items.FirstOrDefault(i => i.Label == "counter");
         var containerClass = items.FirstOrDefault(i => i.Label == "Container");
 
-        Assert.NotNull(counterVar); Assert.IsAssignableFrom<object>(counterVar);
-        Assert.NotNull(containerClass); Assert.IsAssignableFrom<object>(containerClass);
+        Assert.Contains(items, i => i.Label == "counter");         Assert.NotNull(counterVar);
+        Assert.Contains(items, i => i.Label == "Container");         Assert.NotNull(containerClass);
 
         output.WriteLine($"Found {items.Count} items");
     }
@@ -654,12 +654,12 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         var mathSqrt = items.FirstOrDefault(i => i.Label == "Sqrt");
 
-        Assert.NotNull(mathSqrt); Assert.IsAssignableFrom<object>(mathSqrt);
+        Assert.Contains(items, i => i.Label == "Sqrt");         Assert.NotNull(mathSqrt);
 
         output.WriteLine($"Found {items.Count} items");
     }
@@ -690,7 +690,7 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
 
@@ -698,8 +698,8 @@ func main() -> void {
         var blockVar = items.FirstOrDefault(i => i.Label == "blockVar");
         var innerVar = items.FirstOrDefault(i => i.Label == "innerVar");
 
-        Assert.NotNull(blockVar); Assert.IsAssignableFrom<object>(blockVar);
-        Assert.NotNull(innerVar); Assert.IsAssignableFrom<object>(innerVar);
+        Assert.Contains(items, i => i.Label == "blockVar");         Assert.NotNull(blockVar);
+        Assert.Contains(items, i => i.Label == "innerVar");         Assert.NotNull(innerVar);
 
         output.WriteLine($"Found {items.Count} items");
     }
@@ -729,14 +729,14 @@ func myFunc() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         var xVar = items.FirstOrDefault(i => i.Label == "x");
         var myFunc = items.FirstOrDefault(i => i.Label == "myFunc");
 
-        Assert.NotNull(xVar); Assert.IsAssignableFrom<object>(xVar);
-        Assert.NotNull(myFunc); Assert.IsAssignableFrom<object>(myFunc);
+        Assert.Contains(items, i => i.Label == "x");         Assert.NotNull(xVar);
+        Assert.Contains(items, i => i.Label == "myFunc");         Assert.NotNull(myFunc);
 
         output.WriteLine($"Found {items.Count} items");
     }
@@ -762,7 +762,7 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
 
@@ -794,12 +794,12 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         var countVar = items.FirstOrDefault(i => i.Label == "count");
 
-        Assert.NotNull(countVar); Assert.IsAssignableFrom<object>(countVar);
+        Assert.Contains(items, i => i.Label == "count");         Assert.NotNull(countVar);
         Assert.DoesNotContain(items, i => i.Label.StartsWith("\""));
 
         output.WriteLine($"Found {items.Count} items");
@@ -829,12 +829,12 @@ func test() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
 
-        var globalVar = items.FirstOrDefault(i => i.Label == "globalVar");
-        var localVar = items.FirstOrDefault(i => i.Label == "localVar");
+        _ = items.FirstOrDefault(i => i.Label == "globalVar");
+        _ = items.FirstOrDefault(i => i.Label == "localVar");
 
         output.WriteLine($"Found {items.Count} items");
     }

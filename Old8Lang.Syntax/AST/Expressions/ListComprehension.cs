@@ -5,7 +5,7 @@ namespace Old8Lang.AST.Expression.Intermediates;
 /// <summary>
 /// 列表推导式
 /// </summary>
-public partial class ListComprehension : LangExpression
+public class ListComprehension : LangExpression
 {
     
     /// <summary>

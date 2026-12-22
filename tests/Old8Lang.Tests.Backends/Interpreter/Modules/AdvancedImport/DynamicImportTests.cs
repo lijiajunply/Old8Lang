@@ -25,7 +25,7 @@ public class DynamicImportTests(ITestOutputHelper output) : ModuleImportTestBase
         // Assert
         Assert.Null(exception);
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.IsType<AST.Expression.Value.DoubleLangValue>(result);
         Assert.Equal(4.0, ((AST.Expression.Value.DoubleLangValue)result).Value);
     }
@@ -190,10 +190,11 @@ try {
         if (exception == null)
         {
             var result = interpreter.Manager.GetValue(new LangId("result"));
-            Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+            Assert.Equal("Module not found: nonexistent_module", result?.ToDisplayString());
         }
         else
         {
+            Assert.IsAssignableFrom<Error.Old8Exception>(exception);
             Output.WriteLine($"动态导入错误处理: {exception.Message}");
         }
     }

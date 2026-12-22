@@ -48,7 +48,7 @@ func calculateProduct(x:int, y:int) -> int {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var symbols = result.ToList();
 
         testOutputHelper.WriteLine($"Found {symbols.Count} symbols matching 'calculate'");
@@ -96,7 +96,7 @@ class MyClass {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var symbols = result.ToList();
 
         testOutputHelper.WriteLine($"Found {symbols.Count} symbols matching 'my' (case insensitive)");
@@ -135,7 +135,7 @@ func func3() -> void {}
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var symbols = result.ToList();
 
         testOutputHelper.WriteLine($"Found {symbols.Count} symbols with empty query");
@@ -173,7 +173,7 @@ func func3() -> void {}
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var symbols = result.ToList();
 
         testOutputHelper.WriteLine($"Found {symbols.Count} symbols across multiple documents");
@@ -225,7 +225,7 @@ class Person {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var symbols = result.ToList();
 
         testOutputHelper.WriteLine($"Found {symbols.Count} symbols including class members");
@@ -276,7 +276,7 @@ func addMany(values) -> int {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var symbols = result.ToList();
 
         testOutputHelper.WriteLine($"Found {symbols.Count} symbols matching 'add'");
@@ -309,7 +309,7 @@ func addMany(values) -> int {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.Empty(result);
 
         testOutputHelper.WriteLine("Empty workspace returns no symbols");
@@ -347,7 +347,7 @@ class MyClass {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var symbols = result.ToList();
 
         testOutputHelper.WriteLine($"Found {symbols.Count} symbols");
@@ -388,16 +388,16 @@ func testFunc() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var symbols = result.ToList();
 
         var testFunc = symbols.FirstOrDefault(s => s.Name == "testFunc");
-        Assert.NotNull(testFunc); Assert.IsAssignableFrom<object>(testFunc);
-        Assert.NotNull(testFunc.Location); Assert.IsAssignableFrom<object>(testFunc.Location);
+        Assert.NotNull(testFunc);
+        Assert.NotNull(testFunc.Location);
+        Assert.True(testFunc.Location.IsLocation);
+        Assert.Equal(uri, testFunc.Location.Location!.Uri.ToString());
+        Assert.Equal(1, testFunc.Location.Location.Range.Start.Line);
 
         testOutputHelper.WriteLine($"Symbol location: {testFunc.Location}");
-
-        // Location 包含文件信息
-        Assert.NotNull(testFunc.Location); Assert.IsAssignableFrom<object>(testFunc.Location);
     }
 }

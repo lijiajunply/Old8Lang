@@ -2,7 +2,6 @@ using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
-using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Compiler.CodeGeneration;
@@ -11,7 +10,6 @@ using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
 
-using Old8Lang.AST.Visitor;
 
 namespace Old8Lang.GlobalFunctions.Implementations.Reflection;
 
@@ -53,7 +51,7 @@ public sealed class GetClassInfoFunction : BaseGlobalFunction
 
         // 调用 ReflectionHelper.GetClassInfo(object)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ReflectionHelper), nameof(ReflectionHelper.GetClassInfo));
-        ilGenerator.Emit(OpCodes.Call, method!);
+        ilGenerator.Emit(OpCodes.Call, method);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)

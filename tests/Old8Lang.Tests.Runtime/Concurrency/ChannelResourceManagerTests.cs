@@ -36,7 +36,7 @@ public class ChannelResourceManagerTests
                 var r = ResourceManager.TryReceiveChannel(id, -1);
                 outcome.TrySetResult(r.Success ? "value" : r.IsChannelClosed ? "closed" : "failed");
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 outcome.TrySetResult(ex.GetType().Name);
             }
@@ -68,7 +68,7 @@ public class ChannelResourceManagerTests
             {
                 sendResult.TrySetResult(ResourceManager.TrySendChannel(id, 2L, -1));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 sendResult.TrySetException(ex);
             }

@@ -65,10 +65,6 @@ public sealed class WebApiRequest
 
             return (Dictionary<string, object?>)ConvertJsonElementToClr(doc.RootElement, 0)!;
         }
-        catch (WebApiHttpStatusException)
-        {
-            throw;
-        }
         catch (JsonException)
         {
             throw FailHttp(400, "Bad Request: invalid JSON syntax");
@@ -388,7 +384,7 @@ public sealed class WebApiServer : IDisposable
         }
     }
 
-    private static object? InvokeInterpreterHandler(
+    private static object InvokeInterpreterHandler(
         FuncLangValue handler,
         VariateManager? capturedManager,
         WebApiRequest request)
@@ -438,8 +434,7 @@ public sealed class WebApiServer : IDisposable
         {
             return WebApiResponseSnapshot.JsonError(httpEx.StatusCode, httpEx.Message);
         }
-        catch (Exception)
-        {
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException)) {
             return WebApiResponseSnapshot.JsonError(500, "Internal Server Error");
         }
     }
@@ -470,18 +465,18 @@ public sealed class WebApiServer : IDisposable
 
         if (value is string nativeString)
         {
-            return WebApiResponseSnapshot.PlainText(nativeString, 200);
+            return WebApiResponseSnapshot.PlainText(nativeString);
         }
 
         if (value is StringLangValue strVal)
         {
-            return WebApiResponseSnapshot.PlainText(strVal.Value, 200);
+            return WebApiResponseSnapshot.PlainText(strVal.Value);
         }
 
         var visiting = new HashSet<object>(ReferenceEqualityComparer.Instance);
         var clrObj = ConvertValueToJsonObject(value, 0, visiting);
         var json = JsonSerializer.Serialize(clrObj);
-        return WebApiResponseSnapshot.Json(json, 200);
+        return WebApiResponseSnapshot.Json(json);
     }
 
     private static object? ConvertValueToJsonObject(

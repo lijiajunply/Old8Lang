@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -97,8 +96,7 @@ public static class SessionProtocol
                 new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
             return parsed is { ProtocolVersion: > 0 } && !string.IsNullOrEmpty(parsed.Kind) ? parsed : null;
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is JsonException or IOException or NotSupportedException or ArgumentException or InvalidOperationException) {
             return null;
         }
     }
@@ -237,6 +235,7 @@ public static class SessionProtocol
 
     private static void Scan(string text, ScanState state, List<StatementChunk>? chunks)
     {
+        _ = chunks;
         for (var i = 0; i < text.Length; i++)
         {
             var ch = text[i];

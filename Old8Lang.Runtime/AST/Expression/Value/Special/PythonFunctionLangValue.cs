@@ -233,7 +233,7 @@ public class PythonFunctionLangValue : FuncLangValue
         {
             typeName = pyObject.GetPythonType().Name;
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             // 无法获取类型名称，使用默认转换
             typeName = "";
@@ -281,7 +281,7 @@ public class PythonFunctionLangValue : FuncLangValue
                     return new StringLangValue(pyObject.ToString(CultureInfo.InvariantCulture));
             }
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             // 转换失败，返回字符串表示
             return new StringLangValue(pyObject.ToString(CultureInfo.InvariantCulture));

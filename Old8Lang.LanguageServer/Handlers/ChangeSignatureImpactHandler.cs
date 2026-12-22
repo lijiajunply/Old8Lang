@@ -3,9 +3,6 @@ using Newtonsoft.Json;
 using OmniSharp.Extensions.JsonRpc;
 using Old8Lang.LanguageServer.Models;
 using Old8Lang.LanguageServer.Services;
-using OmniSharpTextEdit = OmniSharp.Extensions.LanguageServer.Protocol.Models.TextEdit;
-using OmniSharpRange = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
-using OmniSharpPosition = OmniSharp.Extensions.LanguageServer.Protocol.Models.Position;
 
 namespace Old8Lang.LanguageServer.Handlers;
 
@@ -271,10 +268,12 @@ public interface IChangeSignatureImpactHandler
 /// 更改签名只读影响分析处理器。不写入磁盘、不修改文档版本或工作区快照；
 /// 预览只基于当前快照计算拟编辑内容与逐文件差异。
 /// </summary>
-public sealed partial class ChangeSignatureImpactHandler(
+public sealed class ChangeSignatureImpactHandler(
     DocumentManager documentManager,
     WorkspaceIndex? workspaceIndex = null) : IChangeSignatureImpactHandler
 {
+    private readonly ChangeSignaturePreviewBuilder _previewBuilder = new(documentManager);
+
     public Task<ChangeSignatureImpactResponse> Handle(
         ChangeSignatureImpactRequest request,
         CancellationToken cancellationToken)
@@ -335,10 +334,10 @@ public sealed partial class ChangeSignatureImpactHandler(
         WorkspaceIndex? workspaceIndex)
     {
         var analysis = result.Analysis;
-        var declarations = analysis.Declarations.Select(ToItem).ToList();
-        var directCalls = analysis.DirectCalls.Select(ToItem).ToList();
-        var uncertain = analysis.UncertainCandidates.Select(ToItem).ToList();
-        var unwritable = analysis.UnwritableTargets.Select(ToItem).ToList();
+        var declarations = analysis.Declarations.Select(_previewBuilder.ToItem).ToList();
+        var directCalls = analysis.DirectCalls.Select(_previewBuilder.ToItem).ToList();
+        var uncertain = analysis.UncertainCandidates.Select(_previewBuilder.ToItem).ToList();
+        var unwritable = analysis.UnwritableTargets.Select(_previewBuilder.ToItem).ToList();
 
         var response = new ChangeSignatureImpactResponse
         {
@@ -349,7 +348,7 @@ public sealed partial class ChangeSignatureImpactHandler(
                     Uri = analysis.Target.Location.Uri,
                     Name = analysis.Target.Name,
                     Kind = analysis.Target.Kind.ToString(),
-                    Range = ToRange(analysis.Target.Location),
+                    Range = _previewBuilder.ToRange(analysis.Target.Location),
                     Parameters = [.. analysis.Target.Parameters.Select(p => p.Name)],
                     IsPublic = analysis.IsExported,
                     IsMethod = analysis.Target.Kind == SymbolKind.Method,
@@ -389,7 +388,7 @@ public sealed partial class ChangeSignatureImpactHandler(
 
         if (result.PreviewPlan != null)
         {
-            var previewFiles = BuildPreviewFiles(
+            var previewFiles = _previewBuilder.BuildPreviewFiles(
                 result.PreviewPlan,
                 document,
                 workspaceIndex,
@@ -404,7 +403,7 @@ public sealed partial class ChangeSignatureImpactHandler(
             };
 
             // 让顶层 files 同时携带分类项与预览编辑/差异，便于只读预览逐文件查看。
-            response.Files = MergeFiles(
+            response.Files = _previewBuilder.MergeFiles(
                 BuildImpactFiles(analysis, document, workspaceIndex),
                 previewFiles);
         }
@@ -468,13 +467,13 @@ public sealed partial class ChangeSignatureImpactHandler(
             var file = new ChangeSignatureFileImpact
             {
                 Uri = group.Key,
-                DocumentVersion = GetDocumentVersion(group.Key, document, workspaceIndex),
-                IsOpen = IsOpenFile(group.Key, document, workspaceIndex)
+                DocumentVersion = _previewBuilder.GetDocumentVersion(group.Key, document, workspaceIndex),
+                IsOpen = _previewBuilder.IsOpenFile(group.Key, document, workspaceIndex)
             };
 
             foreach (var entry in group)
             {
-                var item = ToItem(entry);
+                var item = _previewBuilder.ToItem(entry);
                 switch (entry.Kind)
                 {
                     case "declaration":

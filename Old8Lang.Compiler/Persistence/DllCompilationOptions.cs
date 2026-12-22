@@ -17,8 +17,11 @@ public enum DllOutputKind
 /// </summary>
 public sealed class DllCompilationOptions
 {
-    /// <summary>输出 .dll 路径（必填）</summary>
+    /// <summary>输出 .dll 路径（必填；使用 <see cref="OutputStream"/> 时可留空语义占位）</summary>
     public required string OutputPath { get; init; }
+
+    /// <summary>非空时把生成的 PE 字节写入该流而不落盘（用于内存级 ECMA-335 校验）。</summary>
+    public Stream? OutputStream { get; init; }
 
     /// <summary>程序集名称（默认取 OutputPath 不含扩展名的文件名）</summary>
     public string? AssemblyName { get; init; }
@@ -52,7 +55,7 @@ public sealed class DllCompilationOptions
     /// <summary>
     /// 嵌入产物的 DSL 插件包依赖；运行时按此在新进程解析已还原包。
     /// </summary>
-    public IReadOnlyList<Old8Lang.Runtime.Dsl.DslPluginDependency> DslDependencies { get; init; } = [];
+    public IReadOnlyList<Runtime.Dsl.DslPluginDependency> DslDependencies { get; init; } = [];
 }
 
 /// <summary>

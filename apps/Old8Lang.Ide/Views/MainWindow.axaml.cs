@@ -1,37 +1,25 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Controls.Templates;
 using Avalonia.Input;
-using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
-using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.Threading;
-using Avalonia.VisualTree;
-using AvaloniaEdit;
 using AvaloniaEdit.CodeCompletion;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Editing;
 using AvaloniaEdit.Folding;
-using AvaloniaEdit.Rendering;
 using AvaloniaEdit.TextMate;
-using IconPacks.Avalonia.Codicons;
-using Old8Lang.Ide.Core.Dap;
 using Old8Lang.Ide.Core.Documents;
 using Old8Lang.Ide.Core.Lsp;
-using Old8Lang.Ide.Core.Sessions;
 using Old8Lang.Ide.Core.Ui;
 using Old8Lang.Ide.Core.Workspace;
 using Old8Lang.Ide.Editor;
 using Old8Lang.Ide.ViewModels;
 using Old8Lang.Ide.Views.Shell;
-using Old8Lang.Tooling.Protocol;
 using TextMateSharp.Grammars;
 
 namespace Old8Lang.Ide.Views;
@@ -557,7 +545,7 @@ public partial class MainWindow : Window
 
             if (snapshot.FocusedElement is Control { IsVisible: true, IsEffectivelyEnabled: true } control)
             {
-                TopLevel.GetTopLevel(this)?.FocusManager?.Focus(control, NavigationMethod.Unspecified);
+                TopLevel.GetTopLevel(this)?.FocusManager?.Focus(control);
             }
             else
             {

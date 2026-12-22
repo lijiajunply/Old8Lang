@@ -89,7 +89,7 @@ Assert.AssertEqual(1, 2, ""custom failure message"")
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
 
-        var ex = Assert.Throws<Old8Lang.Error.AssertionError>(() => ast.Run(interpreter.Manager));
+        var ex = Assert.Throws<AssertionError>(() => ast.Run(interpreter.Manager));
         Assert.Contains("custom failure message", ex.Message);
     }
 

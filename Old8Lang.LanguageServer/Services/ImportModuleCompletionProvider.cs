@@ -51,14 +51,14 @@ public static partial class ImportModuleCompletionProvider
         }
 
         var lines = text.Split('\n');
-        var lineNumber = (int)position.Line;
+        var lineNumber = position.Line;
         if (lineNumber >= lines.Length)
         {
             return false;
         }
 
         var line = lines[lineNumber].TrimEnd('\r');
-        var character = Math.Min((int)position.Character, line.Length);
+        var character = Math.Min(position.Character, line.Length);
         var rawPrefix = line[..character];
         var trimmedPrefix = rawPrefix.TrimEnd();
         var isFromAllowed = (string keyword) =>
@@ -222,7 +222,7 @@ public static partial class ImportModuleCompletionProvider
             items.Add(CreateModuleItem(package.PackageName, "已安装包", replacementStart, replacementEnd));
         }
 
-        foreach (var libraryName in Old8Lang.ModuleSystem.StandardLibrary.StandardLibraryRegistry.GetAllLibraryNames())
+        foreach (var libraryName in ModuleSystem.StandardLibrary.StandardLibraryRegistry.GetAllLibraryNames())
         {
             if (string.IsNullOrWhiteSpace(libraryName) ||
                 !MatchesPrefix(libraryName) ||

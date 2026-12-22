@@ -1,4 +1,3 @@
-using Old8Lang.Runtime;
 using Old8Lang.App.Services;
 
 namespace Old8Lang.App.Commands;
@@ -90,7 +89,7 @@ public class SignCommand : ICommand
             {
                 CommandHelper.PrintWarning("\n⚠ 警告: 证书已过期！");
                 ExecutionOutput.Write("是否继续签名？(y/N): ");
-                var response = Console.ReadLine()?.Trim().ToLower();
+                var response = Console.ReadLine()?.Trim().ToLowerInvariant();
                 if (response is not "y" and not "yes")
                 {
                     CommandHelper.PrintInfo("已取消签名操作");
@@ -118,8 +117,7 @@ public class SignCommand : ICommand
 
             return 0;
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             CommandHelper.PrintError($"签名失败: {ex.Message}");
 #if DEBUG
             ExecutionOutput.WriteLine($"堆栈跟踪: {ex.StackTrace}");
@@ -142,11 +140,11 @@ public class SignCommand : ICommand
             var certName = CommandHelper.GetOptionValue(args, "--cert-name") ?? "Old8Lang Package Publisher";
             var certEmail = CommandHelper.GetOptionValue(args, "--cert-email");
 
-            var certificate = service.GenerateSelfSignedCertificate(certName, certEmail, 5);
+            var certificate = service.GenerateSelfSignedCertificate(certName, certEmail);
 
             // 询问是否保存证书
             ExecutionOutput.Write("\n是否保存生成的证书？(Y/n): ");
-            var response = Console.ReadLine()?.Trim().ToLower();
+            var response = Console.ReadLine()?.Trim().ToLowerInvariant();
             if (response is not "n" and not "no")
             {
                 ExecutionOutput.Write("保存路径（默认 publisher.pfx）: ");

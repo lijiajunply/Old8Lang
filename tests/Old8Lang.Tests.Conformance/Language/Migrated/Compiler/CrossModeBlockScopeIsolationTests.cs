@@ -1,7 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -14,20 +11,7 @@ public class CrossModeBlockScopeIsolationTests
 {
     private static void RunAllThreeModes(string code)
     {
-        var interp = new LangInterpreter();
-        interp.Build(code).Run(interp.Manager);
-
-        var ilInterp = new LangInterpreter();
-        Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "test", ilInterp)();
-
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        using var ms = new MemoryStream();
-        using (var writer = new BinaryWriter(ms, System.Text.Encoding.UTF8, leaveOpen: true))
-            bytecode.WriteTo(writer);
-        ms.Position = 0;
-        using var reader = new BinaryReader(ms);
-        var reloaded = BytecodeFile.ReadFrom(reader);
-        new VM(reloaded).Execute();
+        MigratedConformanceBridge.VerifyAllModes(code);
     }
 
     /// <summary>
@@ -36,16 +20,15 @@ public class CrossModeBlockScopeIsolationTests
     /// </summary>
     private static void AssertNameInvisibleAfterBlock(string code, string leakedName)
     {
-        var interp = new LangInterpreter();
-        var interpError = Assert.ThrowsAny<Old8Exception>(() => interp.Build(code).Run(interp.Manager));
+        var interpError = Assert.ThrowsAny<Old8Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
         Assert.Contains(leakedName, interpError.Message);
 
-        var ilInterp = new LangInterpreter();
         Assert.ThrowsAny<Exception>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "test", ilInterp)());
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "test"));
 
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        var vmError = Assert.ThrowsAny<Old8Exception>(() => new VM(bytecode).Execute());
+        var vmError = Assert.ThrowsAny<Old8Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
         Assert.Contains(leakedName, vmError.Message);
     }
 

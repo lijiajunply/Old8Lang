@@ -33,7 +33,7 @@ public class DictRemoveMethod : BaseInstanceMethod
             dict.Value.RemoveAt(index);
             return new BoolLangValue(true);
         }
-        return new BoolLangValue(false);
+        return new BoolLangValue();
     }
 
     protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,

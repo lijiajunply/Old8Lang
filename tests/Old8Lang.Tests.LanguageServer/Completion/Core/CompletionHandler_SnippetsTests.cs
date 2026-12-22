@@ -36,7 +36,7 @@ public class CompletionHandler_SnippetsTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var snippets = result.Items.Where(item => item.Kind == CompletionItemKind.Snippet).ToList();
 
         var funcSnippet = snippets.FirstOrDefault(s => s.Label == "func");
@@ -77,7 +77,7 @@ public class CompletionHandler_SnippetsTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var snippets = result.Items.Where(item => item.Kind == CompletionItemKind.Snippet).ToList();
 
         var asyncFuncSnippet = snippets.FirstOrDefault(s => s.Label == "async func");
@@ -115,7 +115,7 @@ public class CompletionHandler_SnippetsTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var snippets = result.Items.Where(item => item.Kind == CompletionItemKind.Snippet).ToList();
 
         var classSnippet = snippets.FirstOrDefault(s => s.Label == "class");
@@ -152,7 +152,7 @@ public class CompletionHandler_SnippetsTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var snippets = result.Items.Where(item => item.Kind == CompletionItemKind.Snippet).ToList();
 
         var ifSnippet = snippets.FirstOrDefault(s => s.Label == "if");
@@ -188,7 +188,7 @@ public class CompletionHandler_SnippetsTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var snippets = result.Items.Where(item => item.Kind == CompletionItemKind.Snippet).ToList();
 
         var ifElseSnippet = snippets.FirstOrDefault(s => s.Label == "ifelse");
@@ -224,7 +224,7 @@ public class CompletionHandler_SnippetsTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var snippets = result.Items.Where(item => item.Kind == CompletionItemKind.Snippet).ToList();
 
         var forSnippet = snippets.FirstOrDefault(s => s.Label == "for");
@@ -261,7 +261,7 @@ public class CompletionHandler_SnippetsTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var snippets = result.Items.Where(item => item.Kind == CompletionItemKind.Snippet).ToList();
 
         var forInSnippet = snippets.FirstOrDefault(s => s.Label == "forin");
@@ -297,7 +297,7 @@ public class CompletionHandler_SnippetsTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var snippets = result.Items.Where(item => item.Kind == CompletionItemKind.Snippet).ToList();
 
         var whileSnippet = snippets.FirstOrDefault(s => s.Label == "while");
@@ -332,7 +332,7 @@ public class CompletionHandler_SnippetsTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var snippets = result.Items.Where(item => item.Kind == CompletionItemKind.Snippet).ToList();
 
         var trySnippet = snippets.FirstOrDefault(s => s.Label == "try");
@@ -368,7 +368,7 @@ public class CompletionHandler_SnippetsTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var snippets = result.Items.Where(item => item.Kind == CompletionItemKind.Snippet).ToList();
 
         var switchSnippet = snippets.FirstOrDefault(s => s.Label == "switch");
@@ -405,7 +405,7 @@ public class CompletionHandler_SnippetsTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var snippets = result.Items.Where(item => item.Kind == CompletionItemKind.Snippet).ToList();
 
         // 所有预期的代码片段
@@ -459,7 +459,7 @@ public class CompletionHandler_SnippetsTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var snippets = result.Items.Where(item => item.Kind == CompletionItemKind.Snippet).ToList();
 
         foreach (var snippet in snippets)

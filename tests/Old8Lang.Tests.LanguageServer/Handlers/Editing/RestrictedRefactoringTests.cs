@@ -29,8 +29,7 @@ public class RestrictedRefactoringTests : IDisposable
                 Directory.Delete(_root, recursive: true);
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略临时目录清理失败
         }
     }
@@ -93,7 +92,7 @@ public class RestrictedRefactoringTests : IDisposable
         {
             var start = OffsetOf(text, edit.Range.Start.Line, edit.Range.Start.Character);
             var end = OffsetOf(text, edit.Range.End.Line, edit.Range.End.Character);
-            text = text[..start] + (edit.NewText ?? string.Empty) + text[end..];
+            text = text[..start] + (edit.NewText) + text[end..];
         }
 
         return text;
@@ -359,7 +358,7 @@ public class RestrictedRefactoringTests : IDisposable
             "    return value + 1\n" +
             "}\n";
         var manager = new DocumentManager();
-        var document = manager.UpdateDocument(uriText, code, documentVersion: 9);
+        _ = manager.UpdateDocument(uriText, code, documentVersion: 9);
         var range = TokenRange(code, "value");
 
         var actions = await RequestActionsAsync(manager, uriText, range, "refactor.inline");

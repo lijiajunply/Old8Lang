@@ -1,9 +1,6 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Debugging;
 using Old8Lang.Error;
 using Old8Lang.Execution;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -15,20 +12,7 @@ public class CrossModeDefectsRetainedTests
 {
     private static void RunAllThreeModes(string code)
     {
-        var interp = new LangInterpreter();
-        interp.Build(code).Run(interp.Manager);
-
-        var ilInterp = new LangInterpreter();
-        Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "test", ilInterp)();
-
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        using var ms = new MemoryStream();
-        using (var writer = new BinaryWriter(ms, System.Text.Encoding.UTF8, leaveOpen: true))
-            bytecode.WriteTo(writer);
-        ms.Position = 0;
-        using var reader = new BinaryReader(ms);
-        var reloaded = BytecodeFile.ReadFrom(reader);
-        new VM(reloaded).Execute();
+        MigratedConformanceBridge.VerifyAllModes(code);
     }
 
     [Theory]
@@ -37,16 +21,14 @@ public class CrossModeDefectsRetainedTests
     public void RangesRejectNonIntegerStepAndMixedEndpoints(string expression, string message)
     {
         var code = $"values <- {expression}";
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code);
-        Assert.Contains(message, Assert.ThrowsAny<Old8Exception>(() => ast.Run(interpreter.Manager)).Message);
-
-        var ilInterpreter = new LangInterpreter();
         Assert.Contains(message, Assert.ThrowsAny<Old8Exception>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter)()).Message);
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code)).Message);
 
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        Assert.Contains(message, Assert.ThrowsAny<Old8Exception>(() => new VM(bytecode).Execute()).Message);
+        Assert.Contains(message, Assert.ThrowsAny<Old8Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "test")).Message);
+
+        Assert.Contains(message, Assert.ThrowsAny<Old8Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code)).Message);
     }
 
     [Fact]
@@ -68,9 +50,8 @@ public class CrossModeDefectsRetainedTests
             result.Wait()
             Assert.Equal(9, result.Result)
             """;
-        var interpreter = new LangInterpreter();
-
-        Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter)();
+        var output = MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "test");
+        Assert.Empty(output.Trim());
     }
 
     [Fact]
@@ -85,17 +66,16 @@ public class CrossModeDefectsRetainedTests
         foreach (var code in invalidSnippets)
         {
             // Interpreter rejects with TypeError
-            var interp = new LangInterpreter();
-            Assert.Throws<TypeError>(() => interp.Build(code).Run(interp.Manager));
+            Assert.Throws<TypeError>(() =>
+                MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
 
             // IL rejects at compile time (CompilerException / TypeError)
-            var ilInterp = new LangInterpreter();
             Assert.ThrowsAny<Exception>(() =>
-                Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "test", ilInterp)());
+                MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "test"));
 
             // VM rejects at runtime
-            var vm = new VM(new BytecodeCompiler().Compile(new LangInterpreter().Build(code)));
-            Assert.ThrowsAny<Exception>(() => vm.Execute());
+            Assert.ThrowsAny<Exception>(() =>
+                MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
         }
     }
 
@@ -128,20 +108,15 @@ public class CrossModeDefectsRetainedTests
     /// <summary>三模式统一拒绝：返回各模式抛出的（已展开包装层的）异常消息。</summary>
     private static (string Interpreter, string Il, string Vm) CaptureAllThreeModeErrors(string code)
     {
-        var interp = new LangInterpreter();
         var interpreterMessage = Unwrap(Assert.ThrowsAny<Exception>(() =>
-            interp.Build(code).Run(interp.Manager))).Message;
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code))).Message;
 
-        var ilInterp = new LangInterpreter();
         var ilMessage = Unwrap(Assert.ThrowsAny<Exception>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "test", ilInterp)())).Message;
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "test"))).Message;
 
-        // VM 的编译期校验发生在 BytecodeCompiler.Compile，与执行一起纳入断言范围。
+        // VM 的编译期校验与执行一起纳入断言范围。
         var vmMessage = Unwrap(Assert.ThrowsAny<Exception>(() =>
-        {
-            var vm = new VM(new BytecodeCompiler().Compile(new LangInterpreter().Build(code)));
-            vm.Execute();
-        })).Message;
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code))).Message;
 
         return (interpreterMessage, ilMessage, vmMessage);
     }
@@ -329,18 +304,16 @@ public class CrossModeDefectsRetainedTests
             ro <- 2
             """;
 
-        var interpreter = new LangInterpreter();
         var interpreterError = Assert.IsAssignableFrom<Old8Exception>(Assert.ThrowsAny<Exception>(() =>
-            interpreter.Build(code).Run(interpreter.Manager)));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code)));
         Assert.Equal("TYPE_ERROR", interpreterError.ErrorCode);
 
-        var ilInterpreter = new LangInterpreter();
         var ilError = Assert.IsAssignableFrom<Old8Exception>(Assert.ThrowsAny<Exception>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter)()));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "test")));
         Assert.Equal("TYPE_ERROR", ilError.ErrorCode);
 
-        var vm = new VM(new BytecodeCompiler().Compile(new LangInterpreter().Build(code)));
-        var vmError = Assert.IsAssignableFrom<Old8Exception>(Assert.ThrowsAny<Exception>(() => vm.Execute()));
+        var vmError = Assert.IsAssignableFrom<Old8Exception>(Assert.ThrowsAny<Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code)));
         Assert.Equal("TYPE_ERROR", vmError.ErrorCode);
     }
 
@@ -390,13 +363,12 @@ public class CrossModeDefectsRetainedTests
     {
         // VM 运行时仍用右嵌套 Tuple，但宿主观察与调试访问必须按语言层元素展开（T037）。
         const string code = "tup <- (7, \"ok\", true)\nPrintLine(tup.Count())";
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        var vm = new VM(bytecode);
+        var vm = MigratedHostInspection.CreateVm(code);
         vm.Execute();
 
         var tuple = vm.GetGlobalVariables()["tup"]!;
         Assert.True(TupleElementStore.TryGetElements(tuple, out var elements));
-        Assert.Equal(3, elements!.Length);
+        Assert.Equal(3, elements.Length);
         Assert.Equal(7, elements[0]);
         Assert.Equal("ok", elements[1]);
         Assert.Equal(true, elements[2]);
@@ -478,8 +450,8 @@ public class CrossModeDefectsRetainedTests
             r <- keepRef<int>(5)
             """;
 
-        var interpreter = new LangInterpreter();
-        Assert.Throws<TypeError>(() => interpreter.Build(code).Run(interpreter.Manager));
+        Assert.Throws<TypeError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
 
         var (interpreterMessage, ilMessage, vmMessage) = CaptureAllThreeModeErrors(code);
         foreach (var message in new[] { interpreterMessage, ilMessage, vmMessage })
@@ -518,24 +490,15 @@ public class CrossModeDefectsRetainedTests
     private static void AssertErrorCodeInAllThreeModes(string code, string expectedCode)
     {
         var interpreterError = Assert.ThrowsAny<Old8Exception>(() =>
-        {
-            var interp = new LangInterpreter();
-            interp.Build(code).Run(interp.Manager);
-        });
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
         Assert.Equal(expectedCode, interpreterError.ErrorCode);
 
         var ilError = Assert.ThrowsAny<Old8Exception>(() =>
-        {
-            var ilInterp = new LangInterpreter();
-            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "test", ilInterp)();
-        });
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "test"));
         Assert.Equal(expectedCode, ilError.ErrorCode);
 
         var vmError = Assert.ThrowsAny<Old8Exception>(() =>
-        {
-            var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-            new VM(bytecode).Execute();
-        });
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
         Assert.Equal(expectedCode, vmError.ErrorCode);
     }
 

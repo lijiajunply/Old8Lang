@@ -23,7 +23,7 @@ public class ValueTypeGetTypeMethod : BaseValueTypeMethod
     public override string[]? ParameterNames => null;
     public override int MinParameterCount => 0;
     public override int MaxParameterCount => 0;
-    public override Type? DeclaredReturnType => typeof(TypeLangValue);
+    public override Type DeclaredReturnType => typeof(TypeLangValue);
 
     protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
         VariateManager manager, SourcePosition position)
@@ -51,7 +51,7 @@ public class ValueTypeGetTypeMethod : BaseValueTypeMethod
         return typeof(TypeLangValue);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         var langValue = ConvertToLangValueType(instance);
         return new TypeLangValue(langValue.TypeToString());

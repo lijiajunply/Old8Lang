@@ -1,9 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Old8Lang.AST;
-using Old8Lang.AST.Expression;
 using Old8Lang.AST.Statement;
-using Old8Lang.Error;
 using Old8Lang.LangParser;
 using Old8Lang.Semantic;
 
@@ -69,6 +67,7 @@ public static class ContractJsonExporter
 
         void Visit(object? node, string? ownerClass, bool stopAtClassBody)
         {
+            _ = ownerClass;
             if (node is null || node is string || !visited.Add(node))
             {
                 return;
@@ -84,7 +83,7 @@ public static class ContractJsonExporter
                     VisitClass(classSyntax);
                     return;
 
-                case FunctionSyntax functionSyntax when stopAtClassBody:
+                case FunctionSyntax when stopAtClassBody:
                     return;
 
                 case FunctionSyntax functionSyntax:
@@ -92,7 +91,7 @@ public static class ContractJsonExporter
                     break;
             }
 
-            foreach (var child in Old8Lang.Semantic.AstTreeChildEnumerator.GetChildren(node))
+            foreach (var child in AstTreeChildEnumerator.GetChildren(node))
             {
                 if (child is IOldLangTree)
                 {
@@ -178,6 +177,7 @@ public static class ContractJsonExporter
 
     private static JsonObject BuildTypeNode(ClassSyntax syntax, BoundClassContract contract, string relativePath)
     {
+        _ = syntax;
         var clauseNodes = new JsonArray();
         foreach (var clause in contract.Invariants)
         {
@@ -281,8 +281,7 @@ public static class ContractJsonExporter
         {
             fullPath = Path.GetFullPath(filePath);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             return Path.GetFileName(normalized);
         }
 
@@ -305,8 +304,7 @@ public static class ContractJsonExporter
                     return relative.Replace('\\', '/');
                 }
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 // 忽略不可解析的根路径
             }
         }

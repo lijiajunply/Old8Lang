@@ -220,7 +220,6 @@ public partial class BytecodeVisitor
             else if (memberExpr is TypeTemplate)
             {
                 // 这是一个嵌套类，已在上面的 ProcessNestedClasses 中处理，跳过
-                continue;
             }
             else if (memberExpr is MethodOverloadList overloadList)
             {
@@ -253,7 +252,6 @@ public partial class BytecodeVisitor
             else if (memberExpr is TypeTemplate)
             {
                 // 这是一个嵌套类，已在上面的 ProcessNestedClasses 中处理，跳过
-                continue;
             }
             else if (memberExpr is MethodOverloadList overloadList)
             {

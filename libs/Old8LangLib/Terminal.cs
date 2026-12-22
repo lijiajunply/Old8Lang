@@ -1,5 +1,7 @@
 using System.Runtime.Versioning;
 
+using Old8Lang;
+
 namespace Old8LangLib;
 
 /// <summary>
@@ -17,7 +19,7 @@ public static class Terminal
     /// 读取单个ASCII字符
     /// </summary>
     /// <returns>读取到的ASCII字符的整数表示</returns>
-    public static int ReadAscii() => Console.Read();
+    public static int ReadAscii() => ExecutionInput.Read();
     
     /// <summary>
     /// 读取单个按键

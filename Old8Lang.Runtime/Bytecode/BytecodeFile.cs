@@ -292,7 +292,7 @@ public class BytecodeFile
             var loadedClass = ClassMetadata.ReadFrom(reader, legacyFormat, hasClassRecordMetadata, hasClassUnionMetadata, hasContractMetadata);
             if (loadedClass.IsUnion)
             {
-                loadedClass.UnionIdentity = Old8Lang.Execution.UnionRuntime.CreateDeclarationIdentity(
+                loadedClass.UnionIdentity = Execution.UnionRuntime.CreateDeclarationIdentity(
                     loadedClass.DeclarationPosition,
                     loadedClass.UnionDeclarationName ?? loadedClass.Name);
             }

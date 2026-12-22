@@ -55,7 +55,7 @@ public partial class AnyLangValue : LangValueType
     /// 泛型类型参数映射（用于泛型类实例）
     /// 例如：Box&lt;int&gt; 时为 {"T": IntTypeInfo}
     /// </summary>
-    public Dictionary<string, TypeSystem.ITypeInfo>? TypeArgumentMapping { get; set; }
+    public Dictionary<string, ITypeInfo>? TypeArgumentMapping { get; set; }
 
     /// <summary>
     /// 标记对象是否已被 dispose
@@ -143,7 +143,7 @@ public partial class AnyLangValue : LangValueType
             Instance instance => CallMethod(instance, manager),
 
             // 3. 索引访问：obj.list[index]
-            IndexExpression syntax => AccessCollectionItem(Runtime.LiteralCollectionRuntimeFactory.CreateIndex(syntax), manager),
+            IndexExpression syntax => AccessCollectionItem(LiteralCollectionRuntimeFactory.CreateIndex(syntax), manager),
             LangListItem listItem => AccessCollectionItem(listItem, manager),
 
             // 4. 其他表达式（不常见）
@@ -167,7 +167,7 @@ public partial class AnyLangValue : LangValueType
         bool isInternalAccess = CheckInternalAccess(manager);
 
         // 0. 属性 getter（隐藏存储 + 生成的访问器方法）
-        var getterName = Old8Lang.AST.PropertyRuntime.GetterName(memberName);
+        var getterName = PropertyRuntime.GetterName(memberName);
         var getterMethods = Metadata.MethodTable.LookupMethod(getterName);
         if (getterMethods is { Count: > 0 })
         {
@@ -325,7 +325,7 @@ public partial class AnyLangValue : LangValueType
         // 直接在调用方作用域运行方法体；否则嵌套 ExecuteMethod 返回后，
         // 调用方同步字段时会用旧局部值覆盖被调方法已写回的字段。
         if (!selectedMethod.IsStatic &&
-            selectedMethod.Implementation is FuncLangValue { IsGeneric: false, IsGenerator: false, CapturedScope: null }
+            selectedMethod.Implementation is { IsGeneric: false, IsGenerator: false, CapturedScope: null }
                 implementation &&
             manager.GetValue(new LangId("this")) is AnyLangValue callerThis &&
             ReferenceEquals(callerThis, this))
@@ -359,7 +359,7 @@ public partial class AnyLangValue : LangValueType
         }
 
         if (template.ParentClassName is not null &&
-            manager.ResolveTypeTemplate(template.ParentClassName) is TypeTemplate parent &&
+            manager.ResolveTypeTemplate(template.ParentClassName) is { } parent &&
             HasDeclarationOnlyMethod(parent, manager, methodName, visited))
         {
             return true;
@@ -367,7 +367,7 @@ public partial class AnyLangValue : LangValueType
 
         foreach (var interfaceName in template.ImplementsNames)
         {
-            if (manager.ResolveTypeTemplate(interfaceName) is TypeTemplate interfaceTemplate &&
+            if (manager.ResolveTypeTemplate(interfaceName) is { } interfaceTemplate &&
                 HasDeclarationOnlyMethod(interfaceTemplate, manager, methodName, visited))
             {
                 return true;
@@ -553,8 +553,7 @@ public partial class AnyLangValue : LangValueType
             {
                 throw;
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is Old8Exception or System.Reflection.TargetInvocationException or System.Reflection.AmbiguousMatchException or System.Reflection.ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
                 // 如果字段在执行作用域中不存在，跳过
             }
         }
@@ -820,8 +819,7 @@ public partial class AnyLangValue : LangValueType
                 return true;
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is Old8Exception or System.Reflection.TargetInvocationException or System.Reflection.AmbiguousMatchException or System.Reflection.ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
             // manager 中没有 this
         }
 
@@ -834,8 +832,7 @@ public partial class AnyLangValue : LangValueType
                 return true;
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is Old8Exception or System.Reflection.TargetInvocationException or System.Reflection.AmbiguousMatchException or System.Reflection.ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
             // InstanceScope 中没有 this
         }
 
@@ -1019,10 +1016,10 @@ public partial class AnyLangValue : LangValueType
             return;
         }
 
-        Old8Lang.Runtime.Contracts.ContractRuntime.CheckInterpreterInvariants(
+        Runtime.Contracts.ContractRuntime.CheckInterpreterInvariants(
             contract,
             fieldName => InstanceData.TryGetValue(fieldName, out var value)
-                ? Old8Lang.Runtime.Contracts.ContractRuntime.TryReadField(value)
+                ? Runtime.Contracts.ContractRuntime.TryReadField(value)
                 : null,
             Position);
     }
@@ -1049,8 +1046,8 @@ public partial class AnyLangValue : LangValueType
         bool isInternalAccess = CheckInternalAccess(manager);
 
         // 属性 setter/init 访问器
-        var setterMethods = Metadata.MethodTable.LookupMethod(Old8Lang.AST.PropertyRuntime.SetterName(fieldName));
-        var initMethods = Metadata.MethodTable.LookupMethod(Old8Lang.AST.PropertyRuntime.InitSetterName(fieldName));
+        var setterMethods = Metadata.MethodTable.LookupMethod(PropertyRuntime.SetterName(fieldName));
+        var initMethods = Metadata.MethodTable.LookupMethod(PropertyRuntime.InitSetterName(fieldName));
         if (setterMethods is { Count: > 0 } || initMethods is { Count: > 0 })
         {
             var isInitOnly = setterMethods is not { Count: > 0 };
@@ -1060,8 +1057,8 @@ public partial class AnyLangValue : LangValueType
             }
 
             var accessorName = isInitOnly
-                ? Old8Lang.AST.PropertyRuntime.InitSetterName(fieldName)
-                : Old8Lang.AST.PropertyRuntime.SetterName(fieldName);
+                ? PropertyRuntime.InitSetterName(fieldName)
+                : PropertyRuntime.SetterName(fieldName);
             var accessorMethods = isInitOnly ? initMethods : setterMethods;
             if (!accessorMethods![0].IsAccessibleFrom(isInternalAccess))
             {
@@ -1106,7 +1103,7 @@ public partial class AnyLangValue : LangValueType
 
         // 更新字段值
         InstanceData[fieldName] = value;
-        var fieldRequiredMarker = Old8Lang.AST.PropertyRuntime.RequiredMarkerName(fieldName);
+        var fieldRequiredMarker = PropertyRuntime.RequiredMarkerName(fieldName);
         if (InstanceData.ContainsKey(fieldRequiredMarker))
         {
             InstanceData[fieldRequiredMarker] = BoolLangValue.Create(false, Position);
@@ -1214,7 +1211,7 @@ public partial class AnyLangValue : LangValueType
                 {
                     targetInstance.SetField(fieldName, fieldValue, manager);
                 }
-                catch
+                catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     // 如果目标类型没有这个字段，跳过
                 }
@@ -1343,8 +1340,7 @@ public partial class AnyLangValue : LangValueType
                         InstanceData[fieldName] = updatedValue;
                     }
                 }
-                catch
-                {
+                catch (Exception caughtException) when (caughtException is Old8Exception or System.Reflection.TargetInvocationException or System.Reflection.AmbiguousMatchException or System.Reflection.ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
                     // 如果字段在作用域中不存在，跳过
                 }
             }

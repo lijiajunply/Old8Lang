@@ -46,7 +46,7 @@ public class CodeLensHandlerTests
         }, CancellationToken.None);
 
         Assert.NotNull(result);
-        var lenses = result!.ToList();
+        var lenses = result.ToList();
 
         Assert.Equal(3, lenses.Count);
         Assert.Single(lenses, lens => lens.Command!.Title == "2 处引用");
@@ -68,17 +68,17 @@ public class CodeLensHandlerTests
 
         Assert.NotNull(arguments);
         Assert.Equal(CodeLensHandler.ShowReferencesCommand, lens.Command!.Name);
-        Assert.Equal(uri, arguments![0].ToString());
+        Assert.Equal(uri, arguments[0].ToString());
 
-        var position = (Newtonsoft.Json.Linq.JObject)arguments[1]!;
+        var position = (Newtonsoft.Json.Linq.JObject)arguments[1];
         Assert.Equal(0, (int)position["line"]!);
 
-        var locations = (Newtonsoft.Json.Linq.JArray)arguments[2]!;
+        var locations = (Newtonsoft.Json.Linq.JArray)arguments[2];
         Assert.Equal(2, locations.Count);
         Assert.All(locations, location => Assert.Equal(uri, location["uri"]!.ToString()));
         Assert.DoesNotContain(locations, location => (int)location["range"]!["start"]!["line"]! == 0);
 
-        var metadata = (Newtonsoft.Json.Linq.JObject)arguments[3]!;
+        var metadata = (Newtonsoft.Json.Linq.JObject)arguments[3];
         Assert.Equal(2, (int)metadata["total"]!);
         Assert.False((bool)metadata["truncated"]!);
         Assert.False((bool)metadata["indexIncomplete"]!);
@@ -124,7 +124,7 @@ public class CodeLensHandlerTests
         Assert.Equal($"{callCount} 处引用", lens.Command!.Title);
 
         var arguments = lens.Command.Arguments!;
-        var locations = (Newtonsoft.Json.Linq.JArray)arguments[2]!;
+        var locations = (Newtonsoft.Json.Linq.JArray)arguments[2];
         Assert.Equal(Math.Min(callCount, 200), locations.Count);
         var keys = locations
             .Select(location => $"{location["uri"]}|{location["range"]!["start"]!["line"]}:{location["range"]!["start"]!["character"]}")
@@ -132,14 +132,14 @@ public class CodeLensHandlerTests
         Assert.Equal(keys.Count, keys.Distinct(StringComparer.Ordinal).Count());
         Assert.DoesNotContain(locations, location => (int)location["range"]!["start"]!["line"]! == 0);
 
-        var metadata = (Newtonsoft.Json.Linq.JObject)arguments[3]!;
+        var metadata = (Newtonsoft.Json.Linq.JObject)arguments[3];
         Assert.Equal(callCount, (int)metadata["total"]!);
         Assert.Equal(callCount > 200, (bool)metadata["truncated"]!);
         Assert.False((bool)metadata["indexIncomplete"]!);
         if (callCount > 0)
         {
             var lastExpectedLine = callCount > 200 ? 202 : callCount + 2;
-            Assert.Equal(lastExpectedLine, (int)locations[locations.Count - 1]!["range"]!["start"]!["line"]!);
+            Assert.Equal(lastExpectedLine, (int)locations[locations.Count - 1]["range"]!["start"]!["line"]!);
         }
 
         ReferenceParams Request(bool includeDeclaration) => new()
@@ -177,6 +177,6 @@ public class CodeLensHandlerTests
         }, CancellationToken.None);
 
         Assert.NotNull(result);
-        Assert.Empty(result!);
+        Assert.Empty(result);
     }
 }

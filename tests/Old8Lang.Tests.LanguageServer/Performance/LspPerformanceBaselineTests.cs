@@ -177,8 +177,7 @@ public class LspPerformanceBaselineTests(ITestOutputHelper output)
             {
                 if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 // 忽略清理
             }
         }
@@ -211,8 +210,8 @@ public class LspPerformanceBaselineTests(ITestOutputHelper output)
                 parseTimes.Add(sw.Elapsed.TotalMilliseconds);
             }
 
-            Assert.NotNull(doc?.Tokens); Assert.NotNull(doc?.Tokens);
-            var tokens = doc!.Tokens!;
+            Assert.NotNull(doc?.Tokens); Assert.NotNull(doc.Tokens);
+            var tokens = doc.Tokens!;
             var sampleTokens = tokens.Where(t => t.Value.Length > 0 && t.Line > 0).ToArray();
             var step = Math.Max(1, sampleTokens.Length / 500);
 

@@ -100,7 +100,7 @@ internal static class ParameterListValidator
                 $"函数 '{functionName}' 的 params 参数 '{paramsId.IdName}' 必须有类型注解，且必须是数组类型（例如 array<int>）");
         }
 
-        var typeAnnotation = paramsId.AssumptionType.ToLower().Trim();
+        var typeAnnotation = paramsId.AssumptionType.ToLowerInvariant().Trim();
         if (!typeAnnotation.StartsWith("array<") || !typeAnnotation.EndsWith(">"))
         {
             throw new SyntaxError(

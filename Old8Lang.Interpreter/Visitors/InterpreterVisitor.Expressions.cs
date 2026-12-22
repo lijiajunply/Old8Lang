@@ -767,7 +767,7 @@ public partial class InterpreterVisitor
             }
 
             var typeAnnotationManager = manager.Interpreter.TypeAnnotationManager;
-            var inference = new TypeSystem.GenericTypeInference(typeAnnotationManager);
+            var inference = new GenericTypeInference(typeAnnotationManager);
             var inferredTypes = inference.InferFunctionTypeArguments(func, node.Arguments, manager, node.Position);
 
             if (inferredTypes is not null)
@@ -1137,13 +1137,13 @@ public partial class InterpreterVisitor
 
         try
         {
-            if (manager.ResolveTypeTemplate(baseId.IdName) is TypeTemplate { IsInterface: true })
+            if (manager.ResolveTypeTemplate(baseId.IdName) is { IsInterface: true })
             {
                 interfaceName = baseId.IdName;
                 return true;
             }
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             // 名字不存在时保持原有路径（求值右操作数并按普通类型名处理）。
         }

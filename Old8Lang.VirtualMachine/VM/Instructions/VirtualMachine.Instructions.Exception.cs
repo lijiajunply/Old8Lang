@@ -313,7 +313,7 @@ public partial class VirtualMachine
                     Stack.PushRef(moduleSymbol);
                 }
                 // 如果是 from 导入的原生类（访问静态成员，如 Vector2.Zero）
-                else if (obj is AST.Expression.Intermediates.NativeAnyLangValue
+                else if (obj is NativeAnyLangValue
                          { InstanceObj: null, ClassType: { } nativeStaticType })
                 {
                     const System.Reflection.BindingFlags staticFlags =
@@ -337,18 +337,18 @@ public partial class VirtualMachine
                 }
                 else if (obj is Tuple<object?, object?>)
                 {
-                    if (Old8Lang.Execution.TupleElementStore.TryGetNameIndex(obj, fieldName, out var namedIndex) &&
-                        Old8Lang.Runtime.VmTupleShape.TryGetElements(obj, out var namedElements) &&
+                    if (Execution.TupleElementStore.TryGetNameIndex(obj, fieldName, out var namedIndex) &&
+                        Runtime.VmTupleShape.TryGetElements(obj, out var namedElements) &&
                         namedIndex < namedElements.Length)
                     {
                         Stack.PushObject(namedElements[namedIndex]);
                     }
                     else if (fieldName == "Length")
                     {
-                        Stack.PushInt(Old8Lang.Runtime.VmTupleShape.Count(obj));
+                        Stack.PushInt(Runtime.VmTupleShape.Count(obj));
                     }
                     else if (fieldName.StartsWith("Item") && int.TryParse(fieldName.Substring(4), out int itemNum) &&
-                             Old8Lang.Runtime.VmTupleShape.TryGetElements(obj, out var directElements) &&
+                             Runtime.VmTupleShape.TryGetElements(obj, out var directElements) &&
                              itemNum >= 1 && itemNum <= directElements.Length)
                     {
                         Stack.PushObject(directElements[itemNum - 1]);
@@ -429,8 +429,8 @@ public partial class VirtualMachine
                         try
                         {
                             var forwarded = innerValue.Dot(
-                                new Old8Lang.AST.Expression.LangId(fieldName),
-                                new Old8Lang.Interpreter.VariateManager());
+                                new AST.Expression.LangId(fieldName),
+                                new Interpreter.VariateManager());
                             Stack.PushObject(UnwrapToVmValue(forwarded));
                         }
                         catch (AttributeError)
@@ -494,22 +494,22 @@ public partial class VirtualMachine
                             for (int i = 0; i < fieldNames.Length; i++)
                             {
                                 var name = fieldNames[i];
-                                if (!name.StartsWith(Old8Lang.AST.PropertyRuntime.RequiredMarkerPrefix, StringComparison.Ordinal))
+                                if (!name.StartsWith(AST.PropertyRuntime.RequiredMarkerPrefix, StringComparison.Ordinal))
                                     continue;
                                 var markerVal = checkInstance.GetSlotUnchecked(i);
                                 if (markerVal.Kind == VmValueKind.Bool && markerVal.AsBool)
                                     throw new InvalidOperationError(GetPosition(instruction),
-                                        $"缺少必填属性 '{name[Old8Lang.AST.PropertyRuntime.RequiredMarkerPrefix.Length..]}'");
+                                        $"缺少必填属性 '{name[AST.PropertyRuntime.RequiredMarkerPrefix.Length..]}'");
                             }
                         }
                         else if (checkInstance.HasFieldsDictionary)
                         {
                             foreach (var (name, fieldValue) in checkInstance.Fields)
                             {
-                                if (name.StartsWith(Old8Lang.AST.PropertyRuntime.RequiredMarkerPrefix, StringComparison.Ordinal) &&
+                                if (name.StartsWith(AST.PropertyRuntime.RequiredMarkerPrefix, StringComparison.Ordinal) &&
                                     fieldValue is true)
                                     throw new InvalidOperationError(GetPosition(instruction),
-                                        $"缺少必填属性 '{name[Old8Lang.AST.PropertyRuntime.RequiredMarkerPrefix.Length..]}'");
+                                        $"缺少必填属性 '{name[AST.PropertyRuntime.RequiredMarkerPrefix.Length..]}'");
                             }
                         }
                         frame.EndObjectInitialization(checkInstance);
@@ -524,8 +524,8 @@ public partial class VirtualMachine
                     if (tupleObj is not null)
                     {
                         var names = tupleNamesOperand.Substring(1).Split(',');
-                        var normalized = names.Select(n => n.Length == 0 ? (string?)null : n).ToArray();
-                        Old8Lang.Execution.TupleElementStore.RegisterNames(tupleObj, normalized);
+                        var normalized = names.Select(n => n.Length == 0 ? null : n).ToArray();
+                        Execution.TupleElementStore.RegisterNames(tupleObj, normalized);
                     }
                     if (namesValue is not null) Stack.PushObject(namesValue);
                     break;
@@ -565,8 +565,8 @@ public partial class VirtualMachine
                     {
                         var (propDeclaringClass, propSetter) = propAccessor;
                         var isInitOnly = propSetter.Name.StartsWith(
-                            Old8Lang.AST.PropertyRuntime.InitSetterPrefix, StringComparison.Ordinal);
-                        if (isInitOnly && !Old8Lang.Execution.PropertyInitGuard.IsInitializing(bytecodeObj))
+                            AST.PropertyRuntime.InitSetterPrefix, StringComparison.Ordinal);
+                        if (isInitOnly && !Execution.PropertyInitGuard.IsInitializing(bytecodeObj))
                             throw new InvalidOperationError(GetPosition(instruction),
                                 $"属性 '{fieldName}' 只能在构造阶段写入");
                         ValidatePropertyAccessorAccess(propDeclaringClass, propSetter, instruction, fieldName);
@@ -587,7 +587,7 @@ public partial class VirtualMachine
                         int slotIndex = bytecodeObj.Layout != null && bytecodeObj.Layout.TryGetSlotIndex(fieldName, out var sIdx) ? sIdx : -1;
                         RecordFieldInlineCache(instruction, bytecodeObj.Metadata, fieldName, isStatic: false, slotIndex);
                         bytecodeObj.TrySetFieldVmValue(fieldName, VmValue.FromObject(value));
-                        var markerName = Old8Lang.AST.PropertyRuntime.RequiredMarkerName(fieldName);
+                        var markerName = AST.PropertyRuntime.RequiredMarkerName(fieldName);
                         if (bytecodeObj.HasField(markerName))
                             bytecodeObj.TrySetFieldVmValue(markerName, VmValue.FromObject(false));
                     }
@@ -601,7 +601,7 @@ public partial class VirtualMachine
                     else if (bytecodeObj.Metadata != null)
                     {
                         throw new FieldNotDeclaredError(
-                            new AST.Expression.Value.NullLangValue(GetPosition(instruction)),
+                            new NullLangValue(GetPosition(instruction)),
                             fieldName,
                             bytecodeObj.ClassName);
                     }
@@ -913,7 +913,7 @@ public partial class VirtualMachine
                             namedPairs.Add((callNamedNames[i], callNamedValues[i]));
                         }
 
-                        if (!VmStaticClassRegistry.TryReorderNamedArguments<object?>(
+                        if (!VmStaticClassRegistry.TryReorderNamedArguments(
                                 qualifiedName, args, namedPairs, null, out var reordered, out var reorderError))
                         {
                             throw new ArgumentError(GetPosition(instruction), reorderError);
@@ -955,7 +955,7 @@ public partial class VirtualMachine
                             // 创建嵌套类的实例
                             // 首先创建对象
                             var nestedObj = new BytecodeObjectInstance(nestedClassName);
-                            Old8Lang.Execution.PropertyInitGuard.Begin(nestedObj);
+                            Execution.PropertyInitGuard.Begin(nestedObj);
                             try
                             {
                             // 初始化接口信息（包括父类实现的接口）
@@ -1030,7 +1030,7 @@ public partial class VirtualMachine
                             }
                             finally
                             {
-                                Old8Lang.Execution.PropertyInitGuard.End(nestedObj);
+                                Execution.PropertyInitGuard.End(nestedObj);
                             }
                         }
                         else
@@ -1127,7 +1127,7 @@ public partial class VirtualMachine
                                     break;
                                 }
                             }
-                            catch
+                            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                             {
                                 // 继续查找
                             }
@@ -1243,7 +1243,7 @@ public partial class VirtualMachine
                         // 按字段访问权限校验后直接调用该函数值
                         if (bytecodeObj.TryGetFieldVmValue(methodName, out var fieldVmVal) &&
                             fieldVmVal.ToObject() is { } fieldValue &&
-                            fieldValue is FunctionMetadata or Closures.ClosureValue)
+                            fieldValue is FunctionMetadata or ClosureValue)
                         {
                             ValidateFieldAccess(bytecodeObj.ClassName, methodName, isStatic: false, instruction,
                                 objectClass: classMetadata);
@@ -1264,10 +1264,10 @@ public partial class VirtualMachine
 
                         if (callNamedNames is null or { Length: 0 })
                         {
-                            InstanceMethods.Core.InstanceMethodInitializer.EnsureInitialized();
-                            var builtinMethod = InstanceMethods.Core.InstanceMethodRegistry.Instance
+                            InstanceMethodInitializer.EnsureInitialized();
+                            var builtinMethod = InstanceMethodRegistry.Instance
                                 .ResolveMethodByArity(
-                                    [typeof(Old8Lang.AST.Expression.LangValueType), VMTypeMapper.GetEquivalentLangType(bytecodeObj.GetType())],
+                                    [typeof(AST.Expression.LangValueType), VMTypeMapper.GetEquivalentLangType(bytecodeObj.GetType())],
                                     methodName, args.Length, includeExtensions: false);
                             if (builtinMethod is not null)
                             {
@@ -1421,7 +1421,7 @@ public partial class VirtualMachine
                     object? result;
                     if (callNamedNames == null &&
                         obj is not AST.Expression.ModuleObjects.UnifiedModule &&
-                        obj is not AST.Expression.Intermediates.NativeAnyLangValue &&
+                        obj is not NativeAnyLangValue &&
                         obj is not System.Runtime.CompilerServices.ITuple &&
                         instruction.InlineCache is BuiltinMethodInlineCache builtinCache &&
                         builtinCache.OwnerId == _globalsOwnerId &&
@@ -1445,7 +1445,7 @@ public partial class VirtualMachine
                         // 仅当无命名参数、非模块/元组且无 VM 扩展方法覆盖时填充内联缓存
                         if (callNamedNames == null &&
                             obj is not AST.Expression.ModuleObjects.UnifiedModule &&
-                            obj is not AST.Expression.Intermediates.NativeAnyLangValue &&
+                            obj is not NativeAnyLangValue &&
                             obj is not System.Runtime.CompilerServices.ITuple &&
                             !(methodName == "Sqrt" && args.Length == 0 && obj is double or int or long or float or decimal))
                         {
@@ -1455,7 +1455,7 @@ public partial class VirtualMachine
                                 // 与 InvokeTypeMethod 的分派顺序一致：注册表优先，CLR 属性兜底，
                                 // 否则 Keys/Values 会把宿主集合属性缓存进内联缓存。
                                 var resolvedMethod = ResolveVmInstanceMethod(
-                                    InstanceMethods.Core.InstanceMethodRegistry.Instance,
+                                    InstanceMethodRegistry.Instance,
                                     receiverType, methodName, args.Length);
                                 if (resolvedMethod != null)
                                 {

@@ -36,7 +36,7 @@ public class CompletionHandler_TypesTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var keywords = result.Items.Where(item => item.Kind == CompletionItemKind.Keyword).ToList();
 
         // 基本类型关键字：int, double, string, char, bool, void
@@ -74,7 +74,7 @@ x:
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         // 应该包含类型关键字
         var typeKeywords = result.Items.Where(item =>
@@ -115,7 +115,7 @@ func test(param:
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var typeKeywords = result.Items.Where(item =>
             item.Kind == CompletionItemKind.Keyword).ToList();
@@ -150,7 +150,7 @@ func test() ->
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var typeKeywords = result.Items.Where(item =>
             item.Kind == CompletionItemKind.Keyword).ToList();
@@ -186,7 +186,7 @@ x:int
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         _output.WriteLine($"可空类型场景补全项数量: {result.Items.Count()}");
     }
@@ -222,7 +222,7 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         _output.WriteLine($"总补全项数量: {result.Items.Count()}");
 
@@ -287,7 +287,7 @@ items:
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         _output.WriteLine($"泛型集合类型场景补全项数量: {result.Items.Count()}");
 
@@ -321,7 +321,7 @@ y <- x as
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var typeKeywords = result.Items.Where(item =>
             item.Kind == CompletionItemKind.Keyword).ToList();
@@ -357,7 +357,7 @@ y <- x as
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var keywords = result.Items.Where(item => item.Kind == CompletionItemKind.Keyword).ToList();
 
         // 所有类型关键字（根据 Old8Lang_Grammar.md）
@@ -413,7 +413,7 @@ class MyClass implements
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         // 应该包含接口 IDrawable
         var interfaceCompletions = result.Items.Where(item =>
@@ -456,7 +456,7 @@ myColor:
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         _output.WriteLine($"枚举类型场景补全项数量: {result.Items.Count()}");
     }

@@ -62,7 +62,7 @@ internal static class InstanceMethodTypeResolver
         {
             return MapIlBridgeReturnType(method.GetReturnType(mappedType, instance.Ids, local));
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             return typeof(object);
         }
@@ -304,21 +304,21 @@ internal static class InstanceMethodTypeResolver
             return true;
         }
 
-        if (nativeType == typeof(Old8Lang.Runtime.NativeAsyncSequenceValue))
+        if (nativeType == typeof(NativeAsyncSequenceValue))
         {
-            equivalentType = typeof(Old8Lang.Runtime.NativeAsyncSequenceValue);
+            equivalentType = typeof(NativeAsyncSequenceValue);
             return true;
         }
 
-        if (nativeType == typeof(Old8Lang.Runtime.IlSupport.IlAsyncGeneratorStream))
+        if (nativeType == typeof(IlAsyncGeneratorStream))
         {
-            equivalentType = typeof(Old8Lang.Runtime.IlSupport.IlAsyncGeneratorStream);
+            equivalentType = typeof(IlAsyncGeneratorStream);
             return true;
         }
 
-        if (nativeType == typeof(Old8Lang.Runtime.IlSupport.IlSyncGenerator))
+        if (nativeType == typeof(IlSyncGenerator))
         {
-            equivalentType = typeof(Old8Lang.Runtime.IlSupport.IlSyncGenerator);
+            equivalentType = typeof(IlSyncGenerator);
             return true;
         }
 

@@ -70,7 +70,7 @@ result <- a.funcA() + b.funcB()
         if (exception != null)
         {
             Output.WriteLine($"循环依赖被正确检测: {exception.Message}");
-            Assert.Contains("circular", exception.Message.ToLower());
+            Assert.Contains("circular", exception.Message.ToLowerInvariant());
         }
         else
         {

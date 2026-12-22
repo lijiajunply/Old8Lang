@@ -16,7 +16,7 @@ public class LazyImportSyntaxTestRetainedTests(ITestOutputHelper output)
     {
         // 测试带别名的懒导入语法
         var tempDir = Path.Combine(
-            Old8Lang.Tests.Shared.IO.TemporaryDirectory.ProcessScopedRoot("old8lang-module-tests"),
+            TemporaryDirectory.ProcessScopedRoot("old8lang-module-tests"),
             "Compiler_LazyImportSyntaxTest"
         );
         Directory.CreateDirectory(tempDir);
@@ -73,8 +73,7 @@ result <- tm.value
                 File.Delete(modulePath);
                 File.Delete(testFilePath);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 // 忽略清理错误
             }
         }

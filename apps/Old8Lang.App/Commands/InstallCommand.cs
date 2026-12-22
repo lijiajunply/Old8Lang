@@ -1,4 +1,3 @@
-using Old8Lang.Runtime;
 using Old8Lang.PackageManager.Core.Models;
 using Old8Lang.ProjectManagement;
 using Old8Lang.App.Services;
@@ -243,7 +242,7 @@ public class InstallCommand : ICommand
             ExecutionOutput.WriteLine($" 完成 ({result.Version})");
             return InstallOutcome.Success;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             ExecutionOutput.WriteLine($" 失败: {ex.Message}");
             return InstallOutcome.Failed;

@@ -5,6 +5,7 @@ using Old8Lang.Error;
 using System.Collections;
 
 using Old8Lang.AST.Visitor;
+using System.Globalization;
 
 namespace Old8Lang.AST.Expression.Linq;
 
@@ -423,7 +424,7 @@ public class LinqQueryExecutor(VariateManager manager)
 
         if (a is int or long or double or float or decimal &&
             b is int or long or double or float or decimal)
-            return Convert.ToDouble(a).CompareTo(Convert.ToDouble(b));
+            return Convert.ToDouble(a, CultureInfo.InvariantCulture).CompareTo(Convert.ToDouble(b, CultureInfo.InvariantCulture));
 
         if (a is IComparable comparableA)
         {
@@ -431,7 +432,7 @@ public class LinqQueryExecutor(VariateManager manager)
             {
                 return comparableA.CompareTo(b);
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 回退到字符串序比较
             }

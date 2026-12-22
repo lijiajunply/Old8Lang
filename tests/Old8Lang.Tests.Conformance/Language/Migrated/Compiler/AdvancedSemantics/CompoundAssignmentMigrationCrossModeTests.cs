@@ -1,8 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using Xunit;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.AdvancedSemantics;
 
@@ -95,26 +91,13 @@ public class CompoundAssignmentMigrationCrossModeTests
             index:10/1
             """;
 
-        var interpreter = Capture(() =>
-        {
-            var interp = new LangInterpreter();
-            interp.Build(code).Run(interp.Manager);
-        });
+        var interpreter = MigratedConformanceBridge.Interpreter(code).Trim();
         Assert.Equal(expected, interpreter);
 
-        var il = Capture(() =>
-        {
-            var interp = new LangInterpreter();
-            Old8Lang.Compiler.Compiler.Compile(interp.Build(code), "stage4_compound", interp)();
-        });
+        var il = MigratedConformanceBridge.Il(code, "stage4_compound");
         Assert.Equal(expected, NormalizeIl(il));
 
-        var vm = Capture(() =>
-        {
-            var interp = new LangInterpreter();
-            var bytecode = new BytecodeCompiler().Compile(interp.Build(code));
-            new VM(bytecode).Execute();
-        });
+        var vm = MigratedConformanceBridge.Vm(code);
         Assert.Equal(expected, NormalizeVm(vm));
     }
 
@@ -127,11 +110,11 @@ public class CompoundAssignmentMigrationCrossModeTests
     [InlineData("a <- 1\na %< 1")]
     public void OldCompoundAssignmentSpelling_IsRejectedInAllModes(string code)
     {
-        Assert.Throws<SyntaxError>(() => new LangInterpreter().Build(code));
         Assert.Throws<SyntaxError>(() =>
-            Old8Lang.Compiler.Compiler.Compile(new LangInterpreter().Build(code), "old_compound",
-                new LangInterpreter()));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
         Assert.Throws<SyntaxError>(() =>
-            new BytecodeCompiler().Compile(new LangInterpreter().Build(code)));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "old_compound"));
+        Assert.Throws<SyntaxError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
     }
 }

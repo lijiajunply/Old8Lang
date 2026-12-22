@@ -1,6 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -21,25 +19,14 @@ public class E2ExecutionIntegrityRegressionsTests
 
     private static void RunAllModes(string code, string name)
     {
-        var interpreter = new LangInterpreter();
-        interpreter.Build(code, name).Run(interpreter.Manager);
-
-        var ilInterpreter = new LangInterpreter();
-        var ilAction = Old8Lang.Compiler.Compiler.Compile(
-            ilInterpreter.Build(code, name), name, ilInterpreter);
-        ilAction();
-
-        var vmInterpreter = new LangInterpreter();
-        var bytecode = new BytecodeCompiler().Compile(vmInterpreter.Build(code, name), name);
-        new Old8Lang.Bytecode.VM.VirtualMachine(bytecode).Execute();
+        MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code, name);
+        MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, name);
+        MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code, name);
     }
 
-    private static void RunIl(string code, string name)
+    private static void VerifyIl(string code, string name)
     {
-        var interpreter = new LangInterpreter();
-        var action = Old8Lang.Compiler.Compiler.Compile(
-            interpreter.Build(code, name), name, interpreter);
-        action();
+        MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, name);
     }
 
     [Fact]
@@ -121,7 +108,7 @@ public class E2ExecutionIntegrityRegressionsTests
             Assert.Equal(true, t3 != "")
             """;
 
-        RunIl(code, "t186_union_gettype.old8");
+        VerifyIl(code, "t186_union_gettype.old8");
     }
 
     [Fact]
@@ -145,10 +132,8 @@ public class E2ExecutionIntegrityRegressionsTests
             t[0] <- 9
             """;
 
-        var interpreter = new LangInterpreter();
         var error = Assert.ThrowsAny<Exception>(() =>
-            Old8Lang.Compiler.Compiler.Compile(
-                interpreter.Build(code, "t244_tuple_il.old8"), "t244_tuple_il", interpreter));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "t244_tuple_il"));
         var unwrapped = Unwrap(error);
         Assert.IsType<TypeError>(unwrapped);
         Assert.Contains("无法对类型 Tuple 执行索引赋值", unwrapped.Message);
@@ -162,9 +147,8 @@ public class E2ExecutionIntegrityRegressionsTests
             t[0] <- 9
             """;
 
-        var interpreter = new LangInterpreter();
         var error = Assert.ThrowsAny<Exception>(() =>
-            interpreter.Build(code, "t244_tuple_interp.old8").Run(interpreter.Manager));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code, "t244_tuple_interp.old8"));
         var unwrapped = Unwrap(error);
         Assert.IsType<TypeError>(unwrapped);
         Assert.Contains("无法对类型 Tuple 执行索引赋值", unwrapped.Message);
@@ -178,11 +162,8 @@ public class E2ExecutionIntegrityRegressionsTests
             t[0] <- 9
             """;
 
-        var interpreter = new LangInterpreter();
-        var bytecode = new BytecodeCompiler().Compile(
-            interpreter.Build(code, "t244_tuple_vm.old8"), "t244_tuple_vm");
         var error = Assert.ThrowsAny<Exception>(() =>
-            new Old8Lang.Bytecode.VM.VirtualMachine(bytecode).Execute());
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code, "t244_tuple_vm.old8"));
         Assert.IsType<TypeError>(error);
     }
 
@@ -194,10 +175,9 @@ public class E2ExecutionIntegrityRegressionsTests
             x <- arr[1.5]
             """;
 
-        var interpreter = new LangInterpreter();
-        var action = Old8Lang.Compiler.Compiler.Compile(
-            interpreter.Build(code, "t261_index_il.old8"), "t261_index_il", interpreter);
-        var error = Unwrap(Assert.ThrowsAny<Exception>(action));
+        var actionError = Assert.ThrowsAny<Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "t261_index_il"));
+        var error = Unwrap(actionError);
         Assert.Contains("索引类型不匹配", error.Message);
     }
 
@@ -209,11 +189,8 @@ public class E2ExecutionIntegrityRegressionsTests
             x <- arr["x"]
             """;
 
-        var interpreter = new LangInterpreter();
-        var bytecode = new BytecodeCompiler().Compile(
-            interpreter.Build(code, "t261_index_vm.old8"), "t261_index_vm");
         var error = Assert.ThrowsAny<Exception>(() =>
-            new Old8Lang.Bytecode.VM.VirtualMachine(bytecode).Execute());
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code, "t261_index_vm.old8"));
         Assert.IsType<TypeError>(error);
     }
 }

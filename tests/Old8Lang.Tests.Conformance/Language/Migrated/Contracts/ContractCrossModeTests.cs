@@ -1,4 +1,3 @@
-using Old8Lang.Error;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Contracts;
 

@@ -1,13 +1,9 @@
 using System.Reflection.Emit;
-using Old8Lang.Runtime.IlSupport;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.Generators;
-using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Visitor;
 using Old8Lang.Compiler.CodeGeneration;
-using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
@@ -29,11 +25,11 @@ public abstract class AsyncSequenceInstanceMethodBase : BaseInstanceMethod, IIlN
 
     public override string[] Names => [Descriptor.Name];
     public override Type TargetType => _targetType;
-    public override string[]? ParameterNames => Descriptor.ParameterNames;
+    public override string[] ParameterNames => Descriptor.ParameterNames;
     public override int MinParameterCount => Descriptor.MinParameterCount;
     public override int MaxParameterCount => Descriptor.MaxParameterCount;
-    public override string? Documentation => Descriptor.Documentation;
-    public override Type? DeclaredReturnType => Descriptor.Name switch
+    public override string Documentation => Descriptor.Documentation;
+    public override Type DeclaredReturnType => Descriptor.Name switch
     {
         "AsAsync" or "ParallelMap" or "Buffer" or "WithCancellation" => typeof(NativeAsyncSequenceValue),
         "ToListAsync" or "ForEachAsync" => typeof(Task<object?>),
@@ -153,7 +149,7 @@ public sealed class AsAsyncInstanceMethod(AsyncSequenceOperationDescriptor descr
             typeof(AsyncSequenceInstanceRuntime).GetMethod(nameof(AsyncSequenceInstanceRuntime.AsAsync))!);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is NativeAsyncSequenceValue asyncSequence) return asyncSequence;
         return AsyncSequenceInstanceRuntime.AsAsyncVm(instance);
@@ -254,7 +250,7 @@ public sealed class AsyncSequenceOperationInstanceMethod(AsyncSequenceOperationD
             typeof(AsyncSequenceInstanceRuntime).GetMethod(methodName)!);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         return Descriptor.Name switch
         {

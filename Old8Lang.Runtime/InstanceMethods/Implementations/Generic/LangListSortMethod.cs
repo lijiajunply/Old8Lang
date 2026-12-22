@@ -20,24 +20,24 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 public class LangListSortMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
 {
     public override string[] Names => ["Sort", "sort"];
-    public override string[]? ParameterNames => ["comparer"];
+    public override string[] ParameterNames => ["comparer"];
     public override int MinParameterCount => 0;
     public override int MaxParameterCount => 1;
 
     /// <summary>
     /// 参数类型：无参数
     /// </summary>
-    public override Type?[]? ParameterTypes => [typeof(FuncLangValue)];
+    public override Type?[] ParameterTypes => [typeof(FuncLangValue)];
 
     /// <summary>
     /// 返回类型
     /// </summary>
-    public override Type? DeclaredReturnType => typeof(ListLangValue);
+    public override Type DeclaredReturnType => typeof(ListLangValue);
 
     /// <summary>
     /// 方法文档
     /// </summary>
-    public override string? Documentation => "对列表进行升序排序";
+    public override string Documentation => "对列表进行升序排序";
 
     protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
         VariateManager manager, SourcePosition position)
@@ -193,7 +193,7 @@ public class LangListSortMethod : BaseLangListMethod, IIlNativeValueInstanceMeth
         return TargetType == typeof(ArrayLangValue) ? typeof(object?[]) : typeof(List<object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is ILangList langList)
         {
@@ -282,7 +282,7 @@ public class LangListSortMethod : BaseLangListMethod, IIlNativeValueInstanceMeth
                 if (result is int intResult) return intResult;
                 return Convert.ToInt32(result);
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 return ArraySortVmSupport.Compare(a, b);
             }

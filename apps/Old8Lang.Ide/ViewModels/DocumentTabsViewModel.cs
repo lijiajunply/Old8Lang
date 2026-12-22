@@ -19,8 +19,7 @@ public sealed class DocumentTabsViewModel
         {
             fullPath = Path.GetFullPath(path);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 非法路径按原文比较，交由后端返回目标不存在。
         }
 

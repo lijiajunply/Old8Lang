@@ -1,4 +1,3 @@
-using Old8Lang.Runtime;
 using System.Diagnostics;
 using Old8Lang.Compiler.Persistence;
 using Old8Lang.Interpreter;
@@ -167,7 +166,7 @@ public class BuildDllCommand : ICommand
             {
                 dslDependencies = ResolveDslDependencies(inputFile);
             }
-            catch (Exception e)
+            catch (Exception e) when (e is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 ExecutionOutput.WriteLine($"错误: DSL 插件配置无效: {e.Message}");
                 return 1;

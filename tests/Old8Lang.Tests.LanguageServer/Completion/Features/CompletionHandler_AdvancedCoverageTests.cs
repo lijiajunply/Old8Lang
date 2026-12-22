@@ -33,8 +33,8 @@ public class CompletionHandler_AdvancedCoverageTests
 
         var sizeItem = items.FirstOrDefault(i => i.Label == "size");
         var countItem = items.FirstOrDefault(i => i.Label == "count");
-        Assert.NotNull(sizeItem);
-        Assert.NotNull(countItem);
+        Assert.Contains(items, i => i.Label == "size");         Assert.NotNull(sizeItem);
+        Assert.Contains(items, i => i.Label == "count");         Assert.NotNull(countItem);
         Assert.Equal(CompletionItemKind.Method, sizeItem.Kind);
         Assert.Contains("获取元素数量", sizeItem.Documentation?.String ?? string.Empty);
     }
@@ -57,8 +57,8 @@ public class CompletionHandler_AdvancedCoverageTests
 
         var powerItem = items.FirstOrDefault(i => i.Label == "Power");
         var sqrtItem = items.FirstOrDefault(i => i.Label == "Sqrt");
-        Assert.NotNull(powerItem);
-        Assert.NotNull(sqrtItem);
+        Assert.Contains(items, i => i.Label == "Power");         Assert.NotNull(powerItem);
+        Assert.Contains(items, i => i.Label == "Sqrt");         Assert.NotNull(sqrtItem);
         Assert.Equal(CompletionItemKind.Function, powerItem.Kind);
         Assert.Equal(CompletionItemKind.Function, sqrtItem.Kind);
     }

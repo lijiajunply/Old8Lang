@@ -2,11 +2,7 @@ using System.Reflection.Emit;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Bytecode.Closures;
-using Old8Lang.Bytecode.Core;
-using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Compiler.CodeGeneration;
-using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -21,7 +17,7 @@ public class TaskWithTimeoutMethod : BaseInstanceMethod, IIlNativeValueInstanceM
 {
     public override string[] Names => ["WithTimeout", "withTimeout"];
     public override Type TargetType => typeof(TaskLangValue);
-    public override string[]? ParameterNames => ["timeout"];
+    public override string[] ParameterNames => ["timeout"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 1;
 
@@ -64,7 +60,7 @@ public class TaskWithTimeoutMethod : BaseInstanceMethod, IIlNativeValueInstanceM
         return typeof(Task<object>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is not TaskLangValue task)
             throw new ArgumentException("WithTimeout 方法的实例必须是 TaskLangValue 类型");

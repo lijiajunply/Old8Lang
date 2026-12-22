@@ -7,7 +7,7 @@ namespace Old8Lang.AST.Expression.Intermediates;
 /// Match / Switch 表达式节点
 /// 语法: switch value { case pattern -> expression ... } 或 match value { case pattern -> expression ... }
 /// </summary>
-public partial class MatchExpression(
+public class MatchExpression(
     LangExpression matchExpression,
     List<MatchCase> matchCases,
     SourcePosition position = default,

@@ -52,7 +52,7 @@ public class InlayHintHandlerTests : IDisposable
         var result = await RequestAsync(handler, _uri);
 
         Assert.NotNull(result);
-        var hints = result!.ToList();
+        var hints = result.ToList();
 
         Assert.Equal(2, hints.Count);
         Assert.Equal("a:", LabelOf(hints[0]));
@@ -133,7 +133,7 @@ public class InlayHintHandlerTests : IDisposable
             var result = await RequestAsync(handler, callUri);
 
             Assert.NotNull(result);
-            Assert.Equal(2, result!.Count());
+            Assert.Equal(2, result.Count());
             Assert.Equal("left:", LabelOf(result.First()));
             Assert.Equal("right:", LabelOf(result.Last()));
         }

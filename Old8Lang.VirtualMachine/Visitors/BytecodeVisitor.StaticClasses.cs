@@ -91,7 +91,7 @@ public partial class BytecodeVisitor
             if (instance.NamedArgs is { Count: > 0 })
             {
                 var namedPairs = instance.NamedArgs.Select(n => (n.Name, n.Value)).ToList();
-                if (!VmStaticClassRegistry.TryReorderNamedArguments<LangExpression>(
+                if (!VmStaticClassRegistry.TryReorderNamedArguments(
                         qualifiedName, instance.Ids, namedPairs, new NullLangValue(node.Position),
                         out var reordered, out var reorderError))
                 {
@@ -155,7 +155,7 @@ public partial class BytecodeVisitor
         if (factoryCall.NamedArgs is { Count: > 0 })
         {
             var namedPairs = factoryCall.NamedArgs.Select(n => (n.Name, n.Value)).ToList();
-            if (!VmStaticClassRegistry.TryReorderNamedArguments<LangExpression>(
+            if (!VmStaticClassRegistry.TryReorderNamedArguments(
                     $"{owner}.Factory.StartNew", factoryCall.Ids, namedPairs, new NullLangValue(node.Position),
                     out var reordered, out var reorderError))
             {

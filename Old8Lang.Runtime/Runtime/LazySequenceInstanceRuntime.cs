@@ -1,5 +1,4 @@
 using Old8Lang.AST.Expression.Intermediates;
-using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Error;
 using Old8Lang.Runtime.IlSupport;
@@ -221,7 +220,7 @@ public static class LazySequenceInstanceRuntime
         NativeLazySequenceRuntime.Shuffle(source, VmSourceEnumerator());
 
     public static bool IsLazyReceiver(object? receiver) =>
-        receiver is NativeLazySequenceValue or Old8Lang.Runtime.IlSupport.IlSyncGenerator;
+        receiver is NativeLazySequenceValue or IlSyncGenerator;
 
     /// <summary>动态接收者（静态类型 object）的分派入口；方法名未知时按语言方法未找到报错。</summary>
     public static object? InvokeDynamic(object? receiver, string methodName, object?[] arguments)

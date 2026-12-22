@@ -205,7 +205,7 @@ public class IdeChangeSignatureImpactTests
 
         var edit = SignatureImpactPresenter.BuildWorkspaceEdit(result);
         Assert.NotNull(edit);
-        Assert.Equal(2, edit!.AffectedFileCount);
+        Assert.Equal(2, edit.AffectedFileCount);
         var mainEdit = edit.EffectiveDocumentChanges.Single(change => change.Uri == mainUri);
         Assert.Equal(4, mainEdit.Version);
         Assert.Equal(2, mainEdit.Edits.Count);
@@ -223,7 +223,7 @@ public class IdeChangeSignatureImpactTests
         Assert.Contains("公开导出", blockedView.ApplyDisabledReason);
         Assert.Null(SignatureImpactPresenter.BuildWorkspaceEdit(blockedPreview));
 
-        var unnamed = SignatureImpactPresenter.Present(result, null);
+        var unnamed = SignatureImpactPresenter.Present(result);
         Assert.Equal("count", unnamed.NewName);
     }
 
@@ -261,7 +261,7 @@ public class IdeChangeSignatureImpactTests
 
                 Assert.NotNull(response);
                 Assert.Equal((mainFile, 0, 6, "times", "count"), captured);
-                Assert.Equal("count", response!.Preview!.NewName);
+                Assert.Equal("count", response.Preview!.NewName);
                 Assert.Equal(tab.DocumentVersion, response.Preview.Files!.Single(file => file.Uri == mainUri).DocumentVersion);
 
                 var previews = new List<WorkspaceEditPreviewItem>();

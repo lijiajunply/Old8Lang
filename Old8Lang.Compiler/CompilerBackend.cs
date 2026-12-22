@@ -17,6 +17,7 @@ public static class CompilerBackend
     public static void Register()
     {
         RuntimeVisitors.RegisterCompiler(static (ilGenerator, local) => new CompilerVisitor(ilGenerator, local));
+        Specialization.CompilerIlSpecialization.Register(new Specialization.CompilerIlSpecializationProvider());
     }
 }
 

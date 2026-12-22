@@ -1,4 +1,3 @@
-using Old8Lang.Runtime;
 
 namespace Old8Lang.Tests.Shared.IO;
 
@@ -10,6 +9,6 @@ public static class TestOutput
     public static TextWriter Out => ExecutionOutput.Out;
     public static TextWriter Error => ExecutionOutput.Error;
 
-    public static void SetOut(TextWriter writer) => ExecutionOutput.SetOut(writer == TestOutput.Out ? null : writer);
-    public static void SetError(TextWriter writer) => ExecutionOutput.SetError(writer == TestOutput.Error ? null : writer);
+    public static void SetOut(TextWriter writer) => ExecutionOutput.SetOut(ReferenceEquals(writer, Console.Out) ? null : writer);
+    public static void SetError(TextWriter writer) => ExecutionOutput.SetError(ReferenceEquals(writer, Console.Error) ? null : writer);
 }

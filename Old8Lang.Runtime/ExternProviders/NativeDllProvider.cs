@@ -156,6 +156,7 @@ public class NativeDllProvider : IExternProvider
             MethodAttributes.RTSpecialName | MethodAttributes.HideBySig | MethodAttributes.Public,
             CallingConventions.Standard,
             [typeof(object), typeof(IntPtr)]);
+        // ReSharper disable once BitwiseOperatorOnEnumWithoutFlags // BCL 反射 Emit 枚举常量组合用法
         ctorBuilder.SetImplementationFlags(MethodImplAttributes.Runtime | MethodImplAttributes.Managed);
 
         // 定义 Invoke 方法
@@ -164,9 +165,10 @@ public class NativeDllProvider : IExternProvider
             MethodAttributes.Public | MethodAttributes.HideBySig | MethodAttributes.NewSlot | MethodAttributes.Virtual,
             returnType,
             paramTypes);
+        // ReSharper disable once BitwiseOperatorOnEnumWithoutFlags // BCL 反射 Emit 枚举常量组合用法
         invokeBuilder.SetImplementationFlags(MethodImplAttributes.Runtime | MethodImplAttributes.Managed);
 
-        return typeBuilder.CreateType()!;
+        return typeBuilder.CreateType();
     }
 
     /// <summary>
@@ -207,6 +209,7 @@ public class NativeDllProvider : IExternProvider
             ConvertCallingConvention(callingConv),
             CharSet.Auto);
         methodBuilder.SetImplementationFlags(
+            // ReSharper disable once BitwiseOperatorOnEnumWithoutFlags // BCL 反射 Emit 枚举常量组合用法
             methodBuilder.GetMethodImplementationFlags() | MethodImplAttributes.PreserveSig);
 
         // 生成同签名的托管包装方法：CLR 在首次调用 P/Invoke 时才解析原生符号，
@@ -226,7 +229,7 @@ public class NativeDllProvider : IExternProvider
             returnType,
             paramTypes);
 
-        var type = typeBuilder.CreateType()!;
+        var type = typeBuilder.CreateType();
         return type.GetMethod(wrapperName)!;
     }
 
@@ -287,7 +290,7 @@ public class NativeDllProvider : IExternProvider
     /// </summary>
     private Type ConvertOld8TypeToCSharpType(string? old8Type)
     {
-        return old8Type?.ToLower() switch
+        return old8Type?.ToLowerInvariant() switch
         {
             "int" => typeof(int),
             "long" => typeof(long),

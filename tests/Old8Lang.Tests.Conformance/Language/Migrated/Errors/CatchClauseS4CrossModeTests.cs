@@ -1,13 +1,12 @@
-using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
-using Old8Lang.Interpreter;
 
+using Old8Lang.Error;
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Errors;
 
 /// <summary>
 /// S4 联合捕获：类型集合任一命中、绑定形式、父子重叠、重复项与后续候选回退。
 /// </summary>
-public partial class CatchClauseS4CrossModeTests
+public class CatchClauseS4CrossModeTests
 {
     private sealed record RunResult(string Output, Exception? Error);
 
@@ -29,7 +28,7 @@ public partial class CatchClauseS4CrossModeTests
         {
             action();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             error = ex;
         }
@@ -41,30 +40,24 @@ public partial class CatchClauseS4CrossModeTests
         return new RunResult(Normalize(writer.ToString()), error);
     }
 
-    private static RunResult RunInterpreter(string code, string file = "catch-s4.old8")
+    private static RunResult ToResult((string Output, Exception? Error) outcome)
     {
-        var interpreter = new LangInterpreter();
-        var program = interpreter.Build(code, file);
-        return Capture(() => program.Run(interpreter.Manager));
-    }
-
-    private static RunResult RunIl(string code, string file = "catch-s4.old8")
-    {
-        var interpreter = new LangInterpreter();
-        var program = interpreter.Build(code, file);
-        return Capture(() => Old8Lang.Compiler.Compiler.Compile(program, file, interpreter)());
-    }
-
-    private static RunResult RunVm(string code, string file = "catch-s4.old8", string? baseDirectory = null)
-    {
-        var interpreter = new LangInterpreter();
-        var program = interpreter.Build(code, file);
-        return Capture(() =>
+        if (outcome.Error is SyntaxError or SemanticError)
         {
-            var bytecode = new Old8Lang.Bytecode.BytecodeCompiler().Compile(program);
-            new Old8Lang.Bytecode.VM.VirtualMachine(bytecode, baseDirectory: baseDirectory).Execute();
-        });
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(outcome.Error).Throw();
+        }
+
+        return new RunResult(Normalize(outcome.Output), outcome.Error);
     }
+
+    private static RunResult RunInterpreter(string code, string file = "catch-s4.old8") =>
+        ToResult(MigratedConformanceBridge.RunOutcome(ExecutionMode.Interpreter, code, file));
+
+    private static RunResult RunIl(string code, string file = "catch-s4.old8") =>
+        ToResult(MigratedConformanceBridge.RunOutcome(ExecutionMode.Il, code, file));
+
+    private static RunResult RunVm(string code, string file = "catch-s4.old8", string? baseDirectory = null) =>
+        ToResult(MigratedConformanceBridge.RunOutcome(ExecutionMode.Vm, code, file, baseDirectory));
 
     private static (RunResult Interpreter, RunResult Il, RunResult Vm) RunAllModes(
         string code, string file = "catch-s4.old8")

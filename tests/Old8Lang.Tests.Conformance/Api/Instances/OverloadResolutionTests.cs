@@ -22,8 +22,8 @@ public class OverloadResolutionTests
         public override Type TargetType => typeof(StringLangValue);
         public override int MinParameterCount => 1;
         public override int MaxParameterCount => 1;
-        public override Type?[]? ParameterTypes => [typeof(IntLangValue)];
-        public override Type? DeclaredReturnType => typeof(StringLangValue);
+        public override Type?[] ParameterTypes => [typeof(IntLangValue)];
+        public override Type DeclaredReturnType => typeof(StringLangValue);
 
         protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
             VariateManager manager, SourcePosition position)
@@ -43,7 +43,7 @@ public class OverloadResolutionTests
             return typeof(StringLangValue);
         }
 
-        protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+        protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
         {
             return "OneParam";
         }
@@ -58,8 +58,8 @@ public class OverloadResolutionTests
         public override Type TargetType => typeof(StringLangValue);
         public override int MinParameterCount => 2;
         public override int MaxParameterCount => 2;
-        public override Type?[]? ParameterTypes => [typeof(IntLangValue), typeof(IntLangValue)];
-        public override Type? DeclaredReturnType => typeof(StringLangValue);
+        public override Type?[] ParameterTypes => [typeof(IntLangValue), typeof(IntLangValue)];
+        public override Type DeclaredReturnType => typeof(StringLangValue);
 
         protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
             VariateManager manager, SourcePosition position)
@@ -79,7 +79,7 @@ public class OverloadResolutionTests
             return typeof(StringLangValue);
         }
 
-        protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+        protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
         {
             return "TwoParams";
         }

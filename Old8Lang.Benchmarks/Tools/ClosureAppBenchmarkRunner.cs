@@ -10,7 +10,6 @@ using Old8Lang.Bytecode;
 using Old8Lang.Bytecode.VM;
 using Old8Lang.Compiler.Persistence;
 using Old8Lang.Hosting;
-using Old8Lang.Interpreter;
 using Old8Lang.Modules.Official;
 
 namespace Old8Lang.Benchmarks.Tools;
@@ -82,8 +81,8 @@ public static class ClosureAppBenchmarkRunner
         OfficialModules.RegisterAll(hostBuilder);
         var host = hostBuilder.Build();
         host.InstallAsDefault();
-        Old8Lang.Compiler.Compiler.CurrentLogLevel = Old8Lang.Compiler.Compiler.LogLevel.Error;
-        Old8Lang.Compiler.Compiler.IlVerificationEnabled = false;
+        Compiler.Compiler.CurrentLogLevel = Compiler.Compiler.LogLevel.Error;
+        Compiler.Compiler.IlVerificationEnabled = false;
 
         var scenarios = GetScenarios();
         if (!string.IsNullOrWhiteSpace(filter))
@@ -422,7 +421,7 @@ public static class ClosureAppBenchmarkRunner
             var interp = host.CreateInterpreter();
             var ast = interp.Build(s.SourceCode);
             var compileSw = Stopwatch.StartNew();
-            var compiled = Old8Lang.Compiler.Compiler.Compile(ast, $"{s.Name}.old8", interp);
+            var compiled = Compiler.Compiler.Compile(ast, $"{s.Name}.old8", interp);
             compileSw.Stop();
 
             long Exec()
@@ -441,8 +440,7 @@ public static class ClosureAppBenchmarkRunner
 
             return CollectSamples(s.Name, "IL", s.Operations, compileSw.Elapsed.TotalMilliseconds, rounds, s.ExpectedResult, Exec);
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException)) {
             return FailMetric(s.Name, "IL", s.Operations, 0, 0, ex.Message);
         }
     }
@@ -476,7 +474,7 @@ public static class ClosureAppBenchmarkRunner
 
             return CollectSamples(s.Name, "VM", s.Operations, compileSw.Elapsed.TotalMilliseconds, rounds, s.ExpectedResult, Exec);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             return FailMetric(s.Name, "VM", s.Operations, 0, 0, ex.Message);
         }
@@ -537,13 +535,13 @@ public static class ClosureAppBenchmarkRunner
                 alc.Unload();
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             return FailMetric(s.Name, "PersistentDLL", s.Operations, 0, 0, ex.Message);
         }
         finally
         {
-            try { Directory.Delete(tempDir, recursive: true); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            try { Directory.Delete(tempDir, recursive: true); } catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) { Trace.TraceWarning("{0}", caughtException); }
         }
     }
 
@@ -632,7 +630,7 @@ public static class ClosureAppBenchmarkRunner
         sb.AppendLine("|---|---|---:|---:|---:|---:|---:|---|---:|---|---|");
         foreach (var m in report.Metrics)
         {
-            sb.AppendLine(
+            sb.AppendLine(CultureInfo.InvariantCulture, 
                 $"| {m.Scenario} | {m.Backend} | {m.MedianMs:F3} | {m.MeanMs:F3} | {m.CvPercent:F1}% | {m.MedianAllocBytes:N0} | {m.BytesPerOp:F2} | {m.Gen0}/{m.Gen1}/{m.Gen2} | {m.CompileMs:F3} | {(m.Verified ? "OK" : "FAIL")} | {m.Error ?? ""} |");
         }
 

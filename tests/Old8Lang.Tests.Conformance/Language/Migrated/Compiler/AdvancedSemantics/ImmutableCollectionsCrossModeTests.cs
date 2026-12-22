@@ -1,12 +1,8 @@
 using System.Diagnostics;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Bytecode;
 using Old8Lang.InstanceMethods.Core;
-using Old8Lang.Interpreter;
-using Xunit;
 using Xunit.Abstractions;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.AdvancedSemantics;
 
@@ -51,30 +47,8 @@ public class ImmutableCollectionsCrossModeTests
     private static string NormalizeVm(string output) =>
         string.Join('\n', output.Split('\n').TakeWhile(line => !line.StartsWith("------------------"))).Trim();
 
-    private static void AssertAllModes(string expected, string code)
-    {
-        var interpreter = Capture(() =>
-        {
-            var interp = new LangInterpreter();
-            interp.Build(code).Run(interp.Manager);
-        });
-        Assert.Equal(expected, interpreter);
-
-        var il = Capture(() =>
-        {
-            var interp = new LangInterpreter();
-            Old8Lang.Compiler.Compiler.Compile(interp.Build(code), "stage4_immutable", interp)();
-        });
-        Assert.Equal(expected, NormalizeIl(il));
-
-        var vm = Capture(() =>
-        {
-            var interp = new LangInterpreter();
-            var bytecode = new BytecodeCompiler().Compile(interp.Build(code));
-            new VM(bytecode).Execute();
-        });
-        Assert.Equal(expected, NormalizeVm(vm));
-    }
+    private static void AssertAllModes(string expected, string code) =>
+        Assert.Equal(expected, MigratedConformanceBridge.VerifyAllModesAgree(code).Trim());
 
     private const string SnapshotMatrixCode = """
         base <- {1, 2, 3}
@@ -200,11 +174,11 @@ public class ImmutableCollectionsCrossModeTests
     [Fact]
     public void HostBridgeUnwrapAndInvokeIsolateFrozenSnapshots()
     {
-        var frozenList = new ListLangValue(new List<LangValueType>
-        {
+        var frozenList = new ListLangValue(
+        [
             new IntLangValue(1),
             new IntLangValue(2)
-        }).ToImmutable();
+        ]).ToImmutable();
         Assert.True(frozenList.IsImmutable);
 
         var nativeList = Assert.IsType<List<object?>>(IlValueBridge.Unwrap(frozenList));

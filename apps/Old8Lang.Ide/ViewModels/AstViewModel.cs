@@ -46,25 +46,25 @@ public partial class AstViewModel : ViewModelBase
     private AstNodeDto? _lastValidRoot;
 
     [ObservableProperty]
-    private string _statusText = "等待打开 .old8 文档";
+    public partial string StatusText { get; set; } = "等待打开 .old8 文档";
 
     [ObservableProperty]
-    private bool _isSupported;
+    public partial bool IsSupported { get; set; }
 
     [ObservableProperty]
-    private string _versionBadge = "v-";
+    public partial string VersionBadge { get; set; } = "v-";
 
     [ObservableProperty]
-    private bool _isStale;
+    public partial bool IsStale { get; set; }
 
     [ObservableProperty]
-    private bool _hasParseError;
+    public partial bool HasParseError { get; set; }
 
     [ObservableProperty]
-    private string _searchQuery = "";
+    public partial string SearchQuery { get; set; } = "";
 
     [ObservableProperty]
-    private AstTreeItemViewModel? _selectedNode;
+    public partial AstTreeItemViewModel? SelectedNode { get; set; }
 
     public ObservableCollection<AstTreeItemViewModel> RootNodes { get; } = [];
     public ObservableCollection<PropertyKeyValue> SelectedProperties { get; } = [];
@@ -86,7 +86,11 @@ public partial class AstViewModel : ViewModelBase
         }
     }
 
-    partial void OnSearchQueryChanged(string value) => RebuildTree();
+    partial void OnSearchQueryChanged(string value)
+    {
+        _ = value;
+        RebuildTree();
+    }
 
     public void ApplySnapshot(AstSnapshotDto? snapshot)
     {

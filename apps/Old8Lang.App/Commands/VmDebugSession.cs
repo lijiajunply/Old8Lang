@@ -1,4 +1,3 @@
-using Old8Lang.Runtime;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Debugger;
 using Old8Lang.Bytecode.VM;
@@ -24,7 +23,7 @@ public static class VmDebugSession
 
     /// <summary>创建绑定到指定调试器的暂停处理器</summary>
     public static Action<VirtualMachine, CallFrame, Instruction> CreateHandler(VMDebugger debugger) =>
-        (vm, frame, instruction) => Handle(debugger, frame, instruction);
+        (_, frame, instruction) => Handle(debugger, frame, instruction);
 
     private static void Handle(VMDebugger debugger, CallFrame frame, Instruction instruction)
     {

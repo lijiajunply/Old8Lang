@@ -33,13 +33,6 @@ public class ILGenerationCache
     private readonly Dictionary<string, Action<ILGenerator>> _typeConversionCache = new();
 
     /// <summary>
-    /// 静态构造函数，初始化常用 IL 模式
-    /// </summary>
-    static ILGenerationCache()
-    {
-    }
-
-    /// <summary>
     /// 获取或缓存 MethodInfo
     /// </summary>
     /// <param name="type">类型</param>

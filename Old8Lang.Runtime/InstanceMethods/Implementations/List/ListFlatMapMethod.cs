@@ -51,7 +51,7 @@ public class ListFlatMapMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
                     result.Add(transformed);
                 }
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 忽略转换错误
             }
@@ -112,7 +112,7 @@ public class ListFlatMapMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
                     result.Add(IlValueBridge.Unwrap(transformed));
                 }
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 忽略转换错误
             }
@@ -126,7 +126,7 @@ public class ListFlatMapMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
         return typeof(List<object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is List<object?> list && arguments.Length > 0)
         {
@@ -150,7 +150,7 @@ public class ListFlatMapMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
                         result.Add(transformed);
                     }
                 }
-                catch
+                catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     // 忽略转换错误
                 }

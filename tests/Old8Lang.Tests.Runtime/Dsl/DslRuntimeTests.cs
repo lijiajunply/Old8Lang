@@ -1,4 +1,3 @@
-using Old8Lang.Compiler;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime.Dsl;
 using Old8Lang.Tests.Shared.Dsl;
@@ -103,7 +102,7 @@ public class DslRuntimeTests
         var first = new DslPluginDirectory("host-a");
         first.Register(new EchoDslPluginFactory());
         var second = new DslPluginDirectory("host-b");
-        second.Register(new AliasEchoPluginFactory("test.echo", "echo"));
+        second.Register(new AliasEchoPluginFactory("test.echo"));
 
         var firstValue = DslRuntime.Execute(first, CreateRequest(body: "a"));
         var secondValue = DslRuntime.Execute(second, CreateRequest(body: "b"));

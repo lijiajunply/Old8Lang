@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Runtime.Loader;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
@@ -425,7 +424,7 @@ public class TypedClosureOptimizationTests
         {
             if (Directory.Exists(tempDir))
             {
-                try { Directory.Delete(tempDir, recursive: true); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+                try { Directory.Delete(tempDir, recursive: true); } catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
             }
         }
     }

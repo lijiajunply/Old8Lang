@@ -207,7 +207,7 @@ public sealed class IlAsyncGeneratorStream(Func<IlAsyncYieldEmitter, Task<object
             {
                 _emitter.Complete();
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 _emitter.Fail(ex);
             }
@@ -405,6 +405,7 @@ public sealed class IlAsyncLoopEnumerator : IDisposable
 
         if (source is IEnumerable syncEnumerable)
         {
+            // ReSharper disable once GenericEnumeratorNotDisposed
             return new IlAsyncLoopEnumerator(syncEnumerable.GetEnumerator());
         }
 
@@ -477,14 +478,14 @@ public sealed class IlAsyncLoopEnumerator : IDisposable
     {
         if (current is DictionaryEntry entry)
         {
-            current = new object?[] { entry.Key, entry.Value };
+            current = new[] { entry.Key, entry.Value };
         }
         else if (current is not null)
         {
             var type = current.GetType();
             if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(KeyValuePair<,>))
             {
-                current = new object?[]
+                current = new[]
                 {
                     type.GetProperty("Key")?.GetValue(current),
                     type.GetProperty("Value")?.GetValue(current)
@@ -492,7 +493,7 @@ public sealed class IlAsyncLoopEnumerator : IDisposable
             }
         }
 
-        return Old8Lang.Execution.RestDestructuringRuntime.StageTupleFixed(current, count);
+        return Execution.RestDestructuringRuntime.StageTupleFixed(current, count);
     }
 
     /// <summary>

@@ -20,6 +20,7 @@ public class WebSocketClientTests
         var serverRelease = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var server = Task.Run(async () =>
         {
+            // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
             using var peer = await listener.AcceptTcpClientAsync();
             var stream = peer.GetStream();
             var request = new List<byte>();
@@ -74,6 +75,7 @@ public class WebSocketClientTests
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
         var server = Task.Run(async () =>
         {
+            // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
             using var peer = await listener.AcceptTcpClientAsync();
             var stream = peer.GetStream();
             var request = new List<byte>();

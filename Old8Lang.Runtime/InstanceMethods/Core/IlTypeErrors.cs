@@ -150,12 +150,12 @@ public static class IlTypeErrors
     }
 
     /// <summary>逻辑运算符的操作数不是布尔值（与 VM 的 TYPE_ERROR 一致）。</summary>
-    public static object? ThrowLogicOperandMismatch(string actualType)
+    public static object ThrowLogicOperandMismatch(string actualType)
         => throw new TypeError(new SourcePosition(),
             $"类型不匹配: 期望 bool，但得到 {actualType}。逻辑运算符的操作数必须是布尔类型");
 
     /// <summary>对不支持的类型执行运算（与 VM 的 INVALID_OPERATION_ERROR 一致）。</summary>
-    public static object? ThrowInvalidOperation(string message)
+    public static object ThrowInvalidOperation(string message)
         => throw new InvalidOperationError(new SourcePosition(), message);
 
     /// <summary>
@@ -166,7 +166,7 @@ public static class IlTypeErrors
     /// 中断（异常会绕过语言层 try/catch），不如在调用点发射本方法，运行期抛可捕获的
     /// 语言异常。
     /// </remarks>
-    public static object? ThrowMethodNotFound(string className, string methodName, int line, int column)
+    public static object ThrowMethodNotFound(string className, string methodName, int line, int column)
         => throw new MethodNotFoundError(new SourcePosition(line, column), methodName, className);
 
     /// <summary>
@@ -176,22 +176,22 @@ public static class IlTypeErrors
     /// 消息不带 <c>参数错误：</c> 前缀，由 <see cref="ArgumentError"/> 统一补齐，
     /// 从而与解释器 <c>FuncLangValue</c> 抛出的措辞完全一致。
     /// </remarks>
-    public static object? ThrowArgument(string message, int line, int column)
+    public static object ThrowArgument(string message, int line, int column)
         => throw new ArgumentError(new SourcePosition(line, column), message);
 
     /// <summary>
     /// 当前类没有父类却使用 <c>super</c>（与解释器/虚拟机的 INVALID_OPERATION_ERROR 同文）。
     /// </summary>
-    public static object? ThrowNoParentClass(string className, int line, int column)
+    public static object ThrowNoParentClass(string className, int line, int column)
         => throw new InvalidOperationError(new SourcePosition(line, column), $"类 '{className}' 没有父类");
 
     /// <summary>函数参数类型不匹配。</summary>
-    public static object? ThrowParameterMismatch(string expected, string actual, string parameterName)
+    public static object ThrowParameterMismatch(string expected, string actual, string parameterName)
         => throw new TypeError(new SourcePosition(), expected, actual,
             $"参数 '{parameterName}' 类型不匹配");
 
     /// <summary>函数参数类型不匹配（带调用点位置，供 <c>super</c> 调用点发射）。</summary>
-    public static object? ThrowParameterMismatchAt(string expected, string actual, string parameterName, int line, int column)
+    public static object ThrowParameterMismatchAt(string expected, string actual, string parameterName, int line, int column)
         => throw new TypeError(new SourcePosition(line, column), expected, actual,
             $"参数 '{parameterName}' 类型不匹配");
 
@@ -210,7 +210,7 @@ public static class IlTypeErrors
         if (expectedType == typeof(object) || expectedType.ContainsGenericParameters)
             return value;
 
-        var native = value is Old8Lang.AST.Expression.LangValueType langValue ? IlValueBridge.UnwrapDynamic(langValue) : value;
+        var native = value is AST.Expression.LangValueType langValue ? IlValueBridge.UnwrapDynamic(langValue) : value;
         var targetType = Nullable.GetUnderlyingType(expectedType) ?? expectedType;
 
         if (native is null or NullLangValue)
@@ -224,7 +224,7 @@ public static class IlTypeErrors
             return native;
 
         if (targetType == typeof(double) && native is int or char)
-            return Convert.ToDouble(native);
+            return Convert.ToDouble(native, CultureInfo.InvariantCulture);
 
         if (targetType == typeof(int) && native is char charValue)
             return (int)charValue;
@@ -255,12 +255,12 @@ public static class IlTypeErrors
         => throw new TypeError(new SourcePosition(), "int", actual, "索引类型不匹配");
 
     /// <summary>函数返回值类型不匹配。</summary>
-    public static object? ThrowReturnMismatch(string expected, string actual)
+    public static object ThrowReturnMismatch(string expected, string actual)
         => throw new TypeError(new SourcePosition(), expected, actual,
             "返回值类型不匹配");
 
     /// <summary>带类型注解的变量赋值类型不匹配。</summary>
-    public static object? ThrowAssignmentMismatch(string expected, string actual, string variableName)
+    public static object ThrowAssignmentMismatch(string expected, string actual, string variableName)
         => throw new TypeError(new SourcePosition(), expected, actual,
             $"变量 '{variableName}' 赋值类型不匹配");
 
@@ -280,7 +280,7 @@ public static class IlTypeErrors
     }
 
     /// <summary>对 const（只读）变量重赋值；与解释器的只读诊断保持一致。</summary>
-    public static object? ThrowReadonlyAssignment(string actualType, string variableName)
+    public static object ThrowReadonlyAssignment(string actualType, string variableName)
         => throw new TypeError(new SourcePosition(), "any", actualType,
             $"不能修改 const 变量 '{variableName}'（只读变量不可重新赋值）");
 

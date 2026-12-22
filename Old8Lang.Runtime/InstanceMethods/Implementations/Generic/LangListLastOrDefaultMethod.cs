@@ -18,7 +18,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 public class LangListLastOrDefaultMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
 {
     public override string[] Names => ["LastOrDefault", "lastOrDefault"];
-    public override string[]? ParameterNames => ["defaultValue"];
+    public override string[] ParameterNames => ["defaultValue"];
     public override int MinParameterCount => 0;
     public override int MaxParameterCount => 1;
 

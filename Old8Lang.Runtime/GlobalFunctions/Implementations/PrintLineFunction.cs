@@ -16,7 +16,7 @@ public sealed class PrintLineFunction : BaseGlobalFunction
 {
     public override string[] Names => ["PrintLine", "printLine"];
     public override string[] ParameterNames => ["values"];
-    public override string? Documentation => "打印一行并换行";
+    public override string Documentation => "打印一行并换行";
 
     public override int MinParameterCount => 0;
 
@@ -73,6 +73,6 @@ public sealed class PrintLineFunction : BaseGlobalFunction
     private static string ToString(object? value)
     {
         // 与 ToStr() 同一套格式化：集合/字典/元组不再打印 .NET 类型名
-        return Runtime.VMValueFormatter.ToDisplayString(value);
+        return VMValueFormatter.ToDisplayString(value);
     }
 }

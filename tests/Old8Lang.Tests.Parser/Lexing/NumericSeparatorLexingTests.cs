@@ -2,7 +2,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Statement;
 using Old8Lang.Error;
 using Old8Lang.LangParser;
-using Old8Lang.Tests.Parser.Infrastructure;
+using System.Globalization;
 
 namespace Old8Lang.Tests.Parser.Lexing;
 
@@ -34,7 +34,7 @@ public class NumericSeparatorLexingTests
         var program = ParserTestHost.Parse($"x <- {expression}");
         var set = Assert.IsType<SetStatement>(Assert.Single(program.OtherStatements));
         var literal = Assert.IsType<ScalarLiteralExpression>(set.Value);
-        Assert.Equal(expected, Convert.ToDouble(literal.LiteralValue, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(expected, Convert.ToDouble(literal.LiteralValue, CultureInfo.InvariantCulture));
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public class NumericSeparatorLexingTests
     {
         var error = Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse(code));
         Assert.Equal(1, error.Position.Line);
-        Assert.Equal(code.Contains("__") ? code.IndexOf("__") : code.IndexOf('_'), error.Position.Column);
+        Assert.Equal(code.Contains("__") ? code.IndexOf("__", StringComparison.Ordinal) : code.IndexOf('_'), error.Position.Column);
         Assert.Contains("数字分隔符", error.Message);
     }
 

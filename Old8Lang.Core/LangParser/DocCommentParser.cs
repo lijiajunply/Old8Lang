@@ -36,7 +36,7 @@ public static class DocCommentParser
             .Select(line => line.Trim())
             .ToList();
 
-        var linesPreserveIndent = rawComment.Split(['\n', '\r'], StringSplitOptions.RemoveEmptyEntries)
+        _ = rawComment.Split(['\n', '\r'], StringSplitOptions.RemoveEmptyEntries)
             .ToList();
 
         if (linesTrimmed.Count == 0)
@@ -75,7 +75,7 @@ public static class DocCommentParser
     /// </summary>
     private static DocStyle DetectStyle(List<string> lines)
     {
-        var allText = string.Join(" ", lines).ToLower();
+        var allText = string.Join(" ", lines).ToLowerInvariant();
 
         // 检测 JavaDoc 风格 (@param, @return, @throws)
         if (Regex.IsMatch(allText, @"@param|@return|@throws"))
@@ -125,7 +125,7 @@ public static class DocCommentParser
 
         foreach (var line in lines)
         {
-            var lowerLine = line.ToLower();
+            var lowerLine = line.ToLowerInvariant();
 
             // 检测章节标题
             if (lowerLine.StartsWith("args:") || lowerLine.StartsWith("arguments:") ||

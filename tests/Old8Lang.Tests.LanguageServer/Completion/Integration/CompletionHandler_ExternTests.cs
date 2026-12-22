@@ -27,11 +27,11 @@ public class CompletionHandler_ExternTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         var externKeyword = items.FirstOrDefault(i => i.Label == "extern");
-        Assert.NotNull(externKeyword); Assert.IsAssignableFrom<object>(externKeyword);
+        Assert.Contains(items, i => i.Label == "extern");         Assert.NotNull(externKeyword);
         Assert.Equal(CompletionItemKind.Keyword, externKeyword.Kind);
 
         output.WriteLine($"Found {items.Count} items");
@@ -55,11 +55,11 @@ public class CompletionHandler_ExternTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         var importKeyword = items.FirstOrDefault(i => i.Label == "import");
-        Assert.NotNull(importKeyword); Assert.IsAssignableFrom<object>(importKeyword);
+        Assert.Contains(items, i => i.Label == "import");         Assert.NotNull(importKeyword);
         Assert.Equal(CompletionItemKind.Keyword, importKeyword.Kind);
 
         output.WriteLine($"Found {items.Count} items");
@@ -81,11 +81,11 @@ public class CompletionHandler_ExternTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         var fromKeyword = items.FirstOrDefault(i => i.Label == "from");
-        Assert.NotNull(fromKeyword); Assert.IsAssignableFrom<object>(fromKeyword);
+        Assert.Contains(items, i => i.Label == "from");         Assert.NotNull(fromKeyword);
         Assert.Equal(CompletionItemKind.Keyword, fromKeyword.Kind);
 
         output.WriteLine($"Found {items.Count} items");
@@ -107,11 +107,11 @@ public class CompletionHandler_ExternTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         var asKeyword = items.FirstOrDefault(i => i.Label == "as");
-        Assert.NotNull(asKeyword); Assert.IsAssignableFrom<object>(asKeyword);
+        Assert.Contains(items, i => i.Label == "as");         Assert.NotNull(asKeyword);
         Assert.Equal(CompletionItemKind.Keyword, asKeyword.Kind);
 
         output.WriteLine($"Found {items.Count} items");
@@ -133,7 +133,7 @@ public class CompletionHandler_ExternTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         var importKeywords = new[] { "import", "from", "as", "extern" };
@@ -145,8 +145,8 @@ public class CompletionHandler_ExternTests(ITestOutputHelper output)
             {
                 output.WriteLine($"Keyword '{keyword}' not found in completions");
             }
-            Assert.NotNull(keywordItem); Assert.IsAssignableFrom<object>(keywordItem);
-            Assert.NotNull(keywordItem); Assert.IsAssignableFrom<object>(keywordItem);
+            Assert.Contains(items, i => i.Label == keyword);             Assert.NotNull(keywordItem);
+            Assert.Contains(items, i => i.Label == keyword);             Assert.NotNull(keywordItem);
             Assert.Equal(CompletionItemKind.Keyword, keywordItem.Kind);
         }
 
@@ -174,7 +174,7 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
 
@@ -208,11 +208,11 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         var cprintFunc = items.FirstOrDefault(i => i.Label == "CPrint");
-        Assert.NotNull(cprintFunc); Assert.IsAssignableFrom<object>(cprintFunc);
+        Assert.Contains(items, i => i.Label == "CPrint");         Assert.NotNull(cprintFunc);
         Assert.Equal(CompletionItemKind.Function, cprintFunc.Kind);
 
         output.WriteLine($"Found {items.Count} items");
@@ -239,11 +239,11 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         var mathVar = items.FirstOrDefault(i => i.Label == "math");
-        Assert.NotNull(mathVar); Assert.IsAssignableFrom<object>(mathVar);
+        Assert.Contains(items, i => i.Label == "math");         Assert.NotNull(mathVar);
         Assert.Equal(CompletionItemKind.Variable, mathVar.Kind);
 
         output.WriteLine($"Found {items.Count} items");
@@ -271,7 +271,7 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
 
@@ -302,11 +302,11 @@ func main() -> void {
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         var globalCounterVar = items.FirstOrDefault(i => i.Label is "counter" or "getGlobalCounter");
-        Assert.NotNull(globalCounterVar); Assert.IsAssignableFrom<object>(globalCounterVar);
+        Assert.Contains(items, i => i.Label is "counter" or "getGlobalCounter");         Assert.NotNull(globalCounterVar);
 
         output.WriteLine($"Found {items.Count} items");
     }

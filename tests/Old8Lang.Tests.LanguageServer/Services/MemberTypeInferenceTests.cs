@@ -145,7 +145,7 @@ public class MemberTypeInferenceTests
         }, CancellationToken.None);
 
         Assert.NotNull(sig);
-        Assert.Equal(1, sig!.ActiveParameter);
+        Assert.Equal(1, sig.ActiveParameter);
         var info = Assert.Single(sig.Signatures);
         Assert.Contains("rpm:int", info.Label);
         Assert.Contains("turbo:bool", info.Label);
@@ -193,7 +193,7 @@ public class MemberTypeInferenceTests
         }, CancellationToken.None);
 
         Assert.NotNull(hoverResult);
-        Assert.Contains("deposit", hoverResult!.Contents.MarkupContent!.Value);
+        Assert.Contains("deposit", hoverResult.Contents.MarkupContent!.Value);
     }
 
     [Fact]

@@ -160,6 +160,6 @@ public static class AtomicFile
                 File.Delete(path);
             }
         }
-        catch (IOException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+        catch (IOException caughtException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
     }
 }

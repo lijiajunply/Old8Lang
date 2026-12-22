@@ -1,4 +1,3 @@
-using Old8Lang.Runtime;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -74,7 +73,7 @@ public sealed class DapCommand : ICommand
         {
             listener.Start();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             ExecutionOutput.ErrorWriteLine($"[Old8Lang DAP] 无法监听 {listen}: {ex.Message}");
             return 1;

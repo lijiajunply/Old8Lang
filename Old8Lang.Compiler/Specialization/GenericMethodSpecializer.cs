@@ -3,11 +3,7 @@ using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Expression;
-using Old8Lang.Syntax;
 using Old8Lang.Compiler.CodeGeneration;
-using Old8Lang.Error;
-using Old8Lang.Error.Enhanced;
-using Old8Lang.Execution;
 using Old8Lang.TypeSystem;
 
 using Old8Lang.AST.Visitor;
@@ -17,7 +13,7 @@ namespace Old8Lang.Compiler.Specialization;
 /// <summary>
 /// 泛型方法特化器，用于为泛型函数创建具体的类型特化版本
 /// </summary>
-public static partial class GenericMethodSpecializer
+public static class GenericMethodSpecializer
 {
     /// <summary>
     /// 从调用参数类型推断泛型类型参数
@@ -91,7 +87,7 @@ public static partial class GenericMethodSpecializer
 
         var manager = local.Interpreter?.TypeAnnotationManager ??
                       new TypeAnnotationManager(local.Interpreter?.Manager ??
-                                                new Old8Lang.Interpreter.VariateManager());
+                                                new Interpreter.VariateManager());
         var inference = new GenericTypeInference(manager)
         {
             ClassTypeResolver = name =>
@@ -143,7 +139,7 @@ public static partial class GenericMethodSpecializer
     /// <summary>
     /// 从 IL 局部元数据还原调用实参的源类型（含显式注解与逻辑集合元素类型）。
     /// </summary>
-    private static ITypeInfo? ResolveLocalSourceType(LocalManager local, LangId id)
+    internal static ITypeInfo? ResolveLocalSourceType(LocalManager local, LangId id)
     {
         if (local.NarrowedVarTypes.TryGetValue(id.IdName, out var narrowed))
         {
@@ -176,7 +172,7 @@ public static partial class GenericMethodSpecializer
         return null;
     }
 
-    private static ITypeInfo ResolveSourceAnnotation(string annotation, LocalManager local)
+    internal static ITypeInfo ResolveSourceAnnotation(string annotation, LocalManager local)
     {
         var trimmed = annotation.Trim();
         if (trimmed.StartsWith("const ", StringComparison.OrdinalIgnoreCase))
@@ -303,8 +299,7 @@ public static partial class GenericMethodSpecializer
                 BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static);
             return property is null ? null : ClrTypeLowering.FromClrType(property.PropertyType);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is TargetInvocationException or AmbiguousMatchException or ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
             return null;
         }
     }
@@ -325,7 +320,7 @@ public static partial class GenericMethodSpecializer
                 continue;
             }
 
-            MatchTypePattern(annotation!, argumentTypes[i], mapping);
+            MatchTypePattern(annotation, argumentTypes[i], mapping);
         }
 
         return mapping.Count == 0 ? null : mapping;
@@ -464,14 +459,14 @@ public static partial class GenericMethodSpecializer
             }
         }
 
-        return FuncLangValue.GetItemType(funcValue.BlockStatement, inferenceLocal);
+        return FuncReturnTypeInferenceHelper.GetItemType(funcValue.BlockStatement, inferenceLocal);
     }
 
     /// <summary>
     /// 为返回类型推断与特化方法体创建独立的局部管理器，
     /// 避免推断副作用写回调用点或外层管理器的状态。
     /// </summary>
-    private static LocalManager CreateInferenceLocal(LocalManager local, GenericTypeResolver resolver)
+    internal static LocalManager CreateInferenceLocal(LocalManager local, GenericTypeResolver resolver)
     {
         var inferenceLocal = new LocalManager
         {
@@ -518,4 +513,12 @@ public static partial class GenericMethodSpecializer
 
         return inferenceLocal;
     }
+
+    /// <summary>为泛型函数创建特化版本。</summary>
+    public static MethodInfo CreateSpecialization(
+        FuncLangValue funcValue,
+        Dictionary<string, Type> typeArguments,
+        LocalManager local,
+        IReadOnlyDictionary<string, string>? sourceTypeNames = null) =>
+        GenericMethodSpecializationEmitter.CreateSpecialization(funcValue, typeArguments, local, sourceTypeNames);
 }

@@ -138,7 +138,7 @@ internal static class ArraySortVmSupport
             if (la.Greater(lb)) return 1;
             return 0;
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             // 忽略，走字符串兜底
         }
@@ -149,7 +149,7 @@ internal static class ArraySortVmSupport
             var sb = Convert.ToString(b, CultureInfo.InvariantCulture) ?? string.Empty;
             return string.CompareOrdinal(sa, sb);
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             return 0;
         }

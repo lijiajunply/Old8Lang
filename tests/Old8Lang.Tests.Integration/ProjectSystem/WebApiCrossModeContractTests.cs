@@ -16,16 +16,15 @@ namespace Old8Lang.Tests.Integration.ProjectSystem;
 public class WebApiCrossModeContractTests : IDisposable
 {
     private readonly string _tempDir;
-    private readonly string _templatesHome;
     private readonly WebApiCliHarness _harness;
 
     public WebApiCrossModeContractTests()
     {
         _tempDir = Path.Combine(Path.GetTempPath(), $"old8_webapi_contract_{Guid.NewGuid():N}");
-        _templatesHome = Path.Combine(_tempDir, ".templates-home");
+        var templatesHome = Path.Combine(_tempDir, ".templates-home");
         Directory.CreateDirectory(_tempDir);
-        Directory.CreateDirectory(_templatesHome);
-        _harness = new WebApiCliHarness(_templatesHome);
+        Directory.CreateDirectory(templatesHome);
+        _harness = new WebApiCliHarness(templatesHome);
     }
 
     public void Dispose()
@@ -37,8 +36,7 @@ public class WebApiCrossModeContractTests : IDisposable
                 Directory.Delete(_tempDir, recursive: true);
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略临时目录清理错误。
         }
     }
@@ -673,7 +671,8 @@ public class WebApiCrossModeContractTests : IDisposable
             content.Headers.ContentType = MediaTypeHeaderValue.Parse("application/json");
         }
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, uri) { Content = content };
+        using var request = new HttpRequestMessage(HttpMethod.Post, uri);
+        request.Content = content;
         if (chunked)
         {
             request.Headers.TransferEncodingChunked = true;
@@ -694,6 +693,7 @@ public class WebApiCrossModeContractTests : IDisposable
         HttpResponseMessage response,
         int expectedStatus)
     {
+        _ = http;
         Assert.Equal(expectedStatus, (int)response.StatusCode);
         var body = await response.Content.ReadAsStringAsync();
         using var doc = JsonDocument.Parse(body);
@@ -710,10 +710,8 @@ public class WebApiCrossModeContractTests : IDisposable
 
     private static async Task WaitUntilHealthyAsync(int port, TimeSpan timeout)
     {
-        using var http = new HttpClient(new SocketsHttpHandler { UseProxy = false })
-        {
-            Timeout = TimeSpan.FromMilliseconds(500)
-        };
+        using var http = new HttpClient(new SocketsHttpHandler { UseProxy = false });
+        http.Timeout = TimeSpan.FromMilliseconds(500);
         var deadline = DateTime.UtcNow + timeout;
         while (DateTime.UtcNow < deadline)
         {
@@ -725,8 +723,8 @@ public class WebApiCrossModeContractTests : IDisposable
                     return;
                 }
             }
-            catch (OperationCanceledException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
-            catch (HttpRequestException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            catch (OperationCanceledException caughtException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
+            catch (HttpRequestException caughtException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
 
             await Task.Delay(50);
         }
@@ -759,7 +757,7 @@ public class WebApiCrossModeContractTests : IDisposable
         Assert.Fail($"端口 {port} 仍在监听。");
     }
 
-    private static string Combined(Old8Lang.Tests.Shared.Processes.ProcessResult result)
+    private static string Combined(Shared.Processes.ProcessResult result)
         => result.StandardOutput + "\n" + result.StandardError;
 
     private string CreateSubDir(string name)

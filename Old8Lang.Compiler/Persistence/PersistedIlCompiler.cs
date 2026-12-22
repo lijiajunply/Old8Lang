@@ -8,7 +8,6 @@ using System.Text.Json;
 using Old8Lang.AST.Statement;
 using Old8Lang.AST.Visitor;
 using Old8Lang.Compiler.CodeGeneration;
-using Old8Lang.Compiler.Helpers;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
 using Old8Lang.TypeSystem;
@@ -19,7 +18,7 @@ namespace Old8Lang.Compiler.Persistence;
 
 /// <summary>
 /// 基于 .NET 10 <see cref="PersistedAssemblyBuilder"/> 的 Old8Lang 持久化 CLI DLL 编译器。
-/// 与现有内存 <see cref="DynamicMethod"/> 路径共享核心 <see cref="Visitors.CompilerVisitor"/> IL 生成逻辑，
+/// 与现有内存 <see cref="DynamicMethod"/> 路径共享核心 <c>Visitors.CompilerVisitor</c> IL 生成逻辑，
 /// 并将顶层函数、用户类、枚举、闭包与全局静态字段发射到标准 .NET CLI .dll 程序集中。
 /// </summary>
 public static class PersistedIlCompiler
@@ -51,9 +50,15 @@ public static class PersistedIlCompiler
         {
             DeletionAnalysis.Current.Value = DeletionAnalysis.Analyze(statement);
 
-            var outputPath = Path.GetFullPath(options.OutputPath);
-            var outputDir = Path.GetDirectoryName(outputPath) ?? Directory.GetCurrentDirectory();
-            Directory.CreateDirectory(outputDir);
+            var inMemory = options.OutputStream is not null;
+            var outputPath = inMemory ? options.OutputPath : Path.GetFullPath(options.OutputPath);
+            var outputDir = inMemory
+                ? string.Empty
+                : Path.GetDirectoryName(outputPath) ?? Directory.GetCurrentDirectory();
+            if (!inMemory)
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
             var assemblyName = string.IsNullOrWhiteSpace(options.AssemblyName)
                 ? Path.GetFileNameWithoutExtension(outputPath)
@@ -207,25 +212,25 @@ public static class PersistedIlCompiler
             // 7. 完成入口类型定型
             entryTypeBuilder.CreateType();
 
-            // 8. 生成 PE 元数据并写入 .dll 文件
-            WritePeAssembly(assemblyBuilder, outputPath, options.OutputKind, mainMethod);
+            // 8. 生成 PE 元数据并写入内存流或 .dll 文件
+            WritePeAssembly(assemblyBuilder, outputPath, options.OutputKind, mainMethod, options.OutputStream);
 
-            // 9. 生成 .runtimeconfig.json / .deps.json 并复制运行时依赖
+            // 9. 生成 .runtimeconfig.json / .deps.json 并复制运行时依赖（内存输出不落盘）
             string? runtimeConfigPath = null;
-            if (options.GenerateRuntimeConfig && options.OutputKind == DllOutputKind.ConsoleApplication)
+            if (!inMemory && options.GenerateRuntimeConfig && options.OutputKind == DllOutputKind.ConsoleApplication)
             {
                 runtimeConfigPath = Path.Combine(outputDir, $"{assemblyName}.runtimeconfig.json");
                 WriteRuntimeConfig(runtimeConfigPath, options.TargetFramework);
             }
 
             var copiedDeps = new List<string>();
-            if (options.CopyRuntimeDependencies)
+            if (!inMemory && options.CopyRuntimeDependencies)
             {
                 CopyRequiredRuntimeDependencies(outputDir, copiedDeps, options.EmitDslBootstrap);
             }
 
             string? depsJsonPath = null;
-            if (options.GenerateDepsJson)
+            if (!inMemory && options.GenerateDepsJson)
             {
                 depsJsonPath = Path.Combine(outputDir, $"{assemblyName}.deps.json");
                 WriteDepsJson(depsJsonPath, assemblyName, copiedDeps);
@@ -252,7 +257,7 @@ public static class PersistedIlCompiler
                 CopiedDependencies = copiedDeps
             };
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             return new DllCompilationResult
             {
@@ -270,7 +275,8 @@ public static class PersistedIlCompiler
         PersistedAssemblyBuilder assemblyBuilder,
         string outputPath,
         DllOutputKind outputKind,
-        MethodBuilder? mainMethod)
+        MethodBuilder? mainMethod,
+        Stream? outputStream = null)
     {
         var metadataBuilder = assemblyBuilder.GenerateMetadata(out var ilStream, out var mappedFieldData);
 
@@ -305,7 +311,14 @@ public static class PersistedIlCompiler
 
         var peBytes = peBlob.ToArray();
         NormalizeCoreLibTypeReferences(peBytes, contracts);
-        File.WriteAllBytes(outputPath, peBytes);
+        if (outputStream is not null)
+        {
+            outputStream.Write(peBytes);
+        }
+        else
+        {
+            File.WriteAllBytes(outputPath, peBytes);
+        }
     }
 
     /// <summary>

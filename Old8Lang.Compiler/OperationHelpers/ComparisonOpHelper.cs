@@ -378,14 +378,14 @@ internal static class ComparisonOpHelper
 
         // 数组 / 列表 / 字典按集合深度值相等（与解释器一致）；
         // object.Equals 与 ceq 在这里只会比较引用，内容相同也返回 false。
-        if (Old8Lang.Runtime.LangCollectionEquality.IsCollectionType(leftOpType) ||
-            Old8Lang.Runtime.LangCollectionEquality.IsCollectionType(rightOpType))
+        if (Runtime.LangCollectionEquality.IsCollectionType(leftOpType) ||
+            Runtime.LangCollectionEquality.IsCollectionType(rightOpType))
         {
             // DeepEquals 接收 object，值类型操作数（元组等）必须逐个装箱
             EmitBoxedOperands(left, right, leftOpType, rightOpType, ilGenerator, local);
             ilGenerator.Emit(OpCodes.Call,
-                typeof(Old8Lang.Runtime.LangCollectionEquality).GetMethod(
-                    nameof(Old8Lang.Runtime.LangCollectionEquality.DeepEquals))!);
+                typeof(Runtime.LangCollectionEquality).GetMethod(
+                    nameof(Runtime.LangCollectionEquality.DeepEquals))!);
             return typeof(bool);
         }
 
@@ -415,8 +415,8 @@ internal static class ComparisonOpHelper
 
             // 运行期动态值可能是集合，按集合深度相等；
             // 非集合值由 DeepEquals 内部退回动态相等（装箱枚举按 int32 比较）。
-            var equalsMethod = typeof(Old8Lang.Runtime.LangCollectionEquality).GetMethod(
-                nameof(Old8Lang.Runtime.LangCollectionEquality.DeepEquals))!;
+            var equalsMethod = typeof(Runtime.LangCollectionEquality).GetMethod(
+                nameof(Runtime.LangCollectionEquality.DeepEquals))!;
             ilGenerator.Emit(OpCodes.Call, equalsMethod);
         }
         else if (leftOpType != null && rightOpType != null &&
@@ -426,8 +426,8 @@ internal static class ComparisonOpHelper
             // 静态类型不同的异类比较（如 string 与 int）不能直接 ceq：
             // 两侧栈类型不同会生成不可校验的 IL。走与 object 分支相同的运行期值比较。
             EmitBoxedOperands(left, right, leftOpType, rightOpType, ilGenerator, local);
-            var equalsMethod = typeof(Old8Lang.Runtime.LangCollectionEquality).GetMethod(
-                nameof(Old8Lang.Runtime.LangCollectionEquality.DeepEquals))!;
+            var equalsMethod = typeof(Runtime.LangCollectionEquality).GetMethod(
+                nameof(Runtime.LangCollectionEquality.DeepEquals))!;
             ilGenerator.Emit(OpCodes.Call, equalsMethod);
         }
         else

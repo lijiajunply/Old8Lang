@@ -1,4 +1,3 @@
-using System.Reflection;
 
 namespace Old8Lang.TypeSystem;
 
@@ -10,8 +9,8 @@ namespace Old8Lang.TypeSystem;
 /// 避免约束收集器与求解器各自维护一份不一致的实现。
 /// 规则：
 /// <list type="bullet">
-/// <item>空集合 → <see cref="void"/>；</item>
-/// <item>忽略不可达分支（<see cref="void"/> 表示无值返回，如 throw 之后的 return；无正常出口标记不承载值）；</item>
+/// <item>空集合 → <c>void</c>；</item>
+/// <item>忽略不可达分支（<c>void</c> 表示无值返回，如 throw 之后的 return；无正常出口标记不承载值）；</item>
 /// <item>全部相同 → 该类型（若同时存在 void 分支则退化为 object）；</item>
 /// <item>全部数值 → 提升到 <see cref="double"/> 或 <see cref="int"/>；</item>
 /// <item>全部引用类型 → 沿 BaseType 找公共基类，找不到用 object；</item>
@@ -193,7 +192,7 @@ public static class TypeUnifier
     }
 
     /// <summary>
-    /// 生成一个能承载该类型的返回默认值的类型；<see cref="void"/> 保持 void。
+    /// 生成一个能承载该类型的返回默认值的类型；<c>void</c> 保持 void。
     /// </summary>
     public static Type NormalizeReturnType(Type? type)
     {

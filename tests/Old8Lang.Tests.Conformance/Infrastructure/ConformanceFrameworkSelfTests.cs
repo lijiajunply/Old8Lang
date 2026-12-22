@@ -94,7 +94,7 @@ public class ConformanceFrameworkSelfTests
             var report = runner.Run(BasicCase(ModeExpectation.Success(
                 globals: new Dictionary<string, ObservedValue> { ["x"] = ObservedValue.Int(4) })));
             Assert.True(report.RawPassed);
-            Assert.NotNull(Record.Exception(() => Old8Lang.Tests.Conformance.ConformanceHarness.VerifyPostconditions(report)));
+            Assert.NotNull(Record.Exception(() => ConformanceHarness.VerifyPostconditions(report)));
         }
         finally
         {
@@ -529,12 +529,12 @@ public class ConformanceFrameworkSelfTests
             string captured;
             using (var scope = new ConsoleCaptureScope(null))
             {
-                Old8Lang.Runtime.ExecutionOutput.Write("PROGRAM");
+                ExecutionOutput.Write("PROGRAM");
                 Thread.Sleep(80);
                 captured = scope.GetStdout();
             }
 
-            Old8Lang.Runtime.ExecutionOutput.Write("AFTER");
+            ExecutionOutput.Write("AFTER");
             Assert.Contains("PROGRAM", captured);
             Assert.DoesNotContain("NOISE", captured);
             Assert.Contains("AFTER", outerSink.ToString());

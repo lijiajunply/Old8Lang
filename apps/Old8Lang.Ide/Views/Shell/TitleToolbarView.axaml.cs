@@ -37,13 +37,17 @@ public partial class TitleToolbarView : UserControl
             RightInspectorToggle.Classes.Remove("temporarily-collapsed");
         }
 
-        var hint = (DataContext as Old8Lang.Ide.ViewModels.MainViewModel)?.RightInspectorTooltip
+        var hint = (DataContext as ViewModels.MainViewModel)?.RightInspectorTooltip
                    ?? "显示/隐藏右侧检查器";
         ToolTip.SetTip(RightInspectorToggle,
             collapsed ? "右侧检查器因窗口过窄临时收起" : hint);
     }
 
-    private void OnOpenFileClicked(object? sender, RoutedEventArgs e) => OpenFileRequested?.Invoke(this, e);
+    private void OnOpenFileClicked(object? sender, RoutedEventArgs e)
+    {
+        _ = sender;
+        OpenFileRequested?.Invoke(this, e);
+    }
 
     private void OnOpenFolderClicked(object? sender, RoutedEventArgs e) => OpenFolderRequested?.Invoke(this, e);
 

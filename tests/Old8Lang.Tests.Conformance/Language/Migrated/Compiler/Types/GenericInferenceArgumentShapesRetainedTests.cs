@@ -1,6 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Types;
 
@@ -88,25 +86,19 @@ public class GenericInferenceArgumentShapesRetainedTests
 
     private static string RunIl(string code)
     {
-        var ilInterp = new LangInterpreter();
-        var ilStdout = Capture(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "test", ilInterp)());
-        return string.Join('\n', ilStdout.Split('\n')
-            .Where(line => !line.StartsWith("[DEBUG]") && !line.StartsWith("[编译信息]")));
+        return MigratedConformanceBridge.Il(code);
     }
 
     private static string RunVm(string code)
     {
-        var vmInterp = new LangInterpreter();
-        return Capture(() =>
-            new Old8Lang.Bytecode.VM.VirtualMachine(new BytecodeCompiler().Compile(vmInterp.Build(code))).Execute());
+        return MigratedConformanceBridge.Vm(code);
     }
 
     [Fact]
     public void AnnotatedContainerArguments_AllModes()
     {
-        var interp = new LangInterpreter();
-        Assert.Equal(AnnotatedContainerExpected, Capture(() => interp.Build(AnnotatedContainerCode).Run(interp.Manager)));
+        Assert.Equal(AnnotatedContainerExpected,
+            MigratedConformanceBridge.Interpreter(AnnotatedContainerCode));
 
         Assert.Equal(AnnotatedContainerExpected, RunIl(AnnotatedContainerCode));
         Assert.Equal(AnnotatedContainerExpected, RunVm(AnnotatedContainerCode));
@@ -115,9 +107,8 @@ public class GenericInferenceArgumentShapesRetainedTests
     [Fact]
     public void InferredContainerAndExpressionArguments_InterpreterAndIl()
     {
-        var interp = new LangInterpreter();
         Assert.Equal(InferredArgumentExpected,
-            Capture(() => interp.Build(InferredArgumentCode).Run(interp.Manager)));
+            MigratedConformanceBridge.Interpreter(InferredArgumentCode));
 
         Assert.Equal(InferredArgumentExpected, RunIl(InferredArgumentCode));
     }
@@ -125,9 +116,8 @@ public class GenericInferenceArgumentShapesRetainedTests
     [Fact]
     public void UninferableFunctionArgument_InterpreterRequiresExplicitTypeArguments()
     {
-        var interp = new LangInterpreter();
         var interpreterError = Assert.Throws<InvalidOperationError>(() =>
-            Capture(() => interp.Build(UninferableCode).Run(interp.Manager)));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, UninferableCode));
         Assert.Contains("无法推断泛型函数 'identity'", interpreterError.Message);
 
         // IL 按 CLR 委托类型推断、VM 以动态占位特化，两者都能执行；

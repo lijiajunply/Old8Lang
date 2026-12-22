@@ -75,8 +75,7 @@ public sealed class InstalledPackageIndex
                     }
                 }
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 continue;
             }
 
@@ -160,8 +159,7 @@ public sealed class InstalledPackageIndex
                 }
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is JsonException or IOException or NotSupportedException or ArgumentException or InvalidOperationException) {
             // 清单损坏时仍尝试默认入口
         }
 
@@ -180,7 +178,7 @@ public sealed class InstalledPackageIndex
                 return null;
             }
         }
-        catch
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or FormatException or ArgumentException)
         {
             return null;
         }
@@ -235,7 +233,7 @@ public sealed class InstalledPackageIndex
             var fullPackageRoot = Path.GetFullPath(packageDirectory);
             if (!string.IsNullOrWhiteSpace(main))
             {
-                var mainCandidate = Path.GetFullPath(Path.Combine(packageDirectory, main!));
+                var mainCandidate = Path.GetFullPath(Path.Combine(packageDirectory, main));
                 if ((mainCandidate.StartsWith(fullPackageRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ||
                      mainCandidate.Equals(fullPackageRoot, StringComparison.OrdinalIgnoreCase)) &&
                     File.Exists(mainCandidate))
@@ -252,8 +250,7 @@ public sealed class InstalledPackageIndex
             ];
             return candidates.FirstOrDefault(File.Exists);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             return null;
         }
     }

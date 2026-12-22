@@ -75,7 +75,7 @@ public sealed class GetTypeFunction : BaseGlobalFunction
             typeof(ReflectionHelper),
             nameof(ReflectionHelper.GetTypeChecked),
             [typeof(object)]);
-        ilGenerator.Emit(OpCodes.Call, method!);
+        ilGenerator.Emit(OpCodes.Call, method);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)

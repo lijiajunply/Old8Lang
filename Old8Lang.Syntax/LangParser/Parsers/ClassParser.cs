@@ -225,7 +225,7 @@ public class ClassParser(
         }
 
         Expect(LangTokenType.LeftParen);
-        var recordFields = new List<RecordFieldSyntax>();
+        List<RecordFieldSyntax> recordFields = [];
         var fieldNames = new HashSet<string>(StringComparer.Ordinal);
         while (CurrentToken.Type != LangTokenType.RightParen)
         {
@@ -283,13 +283,13 @@ public class ClassParser(
                 throw CreateSyntaxError($"record 成员 '{field.Name}' 与主字段重名");
         }
 
-        var generated = new List<IOldLangTree>();
-        var initBodyStatements = new List<IOldLangTree>();
-        var initParams = new List<LangId>();
+        List<IOldLangTree> generated = [];
+        List<IOldLangTree> initBodyStatements = [];
+        List<LangId> initParams = [];
         foreach (var field in recordFields)
         {
-            var backingName = Old8Lang.AST.PropertyRuntime.BackingFieldName(field.Name);
-            var getterName = Old8Lang.AST.PropertyRuntime.GetterName(field.Name);
+            var backingName = PropertyRuntime.BackingFieldName(field.Name);
+            var getterName = PropertyRuntime.GetterName(field.Name);
             var backingId = new ClassMemberId(backingName, "", [AccessModifierType.Private], field.Position);
             generated.Add(new ClassFieldSetStatement(backingId,
                 new ScalarLiteralExpression(LiteralSyntax.Null(field.Position)), field.Position));
@@ -315,14 +315,14 @@ public class ClassParser(
         }
 
         var initFn = new FunctionSyntax(
-            new LangId("init", "", position: classNamePosition),
+            new LangId("init",  position: classNamePosition),
             initParams,
             new BlockStatement(initBodyStatements, classNamePosition),
             null, null, null, false, classNamePosition);
         generated.Add(new ClassFuncInitStatement(
             new ClassMemberId("init", "", [], classNamePosition), initFn, classNamePosition));
 
-        var allStatements = new List<IOldLangTree>(generated);
+        List<IOldLangTree> allStatements = [.. generated];
         allStatements.AddRange(bodyBlock.ImportStatements);
         allStatements.AddRange(bodyBlock.OtherStatements);
         var mergedBody = new BlockStatement(allStatements, bodyBlock.Position, bodyBlock.EndPosition);
@@ -382,7 +382,7 @@ public class ClassParser(
         }
 
         Expect(LangTokenType.LeftBrace);
-        var unionTags = new List<UnionTagSyntax>();
+        List<UnionTagSyntax> unionTags = [];
         var tagNames = new HashSet<string>(StringComparer.Ordinal);
         while (CurrentToken.Type != LangTokenType.RightBrace)
         {
@@ -417,7 +417,7 @@ public class ClassParser(
                 throw CreateSyntaxError($"union 标签 '{tagName}' 重复声明");
             CurrentIndex++;
 
-            var fields = new List<UnionTagFieldSyntax>();
+            List<UnionTagFieldSyntax> fields = [];
             if (CurrentToken.Type == LangTokenType.LeftParen)
             {
                 CurrentIndex++;
@@ -460,7 +460,7 @@ public class ClassParser(
             throw CreateSyntaxError($"union '{className}' 至少需要声明一个标签");
 
         var maxArity = unionTags.Max(t => t.Fields.Count);
-        var recordFields = new List<RecordFieldSyntax>();
+        List<RecordFieldSyntax> recordFields = [];
         var tagFieldName = UnionRuntimeSyntax.TagFieldName;
         recordFields.Add(new RecordFieldSyntax(tagFieldName, "string",
             unionTags[0].Position));
@@ -480,9 +480,9 @@ public class ClassParser(
         for (var i = 0; i < maxArity; i++)
             guardArgs.Add(new LangId(UnionRuntimeSyntax.ArgFieldName(i), "any", position: classNamePosition));
 
-        var generated = new List<IOldLangTree>();
-        var initBodyStatements = new List<IOldLangTree>();
-        var initParams = new List<LangId>();
+        List<IOldLangTree> generated = [];
+        List<IOldLangTree> initBodyStatements = [];
+        List<LangId> initParams = [];
         initBodyStatements.Add(new FuncRunStatement(
             new CallExpression(
                 new LangId(UnionRuntimeSyntax.InitGuardFunctionName, position: classNamePosition),
@@ -491,8 +491,8 @@ public class ClassParser(
             classNamePosition));
         foreach (var field in recordFields)
         {
-            var backingName = Old8Lang.AST.PropertyRuntime.BackingFieldName(field.Name);
-            var getterName = Old8Lang.AST.PropertyRuntime.GetterName(field.Name);
+            var backingName = PropertyRuntime.BackingFieldName(field.Name);
+            var getterName = PropertyRuntime.GetterName(field.Name);
             var backingId = new ClassMemberId(backingName, "", [AccessModifierType.Private], field.Position);
             generated.Add(new ClassFieldSetStatement(backingId,
                 new ScalarLiteralExpression(LiteralSyntax.Null(field.Position)), field.Position));
@@ -508,7 +508,7 @@ public class ClassParser(
                 new ClassMemberId(getterName, field.Type, [AccessModifierType.Public], field.Position),
                 getterFn, field.Position));
 
-            var paramId = new LangId(field.Name, field.Type, null, position: field.Position);
+            var paramId = new LangId(field.Name, field.Type,  position: field.Position);
             initParams.Add(paramId);
             initBodyStatements.Add(new SetStatement(
                 new Operation(new ThisExpression(field.Position), LangTokenType.Dot,
@@ -518,7 +518,7 @@ public class ClassParser(
         }
 
         var initFn = new FunctionSyntax(
-            new LangId("init", "", position: classNamePosition),
+            new LangId("init",  position: classNamePosition),
             initParams,
             new BlockStatement(initBodyStatements, classNamePosition),
             null, null, null, false, classNamePosition);
@@ -528,10 +528,10 @@ public class ClassParser(
         var genericTypeArgs = genericParameters?.Select(p => p.Name).ToList() ?? [];
         foreach (var tag in unionTags)
         {
-            var factoryParams = new List<LangId>();
+            List<LangId> factoryParams = [];
             foreach (var field in tag.Fields)
             {
-                factoryParams.Add(new LangId(field.Name, field.Type, null, position: field.Position));
+                factoryParams.Add(new LangId(field.Name, field.Type,  position: field.Position));
             }
 
             var ctorArgs = new List<LangExpression>
@@ -626,7 +626,7 @@ public class ClassParser(
                     if (!string.IsNullOrEmpty(funcName))
                     {
                         ValidateRecordMethodName(funcName, func.Position);
-                        if (!memberNames.Add(funcName!))
+                        if (!memberNames.Add(funcName))
                             throw CreateSyntaxError($"record 成员 '{funcName}' 重复声明");
                     }
                     break;
@@ -639,8 +639,8 @@ public class ClassParser(
     }
 
     private static string? RecordComputedPropertyName(string name) =>
-        name.StartsWith(Old8Lang.AST.PropertyRuntime.GetterPrefix, StringComparison.Ordinal)
-            ? name[Old8Lang.AST.PropertyRuntime.GetterPrefix.Length..]
+        name.StartsWith(PropertyRuntime.GetterPrefix, StringComparison.Ordinal)
+            ? name[PropertyRuntime.GetterPrefix.Length..]
             : null;
 
     private void ValidateRecordMethodName(string name, SourcePosition position)
@@ -656,7 +656,7 @@ public class ClassParser(
     private List<BaseTypeReference> ParseColonBaseTypeReferences()
     {
         Expect(LangTokenType.Colon);
-        var references = new List<BaseTypeReference>();
+        List<BaseTypeReference> references = [];
 
         if (CurrentToken.Type == LangTokenType.LeftBrace)
         {
@@ -705,7 +705,7 @@ public class ClassParser(
 
     private List<string> ParseGenericTypeArgumentList()
     {
-        var genericArgs = new List<string>();
+        List<string> genericArgs = [];
         Expect(LangTokenType.LessThan);
 
         while (CurrentToken.Type != LangTokenType.GreaterThan)
@@ -842,7 +842,7 @@ public class ClassParser(
     /// <returns>访问修饰符列表</returns>
     public List<AccessModifierType> ParseAccessModifiers()
     {
-        var modifiers = new List<AccessModifierType>();
+        List<AccessModifierType> modifiers = [];
 
         while (true)
         {
@@ -891,7 +891,7 @@ public class ClassParser(
         invariants = [];
         var openBracePos = CreateSourcePosition(CurrentToken);
         Expect(LangTokenType.LeftBrace);
-        var statements = new List<IOldLangTree>();
+        List<IOldLangTree> statements = [];
         while (CurrentToken.Type != LangTokenType.RightBrace)
         {
             // 文件在类体里结束：必须报语法错误。此前这里是 CurrentIndex++ 后 continue，
@@ -1097,17 +1097,18 @@ public class ClassParser(
     /// <summary>
     /// 解析字段声明列表
     /// 支持的语法：
-    /// - identifier:type <- value
+    /// - identifier:type &lt;- value
     /// - identifier:type
     /// - identifier
-    /// - identifier:type, identifier:type, identifier:type <- value
+    /// - identifier:type, identifier:type, identifier:type &lt;- value
     /// </summary>
+    /// <param name="isRequired">参数。</param>
     /// <param name="modifiers">访问修饰符列表</param>
     /// <returns>字段语句列表</returns>
     private List<IOldLangTree> ParseFieldDeclarationList(List<AccessModifierType> modifiers, bool isRequired = false)
     {
-        var fields = new List<IOldLangTree>();
-        var fieldInfos = new List<(string name, string type, SourcePosition position)>();
+        List<IOldLangTree> fields = [];
+        List<(string name, string type, SourcePosition position)> fieldInfos = [];
 
         // 解析第一个字段及后续用逗号分隔的字段
         while (true)
@@ -1206,7 +1207,7 @@ public class ClassParser(
 
     private static ClassFieldSetStatement CreateRequiredMarker(string name, bool isMissing, SourcePosition position)
     {
-        var markerId = new ClassMemberId(Old8Lang.AST.PropertyRuntime.RequiredMarkerName(name), "",
+        var markerId = new ClassMemberId(PropertyRuntime.RequiredMarkerName(name), "",
             [AccessModifierType.Private], position);
         return new ClassFieldSetStatement(markerId,
             new ScalarLiteralExpression(LiteralSyntax.Bool(isMissing, position)), position);
@@ -1221,7 +1222,7 @@ public class ClassParser(
         var visibility = propertyModifiers.FirstOrDefault(m => m is AccessModifierType.Public or AccessModifierType.Private or AccessModifierType.Protected);
         var accessorVisibility = accessorModifiers.FirstOrDefault(m => m is AccessModifierType.Public or AccessModifierType.Private or AccessModifierType.Protected);
         var hasPropertyVisibility = propertyModifiers.Any(m => m is AccessModifierType.Public or AccessModifierType.Private or AccessModifierType.Protected);
-        var result = new List<AccessModifierType>();
+        List<AccessModifierType> result = [];
         if (hasAccessorVisibility)
         {
             if (propertyModifiers.Contains(AccessModifierType.Private) &&
@@ -1252,7 +1253,7 @@ public class ClassParser(
             return new BlockStatement([new ReturnStatement(returnExpression, returnExpression.Position)], start);
         }
 
-        var statements = new List<IOldLangTree>();
+        List<IOldLangTree> statements = [];
         Expect(LangTokenType.LeftBrace);
         while (CurrentToken.Type != LangTokenType.RightBrace)
         {
@@ -1268,11 +1269,11 @@ public class ClassParser(
         string name, string type, SourcePosition position,
         List<AccessModifierType> modifiers, bool isRequired)
     {
-        var result = new List<IOldLangTree>();
-        var backingName = Old8Lang.AST.PropertyRuntime.BackingFieldName(name);
-        var getterName = Old8Lang.AST.PropertyRuntime.GetterName(name);
-        var setterName = Old8Lang.AST.PropertyRuntime.SetterName(name);
-        var initSetterName = Old8Lang.AST.PropertyRuntime.InitSetterName(name);
+        List<IOldLangTree> result = [];
+        var backingName = PropertyRuntime.BackingFieldName(name);
+        var getterName = PropertyRuntime.GetterName(name);
+        var setterName = PropertyRuntime.SetterName(name);
+        var initSetterName = PropertyRuntime.InitSetterName(name);
         var backingId = new ClassMemberId(backingName, "", [AccessModifierType.Private], position);
         var fieldAccess = new Operation(new ThisExpression(position), LangTokenType.Dot, new LangId(backingName, position: position), position);
         var valueId = new LangId("value", type, position: position);
@@ -1287,9 +1288,9 @@ public class ClassParser(
 
         bool hasGetter = false, hasSetter = false, hasInit = false, computed = false;
         BlockStatement? getterBody = null;
-        SourcePosition getterPos = position, setterPos = position;
-        var getterModifiers = new List<AccessModifierType>();
-        var effectiveSetterModifiers = new List<AccessModifierType>();
+        SourcePosition getterPos = position;
+        List<AccessModifierType> getterModifiers = [];
+        List<AccessModifierType> effectiveSetterModifiers = [];
 
         if (CurrentToken.Type == LangTokenType.FatArrow)
         {
@@ -1309,7 +1310,7 @@ public class ClassParser(
                     throw CreateSyntaxError("属性声明缺少右花括号 '}'");
                 if (CurrentToken.Type == LangTokenType.Semicolon) { CurrentIndex++; continue; }
                 var accessorPosition = CreateSourcePosition(CurrentToken);
-                var accessorModifiers = new List<AccessModifierType>();
+                List<AccessModifierType> accessorModifiers = [];
                 while (CurrentToken.Type is LangTokenType.Public or LangTokenType.Private or LangTokenType.Protected)
                 {
                     accessorModifiers.AddRange(ParseAccessModifiers());
@@ -1368,7 +1369,6 @@ public class ClassParser(
                         throw CreateSyntaxError("属性 init 访问器重复声明");
                     }
                     if (isInit) hasInit = true; else hasSetter = true;
-                    setterPos = accessorPosition;
                     var effective = MergeAccessorModifiers(modifiers, accessorModifiers, accessorPosition);
                     effectiveSetterModifiers = [..effective];
                     var assignment = new SetStatement(new Operation(new ThisExpression(accessorPosition), LangTokenType.Dot,
@@ -1384,12 +1384,12 @@ public class ClassParser(
                     if (isRequired)
                     {
                         var markerClear = new SetStatement(new Operation(new ThisExpression(accessorPosition), LangTokenType.Dot,
-                            new LangId(Old8Lang.AST.PropertyRuntime.RequiredMarkerName(name), position: accessorPosition), accessorPosition),
+                            new LangId(PropertyRuntime.RequiredMarkerName(name), position: accessorPosition), accessorPosition),
                             new ScalarLiteralExpression(LiteralSyntax.Bool(false, accessorPosition)), accessorPosition);
                         body = new BlockStatement(body.OtherStatements.Cast<IOldLangTree>().Append(markerClear), accessorPosition);
                     }
                     var fn = new FunctionSyntax(
-                        new LangId(isInit ? initSetterName : setterName, "", position: accessorPosition),
+                        new LangId(isInit ? initSetterName : setterName,  position: accessorPosition),
                         [valueId], body, null, null, null, false, accessorPosition);
                     result.Add(new ClassFuncInitStatement(
                         new ClassMemberId(isInit ? initSetterName : setterName, "", effective, accessorPosition),
@@ -1427,7 +1427,7 @@ public class ClassParser(
         }
         if (isRequired)
         {
-            var markerId = new ClassMemberId(Old8Lang.AST.PropertyRuntime.RequiredMarkerName(name), "", [AccessModifierType.Private], position);
+            var markerId = new ClassMemberId(PropertyRuntime.RequiredMarkerName(name), "", [AccessModifierType.Private], position);
             result.Add(new ClassFieldSetStatement(markerId,
                 new ScalarLiteralExpression(LiteralSyntax.Bool(!hasExplicitInitial, position)), position));
         }
@@ -1473,7 +1473,7 @@ public class ClassParser(
 
         // 解析参数列表
         Expect(LangTokenType.LeftParen);
-        var parameters = new List<LangId>();
+        List<LangId> parameters = [];
 
         while (CurrentToken.Type != LangTokenType.RightParen)
         {
@@ -1598,7 +1598,7 @@ public class ClassParser(
     /// </summary>
     private List<string> ParseCommaSeparatedNames()
     {
-        var names = new List<string>();
+        List<string> names = [];
         while (true)
         {
             if (CurrentToken.Type == LangTokenType.Identifier)
@@ -1629,9 +1629,9 @@ public class ClassParser(
 
     /// <summary>
     /// 解析泛型类型注解
-    /// 语法：<int>, <T>, <List<int>>
+    /// 语法：&lt;int>, &lt;T>, &lt;List&lt;int>>
     /// </summary>
-    /// <returns>泛型类型注解字符串（包括 < 和 >）</returns>
+    /// <returns>泛型类型注解字符串（包括 &lt; 和 >）</returns>
     private string ParseGenericTypeAnnotation()
     {
         var result = "<";

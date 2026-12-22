@@ -179,7 +179,7 @@ public static class MachineLearningLibBinding
     /// </remarks>
     private static IDataView NormalizeClassificationLabel(IDataView data, string labelColumn, string methodName)
     {
-        ArgumentNullException.ThrowIfNull(data, nameof(data));
+        ArgumentNullException.ThrowIfNull(data);
 
         if (string.IsNullOrWhiteSpace(labelColumn))
             throw new ArgumentException($"{methodName} 的 labelColumn 不能为空", nameof(labelColumn));

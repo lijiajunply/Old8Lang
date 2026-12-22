@@ -9,6 +9,7 @@ using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
 
 using Old8Lang.AST.Visitor;
+using System.Globalization;
 
 namespace Old8Lang.GlobalFunctions.Implementations;
 
@@ -85,7 +86,7 @@ public sealed class IntFunction : BaseGlobalFunction
         // string -> int
         if (paramType == typeof(string))
         {
-            var parseMethod = GlobalMethodInfoCache.GetMethod(typeof(int), "Parse", [typeof(string)])!;
+            var parseMethod = GlobalMethodInfoCache.GetMethod(typeof(int), "Parse", [typeof(string)]);
             ilGenerator.Emit(OpCodes.Call, parseMethod);
             return;
         }
@@ -93,7 +94,7 @@ public sealed class IntFunction : BaseGlobalFunction
         // object -> int (运行时转换)
         if (paramType == typeof(object))
         {
-            ilGenerator.Emit(OpCodes.Call, GlobalMethodInfoCache.GetMethod(typeof(Convert), "ToInt32", [typeof(object)])!);
+            ilGenerator.Emit(OpCodes.Call, GlobalMethodInfoCache.GetMethod(typeof(Convert), "ToInt32", [typeof(object)]));
             return;
         }
 
@@ -173,7 +174,7 @@ public sealed class DoubleFunction : BaseGlobalFunction
 
         if (value is StringLangValue stringValue)
         {
-            if (double.TryParse(stringValue.Value, out double result))
+            if (double.TryParse(stringValue.Value,CultureInfo.InvariantCulture,  out double result))
             {
                 return new DoubleLangValue(result);
             }
@@ -220,7 +221,7 @@ public sealed class DoubleFunction : BaseGlobalFunction
         // string -> double
         if (paramType == typeof(string))
         {
-            var parseMethod = GlobalMethodInfoCache.GetMethod(typeof(double), "Parse", [typeof(string)])!;
+            var parseMethod = GlobalMethodInfoCache.GetMethod(typeof(double), "Parse", [typeof(string)]);
             ilGenerator.Emit(OpCodes.Call, parseMethod);
             return;
         }
@@ -228,7 +229,7 @@ public sealed class DoubleFunction : BaseGlobalFunction
         // object -> double (运行时转换)
         if (paramType == typeof(object))
         {
-            ilGenerator.Emit(OpCodes.Call, GlobalMethodInfoCache.GetMethod(typeof(Convert), "ToDouble", [typeof(object)])!);
+            ilGenerator.Emit(OpCodes.Call, GlobalMethodInfoCache.GetMethod(typeof(Convert), "ToDouble", [typeof(object)]));
             return;
         }
 
@@ -256,7 +257,7 @@ public sealed class DoubleFunction : BaseGlobalFunction
 
         if (value is string stringValue)
         {
-            if (double.TryParse(stringValue, out double result))
+            if (double.TryParse(stringValue,CultureInfo.InvariantCulture,  out double result))
             {
                 return result;
             }
@@ -272,7 +273,7 @@ public sealed class DoubleFunction : BaseGlobalFunction
         // 尝试使用 Convert.ToDouble
         try
         {
-            return Convert.ToDouble(value);
+            return Convert.ToDouble(value, CultureInfo.InvariantCulture);
         }
         catch
         {
@@ -332,7 +333,7 @@ public sealed class CharFunction : BaseGlobalFunction
         // string -> char
         if (paramType == typeof(string))
         {
-            var parseMethod = GlobalMethodInfoCache.GetMethod(typeof(char), "Parse", [typeof(string)])!;
+            var parseMethod = GlobalMethodInfoCache.GetMethod(typeof(char), "Parse", [typeof(string)]);
             ilGenerator.Emit(OpCodes.Call, parseMethod);
             return;
         }
@@ -340,21 +341,21 @@ public sealed class CharFunction : BaseGlobalFunction
         // int -> char
         if (paramType == typeof(int))
         {
-            ilGenerator.Emit(OpCodes.Call, GlobalMethodInfoCache.GetMethod(typeof(Convert), "ToChar", [typeof(int)])!);
+            ilGenerator.Emit(OpCodes.Call, GlobalMethodInfoCache.GetMethod(typeof(Convert), "ToChar", [typeof(int)]));
             return;
         }
 
         // long -> char
         if (paramType == typeof(long))
         {
-            ilGenerator.Emit(OpCodes.Call, GlobalMethodInfoCache.GetMethod(typeof(Convert), "ToChar", [typeof(long)])!);
+            ilGenerator.Emit(OpCodes.Call, GlobalMethodInfoCache.GetMethod(typeof(Convert), "ToChar", [typeof(long)]));
             return;
         }
 
         // object -> char
         if (paramType == typeof(object))
         {
-            ilGenerator.Emit(OpCodes.Call, GlobalMethodInfoCache.GetMethod(typeof(Convert), "ToChar", [typeof(object)])!);
+            ilGenerator.Emit(OpCodes.Call, GlobalMethodInfoCache.GetMethod(typeof(Convert), "ToChar", [typeof(object)]));
             return;
         }
 
@@ -445,7 +446,7 @@ public sealed class BoolFunction : BaseGlobalFunction
         // null 为 false，其他对象为 true
         if (value is NullLangValue)
         {
-            return new BoolLangValue(false);
+            return new BoolLangValue();
         }
 
         return new BoolLangValue(true);
@@ -487,7 +488,7 @@ public sealed class BoolFunction : BaseGlobalFunction
         // string -> bool
         if (paramType == typeof(string))
         {
-            var parseMethod = GlobalMethodInfoCache.GetMethod(typeof(bool), "Parse", [typeof(string)])!;
+            var parseMethod = GlobalMethodInfoCache.GetMethod(typeof(bool), "Parse", [typeof(string)]);
             ilGenerator.Emit(OpCodes.Call, parseMethod);
             return;
         }
@@ -495,7 +496,7 @@ public sealed class BoolFunction : BaseGlobalFunction
         // object -> bool (运行时转换)
         if (paramType == typeof(object))
         {
-            ilGenerator.Emit(OpCodes.Call, GlobalMethodInfoCache.GetMethod(typeof(Convert), "ToBoolean", [typeof(object)])!);
+            ilGenerator.Emit(OpCodes.Call, GlobalMethodInfoCache.GetMethod(typeof(Convert), "ToBoolean", [typeof(object)]));
             return;
         }
 

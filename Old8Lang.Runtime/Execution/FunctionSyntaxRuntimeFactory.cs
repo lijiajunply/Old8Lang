@@ -1,6 +1,5 @@
 using System.Runtime.CompilerServices;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.AST.Statement;
 
 namespace Old8Lang.AST.Statement;
 
@@ -47,7 +46,7 @@ public static class FunctionSyntaxRuntimeFactory
 /// <summary>
 /// <see cref="FuncInit"/> 的运行时可调用值访问入口；按语法节点缓存以保持原对象身份。
 /// </summary>
-public static partial class FuncInitRuntimeExtensions
+public static class FuncInitRuntimeExtensions
 {
     extension(FuncInit init)
     {
@@ -73,7 +72,7 @@ public static class NativeStatementRuntimeExtensions
 /// <summary>
 /// <see cref="AsyncFuncInit"/> 的运行时可调用值访问入口；按语法节点缓存以保持原对象身份。
 /// </summary>
-public static partial class AsyncFuncInitRuntimeExtensions
+public static class AsyncFuncInitRuntimeExtensions
 {
     private static readonly ConditionalWeakTable<FunctionSyntax, AsyncFuncLangValue> Cache = new();
 

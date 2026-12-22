@@ -29,8 +29,7 @@ public partial class DocumentTabViewModel : ViewModelBase
             {
                 LastSavedContentHash = ComputeContentHash(File.ReadAllText(filePath, Encoding.UTF8));
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 LastSavedContentHash = null;
             }
         }
@@ -48,37 +47,37 @@ public partial class DocumentTabViewModel : ViewModelBase
     public bool IsFormAvailable => !IsReadOnly && (IsProjectConfig || IsEnvFile);
 
     [ObservableProperty]
-    private string _title;
+    public partial string Title { get; set; }
 
     [ObservableProperty]
-    private bool _isDirty;
+    public partial bool IsDirty { get; set; }
 
     [ObservableProperty]
-    private bool _isReadOnly;
+    public partial bool IsReadOnly { get; set; }
 
     [ObservableProperty]
-    private bool _isFormMode;
+    public partial bool IsFormMode { get; set; }
 
     [ObservableProperty]
-    private bool _hasExternalConflict;
+    public partial bool HasExternalConflict { get; set; }
 
     [ObservableProperty]
-    private int _documentVersion = 1;
+    public partial int DocumentVersion { get; set; } = 1;
 
     [ObservableProperty]
-    private string _encodingName;
+    public partial string EncodingName { get; set; }
 
     [ObservableProperty]
-    private string _lineEnding;
+    public partial string LineEnding { get; set; }
 
     [ObservableProperty]
-    private int _caretLine = 1;
+    public partial int CaretLine { get; set; } = 1;
 
     [ObservableProperty]
-    private int _caretColumn = 1;
+    public partial int CaretColumn { get; set; } = 1;
 
     [ObservableProperty]
-    private string? _localStatusMessage;
+    public partial string? LocalStatusMessage { get; set; }
 
     /// <summary>
     /// 最近一次与磁盘同步的内容哈希。用内容而不是时间戳判断外部修改，
@@ -102,12 +101,25 @@ public partial class DocumentTabViewModel : ViewModelBase
     public bool ShowProjectForm => IsFormMode && IsProjectConfig;
     public bool ShowEnvForm => IsFormMode && IsEnvFile;
 
-    partial void OnIsDirtyChanged(bool value) => OnPropertyChanged(nameof(DisplayTitle));
-    partial void OnTitleChanged(string value) => OnPropertyChanged(nameof(DisplayTitle));
-    partial void OnHasExternalConflictChanged(bool value) => OnPropertyChanged(nameof(DisplayTitle));
+    partial void OnIsDirtyChanged(bool value)
+    {
+        _ = value;
+        OnPropertyChanged(nameof(DisplayTitle));
+    }
+    partial void OnTitleChanged(string value)
+    {
+        _ = value;
+        OnPropertyChanged(nameof(DisplayTitle));
+    }
+    partial void OnHasExternalConflictChanged(bool value)
+    {
+        _ = value;
+        OnPropertyChanged(nameof(DisplayTitle));
+    }
 
     partial void OnIsFormModeChanged(bool value)
     {
+        _ = value;
         OnPropertyChanged(nameof(FormModeLabel));
         OnPropertyChanged(nameof(ShowCodeEditor));
         OnPropertyChanged(nameof(ShowProjectForm));
@@ -190,8 +202,7 @@ public partial class DocumentTabViewModel : ViewModelBase
         {
             diskText = File.ReadAllText(FilePath, Encoding.UTF8);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             return false;
         }
 

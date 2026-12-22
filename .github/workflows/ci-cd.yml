@@ -45,9 +45,9 @@ jobs:
         id: cli
         run: |
           dotnet run --project apps/Old8Lang.App --configuration Release --no-build -- -s tests/TestFiles/Parser/Syntax/12_in_expression.old8
-          dotnet run --project apps/Old8Lang.App --configuration Release --no-build -- -f tests/TestFiles/Backends/Interpreter/03_arithmetic_expressions.old8
-          dotnet run --project apps/Old8Lang.App --configuration Release --no-build -- -il tests/TestFiles/Backends/Compiler/03_arithmetic_expressions.old8
-          dotnet run --project apps/Old8Lang.App --configuration Release --no-build -- -vm tests/TestFiles/Backends/VirtualMachine/AnnotatedLocalAssignmentTest.old8
+          dotnet run --project apps/Old8Lang.App --configuration Release --no-build -- -f tests/TestFiles/Conformance/baseline_2_0/pattern_binding.old8
+          dotnet run --project apps/Old8Lang.App --configuration Release --no-build -- -il tests/TestFiles/Conformance/baseline_2_0/pattern_binding.old8
+          dotnet run --project apps/Old8Lang.App --configuration Release --no-build -- -vm tests/TestFiles/Conformance/baseline_2_0/pattern_binding.old8
       - name: Write test report
         if: always()
         env:

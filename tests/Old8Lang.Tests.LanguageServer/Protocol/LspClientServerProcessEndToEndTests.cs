@@ -30,8 +30,7 @@ public class LspClientServerProcessEndToEndTests : IDisposable
                 Directory.Delete(_tempDir, recursive: true);
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略临时目录清理异常
         }
     }
@@ -97,7 +96,7 @@ public class LspClientServerProcessEndToEndTests : IDisposable
             });
             var caps = initResult?["capabilities"] as JObject;
             Assert.NotNull(caps);
-            Assert.NotNull(caps!["callHierarchyProvider"]);
+            Assert.NotNull(caps["callHierarchyProvider"]);
             Assert.NotNull(caps["typeHierarchyProvider"]);
             Assert.NotNull(caps["inlineValueProvider"]);
 
@@ -124,8 +123,8 @@ public class LspClientServerProcessEndToEndTests : IDisposable
                 ["position"] = new JObject { ["line"] = 3, ["character"] = 7 }
             }) as JArray;
             Assert.NotNull(typePrep);
-            Assert.Single(typePrep!);
-            Assert.Equal("Derived", typePrep[0]!["name"]!.Value<string>());
+            Assert.Single(typePrep);
+            Assert.Equal("Derived", typePrep[0]["name"]!.Value<string>());
 
             var supers = await client.SendRequestAsync("typeHierarchy/supertypes", new JObject
             {
@@ -140,7 +139,7 @@ public class LspClientServerProcessEndToEndTests : IDisposable
                 ["position"] = new JObject { ["line"] = 4, ["character"] = 17 }
             }) as JArray;
             Assert.NotNull(callPrep);
-            Assert.Equal("run", callPrep![0]!["name"]!.Value<string>());
+            Assert.Equal("run", callPrep[0]["name"]!.Value<string>());
 
             var outgoing = await client.SendRequestAsync("callHierarchy/outgoingCalls", new JObject
             {

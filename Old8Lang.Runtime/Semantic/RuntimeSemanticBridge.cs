@@ -1,5 +1,4 @@
 using Old8Lang.AST;
-using Old8Lang.Syntax;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
@@ -43,7 +42,7 @@ internal static class RuntimeSemanticBridge
             var clr = function.DeclaredReturnType ?? function.GetReturnType(parameterList, new LocalManager());
             return FromClrReturn(clr, null);
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             return StaticType.Unknown;
         }
@@ -90,7 +89,7 @@ internal static class RuntimeSemanticBridge
             {
                 clr = method.GetReturnType(target, argumentList, new LocalManager());
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 clr = method.DeclaredReturnType;
             }

@@ -59,7 +59,7 @@ public static class OverloadResolver
         }
 
         // 其他类型返回类型名
-        return type.Name.ToLower();
+        return type.Name.ToLowerInvariant();
     }
 
     /// <summary>

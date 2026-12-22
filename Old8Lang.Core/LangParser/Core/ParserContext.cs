@@ -379,13 +379,11 @@ public class ParserContext
         }
     }
 
-    private string[]? _sourceLines;
-
     /// <summary>
     /// 获取缓存的源代码行（延迟初始化，避免在无错误时分割）
     /// 注意：保留空行以确保行号正确匹配
     /// </summary>
-    public string[] SourceLines => _sourceLines ??=
+    public string[] SourceLines => field ??=
         string.IsNullOrEmpty(SourceCode) ? [] : SourceCode.Split('\n');
 
     private int[]? _containerDepthBefore;
@@ -512,7 +510,7 @@ public class ParserContext
     {
         if (++_recursionDepth > 500)
         {
-            throw new Error.SyntaxError(
+            throw new SyntaxError(
                 "表达式嵌套过深",
                 0,
                 0,

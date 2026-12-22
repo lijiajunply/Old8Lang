@@ -1,5 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Modules;
 
@@ -62,20 +60,13 @@ public class AliasMemberArgumentConversionCrossModeTests
             var mainPath = Path.Combine(tempDir, "main.old8");
             File.WriteAllText(mainPath, MainCode);
 
-            var interpreter = new LangInterpreter();
-            var interpreted = Capture(() => interpreter.Build(MainCode, mainPath).Run(interpreter.Manager));
+            var interpreted = MigratedConformanceBridge.Interpreter(MainCode, mainPath);
             Assert.Equal(Expected, interpreted);
 
-            var ilInterpreter = new LangInterpreter();
-            var il = Normalize(Capture(() =>
-                Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(MainCode, mainPath), mainPath, ilInterpreter)()));
+            var il = Normalize(MigratedConformanceBridge.Il(MainCode, mainPath));
             Assert.Equal(Expected, il);
 
-            var vmInterpreter = new LangInterpreter();
-            var vm = Capture(() =>
-                new Old8Lang.Bytecode.VM.VirtualMachine(
-                        new BytecodeCompiler().Compile(vmInterpreter.Build(MainCode, mainPath)), baseDirectory: tempDir)
-                    .Execute());
+            var vm = MigratedConformanceBridge.Vm(MainCode, mainPath, tempDir);
             Assert.Equal(Expected, vm);
         }
         finally

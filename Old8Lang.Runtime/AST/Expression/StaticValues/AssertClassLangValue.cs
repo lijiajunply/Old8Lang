@@ -758,7 +758,7 @@ public partial class AssertClassLangValue : LangValueType
         {
             action.Run(new VariateManager(), []);
         }
-        catch (Exception)
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             threw = true;
         }
@@ -795,7 +795,7 @@ public partial class AssertClassLangValue : LangValueType
         {
             action.Run(new VariateManager(), []);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             var message = args.Count > 1 ? args[1] : null;
             var messageStr = message is StringLangValue str ? str.Value : message?.ToDisplayString();

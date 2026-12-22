@@ -1,7 +1,6 @@
 using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
@@ -28,17 +27,17 @@ public class LangListSortByMethod : BaseLangListMethod, IIlNativeValueInstanceMe
     /// <summary>
     /// 参数类型：keySelector 必须是函数，ascending 可选
     /// </summary>
-    public override Type?[]? ParameterTypes => [typeof(FuncLangValue), typeof(BoolLangValue)];
+    public override Type?[] ParameterTypes => [typeof(FuncLangValue), typeof(BoolLangValue)];
 
     /// <summary>
     /// 返回类型
     /// </summary>
-    public override Type? DeclaredReturnType => typeof(ListLangValue);
+    public override Type DeclaredReturnType => typeof(ListLangValue);
 
     /// <summary>
     /// 方法文档
     /// </summary>
-    public override string? Documentation => "按键选择器对列表进行排序";
+    public override string Documentation => "按键选择器对列表进行排序";
 
     protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
         VariateManager manager, SourcePosition position)
@@ -217,7 +216,7 @@ public class LangListSortByMethod : BaseLangListMethod, IIlNativeValueInstanceMe
         return typeof(List<object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         var items = GetItemsForVM(instance);
 
@@ -302,7 +301,7 @@ public class LangListSortByMethod : BaseLangListMethod, IIlNativeValueInstanceMe
             (IntLangValue ia, IntLangValue ib) => ia.Value.CompareTo(ib.Value),
             (DoubleLangValue da, DoubleLangValue db) => da.Value.CompareTo(db.Value),
             (IntLangValue ia, DoubleLangValue db) => ((double)ia.Value).CompareTo(db.Value),
-            (DoubleLangValue da, IntLangValue ib) => da.Value.CompareTo((double)ib.Value),
+            (DoubleLangValue da, IntLangValue ib) => da.Value.CompareTo(ib.Value),
             (StringLangValue sa, StringLangValue sb) => string.Compare(sa.Value, sb.Value, StringComparison.Ordinal),
             (BoolLangValue ba, BoolLangValue bb) => ba.Value.CompareTo(bb.Value),
             (CharLangValue ca, CharLangValue cb) => ca.Value.CompareTo(cb.Value),

@@ -15,10 +15,10 @@ namespace Old8Lang.GlobalFunctions.Implementations;
 public sealed class ListWithCapacityFunction : BaseGlobalFunction
 {
     public override string[] Names => ["ListWithCapacity"];
-    public override string[]? ParameterNames => ["n"];
+    public override string[] ParameterNames => ["n"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 1;
-    public override string? Documentation => "构造元素数量为 0、立即预留至少 n 个位置的列表";
+    public override string Documentation => "构造元素数量为 0、立即预留至少 n 个位置的列表";
 
     protected override LangValueType ExecuteInternal(
         List<LangExpression> parameters,
@@ -46,7 +46,7 @@ public sealed class ListWithCapacityFunction : BaseGlobalFunction
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
         typeof(List<object?>);
 
-    protected override object? ExecuteInVMInternal(object?[] arguments) =>
+    protected override object ExecuteInVMInternal(object?[] arguments) =>
         CapacityListRuntime.CreateNativeReserved(
             ToCapacity(arguments[0], "ListWithCapacity 的 n", new SourcePosition()));
 
@@ -118,10 +118,10 @@ public sealed class ListWithCapacityHintFunction : BaseGlobalFunction
     public const int DefaultMin = 4;
 
     public override string[] Names => ["ListWithCapacityHint"];
-    public override string[]? ParameterNames => ["expected", "min"];
+    public override string[] ParameterNames => ["expected", "min"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 2;
-    public override string? Documentation => "构造延迟分配的列表，按 expected 提示渐进增长，min 为首次分配下界";
+    public override string Documentation => "构造延迟分配的列表，按 expected 提示渐进增长，min 为首次分配下界";
 
     protected override LangValueType ExecuteInternal(
         List<LangExpression> parameters,
@@ -173,7 +173,7 @@ public sealed class ListWithCapacityHintFunction : BaseGlobalFunction
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
         typeof(List<object?>);
 
-    protected override object? ExecuteInVMInternal(object?[] arguments)
+    protected override object ExecuteInVMInternal(object?[] arguments)
     {
         var expected = ListWithCapacityFunction.ToCapacity(
             arguments[0], "ListWithCapacityHint 的 expected", new SourcePosition());

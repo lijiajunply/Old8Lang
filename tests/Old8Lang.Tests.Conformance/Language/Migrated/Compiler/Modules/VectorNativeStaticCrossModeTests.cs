@@ -1,5 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Modules;
 
@@ -32,21 +30,8 @@ public class VectorNativeStaticCrossModeTests
             !line.StartsWith("[DEBUG]") && !line.StartsWith("[编译信息]")));
 
     /// <summary>三种模式执行同一段代码，输出必须完全一致且等于 <paramref name="expected"/>。</summary>
-    private static void AssertSameInAllModes(string code, string expected)
-    {
-        var interpreter = new LangInterpreter();
-        Assert.Equal(expected, Capture(() => interpreter.Build(code).Run(interpreter.Manager)));
-
-        var ilInterpreter = new LangInterpreter();
-        var ilStdout = Capture(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter)());
-        Assert.Equal(expected, WithoutCompilerInfo(ilStdout));
-
-        var vmInterpreter = new LangInterpreter();
-        Assert.Equal(expected, Capture(() =>
-            new Old8Lang.Bytecode.VM.VirtualMachine(
-                new BytecodeCompiler().Compile(vmInterpreter.Build(code))).Execute()));
-    }
+    private static void AssertSameInAllModes(string code, string expected) =>
+        Assert.Equal(expected, MigratedConformanceBridge.VerifyAllModesAgree(code));
 
     [Fact]
     public void ModuleQualifiedStaticMembers_PropertyAndFactory_AllModes()

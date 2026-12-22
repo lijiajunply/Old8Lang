@@ -37,7 +37,7 @@ public class LongRunningPerformanceTests
                 var ast = interpreter.Build(code);
                 ast.Run(interpreter.Manager);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 threadException = ex;
             }
@@ -80,7 +80,7 @@ public class LongRunningPerformanceTests
                 var ast = interpreter.Build(code);
                 ast.Run(interpreter.Manager);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 threadException = ex;
             }

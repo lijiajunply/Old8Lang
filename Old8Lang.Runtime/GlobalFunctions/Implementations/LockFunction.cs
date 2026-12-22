@@ -89,7 +89,7 @@ public sealed class LockFunction : BaseGlobalFunction
     {
         return typeof(LockedVariableLangValue);
     }
-    protected override object? ExecuteInVMInternal(object?[] arguments)
+    protected override object ExecuteInVMInternal(object?[] arguments)
     {
         return LockedVariableLangValue.CreateForIl(arguments[0], "anonymous");
     }

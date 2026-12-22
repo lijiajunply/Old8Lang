@@ -36,7 +36,7 @@ public class TypeInferenceTests
             var ast = interpreter.Build(code);
             var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
 
-            Assert.NotNull(compiledAction); Assert.IsAssignableFrom<object>(compiledAction);
+            Assert.NotNull(compiledAction);
 
             // 验证编译和执行都不抛出异常
             var exception = Record.Exception(() => compiledAction());
@@ -76,7 +76,7 @@ public class TypeInferenceTests
             var ast = interpreter.Build(code);
             var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
 
-            Assert.NotNull(compiledAction); Assert.IsAssignableFrom<object>(compiledAction);
+            Assert.NotNull(compiledAction);
 
             var exception = Record.Exception(() => compiledAction());
             Assert.Null(exception);
@@ -123,7 +123,7 @@ public class TypeInferenceTests
             var ast = interpreter.Build(code);
             var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
 
-            Assert.NotNull(compiledAction); Assert.IsAssignableFrom<object>(compiledAction);
+            Assert.NotNull(compiledAction);
 
             var exception = Record.Exception(() => compiledAction());
             Assert.Null(exception);
@@ -157,7 +157,7 @@ public class TypeInferenceTests
             var ast = interpreter.Build(code);
 
             // 应该抛出类型注解缺失的异常
-            var exception = Assert.Throws<Old8Lang.Error.CompilerException>(() =>
+            var exception = Assert.Throws<Error.CompilerException>(() =>
             {
                 Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
             });
@@ -205,8 +205,7 @@ public class TypeInferenceTests
                 var output = consoleOutput.ToString();
 
                 // 验证调试输出包含类型推断信息
-                // （如果函数不需要推断，可能没有输出，所以这里只是不抛异常即可）
-                Assert.NotNull(output); Assert.IsAssignableFrom<object>(output);
+                Assert.Contains("类型推断", output);
             }
             finally
             {

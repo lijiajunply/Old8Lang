@@ -35,7 +35,7 @@ public partial class VirtualMachine
     /// 保持原始指令与跳转偏移不变，仅在运行时环境完全满足条件时跳过
     /// LoadAnnotationCleared / JumpIfTrue / AssertType / StoreLocal 守卫序列。
     /// </summary>
-    private static object? GetOrBuildIntegerWriteBackFusionHint(
+    private static object GetOrBuildIntegerWriteBackFusionHint(
         FunctionMetadata function,
         Instruction[] instructions,
         int index,

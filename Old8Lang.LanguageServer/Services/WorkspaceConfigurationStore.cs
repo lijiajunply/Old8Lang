@@ -65,8 +65,7 @@ public sealed class WorkspaceConfigurationStore
             {
                 value = OmniSharp.Extensions.LanguageServer.Protocol.DocumentUri.From(value).GetFileSystemPath();
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is UriFormatException or ArgumentException or InvalidOperationException or NotSupportedException) {
                 // 保留原始值
             }
         }
@@ -75,8 +74,7 @@ public sealed class WorkspaceConfigurationStore
         {
             return Path.GetFullPath(value).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             return value;
         }
     }
@@ -307,8 +305,7 @@ public sealed class WorkspaceConfigurationStore
                 : runtimeToken.ToString();
             return (NormalizeMode(raw), raw);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is Newtonsoft.Json.JsonException or IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             return (null, null);
         }
     }
@@ -319,8 +316,7 @@ public sealed class WorkspaceConfigurationStore
         {
             return OmniSharp.Extensions.LanguageServer.Protocol.DocumentUri.FromFileSystemPath(path).ToString();
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is UriFormatException or ArgumentException or InvalidOperationException or NotSupportedException) {
             return null;
         }
     }

@@ -35,6 +35,7 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
     /// <summary>
     /// 从函数调用参数推断泛型类型
     /// </summary>
+    /// <param name="outerLocals">参数。</param>
     /// <param name="funcValue">泛型函数</param>
     /// <param name="callArguments">调用参数</param>
     /// <param name="manager">变量管理器</param>
@@ -98,7 +99,7 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
             mapping[name] = type;
         }
 
-        return [.. parameters.Select(parameter => FuncLangValue.ReplaceGenericTypeParameters(parameter.Trim(), mapping))];
+        return [.. parameters.Select(parameter => FuncGenericTypeSyntaxHelper.ReplaceGenericTypeParameters(parameter.Trim(), mapping))];
     }
 
     /// <summary>提取集合类型（list&lt;T&gt; / array&lt;T&gt;）的元素类型文本；非集合形状返回 null。</summary>
@@ -135,6 +136,8 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
     /// <summary>
     /// 从参数列表与实参推断泛型类型（泛型函数与泛型类构造函数共用）。
     /// </summary>
+    /// <param name="fallbackArgumentTypes">参数。</param>
+    /// <param name="outerLocals">参数。</param>
     /// <param name="genericParameters">泛型参数定义</param>
     /// <param name="parameters">形参列表</param>
     /// <param name="callArguments">调用参数</param>
@@ -390,7 +393,7 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
                     return InferDictionaryLiteralType(dictLiteral, manager, locals);
 
                 case ListLangValue or ArrayLangValue or DictionaryLangValue or TupleLangValue:
-                    var literalValueType = (LangExpression)expr;
+                    var literalValueType = expr;
                     return GetTypeInfoFromValue((LangValueType)literalValueType);
 
                 // 二元/一元运算按操作数的已知类型静态推断结果类型；
@@ -502,7 +505,7 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
                                 outerLocals: locals);
                             if (innerMapping is not null)
                             {
-                                var substituted = FuncLangValue.ReplaceGenericTypeParameters(returnTypePart, innerMapping);
+                                var substituted = FuncGenericTypeSyntaxHelper.ReplaceGenericTypeParameters(returnTypePart, innerMapping);
                                 return ResolveNamedType(substituted);
                             }
                         }
@@ -530,8 +533,7 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
                     return null;
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is Error.Old8Exception or System.Reflection.TargetInvocationException or System.Reflection.AmbiguousMatchException or System.Reflection.ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
             return null;
         }
     }

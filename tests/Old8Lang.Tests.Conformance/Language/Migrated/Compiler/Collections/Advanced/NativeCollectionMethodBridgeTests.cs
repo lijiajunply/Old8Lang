@@ -1,4 +1,3 @@
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Collections.Advanced;
 
@@ -8,22 +7,14 @@ namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Collections.Adva
 /// </summary>
 public class NativeCollectionMethodBridgeTests
 {
-    private static void RunInIlMode(string code)
-    {
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code);
-        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
-
-        var exception = Record.Exception(() => compiledAction());
-        Assert.Null(exception);
-    }
+    private static void VerifyInIlMode(string code) => MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code);
 
     #region List 纯函数
 
     [Fact]
     public void ListChunk_AndChainedCount_Works()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             chunks <- {1, 2, 3, 4, 5}.Chunk(2)
             Assert.Equal(3, chunks.Count())
 
@@ -37,7 +28,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void ListFlattenPairwiseWindow_Work()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             flat <- {{1, 2}, {3, 4, 5}}.Flatten()
             Assert.Equal(5, flat.Count())
             Assert.Equal(1, flat.First())
@@ -54,7 +45,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void ListSliceTakeLastSkipLast_Work()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             part <- {1, 2, 3, 4, 5}.Slice(1, 4)
             Assert.Equal(3, part.Count())
             Assert.Equal(2, part.First())
@@ -73,7 +64,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void ListAggregate_Works()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             total <- {1, 2, 3, 4}.Aggregate((acc:int, x:int) -> acc + x)
             Assert.Equal(10, total)
 
@@ -85,7 +76,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void ListSetOperations_Work()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             Assert.True({1, 2}.IsSubsetOf({1, 2, 3}))
             Assert.True({1, 2, 3}.IsSupersetOf({2, 3}))
             Assert.True({1, 2, 3}.SetEquals({3, 2, 1}))
@@ -97,7 +88,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void ListSortHelpers_Work()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             sorted <- {3, 1, 2}.BubbleSort()
             Assert.Equal(3, sorted.Count())
             Assert.Equal(1, sorted.First())
@@ -112,7 +103,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void ListCombinatorics_Work()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             pairs <- {1, 2}.CartesianProduct({3, 4})
             Assert.Equal(4, pairs.Count())
 
@@ -131,7 +122,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void ListMutators_ModifyNativeReceiver()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             items <- {1, 2, 3}
             items.Insert(1, 9)
             items.Remove(2)
@@ -151,7 +142,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void ListRemove_ReturnsRemovedElement()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             numbers <- {1, 2, 3}
             removed <- numbers.Remove(2)
             Assert.Equal(2, removed)
@@ -164,7 +155,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void ListClear_VisibleThroughAlias()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             a <- {1, 2, 3}
             b <- a
             a.Clear()
@@ -179,7 +170,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void DictionaryQueryMethods_Work()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             d <- {""a"": 1, ""b"": 2}
             Assert.True(d.ContainsKey(""a""))
             Assert.True(!d.ContainsKey(""z""))
@@ -194,7 +185,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void DictionaryUpdate_ModifiesNativeReceiver()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             d <- {""a"": 1, ""b"": 2}
             d.Update({""b"": 20, ""c"": 30})
             Assert.Equal(20, d[""b""])
@@ -206,7 +197,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void DictionaryCloneAndMerge_ReturnIndependentDictionaries()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             d <- {""a"": 1, ""b"": 2}
             copy <- d.Clone()
             Assert.True(copy.ContainsKey(""b""))
@@ -227,7 +218,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void ArrayGetSetSlice_Work()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             arr <- [1, 2, 3, 4, 5]
             Assert.Equal(3, arr.Get(2))
 
@@ -243,7 +234,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void ArraySet_VisibleThroughAlias()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             a <- [1, 2, 3]
             b <- a
             a.Set(1, 20)
@@ -258,7 +249,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void ListGroupBy_PreviouslyLdnull_Works()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             grouped <- {1, 2, 3, 4}.GroupBy((x:int) -> x % 2)
             keys <- grouped.Keys()
             Assert.Equal(2, keys.Count())
@@ -273,7 +264,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void ListZipWithZipper_PreviouslyUnsupported_Works()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             summed <- {1, 2, 3}.Zip({10, 20, 30}, (a:int, b:int) -> a + b)
             Assert.Equal(3, summed.Count())
             Assert.Equal(11, summed.First())
@@ -284,7 +275,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void DynamicReceiver_ChainedBridgeCall_Works()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             nested <- {""data"": {1, 2, 3, 4}}
             values <- nested[""data""]
             chunks <- values.Chunk(2)
@@ -299,7 +290,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void ListWithIndexGroupAdjacent_Work()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             indexed <- {""a"", ""b""}.WithIndex()
             Assert.Equal(2, indexed.Count())
 
@@ -311,7 +302,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void ListPredicateAndSearchHelpers_Work()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             Assert.Equal(4, {1, 2, 3, 4}.First((x:int) -> x > 3))
             Assert.Equal(4, {1, 2, 3, 4}.Last((x:int) -> x < 5))
             Assert.Equal(9, {1, 2}.ElementAtOrDefault(5, 9))
@@ -331,7 +322,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void ListSortWithComparer_Works()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             sorted <- {3, 1, 2}.SortWith((a:int, b:int) -> a - b)
             Assert.Equal(1, sorted.First())
             Assert.Equal(3, sorted.Last())
@@ -341,7 +332,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void ChainedTypedResult_ContinuesResolvingMethods()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             chunks <- {3, 1, 2, 4}.Sort().Chunk(2)
             Assert.Equal(2, chunks.Count())
 
@@ -358,7 +349,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void DictionaryAddRemoveClear_ModifyNativeReceiver()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             d <- {""a"": 1}
             d.Add(""b"", 2)
             Assert.Equal(2, d.Count())
@@ -381,7 +372,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void DictionaryDeleteAlias_SyncsNativeReceiver()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             d <- {""a"": 1, ""b"": 2}
             Assert.True(d.Delete(""a""))
             Assert.True(!d.ContainsKey(""a""))
@@ -396,7 +387,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void ArrayQueryAndGroupMethods_Work()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             arr <- [1, 2, 3]
             Assert.True(arr.Contains(2))
 
@@ -414,7 +405,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void HotspotNativeIlMethods_ChunkFlattenSliceAndAllSorts_WorkWithoutBridge()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             chunks <- {1, 2, 3, 4, 5}.Chunk(2)
             Assert.Equal(3, chunks.Count())
             Assert.Equal({1, 2}, chunks[0])
@@ -453,7 +444,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void NestedDictionaryBridge_AndTupleDestructuring_WorkInIl()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             // 嵌套字典经桥接边界深度填充
             nested <- {""outer"": {""a"": 1, ""b"": 2}}
             cloned <- nested.Clone()
@@ -492,27 +483,16 @@ public class NativeCollectionMethodBridgeTests
             d.Add(""a"", 99)
             cnt <- d.Count()
             val <- d[""a""]
+            PrintLine(""cnt="" + cnt.ToStr())
+            PrintLine(""val="" + val.ToStr())
         ";
-        // Interpreter
-        var interp = new LangInterpreter();
-        interp.Build(code).Run(interp.Manager);
-        Assert.Equal(1, ((AST.Expression.Value.IntLangValue)interp.Manager.GetValue(new AST.Expression.LangId("cnt"))!).Value);
-        Assert.Equal(99, ((AST.Expression.Value.IntLangValue)interp.Manager.GetValue(new AST.Expression.LangId("val"))!).Value);
-
-        // IL
-        RunInIlMode(code + "\nAssert.Equal(1, cnt)\nAssert.Equal(99, val)");
-
-        // VM
-        var vm = new Old8Lang.Bytecode.VM.VirtualMachine(VirtualMachine.CompileHelper.CompileToBytecode(code));
-        vm.Execute();
-        Assert.Equal(1, vm.GetGlobalVariable("cnt"));
-        Assert.Equal(99, vm.GetGlobalVariable("val"));
+        Assert.Equal("cnt=1\nval=99\n", MigratedConformanceBridge.VerifyAllModesAgree(code));
     }
 
     [Fact]
     public void AuditedValueTypeCharAndDynamicIndexMethods_EmitValidIl()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             h <- (42).ToHash()
             Assert.True(h == (42).ToHash())
             Assert.True((42).Equal(42))
@@ -536,7 +516,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void CollectionLengthOnNativeAndDynamicReceivers_WorksInIl()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             values <- {1, 2, 3}
             payload <- {""scores"": [80, 90, 100]}
             scores <- payload[""scores""]
@@ -549,7 +529,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void CollectionLengthComparison_WorksAtTopLevelAndInFunction()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             items <- {1, 2, 3}
 
             func hasItems(values:list) -> bool {
@@ -564,7 +544,7 @@ public class NativeCollectionMethodBridgeTests
     [Fact]
     public void NestedCollectionLengthInLambda_WorksInIl()
     {
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             people <- {{""scores"": [80, 90, 100]}}
             qualified <- people.Filter((person:dict) -> {
                 scores <- person[""scores""]
@@ -578,7 +558,7 @@ public class NativeCollectionMethodBridgeTests
     public void AnnotatedEmptyDictionary_WorksInIl()
     {
         // 空 {} 注解为 dict 仅 IL 接受，解释器/VM 抛 TYPE_ERROR（见 changes/Todo.md）。
-        RunInIlMode(@"
+        VerifyInIlMode(@"
             empty:dict <- {}
             Assert.Equal(0, empty.Keys().Count())
             Assert.Equal(0, empty.Values().Count())
@@ -606,16 +586,12 @@ public class NativeCollectionMethodBridgeTests
             Assert.Equal(2, groups.Keys().Count())
         ";
 
-        RunInInterpreterMode(code);
-        RunInIlMode(code);
+        VerifyInInterpreterMode(code);
+        VerifyInIlMode(code);
     }
 
-    private static void RunInInterpreterMode(string code)
-    {
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code);
-        ast.Run(interpreter.Manager);
-    }
+    private static void VerifyInInterpreterMode(string code) =>
+        MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code);
 
     #endregion
 }

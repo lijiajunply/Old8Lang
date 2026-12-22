@@ -1,6 +1,4 @@
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.VirtualMachine.Execution;
 
@@ -37,31 +35,14 @@ public class VMUnassignedGlobalReadCrossModeTests
         }
     }
 
-    private static string RunInterpreter(string code) => Capture(() =>
-    {
-        var interpreter = new LangInterpreter();
-        interpreter.Build(code).Run(interpreter.Manager);
-    });
+    private static string RunInterpreter(string code) => MigratedConformanceBridge.Interpreter(code);
 
     private static string RunIl(string code)
     {
-        var output = Capture(() =>
-        {
-            var interpreter = new LangInterpreter();
-            Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "unassigned_global", interpreter)();
-        });
-
-        const string compileBanner = "[编译信息] 编译成功";
-        var bannerIndex = output.IndexOf(compileBanner, StringComparison.Ordinal);
-        return bannerIndex < 0
-            ? output
-            : output[(bannerIndex + compileBanner.Length)..].TrimStart('\n', '\r', ' ');
+        return MigratedConformanceBridge.Il(code);
     }
 
-    private static string RunVm(string code) => Capture(() =>
-    {
-        new VM(CompileHelper.CompileToBytecode(code)).Execute();
-    });
+    private static string RunVm(string code) => MigratedConformanceBridge.Vm(code);
 
     private static void AssertAllModes(string code, string expected)
     {
@@ -75,13 +56,10 @@ public class VMUnassignedGlobalReadCrossModeTests
     {
         // 解释器契约：运行期 NAME_ERROR，位置指向读取点。
         var interpreterError = Assert.ThrowsAny<Old8Exception>(() =>
-        {
-            var interpreter = new LangInterpreter();
-            interpreter.Build(ReadBeforeAssignCode).Run(interpreter.Manager);
-        });
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, ReadBeforeAssignCode));
 
         var vmError = Assert.ThrowsAny<Old8Exception>(() =>
-            new VM(CompileHelper.CompileToBytecode(ReadBeforeAssignCode)).Execute());
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, ReadBeforeAssignCode));
 
         Assert.Equal(NameError.ErrorCode, interpreterError.ErrorCode);
         Assert.Equal(interpreterError.ErrorCode, vmError.ErrorCode);
@@ -92,11 +70,8 @@ public class VMUnassignedGlobalReadCrossModeTests
         Assert.Equal(1, vmError.Position.Line);
 
         // IL 在编译期拒绝（已登记的阶段差异）。
-        var ilError = Assert.ThrowsAny<System.Exception>(() =>
-        {
-            var interpreter = new LangInterpreter();
-            Old8Lang.Compiler.Compiler.Compile(interpreter.Build(ReadBeforeAssignCode), "unassigned_global", interpreter)();
-        });
+        var ilError = Assert.ThrowsAny<Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, ReadBeforeAssignCode, "unassigned_global"));
         Assert.Contains("'x'", ilError.Message);
     }
 

@@ -98,15 +98,13 @@ public static class AssemblyTypeCache
         {
             return Assembly.Load(assemblyName);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or BadImageFormatException or TargetInvocationException or AmbiguousMatchException or ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
             // 尝试加载 System.Runtime 等标准程序集
             try
             {
                 return Assembly.Load($"{assemblyName}, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
             }
-            catch
-            {
+            catch (Exception netException) when (netException is IOException or BadImageFormatException or TargetInvocationException or AmbiguousMatchException or ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
                 // 最后尝试从 GAC 加载
                 return Assembly.Load(new AssemblyName(assemblyName));
             }
@@ -129,7 +127,7 @@ public static class AssemblyTypeCache
                 .FirstOrDefault(t => t.Name == className || t.FullName == className);
             if (type != null) return type;
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             // 忽略无法访问的类型
         }
@@ -146,8 +144,7 @@ public static class AssemblyTypeCache
                     .FirstOrDefault(t => t.Name == className || t.FullName == className);
                 if (type != null) return type;
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or BadImageFormatException or TargetInvocationException or AmbiguousMatchException or ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
                 // 忽略无法访问的程序集
             }
         }

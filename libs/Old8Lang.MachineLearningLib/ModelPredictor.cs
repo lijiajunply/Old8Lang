@@ -89,9 +89,8 @@ public class ModelPredictor(MLContext mlContext)
         if (model is ISingleFeaturePredictionTransformer<object> transformer &&
             transformer.Model is ICalculateFeatureContribution)
         {
+            _ = transformer;
             // 注意：某些模型可能不支持特征权重提取
-            // 这里返回 null 表示不支持
-            return null;
         }
 
         return null;

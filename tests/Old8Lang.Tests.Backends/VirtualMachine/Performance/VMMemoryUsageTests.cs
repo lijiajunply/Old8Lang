@@ -58,7 +58,7 @@ public class VMMemoryUsageTests
             }
         ";
 
-        var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
+        var (before, after, _, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
 
         // Memory may decrease due to GC, so we just check it's reasonable
@@ -75,7 +75,7 @@ public class VMMemoryUsageTests
             }
         ";
 
-        var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
+        var (before, after, _, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
         
         Assert.True(memoryIncrease < 1_000_000);
@@ -95,7 +95,7 @@ public class VMMemoryUsageTests
             }
         ";
 
-        var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
+        var (before, after, _, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
 
         // Memory may decrease due to GC, so we just check it's reasonable
@@ -117,7 +117,7 @@ public class VMMemoryUsageTests
             }
         ";
 
-        var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
+        var (before, after, _, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
 
         // Memory may decrease due to GC, so we just check it's reasonable
@@ -257,7 +257,7 @@ public class VMMemoryUsageTests
             }
         ";
 
-        var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
+        var (before, after, _, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
 
         Assert.True(memoryIncrease < 5_000_000);
@@ -342,7 +342,7 @@ public class VMMemoryUsageTests
             }
         ";
 
-        var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
+        var (before, after, _, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
         
         Assert.True(memoryIncrease < 1_000_000);
@@ -362,7 +362,7 @@ public class VMMemoryUsageTests
             }
         ";
 
-        var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
+        var (before, after, _, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
 
         Assert.True(memoryIncrease < 5_000_000);
@@ -457,7 +457,7 @@ public class VMMemoryUsageTests
             }
         ";
 
-        var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
+        var (before, after, _, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
         
         Assert.True(memoryIncrease < 5_000_000);
@@ -481,7 +481,7 @@ public class VMMemoryUsageTests
             }
         ";
 
-        var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
+        var (before, after, _, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
         
         Assert.True(memoryIncrease < 1_000_000);
@@ -506,7 +506,7 @@ public class VMMemoryUsageTests
             }
         ";
 
-        var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
+        var (before, after, _, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
         
         Assert.True(memoryIncrease < 5_000_000);
@@ -530,7 +530,7 @@ public class VMMemoryUsageTests
             }
         ";
 
-        var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
+        var (before, after, _, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
         
         Assert.True(memoryIncrease < 5_000_000);
@@ -571,7 +571,7 @@ public class VMMemoryUsageTests
             }
         ";
 
-        var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
+        var (before, after, _, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
 
         Assert.True(memoryIncrease < 1_000_000);
@@ -629,7 +629,7 @@ public class VMMemoryUsageTests
             }
         ";
 
-        var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
+        var (before, after, _, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
 
         Assert.True(memoryIncrease < 10_000_000);
@@ -649,7 +649,7 @@ public class VMMemoryUsageTests
             }
         ";
 
-        var (before, after, allocated, _) = ExecuteVMCodeWithMemoryTracking(code);
+        var (before, after, _, _) = ExecuteVMCodeWithMemoryTracking(code);
         var memoryIncrease = after - before;
 
         GC.Collect();

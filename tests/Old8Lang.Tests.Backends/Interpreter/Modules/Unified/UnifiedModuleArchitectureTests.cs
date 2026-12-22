@@ -13,7 +13,7 @@ namespace Old8Lang.Tests.Backends.Interpreter.Modules.Unified;
 public class UnifiedModuleArchitectureTests(ITestOutputHelper output)
 {
     private readonly string TempDirectory = Path.Combine(
-        Old8Lang.Tests.Shared.IO.TemporaryDirectory.ProcessScopedRoot("old8lang-module-tests"),
+        TemporaryDirectory.ProcessScopedRoot("old8lang-module-tests"),
         "Interpreter_UnifiedModuleArchitectureTests"
     );
 
@@ -33,8 +33,7 @@ public class UnifiedModuleArchitectureTests(ITestOutputHelper output)
             var ast = interpreter.Build(File.ReadAllText(filePath), filePath);
             ast.Run(interpreter.Manager);
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             exception = ex;
             output.WriteLine($"执行异常: {ex.Message}");
             if (ex.InnerException != null)

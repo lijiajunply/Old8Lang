@@ -36,7 +36,7 @@ public class CompletionHandler_ConcurrencyTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var functions = result.Items.Where(item => item.Kind == CompletionItemKind.Function).ToList();
 
         // Mutex 相关函数：5个
@@ -78,7 +78,7 @@ public class CompletionHandler_ConcurrencyTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var functions = result.Items.Where(item => item.Kind == CompletionItemKind.Function).ToList();
 
         // Semaphore 相关函数：5个
@@ -120,7 +120,7 @@ public class CompletionHandler_ConcurrencyTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var functions = result.Items.Where(item => item.Kind == CompletionItemKind.Function).ToList();
 
         // AtomicInt 相关函数：8个
@@ -165,7 +165,7 @@ public class CompletionHandler_ConcurrencyTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var functions = result.Items.Where(item => item.Kind == CompletionItemKind.Function).ToList();
 
         // Channel 相关函数：8个
@@ -210,7 +210,7 @@ public class CompletionHandler_ConcurrencyTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var functions = result.Items.Where(item => item.Kind == CompletionItemKind.Function).ToList();
 
         // ReadWriteLock 相关函数：8个
@@ -255,7 +255,7 @@ public class CompletionHandler_ConcurrencyTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var functions = result.Items.Where(item => item.Kind == CompletionItemKind.Function).ToList();
 
         // CountDownLatch 相关函数：6个
@@ -298,7 +298,7 @@ public class CompletionHandler_ConcurrencyTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var functions = result.Items.Where(item => item.Kind == CompletionItemKind.Function).ToList();
 
         // CyclicBarrier 相关函数：6个
@@ -341,7 +341,7 @@ public class CompletionHandler_ConcurrencyTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var functions = result.Items.Where(item => item.Kind == CompletionItemKind.Function).ToList();
 
         // CancellationTokenSource 相关函数：4个
@@ -382,7 +382,7 @@ public class CompletionHandler_ConcurrencyTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var functions = result.Items.Where(item => item.Kind == CompletionItemKind.Function).ToList();
 
         // 工具函数：3个
@@ -422,7 +422,7 @@ public class CompletionHandler_ConcurrencyTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
         var functions = result.Items.Where(item => item.Kind == CompletionItemKind.Function).ToList();
 
         // 所有并发原语函数（总共50个）
@@ -497,7 +497,7 @@ public class CompletionHandler_ConcurrencyTests(ITestOutputHelper output)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         // 检查几个代表性函数的详细信息
         var mutexCreate = result.Items.FirstOrDefault(item => item.Label == "MutexCreate");

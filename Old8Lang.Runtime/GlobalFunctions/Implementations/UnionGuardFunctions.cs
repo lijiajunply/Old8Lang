@@ -55,7 +55,7 @@ public sealed class UnionInitGuardFunction : BaseGlobalFunction
     public static bool GuardIl(object?[] arguments)
     {
         if (arguments.Length == 0)
-            throw new Old8Lang.Error.TypeError(default(SourcePosition), "union 构造守卫缺少实例参数");
+            throw new Error.TypeError(default(SourcePosition), "union 构造守卫缺少实例参数");
         var instance = arguments[0];
         var rest = arguments.Length > 1 ? arguments[1..] : [];
         UnionRuntime.ValidateUnionInitCall(instance, rest, default);
@@ -64,10 +64,10 @@ public sealed class UnionInitGuardFunction : BaseGlobalFunction
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) => typeof(bool);
 
-    protected override object? ExecuteInVMInternal(object?[] arguments)
+    protected override object ExecuteInVMInternal(object?[] arguments)
     {
         if (arguments.Length == 0)
-            throw new Old8Lang.Error.TypeError(default(SourcePosition), "union 构造守卫缺少实例参数");
+            throw new Error.TypeError(default(SourcePosition), "union 构造守卫缺少实例参数");
         var rest = arguments.Length > 1 ? arguments[1..] : [];
         UnionRuntime.ValidateUnionInitCall(arguments[0], rest, default);
         return true;

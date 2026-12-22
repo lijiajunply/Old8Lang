@@ -119,8 +119,7 @@ public class IdeContextAndToolResolutionTests
                     Directory.Delete(Root, recursive: true);
                 }
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 // 忽略临时目录清理失败
             }
         }
@@ -300,7 +299,7 @@ public class IdeContextAndToolResolutionTests
             if (expect.TryGetProperty("projectName", out var projectNameElement))
             {
                 Assert.NotNull(project);
-                Assert.Equal(projectNameElement.GetString(), project!.ProjectName);
+                Assert.Equal(projectNameElement.GetString(), project.ProjectName);
                 Assert.Equal(expect.GetProperty("main").GetString(), project.Main);
                 Assert.Equal(expect.GetProperty("runtime").GetString(), project.Old8Lang.Runtime);
                 var expectedEnvNames = expect.GetProperty("environmentNames").EnumerateArray()
@@ -327,7 +326,7 @@ public class IdeContextAndToolResolutionTests
 
         foreach (var invocation in root.GetProperty("invocationCases").EnumerateArray())
         {
-            var id = invocation.GetProperty("id").GetString()!;
+            _ = invocation.GetProperty("id").GetString()!;
             var documentPath = AbsSample(invocation.GetProperty("document").GetString());
             var workspaceRoots = invocation.GetProperty("workspaceRoots").EnumerateArray()
                 .Select(item => AbsSample(item.GetString()))
@@ -380,7 +379,7 @@ public class IdeContextAndToolResolutionTests
 
         foreach (var scriptCase in root.GetProperty("scriptCases").EnumerateArray())
         {
-            var id = scriptCase.GetProperty("id").GetString()!;
+            _ = scriptCase.GetProperty("id").GetString()!;
             var documentPath = AbsSample(scriptCase.GetProperty("document").GetString());
             var workspaceRoots = scriptCase.GetProperty("workspaceRoots").EnumerateArray()
                 .Select(item => AbsSample(item.GetString()))

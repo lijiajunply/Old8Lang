@@ -24,17 +24,17 @@ public class ListAggregateMethod : BaseInstanceMethod
     /// <summary>
     /// 参数类型：accumulator 必须是函数
     /// </summary>
-    public override Type?[]? ParameterTypes => [typeof(FuncLangValue)];
+    public override Type?[] ParameterTypes => [typeof(FuncLangValue)];
 
     /// <summary>
     /// 返回类型
     /// </summary>
-    public override Type? DeclaredReturnType => typeof(LangValueType);
+    public override Type DeclaredReturnType => typeof(LangValueType);
 
     /// <summary>
     /// 方法文档
     /// </summary>
-    public override string? Documentation => "对列表元素进行聚合操作（无初始值）";
+    public override string Documentation => "对列表元素进行聚合操作（无初始值）";
 
     protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
         VariateManager manager, SourcePosition position)

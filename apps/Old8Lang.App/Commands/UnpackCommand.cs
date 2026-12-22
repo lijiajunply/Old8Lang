@@ -1,4 +1,3 @@
-using Old8Lang.Runtime;
 using Old8Lang.App.Services;
 
 namespace Old8Lang.App.Commands;
@@ -103,8 +102,7 @@ public class UnpackCommand : ICommand
 
             return 0;
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             CommandHelper.PrintError($"解包失败: {ex.Message}");
 #if DEBUG
             ExecutionOutput.WriteLine($"堆栈跟踪: {ex.StackTrace}");

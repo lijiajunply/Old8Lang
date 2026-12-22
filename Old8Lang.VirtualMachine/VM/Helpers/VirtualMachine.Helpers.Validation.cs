@@ -160,7 +160,7 @@ public partial class VirtualMachine
         var classFile = ResolveClassFile(startClass);
         if (!HierarchyDeclaresPropertyAccessor(startClass, classFile))
             return null;
-        var getterName = Old8Lang.AST.PropertyRuntime.GetterName(propertyName);
+        var getterName = AST.PropertyRuntime.GetterName(propertyName);
         foreach (var (metadata, _) in GetClassHierarchyWithFiles(startClass, classFile))
         {
             var getter = metadata.Methods.FirstOrDefault(m => m.Name == getterName);
@@ -182,8 +182,8 @@ public partial class VirtualMachine
         var classFile = ResolveClassFile(startClass);
         if (!HierarchyDeclaresPropertyAccessor(startClass, classFile))
             return null;
-        var setterName = Old8Lang.AST.PropertyRuntime.SetterName(propertyName);
-        var initSetterName = Old8Lang.AST.PropertyRuntime.InitSetterName(propertyName);
+        var setterName = AST.PropertyRuntime.SetterName(propertyName);
+        var initSetterName = AST.PropertyRuntime.InitSetterName(propertyName);
         foreach (var (metadata, _) in GetClassHierarchyWithFiles(startClass, classFile))
         {
             var setter = metadata.Methods.FirstOrDefault(m => m.Name == setterName || m.Name == initSetterName);
@@ -199,7 +199,7 @@ public partial class VirtualMachine
     {
         foreach (var method in metadata.Methods)
         {
-            if (method.Name.StartsWith(Old8Lang.AST.PropertyRuntime.FieldPrefix, StringComparison.Ordinal))
+            if (method.Name.StartsWith(AST.PropertyRuntime.FieldPrefix, StringComparison.Ordinal))
                 return true;
         }
         return false;
@@ -217,7 +217,7 @@ public partial class VirtualMachine
         {
             foreach (var method in current.Methods)
             {
-                if (method.Name.StartsWith(Old8Lang.AST.PropertyRuntime.FieldPrefix, StringComparison.Ordinal))
+                if (method.Name.StartsWith(AST.PropertyRuntime.FieldPrefix, StringComparison.Ordinal))
                     return true;
             }
 
@@ -390,7 +390,6 @@ public partial class VirtualMachine
 public sealed class VmException : Exception
 {
     private readonly object? _value;
-    private string? _cachedMessage;
 
     public VmException(object? value)
         : base(string.Empty)
@@ -400,7 +399,7 @@ public sealed class VmException : Exception
 
     public object? Value => _value;
 
-    public override string Message => _cachedMessage ??= BuildMessage(_value);
+    public override string Message => field ??= BuildMessage(_value);
 
     private static string BuildMessage(object? value)
     {

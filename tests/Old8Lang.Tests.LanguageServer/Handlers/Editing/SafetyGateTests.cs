@@ -1,6 +1,5 @@
 using Old8Lang.LanguageServer.Handlers;
 using Old8Lang.LanguageServer.Services;
-using Old8Lang.Tests.Shared.IO;
 using OmniSharp.Extensions.LanguageServer.Protocol;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
@@ -21,8 +20,7 @@ public class SafetyGateTests : IDisposable
                 Directory.Delete(_root, recursive: true);
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略临时目录清理失败
         }
     }
@@ -58,7 +56,7 @@ public class SafetyGateTests : IDisposable
         {
             var start = OffsetOf(text, edit.Range.Start.Line, edit.Range.Start.Character);
             var end = OffsetOf(text, edit.Range.End.Line, edit.Range.End.Character);
-            text = text[..start] + (edit.NewText ?? "") + text[end..];
+            text = text[..start] + (edit.NewText) + text[end..];
         }
 
         return text;
@@ -105,7 +103,7 @@ public class SafetyGateTests : IDisposable
         var action = await RequestExtractAsync(manager, uri, LineRange(1, 2));
 
         Assert.NotNull(action);
-        Assert.Null(action!.Edit);
+        Assert.Null(action.Edit);
         Assert.NotNull(action.Disabled);
         Assert.Contains("外部", action.Disabled!.Reason);
     }
@@ -121,14 +119,14 @@ public class SafetyGateTests : IDisposable
         var action = await RequestExtractAsync(manager, uri, LineRange(0, 3));
 
         Assert.NotNull(action);
-        Assert.Null(action!.Disabled);
+        Assert.Null(action.Disabled);
         Assert.NotNull(action.Edit);
         var edit = action.Edit!;
         Assert.NotNull(edit.Changes);
         var edits = edit.Changes![new Uri(uri)].ToList();
         Assert.Equal(2, edits.Count);
 
-        var insert = edits.Single(e => !string.IsNullOrEmpty(e.NewText) && e.NewText!.Contains("func "));
+        var insert = edits.Single(e => !string.IsNullOrEmpty(e.NewText) && e.NewText.Contains("func "));
         Assert.Contains("func extractedFunction():void", insert.NewText);
         Assert.Contains("\tx <- 1", insert.NewText);
         Assert.Contains("\tPrintLine(x + y)", insert.NewText);
@@ -159,9 +157,9 @@ public class SafetyGateTests : IDisposable
         var action = await RequestExtractAsync(manager, uri, LineRange(2, 4));
 
         Assert.NotNull(action);
-        Assert.Null(action!.Disabled);
+        Assert.Null(action.Disabled);
         var edits = action.Edit!.Changes![new Uri(uri)].ToList();
-        var insert = edits.Single(e => e.NewText!.Contains("func "));
+        var insert = edits.Single(e => e.NewText.Contains("func "));
         Assert.Contains("func extractedFunction2():void", insert.NewText);
         Assert.Contains("// 保留注释", insert.NewText);
         Assert.Contains(edits, e => e.NewText == "extractedFunction2()");
@@ -182,7 +180,7 @@ public class SafetyGateTests : IDisposable
             var halfAction = await RequestExtractAsync(halfManager, halfUri,
                 new Range(new Position(0, 0), new Position(0, 5)));
             Assert.NotNull(halfAction);
-            Assert.NotNull(halfAction!.Disabled);
+            Assert.NotNull(halfAction.Disabled);
             Assert.Contains("完整", halfAction.Disabled!.Reason);
             return;
         }
@@ -192,7 +190,7 @@ public class SafetyGateTests : IDisposable
         manager.UpdateDocument(uri, code);
         var action = await RequestExtractAsync(manager, uri, LineRange(startLine, endLineExclusive));
         Assert.NotNull(action);
-        Assert.Null(action!.Edit);
+        Assert.Null(action.Edit);
         Assert.NotNull(action.Disabled);
         Assert.Contains(expectedReasonPart, action.Disabled!.Reason);
     }
@@ -205,14 +203,14 @@ public class SafetyGateTests : IDisposable
         manager.UpdateDocument(uri, "func demo() -> int {\n    return 1\n}\n");
         var returnAction = await RequestExtractAsync(manager, uri, LineRange(1, 2));
         Assert.NotNull(returnAction);
-        Assert.NotNull(returnAction!.Disabled);
+        Assert.NotNull(returnAction.Disabled);
         Assert.Contains("控制流", returnAction.Disabled!.Reason);
 
         var docUri = "file:///doc.old8";
         manager.UpdateDocument(docUri, "/// 文档注释\nPrintLine(1)\n");
         var docAction = await RequestExtractAsync(manager, docUri, LineRange(0, 2));
         Assert.NotNull(docAction);
-        Assert.NotNull(docAction!.Disabled);
+        Assert.NotNull(docAction.Disabled);
         Assert.Contains("注释", docAction.Disabled!.Reason);
     }
 
@@ -226,7 +224,7 @@ public class SafetyGateTests : IDisposable
         var action = await RequestExtractAsync(manager, uri, LineRange(1, 2));
 
         Assert.NotNull(action);
-        Assert.Null(action!.Edit);
+        Assert.Null(action.Edit);
         Assert.NotNull(action.Disabled);
         Assert.True(action.Disabled!.Reason.Contains("外部") || action.Disabled.Reason.Contains("冲突"));
     }
@@ -248,7 +246,7 @@ public class SafetyGateTests : IDisposable
         var action = await RequestExtractAsync(manager, uri, LineRange(4, 5));
 
         Assert.NotNull(action);
-        Assert.Null(action!.Edit);
+        Assert.Null(action.Edit);
         Assert.NotNull(action.Disabled);
         Assert.Contains("局部函数", action.Disabled!.Reason);
     }
@@ -264,7 +262,7 @@ public class SafetyGateTests : IDisposable
         var action = await RequestExtractAsync(manager, uri, LineRange(0, 2));
 
         Assert.NotNull(action);
-        Assert.Null(action!.Disabled);
+        Assert.Null(action.Disabled);
         var edits = action.Edit!.Changes![new Uri(uri)].ToList();
         var call = edits.Single(e => e.Range.Start.Line == 0 && e.Range.End.Line == 1);
         Assert.Equal("    extractedFunction()", call.NewText);
@@ -288,7 +286,7 @@ public class SafetyGateTests : IDisposable
         var action = await RequestExtractAsync(manager, uri, LineRange(3, 4));
 
         Assert.NotNull(action);
-        Assert.Null(action!.Edit);
+        Assert.Null(action.Edit);
         Assert.NotNull(action.Disabled);
         Assert.Contains("嵌套作用域", action.Disabled!.Reason);
     }
@@ -344,7 +342,7 @@ public class SafetyGateTests : IDisposable
         }, CancellationToken.None);
 
         Assert.NotNull(result);
-        var changes = result!.DocumentChanges!.Select(dc => dc.TextDocumentEdit!).ToList();
+        var changes = result.DocumentChanges!.Select(dc => dc.TextDocumentEdit!).ToList();
         var onlyChange = Assert.Single(changes);
         Assert.Equal(leftUri, onlyChange.TextDocument.Uri.ToString());
         Assert.All(onlyChange.Edits, edit => Assert.Equal("renamedExport", edit.NewText));
@@ -374,7 +372,7 @@ public class SafetyGateTests : IDisposable
         }, CancellationToken.None);
 
         Assert.NotNull(result);
-        Assert.NotNull(result!.DocumentChanges);
+        Assert.NotNull(result.DocumentChanges);
         var documentChanges = result.DocumentChanges!.Select(dc => dc.TextDocumentEdit!).ToList();
         Assert.Equal(2, documentChanges.Count);
 
@@ -398,7 +396,7 @@ public class SafetyGateTests : IDisposable
     {
         var defs = "func sharedAdd(a: int, b: int) -> int {\n    return a + b\n}\n";
         var usage = "import { sharedAdd } from \"./left.old8\"\nresult <- sharedAdd(1, 2)\n";
-        var (manager, index, leftUri, rightUri) = CreateWorkspace(defs, usage);
+        var (manager, index, _, rightUri) = CreateWorkspace(defs, usage);
 
         // 加入无法解析的文件使索引不完整
         var broken = Path.Combine(_root, "broken.old8");
@@ -481,7 +479,7 @@ public class SafetyGateTests : IDisposable
         }, CancellationToken.None);
 
         Assert.NotNull(result);
-        var documentChanges = result!.DocumentChanges!.Select(dc => dc.TextDocumentEdit!).ToList();
+        var documentChanges = result.DocumentChanges!.Select(dc => dc.TextDocumentEdit!).ToList();
         var defsChange = Assert.Single(documentChanges, dc => dc.TextDocument.Uri.ToString() == leftUri);
         Assert.Single(defsChange.Edits);
         var usageChange = Assert.Single(documentChanges, dc => dc.TextDocument.Uri.ToString() == rightUri);
@@ -515,7 +513,7 @@ public class SafetyGateTests : IDisposable
         }, CancellationToken.None);
 
         Assert.NotNull(result);
-        var edits = result!.Changes![new Uri(uri)].ToList();
+        var edits = result.Changes![new Uri(uri)].ToList();
         Assert.Equal(2, edits.Count);
         Assert.All(edits, e => Assert.InRange(e.Range.Start.Line, 1, 2));
         var change = Assert.Single(result.DocumentChanges!);

@@ -6,7 +6,7 @@ namespace Old8Lang.AST.Statement;
 /// <summary>
 /// 经典 for 循环语句。
 /// </summary>
-public partial class ForStatement(
+public class ForStatement(
     SetStatement setStatement,
     LangExpression expression,
     OldStatement statement,

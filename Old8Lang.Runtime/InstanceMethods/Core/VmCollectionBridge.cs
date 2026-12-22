@@ -11,7 +11,7 @@ namespace Old8Lang.InstanceMethods.Core;
 /// VM 栈上存的是原生 CLR 值，而语言层的函数是字节码函数对象（ClosureValue/FunctionMetadata），
 /// 不能当作 .NET 委托直接调用。这里统一两件事：
 /// 1. 把集合实例还原成元素列表（兼容 ILangList、IList 与 VM 原生元组）；
-/// 2. 通过 <see cref="IVirtualMachine.CallFunctionObject"/> 调用语言层函数。
+/// 2. 通过 <c>IVirtualMachine.CallFunctionObject</c> 调用语言层函数。
 /// </remarks>
 internal static class VmCollectionBridge
 {

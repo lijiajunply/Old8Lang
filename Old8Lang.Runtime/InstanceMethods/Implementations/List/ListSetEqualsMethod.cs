@@ -58,7 +58,7 @@ public class ListSetEqualsMethod : BaseInstanceMethod
         return typeof(bool);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         var (list, other) = ListVmArgumentBridge.UnpackPair(instance, arguments);
         return SetEqualsHelper(list, other);

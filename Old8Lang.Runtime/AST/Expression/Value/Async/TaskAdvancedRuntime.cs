@@ -61,7 +61,7 @@ public static class TaskAdvancedRuntime
         {
             CancellationTokenLangValue token => token.Token,
             CancellationTokenSourceLangValue source => source.Token.Token,
-            IntLangValue ctsId => Old8Lang.Concurrency.ResourceManager.GetCancellationToken(ctsId.Value),
+            IntLangValue ctsId => Concurrency.ResourceManager.GetCancellationToken(ctsId.Value),
             _ => throw new TypeError(position,
                 $"Task.Retry 的 token 必须是取消令牌，但得到 {value.TypeToString()}")
         };
@@ -79,7 +79,7 @@ public static class TaskAdvancedRuntime
 
         if (timeoutMs == 0)
         {
-            var immediate = System.Threading.Tasks.Task.FromException<LangValueType>(
+            var immediate = Task.FromException<LangValueType>(
                 new TimeoutError(position, "Task.WithTimeout 超时（0ms）：任务尚未完成"));
             return new TaskLangValue(immediate, task.CancellationToken, position);
         }
@@ -91,8 +91,8 @@ public static class TaskAdvancedRuntime
     private static async Task<LangValueType> WaitWithTimeoutAsync(TaskLangValue task, int timeoutMs,
         SourcePosition position)
     {
-        var delayTask = System.Threading.Tasks.Task.Delay(timeoutMs);
-        var completed = await System.Threading.Tasks.Task.WhenAny(task.Task, delayTask);
+        var delayTask = Task.Delay(timeoutMs);
+        _ = await Task.WhenAny(task.Task, delayTask);
 
         // 完成任务优先：两者同时完成时取原任务结果。
         if (task.Task.IsCompleted)
@@ -118,7 +118,7 @@ public static class TaskAdvancedRuntime
         Func<CancellationToken, Task<LangValueType>> invokeFactory,
         Func<LangValueType, CancellationToken, Task<bool>> shouldRetry)
     {
-        var retryTask = System.Threading.Tasks.Task.Run(async () =>
+        var retryTask = Task.Run(async () =>
         {
             using var taskScope = LangErrorRuntime.BeginTaskScope();
 
@@ -169,7 +169,7 @@ public static class TaskAdvancedRuntime
                     {
                         try
                         {
-                            await System.Threading.Tasks.Task.Delay(delayMs, token);
+                            await Task.Delay(delayMs, token);
                         }
                         catch (OperationCanceledException)
                         {
@@ -195,7 +195,7 @@ public static class TaskAdvancedRuntime
     public static Task<LangValueType> InvokeFactoryWithLangFunction(LangValueType factory,
         CancellationToken token, SourcePosition position)
     {
-        return System.Threading.Tasks.Task.Run(async () =>
+        return Task.Run(async () =>
         {
             using var taskScope = LangErrorRuntime.BeginTaskScope();
             token.ThrowIfCancellationRequested();
@@ -217,7 +217,7 @@ public static class TaskAdvancedRuntime
     public static async Task<bool> InvokePredicateWithLangFunction(LangValueType predicate,
         LangValueType error, CancellationToken token, SourcePosition position)
     {
-        var raw = await System.Threading.Tasks.Task.Run(async () =>
+        var raw = await Task.Run(async () =>
         {
             using var taskScope = LangErrorRuntime.BeginTaskScope();
             token.ThrowIfCancellationRequested();
@@ -229,7 +229,7 @@ public static class TaskAdvancedRuntime
                 return await asyncTask.AwaitAsync(token);
             }
 
-            return ((FuncLangValue)predicate).Run(new VariateManager(), new List<LangExpression> { error });
+            return ((FuncLangValue)predicate).Run(new VariateManager(), [error]);
         }, CancellationToken.None);
 
         if (raw is BoolLangValue boolean)

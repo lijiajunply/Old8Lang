@@ -553,6 +553,7 @@ public static class TemplatePlanner
 
     private static bool IsPrimaryMainTarget(TemplateFileRule rule, TemplateDescriptor descriptor)
     {
+        _ = descriptor;
         return rule.Target.Equals("src/main.old8", StringComparison.Ordinal) ||
                rule.Target.Equals("src/index.old8", StringComparison.Ordinal);
     }
@@ -568,12 +569,9 @@ public static class TemplatePlanner
             AddPathAndAncestors(dir, allDirKeys);
         }
 
-        var fileKeySet = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var file in filePaths)
+        var files = filePaths.ToList();
+        foreach (var file in files)
         {
-            var fileKey = TemplateValidator.NormalizeCrossPlatformKey(file);
-            fileKeySet.Add(fileKey);
-
             var slashIdx = file.LastIndexOf('/');
             if (slashIdx > 0)
             {
@@ -581,7 +579,7 @@ public static class TemplatePlanner
             }
         }
 
-        foreach (var file in filePaths)
+        foreach (var file in files)
         {
             var fileKey = TemplateValidator.NormalizeCrossPlatformKey(file);
             if (allDirKeys.Contains(fileKey))

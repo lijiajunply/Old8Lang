@@ -30,10 +30,12 @@ public class ILVerificationTests
         // 编译生成IL - 应该能通过验证
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
 
-        // 验证IL已生成且委托已创建
-        Assert.NotNull(compiledAction); Assert.IsAssignableFrom<object>(compiledAction);
+        // 验证IL已生成、真实 ECMA-335 校验通过且委托可执行
+        var verification = EcmaIlVerificationService.Verify(ast, interpreter, "test");
+        Assert.Empty(verification.Issues);
+        compiledAction();
     }
-    
+
     /// <summary>
     /// 测试IL验证开关控制
     /// </summary>
@@ -42,7 +44,7 @@ public class ILVerificationTests
     {
         // 禁用IL验证
         Old8Lang.Compiler.Compiler.IlVerificationEnabled = false;
-        
+
         try
         {
             // 测试正常情况：应该能通过编译
@@ -57,11 +59,13 @@ public class ILVerificationTests
 
             var ast = interpreter.Build(code);
 
-            // 编译生成IL - 应该能通过编译
-            var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
+            // 用实例级配置禁用旧验证器，仍可通过真实 ECMA-335 校验并执行
+            var compiledAction = Old8Lang.Compiler.Compiler.Compile(
+                ast, "test", interpreter, new Old8Lang.Compiler.CompilationOptions(VerifyIl: false));
 
-            // 验证IL已生成且委托已创建
-            Assert.NotNull(compiledAction); Assert.IsAssignableFrom<object>(compiledAction);
+            var verification = EcmaIlVerificationService.Verify(ast, interpreter, "test");
+            Assert.Empty(verification.Issues);
+            compiledAction();
         }
         finally
         {
@@ -69,7 +73,7 @@ public class ILVerificationTests
             Old8Lang.Compiler.Compiler.IlVerificationEnabled = true;
         }
     }
-    
+
     /// <summary>
     /// 测试IL验证器能够正确处理异常
     /// </summary>
@@ -90,10 +94,12 @@ public class ILVerificationTests
         // 编译生成IL - 应该能通过验证
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
 
-        // 验证IL已生成且委托已创建
-        Assert.NotNull(compiledAction); Assert.IsAssignableFrom<object>(compiledAction);
+        // 验证IL已生成、真实 ECMA-335 校验通过且委托可执行
+        var verification = EcmaIlVerificationService.Verify(ast, interpreter, "test");
+        Assert.Empty(verification.Issues);
+        compiledAction();
     }
-    
+
     /// <summary>
     /// 测试ILVerifier直接验证DynamicMethod
     /// </summary>
@@ -103,18 +109,18 @@ public class ILVerificationTests
         // Arrange
         var dynamicMethod = new DynamicMethod("TestMethod", typeof(void), null);
         var ilGenerator = dynamicMethod.GetILGenerator();
-        
+
         // 生成有效的IL代码
         ilGenerator.Emit(OpCodes.Ret);
-        
+
         // Act
         var result = IlVerifier.Verify(dynamicMethod, "TestMethod");
-        
+
         // Assert
         Assert.True(result.IsValid);
         Assert.Empty(result.Errors);
     }
-    
+
     /// <summary>
     /// 测试ILVerifier验证无效的IL代码
     /// </summary>
@@ -124,19 +130,19 @@ public class ILVerificationTests
         // Arrange
         var dynamicMethod = new DynamicMethod("InvalidMethod", typeof(int), null);
         dynamicMethod.GetILGenerator();
-        
+
         // 生成无效的IL代码：缺少返回值
         // 我们声明返回类型为int，但没有返回任何值
-        
+
         // Act
         var result = IlVerifier.Verify(dynamicMethod, "InvalidMethod");
-        
+
         // Assert
         Assert.False(result.IsValid);
         Assert.NotEmpty(result.Errors);
         Assert.Single(result.Errors);
     }
-    
+
     /// <summary>
     /// 测试不同类型的语法结构通过IL验证
     /// </summary>
@@ -147,16 +153,16 @@ public class ILVerificationTests
         var code = @"
             // 测试变量赋值
             a <- 123
-            
+
             // 测试条件语句
             if a > 100 {
-                b <- ""大于100"" 
+                b <- ""大于100""
             } elif a > 50 {
-                b <- ""大于50"" 
+                b <- ""大于50""
             } else {
-                b <- ""小于等于50"" 
+                b <- ""小于等于50""
             }
-            
+
             // 测试循环语句
             sum <- 0
             for i <- 0, i <= 10, i++ {
@@ -186,21 +192,24 @@ public class ILVerificationTests
             func add(x:int, y:int) -> int {
                 return x + y
             }
-            
+
             // 测试函数调用
             result <- add(10, 20)
         ";
-        
+
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
-        
+
         // Act
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
-        
+
         // Assert
-        Assert.NotNull(compiledAction); Assert.IsAssignableFrom<object>(compiledAction);
+        var verification = EcmaIlVerificationService.Verify(ast, interpreter, "test");
+        Assert.Empty(verification.Issues);
+        compiledAction();
+        Assert.Equal("30", interpreter.Manager.GetValue(new AST.Expression.LangId("result"))?.ToDisplayString());
     }
-    
+
     /// <summary>
     /// 测试类和对象的IL生成和验证
     /// </summary>
@@ -233,17 +242,19 @@ public class ILVerificationTests
             person_name <- p.get_name()
             person_age <- p.get_age()
         ";
-        
+
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
-        
+
         // Act
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
-        
+
         // Assert
-        Assert.NotNull(compiledAction); Assert.IsAssignableFrom<object>(compiledAction);
+        compiledAction();
+        Assert.Equal("John", interpreter.Manager.GetValue(new AST.Expression.LangId("person_name"))?.ToDisplayString());
+        Assert.Equal("30", interpreter.Manager.GetValue(new AST.Expression.LangId("person_age"))?.ToDisplayString());
     }
-    
+
     /// <summary>
     /// 测试lambda表达式的IL生成和验证
     /// </summary>
@@ -265,17 +276,21 @@ public class ILVerificationTests
             sum_result <- add(10, 20)
             product_result <- multiply(5, 6)
         ";
-        
+
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
-        
+
         // Act
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
-        
+
         // Assert
-        Assert.NotNull(compiledAction); Assert.IsAssignableFrom<object>(compiledAction);
+        var verification = EcmaIlVerificationService.Verify(ast, interpreter, "test");
+        Assert.Empty(verification.Issues);
+        compiledAction();
+        Assert.Equal("30", interpreter.Manager.GetValue(new AST.Expression.LangId("sum_result"))?.ToDisplayString());
+        Assert.Equal("30", interpreter.Manager.GetValue(new AST.Expression.LangId("product_result"))?.ToDisplayString());
     }
-    
+
     /// <summary>
     /// 测试try-catch语句的IL生成和验证
     /// </summary>
@@ -292,14 +307,17 @@ public class ILVerificationTests
                 result <- 0
             }
         ";
-        
+
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
-        
+
         // Act
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
-        
+
         // Assert
-        Assert.NotNull(compiledAction); Assert.IsAssignableFrom<object>(compiledAction);
+        var verification = EcmaIlVerificationService.Verify(ast, interpreter, "test");
+        Assert.Empty(verification.Issues);
+        compiledAction();
+        Assert.Equal("0", interpreter.Manager.GetValue(new AST.Expression.LangId("result"))?.ToDisplayString());
     }
 }

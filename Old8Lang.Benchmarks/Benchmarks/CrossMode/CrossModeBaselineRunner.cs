@@ -4,12 +4,9 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using Old8Lang.AST.Expression;
-using Old8Lang.AST.Statement;
-using Old8Lang.Bytecode;
 using Old8Lang.Hosting;
 using Old8Lang.Interpreter;
 using Old8Lang.Modules.Official;
-using VmEngine = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Benchmarks.Benchmarks.CrossMode;
 
@@ -107,8 +104,8 @@ public static class CrossModeBaselineRunner
         var host = builder.Build();
         host.InstallAsDefault();
 
-        Old8Lang.Compiler.Compiler.CurrentLogLevel = Old8Lang.Compiler.Compiler.LogLevel.Error;
-        Old8Lang.Compiler.Compiler.IlVerificationEnabled = false;
+        Compiler.Compiler.CurrentLogLevel = Compiler.Compiler.LogLevel.Error;
+        Compiler.Compiler.IlVerificationEnabled = false;
 
         var scenarios = (options.Scenarios ?? CrossModeScenarioCatalog.GetCoreScenarios())
             .Where(s => string.IsNullOrWhiteSpace(options.Filter) ||
@@ -197,7 +194,7 @@ public static class CrossModeBaselineRunner
             opsCount: null,
             action: () =>
             {
-                var action = Old8Lang.Compiler.Compiler.Compile(parsedAst, $"{scenario.Name}.old8", compileIlInterp!);
+                var action = Compiler.Compiler.Compile(parsedAst, $"{scenario.Name}.old8", compileIlInterp!);
                 if (action is null)
                 {
                     throw new InvalidOperationException("IL 委托为空");
@@ -212,19 +209,18 @@ public static class CrossModeBaselineRunner
         var bytecode = host.CreateBytecodeCompiler().Compile(parsedAst);
 
         LangInterpreter? ilInterpHot = null;
-        Action? ilActionHot = null;
+        Action? ilActionHot;
         string? ilError = null;
         try
         {
             ilInterpHot = host.CreateInterpreter();
             var ilAst = ilInterpHot.Build(scenario.SourceCode);
-            ilActionHot = Old8Lang.Compiler.Compiler.Compile(ilAst, $"{scenario.Name}.old8", ilInterpHot);
+            ilActionHot = Compiler.Compiler.Compile(ilAst, $"{scenario.Name}.old8", ilInterpHot);
             ilActionHot();
             var check = CrossModeScenarioCatalog.ConvertToInt64(ilInterpHot.Manager.GetValue(new LangId(scenario.ResultVariable)));
             AssertExpected(scenario, "IL", check);
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException)) {
             ilError = $"{ex.GetType().Name}: {ex.Message}";
             ilActionHot = null;
         }
@@ -236,7 +232,7 @@ public static class CrossModeBaselineRunner
             vmCheck.Execute();
             AssertExpected(scenario, "VM", CrossModeScenarioCatalog.ConvertToInt64(vmCheck.GetGlobalVariable(scenario.ResultVariable)));
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             vmError = $"{ex.GetType().Name}: {ex.Message}";
         }
@@ -248,8 +244,7 @@ public static class CrossModeBaselineRunner
             parsedAst.Run(interpCheck.Manager);
             AssertExpected(scenario, "Interpreter", CrossModeScenarioCatalog.ConvertToInt64(interpCheck.Manager.GetValue(new LangId(scenario.ResultVariable))));
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException)) {
             interpError = $"{ex.GetType().Name}: {ex.Message}";
         }
 
@@ -419,8 +414,7 @@ public static class CrossModeBaselineRunner
 
             return Summarize(backend, phase, supported: true, errorMessage: null, samples, opsCount);
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException)) {
             return Unsupported(backend, phase, $"{ex.GetType().Name}: {ex.Message}");
         }
     }
@@ -581,8 +575,7 @@ public static class CrossModeBaselineRunner
             proc.WaitForExit(3000);
             return string.IsNullOrEmpty(output) ? "(clean)" : output;
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or ObjectDisposedException) {
             return "unknown";
         }
     }
@@ -617,7 +610,7 @@ public static class CrossModeBaselineRunner
                 }
                 else
                 {
-                    sb.AppendLine(
+                    sb.AppendLine(CultureInfo.InvariantCulture, 
                         $"| {sc.Name} | {m.Backend}.{m.Phase} | {m.MeanMs:F3} | {m.MedianMs:F3} | {m.StdDevMs:F3} | {m.Error999Ms:F3} | {m.CvPercent:F1}% | {m.MedianAllocatedBytes:N0} | {(m.BytesPerOp?.ToString("F2", CultureInfo.InvariantCulture) ?? "-")} | {m.TotalGen0}/{m.TotalGen1}/{m.TotalGen2} | OK |");
                 }
             }
@@ -639,7 +632,7 @@ public static class CrossModeBaselineRunner
                 }
                 else
                 {
-                    sb.AppendLine(
+                    sb.AppendLine(CultureInfo.InvariantCulture, 
                         $"| {sc.Name} | {m.Backend}.{m.Phase} | {m.MeanMs:F3} | {m.MedianMs:F3} | {m.StdDevMs:F3} | {m.MedianAllocatedBytes:N0} | OK |");
                 }
             }

@@ -2,7 +2,6 @@ using OmniSharp.Extensions.LanguageServer.Protocol.Client.Capabilities;
 using OmniSharp.Extensions.LanguageServer.Protocol.Document;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Old8Lang.LanguageServer.Services;
-using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.LangParser;
 
 namespace Old8Lang.LanguageServer.Handlers;
@@ -10,7 +9,7 @@ namespace Old8Lang.LanguageServer.Handlers;
 /// <summary>
 /// 自动补全处理器
 /// </summary>
-public partial class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? workspaceIndex = null) : ICompletionHandler
+public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? workspaceIndex = null) : ICompletionHandler
 {
     public CompletionRegistrationOptions GetRegistrationOptions(
         CompletionCapability capability,
@@ -46,7 +45,7 @@ public partial class CompletionHandler(DocumentManager documentManager, Workspac
             var members = completionDocument?.Ast is not null && completionDocument.SymbolTable is not null
                 ? GetMemberCompletions(completionDocument, request.Position, effectiveWorkspace, dotIndex) ?? []
                 : [];
-            ApplySmartSorting(members);
+            CompletionItemFactory.ApplySmartSorting(members);
             return Task.FromResult(new CompletionList(members, isIncomplete: false));
         }
 
@@ -63,7 +62,7 @@ public partial class CompletionHandler(DocumentManager documentManager, Workspac
                 importPrefix,
                 replacementStart,
                 replacementEnd);
-            ApplySmartSorting(modules);
+            CompletionItemFactory.ApplySmartSorting(modules);
             return Task.FromResult(new CompletionList(modules, isIncomplete: false));
         }
 
@@ -80,44 +79,44 @@ public partial class CompletionHandler(DocumentManager documentManager, Workspac
                 cancellationToken);
             if (recentSymbols is not null)
             {
-                var recentItems = ConvertSymbolsToCompletionItems([.. recentSymbols]).ToList();
-                ApplySmartSorting(recentItems);
+                var recentItems = CompletionItemFactory.ConvertSymbolsToCompletionItems([.. recentSymbols]).ToList();
+                CompletionItemFactory.ApplySmartSorting(recentItems);
                 return Task.FromResult(new CompletionList(recentItems, isIncomplete: false));
             }
 
-            if (CompletionRecovery.HasBalancedBraces(document) &&
+            if (CompletionRecoveryHeuristics.HasBalancedBraces(document) &&
                 document.Diagnostics.Any(diagnostic =>
-                    diagnostic.Severity == Old8Lang.LanguageServer.Models.DiagnosticSeverity.Error &&
+                    diagnostic.Severity == Models.DiagnosticSeverity.Error &&
                     diagnostic.Line > 0 &&
                     diagnostic.Line - 1 < request.Position.Line))
             {
-                var conservative = CompletionRecovery.TryCollectConservativeLocals(
+                var conservative = CompletionRecoveryHeuristics.TryCollectConservativeLocals(
                     document,
                     request.Position,
                     cancellationToken);
-                var locals = ConvertSymbolsToCompletionItems([.. conservative]).ToList();
+                var locals = CompletionItemFactory.ConvertSymbolsToCompletionItems([.. conservative]).ToList();
                 if (locals.Count > 0)
                 {
-                    ApplySmartSorting(locals);
+                    CompletionItemFactory.ApplySmartSorting(locals);
                     return Task.FromResult(new CompletionList(locals, isIncomplete: false));
                 }
             }
         }
 
         // 添加关键字补全（上下文关键字按光标语境过滤）
-        completionItems.AddRange(GetKeywordCompletions(document, request.Position));
+        completionItems.AddRange(CompletionItemFactory.GetKeywordCompletions(document, request.Position));
 
         // 添加操作符补全
-        completionItems.AddRange(GetOperatorCompletions());
+        completionItems.AddRange(CompletionItemFactory.GetOperatorCompletions());
 
         // 添加代码片段补全
-        completionItems.AddRange(GetSnippetCompletions());
+        completionItems.AddRange(CompletionItemFactory.GetSnippetCompletions());
 
         // 添加内置函数补全（所有70+个全局函数）
-        completionItems.AddRange(GetBuiltInFunctionCompletions());
+        completionItems.AddRange(CompletionItemFactory.GetBuiltInFunctionCompletions());
 
         // 添加内置错误类型补全（可由构造式创建的类型附带参数位）
-        completionItems.AddRange(GetBuiltInErrorTypeCompletions());
+        completionItems.AddRange(CompletionItemFactory.GetBuiltInErrorTypeCompletions());
 
         // 添加符号补全（使用词法作用域链感知）
         BindingResolver? bindingResolver = null;
@@ -146,7 +145,7 @@ public partial class CompletionHandler(DocumentManager documentManager, Workspac
             var visibleSymbols = scopeAnalyzer.GetVisibleSymbols();
 
             // 将符号转换为补全项
-            var symbolCompletions = ConvertSymbolsToCompletionItems(visibleSymbols);
+            var symbolCompletions = CompletionItemFactory.ConvertSymbolsToCompletionItems(visibleSymbols);
             completionItems.AddRange(symbolCompletions);
         }
 
@@ -158,7 +157,7 @@ public partial class CompletionHandler(DocumentManager documentManager, Workspac
 
         // 智能排序：设置排序优先级
         var positionKind = CompletionPositionClassifier.Classify(document, request.Position);
-        ApplySmartSorting(
+        CompletionItemFactory.ApplySmartSorting(
             completionItems,
             explicitImportLabels,
             ExpectedTypeCompletionContext.TryGetExpectedType(document, request.Position, effectiveWorkspace),
@@ -201,8 +200,8 @@ public partial class CompletionHandler(DocumentManager documentManager, Workspac
         var existingLabels = new HashSet<string>(
             completionItems.Select(item => item.Label),
             StringComparer.Ordinal);
-        var line = (int)request.Position.Line;
-        var column = (int)request.Position.Character;
+        var line = request.Position.Line;
+        var column = request.Position.Character;
         var added = new HashSet<string>(StringComparer.Ordinal);
 
         foreach (var (file, symbol) in resolver.GetAutoImportCandidates(currentFile))
@@ -230,7 +229,7 @@ public partial class CompletionHandler(DocumentManager documentManager, Workspac
                 completionItems.Add(new CompletionItem
                 {
                     Label = symbol.Name,
-                    Kind = ConvertSymbolKind(symbol.Kind),
+                    Kind = CompletionItemFactory.ConvertSymbolKind(symbol.Kind),
                     Detail = $"通过模块别名 '{alias}' 访问",
                     Documentation = symbol.Documentation,
                     InsertText = $"{alias}.{symbol.Name}",
@@ -260,7 +259,7 @@ public partial class CompletionHandler(DocumentManager documentManager, Workspac
             completionItems.Add(new CompletionItem
             {
                 Label = symbol.Name,
-                Kind = ConvertSymbolKind(symbol.Kind),
+                Kind = CompletionItemFactory.ConvertSymbolKind(symbol.Kind),
                 Detail = $"自动导入自 \"{moduleSpecifier}\"",
                 Documentation = symbol.Documentation,
                 InsertText = symbol.Name,
@@ -294,7 +293,7 @@ public partial class CompletionHandler(DocumentManager documentManager, Workspac
                 completionItems.Add(new CompletionItem
                 {
                     Label = symbol.Name,
-                    Kind = ConvertSymbolKind(symbol.Kind),
+                    Kind = CompletionItemFactory.ConvertSymbolKind(symbol.Kind),
                     Detail = $"通过模块别名 '{alias}' 访问",
                     Documentation = symbol.Documentation,
                     InsertText = $"{alias}.{symbol.Name}",
@@ -318,7 +317,7 @@ public partial class CompletionHandler(DocumentManager documentManager, Workspac
             completionItems.Add(new CompletionItem
             {
                 Label = symbol.Name,
-                Kind = ConvertSymbolKind(symbol.Kind),
+                Kind = CompletionItemFactory.ConvertSymbolKind(symbol.Kind),
                 Detail = $"自动导入自 \"{packageModule}\"",
                 Documentation = symbol.Documentation,
                 InsertText = symbol.Name,
@@ -380,7 +379,7 @@ public partial class CompletionHandler(DocumentManager documentManager, Workspac
             var modifiers = new List<string>();
             if (member.AccessModifier != Models.AccessModifier.Public)
             {
-                modifiers.Add(member.AccessModifier.ToString().ToLower());
+                modifiers.Add(member.AccessModifier.ToString().ToLowerInvariant());
             }
             if (member.IsStatic)
             {
@@ -413,8 +412,8 @@ public partial class CompletionHandler(DocumentManager documentManager, Workspac
                 return new CompletionItem
                 {
                     Label = member.Name,
-                    Kind = ConvertSymbolKind(member.Kind),
-                    Detail = BuildFunctionSignature(member),
+                    Kind = CompletionItemFactory.ConvertSymbolKind(member.Kind),
+                    Detail = CompletionItemFactory.BuildFunctionSignature(member),
                     Documentation = member.Documentation,
                     InsertText = $"{member.Name}($0)",
                     InsertTextFormat = InsertTextFormat.Snippet,
@@ -426,7 +425,7 @@ public partial class CompletionHandler(DocumentManager documentManager, Workspac
                 return new CompletionItem
                 {
                     Label = member.Name,
-                    Kind = ConvertSymbolKind(member.Kind),
+                    Kind = CompletionItemFactory.ConvertSymbolKind(member.Kind),
                     Detail = member.Type ?? member.Kind.ToString(),
                     Documentation = member.Documentation,
                     InsertText = member.Name,
@@ -471,7 +470,7 @@ public partial class CompletionHandler(DocumentManager documentManager, Workspac
             return StandardLibraryMemberCompletionProvider.Build(binding.Import.ModuleName) ?? [];
         }
 
-        return [.. ConvertSymbolsToCompletionItems([.. target.TargetFile.Symbols.Values])];
+        return [.. CompletionItemFactory.ConvertSymbolsToCompletionItems([.. target.TargetFile.Symbols.Values])];
     }
 
     private static int? FindMemberDot(Models.DocumentParseResult document, Position position)

@@ -1,11 +1,5 @@
 using Old8Lang.AST;
-using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.Intermediates;
-using Old8Lang.AST.Expression.Linq;
-using Old8Lang.AST.Expression.Value;
 using Old8Lang.LanguageServer.Models;
-using Old8Lang.LangParser;
-using Old8Lang.Syntax;
 
 namespace Old8Lang.LanguageServer.Services;
 
@@ -31,7 +25,7 @@ public sealed record ResolvedMember(SymbolInfo Member, SymbolInfo DeclaringClass
 /// 统一的类型与成员解析服务：负责类型名归一化、继承/Mixin/接口成员聚合、访问权限判断、
 /// 赋值兼容性检查以及 AST 表达式类型推断。
 /// </summary>
-public static partial class TypeResolver
+public static class TypeResolver
 {
     private static readonly HashSet<string> DynamicTypes = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -316,6 +310,7 @@ public static partial class TypeResolver
 
     private static void AddTupleMember(SymbolInfo tupleSymbol, string name, string type, string uri, bool synthetic)
     {
+        _ = synthetic;
         if (tupleSymbol.Members.ContainsKey(name))
         {
             return;
@@ -510,7 +505,7 @@ public static partial class TypeResolver
         var seenMembers = new HashSet<string>(StringComparer.Ordinal);
         var visitedTypes = new HashSet<string>(StringComparer.Ordinal);
 
-        CollectMembersRecursive(
+        TypeResolverMemberResolution.CollectMembersRecursive(
             typeSymbol,
             isDirectType: true,
             localSymbols,
@@ -524,5 +519,56 @@ public static partial class TypeResolver
 
         return result;
     }
+
+    /// <summary>在类及其继承链/Mixin/接口中按名称查找成员。</summary>
+    public static (SymbolInfo Member, SymbolInfo DeclaringClass)? FindMember(
+        SymbolInfo typeSymbol,
+        string memberName,
+        Dictionary<string, SymbolInfo>? localSymbols,
+        WorkspaceIndex? workspaceIndex = null,
+        string? preferredUri = null) =>
+        TypeResolverMemberAccess.FindMember(typeSymbol, memberName, localSymbols, workspaceIndex, preferredUri);
+
+    /// <summary>计算在 <paramref name="enclosingClass"/> 内访问 <paramref name="targetClass"/> 成员的权限级别。</summary>
+    public static MemberAccessLevel GetAccessLevel(
+        SymbolInfo? enclosingClass,
+        SymbolInfo targetClass,
+        Dictionary<string, SymbolInfo>? localSymbols,
+        WorkspaceIndex? workspaceIndex = null,
+        string? preferredUri = null) =>
+        TypeResolverMemberAccess.GetAccessLevel(enclosingClass, targetClass, localSymbols, workspaceIndex, preferredUri);
+
+    /// <summary>判断某访问修饰符是否在允许级别内可见</summary>
+    public static bool IsMemberAccessible(AccessModifier modifier, MemberAccessLevel accessLevel, bool isInherited) =>
+        TypeResolverMemberAccess.IsMemberAccessible(modifier, accessLevel, isInherited);
+
+    /// <summary>判断 <paramref name="derived"/> 是否直接或间接继承/实现/混入 <paramref name="baseName"/>。</summary>
+    public static bool IsDerivedFrom(
+        SymbolInfo derived,
+        string baseName,
+        Dictionary<string, SymbolInfo>? localSymbols,
+        WorkspaceIndex? workspaceIndex = null,
+        string? preferredUri = null) =>
+        TypeResolverMemberAccess.IsDerivedFrom(derived, baseName, localSymbols, workspaceIndex, preferredUri);
+
+    /// <summary>判断源类型是否可赋值给目标类型（用于语义诊断的类型不匹配检测）。</summary>
+    public static bool IsAssignableTo(
+        string? sourceType,
+        string? targetType,
+        Dictionary<string, SymbolInfo>? localSymbols,
+        WorkspaceIndex? workspaceIndex = null,
+        string? preferredUri = null,
+        HashSet<string>? genericParameters = null) =>
+        TypeResolverMemberAccess.IsAssignableTo(
+            sourceType, targetType, localSymbols, workspaceIndex, preferredUri, genericParameters);
+
+    /// <summary>基于作用域链与 AST 推断表达式类型。</summary>
+    public static string? InferExpressionType(
+        LangExpression? expr,
+        SymbolScope? scope,
+        Dictionary<string, SymbolInfo>? localSymbols,
+        WorkspaceIndex? workspaceIndex = null,
+        string? preferredUri = null) =>
+        TypeResolverMemberAccess.InferExpressionType(expr, scope, localSymbols, workspaceIndex, preferredUri);
 }
 

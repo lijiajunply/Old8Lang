@@ -100,7 +100,7 @@ public partial class VirtualMachine
     {
         if (value is int i) return i;
         if (value is double d) return d;
-        if (value is string s && double.TryParse(s, out double result)) return result;
+        if (value is string s && double.TryParse(s,CultureInfo.InvariantCulture,  out double result)) return result;
         throw new CastError(new SourcePosition(), DescribeValueType(value), "double");
     }
 
@@ -155,9 +155,5 @@ public partial class VirtualMachine
 
         return value.ToString() ?? "";
     }
-
-    /// <summary>
-    /// 调用原生函数
-    /// </summary>
 
 }

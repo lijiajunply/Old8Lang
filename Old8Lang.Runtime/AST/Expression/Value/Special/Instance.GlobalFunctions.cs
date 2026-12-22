@@ -210,8 +210,8 @@ public partial class Instance
     /// <param name="globalFunc">全局函数</param>
     /// <param name="positionalArgs">位置参数列表</param>
     /// <param name="namedArgs">命名参数列表</param>
-    /// <param name="callPosition">调用位置</param>
     /// <returns>重新排序后的参数列表</returns>
+    /// <param name="callPosition">参数。</param>
     internal List<LangExpression> ReorderGlobalFunctionArguments(
         IGlobalFunction globalFunc,
         List<LangExpression> positionalArgs,
@@ -316,7 +316,6 @@ public partial class Instance
     /// 验证命名参数的合法性
     /// </summary>
     /// <param name="namedArgs">命名参数列表</param>
-    /// <param name="callPosition">调用位置</param>
     internal void ValidateNamedArguments(List<NamedArgument> namedArgs)
     {
         // 检查命名参数是否重复

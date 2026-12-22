@@ -153,7 +153,7 @@ public class PerformanceAnalyzerTests
         var summary = Analyzer.GenerateSummary(session);
 
         // Assert
-        Assert.NotNull(summary); Assert.IsAssignableFrom<object>(summary);
+        Assert.NotNull(summary);
         Assert.Equal(session, summary.Session);
         Assert.Empty(summary.Bottlenecks); // 没有明显瓶颈
         Assert.Equal(100.0, summary.OverallScore); // 没有瓶颈，应该是100分
@@ -209,6 +209,8 @@ public class PerformanceAnalyzerTests
 
         // 由于是私有方法，我们通过测试结果来验证逻辑
         var summary = Analyzer.GenerateSummary(session);
-        Assert.NotNull(summary); Assert.IsAssignableFrom<object>(summary);
+        Assert.Same(session, summary.Session);
+        Assert.Empty(summary.Bottlenecks);
+        Assert.Equal(100.0, summary.OverallScore);
     }
 }

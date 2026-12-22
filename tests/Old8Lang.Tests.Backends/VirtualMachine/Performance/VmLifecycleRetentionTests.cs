@@ -3,7 +3,6 @@ using Old8Lang.Bytecode;
 using Old8Lang.Concurrency;
 using Old8Lang.Hosting;
 using Old8Lang.Modules.Official;
-using VmEngine = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Backends.VirtualMachine.Performance;
 

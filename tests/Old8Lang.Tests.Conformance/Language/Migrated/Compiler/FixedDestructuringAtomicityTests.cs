@@ -1,7 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -28,32 +25,14 @@ public class FixedDestructuringAtomicityTests
         }
     }
 
-    private static string RunInterpreter(string code) => Capture(() =>
-    {
-        var interpreter = new LangInterpreter();
-        interpreter.Build(code).Run(interpreter.Manager);
-    });
+    private static string RunInterpreter(string code) => MigratedConformanceBridge.Interpreter(code).Trim();
 
     private static string RunIl(string code)
     {
-        var output = Capture(() =>
-        {
-            var interpreter = new LangInterpreter();
-            Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "fixed_destructuring", interpreter)();
-        });
-
-        // IL 编译成功时会先打印一行横幅，跨模式比较 stdout 时去掉它。
-        const string compileBanner = "[编译信息] 编译成功";
-        return output.StartsWith(compileBanner, StringComparison.Ordinal)
-            ? output[compileBanner.Length..].TrimStart('\n')
-            : output;
+        return MigratedConformanceBridge.Il(code).Trim();
     }
 
-    private static string RunVm(string code) => Capture(() =>
-    {
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        new VM(bytecode).Execute();
-    });
+    private static string RunVm(string code) => MigratedConformanceBridge.Vm(code).Trim();
 
     private static void AssertAllModesOutput(string expected, string code)
     {
@@ -64,19 +43,8 @@ public class FixedDestructuringAtomicityTests
 
     private static void AssertAllModesThrowInvalidOperation(string code)
     {
-        var interpreter = new LangInterpreter();
-        var interpreterError = Assert.ThrowsAny<Old8Exception>(() =>
-            interpreter.Build(code).Run(interpreter.Manager));
-        Assert.Equal("INVALID_OPERATION_ERROR", interpreterError.ErrorCode);
-
-        var ilInterpreter = new LangInterpreter();
-        var ilError = Assert.ThrowsAny<Old8Exception>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "fixed_destructuring", ilInterpreter)());
-        Assert.Equal("INVALID_OPERATION_ERROR", ilError.ErrorCode);
-
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        var vmError = Assert.ThrowsAny<Old8Exception>(() => new VM(bytecode).Execute());
-        Assert.Equal("INVALID_OPERATION_ERROR", vmError.ErrorCode);
+        var error = MigratedConformanceBridge.AssertAllModesThrow<Old8Exception>(code);
+        Assert.Equal("INVALID_OPERATION_ERROR", error.ErrorCode);
     }
 
     [Fact]

@@ -77,7 +77,7 @@ public class FieldMetadata
     {
         var modifiers = new List<string>();
         if (AccessModifier != AccessModifier.Public)
-            modifiers.Add(AccessModifier.ToString().ToLower());
+            modifiers.Add(AccessModifier.ToString().ToLowerInvariant());
         if (IsStatic)
             modifiers.Add("static");
 
@@ -146,7 +146,7 @@ public class MethodMetadata
     {
         var modifiers = new List<string>();
         if (AccessModifier != AccessModifier.Public)
-            modifiers.Add(AccessModifier.ToString().ToLower());
+            modifiers.Add(AccessModifier.ToString().ToLowerInvariant());
         if (IsStatic)
             modifiers.Add("static");
         if (IsAbstract)
@@ -311,7 +311,7 @@ public class ClassMetadata
     public BusinessErrorInfo? BusinessInfo { get; set; }
 
     /// <summary>类型不变量契约（2.3 起随字节码持久化）。</summary>
-    public Old8Lang.Runtime.Contracts.BoundClassContract? Contract { get; set; }
+    public Runtime.Contracts.BoundClassContract? Contract { get; set; }
 
     /// <summary>union 声明身份（运行期使用，泛型特化与声明共享；不写入 .o8c）</summary>
     public object UnionIdentity { get; set; } = new();
@@ -416,7 +416,7 @@ public class ClassMetadata
 
         // 2.3：类型不变量契约
         if (includeContractMetadata)
-            writer.Write(Old8Lang.Runtime.Contracts.ContractCodec.SerializeClassContract(Contract) ?? string.Empty);
+            writer.Write(Runtime.Contracts.ContractCodec.SerializeClassContract(Contract) ?? string.Empty);
     }
 
     /// <summary>
@@ -526,7 +526,7 @@ public class ClassMetadata
             {
                 var contractJson = reader.ReadString();
                 classMetadata.Contract =
-                    Old8Lang.Runtime.Contracts.ContractCodec.DeserializeClassContract(contractJson);
+                    Runtime.Contracts.ContractCodec.DeserializeClassContract(contractJson);
             }
         }
 

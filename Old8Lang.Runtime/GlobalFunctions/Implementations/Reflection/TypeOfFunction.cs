@@ -66,7 +66,7 @@ public sealed class TypeOfFunction : BaseGlobalFunction
 
         // 调用 ReflectionHelper.TypeOf(object)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ReflectionHelper), nameof(ReflectionHelper.TypeOf));
-        ilGenerator.Emit(OpCodes.Call, method!);
+        ilGenerator.Emit(OpCodes.Call, method);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)

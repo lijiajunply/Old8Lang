@@ -1,5 +1,4 @@
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Baseline;
 
@@ -29,7 +28,7 @@ public partial class ExceptionBaselineCrossModeTests
         {
             action();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             error = ex;
         }
@@ -41,26 +40,27 @@ public partial class ExceptionBaselineCrossModeTests
         return new RunResult(Normalize(writer.ToString()), error);
     }
 
-    private static RunResult RunInterpreter(string code, string file = "baseline.old8")
+    private static RunResult ToResult((string Output, Exception? Error) outcome)
     {
-        var interpreter = new LangInterpreter();
-        var program = interpreter.Build(code, file);
-        return Capture(() => program.Run(interpreter.Manager));
+        if (outcome.Error is SyntaxError or SemanticError)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(outcome.Error).Throw();
+        }
+
+        return new RunResult(Normalize(outcome.Output), outcome.Error);
     }
 
-    private static RunResult RunIl(string code, string file = "baseline.old8")
-    {
-        var interpreter = new LangInterpreter();
-        var program = interpreter.Build(code, file);
-        return Capture(() => Old8Lang.Compiler.Compiler.Compile(program, file, interpreter)());
-    }
+    private static RunResult ToCapturedResult((string Output, Exception? Error) outcome) =>
+        new(Normalize(outcome.Output), outcome.Error);
 
-    private static RunResult RunVm(string code, string file = "baseline.old8", string? baseDirectory = null)
-    {
-        var interpreter = new LangInterpreter();
-        var bytecode = new Old8Lang.Bytecode.BytecodeCompiler().Compile(interpreter.Build(code, file));
-        return Capture(() => new Old8Lang.Bytecode.VM.VirtualMachine(bytecode, baseDirectory: baseDirectory).Execute());
-    }
+    private static RunResult RunInterpreter(string code, string file = "baseline.old8") =>
+        ToResult(MigratedConformanceBridge.RunOutcome(ExecutionMode.Interpreter, code, file));
+
+    private static RunResult RunIl(string code, string file = "baseline.old8") =>
+        ToResult(MigratedConformanceBridge.RunOutcome(ExecutionMode.Il, code, file));
+
+    private static RunResult RunVm(string code, string file = "baseline.old8", string? baseDirectory = null) =>
+        ToResult(MigratedConformanceBridge.RunOutcome(ExecutionMode.Vm, code, file, baseDirectory));
 
     private static (RunResult Interpreter, RunResult Il, RunResult Vm) RunAllModes(
         string code, string file = "baseline.old8")
@@ -1330,20 +1330,14 @@ public partial class ExceptionBaselineCrossModeTests
             File.WriteAllText(Path.Combine(tempDir, "baseline_class_mod.old8"), moduleCode);
             var mainPath = Path.Combine(tempDir, "main.old8");
 
-            var interpreter = new LangInterpreter();
-            var interpreted = Capture(() =>
-                interpreter.Build(mainCode, mainPath).Run(interpreter.Manager));
+            var interpreted = ToCapturedResult(MigratedConformanceBridge.RunOutcome(
+                ExecutionMode.Interpreter, mainCode, mainPath));
 
-            var ilInterpreter = new LangInterpreter();
-            var compiled = Capture(() =>
-                Old8Lang.Compiler.Compiler.Compile(
-                    ilInterpreter.Build(mainCode, mainPath), mainPath, ilInterpreter)());
+            var compiled = ToCapturedResult(MigratedConformanceBridge.RunOutcome(
+                ExecutionMode.Il, mainCode, mainPath));
 
-            var vmInterpreter = new LangInterpreter();
-            var bytecode = new Old8Lang.Bytecode.BytecodeCompiler().Compile(
-                vmInterpreter.Build(mainCode, mainPath));
-            var vm = Capture(() =>
-                new Old8Lang.Bytecode.VM.VirtualMachine(bytecode, baseDirectory: tempDir).Execute());
+            var vm = ToCapturedResult(MigratedConformanceBridge.RunOutcome(
+                ExecutionMode.Vm, mainCode, mainPath, tempDir));
 
             Assert.Null(interpreted.Error);
             Assert.Equal("""
@@ -1405,20 +1399,14 @@ public partial class ExceptionBaselineCrossModeTests
             File.WriteAllText(Path.Combine(tempDir, "baseline_mod.old8"), moduleCode);
             var mainPath = Path.Combine(tempDir, "main.old8");
 
-            var interpreter = new LangInterpreter();
-            var interpreted = Capture(() =>
-                interpreter.Build(mainCode, mainPath).Run(interpreter.Manager));
+            var interpreted = ToCapturedResult(MigratedConformanceBridge.RunOutcome(
+                ExecutionMode.Interpreter, mainCode, mainPath));
 
-            var ilInterpreter = new LangInterpreter();
-            var compiled = Capture(() =>
-                Old8Lang.Compiler.Compiler.Compile(
-                    ilInterpreter.Build(mainCode, mainPath), mainPath, ilInterpreter)());
+            var compiled = ToCapturedResult(MigratedConformanceBridge.RunOutcome(
+                ExecutionMode.Il, mainCode, mainPath));
 
-            var vmInterpreter = new LangInterpreter();
-            var bytecode = new Old8Lang.Bytecode.BytecodeCompiler().Compile(
-                vmInterpreter.Build(mainCode, mainPath));
-            var vm = Capture(() =>
-                new Old8Lang.Bytecode.VM.VirtualMachine(bytecode, baseDirectory: tempDir).Execute());
+            var vm = ToCapturedResult(MigratedConformanceBridge.RunOutcome(
+                ExecutionMode.Vm, mainCode, mainPath, tempDir));
 
             const string expected = "alias-error:mod-error:a\nalias-value:mod-value:b\nalias-tag:module-tag";
             Assert.Null(interpreted.Error);

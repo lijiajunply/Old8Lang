@@ -110,7 +110,7 @@ public class ArrayMergeSortMethod : BaseInstanceMethod, IIlNativeValueInstanceMe
         return typeof(object?[]);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         var items = ArraySortVmSupport.Normalize(instance);
         if (items.Count > 1)

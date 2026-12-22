@@ -1,6 +1,5 @@
 using Old8Lang.AST.Visitor;
 using Old8Lang.Error;
-using Old8Lang.Syntax;
 
 namespace Old8Lang.AST.Expression.Intermediates;
 

@@ -1,7 +1,7 @@
-using System.Collections;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Text;
+using System.Globalization;
 
 namespace Old8Lang.Compiler.Verification;
 
@@ -14,10 +14,8 @@ namespace Old8Lang.Compiler.Verification;
 /// <c>.old8</c> 源码位置与该行原文，便于把 IL 指令和源码对照起来。
 /// 元数据 Token（字符串/方法/字段/类型）会解析成可读名称；解析失败时退回十六进制。
 /// </remarks>
-public static partial class IlDisassembler
+public static class IlDisassembler
 {
-    private static readonly Dictionary<short, OpCode> OpCodeMap = BuildOpCodeMap();
-
     /// <summary>反汇编方法的 IL（不穿插源码）。</summary>
     public static string Disassemble(MethodBase method)
     {
@@ -37,9 +35,9 @@ public static partial class IlDisassembler
         if (method is DynamicMethod dynamicMethod)
         {
             // DynamicMethod 不支持 GetMethodBody()，改为反射读取 ILGenerator 的 IL 流。
-            il = DynamicMethodIlReader.TryGetIl(dynamicMethod, out var length, out dynamicScope, out generator);
-            if (il == null) return $"{DescribeMethod(method)}: <dynamic method IL unavailable>";
-            if (length <= 0) return $"{DescribeMethod(method)}: <empty>";
+            il = IlDynamicMethodReader.TryGetIl(dynamicMethod, out var length, out dynamicScope, out generator);
+            if (il == null) return $"{IlDynamicMethodReader.DescribeMethod(method)}: <dynamic method IL unavailable>";
+            if (length <= 0) return $"{IlDynamicMethodReader.DescribeMethod(method)}: <empty>";
             if (length < il.Length)
             {
                 var trimmed = new byte[length];
@@ -50,16 +48,16 @@ public static partial class IlDisassembler
         else
         {
             var body = method.GetMethodBody();
-            if (body == null) return $"{DescribeMethod(method)}: <no body>";
+            if (body == null) return $"{IlDynamicMethodReader.DescribeMethod(method)}: <no body>";
 
             il = body.GetILAsByteArray();
-            if (il == null || il.Length == 0) return $"{DescribeMethod(method)}: <empty>";
+            if (il == null || il.Length == 0) return $"{IlDynamicMethodReader.DescribeMethod(method)}: <empty>";
         }
 
         var locations = BuildLocationLookup(debugMap, generator);
         var sourceLines = new Dictionary<string, string[]?>(StringComparer.Ordinal);
         var sb = new StringBuilder();
-        sb.AppendLine(DescribeMethod(method));
+        sb.AppendLine(IlDynamicMethodReader.DescribeMethod(method));
 
         int offset = 0;
         IlDebugLocation? lastLocation = null;
@@ -73,7 +71,7 @@ public static partial class IlDisassembler
                 lastLocation = location;
             }
 
-            var op = ReadOpCode(il, ref offset);
+            var op = IlDynamicMethodReader.ReadOpCode(il, ref offset);
             sb.Append(start.ToString("X4"));
             sb.Append(": ");
             sb.Append(op.Name);
@@ -100,12 +98,12 @@ public static partial class IlDisassembler
                     break;
                 case OperandType.ShortInlineR:
                     sb.Append(' ');
-                    sb.Append(BitConverter.ToSingle(il, offset));
+                    sb.Append(BitConverter.ToSingle(il, offset).ToString(CultureInfo.InvariantCulture));
                     offset += 4;
                     break;
                 case OperandType.InlineR:
                     sb.Append(' ');
-                    sb.Append(BitConverter.ToDouble(il, offset));
+                    sb.Append(BitConverter.ToDouble(il, offset).ToString(CultureInfo.InvariantCulture));
                     offset += 8;
                     break;
                 case OperandType.ShortInlineBrTarget:
@@ -153,7 +151,7 @@ public static partial class IlDisassembler
                         offset += 4;
                         sb.Append(' ');
                         sb.Append(dynamicScope != null
-                            ? DynamicMethodIlReader.ResolveToken(dynamicScope, token)
+                            ? IlDynamicMethodReader.ResolveToken(dynamicScope, token)
                             : ResolveToken(method, op.OperandType, token));
                         break;
                     }
@@ -187,7 +185,7 @@ public static partial class IlDisassembler
         IlDebugMap? debugMap = null,
         bool isEntryMethod = false)
     {
-        var signature = DescribeMethod(method);
+        var signature = IlDynamicMethodReader.DescribeMethod(method);
         var isDynamic = method is DynamicMethod;
         byte[]? il;
         object? dynamicScope = null;
@@ -195,7 +193,7 @@ public static partial class IlDisassembler
 
         if (method is DynamicMethod dynamicMethod)
         {
-            il = DynamicMethodIlReader.TryGetIl(dynamicMethod, out var length, out dynamicScope, out generator);
+            il = IlDynamicMethodReader.TryGetIl(dynamicMethod, out var length, out dynamicScope, out generator);
             if (il is null)
             {
                 return new StructuredIlMethod(
@@ -277,7 +275,7 @@ public static partial class IlDisassembler
                 currentLocation = loc;
             }
 
-            var op = ReadOpCode(il, ref offset);
+            var op = IlDynamicMethodReader.ReadOpCode(il, ref offset);
             string operandDisplay = "";
             var branchTargets = new List<int>();
 
@@ -298,11 +296,11 @@ public static partial class IlDisassembler
                     offset += 8;
                     break;
                 case OperandType.ShortInlineR:
-                    operandDisplay = BitConverter.ToSingle(il, offset).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    operandDisplay = BitConverter.ToSingle(il, offset).ToString(CultureInfo.InvariantCulture);
                     offset += 4;
                     break;
                 case OperandType.InlineR:
-                    operandDisplay = BitConverter.ToDouble(il, offset).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    operandDisplay = BitConverter.ToDouble(il, offset).ToString(CultureInfo.InvariantCulture);
                     offset += 8;
                     break;
                 case OperandType.ShortInlineBrTarget:
@@ -349,7 +347,7 @@ public static partial class IlDisassembler
                     int token = BitConverter.ToInt32(il, offset);
                     offset += 4;
                     operandDisplay = dynamicScope is not null
-                        ? DynamicMethodIlReader.ResolveToken(dynamicScope, token)
+                        ? IlDynamicMethodReader.ResolveToken(dynamicScope, token)
                         : ResolveToken(method, op.OperandType, token);
                     break;
                 }
@@ -480,7 +478,7 @@ public static partial class IlDisassembler
                 case OperandType.InlineMethod:
                     {
                         var resolved = module.ResolveMethod(token, method.DeclaringType?.GetGenericArguments(), null);
-                        return resolved == null ? $"0x{token:X8}" : DescribeMethod(resolved);
+                        return resolved == null ? $"0x{token:X8}" : IlDynamicMethodReader.DescribeMethod(resolved);
                     }
                 case OperandType.InlineField:
                     {
@@ -505,11 +503,6 @@ public static partial class IlDisassembler
         }
     }
 
-    private static string DescribeMethod(MethodBase method)
-    {
-        var declaringType = method.DeclaringType?.FullName;
-        return string.IsNullOrEmpty(declaringType) ? method.Name : $"{declaringType}.{method.Name}";
-    }
 }
 
 

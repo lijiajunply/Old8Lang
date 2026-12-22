@@ -1,3 +1,4 @@
+using Old8Lang.AST.Expression;
 using Old8Lang.Interpreter;
 using Old8Lang.Profiler;
 
@@ -104,7 +105,7 @@ public class PerformanceMonitoringTests
 
         Assert.NotEmpty(report);
         var parsed = System.Text.Json.JsonDocument.Parse(report);
-        Assert.NotNull(parsed); Assert.IsAssignableFrom<object>(parsed);
+        Assert.NotNull(parsed);
         Assert.True(parsed.RootElement.TryGetProperty("executionTimeMs", out _));
     }
 
@@ -187,8 +188,9 @@ public class PerformanceMonitoringTests
         var ast = interpreter.Build(SimpleScript);
         ast.Run(interpreter.Manager);
 
-        // 无异常即通过 - 验证无监控时正常运行
-        Assert.True(true);
+        var value = interpreter.Manager.GetValue(new LangId("x"));
+        Assert.NotNull(value);
+        Assert.Equal("4950", value.ToDisplayString());
     }
 
     [Fact]
@@ -205,6 +207,7 @@ public class PerformanceMonitoringTests
         var metrics = monitor.GetMetrics();
 
         // 对象池统计应该被收集
-        Assert.NotNull(metrics.ObjectPoolStats); Assert.IsAssignableFrom<object>(metrics.ObjectPoolStats);
+        Assert.NotEmpty(metrics.ObjectPoolStats);
+        Assert.Contains(metrics.ObjectPoolStats, stat => !string.IsNullOrWhiteSpace(stat.PoolName));
     }
 }

@@ -34,7 +34,7 @@ public class ExtractVariableTests
         {
             var start = OffsetOf(text, edit.Range.Start.Line, edit.Range.Start.Character);
             var end = OffsetOf(text, edit.Range.End.Line, edit.Range.End.Character);
-            text = text[..start] + (edit.NewText ?? string.Empty) + text[end..];
+            text = text[..start] + (edit.NewText) + text[end..];
         }
 
         return text;
@@ -64,7 +64,7 @@ public class ExtractVariableTests
             new Position(3, start + "alpha + beta".Length)));
 
         Assert.NotNull(action);
-        Assert.Contains("extractedValue", action!.Title);
+        Assert.Contains("extractedValue", action.Title);
         var edits = action.Edit!.Changes![new Uri("file:///extract-variable.old8")].ToList();
         Assert.Equal(2, edits.Count);
         var applied = Apply(code, edits);
@@ -81,7 +81,7 @@ public class ExtractVariableTests
             new Position(3, start), new Position(3, start + "alpha + beta".Length)));
 
         Assert.NotNull(action);
-        Assert.Contains("extractedValue2", action!.Title);
+        Assert.Contains("extractedValue2", action.Title);
     }
 
     [Fact]

@@ -126,7 +126,7 @@ public static class StandardLibraryLoader
             errorMessage = $"标准库 '{libraryName}' 的程序集不存在: {ex.Message}";
             return false;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             errorMessage = $"验证标准库 '{libraryName}' 时发生错误: {ex.Message}";
             return false;
@@ -149,7 +149,7 @@ public static class StandardLibraryLoader
             return;
         }
 
-        var (tokens, directives) = Old8Lang.LangParser.LangTokenizer.TokenizeWithDirectives(source);
+        var (tokens, directives) = LangParser.LangTokenizer.TokenizeWithDirectives(source);
         if (tokens is null)
         {
             throw new Old8Exception("STDLIB_LOAD_ERROR", $"加载标准库源码模块 '{libraryName}' 失败：词法分析错误",

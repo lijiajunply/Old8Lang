@@ -52,12 +52,11 @@ public class CompletionHandler_StressAndFuzzTests
                             TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) },
                             Position = new Position(5, 11)
                         }, CancellationToken.None);
-                        Assert.NotNull(list); Assert.IsAssignableFrom<object>(list);
+                        Assert.NotNull(list);
                     }
                 }
             }
-            catch (Exception ex)
-            {
+            catch (Exception ex) when (ex is UriFormatException or ArgumentException or InvalidOperationException or NotSupportedException) {
                 exceptions.Add(ex);
             }
         })).ToArray();
@@ -96,7 +95,9 @@ public class CompletionHandler_StressAndFuzzTests
             var code = sb.ToString();
             var uri = $"file:///fuzz_{caseIndex}.old8";
             var doc = dm.UpdateDocument(uri, code);
-            Assert.NotNull(doc); Assert.IsAssignableFrom<object>(doc);
+            Assert.NotNull(doc);
+            Assert.Equal(uri, doc.Uri);
+            Assert.NotEmpty(doc.Tokens ?? []);
 
             var lineCount = Math.Max(1, code.Count(c => c == '\n') + 1);
             var line = rng.Next(0, lineCount + 2);
@@ -107,7 +108,8 @@ public class CompletionHandler_StressAndFuzzTests
                 TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) },
                 Position = new Position(line, col)
             }, CancellationToken.None);
-            Assert.NotNull(completion); Assert.IsAssignableFrom<object>(completion);
+            Assert.NotNull(completion);
+            Assert.All(completion.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
             // 同步覆盖 SymbolFinder 与按行索引查找，确认零异常
             _ = SymbolFinder.FindSymbolAtPosition(doc, line, col);

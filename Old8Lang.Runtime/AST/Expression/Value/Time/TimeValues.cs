@@ -63,7 +63,7 @@ public partial class TimeSpanLangValue(TimeSpan value, SourcePosition position =
     {
         var divisor = other switch
         {
-            IntLangValue i => (double)i.Value,
+            IntLangValue i => i.Value,
             DoubleLangValue d => d.Value,
             _ => double.NaN
         };

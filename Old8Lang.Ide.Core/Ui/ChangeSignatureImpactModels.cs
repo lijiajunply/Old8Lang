@@ -104,7 +104,7 @@ public static class SignatureImpactPresenter
             result.Counts?.UncertainCandidates ?? uncertain.Count,
             result.Counts?.UnwritableTargets ?? unwritable.Count);
 
-        var entries = new List<SignatureImpactEntry>();
+        List<SignatureImpactEntry> entries = [];
         entries.AddRange(declarations.Select(item => ToEntry(SignatureImpactCategory.Declaration, item)));
         entries.AddRange(directCalls.Select(item => ToEntry(SignatureImpactCategory.DirectCall, item)));
         entries.AddRange(uncertain.Select(item => ToEntry(SignatureImpactCategory.UncertainCandidate, item)));
@@ -165,7 +165,7 @@ public static class SignatureImpactPresenter
         var files = result.Preview?.Files is { Count: > 0 } preview
             ? preview
             : result.Files ?? [];
-        var documentChanges = new List<LspTextDocumentEdit>();
+        List<LspTextDocumentEdit> documentChanges = [];
         var changes = new Dictionary<string, IReadOnlyList<LspTextEdit>>(StringComparer.Ordinal);
         foreach (var file in files)
         {
@@ -176,7 +176,7 @@ public static class SignatureImpactPresenter
 
             var edits = file.Edits
                 .Where(edit => edit.Range is not null)
-                .Select(edit => new LspTextEdit(edit.Range!, edit.NewText ?? ""))
+                .Select(edit => new LspTextEdit(edit.Range, edit.NewText ?? ""))
                 .ToList();
             if (edits.Count == 0)
             {
@@ -264,7 +264,7 @@ public static class SignatureImpactPresenter
         IReadOnlyList<LspChangeSignatureFileImpact> previewFiles,
         IReadOnlyList<LspChangeSignatureFileImpact> topFiles)
     {
-        var byUri = new List<string>();
+        List<string> byUri = [];
         foreach (var entry in entries)
         {
             if (!byUri.Contains(entry.Uri, StringComparer.Ordinal))
@@ -281,7 +281,7 @@ public static class SignatureImpactPresenter
             }
         }
 
-        var groups = new List<SignatureImpactFileGroup>();
+        List<SignatureImpactFileGroup> groups = [];
         foreach (var uri in byUri)
         {
             var fileEntries = entries.Where(entry => string.Equals(entry.Uri, uri, StringComparison.Ordinal)).ToList();
@@ -290,9 +290,9 @@ public static class SignatureImpactPresenter
             var source = preview ?? top;
             var edits = MergeEdits(preview?.Edits, top?.Edits);
             var diff = !string.IsNullOrWhiteSpace(preview?.Diff)
-                ? preview!.Diff!
+                ? preview.Diff!
                 : top?.Diff ?? "";
-            var filePath = !string.IsNullOrWhiteSpace(source?.Uri) ? LspClient.FromDocumentUri(source!.Uri) : "";
+            var filePath = !string.IsNullOrWhiteSpace(source?.Uri) ? LspClient.FromDocumentUri(source.Uri) : "";
             if (string.IsNullOrWhiteSpace(filePath) && fileEntries.Count > 0)
             {
                 filePath = fileEntries[0].FilePath;
@@ -328,6 +328,6 @@ public static class SignatureImpactPresenter
 
         return [.. source
             .Where(edit => edit.Range is not null)
-            .Select(edit => new LspTextEdit(edit.Range!, edit.NewText ?? ""))];
+            .Select(edit => new LspTextEdit(edit.Range, edit.NewText ?? ""))];
     }
 }

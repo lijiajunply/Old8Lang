@@ -61,8 +61,8 @@ public class InteropNullContractTests
     public void NativeMethod_ArrayArgumentsPreserveNullElements()
     {
         var manager = new VariateManager();
-        var ints = new ListLangValue(new List<LangValueType> { NullLangValue.Instance, IntLangValue.Create(42), NullLangValue.Instance });
-        var strings = new ListLangValue(new List<LangValueType> { NullLangValue.Instance, StringLangValue.Create("value"), NullLangValue.Instance });
+        var ints = new ListLangValue([NullLangValue.Instance, IntLangValue.Create(42), NullLangValue.Instance]);
+        var strings = new ListLangValue([NullLangValue.Instance, StringLangValue.Create("value"), NullLangValue.Instance]);
         var intMethod = new FuncLangValue("ints", typeof(InteropNullContractTests).GetMethod(nameof(AcceptNullableIntegers))!);
         var stringMethod = new FuncLangValue("strings", typeof(InteropNullContractTests).GetMethod(nameof(AcceptNullableStrings))!);
         Assert.True(Assert.IsType<BoolLangValue>(intMethod.Run(manager, [ints])).Value);
@@ -73,7 +73,7 @@ public class InteropNullContractTests
     public void NativeMethod_NullCannotBecomeNonNullableArrayElement()
     {
         var manager = new VariateManager();
-        var values = new ListLangValue(new List<LangValueType> { NullLangValue.Instance });
+        var values = new ListLangValue([NullLangValue.Instance]);
         var method = new FuncLangValue("ints", typeof(InteropNullContractTests).GetMethod(nameof(AcceptIntegers))!);
         Assert.Throws<InvalidCastException>(() => method.Run(manager, [values]));
     }
@@ -111,7 +111,7 @@ public class InteropNullContractTests
         switch (mode)
         {
             case "interpreter": ast.Run(interpreter.Manager); break;
-            case "il": Old8Lang.Compiler.Compiler.Compile(ast, "null-interop", interpreter)(); break;
+            case "il": Compiler.Compiler.Compile(ast, "null-interop", interpreter)(); break;
             case "vm": host.CreateVirtualMachine(host.CreateBytecodeCompiler().Compile(ast)).Execute(); break;
             default: throw new ArgumentOutOfRangeException(nameof(mode));
         }

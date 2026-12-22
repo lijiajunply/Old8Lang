@@ -1,4 +1,3 @@
-using Old8Lang.Runtime;
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 using Old8Lang.LangParser;
@@ -71,7 +70,7 @@ public class CompileBytecodeCommand : ICommand
         TypeInferenceConfig.Instance.DebugOutput = typeInferenceDebug;
 
         // 验证输入文件扩展名
-        var inputExt = Path.GetExtension(inputFile).ToLower();
+        var inputExt = Path.GetExtension(inputFile).ToLowerInvariant();
         if (inputExt is not ".old8" and not ".ol")
         {
             ExecutionOutput.WriteLine($"不支持的输入文件扩展名: {inputExt}，仅支持 .old8 和 .ol 文件");
@@ -79,7 +78,7 @@ public class CompileBytecodeCommand : ICommand
         }
 
         // 验证输出文件扩展名
-        var outputExt = Path.GetExtension(outputFile).ToLower();
+        var outputExt = Path.GetExtension(outputFile).ToLowerInvariant();
         if (outputExt != ".o8c")
         {
             ExecutionOutput.WriteLine($"警告: 输出文件扩展名应为 .o8c，当前为: {outputExt}");
@@ -145,8 +144,7 @@ public class CompileBytecodeCommand : ICommand
 
             return 0;
         }
-        catch (Exception e)
-        {
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             Console.ForegroundColor = ConsoleColor.Red;
             ExecutionOutput.WriteLine($"编译错误: {e.Message}");
 #if DEBUG

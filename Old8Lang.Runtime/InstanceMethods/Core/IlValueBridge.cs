@@ -14,6 +14,7 @@ using Old8Lang.Error.Enhanced;
 using Old8Lang.Interpreter;
 
 using Old8Lang.AST.Visitor;
+using System.Globalization;
 
 namespace Old8Lang.InstanceMethods.Core;
 
@@ -46,10 +47,10 @@ public static class IlValueBridge
     /// 是 false；解释器/虚拟机则按数值判等。
     /// </remarks>
     public static bool EqualsForDynamic(object? left, object? right) =>
-        object.Equals(NormalizeEnum(left), NormalizeEnum(right));
+        Equals(NormalizeEnum(left), NormalizeEnum(right));
 
     private static object? NormalizeEnum(object? value) =>
-        value is System.Enum enumValue ? Convert.ToInt32(enumValue) : value;
+        value is Enum enumValue ? Convert.ToInt32(enumValue) : value;
 
     private static LangValueType WrapCore(object? value, Dictionary<object, LangValueType>? visited)
     {
@@ -60,7 +61,7 @@ public static class IlValueBridge
             case LangValueType langValue:
                 return langValue;
             // IL 模式枚举按 int32 承载但保留枚举类型；桥接到语言层时统一当 Int。
-            case System.Enum enumValue:
+            case Enum enumValue:
                 return new IntLangValue(Convert.ToInt32(enumValue));
             case bool boolValue:
                 return new BoolLangValue(boolValue);
@@ -316,7 +317,7 @@ public static class IlValueBridge
         {
             expressionType = expression.Accept(new TypeInferenceVisitor(local));
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             expressionType = null;
         }
@@ -540,7 +541,7 @@ public static class IlValueBridge
         }
 
         if (targetType == typeof(int)) return Convert.ToInt32(value);
-        if (targetType == typeof(double)) return Convert.ToDouble(value);
+        if (targetType == typeof(double)) return Convert.ToDouble(value, CultureInfo.InvariantCulture);
         if (targetType == typeof(bool)) return Convert.ToBoolean(value);
         if (targetType == typeof(char)) return Convert.ToChar(value);
         if (targetType == typeof(string)) return value.ToString();

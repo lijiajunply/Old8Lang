@@ -1,4 +1,5 @@
 using System.Text;
+using System.Globalization;
 
 namespace Old8Lang.Profiler;
 
@@ -45,9 +46,9 @@ public class ReportGenerator
         sb.AppendLine($"  会话名称: {session.Name}");
         sb.AppendLine($"  源文件: {session.SourceFilePath ?? "N/A"}");
         sb.AppendLine($"  执行模式: {session.ExecutionMode ?? "N/A"}");
-        sb.AppendLine($"  开始时间: {session.StartTime:yyyy-MM-dd HH:mm:ss}");
-        sb.AppendLine($"  结束时间: {session.EndTime?.ToString("yyyy-MM-dd HH:mm:ss") ?? "进行中"}");
-        sb.AppendLine($"  总执行时间: {session.DurationMs:F2}ms");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"  开始时间: {session.StartTime:yyyy-MM-dd HH:mm:ss}");
+        sb.AppendLine($"  结束时间: {session.EndTime?.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) ?? "进行中"}");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"  总执行时间: {session.DurationMs:F2}ms");
         sb.AppendLine($"  性能分数: {summary.FormattedScore}");
         sb.AppendLine();
 
@@ -62,8 +63,8 @@ public class ReportGenerator
             var maxMemory = session.MemoryHistory.Max(m => m.ManagedMemoryMb);
             var avgMemory = session.MemoryHistory.Average(m => m.ManagedMemoryMb);
             var totalGc = session.MemoryHistory.Last().TotalGcCollections;
-            sb.AppendLine($"  峰值内存使用: {maxMemory:F2}MB");
-            sb.AppendLine($"  平均内存使用: {avgMemory:F2}MB");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"  峰值内存使用: {maxMemory:F2}MB");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"  平均内存使用: {avgMemory:F2}MB");
             sb.AppendLine($"  垃圾回收次数: {totalGc:N0}");
         }
 
@@ -75,7 +76,7 @@ public class ReportGenerator
         for (int i = 0; i < hotspots.Count; i++)
         {
             var func = hotspots[i];
-            sb.AppendLine(
+            sb.AppendLine(CultureInfo.InvariantCulture, 
                 $"  {(i + 1)}. {func.FunctionName} - {func.TotalExecutionTimeMs:F2}ms ({func.CallCount:N0} calls)");
         }
 
@@ -110,7 +111,7 @@ public class ReportGenerator
 
         // 页脚
         sb.AppendLine("========================================================================");
-        sb.AppendLine($"报告生成时间: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"报告生成时间: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
         sb.AppendLine("Old8Lang 性能分析器 v1.0");
         sb.AppendLine("========================================================================");
 
@@ -126,7 +127,7 @@ public class ReportGenerator
         {
             metadata = new
             {
-                generatedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                generatedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
                 profilerVersion = "1.0"
             },
             session = new
@@ -135,8 +136,8 @@ public class ReportGenerator
                 name = summary.Session.Name,
                 sourceFile = summary.Session.SourceFilePath,
                 executionMode = summary.Session.ExecutionMode,
-                startTime = summary.Session.StartTime.ToString("yyyy-MM-dd HH:mm:ss"),
-                endTime = summary.Session.EndTime?.ToString("yyyy-MM-dd HH:mm:ss"),
+                startTime = summary.Session.StartTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
+                endTime = summary.Session.EndTime?.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
                 durationMs = summary.Session.DurationMs
             },
             summary = new
@@ -187,7 +188,7 @@ public class ReportGenerator
         sb.AppendLine("Function,CallCount,TotalTimeMs,AvgTimeMs,MinTimeMs,MaxTimeMs,SourceFile,LineNumber");
         foreach (var func in summary.Session.FunctionStats.Values)
         {
-            sb.AppendLine($"{EscapeCsvField(func.FunctionName)},{func.CallCount},{func.TotalExecutionTimeMs:F2}," +
+            sb.AppendLine(CultureInfo.InvariantCulture, $"{EscapeCsvField(func.FunctionName)},{func.CallCount},{func.TotalExecutionTimeMs:F2}," +
                           $"{func.AverageExecutionTimeMs:F2},{func.MinExecutionTimeMs:F2},{func.MaxExecutionTimeMs:F2}," +
                           $"{EscapeCsvField(func.SourceFile ?? "")},{func.LineNumber ?? 0}");
         }
@@ -213,7 +214,7 @@ public class ReportGenerator
         sb.AppendLine($"- **会话ID**: `{session.SessionId}`");
         sb.AppendLine($"- **源文件**: `{session.SourceFilePath ?? "N/A"}`");
         sb.AppendLine($"- **执行模式**: `{session.ExecutionMode ?? "N/A"}`");
-        sb.AppendLine($"- **执行时间**: `{session.DurationMs:F2}ms`");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"- **执行时间**: `{session.DurationMs:F2}ms`");
         sb.AppendLine($"- **性能分数**: `{summary.FormattedScore}`");
         sb.AppendLine();
 
@@ -227,7 +228,7 @@ public class ReportGenerator
         for (int i = 0; i < hotspots.Count; i++)
         {
             var func = hotspots[i];
-            sb.AppendLine(
+            sb.AppendLine(CultureInfo.InvariantCulture, 
                 $"| {i + 1} | `{func.FunctionName}` | `{func.TotalExecutionTimeMs:F2}ms` | `{func.CallCount:N0}` | `{func.AverageExecutionTimeMs:F2}ms` |");
         }
 
@@ -269,7 +270,7 @@ public class ReportGenerator
 
         // 页脚
         sb.AppendLine("---");
-        sb.AppendLine($"*报告生成时间: {DateTime.Now:yyyy-MM-dd HH:mm:ss}*");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"*报告生成时间: {DateTime.Now:yyyy-MM-dd HH:mm:ss}*");
         sb.AppendLine("*Old8Lang 性能分析器 v1.0*");
 
         return sb.ToString();

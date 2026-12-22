@@ -1,6 +1,5 @@
 using Old8Lang.LangParser;
 using Old8Lang.LanguageServer.Models;
-using Old8Lang.LanguageServer.Services;
 using Old8Lang.Semantic;
 using OmniSharp.Extensions.LanguageServer.Protocol;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
@@ -176,7 +175,7 @@ public static class ExtractFunctionAnalyzer
         }
 
         List<LangToken> selectedTokens;
-        Old8Lang.AST.Statement.BlockStatement selectedAst;
+        AST.Statement.BlockStatement selectedAst;
         try
         {
             selectedTokens = StaticSemanticFrontend.Tokenize(selectedText).Tokens;
@@ -187,7 +186,7 @@ public static class ExtractFunctionAnalyzer
 
             selectedAst = StaticSemanticFrontend.ParseOrThrow(selectedTokens, [], selectedText, document.Uri, null).Ast!;
         }
-        catch
+        catch (Exception caughtException) when (caughtException is Error.Old8Exception or InvalidOperationException or ArgumentException)
         {
             return ExtractFunctionResult.Denied("选区不是完整语句，无法独立解析（可能包含半条语句或被截断的注释/字符串）。");
         }
@@ -199,7 +198,7 @@ public static class ExtractFunctionAnalyzer
             var probeTokens = StaticSemanticFrontend.Tokenize(probeText).Tokens;
             _ = StaticSemanticFrontend.ParseOrThrow(probeTokens, [], probeText, document.Uri, null);
         }
-        catch
+        catch (Exception caughtException) when (caughtException is Error.Old8Exception or InvalidOperationException or ArgumentException)
         {
             return ExtractFunctionResult.Denied("选区无法作为函数体语句解析（可能依赖当前作用域上下文），无法安全提取。");
         }

@@ -130,9 +130,9 @@ public static class VmHotspotDiagnosticRunner
 
         foreach (var result in report.Scenarios)
         {
-            sb.AppendLine(
+            sb.AppendLine(CultureInfo.InvariantCulture, 
                 $"| {result.Name} | {result.Compile.PhaseName} | {result.Compile.MedianMilliseconds:F3} | {result.Compile.MedianAllocatedBytes:F0} | {result.Compile.Gen0Collections} | {result.Compile.Gen1Collections} | {result.Compile.Gen2Collections} |");
-            sb.AppendLine(
+            sb.AppendLine(CultureInfo.InvariantCulture, 
                 $"| {result.Name} | {result.Execute.PhaseName} | {result.Execute.MedianMilliseconds:F3} | {result.Execute.MedianAllocatedBytes:F0} | {result.Execute.Gen0Collections} | {result.Execute.Gen1Collections} | {result.Execute.Gen2Collections} |");
         }
 

@@ -22,7 +22,7 @@ public static class DiagnosticRangeMapper
         int start = Math.Clamp(diagnostic.Column, 0, text.Length);
         int endLine = line;
         int end = start;
-        if (diagnostic.EndColumn is int explicitEnd && explicitEnd > start)
+        if (diagnostic.EndColumn is { } explicitEnd && explicitEnd > start)
         {
             endLine = Math.Clamp((diagnostic.EndLine ?? diagnostic.Line) - 1, line,
                 Math.Max(line, lines.Length - 1));

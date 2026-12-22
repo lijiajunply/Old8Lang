@@ -1,4 +1,3 @@
-using Old8Lang.Runtime;
 using Old8Lang.App.Services;
 using Old8Lang.Debugger;
 using Old8Lang.Interpreter;
@@ -47,7 +46,7 @@ public class DebugStartCommand : ICommand
 
             return 0;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             ExecutionOutput.WriteLine($"启动调试失败: {ex.Message}");
             return 1;
@@ -56,14 +55,14 @@ public class DebugStartCommand : ICommand
 
     private static void SetupEventHandlers(Old8Lang.Debugger.Debugger debugger)
     {
-        debugger.StateChanged += (sender, e) =>
+        debugger.StateChanged += (_, e) =>
         {
             Console.ForegroundColor = ConsoleColor.Green;
             ExecutionOutput.WriteLine($"[调试] {e.Message}");
             Console.ResetColor();
         };
 
-        debugger.BreakpointHit += (sender, e) =>
+        debugger.BreakpointHit += (_, e) =>
         {
             Console.ForegroundColor = ConsoleColor.Yellow;
             ExecutionOutput.WriteLine($"[断点] {e.Message}");
@@ -71,7 +70,7 @@ public class DebugStartCommand : ICommand
             ShowContext(e.Position, debugger.CallStack);
         };
 
-        debugger.ErrorOccurred += (sender, e) =>
+        debugger.ErrorOccurred += (_, e) =>
         {
             Console.ForegroundColor = ConsoleColor.Red;
             ExecutionOutput.WriteLine($"[错误] {e.Message}");
@@ -89,7 +88,7 @@ public class DebugStartCommand : ICommand
             var ast = interpreter.Build(Apis.FromFile(filePath));
             debugInterpreter.Execute(ast);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             ExecutionOutput.WriteLine($"程序执行错误: {ex.Message}");
         }
@@ -148,7 +147,7 @@ public class DebugBreakpointCommand : ICommand
             return 1;
         }
 
-        var subCommand = args[0].ToLower();
+        var subCommand = args[0].ToLowerInvariant();
         return subCommand switch
         {
             "add" => AddBreakpoint([.. args.Skip(1)], debugger),
@@ -292,7 +291,7 @@ public class DebugControlCommand : ICommand
             return 1;
         }
 
-        var command = args[0].ToLower();
+        var command = args[0].ToLowerInvariant();
         return command switch
         {
             "continue" => Continue(debugger),

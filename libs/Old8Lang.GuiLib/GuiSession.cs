@@ -152,13 +152,11 @@ public sealed class GuiSession
             action();
             if (Error is not null)
             {
-                return;
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             Fail(ex);
-            return;
         }
         finally
         {
@@ -178,7 +176,7 @@ public sealed class GuiSession
 
     public void Close()
     {
-        IGuiRenderHost? host = null;
+        IGuiRenderHost? host;
         lock (_gate)
         {
             if (_closed)
@@ -200,7 +198,7 @@ public sealed class GuiSession
     public void Fail(Exception exception)
     {
         ArgumentNullException.ThrowIfNull(exception);
-        IGuiRenderHost? host = null;
+        IGuiRenderHost? host;
         lock (_gate)
         {
             if (_closed)

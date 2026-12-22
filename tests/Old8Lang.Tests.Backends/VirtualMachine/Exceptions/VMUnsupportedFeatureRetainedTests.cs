@@ -25,15 +25,16 @@ public class VMUnsupportedFeatureRetainedTests
     [Fact]
     public void TaskApi_BareReference_CanBeStoredAndCalled()
     {
-        var vm = new VM(Compile("""
+        var output = RunAndCaptureOutput("""
             func work() {
                 delayed <- Task.Delay
                 await delayed(1)
             }
             work()
-            """));
+            PrintLine("TASK_OK")
+            """);
 
-        vm.Execute();
+        Assert.Equal("TASK_OK", output);
     }
 
     [Fact]

@@ -2,7 +2,6 @@ using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
-using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Execution;
 using Old8Lang.Error;
@@ -85,7 +84,7 @@ public abstract class BaseGlobalFunction : IGlobalFunction
         {
             return expression.Accept(new TypeInferenceVisitor(local));
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             return null;
         }
@@ -187,7 +186,7 @@ public abstract class BaseGlobalFunction : IGlobalFunction
             // 全局函数的返回类型声明不依赖实参与局部变量表（仅用于取 typeof(void) 标记）
             return GetReturnTypeInternal([], null!) == typeof(void);
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             return false;
         }

@@ -809,7 +809,7 @@ public class SemanticMatrixTests
         Assert.Equal(".", line.Substring(edit.StartColumn, 1));
         var editedLine = line[..edit.StartColumn] + edit.NewText + line[edit.EndColumn..];
         Assert.Equal("    return b.get()?.Length", editedLine);
-        Assert.Equal(1, editedLine.Split("get()", StringSplitOptions.None).Length - 1);
+        Assert.Equal(1, editedLine.Split("get()").Length - 1);
     }
 
     [Fact]
@@ -1397,7 +1397,7 @@ public class SemanticMatrixTests
                 }
             }
             """;
-        var strict = Analyze(source, TypeCheckLevel.Strict);
+        var strict = Analyze(source);
         var strictDiag = Assert.Single(strict.Diagnostics, d => d.Code == StaticDiagnosticCodes.Unreachable);
         Assert.Equal(StaticSemanticDiagnosticSeverity.Warning, strictDiag.Severity);
         Assert.Equal(5, strictDiag.Line);
@@ -1475,8 +1475,8 @@ public class SemanticMatrixTests
             f <- inc(10)
             """;
 
-        var omittedResult = Analyze(omitted, TypeCheckLevel.Strict);
-        var explicitResult = Analyze(explicitSource, TypeCheckLevel.Strict);
+        var omittedResult = Analyze(omitted);
+        var explicitResult = Analyze(explicitSource);
         foreach (var result in new[] { omittedResult, explicitResult })
         {
             Assert.False(result.HasErrors);
@@ -1521,7 +1521,7 @@ public class SemanticMatrixTests
             nums:list<int> <- {1, 2, 3}
             x <- ForwardDyn(nums, (x) -> x + 1)
             """;
-        var strict = Analyze(source, TypeCheckLevel.Strict);
+        var strict = Analyze(source);
         var diagnostic = Assert.Single(strict.Diagnostics,
             d => d.Code == StaticDiagnosticCodes.UnknownEvidence);
         Assert.Contains("Lambda 参数 'x'", diagnostic.Message);

@@ -1,6 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -35,55 +32,16 @@ public class ReviewFixRegressionTests
 
     private static string RunInterpreter(string code)
     {
-        var originalOut = TestOutput.Out;
-        using var writer = new StringWriter();
-        TestOutput.SetOut(writer);
-        try
-        {
-            var interpreter = new LangInterpreter();
-            interpreter.Build(code).Run(interpreter.Manager);
-            return writer.ToString();
-        }
-        finally
-        {
-            TestOutput.SetOut(originalOut);
-        }
+        return MigratedConformanceBridge.Interpreter(code);
     }
 
     private static string RunIl(string code)
     {
-        var originalOut = TestOutput.Out;
-        using var writer = new StringWriter();
-        TestOutput.SetOut(writer);
-        try
-        {
-            var interpreter = new LangInterpreter();
-            var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "review_l1", interpreter);
-            writer.GetStringBuilder().Clear();
-            action();
-            return writer.ToString();
-        }
-        finally
-        {
-            TestOutput.SetOut(originalOut);
-        }
+        return MigratedConformanceBridge.Il(code);
     }
 
     private static string RunVm(string code)
     {
-        var originalOut = TestOutput.Out;
-        using var writer = new StringWriter();
-        TestOutput.SetOut(writer);
-        try
-        {
-            var interpreter = new LangInterpreter();
-            var bytecode = new BytecodeCompiler().Compile(interpreter.Build(code));
-            new VM(bytecode).Execute();
-            return writer.ToString();
-        }
-        finally
-        {
-            TestOutput.SetOut(originalOut);
-        }
+        return MigratedConformanceBridge.Vm(code);
     }
 }

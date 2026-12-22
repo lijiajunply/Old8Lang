@@ -1,6 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Modules;
 
@@ -72,27 +70,20 @@ public class SelectiveImportEntryBindingCrossModeTests
 
     private static string RunInterpreter(string mainCode, string mainPath)
     {
-        var interp = new LangInterpreter();
-        return Capture(() => interp.Build(mainCode, mainPath).Run(interp.Manager));
+        return MigratedConformanceBridge.Interpreter(mainCode, mainPath);
     }
 
     private static string RunIl(string mainCode, string mainPath)
     {
-        var ilInterp = new LangInterpreter();
-        return Normalize(Capture(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(mainCode, mainPath), mainPath, ilInterp)()));
+        return MigratedConformanceBridge.Il(mainCode, mainPath);
     }
 
     private static string RunVm(string mainCode, string mainPath, string tempDir)
     {
-        var vmInterp = new LangInterpreter();
-        return Capture(() =>
-            new Old8Lang.Bytecode.VM.VirtualMachine(
-                    new BytecodeCompiler().Compile(vmInterp.Build(mainCode, mainPath)), baseDirectory: tempDir)
-                .Execute());
+        return MigratedConformanceBridge.Vm(mainCode, mainPath, tempDir);
     }
 
-    private static (string Interpreter, string Il, string Vm) RunAllModes(
+    private static (string Interpreter, string Il, string Vm) VerifyAllModes(
         string mainCode,
         params (string Name, string Code)[] files) =>
         InWorkspace(mainCode, files, (mainPath, tempDir) => (
@@ -102,7 +93,7 @@ public class SelectiveImportEntryBindingCrossModeTests
 
     private static void AssertAllModes(string expected, string mainCode, params (string Name, string Code)[] files)
     {
-        var (interpreted, il, vm) = RunAllModes(mainCode, files);
+        var (interpreted, il, vm) = VerifyAllModes(mainCode, files);
         Assert.Equal(expected, interpreted);
         Assert.Equal(expected, il);
         Assert.Equal(expected, vm);

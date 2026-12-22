@@ -1,7 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Classes;
 
@@ -53,46 +50,16 @@ public class BuiltinInstanceMethodArityCrossModeTests
         Assert.Equal(expected, RunVm(code));
     }
 
-    private static void AssertRejectedInAllModes(string code)
-    {
-        var interpreter = new LangInterpreter();
-        Assert.ThrowsAny<Old8Exception>(() => interpreter.Build(code).Run(interpreter.Manager));
+    private static void AssertRejectedInAllModes(string code) => MigratedConformanceBridge.AssertAllModesThrow<Old8Exception>(code);
 
-        var ilInterpreter = new LangInterpreter();
-        Assert.ThrowsAny<Old8Exception>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter)());
-
-        var vmInterpreter = new LangInterpreter();
-        Assert.ThrowsAny<Old8Exception>(() =>
-            new VM(new BytecodeCompiler().Compile(vmInterpreter.Build(code))).Execute());
-    }
-
-    private static string RunInterpreter(string code) => Capture(() =>
-    {
-        var interpreter = new LangInterpreter();
-        interpreter.Build(code).Run(interpreter.Manager);
-    });
+    private static string RunInterpreter(string code) => MigratedConformanceBridge.Interpreter(code);
 
     private static string RunIl(string code)
     {
-        var output = Capture(() =>
-        {
-            var interpreter = new LangInterpreter();
-            Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "arity", interpreter)();
-        });
-
-        const string compileBanner = "[编译信息] 编译成功";
-        var bannerIndex = output.IndexOf(compileBanner, StringComparison.Ordinal);
-        return bannerIndex < 0
-            ? output
-            : output[(bannerIndex + compileBanner.Length)..].TrimStart('\n', '\r', ' ');
+        return MigratedConformanceBridge.Il(code);
     }
 
-    private static string RunVm(string code) => Capture(() =>
-    {
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        new VM(bytecode).Execute();
-    });
+    private static string RunVm(string code) => MigratedConformanceBridge.Vm(code);
 
     private static string Capture(Action action)
     {

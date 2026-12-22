@@ -186,7 +186,7 @@ public class LangListSelectManyMethod : BaseLangListMethod, IIlNativeValueInstan
         return typeof(List<object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         var items = GetItemsForVM(instance);
 
@@ -213,7 +213,7 @@ public class LangListSelectManyMethod : BaseLangListMethod, IIlNativeValueInstan
                 {
                     innerItems = GetItemsForVM(collection);
                 }
-                catch
+                catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     innerItems = [collection];
                 }
@@ -236,7 +236,7 @@ public class LangListSelectManyMethod : BaseLangListMethod, IIlNativeValueInstan
                     var innerItems = GetItemsForVM(selected);
                     result.AddRange(innerItems);
                 }
-                catch
+                catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     result.Add(selected);
                 }

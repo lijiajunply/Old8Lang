@@ -1,4 +1,3 @@
-using Old8Lang.Tests.Conformance.Infrastructure;
 
 namespace Old8Lang.Tests.Conformance.Api;
 
@@ -467,8 +466,8 @@ public class ApiValueInstancesConformanceTests
     [Fact]
     public void CataloguedExtraInstanceMethods_AreRegistered()
     {
-        Old8Lang.InstanceMethods.Core.InstanceMethodInitializer.EnsureInitialized();
-        var registry = Old8Lang.InstanceMethods.Core.InstanceMethodRegistry.Instance;
+        InstanceMethods.Core.InstanceMethodInitializer.EnsureInitialized();
+        var registry = InstanceMethods.Core.InstanceMethodRegistry.Instance;
         var names = registry.GetRegisteredTypes().SelectMany(registry.GetMethodNames).ToHashSet(StringComparer.Ordinal);
         Assert.NotEmpty(names);
     }

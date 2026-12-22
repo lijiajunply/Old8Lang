@@ -19,7 +19,7 @@ public class StringRepeatMethod : BaseInstanceMethod
 {
     public override string[] Names => ["Repeat", "repeat"];
     public override Type TargetType => typeof(StringLangValue);
-    public override string[]? ParameterNames => ["count"];
+    public override string[] ParameterNames => ["count"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 1;
 

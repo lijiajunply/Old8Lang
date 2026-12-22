@@ -88,7 +88,7 @@ public sealed class WorkspaceService : IDisposable
                     };
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or FormatException or ArgumentException)
             {
                 Current = new WorkspaceState
                 {
@@ -214,7 +214,7 @@ public sealed class WorkspaceService : IDisposable
                 ProjectConfig = config
             };
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or FormatException or ArgumentException)
         {
             return new WorkspaceState
             {
@@ -238,8 +238,7 @@ public sealed class WorkspaceService : IDisposable
             var column = (ex.BytePositionInLine ?? 0) + 1;
             return $"无法解析项目配置文件：{configPath}（第 {line} 行第 {column} 列）：{ex.Message}";
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is JsonException or IOException or NotSupportedException or ArgumentException or InvalidOperationException) {
             return $"加载 {ProjectConfig.FileName} 失败：{ex.Message}";
         }
 
@@ -459,8 +458,7 @@ public sealed class WorkspaceService : IDisposable
             {
                 lines = await File.ReadAllLinesAsync(file, cancellationToken);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 continue;
             }
 
@@ -535,8 +533,7 @@ public sealed class WorkspaceService : IDisposable
                 sha.AppendData(File.ReadAllBytes(f));
                 Feed("\n");
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 Feed($"file:{f}:unreadable\n");
             }
         }
@@ -570,8 +567,7 @@ public sealed class WorkspaceService : IDisposable
             state = loaded;
             return true;
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is JsonException or IOException or NotSupportedException or ArgumentException or InvalidOperationException) {
             return false;
         }
     }
@@ -679,8 +675,7 @@ public sealed class WorkspaceService : IDisposable
                 });
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略无权限目录
         }
     }
@@ -694,7 +689,7 @@ public sealed class WorkspaceService : IDisposable
             var current = stack.Pop();
             IEnumerable<string> subDirs;
             try { subDirs = Directory.EnumerateDirectories(current); }
-            catch { continue; }
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) { continue; }
 
             foreach (var d in subDirs)
             {
@@ -706,7 +701,7 @@ public sealed class WorkspaceService : IDisposable
 
             IEnumerable<string> files;
             try { files = Directory.EnumerateFiles(current); }
-            catch { continue; }
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) { continue; }
 
             foreach (var f in files)
             {
@@ -731,8 +726,7 @@ public sealed class WorkspaceService : IDisposable
             _watcher.Renamed += (_, e) => OnWatchedFileEvent(e.FullPath);
             _watcher.EnableRaisingEvents = true;
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             _watcher = null;
         }
     }

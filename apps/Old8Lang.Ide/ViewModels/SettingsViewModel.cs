@@ -6,42 +6,6 @@ using Old8Lang.Tooling.Protocol;
 
 namespace Old8Lang.Ide.ViewModels;
 
-public sealed record ShortcutReferenceItem(
-    string Category,
-    string Title,
-    string Shortcut,
-    string ScopeDisplay = "全局",
-    string? PlatformAliases = null,
-    string? DisabledReason = null,
-    string CommandId = "",
-    bool IsBound = true,
-    int Stage = 0)
-{
-    public string DisabledReasonDisplay =>
-        string.IsNullOrWhiteSpace(DisabledReason) ? "" : $"当前不可用：{DisabledReason}";
-
-    public bool HasDisabledReason => !string.IsNullOrWhiteSpace(DisabledReason);
-
-    public bool HasPlatformAliases => !string.IsNullOrWhiteSpace(PlatformAliases);
-
-    public string ScopeLine => $"作用域：{ScopeDisplay}";
-
-    public string PlatformAliasesLine => HasPlatformAliases ? $"平台别名：{PlatformAliases}" : "";
-
-    public string StageLabel => Stage switch
-    {
-        1 => "A",
-        2 => "B",
-        3 => "C",
-        _ => ""
-    };
-}
-
-public sealed record SettingsChoice<T>(T Value, string Label)
-{
-    public override string ToString() => Label;
-}
-
 /// <summary>
 /// 统一设置中心视图模型（Cmd/Ctrl+,）。
 /// 所有修改立即生效并通知宿主持久化到全局 <c>settings.json</c>。
@@ -146,149 +110,148 @@ public sealed partial class SettingsViewModel : ViewModelBase
         [ExecutionMode.Vm, ExecutionMode.Interpreter];
 
     [ObservableProperty]
-    private bool _isOpen;
+    public partial bool IsOpen { get; set; }
 
     [ObservableProperty]
-    private string _searchQuery = "";
+    public partial string SearchQuery { get; set; } = "";
 
     [ObservableProperty]
-    private string _selectedCategoryId = SettingsSearchIndex.CategoryAppearance;
+    public partial string SelectedCategoryId { get; set; } = SettingsSearchIndex.CategoryAppearance;
 
     [ObservableProperty]
-    private string _statusMessage = "";
+    public partial string StatusMessage { get; set; } = "";
 
     [ObservableProperty]
-    private string _workspaceIndexStatusText = "索引: 未连接";
+    public partial string WorkspaceIndexStatusText { get; set; } = "索引: 未连接";
 
     // 外观与布局
     [ObservableProperty]
-    private SettingsChoice<UiThemePreference> _selectedThemeChoice = new(UiThemePreference.System, "跟随系统");
+    public partial SettingsChoice<UiThemePreference> SelectedThemeChoice { get; set; } = new(UiThemePreference.System, "跟随系统");
 
     [ObservableProperty]
-    private SettingsChoice<UiDensity> _selectedDensityChoice = new(UiDensity.Standard, "标准");
+    public partial SettingsChoice<UiDensity> SelectedDensityChoice { get; set; } = new(UiDensity.Standard, "标准");
 
     [ObservableProperty]
-    private bool _useIslandsLayout = true;
+    public partial bool UseIslandsLayout { get; set; } = true;
 
     [ObservableProperty]
-    private bool _highContrast;
+    public partial bool HighContrast { get; set; }
 
     [ObservableProperty]
-    private bool _enableWindowTransparency = true;
+    public partial bool EnableWindowTransparency { get; set; } = true;
 
     [ObservableProperty]
-    private SettingsChoice<UiMotionPreference> _selectedMotionChoice = new(UiMotionPreference.System, "跟随系统");
+    public partial SettingsChoice<UiMotionPreference> SelectedMotionChoice { get; set; } = new(UiMotionPreference.System, "跟随系统");
 
     // 编辑器
     [ObservableProperty]
-    private string _editorFontFamily = "";
+    public partial string EditorFontFamily { get; set; } = "";
 
     [ObservableProperty]
-    private double _editorFontSize = EditorSettings.DefaultFontSize;
+    public partial double EditorFontSize { get; set; } = EditorSettings.DefaultFontSize;
 
     [ObservableProperty]
-    private int _editorTabSize = EditorSettings.DefaultTabSize;
+    public partial int EditorTabSize { get; set; } = EditorSettings.DefaultTabSize;
 
     [ObservableProperty]
-    private bool _convertTabsToSpaces = true;
+    public partial bool ConvertTabsToSpaces { get; set; } = true;
 
     [ObservableProperty]
-    private bool _wordWrap;
+    public partial bool WordWrap { get; set; }
 
     [ObservableProperty]
-    private bool _showLineNumbers = true;
+    public partial bool ShowLineNumbers { get; set; } = true;
 
     [ObservableProperty]
-    private bool _showWhitespace;
+    public partial bool ShowWhitespace { get; set; }
 
     [ObservableProperty]
-    private bool _formatOnSave;
+    public partial bool FormatOnSave { get; set; }
 
     [ObservableProperty]
-    private bool _completionHistory;
+    public partial bool CompletionHistory { get; set; }
 
     [ObservableProperty]
-    private bool _parameterHints = true;
+    public partial bool ParameterHints { get; set; } = true;
 
     [ObservableProperty]
-    private bool _inferredTypeHints;
+    public partial bool InferredTypeHints { get; set; }
 
     [ObservableProperty]
-    private bool _codeLensReferences = true;
+    public partial bool CodeLensReferences { get; set; } = true;
 
     [ObservableProperty]
-    private bool _documentHighlights = true;
+    public partial bool DocumentHighlights { get; set; } = true;
 
     [ObservableProperty]
-    private bool _folding = true;
+    public partial bool Folding { get; set; } = true;
 
     [ObservableProperty]
-    private bool _documentLinks = true;
+    public partial bool DocumentLinks { get; set; } = true;
 
     [ObservableProperty]
-    private bool _semanticTokens = true;
+    public partial bool SemanticTokens { get; set; } = true;
 
     [ObservableProperty]
-    private string _diagnosticsLevel = "warning";
+    public partial string DiagnosticsLevel { get; set; } = "warning";
 
     // 导航与快捷键
     [ObservableProperty]
-    private bool _doubleShiftSearchEnabled = true;
+    public partial bool DoubleShiftSearchEnabled { get; set; } = true;
 
     [ObservableProperty]
-    private int _doubleShiftWindowMs = NavigationSettings.DefaultDoubleShiftWindowMs;
+    public partial int DoubleShiftWindowMs { get; set; } = NavigationSettings.DefaultDoubleShiftWindowMs;
 
     [ObservableProperty]
-    private SettingsChoice<ShortcutPreset> _selectedShortcutPresetChoice =
-        new(ShortcutPreset.VSCode, "VS Code（默认）");
+    public partial SettingsChoice<ShortcutPreset> SelectedShortcutPresetChoice { get; set; } = new(ShortcutPreset.VSCode, "VS Code（默认）");
 
     [ObservableProperty]
-    private bool _hasPendingShortcutPresetChange;
+    public partial bool HasPendingShortcutPresetChange { get; set; }
 
     [ObservableProperty]
-    private string _shortcutPresetDiffSummary = "";
+    public partial string ShortcutPresetDiffSummary { get; set; } = "";
 
     // 运行与构建
     [ObservableProperty]
-    private ExecutionMode _defaultExecutionMode = ExecutionMode.Interpreter;
+    public partial ExecutionMode DefaultExecutionMode { get; set; } = ExecutionMode.Interpreter;
 
     [ObservableProperty]
-    private string _defaultPreprocessorSymbolsText = "";
+    public partial string DefaultPreprocessorSymbolsText { get; set; } = "";
 
     [ObservableProperty]
-    private bool _autoSaveBeforeRun = true;
+    public partial bool AutoSaveBeforeRun { get; set; } = true;
 
     [ObservableProperty]
-    private bool _focusOutputOnRun;
+    public partial bool FocusOutputOnRun { get; set; }
 
     // 调试
     [ObservableProperty]
-    private ExecutionMode _defaultDebugMode = ExecutionMode.Vm;
+    public partial ExecutionMode DefaultDebugMode { get; set; } = ExecutionMode.Vm;
 
     [ObservableProperty]
-    private bool _stopOnEntry;
+    public partial bool StopOnEntry { get; set; }
 
     [ObservableProperty]
-    private string _defaultRemoteHost = DebugSettings.DefaultHost;
+    public partial string DefaultRemoteHost { get; set; } = DebugSettings.DefaultHost;
 
     [ObservableProperty]
-    private int _defaultRemotePort = DebugSettings.DefaultPort;
+    public partial int DefaultRemotePort { get; set; } = DebugSettings.DefaultPort;
 
     // 服务与诊断
     [ObservableProperty]
-    private bool _lspTraceEnabled;
+    public partial bool LspTraceEnabled { get; set; }
 
     [ObservableProperty]
-    private string _toolCliPath = "";
+    public partial string ToolCliPath { get; set; } = "";
 
     [ObservableProperty]
-    private string _toolLspPath = "";
+    public partial string ToolLspPath { get; set; } = "";
 
     [ObservableProperty]
-    private string _toolWorkerPath = "";
+    public partial string ToolWorkerPath { get; set; } = "";
 
     [ObservableProperty]
-    private string _toolRepositoryRoot = "";
+    public partial string ToolRepositoryRoot { get; set; } = "";
 
     // 分类选中态
     public bool IsAppearanceSelected => SelectedCategoryId == SettingsSearchIndex.CategoryAppearance;
@@ -300,7 +263,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     // 搜索过滤可见性
     public bool HasSearchQuery => !string.IsNullOrWhiteSpace(SearchQuery);
-    public bool HasAnySearchMatch { get; private set; } = true;
+    public bool HasAnySearchMatch { get; internal set; } = true;
     public bool ShowEmptySearchState => HasSearchQuery && !HasAnySearchMatch;
 
     public bool ShowCategoryAppearance => !HasSearchQuery || HasCategoryMatch(SettingsSearchIndex.CategoryAppearance);
@@ -371,5 +334,186 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     public string CurrentCategorySubtitle =>
         SettingsSearchIndex.Categories.FirstOrDefault(c => c.Id == SelectedCategoryId)?.Subtitle ?? "";
-}
 
+    internal bool SuppressApply
+    {
+        get => _suppressApply;
+        set => _suppressApply = value;
+    }
+
+    internal Dictionary<string, string> DiagnosticRules
+    {
+        get => _diagnosticRules;
+        set => _diagnosticRules = value;
+    }
+
+    internal ShortcutPreset AppliedShortcutPreset
+    {
+        get => _appliedShortcutPreset;
+        set => _appliedShortcutPreset = value;
+    }
+
+    internal HashSet<string> MatchedEntryIds
+    {
+        get => _matchedEntryIds;
+        set => _matchedEntryIds = value;
+    }
+
+    internal List<ShortcutReferenceItem> AllShortcuts => _allShortcuts;
+    internal IdeCommandRegistry CommandRegistry => _commandRegistry;
+    internal Func<IdeCommandContext> ContextProvider => _contextProvider;
+    internal IdePlatform Platform => _platform;
+    internal Action OnResetLayoutAction => _onResetLayout;
+    internal Func<Task> OnRestartLspAsync => _onRestartLsp;
+    internal Func<Task> OnRestartWorkerAsync => _onRestartWorker;
+    internal Func<Task>? OnContinueIndexAsync => _onContinueIndex;
+    internal Func<Task>? OnRebuildIndexAsync => _onRebuildIndex;
+    internal Func<string>? IndexStatusProvider => _indexStatusProvider;
+
+    internal void RaisePropertyChanged(string propertyName) => OnPropertyChanged(propertyName);
+
+    internal void RaiseOpened() => Opened?.Invoke();
+
+    internal void RaiseClosed() => Closed?.Invoke();
+
+    public void LoadFrom(IdeSettings settings) => SettingsSnapshotMapper.LoadFrom(this, settings);
+    public IdeSettings ToSettings() => SettingsSnapshotMapper.ToSettings(this);
+
+    [RelayCommand]
+    public void ApplyShortcutPreset() => SettingsShortcutCoordinator.ApplyShortcutPreset(this);
+
+    [RelayCommand]
+    public void CancelShortcutPreset() => SettingsShortcutCoordinator.CancelShortcutPreset(this);
+
+    public void RefreshShortcutReference() => SettingsShortcutCoordinator.RefreshShortcutReference(this);
+
+    private void BuildShortcutPresetDiff(ShortcutPreset target) =>
+        SettingsShortcutCoordinator.BuildShortcutPresetDiff(this, target);
+
+    internal void RefreshSearchFilter() => SettingsSearchFilterHelper.RefreshSearchFilter(this);
+
+    private bool HasCategoryMatch(string categoryId) => SettingsSearchFilterHelper.HasCategoryMatch(this, categoryId);
+
+    private bool IsEntryVisible(string entryId) => SettingsSearchFilterHelper.IsEntryVisible(this, entryId);
+
+    internal void ClearPendingShortcutPresetDiff() =>
+        SettingsSearchFilterHelper.ClearPendingShortcutPresetDiff(this);
+
+    [RelayCommand]
+    public void Open(string? categoryId = null) => SettingsActions.Open(this, categoryId);
+
+    [RelayCommand]
+    public void Close() => SettingsActions.Close(this);
+
+    [RelayCommand]
+    public void SelectCategory(string categoryId) => SettingsActions.SelectCategory(this, categoryId);
+
+    [RelayCommand]
+    public void ResetCurrentCategory() => SettingsActions.ResetCurrentCategory(this);
+
+    [RelayCommand]
+    public void ResetAllSettings() => SettingsActions.ResetAllSettings(this);
+
+    [RelayCommand]
+    public void ResetLayout() => SettingsActions.ResetLayout(this);
+
+    [RelayCommand]
+    public Task RestartLspAsync() => SettingsActions.RestartLspAsync(this);
+
+    [RelayCommand]
+    public Task RestartWorkerAsync() => SettingsActions.RestartWorkerAsync(this);
+
+    public void RefreshWorkspaceIndexStatusText() => SettingsActions.RefreshWorkspaceIndexStatusText(this);
+
+    [RelayCommand]
+    public Task ContinueWorkspaceIndexAsync() => SettingsActions.ContinueWorkspaceIndexAsync(this);
+
+    [RelayCommand]
+    public Task RebuildWorkspaceIndexAsync() => SettingsActions.RebuildWorkspaceIndexAsync(this);
+
+    partial void OnSearchQueryChanged(string value)
+    {
+        _ = value;
+        RefreshSearchFilter();
+    }
+
+    partial void OnSelectedCategoryIdChanged(string value)
+    {
+        _ = value;
+        OnPropertyChanged(nameof(IsAppearanceSelected));
+        OnPropertyChanged(nameof(IsEditorSelected));
+        OnPropertyChanged(nameof(IsNavigationSelected));
+        OnPropertyChanged(nameof(IsRunSelected));
+        OnPropertyChanged(nameof(IsDebugSelected));
+        OnPropertyChanged(nameof(IsServicesSelected));
+        OnPropertyChanged(nameof(CurrentCategoryTitle));
+        OnPropertyChanged(nameof(CurrentCategorySubtitle));
+    }
+
+    partial void OnHasPendingShortcutPresetChangeChanged(bool value)
+    {
+        _ = value;
+        OnPropertyChanged(nameof(ShowNavShortcutPreset));
+        OnPropertyChanged(nameof(ShowShortcutPresetDiff));
+    }
+
+    partial void OnSelectedShortcutPresetChoiceChanged(SettingsChoice<ShortcutPreset> value)
+    {
+        if (_suppressApply) return;
+        var target = value?.Value ?? ShortcutPreset.VSCode;
+        if (target == _appliedShortcutPreset)
+        {
+            ClearPendingShortcutPresetDiff();
+            return;
+        }
+
+        BuildShortcutPresetDiff(target);
+    }
+
+    // 即时生效回调
+    partial void OnSelectedThemeChoiceChanged(SettingsChoice<UiThemePreference> value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnSelectedDensityChoiceChanged(SettingsChoice<UiDensity> value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnUseIslandsLayoutChanged(bool value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnHighContrastChanged(bool value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnEnableWindowTransparencyChanged(bool value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnSelectedMotionChoiceChanged(SettingsChoice<UiMotionPreference> value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnEditorFontFamilyChanged(string value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnEditorFontSizeChanged(double value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnEditorTabSizeChanged(int value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnConvertTabsToSpacesChanged(bool value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnWordWrapChanged(bool value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnShowLineNumbersChanged(bool value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnShowWhitespaceChanged(bool value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnFormatOnSaveChanged(bool value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnCompletionHistoryChanged(bool value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnParameterHintsChanged(bool value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnInferredTypeHintsChanged(bool value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnCodeLensReferencesChanged(bool value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnDocumentHighlightsChanged(bool value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnFoldingChanged(bool value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnDocumentLinksChanged(bool value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnSemanticTokensChanged(bool value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnDiagnosticsLevelChanged(string value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnDoubleShiftSearchEnabledChanged(bool value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnDoubleShiftWindowMsChanged(int value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnDefaultExecutionModeChanged(ExecutionMode value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnDefaultPreprocessorSymbolsTextChanged(string value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnAutoSaveBeforeRunChanged(bool value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnFocusOutputOnRunChanged(bool value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnDefaultDebugModeChanged(ExecutionMode value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnStopOnEntryChanged(bool value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnDefaultRemoteHostChanged(string value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnDefaultRemotePortChanged(int value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnLspTraceEnabledChanged(bool value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnToolCliPathChanged(string value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnToolLspPathChanged(string value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnToolWorkerPathChanged(string value) { _ = value; ApplyCurrentSettings(); }
+    partial void OnToolRepositoryRootChanged(string value) { _ = value; ApplyCurrentSettings(); }
+
+    internal void ApplyCurrentSettings()
+    {
+        if (_suppressApply) return;
+        _onSettingsChanged(ToSettings());
+    }
+
+}

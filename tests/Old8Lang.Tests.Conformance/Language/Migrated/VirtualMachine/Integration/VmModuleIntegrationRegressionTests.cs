@@ -1,7 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.VirtualMachine.Integration;
 
@@ -45,63 +42,12 @@ public class VmModuleIntegrationRegressionTests : IDisposable
     private static string Normalize(StringWriter writer) =>
         writer.ToString().Trim().Replace("\r\n", "\n");
 
-    private static string RunInterpreter(string code, string? fileName = null)
-    {
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code, fileName);
+    private static string RunInterpreter(string code, string? fileName = null) => MigratedConformanceBridge.Interpreter(code, fileName).Trim();
 
-        var originalOut = TestOutput.Out;
-        using var writer = new StringWriter();
-        TestOutput.SetOut(writer);
-        try
-        {
-            ast.Run(interpreter.Manager);
-            return Normalize(writer);
-        }
-        finally
-        {
-            TestOutput.SetOut(originalOut);
-        }
-    }
+    private static string RunIl(string code, string? fileName = null) => MigratedConformanceBridge.Il(code, fileName).Trim();
 
-    private static string RunIl(string code, string? fileName = null)
-    {
-        var interpreter = new LangInterpreter();
-        var action = Old8Lang.Compiler.Compiler.Compile(
-            interpreter.Build(code, fileName), fileName ?? "test", interpreter);
-
-        var originalOut = TestOutput.Out;
-        using var writer = new StringWriter();
-        TestOutput.SetOut(writer);
-        try
-        {
-            action();
-            return Normalize(writer);
-        }
-        finally
-        {
-            TestOutput.SetOut(originalOut);
-        }
-    }
-
-    private static string RunVm(string code, string? fileName = null, string? baseDirectory = null)
-    {
-        var interpreter = new LangInterpreter();
-        var bytecode = new BytecodeCompiler().Compile(interpreter.Build(code, fileName), fileName);
-
-        var originalOut = TestOutput.Out;
-        using var writer = new StringWriter();
-        TestOutput.SetOut(writer);
-        try
-        {
-            new VM(bytecode, baseDirectory).Execute();
-            return Normalize(writer);
-        }
-        finally
-        {
-            TestOutput.SetOut(originalOut);
-        }
-    }
+    private static string RunVm(string code, string? fileName = null, string? baseDirectory = null) =>
+        MigratedConformanceBridge.Vm(code, fileName, baseDirectory).Trim();
 
     /// <summary>同一份代码在三种模式执行后必须输出一致（断言失败时给出模式差异）。</summary>
     private static void AssertThreeModesAgree(string code, string? fileName = null, string? baseDirectory = null)
@@ -222,9 +168,8 @@ public class VmModuleIntegrationRegressionTests : IDisposable
         var interpreterError = Assert.ThrowsAny<Old8Exception>(() => RunInterpreter(code, mainPath));
         Assert.Contains("JavaScript 脚本文件不存在", interpreterError.Message);
 
-        var interpreter = new LangInterpreter();
-        var bytecode = new BytecodeCompiler().Compile(interpreter.Build(code, mainPath), mainPath);
-        var vmError = Assert.ThrowsAny<Old8Exception>(() => new VM(bytecode, _directory).Execute());
+        var vmError = Assert.ThrowsAny<Old8Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code, mainPath, _directory));
         Assert.Contains("JavaScript 脚本文件不存在", vmError.Message);
     }
 

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Old8Lang.AST.Expression;
 using Old8Lang.Interpreter;
 using Old8Lang.Profiler;
 
@@ -30,6 +31,7 @@ public class RecursiveCallPerformanceTests
         var code = File.ReadAllText(scriptPath);
 
         Exception? threadException = null;
+        string? deepRecursionResult = null;
         var thread = new Thread(() =>
         {
             try
@@ -37,9 +39,9 @@ public class RecursiveCallPerformanceTests
                 var interpreter = new LangInterpreter();
                 var ast = interpreter.Build(code);
                 ast.Run(interpreter.Manager);
+                deepRecursionResult = interpreter.Manager.GetValue(new LangId("result3"))?.ToDisplayString();
             }
-            catch (Exception ex)
-            {
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException)) {
                 threadException = ex;
             }
         }, 64 * 1024 * 1024);
@@ -50,8 +52,7 @@ public class RecursiveCallPerformanceTests
         if (threadException != null)
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(threadException).Throw();
 
-        // 如果执行到这里，说明递归深度支持正常
-        Assert.True(true);
+        Assert.Equal("5050", deepRecursionResult);
     }
 
     [Fact]
@@ -97,7 +98,7 @@ public class RecursiveCallPerformanceTests
 
                 avgTime = CalculateAverage(times);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 threadException = ex;
             }

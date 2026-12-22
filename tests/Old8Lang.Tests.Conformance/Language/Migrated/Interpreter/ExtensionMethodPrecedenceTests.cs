@@ -1,8 +1,5 @@
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Bytecode;
 using Old8Lang.InstanceMethods.Core;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Interpreter;
 
@@ -17,22 +14,7 @@ public class ExtensionMethodPrecedenceTests
 {
     private static void RunAllThreeModes(string code)
     {
-        var interpreter = new LangInterpreter();
-        interpreter.Build(code).Run(interpreter.Manager);
-
-        var ilInterpreter = new LangInterpreter();
-        Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter)();
-
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        using var stream = new MemoryStream();
-        using (var writer = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
-        {
-            bytecode.WriteTo(writer);
-        }
-
-        stream.Position = 0;
-        using var reader = new BinaryReader(stream);
-        new VM(BytecodeFile.ReadFrom(reader)).Execute();
+        MigratedConformanceBridge.VerifyAllModes(code);
     }
 
     [Fact]
@@ -90,16 +72,13 @@ public class ExtensionMethodPrecedenceTests
         Assert.Null(registry.ResolveMethod(typeof(IntLangValue), "Triple", [], null));
         var globalStringToStr = registry.TryGetMethod(typeof(StringLangValue), "ToStr");
         Assert.NotNull(globalStringToStr);
-        Assert.False(globalStringToStr!.IsExtensionMethod);
+        Assert.False(globalStringToStr.IsExtensionMethod);
 
         // 回收后：语言层 ToStr 回到原生实现，A 的 Triple 在新会话中不可见（无需手动清理）。
-        var interpreter = new LangInterpreter();
-        interpreter.Build("Assert.Equal(\"x\", \"x\".ToStr())").Run(interpreter.Manager);
+        MigratedConformanceBridge.Interpreter("Assert.Equal(\"x\", \"x\".ToStr())");
 
-        var missing = new LangInterpreter();
-        var manager2 = missing.Manager;
-        Assert.ThrowsAny<Old8Lang.Error.Old8Exception>(() =>
-            missing.Build("n <- 2\nn.Triple()").Run(manager2));
+        Assert.ThrowsAny<Error.Old8Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, "n <- 2\nn.Triple()"));
 
         // 用例 B：注册另一批扩展，不应受上一个会话的注册影响。
         RunAllThreeModes("""

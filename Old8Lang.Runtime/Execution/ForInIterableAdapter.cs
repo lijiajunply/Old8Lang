@@ -1,6 +1,5 @@
 using System.Collections;
 using Old8Lang.AST.Expression.Intermediates;
-using Old8Lang.Error;
 
 namespace Old8Lang.Execution;
 

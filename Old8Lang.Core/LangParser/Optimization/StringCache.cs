@@ -6,7 +6,7 @@ namespace Old8Lang.LangParser.Optimization;
 /// 字符串缓存，用于减少重复字符串的内存分配
 /// </summary>
 /// <remarks>
-/// 此类使用 ConcurrentDictionary 缓存短字符串（<= 64 字符），
+/// 此类使用 ConcurrentDictionary 缓存短字符串（&lt;= 64 字符），
 /// 以减少解析过程中的内存分配和 GC 压力。
 /// 线程安全，可在多线程环境中使用。
 /// </remarks>
@@ -39,7 +39,7 @@ public sealed class StringCache
     /// <param name="value">字符串值（Span）</param>
     /// <returns>缓存的字符串</returns>
     /// <remarks>
-    /// 只缓存长度 <= 64 的字符串。
+    /// 只缓存长度 &lt;= 64 的字符串。
     /// 如果缓存已满，新字符串将不被缓存。
     /// </remarks>
     public string GetOrAdd(ReadOnlySpan<char> value)

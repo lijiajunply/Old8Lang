@@ -128,7 +128,7 @@ public class InMemoryConnectionWrapper : IDisposable
     /// <param name="sql">SQL 语句</param>
     /// <param name="parameters">参数</param>
     /// <returns>单个记录</returns>
-    public dynamic? QueryFirst(string sql, object? parameters = null)
+    public dynamic QueryFirst(string sql, object? parameters = null)
     {
         EnsureConnectionOpen();
         return _connection.QueryFirst(sql, parameters);
@@ -141,7 +141,7 @@ public class InMemoryConnectionWrapper : IDisposable
     /// <param name="sql">SQL 语句</param>
     /// <param name="parameters">参数</param>
     /// <returns>单个记录</returns>
-    public T? QueryFirst<T>(string sql, object? parameters = null)
+    public T QueryFirst<T>(string sql, object? parameters = null)
     {
         EnsureConnectionOpen();
         return _connection.QueryFirst<T>(sql, parameters);
@@ -255,7 +255,7 @@ public class InMemoryConnectionWrapper : IDisposable
                 var count = _connection.ExecuteScalar<int>($"SELECT COUNT(*) FROM {tableName}");
                 stats.TableRecords[tableName] = count;
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 stats.TableRecords[tableName] = 0;
             }

@@ -1,5 +1,5 @@
-using Old8Lang.Interpreter;
 
+using Old8Lang.Error;
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Errors;
 
 /// <summary>
@@ -27,7 +27,7 @@ public class AggregateErrorCrossModeTests
         {
             action();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             error = ex;
         }
@@ -39,30 +39,27 @@ public class AggregateErrorCrossModeTests
         return new RunResult(Normalize(writer.ToString()), error);
     }
 
-    private static RunResult RunInterpreter(string code, string file = "aggregate.old8")
-    {
-        var interpreter = new LangInterpreter();
-        var program = interpreter.Build(code, file);
-        return Capture(() => program.Run(interpreter.Manager));
-    }
+    private static RunResult FromOutcome(ExecutionMode mode, string code, string file) =>
+        ToResult(MigratedConformanceBridge.RunOutcome(mode, code, file));
 
-    private static RunResult RunIl(string code, string file = "aggregate.old8")
+    private static RunResult ToResult((string Output, Exception? Error) outcome)
     {
-        var interpreter = new LangInterpreter();
-        var program = interpreter.Build(code, file);
-        return Capture(() => Old8Lang.Compiler.Compiler.Compile(program, file, interpreter)());
-    }
-
-    private static RunResult RunVm(string code, string file = "aggregate.old8")
-    {
-        var interpreter = new LangInterpreter();
-        var program = interpreter.Build(code, file);
-        return Capture(() =>
+        if (outcome.Error is SyntaxError or SemanticError)
         {
-            var bytecode = new Old8Lang.Bytecode.BytecodeCompiler().Compile(program);
-            new Old8Lang.Bytecode.VM.VirtualMachine(bytecode).Execute();
-        });
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(outcome.Error).Throw();
+        }
+
+        return new RunResult(Normalize(outcome.Output), outcome.Error);
     }
+
+    private static RunResult RunInterpreter(string code, string file = "aggregate.old8") =>
+        FromOutcome(ExecutionMode.Interpreter, code, file);
+
+    private static RunResult RunIl(string code, string file = "aggregate.old8") =>
+        FromOutcome(ExecutionMode.Il, code, file);
+
+    private static RunResult RunVm(string code, string file = "aggregate.old8") =>
+        FromOutcome(ExecutionMode.Vm, code, file);
 
     private static void AssertAllModes(string expected, string code)
     {

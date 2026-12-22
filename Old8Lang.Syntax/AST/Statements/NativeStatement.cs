@@ -6,7 +6,7 @@ namespace Old8Lang.AST.Statement;
 /// 原生语句类，用于处理Old8Lang中的native导入语句
 /// 支持导入原生DLL、类和方法
 /// </summary>
-public partial class NativeStatement : OldStatement, IBlockDeclaration
+public class NativeStatement : OldStatement, IBlockDeclaration
 {
     /// <summary>
     /// DLL名称
@@ -183,6 +183,7 @@ public partial class NativeStatement : OldStatement, IBlockDeclaration
         SourcePosition position = default,
         SourcePosition namePosition = default) : base(position)
     {
+        _ = isAliasImport;
         DllName = dllName;
         ClassName = className;
         ClassAlias = classAlias;
@@ -194,8 +195,8 @@ public partial class NativeStatement : OldStatement, IBlockDeclaration
     /// <summary>
     /// 获取指定索引处的语句（实现OldStatement接口）
     /// </summary>
-    /// <param name="index">语句索引</param>
     /// <returns>返回当前语句本身，因为NativeStatement是单个语句</returns>
+    /// <param name="visitor">参数。</param>
     public override TResult Accept<TResult>(IVisitor<TResult> visitor) => visitor.VisitNativeStatement(this);
 
     public override OldStatement this[int index] => this;

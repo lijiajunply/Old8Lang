@@ -151,7 +151,7 @@ public sealed class TemplateStore
             doc.Packages ??= [];
             return (doc, null);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             return (new TemplateRegistryDocument(),
                 $"模板索引文件 '{RegistryFilePath}' 已损坏（{ex.Message}），已保留原件，请检查或重新安装模板包。");
@@ -214,7 +214,7 @@ public sealed class TemplateStore
                     });
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 warnings.Add($"加载模板包 '{pkg.PackageId}@{pkg.Version}' 失败: {ex.Message}");
             }
@@ -881,7 +881,7 @@ public sealed class TemplateStore
         {
             if (File.Exists(tempFile))
             {
-                try { File.Delete(tempFile); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+                try { File.Delete(tempFile); } catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
             }
         }
     }
@@ -1013,8 +1013,7 @@ public sealed class TemplateStore
                 Directory.Delete(path, recursive: true);
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略清理异常
         }
     }

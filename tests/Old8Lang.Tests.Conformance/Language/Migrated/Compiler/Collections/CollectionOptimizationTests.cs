@@ -1,7 +1,6 @@
 using System.Runtime.Loader;
 using Old8Lang.Compiler.Persistence;
 using Old8Lang.InstanceMethods.Core;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Collections;
 
@@ -19,9 +18,9 @@ public class CollectionOptimizationTests
         Assert.Throws<OverflowException>(() => IlDynamicArithmetic.AddObjectIntToInt(left, right));
     }
 
-    private sealed class WrappedSum : Old8Lang.Runtime.LangObject
+    private sealed class WrappedSum : Runtime.LangObject
     {
-        public override object _add(object? other) => new Old8Lang.AST.Expression.Value.IntLangValue(7);
+        public override object _add(object? other) => new AST.Expression.Value.IntLangValue(7);
     }
 
     [Fact]
@@ -125,12 +124,30 @@ public class CollectionOptimizationTests
     [MemberData(nameof(SemanticCases))]
     public void DynamicCollections_InterpreterIlVm(string code)
     {
-        var interpreter = new LangInterpreter();
-        interpreter.Build(code).Run(interpreter.Manager);
-        var il = new LangInterpreter();
-        Old8Lang.Compiler.Compiler.Compile(il.Build(code), "stage4.old8", il)();
-        var vm = new Old8Lang.Bytecode.VM.VirtualMachine(VirtualMachine.CompileHelper.CompileToBytecode(code));
-        vm.Execute();
+        var markedCode = code + "\nPrintLine(\"COLLECTION_OK\")\n";
+        var interpreterOutput = MigratedConformanceBridge.Interpreter(markedCode);
+        var ilOutput = MigratedConformanceBridge.Il(markedCode, "stage4.old8");
+        var vmOutput = MigratedConformanceBridge.Vm(markedCode);
+
+        Assert.Equal("COLLECTION_OK\n", interpreterOutput);
+        Assert.Equal(interpreterOutput, ilOutput);
+        Assert.Equal(interpreterOutput, vmOutput);
+    }
+
+    private static string Capture(Action action)
+    {
+        var writer = new StringWriter();
+        var original = TestOutput.Out;
+        TestOutput.SetOut(writer);
+        try
+        {
+            action();
+            return writer.ToString().Replace("\r\n", "\n");
+        }
+        finally
+        {
+            TestOutput.SetOut(original);
+        }
     }
     [Theory]
     [InlineData(false)]
@@ -147,9 +164,8 @@ public class CollectionOptimizationTests
             }
             result:int <- run()
             """;
-        var interpreter = new LangInterpreter();
-        var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "overflow.old8", interpreter);
-        var error = Assert.Throws<Old8Lang.Error.Old8Exception>(action);
+        var error = Assert.Throws<Error.Old8Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "overflow.old8"));
         Assert.IsType<OverflowException>(error.InnerException);
     }
 
@@ -201,11 +217,11 @@ public class CollectionOptimizationTests
         try
         {
             string path = Path.Combine(directory, "Stage4.dll");
-            var result = PersistedIlCompiler.CompileToDll(code + "\nPrintLine(\"PASS\")", new DllCompilationOptions
+            var result = MigratedHostInspection.CompilePersistedDll(code + "\nPrintLine(\"PASS\")", new DllCompilationOptions
             {
                 OutputPath = path, OutputKind = DllOutputKind.ConsoleApplication,
                 GenerateRuntimeConfig = true, GenerateDepsJson = true, CopyRuntimeDependencies = true
-            }, new LangInterpreter());
+            });
             Assert.True(result.Success);
             var context = new AssemblyLoadContext($"Stage4-{Guid.NewGuid():N}", isCollectible: true);
             try
@@ -223,7 +239,7 @@ public class CollectionOptimizationTests
             start.ArgumentList.Add(path);
             using var process = System.Diagnostics.Process.Start(start)!;
             Task<string> stdout = process.StandardOutput.ReadToEndAsync();
-            Task<string> stderr = process.StandardError.ReadToEndAsync();
+            _ = process.StandardError.ReadToEndAsync();
             if (!process.WaitForExit(15_000))
             {
                 process.Kill(entireProcessTree: true);

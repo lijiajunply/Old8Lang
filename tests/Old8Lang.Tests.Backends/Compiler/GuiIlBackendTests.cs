@@ -1,9 +1,6 @@
-using Old8Lang.Compiler;
 using Old8Lang.Error;
 using Old8Lang.GuiLib;
 using Old8Lang.Hosting;
-using Old8Lang.ModuleSystem.StandardLibrary;
-using Old8Lang.Modules.Abstractions;
 using Old8Lang.Modules.Official;
 using Old8Lang.Runtime;
 
@@ -110,8 +107,8 @@ public class GuiIlBackendTests
         Assert.Equal("点击次数 2|你好，", frames[2]);
         Assert.Equal("点击次数 2|你好，小明", frames[3]);
         Assert.Equal("点击次数 0|你好，小明", frames[4]);
-        var afterRun = Assert.IsType<Old8Lang.AST.Expression.Value.StringLangValue>(
-            interpreter.Manager.GetValue(new Old8Lang.AST.Expression.LangId("afterRun")));
+        var afterRun = Assert.IsType<AST.Expression.Value.StringLangValue>(
+            interpreter.Manager.GetValue(new AST.Expression.LangId("afterRun")));
         Assert.Equal("done:0:小明", afterRun.Value);
     }
 
@@ -140,8 +137,8 @@ public class GuiIlBackendTests
         var aliasHost = CreatePermissiveIlHost(aliasDesktop);
         var aliasInterp = aliasHost.CreateInterpreter();
         Old8Lang.Compiler.Compiler.Compile(aliasInterp.Build(aliasScript, "alias.old8"), "alias.old8", aliasInterp)();
-        var aliasRes = Assert.IsType<Old8Lang.AST.Expression.Value.StringLangValue>(
-            aliasInterp.Manager.GetValue(new Old8Lang.AST.Expression.LangId("res")));
+        var aliasRes = Assert.IsType<AST.Expression.Value.StringLangValue>(
+            aliasInterp.Manager.GetValue(new AST.Expression.LangId("res")));
         Assert.Equal("alias=hi|state=2", aliasRes.Value);
 
         // 2. 11 项非法参数全部可 catch
@@ -164,8 +161,8 @@ public class GuiIlBackendTests
         var invalidHost = CreatePermissiveIlHost(null);
         var invalidInterp = invalidHost.CreateInterpreter();
         Old8Lang.Compiler.Compiler.Compile(invalidInterp.Build(invalidArgs, "invalid.old8"), "invalid.old8", invalidInterp)();
-        var nVal = Assert.IsType<Old8Lang.AST.Expression.Value.IntLangValue>(
-            invalidInterp.Manager.GetValue(new Old8Lang.AST.Expression.LangId("n")));
+        var nVal = Assert.IsType<AST.Expression.Value.IntLangValue>(
+            invalidInterp.Manager.GetValue(new AST.Expression.LangId("n")));
         Assert.Equal(11, nVal.Value);
 
         // 3. 渲染期 s.Set(1) 错误码与行号

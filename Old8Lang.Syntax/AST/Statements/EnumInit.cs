@@ -8,7 +8,7 @@ namespace Old8Lang.AST.Statement;
 /// <param name="enumName">枚举名称</param>
 /// <param name="members">枚举成员列表</param>
 /// <param name="position">源代码位置信息，用于错误报告</param>
-public partial class EnumInit(
+public class EnumInit(
     string enumName,
     List<(string name, LangExpression? value)> members,
     SourcePosition position = default,

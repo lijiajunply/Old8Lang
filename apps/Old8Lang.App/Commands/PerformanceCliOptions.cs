@@ -1,7 +1,7 @@
-using Old8Lang.Runtime;
 using System.Diagnostics;
 using System.Text;
 using Old8Lang.Profiler;
+using System.Globalization;
 
 namespace Old8Lang.App.Commands;
 
@@ -97,12 +97,12 @@ internal static class PerformanceReportWriter
 
         var sb = new StringBuilder();
         sb.AppendLine("--- 运行时内存 ---");
-        sb.AppendLine($"托管堆大小:   {GC.GetTotalMemory(forceFullCollection: false) / 1024.0 / 1024.0:F2} MB");
-        sb.AppendLine($"累计分配:     {GC.GetTotalAllocatedBytes(precise: false) / 1024.0 / 1024.0:F2} MB");
-        sb.AppendLine($"GC 堆大小:    {gcInfo.HeapSizeBytes / 1024.0 / 1024.0:F2} MB");
-        sb.AppendLine($"工作集:       {process.WorkingSet64 / 1024.0 / 1024.0:F2} MB");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"托管堆大小:   {GC.GetTotalMemory(forceFullCollection: false) / 1024.0 / 1024.0:F2} MB");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"累计分配:     {GC.GetTotalAllocatedBytes(precise: false) / 1024.0 / 1024.0:F2} MB");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"GC 堆大小:    {gcInfo.HeapSizeBytes / 1024.0 / 1024.0:F2} MB");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"工作集:       {process.WorkingSet64 / 1024.0 / 1024.0:F2} MB");
         sb.AppendLine($"GC 次数:      Gen0={GC.CollectionCount(0)}, Gen1={GC.CollectionCount(1)}, Gen2={GC.CollectionCount(2)}");
-        sb.AppendLine($"GC 暂停占比:  {gcInfo.PauseTimePercentage:F2}%");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"GC 暂停占比:  {gcInfo.PauseTimePercentage:F2}%");
         return sb.ToString();
     }
 

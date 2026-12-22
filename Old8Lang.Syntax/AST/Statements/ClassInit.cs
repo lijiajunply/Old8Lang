@@ -7,7 +7,7 @@ namespace Old8Lang.AST.Statement;
 /// </summary>
 /// <param name="syntax">类语法模型</param>
 /// <param name="position">源代码位置信息，用于错误报告</param>
-public partial class ClassInit(ClassSyntax syntax, SourcePosition position = default)
+public class ClassInit(ClassSyntax syntax, SourcePosition position = default)
     : OldStatement(position), IBlockDeclaration
 {
     /// <summary>类语法模型（类名、父类、接口、泛型、类体与文档注释）。</summary>

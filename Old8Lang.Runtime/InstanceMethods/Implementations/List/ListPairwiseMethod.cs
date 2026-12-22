@@ -59,7 +59,7 @@ public class ListPairwiseMethod : BaseInstanceMethod
 
         for (var i = 0; i < list.Count - 1; i++)
         {
-            result.Add(new object?[] { list[i], list[i + 1] });
+            result.Add(new[] { list[i], list[i + 1] });
         }
 
         return result;
@@ -70,7 +70,7 @@ public class ListPairwiseMethod : BaseInstanceMethod
         return typeof(List<object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is List<object?> list)
         {

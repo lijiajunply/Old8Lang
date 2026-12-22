@@ -1,4 +1,3 @@
-using Old8Lang.Runtime;
 using Old8Lang.ProjectManagement;
 
 namespace Old8Lang.App.Commands;
@@ -54,8 +53,8 @@ public class RunCommand : ICommand
             // 检查第一个参数是否是文件路径
             var firstArg = args[0];
             var isFilePath = File.Exists(firstArg) && 
-                           (Path.GetExtension(firstArg).ToLower() == ".old8" || 
-                            Path.GetExtension(firstArg).ToLower() == ".ol");
+                           (Path.GetExtension(firstArg).ToLowerInvariant() == ".old8" || 
+                            Path.GetExtension(firstArg).ToLowerInvariant() == ".ol");
 
             if (isProject && !isFilePath && args.Length >= 1)
             {
@@ -69,13 +68,13 @@ public class RunCommand : ICommand
             }
         }
 #if DEBUG
+        // ReSharper disable once RedundantCatchClause
         catch (Exception)
         {
             throw;
         }
 #else
-        catch (Exception e)
-        {
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             ExecutionOutput.WriteLine($"运行错误: {e.Message}");
             return 1;
         }
@@ -224,7 +223,7 @@ public class RunCommand : ICommand
         }
 
         // 验证文件扩展名
-        var ext = Path.GetExtension(filePath).ToLower();
+        var ext = Path.GetExtension(filePath).ToLowerInvariant();
         if (ext is not ".old8" and not ".ol")
         {
             ExecutionOutput.WriteLine($"错误: 不支持的文件扩展名 '{ext}'，仅支持 .old8 和 .ol 文件");

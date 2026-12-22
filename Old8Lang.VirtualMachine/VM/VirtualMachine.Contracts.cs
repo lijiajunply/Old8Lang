@@ -101,15 +101,11 @@ public partial class VirtualMachine
 
     private static ContractScalar? ReadObjectFieldScalar(object? instance, string fieldName)
     {
-        if (instance is BytecodeObjectInstance bytecodeObject)
+        if (instance is BytecodeObjectInstance bytecodeObject &&
+            bytecodeObject.TryGetFieldVmValue(fieldName, out var fieldValue) &&
+            ContractRuntime.TryToScalar(fieldValue, expectedKind: null, out var scalar))
         {
-            if (bytecodeObject.TryGetFieldVmValue(fieldName, out var fieldValue) &&
-                ContractRuntime.TryToScalar(fieldValue, expectedKind: null, out var scalar))
-            {
-                return scalar;
-            }
-
-            return null;
+            return scalar;
         }
 
         return null;

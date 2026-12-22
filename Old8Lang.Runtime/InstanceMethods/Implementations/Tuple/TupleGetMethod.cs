@@ -18,7 +18,7 @@ public class TupleGetMethod : BaseInstanceMethod
 {
     public override string[] Names => ["Get", "get"];
     public override Type TargetType => typeof(TupleLangValue);
-    public override string[]? ParameterNames => ["index"];
+    public override string[] ParameterNames => ["index"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 1;
 

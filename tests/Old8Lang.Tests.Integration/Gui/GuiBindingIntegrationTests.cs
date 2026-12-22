@@ -429,7 +429,7 @@ public class GuiBindingIntegrationTests
                 break;
             case "il":
             {
-                var compiled = Old8Lang.Compiler.Compiler.Compile(ast, $"gui_{mode}.old8", interpreter);
+                var compiled = Compiler.Compiler.Compile(ast, $"gui_{mode}.old8", interpreter);
                 compiled();
                 break;
             }

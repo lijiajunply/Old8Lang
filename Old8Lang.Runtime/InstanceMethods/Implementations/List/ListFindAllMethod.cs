@@ -45,7 +45,7 @@ public class ListFindAllMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
                     result.Add(item);
                 }
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 忽略执行错误
             }
@@ -100,7 +100,7 @@ public class ListFindAllMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
                     result.Add(IlValueBridge.Unwrap(item));
                 }
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 与解释器实现保持一致：忽略谓词执行错误
             }
@@ -114,7 +114,7 @@ public class ListFindAllMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
         return typeof(List<object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is List<object?> list && arguments.Length > 0)
         {
@@ -132,7 +132,7 @@ public class ListFindAllMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
                         result.Add(item);
                     }
                 }
-                catch
+                catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     // 忽略执行错误
                 }

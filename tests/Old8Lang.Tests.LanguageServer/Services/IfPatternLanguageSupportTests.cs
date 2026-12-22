@@ -2,7 +2,6 @@ using Old8Lang.LangParser;
 using Old8Lang.LanguageServer.Handlers;
 using Old8Lang.LanguageServer.Models;
 using Old8Lang.LanguageServer.Services;
-using OmniSharp.Extensions.LanguageServer.Protocol;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 
 namespace Old8Lang.Tests.LanguageServer.Services;
@@ -94,7 +93,7 @@ public class IfPatternLanguageSupportTests
             }
             """;
         var (root, doc) = Build(code, "file:///if_pattern_structural.old8");
-        var lines = code.Split('\n');
+        _ = code.Split('\n');
         var bodyLine = 2;
         var bodyVisible = root.GetVisibleSymbols(bodyLine, 4);
         Assert.Contains(bodyVisible, s => s.Name == "n");

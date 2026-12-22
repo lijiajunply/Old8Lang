@@ -26,17 +26,17 @@ public class ListSortWithComparerMethod : BaseInstanceMethod
     /// <summary>
     /// 参数类型：comparer 必须是函数
     /// </summary>
-    public override Type?[]? ParameterTypes => [typeof(FuncLangValue)];
+    public override Type?[] ParameterTypes => [typeof(FuncLangValue)];
 
     /// <summary>
     /// 返回类型
     /// </summary>
-    public override Type? DeclaredReturnType => typeof(ListLangValue);
+    public override Type DeclaredReturnType => typeof(ListLangValue);
 
     /// <summary>
     /// 方法文档
     /// </summary>
-    public override string? Documentation => "使用自定义比较器排序列表";
+    public override string Documentation => "使用自定义比较器排序列表";
 
     protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
         VariateManager manager, SourcePosition position)
@@ -125,7 +125,7 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
                     // 尝试转换为 int
                     return Convert.ToInt32(result);
                 }
-                catch
+                catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     return 0;
                 }

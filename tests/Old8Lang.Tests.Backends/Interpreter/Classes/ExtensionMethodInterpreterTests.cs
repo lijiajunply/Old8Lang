@@ -21,7 +21,7 @@ values.phaseOneInterpreterMixedConstraint()
 ";
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
-        Assert.Throws<Old8Lang.Error.TypeError>(() => ast.Run(interpreter.Manager));
+        Assert.Throws<Error.TypeError>(() => ast.Run(interpreter.Manager));
     }
     [Fact]
     public void Execute_GenericTargetConstraintAndBinding_AreEnforced()
@@ -48,7 +48,7 @@ values.interpreterStructOnly()
 ";
         var invalidInterpreter = new LangInterpreter();
         var program = invalidInterpreter.Build(invalidCode);
-        Assert.Throws<Old8Lang.Error.TypeError>(() => program.Run(invalidInterpreter.Manager));
+        Assert.Throws<Error.TypeError>(() => program.Run(invalidInterpreter.Manager));
     }
 
     /// <summary>

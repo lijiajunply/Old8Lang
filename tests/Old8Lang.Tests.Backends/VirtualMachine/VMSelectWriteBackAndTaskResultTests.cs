@@ -1,5 +1,4 @@
 using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Backends.VirtualMachine;

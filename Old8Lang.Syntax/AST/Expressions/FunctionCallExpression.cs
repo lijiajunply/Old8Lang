@@ -9,7 +9,7 @@ namespace Old8Lang.AST.Expression;
 /// </summary>
 public sealed record ObjectInitializerMember(string Name, LangExpression Value, SourcePosition Position);
 
-public partial class FunctionCallExpression : LangExpression
+public class FunctionCallExpression : LangExpression
 {
     /// <inheritdoc />
     public override TResult Accept<TResult>(IVisitor<TResult> visitor) => visitor.VisitFunctionCallExpression(this);
@@ -67,7 +67,7 @@ public partial class FunctionCallExpression : LangExpression
 
     public override string ToString()
     {
-        var args = new List<string>();
+        List<string> args = [];
         args.AddRange(Arguments.Select(arg => arg.ToString())!);
         args.AddRange(NamedArguments.Select(na => na.ToString()));
         var argsStr = string.Join(", ", args);

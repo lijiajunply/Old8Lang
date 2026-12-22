@@ -1,7 +1,6 @@
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
-using Old8Lang.Error;
 
 namespace Old8Lang.LangParser.Parsers;
 
@@ -286,7 +285,7 @@ public partial class PrimaryParser
     }
 
     /// <summary>
-    /// 解析范围模式: [start~end] 或 [start~<end] 等
+    /// 解析范围模式: [start~end] 或 [start~&lt;end] 等
     /// </summary>
 
     private RangePattern ParseRangePattern()
@@ -360,7 +359,7 @@ public partial class PrimaryParser
 
     /// <summary>
     /// 前瞻判断 '{' 开头的是对象结构模式还是字典字面量值匹配。
-    /// 模式形态：{}、{name}、{name: <标识符/_/嵌套对象/嵌套列表>, ...}；
+    /// 模式形态：{}、{name}、{name: &lt;标识符/_/嵌套对象/嵌套列表>, ...}；
     /// 键为字面量、计算表达式或目标不像结构元素时按值匹配处理。
     /// </summary>
     private bool LooksLikeObjectPattern()

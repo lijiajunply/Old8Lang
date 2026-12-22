@@ -1,5 +1,4 @@
 using Old8Lang.Benchmarks.Benchmarks.VM.Reports;
-using Xunit;
 
 namespace Old8Lang.Tests.Integration.Benchmarks;
 
@@ -593,8 +592,7 @@ public class VMPerformanceReportTests : IDisposable
         {
             Directory.Delete(_tempRoot, recursive: true);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略清理失败，避免影响测试结果
         }
     }

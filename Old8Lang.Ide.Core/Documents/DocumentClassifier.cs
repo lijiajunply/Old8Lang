@@ -80,8 +80,7 @@ public static class DocumentClassifier
                 .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             return string.Equals(rootFull, fileDir, StringComparison.OrdinalIgnoreCase);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             return false;
         }
     }
@@ -153,8 +152,7 @@ public static class DocumentClassifier
                 .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             return string.Equals(rootFull, fileDir, StringComparison.OrdinalIgnoreCase);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             return false;
         }
     }

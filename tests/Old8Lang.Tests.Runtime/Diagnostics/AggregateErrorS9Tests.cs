@@ -1,5 +1,3 @@
-using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
 
@@ -87,7 +85,7 @@ public class AggregateErrorS9Tests
     {
         var first = Body("ValueError", "a");
         var agg = Aggregate("many", first, Body("TypeError", "b"));
-        var capture = new CapturedLangError(agg, null);
+        var capture = new CapturedLangError(agg);
 
         var snapshot = Assert.IsType<List<LangErrorBody>>(
             LangErrorAccess.ReadProperty(capture, "Errors").Value);
@@ -106,7 +104,7 @@ public class AggregateErrorS9Tests
     public void Diagnostics_RenderManualMembersIndependently()
     {
         var agg = Aggregate("many", Body("ValueError", "a"), Body("TypeError", "b"));
-        var capture = new CapturedLangError(agg, null);
+        var capture = new CapturedLangError(agg);
 
         var text = LangErrorAccess.Format(capture);
         Assert.Contains("[0] ValueError [VALUE_ERROR] a", text);
@@ -132,7 +130,7 @@ public class AggregateErrorS9Tests
         var t1 = Body("TypeError", "t1");
         var inner = Aggregate("inner", v1, v2);
         var outer = Aggregate("outer", inner, t1, v1);
-        var outerCapture = new CapturedLangError(outer, null);
+        var outerCapture = new CapturedLangError(outer);
 
         var flat = LangErrorAccess.ReadOrInvoke(outerCapture, "Flatten", [], Pos);
         Assert.Equal(LangErrorMemberKind.Capture, flat.Kind);
@@ -159,12 +157,12 @@ public class AggregateErrorS9Tests
         cycle.Errors.Add(cycle);
 
         var error = Assert.Throws<ValueError>(() =>
-            LangErrorAccess.ReadOrInvoke(new CapturedLangError(cycle, null), "Flatten", [], Pos));
+            LangErrorAccess.ReadOrInvoke(new CapturedLangError(cycle), "Flatten", [], Pos));
         Assert.Contains("循环引用", error.Message);
 
         cycle.Errors.RemoveAt(cycle.Errors.Count - 1);
         var flat = Assert.IsType<CapturedLangError>(
-            LangErrorAccess.ReadOrInvoke(new CapturedLangError(cycle, null), "Flatten", [], Pos).Value);
+            LangErrorAccess.ReadOrInvoke(new CapturedLangError(cycle), "Flatten", [], Pos).Value);
         Assert.Single(flat.Body.Errors);
         Assert.Equal("leaf", flat.Body.Errors[0].Message);
     }

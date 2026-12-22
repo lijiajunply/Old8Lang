@@ -49,7 +49,7 @@ public sealed class ToolingWorkerClient(ToolPathsResolver pathsResolver) : IAsyn
                     WorkerStderrReceived?.Invoke(line);
                 }
             }
-            catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or OperationCanceledException or TimeoutException or ObjectDisposedException or JsonException or System.Net.Sockets.SocketException or HttpRequestException or InvalidOperationException or ArgumentException) { Trace.TraceWarning("{0}", caughtException); }
         });
 
         _readCts = new CancellationTokenSource();
@@ -133,7 +133,7 @@ public sealed class ToolingWorkerClient(ToolPathsResolver pathsResolver) : IAsyn
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
             await SendAsync(ToolingProtocolConstants.WorkerCancelMethod, payload, cts.Token);
         }
-        catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+        catch (Exception caughtException) when (caughtException is JsonException or IOException or NotSupportedException or ArgumentException or InvalidOperationException) { Trace.TraceWarning("{0}", caughtException); }
     }
 
     public async Task StopAsync()
@@ -152,7 +152,7 @@ public sealed class ToolingWorkerClient(ToolPathsResolver pathsResolver) : IAsyn
                 await proc.StandardInput.WriteLineAsync(JsonSerializer.Serialize(env, JsonOptions));
                 await proc.StandardInput.FlushAsync();
             }
-            catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            catch (Exception caughtException) when (caughtException is JsonException or IOException or NotSupportedException or ArgumentException or InvalidOperationException) { Trace.TraceWarning("{0}", caughtException); }
 
             try
             {
@@ -161,7 +161,7 @@ public sealed class ToolingWorkerClient(ToolPathsResolver pathsResolver) : IAsyn
                     proc.Kill(entireProcessTree: true);
                 }
             }
-            catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            catch (Exception caughtException) when (caughtException is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or ObjectDisposedException) { Trace.TraceWarning("{0}", caughtException); }
         }
 
         if (_readCts is not null)
@@ -173,7 +173,7 @@ public sealed class ToolingWorkerClient(ToolPathsResolver pathsResolver) : IAsyn
 
         if (_readTask is not null)
         {
-            try { await _readTask.WaitAsync(TimeSpan.FromSeconds(1)); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            try { await _readTask.WaitAsync(TimeSpan.FromSeconds(1)); } catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or OperationCanceledException or TimeoutException or ObjectDisposedException or JsonException or System.Net.Sockets.SocketException or HttpRequestException or InvalidOperationException or ArgumentException) { Trace.TraceWarning("{0}", caughtException); }
             _readTask = null;
         }
 
@@ -235,9 +235,8 @@ public sealed class ToolingWorkerClient(ToolPathsResolver pathsResolver) : IAsyn
                 }
             }
         }
-        catch (OperationCanceledException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
-        catch (Exception ex)
-        {
+        catch (OperationCanceledException caughtException) { Trace.TraceWarning("{0}", caughtException); }
+        catch (Exception ex) when (ex is JsonException or IOException or NotSupportedException or ArgumentException or InvalidOperationException) {
             FailAllPending(ex);
         }
     }

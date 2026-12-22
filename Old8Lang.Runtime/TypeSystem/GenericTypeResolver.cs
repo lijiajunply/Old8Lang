@@ -33,7 +33,7 @@ public class GenericTypeResolver(
                 sourceTypeNames is not null && sourceTypeNames.TryGetValue(pair.Key, out var sourceName)
                     ? sourceName
                     : IlTypeErrors.TypeName(pair.Value)));
-        return FuncLangValue.ReplaceGenericTypeParameters(annotation, languageTypes);
+        return FuncGenericTypeSyntaxHelper.ReplaceGenericTypeParameters(annotation, languageTypes);
     }
 
     /// <summary>
@@ -77,7 +77,7 @@ public class GenericTypeResolver(
             loweredBase = loweredTypeName[..genericStart].Trim();
         }
 
-        switch (loweredBase.ToLower())
+        switch (loweredBase.ToLowerInvariant())
         {
             case "list":
                 return typeof(List<object>);
@@ -123,7 +123,7 @@ public class GenericTypeResolver(
         {
             // 这里需要将ITypeInfo转换为System.Type
             // 暂时使用基本的类型映射
-            var resolved = typeName.ToLower() switch
+            var resolved = typeName.ToLowerInvariant() switch
             {
                 "int" => typeof(int),
                 "string" => typeof(string),
@@ -155,7 +155,7 @@ public class GenericTypeResolver(
         // 但编译器通常会预先扫描所有类定义
 
         // 基本类型映射
-        return typeName.ToLower() switch
+        return typeName.ToLowerInvariant() switch
         {
             "int" => typeof(int),
             "string" => typeof(string),

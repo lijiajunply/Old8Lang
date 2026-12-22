@@ -1,5 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -34,21 +32,16 @@ public class TodoGapRetainedMechanismTests
             readPerson().name <- "Bob"
             """;
 
-        var interp = new LangInterpreter();
         var interpreterError = Assert.ThrowsAny<Exception>(() =>
-            interp.Build(code, "r08_null_receiver.old8").Run(interp.Manager));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code, "r08_null_receiver.old8"));
         Assert.DoesNotContain("Object reference not set", interpreterError.Message);
 
-        var ilInterp = new LangInterpreter();
-        var ilAction = Old8Lang.Compiler.Compiler.Compile(
-            ilInterp.Build(code, "r08_null_receiver.old8"), "r08_null_receiver", ilInterp);
-        var ilError = Unwrap(Assert.ThrowsAny<Exception>(ilAction));
+        var ilError = Unwrap(Assert.ThrowsAny<Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "r08_null_receiver.old8")));
         Assert.DoesNotContain("Object reference not set", ilError.Message);
 
-        var vmInterp = new LangInterpreter();
-        var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code, "r08_null_receiver.old8"));
-        var vm = new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile);
-        var vmError = Assert.ThrowsAny<Exception>(vm.Execute);
+        var vmError = Assert.ThrowsAny<Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code, "r08_null_receiver.old8"));
         Assert.DoesNotContain("Object reference not set", vmError.Message);
     }
 
@@ -56,13 +49,13 @@ public class TodoGapRetainedMechanismTests
         string code)
     {
         var path = Path.Combine(Path.GetTempPath(), $"o8r3_{Guid.NewGuid():N}.dll");
-        var result = Old8Lang.Compiler.Persistence.PersistedIlCompiler.CompileToDll(code,
+        var result = MigratedHostInspection.CompilePersistedDll(code,
             new Old8Lang.Compiler.Persistence.DllCompilationOptions
             {
                 OutputPath = path,
                 OutputKind = Old8Lang.Compiler.Persistence.DllOutputKind.ClassLibrary,
                 CopyRuntimeDependencies = false
-            }, new LangInterpreter());
+            });
         Assert.True(result.Success, result.ErrorMessage);
 
         var context = new System.Runtime.Loader.AssemblyLoadContext(

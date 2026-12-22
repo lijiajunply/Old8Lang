@@ -51,8 +51,7 @@ public static class UnionRuntime
             {
                 fileName = Path.GetFullPath(fileName);
             }
-            catch (Exception)
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 // 非法路径保持原值，身份仍由行号/列号/声明名区分。
             }
         }
@@ -63,7 +62,7 @@ public static class UnionRuntime
     private static readonly object IlUnionsGate = new();
 
     public static void RegisterIlUnion(Type type, string className, IReadOnlyList<UnionTagSyntax> tags) =>
-        RegisterIlUnion(type, className, tags, null, null);
+        RegisterIlUnion(type, className, tags, null);
 
     public static void RegisterIlUnion(
         Type type,
@@ -82,8 +81,11 @@ public static class UnionRuntime
 
     public static bool TryGetIlUnion(Type type, out IlUnionInfo info)
     {
-        if (IlUnions.TryGetValue(type, out info!))
-            return true;
+        lock (IlUnionsGate)
+        {
+            if (IlUnions.TryGetValue(type, out info!))
+                return true;
+        }
         // TypeBuilder（含持久化构建器创建后仍暴露的实例）不支持反射读取自定义特性；
         // 静态登记表未命中时直接按非 union 处理，持久化产物的特性在独立进程加载后生效。
         if (type is TypeBuilder)
@@ -162,15 +164,15 @@ public static class UnionRuntime
     {
         var position = new SourcePosition(line, column);
         if (!TryGetIlUnion(type, out var info))
-            throw new Old8Lang.Error.InvalidOperationError(position, $"类型 '{type.Name}' 不是 union 类型");
+            throw new Error.InvalidOperationError(position, $"类型 '{type.Name}' 不是 union 类型");
         var tag = info.Tags.FirstOrDefault(t => string.Equals(t.Name, tagName, StringComparison.Ordinal));
         if (tag is null)
-            throw new Old8Lang.Error.InvalidOperationError(position, $"union '{info.ClassName}' 不存在标签 '{tagName}'");
+            throw new Error.InvalidOperationError(position, $"union '{info.ClassName}' 不存在标签 '{tagName}'");
         if (tag.HasPayload)
-            throw new Old8Lang.Error.InvalidOperationError(position,
+            throw new Error.InvalidOperationError(position,
                 $"union 标签 '{info.ClassName}.{tagName}' 需要负载，必须使用构造语法");
         var instance = Activator.CreateInstance(type, nonPublic: true)
-            ?? throw new Old8Lang.Error.InvalidOperationError(position, $"无法构造 union '{info.ClassName}'");
+            ?? throw new Error.InvalidOperationError(position, $"无法构造 union '{info.ClassName}'");
         SetIlField(instance, UnionRuntimeSyntax.TagFieldName, tagName);
         var maxArity = info.Tags.Count == 0 ? 0 : info.Tags.Max(t => t.Fields.Count);
         for (var i = 0; i < maxArity; i++)
@@ -181,12 +183,12 @@ public static class UnionRuntime
     private static void SetIlField(object instance, string fieldName, object? value)
     {
         var type = instance.GetType();
-        var field = type.GetField(Old8Lang.AST.PropertyRuntime.BackingFieldName(fieldName),
+        var field = type.GetField(AST.PropertyRuntime.BackingFieldName(fieldName),
                             BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.FlattenHierarchy)
                         ?? type.GetField(fieldName,
                             BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.FlattenHierarchy);
         if (field is null)
-            throw new Old8Lang.Error.InvalidOperationError(new SourcePosition(),
+            throw new Error.InvalidOperationError(new SourcePosition(),
                 $"union '{type.Name}' 缺少内部字段 '{fieldName}'");
         field.SetValue(instance, value);
     }
@@ -216,7 +218,7 @@ public static class UnionRuntime
         typeArguments = [];
 
         string? rawTag = null;
-        List<object?>? rawPayload = null;
+        List<object?>? rawPayload;
         switch (value)
         {
             case AnyLangValue { Metadata.IsUnion: true } any:
@@ -225,7 +227,7 @@ public static class UnionRuntime
                 identity = any.Metadata.UnionIdentity;
                 typeArguments = any.Metadata.UnionTypeArguments;
                 any.InstanceData.TryGetValue(
-                    Old8Lang.AST.PropertyRuntime.BackingFieldName(UnionRuntimeSyntax.TagFieldName), out var tagValue);
+                    AST.PropertyRuntime.BackingFieldName(UnionRuntimeSyntax.TagFieldName), out var tagValue);
                 rawTag = tagValue switch
                 {
                     StringLangValue text => text.Value,
@@ -240,7 +242,7 @@ public static class UnionRuntime
                 tags = [.. vm.Metadata.UnionTags.Select(ToSyntaxTag)];
                 identity = vm.Metadata.UnionIdentity;
                 typeArguments = vm.Metadata.UnionTypeArguments;
-                var tagBacking = Old8Lang.AST.PropertyRuntime.BackingFieldName(UnionRuntimeSyntax.TagFieldName);
+                var tagBacking = AST.PropertyRuntime.BackingFieldName(UnionRuntimeSyntax.TagFieldName);
                 if (vm.TryGetFieldVmValue(tagBacking, out var vmTag))
                     rawTag = vmTag.ToObject()?.ToString();
                 else if (vm.Fields.TryGetValue(tagBacking, out var vmRaw))
@@ -265,7 +267,7 @@ public static class UnionRuntime
 
         if (string.IsNullOrEmpty(rawTag))
             return false;
-        tagName = rawTag!;
+        tagName = rawTag;
         payload = rawPayload ?? [];
         return true;
     }
@@ -275,12 +277,12 @@ public static class UnionRuntime
         SourcePosition position)
     {
         if (!TryGetUnionParts(template, out _, out _, out var tags, out _))
-            throw new Old8Lang.Error.InvalidOperationError(position, "恢复 union 的模板不是 union 实例");
+            throw new Error.InvalidOperationError(position, "恢复 union 的模板不是 union 实例");
         var tag = tags.FirstOrDefault(t => string.Equals(t.Name, tagName, StringComparison.Ordinal));
         if (tag is null)
-            throw new Old8Lang.Error.InvalidOperationError(position, $"union 不存在标签 '{tagName}'");
+            throw new Error.InvalidOperationError(position, $"union 不存在标签 '{tagName}'");
         if (tag.Fields.Count != payload.Count)
-            throw new Old8Lang.Error.InvalidOperationError(position,
+            throw new Error.InvalidOperationError(position,
                 $"union 标签 '{tagName}' 需要 {tag.Fields.Count} 个负载，JSON 提供 {payload.Count} 个");
 
         var maxArity = tags.Count == 0 ? 0 : tags.Max(t => t.Fields.Count);
@@ -297,10 +299,10 @@ public static class UnionRuntime
                 clone.InstanceScope.Interpreter = any.InstanceScope.Interpreter;
                 clone.InstanceScope.StandardLibraries = any.InstanceScope.StandardLibraries;
                 clone.InstanceScope.AddImportInfoRange(any.InstanceScope.ImportInfos);
-                clone.InstanceData[Old8Lang.AST.PropertyRuntime.BackingFieldName(UnionRuntimeSyntax.TagFieldName)] =
+                clone.InstanceData[AST.PropertyRuntime.BackingFieldName(UnionRuntimeSyntax.TagFieldName)] =
                     new StringLangValue(tagName);
                 for (var i = 0; i < maxArity; i++)
-                    clone.InstanceData[Old8Lang.AST.PropertyRuntime.BackingFieldName(UnionRuntimeSyntax.ArgFieldName(i))] =
+                    clone.InstanceData[AST.PropertyRuntime.BackingFieldName(UnionRuntimeSyntax.ArgFieldName(i))] =
                         i < payload.Count
                             ? payload[i] as LangValueType ?? (payload[i] is null ? NullLangValue.Instance : LangValueType.ObjToValue(payload[i]))
                             : NullLangValue.Instance;
@@ -309,10 +311,10 @@ public static class UnionRuntime
             case BytecodeObjectInstance vm:
             {
                 var clone = vm.CloneForRecord();
-                clone.SetRecordField(Old8Lang.AST.PropertyRuntime.BackingFieldName(UnionRuntimeSyntax.TagFieldName),
+                clone.SetRecordField(AST.PropertyRuntime.BackingFieldName(UnionRuntimeSyntax.TagFieldName),
                     VmValue.FromObject(tagName));
                 for (var i = 0; i < maxArity; i++)
-                    clone.SetRecordField(Old8Lang.AST.PropertyRuntime.BackingFieldName(UnionRuntimeSyntax.ArgFieldName(i)),
+                    clone.SetRecordField(AST.PropertyRuntime.BackingFieldName(UnionRuntimeSyntax.ArgFieldName(i)),
                         VmValue.FromObject(i < payload.Count ? payload[i] : null));
                 return clone;
             }
@@ -326,7 +328,7 @@ public static class UnionRuntime
                 return clone;
             }
             default:
-                throw new Old8Lang.Error.InvalidOperationError(position, "恢复 union 的模板类型不受支持");
+                throw new Error.InvalidOperationError(position, "恢复 union 的模板类型不受支持");
         }
     }
 
@@ -336,7 +338,7 @@ public static class UnionRuntime
         var list = new List<object?>(maxArity);
         for (var i = 0; i < maxArity; i++)
         {
-            var backing = Old8Lang.AST.PropertyRuntime.BackingFieldName(UnionRuntimeSyntax.ArgFieldName(i));
+            var backing = AST.PropertyRuntime.BackingFieldName(UnionRuntimeSyntax.ArgFieldName(i));
             list.Add(any.InstanceData.TryGetValue(backing, out var value) ? value : NullLangValue.Instance);
         }
         return list;
@@ -348,7 +350,7 @@ public static class UnionRuntime
         var list = new List<object?>(maxArity);
         for (var i = 0; i < maxArity; i++)
         {
-            var backing = Old8Lang.AST.PropertyRuntime.BackingFieldName(UnionRuntimeSyntax.ArgFieldName(i));
+            var backing = AST.PropertyRuntime.BackingFieldName(UnionRuntimeSyntax.ArgFieldName(i));
             if (vm.TryGetFieldVmValue(backing, out var vmValue))
                 list.Add(vmValue.ToObject());
             else if (vm.Fields.TryGetValue(backing, out var raw))
@@ -371,12 +373,12 @@ public static class UnionRuntime
     {
         var type = instance.GetType();
         var backing = type.GetField(
-            Old8Lang.AST.PropertyRuntime.BackingFieldName(fieldName),
+            AST.PropertyRuntime.BackingFieldName(fieldName),
             BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.FlattenHierarchy);
         if (backing is not null)
             return backing.GetValue(instance);
         var getter = type.GetMethod(
-            Old8Lang.AST.PropertyRuntime.GetterName(fieldName),
+            AST.PropertyRuntime.GetterName(fieldName),
             BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.FlattenHierarchy);
         return getter?.Invoke(instance, null);
     }
@@ -389,7 +391,7 @@ public static class UnionRuntime
         _ => value.ToString()
     };
 
-    private static UnionTagSyntax ToSyntaxTag(Bytecode.Metadata.UnionTagMetadata tag) =>
+    private static UnionTagSyntax ToSyntaxTag(UnionTagMetadata tag) =>
         new(tag.Name,
             [.. tag.Fields.Select(f => new UnionTagFieldSyntax(f.Name, f.TypeName, default))],
             default);
@@ -429,13 +431,13 @@ public static class UnionRuntime
         }
 
         if (!found)
-            throw new Old8Lang.Error.TypeError(position, "union 构造守卫只能用于 union 实例");
+            throw new Error.TypeError(position, "union 构造守卫只能用于 union 实例");
 
         if (TryGetUnionParts(instance, out _, out _, out _, out _))
-            throw new Old8Lang.Error.TypeError(position, $"union '{className}' 实例不能重复调用 init");
+            throw new Error.TypeError(position, $"union '{className}' 实例不能重复调用 init");
 
         if (arguments.Count == 0)
-            throw new Old8Lang.Error.TypeError(position, $"union '{className}' 构造缺少标签名");
+            throw new Error.TypeError(position, $"union '{className}' 构造缺少标签名");
 
         var tagName = arguments[0] switch
         {
@@ -444,16 +446,16 @@ public static class UnionRuntime
             _ => null
         };
         if (tagName is null)
-            throw new Old8Lang.Error.TypeError(position, "string",
+            throw new Error.TypeError(position, "string",
                 DescribeUnionPayloadType(arguments[0]), "union 构造的标签名必须是字符串");
 
         var tag = tags.FirstOrDefault(candidate => string.Equals(candidate.Name, tagName, StringComparison.Ordinal));
         if (tag is null)
-            throw new Old8Lang.Error.TypeError(position, $"union '{className}' 不存在标签 '{tagName}'（未知标签）");
+            throw new Error.TypeError(position, $"union '{className}' 不存在标签 '{tagName}'（未知标签）");
 
         var maxArity = tags.Count == 0 ? 0 : tags.Max(candidate => candidate.Fields.Count);
         if (arguments.Count - 1 != maxArity)
-            throw new Old8Lang.Error.TypeError(position,
+            throw new Error.TypeError(position,
                 $"union 标签 '{className}.{tagName}' 的构造参数数量不匹配：内部构造需要 {maxArity} 个负载槽位");
 
         for (var i = 0; i < maxArity; i++)
@@ -464,13 +466,13 @@ public static class UnionRuntime
             {
                 var field = tag.Fields[i];
                 var expectedType = ResolveTypeParameters(field.Type, typeMapping);
-                if (!Old8Lang.TypeSystem.TypeChecker.IsAssignmentCompatible(expectedType, actualType))
-                    throw new Old8Lang.Error.TypeError(position, expectedType, actualType,
+                if (!TypeSystem.TypeChecker.IsAssignmentCompatible(expectedType, actualType))
+                    throw new Error.TypeError(position, expectedType, actualType,
                         $"union 标签 '{className}.{tagName}' 的负载字段 '{field.Name}' 类型不匹配");
             }
             else if (actualType != "null")
             {
-                throw new Old8Lang.Error.TypeError(position, "null", actualType,
+                throw new Error.TypeError(position, "null", actualType,
                     $"union 标签 '{className}.{tagName}' 不接受额外负载");
             }
         }
@@ -512,10 +514,10 @@ public static class UnionRuntime
         DoubleLangValue or double or float or decimal => "double",
         BoolLangValue or bool => "bool",
         CharLangValue or char => "char",
-        LangValueType langValue => Old8Lang.TypeSystem.TypeChecker.GetLangValueType(langValue),
+        LangValueType langValue => TypeSystem.TypeChecker.GetLangValueType(langValue),
         BytecodeObjectInstance bytecodeObject => bytecodeObject.ClassName,
         LangObject langObject when TryGetIlUnion(langObject.GetType(), out var info) => info.ClassName,
-        _ => Old8Lang.Runtime.VMReflectionHelper.DescribeValueType(value)
+        _ => VMReflectionHelper.DescribeValueType(value)
     };
 
     /// <summary>
@@ -554,8 +556,7 @@ public static class UnionRuntime
         {
             fullPath = Path.GetFullPath(fileName);
         }
-        catch (Exception)
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             return $"standalone:{EncodePath(fileName.Replace('\\', '/'))}";
         }
 
@@ -621,8 +622,7 @@ public static class UnionRuntime
                     return name;
             }
         }
-        catch (Exception)
-        {
+        catch (Exception caughtException) when (caughtException is JsonException or IOException or NotSupportedException or ArgumentException or InvalidOperationException) {
             // 清单损坏或不可读时不猜测项目身份，使用独立绝对定位。
         }
         return null;

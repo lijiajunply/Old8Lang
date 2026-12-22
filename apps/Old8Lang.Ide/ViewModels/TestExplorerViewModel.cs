@@ -1,5 +1,8 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
+using Old8Lang.Ide.Core.Testing;
 using Old8Lang.Ide.Models;
+using Old8Lang.Ide.Services;
 
 namespace Old8Lang.Ide.ViewModels;
 
@@ -9,27 +12,185 @@ public sealed class TestExplorerViewModel : ViewModelBase
     public ObservableCollection<TestCaseRowViewModel> TestCases { get; } = [];
     public ObservableCollection<TestRunRecordViewModel> TestRuns { get; } = [];
 
-    private TestCaseRowViewModel? _selectedTestCase;
     public TestCaseRowViewModel? SelectedTestCase
     {
-        get => _selectedTestCase;
+        get => field;
         set
         {
-            if (ReferenceEquals(_selectedTestCase, value)) return;
-            _selectedTestCase = value;
+            if (ReferenceEquals(field, value)) return;
+            field = value;
             OnPropertyChanged();
         }
     }
 
-    private string _statusText = "测试: 未发现入口";
     public string StatusText
     {
-        get => _statusText;
+        get => field ?? "测试: 未发现入口";
         set
         {
-            if (string.Equals(_statusText, value, StringComparison.Ordinal)) return;
-            _statusText = value;
+            if (string.Equals(field, value, StringComparison.Ordinal)) return;
+            field = value;
             OnPropertyChanged();
         }
+    }
+
+    public void ReplaceCases(IEnumerable<TestCaseRowViewModel> cases)
+    {
+        TestCases.Clear();
+        SelectedTestCase = null;
+        foreach (var row in cases)
+        {
+            TestCases.Add(row);
+        }
+    }
+
+    public void RecordRun(string runId, string status, int passed, int total, string detail)
+    {
+        TestRuns.Insert(0, new TestRunRecordViewModel(
+            runId,
+            DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture),
+            status,
+            passed,
+            total,
+            detail));
+    }
+
+    public IReadOnlyList<string> FailedTestCaseIds() =>
+        [.. TestCases.Where(t => string.Equals(t.Status, "failed", StringComparison.Ordinal) ||
+                                 string.Equals(t.Status, "未完成", StringComparison.Ordinal) ||
+                                 string.Equals(t.Status, "脚本失败", StringComparison.Ordinal))
+            .Select(t => t.CaseId)
+            .Distinct(StringComparer.Ordinal)];
+
+    public (string StatusText, string OutputLine) ProcessPendingDebug(
+        string runId,
+        TestCaseRowViewModel row,
+        string eventsPath)
+    {
+        var events = TestRunEventReader.Read(eventsPath);
+        TestRunEventReader.TryDelete(eventsPath);
+        var summary = TestProtocol.Summarize(events);
+        var caseEvent = events.FirstOrDefault(e =>
+            string.Equals(e.Kind, "case", StringComparison.Ordinal) &&
+            string.Equals(e.CaseId, row.CaseId, StringComparison.Ordinal));
+        if (caseEvent is not null)
+        {
+            row.Status = caseEvent.Status ?? "unknown";
+            row.DurationMs = caseEvent.DurationMs;
+            row.Error = TestProtocol.StripAnsi(caseEvent.Error);
+        }
+        else if (!summary.Complete)
+        {
+            row.Status = "未完成";
+            row.Error = summary.Error;
+        }
+        else if (string.Equals(summary.Status, "no-match", StringComparison.Ordinal))
+        {
+            row.Status = "未匹配";
+            row.Error = "调试筛选未匹配到该用例";
+        }
+        else if (string.Equals(summary.Status, "failed", StringComparison.Ordinal))
+        {
+            row.Status = "脚本失败";
+            row.Error = TestProtocol.StripAnsi(summary.Error);
+        }
+        else
+        {
+            row.Status = "未完成";
+            row.Error = "调试会话未返回该用例结果";
+        }
+
+        RecordRun(runId, $"调试:{summary.Status}", summary.Passed, summary.Total,
+            $"DAP 单例调试：{row.Suite} > {row.Name}");
+        return (
+            $"测试调试: {summary.Status}（{summary.Passed}/{summary.Total} 通过）",
+            $"[DAP 测试] {row.Suite} > {row.Name}：{row.Status}\n");
+    }
+
+    public TestRunSummary ApplyRunResults(
+        IReadOnlyList<TestRunEventDto> events,
+        IReadOnlyList<string>? filters,
+        string runId,
+        string? entryFilePath,
+        int exitCode,
+        out string statusText)
+    {
+        var summary = TestProtocol.Summarize(events);
+        var caseEvents = events
+            .Where(e => string.Equals(e.Kind, "case", StringComparison.Ordinal))
+            .Where(e => !string.IsNullOrEmpty(e.CaseId))
+            .GroupBy(e => e.CaseId!, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Last(), StringComparer.Ordinal);
+
+        foreach (var row in TestCases)
+        {
+            if (caseEvents.TryGetValue(row.CaseId, out var ev))
+            {
+                row.Status = ev.Status ?? "unknown";
+                row.DurationMs = ev.DurationMs;
+                row.Error = TestProtocol.StripAnsi(ev.Error);
+                continue;
+            }
+
+            if (filters is null || !filters.Contains(row.CaseId, StringComparer.Ordinal))
+            {
+                continue;
+            }
+
+            if (!summary.Complete)
+            {
+                row.Status = "未完成";
+                row.Error = summary.Error;
+            }
+            else if (string.Equals(summary.Status, "no-match", StringComparison.Ordinal))
+            {
+                row.Status = "未匹配";
+                row.Error = "筛选未匹配到该用例，未执行任何测试";
+            }
+            else if (string.Equals(summary.Status, "failed", StringComparison.Ordinal) && summary.Failed == 0)
+            {
+                row.Status = "脚本失败";
+                row.Error = TestProtocol.StripAnsi(summary.Error);
+            }
+            else if (exitCode != 0 && summary.Passed == 0)
+            {
+                row.Status = "未完成";
+                row.Error = $"测试进程以退出码 {exitCode} 结束，未获得用例结果";
+            }
+        }
+
+        var knownCaseIds = TestCases.Select(t => t.CaseId).ToHashSet(StringComparer.Ordinal);
+        foreach (var ev in caseEvents.Values)
+        {
+            if (knownCaseIds.Contains(ev.CaseId!) || ev.RuntimeDiscovered != true)
+            {
+                continue;
+            }
+
+            var row = new TestCaseRowViewModel
+            {
+                CaseId = ev.CaseId!,
+                Suite = ev.Suite ?? "(未分组)",
+                Name = ev.Case ?? "(未命名)",
+                FilePath = entryFilePath ?? "",
+                Line = 0,
+                Column = 0,
+                IsRuntimeDiscovered = true,
+                Status = ev.Status ?? "unknown",
+                DurationMs = ev.DurationMs,
+                Error = TestProtocol.StripAnsi(ev.Error)
+            };
+            TestCases.Add(row);
+            knownCaseIds.Add(row.CaseId);
+        }
+
+        RecordRun(
+            runId,
+            summary.Status,
+            summary.Passed,
+            summary.Total,
+            filters is null ? "全部用例" : $"筛选 {filters.Count} 项");
+        statusText = $"测试: {summary.Status}（{summary.Passed}/{summary.Total} 通过）";
+        return summary;
     }
 }

@@ -39,7 +39,7 @@ public class IdeToolingIntegrationTests
                      "apps/Old8Lang.Ide/Old8Lang.Ide.csproj"
                  })
         {
-            var doc = XDocument.Load(Path.Combine(root!, proj));
+            var doc = XDocument.Load(Path.Combine(root, proj));
             var refs = doc.Descendants("ProjectReference")
                 .Select(e => e.Attribute("Include")?.Value ?? "")
                 .ToList();
@@ -134,8 +134,7 @@ public class IdeToolingIntegrationTests
             {
                 if (Directory.Exists(appData)) Directory.Delete(appData, true);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 // 忽略清理
             }
         }
@@ -247,7 +246,7 @@ public class IdeToolingIntegrationTests
 
             var ast = await lsp.RequestAstAsync(file, 1);
             Assert.NotNull(ast);
-            Assert.Equal("ok", ast!.Status);
+            Assert.Equal("ok", ast.Status);
             Assert.NotNull(ast.Root);
             Assert.True(ast.NodeCount > 1);
 
@@ -367,7 +366,7 @@ public class IdeToolingIntegrationTests
             var discovery = await lsp.DiscoverTestsAsync(testFile);
 
             Assert.NotNull(discovery);
-            Assert.Equal(testFile, discovery!.File);
+            Assert.Equal(testFile, discovery.File);
             Assert.Equal(tempDir, discovery.ProjectRoot);
             Assert.Equal(2, discovery.Cases.Count);
             Assert.Equal("suite", discovery.Cases[0].Suite);
@@ -435,7 +434,7 @@ public class IdeToolingIntegrationTests
             var ast = await lsp.RequestAstAsync(file, 2);
 
             Assert.NotNull(ast);
-            Assert.Equal("ok", ast!.Status);
+            Assert.Equal("ok", ast.Status);
             Assert.Equal(2, ast.DocumentVersion);
             await pendingChange;
 
@@ -447,7 +446,7 @@ public class IdeToolingIntegrationTests
 
             var final = await lsp.RequestAstAsync(file, versions[^1]);
             Assert.NotNull(final);
-            Assert.Equal("ok", final!.Status);
+            Assert.Equal("ok", final.Status);
             Assert.Equal(versions[^1], final.DocumentVersion);
 
             await Task.WhenAll(sends);

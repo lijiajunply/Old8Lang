@@ -1,18 +1,12 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Reflection.Emit;
-using System.Text;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
-using Old8Lang.Error;
-using Old8Lang.AsyncGeneration;
-using Old8Lang.Interpreter;
-using Old8Lang.Execution;
 using Old8Lang.TypeSystem;
 
-using Old8Lang.AST.Visitor;
 using Old8Lang.Runtime.IlSupport;
 using Old8Lang.Semantic;
 
@@ -531,7 +525,6 @@ public partial class LocalManager
     /// </summary>
     internal object? CapturePlan { get; set; }
 
-    /// <summary>
 }
 
 /// <summary>

@@ -72,8 +72,8 @@ public static class ExtractVariableAnalyzer
         }
 
         var line = lines[range.Start.Line].TrimEnd('\r');
-        var startChar = (int)range.Start.Character;
-        var endChar = (int)range.End.Character;
+        var startChar = range.Start.Character;
+        var endChar = range.End.Character;
         if (startChar < 0 || endChar <= startChar || endChar > line.Length)
         {
             return ExtractVariableResult.NotApplicable("选区范围无效，无法提取。");

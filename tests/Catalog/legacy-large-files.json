@@ -35,11 +35,11 @@
       "lines": 745
     },
     {
-      "path": "Old8Lang.Compiler/Visitors/CompilerVisitor.ExpressionsAndValues.Part3.cs",
+      "path": "Old8Lang.Compiler/Visitors/CompilerVisitor.ExpressionsAndValues.OverloadAndInitBinding.cs",
       "lines": 1457
     },
     {
-      "path": "Old8Lang.Compiler/Visitors/CompilerVisitor.Statements.Part4.cs",
+      "path": "Old8Lang.Compiler/Visitors/CompilerVisitor.Statements.DeletionSliceAndControlStatements.cs",
       "lines": 1581
     },
     {
@@ -295,7 +295,7 @@
       "lines": 1887
     },
     {
-      "path": "Old8Lang.VirtualMachine/VM/VirtualMachine.Core.Part2.cs",
+      "path": "Old8Lang.VirtualMachine/VM/VirtualMachine.Core.FrameLoopAndBuffers.cs",
       "lines": 1451
     },
     {

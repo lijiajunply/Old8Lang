@@ -10,7 +10,7 @@ namespace Old8Lang.AST.Statement;
 /// </summary>
 /// <param name="syntax">函数语法模型</param>
 /// <param name="position">源代码位置信息，用于错误报告</param>
-public partial class FuncInit(FunctionSyntax syntax, SourcePosition position = default) : OldStatement(position), IBlockDeclaration
+public class FuncInit(FunctionSyntax syntax, SourcePosition position = default) : OldStatement(position), IBlockDeclaration
 {
     /// <summary>函数语法模型（函数名、参数、函数体、泛型、装饰器与文档注释）。</summary>
     public readonly FunctionSyntax Syntax = syntax;

@@ -99,8 +99,7 @@ public static class CompiledDelegateRegistry
                 openBody = method.CreateDelegate(bodyDelegateType);
                 invokerType = ClosureInvokerFactory.TryGetInvokerType(lambdaParameterTypes, method.ReturnType);
             }
-            catch (Exception)
-            {
+            catch (Exception caughtException) when (caughtException is System.Reflection.TargetInvocationException or System.Reflection.AmbiguousMatchException or System.Reflection.ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
                 openBody = null;
                 invokerType = null;
             }

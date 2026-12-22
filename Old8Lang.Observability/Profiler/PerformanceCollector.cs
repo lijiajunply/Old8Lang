@@ -354,7 +354,7 @@ public class PerformanceCollector : IDisposable
             {
                 _session.RecordMemoryUsage();
             }
-            catch (Exception)
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 忽略内存监控异常，避免影响性能分析
             }

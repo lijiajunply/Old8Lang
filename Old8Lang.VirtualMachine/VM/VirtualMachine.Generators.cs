@@ -178,6 +178,11 @@ public partial class VirtualMachine
     /// <summary>
     /// 在挂起点展开生成器尚未执行的 finally（内层在外层之前）。
     /// </summary>
+    /// <param name="asyncGeneratorId">参数。</param>
+    /// <param name="function">参数。</param>
+    /// <param name="generatorId">参数。</param>
+    /// <param name="locals">参数。</param>
+    /// <param name="stack">参数。</param>
     /// <param name="ip">挂起时保存的下一条指令位置（-1 即 yield/await 本身，用于定位所在受保护区域）</param>
     private void AbortSuspendedGenerator(
         FunctionMetadata function,

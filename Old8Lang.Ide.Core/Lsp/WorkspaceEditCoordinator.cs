@@ -177,8 +177,7 @@ public sealed class WorkspaceEditCoordinator(IWorkspaceEditBackend backend)
             {
                 snapshot = await backend.CaptureAsync(documentEdit.Uri, cancellationToken);
             }
-            catch (Exception ex)
-            {
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException or TimeoutException or ObjectDisposedException or System.Text.Json.JsonException or System.Net.Sockets.SocketException or HttpRequestException or InvalidOperationException or ArgumentException) {
                 return WorkspaceEditApplyResult.Rejected(
                     $"无法读取编辑目标 {DisplayPath(documentEdit.Uri)}：{ex.Message}。已中止，未写入任何文件。");
             }
@@ -274,7 +273,7 @@ public sealed class WorkspaceEditCoordinator(IWorkspaceEditBackend backend)
             {
                 approved = await ConfirmPreviewAsync(previews);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 return WorkspaceEditApplyResult.Rejected(
                     $"编辑预览确认失败：{ex.Message}。已中止，未写入任何文件。",
@@ -304,8 +303,7 @@ public sealed class WorkspaceEditCoordinator(IWorkspaceEditBackend backend)
             {
                 latest = await backend.CaptureAsync(plan.Uri, cancellationToken);
             }
-            catch (Exception ex)
-            {
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException or TimeoutException or ObjectDisposedException or System.Text.Json.JsonException or System.Net.Sockets.SocketException or HttpRequestException or InvalidOperationException or ArgumentException) {
                 return WorkspaceEditApplyResult.Rejected(
                     $"提交前复核 {plan.FilePath} 失败：{ex.Message}。已中止，未写入任何文件。",
                     affectedFiles: affectedFiles);
@@ -351,8 +349,7 @@ public sealed class WorkspaceEditCoordinator(IWorkspaceEditBackend backend)
 
                 written.Add(plan);
             }
-            catch (Exception ex)
-            {
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException or TimeoutException or ObjectDisposedException or System.Text.Json.JsonException or System.Net.Sockets.SocketException or HttpRequestException or InvalidOperationException or ArgumentException) {
                 var reason = ex is OperationCanceledException ? "操作已取消" : ex.Message;
                 var restored = new List<string>();
                 var unrestored = new List<WorkspaceEditFailure>();
@@ -380,8 +377,7 @@ public sealed class WorkspaceEditCoordinator(IWorkspaceEditBackend backend)
 
                         restored.Add(previous.FilePath);
                     }
-                    catch (Exception restoreEx)
-                    {
+                    catch (Exception restoreEx) when (restoreEx is IOException or UnauthorizedAccessException or OperationCanceledException or TimeoutException or ObjectDisposedException or System.Text.Json.JsonException or System.Net.Sockets.SocketException or HttpRequestException or InvalidOperationException or ArgumentException) {
                         unrestored.Add(new WorkspaceEditFailure(previous.FilePath, restoreEx.Message));
                     }
                 }
@@ -432,8 +428,7 @@ public sealed class WorkspaceEditCoordinator(IWorkspaceEditBackend backend)
         {
             await backend.RefreshAsync(uri, CancellationToken.None);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or OperationCanceledException or TimeoutException or ObjectDisposedException or System.Text.Json.JsonException or System.Net.Sockets.SocketException or HttpRequestException or InvalidOperationException or ArgumentException) {
             // 刷新仅用于更新 UI/冲突标记，不能掩盖中止原因。
         }
     }

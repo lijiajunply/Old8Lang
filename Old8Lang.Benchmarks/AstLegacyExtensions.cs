@@ -13,18 +13,24 @@ namespace Old8Lang.Benchmarks;
 /// </summary>
 public static class AstLegacyExtensions
 {
-    public static LangValueType Run(this LangExpression expression, VariateManager manager) =>
-        expression.Accept(new InterpreterVisitor(manager));
+    extension(LangExpression expression)
+    {
+        public LangValueType Run(VariateManager manager) =>
+            expression.Accept(new InterpreterVisitor(manager));
 
-    public static LangValueType Run(this OldStatement statement, VariateManager manager) =>
-        statement.Accept(new InterpreterVisitor(manager));
+        public void LoadIlValue(ILGenerator ilGenerator, LocalManager local) =>
+            expression.Accept(new CompilerVisitor(ilGenerator, local));
 
-    public static void GenerateIl(this OldStatement statement, ILGenerator ilGenerator, LocalManager local) =>
-        statement.Accept(new CompilerVisitor(ilGenerator, local));
+        public Type? OutputType(LocalManager local) =>
+            expression.Accept(new TypeInferenceVisitor(local));
+    }
 
-    public static void LoadIlValue(this LangExpression expression, ILGenerator ilGenerator, LocalManager local) =>
-        expression.Accept(new CompilerVisitor(ilGenerator, local));
+    extension(OldStatement statement)
+    {
+        public LangValueType Run(VariateManager manager) =>
+            statement.Accept(new InterpreterVisitor(manager));
 
-    public static Type? OutputType(this LangExpression expression, LocalManager local) =>
-        expression.Accept(new TypeInferenceVisitor(local));
+        public void GenerateIl(ILGenerator ilGenerator, LocalManager local) =>
+            statement.Accept(new CompilerVisitor(ilGenerator, local));
+    }
 }

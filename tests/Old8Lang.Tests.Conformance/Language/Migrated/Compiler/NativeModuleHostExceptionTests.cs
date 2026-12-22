@@ -1,6 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -13,19 +10,7 @@ public class NativeModuleHostExceptionTests
 {
     private static void RunAllThreeModes(string code)
     {
-        // 1. 解释器模式
-        var interp = new LangInterpreter();
-        interp.Build(code).Run(interp.Manager);
-
-        // 2. IL 编译模式
-        var ilInterp = new LangInterpreter();
-        var ilAction = Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "native_host_exception", ilInterp);
-        ilAction();
-
-        // 3. 虚拟机模式
-        var vmInterp = new LangInterpreter();
-        var bytecode = new BytecodeCompiler().Compile(vmInterp.Build(code));
-        new VM(bytecode).Execute();
+        MigratedConformanceBridge.VerifyAllModes(code);
     }
 
     /// <summary>

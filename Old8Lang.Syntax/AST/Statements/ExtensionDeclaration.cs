@@ -10,7 +10,7 @@ namespace Old8Lang.AST.Statement;
 /// <param name="targetGenericParameters">目标泛型参数</param>
 /// <param name="extensionMethods">扩展方法语法列表</param>
 /// <param name="position">源代码位置信息</param>
-public partial class ExtensionDeclaration(
+public class ExtensionDeclaration(
     string targetTypeName,
     List<GenericParameter>? targetGenericParameters,
     List<FunctionSyntax> extensionMethods,
@@ -27,7 +27,7 @@ public partial class ExtensionDeclaration(
 
     public override TResult Accept<TResult>(IVisitor<TResult> visitor) => visitor.VisitExtensionDeclaration(this);
 
-    public override OldStatement? this[int index] => this;
+    public override OldStatement this[int index] => this;
 
     public override int Count => 0;
 }

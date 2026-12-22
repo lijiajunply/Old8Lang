@@ -1,4 +1,3 @@
-using Old8Lang.Runtime;
 using Old8Lang.App.Services;
 using Old8Lang.ProjectManagement.Templates;
 
@@ -7,7 +6,7 @@ namespace Old8Lang.App.Commands;
 /// <summary>
 /// old8lang new - 原生项目模板命令族
 /// </summary>
-public sealed partial class NewCommand : ICommand
+public sealed class NewCommand : ICommand
 {
     public string Name => "new";
     public string Description => "从内置或已安装模板创建 Old8Lang 项目";
@@ -51,7 +50,7 @@ public sealed partial class NewCommand : ICommand
     {
         try
         {
-            if (args.Length == 0 || IsHelpToken(args[0]))
+            if (args.Length == 0 || NewCommandHelpers.IsHelpToken(args[0]))
             {
                 ExecutionOutput.WriteLine(Help);
                 return 0;
@@ -75,7 +74,7 @@ public sealed partial class NewCommand : ICommand
             CommandHelper.PrintError(ex.Message);
             return 1;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             CommandHelper.PrintError($"模板命令执行失败: {ex.Message}");
             return 1;
@@ -98,13 +97,13 @@ public sealed partial class NewCommand : ICommand
             return 1;
         }
 
-        PrintTemplateHelp(entry);
+        NewCommandHelpers.PrintTemplateHelp(entry);
         return 0;
     }
 
     private int ExecuteList(string[] args)
     {
-        if (args.Any(IsHelpToken))
+        if (args.Any(NewCommandHelpers.IsHelpToken))
         {
             ExecutionOutput.WriteLine("用法: old8lang new list [--json]\n列出所有内置与已安装的项目模板（离线，按短名排序）。");
             return 0;
@@ -160,7 +159,7 @@ public sealed partial class NewCommand : ICommand
             return 0;
         }
 
-        PrintCatalogWarnings(catalog);
+        NewCommandHelpers.PrintCatalogWarnings(catalog);
 
         ExecutionOutput.WriteLine("可用项目模板:");
         ExecutionOutput.WriteLine();
@@ -178,7 +177,7 @@ public sealed partial class NewCommand : ICommand
 
     private int ExecuteInstall(string[] args)
     {
-        if (args.Length == 0 || args.Any(IsHelpToken))
+        if (args.Length == 0 || args.Any(NewCommandHelpers.IsHelpToken))
         {
             ExecutionOutput.WriteLine("""
                 用法: old8lang new install <本地模板目录或包ID[@精确版本]> [选项]
@@ -207,7 +206,7 @@ public sealed partial class NewCommand : ICommand
                 {
                     throw new TemplateException("参数 '-r/--registry' 不能重复传入。");
                 }
-                if (i + 1 >= args.Length || IsInstallOptionToken(args[i + 1]))
+                if (i + 1 >= args.Length || NewCommandHelpers.IsInstallOptionToken(args[i + 1]))
                 {
                     throw new TemplateException($"参数 '{token}' 缺少值。示例: old8lang new install Company.Templates --registry https://package.old8lang.site");
                 }
@@ -240,7 +239,7 @@ public sealed partial class NewCommand : ICommand
                 {
                     throw new TemplateException("参数 '-k/--api-key' 不能重复传入。");
                 }
-                if (i + 1 >= args.Length || IsInstallOptionToken(args[i + 1]))
+                if (i + 1 >= args.Length || NewCommandHelpers.IsInstallOptionToken(args[i + 1]))
                 {
                     throw new TemplateException($"参数 '{token}' 缺少值。");
                 }
@@ -307,7 +306,7 @@ public sealed partial class NewCommand : ICommand
 
     private int ExecuteUninstall(string[] args)
     {
-        if (args.Length == 0 || args.Any(IsHelpToken))
+        if (args.Length == 0 || args.Any(NewCommandHelpers.IsHelpToken))
         {
             ExecutionOutput.WriteLine("用法: old8lang new uninstall <包ID>\n卸载已安装的用户模板包（内置模板不可卸载）。");
             return args.Length == 0 ? 1 : 0;
@@ -326,7 +325,7 @@ public sealed partial class NewCommand : ICommand
 
     private int ExecuteUpdate(string[] args)
     {
-        if (args.Any(IsHelpToken))
+        if (args.Any(NewCommandHelpers.IsHelpToken))
         {
             ExecutionOutput.WriteLine("""
                 用法: old8lang new update [包ID] [选项]
@@ -353,7 +352,7 @@ public sealed partial class NewCommand : ICommand
                 {
                     throw new TemplateException("参数 '-k/--api-key' 不能重复传入。");
                 }
-                if (i + 1 >= args.Length || IsInstallOptionToken(args[i + 1]))
+                if (i + 1 >= args.Length || NewCommandHelpers.IsInstallOptionToken(args[i + 1]))
                 {
                     throw new TemplateException($"参数 '{token}' 缺少值。");
                 }
@@ -426,7 +425,7 @@ public sealed partial class NewCommand : ICommand
         }
 
         var catalog = _service.CreateCatalog();
-        PrintCatalogWarnings(catalog);
+        NewCommandHelpers.PrintCatalogWarnings(catalog);
 
         var entry = catalog.FindByShortName(shortName);
         if (entry is null)
@@ -436,13 +435,13 @@ public sealed partial class NewCommand : ICommand
             return 1;
         }
 
-        if (args.Any(IsHelpToken))
+        if (args.Any(NewCommandHelpers.IsHelpToken))
         {
-            PrintTemplateHelp(entry);
+            NewCommandHelpers.PrintTemplateHelp(entry);
             return 0;
         }
 
-        var (nameOption, outputOption, rawParams) = ParseCreateArguments(entry.Descriptor, args);
+        var (nameOption, outputOption, rawParams) = NewCommandHelpers.ParseCreateArguments(entry.Descriptor, args);
         var plan = TemplatePlanner.Plan(entry, new TemplateGenerationOptions
         {
             ProjectName = nameOption,

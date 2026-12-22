@@ -38,7 +38,7 @@ public static class OS
         }
 
         var isWindows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
-        var startInfo = new System.Diagnostics.ProcessStartInfo
+        var startInfo = new ProcessStartInfo
         {
             // 通过系统 shell 执行，保证重定向、管道与内建命令在三种平台上语义一致。
             FileName = isWindows ? "cmd.exe" : "/bin/bash",

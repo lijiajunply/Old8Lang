@@ -111,8 +111,8 @@ public class HttpWebClientTests
                     await stream.WriteAsync(bodyBytes, _cts.Token);
                     await stream.FlushAsync(_cts.Token);
                 }
-                catch (OperationCanceledException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
-                catch (IOException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+                catch (OperationCanceledException caughtException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
+                catch (IOException caughtException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
             }
         }
 
@@ -198,8 +198,8 @@ public class HttpWebClientTests
             {
                 await _loop;
             }
-            catch (OperationCanceledException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
-            catch (ObjectDisposedException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            catch (OperationCanceledException caughtException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
+            catch (ObjectDisposedException caughtException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
             _cts.Dispose();
         }
     }

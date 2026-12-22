@@ -30,7 +30,7 @@ public class DebugProfilerService
         lock (_lockObject)
         {
             // 如果已存在会话,先停止
-            if (_debugSessions.TryGetValue(uri, out var existingSession))
+            if (_debugSessions.TryGetValue(uri, out _))
             {
                 StopDebugSession(uri);
             }
@@ -51,9 +51,9 @@ public class DebugProfilerService
             _debugSessions[uri] = session;
 
             // 订阅调试器事件
-            debugger.StateChanged += (sender, args) => session.OnStateChanged(args);
-            debugger.BreakpointHit += (sender, args) => session.OnBreakpointHit(args);
-            debugger.ErrorOccurred += (sender, args) => session.OnErrorOccurred(args);
+            debugger.StateChanged += (_, args) => session.OnStateChanged(args);
+            debugger.BreakpointHit += (_, args) => session.OnBreakpointHit(args);
+            debugger.ErrorOccurred += (_, args) => session.OnErrorOccurred(args);
 
             debugger.StartDebugging(uri);
 

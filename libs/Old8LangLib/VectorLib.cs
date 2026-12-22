@@ -308,10 +308,12 @@ public class Vector2
     /// <returns>哈希码</returns>
     public override int GetHashCode()
     {
+        // ReSharper disable NonReadonlyMemberInGetHashCode // 向量分量支持 Normalize 原地修改，哈希按当前值计算
         unchecked
         {
             return (X.GetHashCode() * 397) ^ Y.GetHashCode();
         }
+        // ReSharper restore NonReadonlyMemberInGetHashCode
     }
 
     /// <summary>
@@ -667,11 +669,13 @@ public class Vector3
     /// <returns>哈希码</returns>
     public override int GetHashCode()
     {
+        // ReSharper disable NonReadonlyMemberInGetHashCode // 向量分量支持 Normalize 原地修改，哈希按当前值计算
         unchecked
         {
             var hash = (X.GetHashCode() * 397) ^ Y.GetHashCode();
             return (hash * 397) ^ Z.GetHashCode();
         }
+        // ReSharper restore NonReadonlyMemberInGetHashCode
     }
 
     /// <summary>
@@ -1030,12 +1034,14 @@ public class Vector4
     /// <returns>哈希码</returns>
     public override int GetHashCode()
     {
+        // ReSharper disable NonReadonlyMemberInGetHashCode // 向量分量支持 Normalize 原地修改，哈希按当前值计算
         unchecked
         {
             var hash = (X.GetHashCode() * 397) ^ Y.GetHashCode();
             hash = (hash * 397) ^ Z.GetHashCode();
             return (hash * 397) ^ W.GetHashCode();
         }
+        // ReSharper restore NonReadonlyMemberInGetHashCode
     }
 
     /// <summary>

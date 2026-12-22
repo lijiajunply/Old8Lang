@@ -44,7 +44,7 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
         return typeof(Dictionary<object, object>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is Dictionary<object, object> dict)
         {

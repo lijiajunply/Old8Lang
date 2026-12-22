@@ -24,8 +24,7 @@ public class ProjectBindingResolverTests : IDisposable
         {
             Directory.Delete(_root, recursive: true);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略清理失败
         }
     }
@@ -73,7 +72,7 @@ public class ProjectBindingResolverTests : IDisposable
         var binding = resolver.ResolveAt(file, 1, 12);
 
         Assert.NotNull(binding);
-        Assert.Equal(BindingKind.ImportedExport, binding!.Kind);
+        Assert.Equal(BindingKind.ImportedExport, binding.Kind);
         Assert.Equal(ToUri(aLib), binding.Symbol.Location.Uri);
         Assert.Equal("a", resolver.GetProject(binding.DefinitionFile!).ProjectName);
 
@@ -81,7 +80,7 @@ public class ProjectBindingResolverTests : IDisposable
         var bFile = bResolver.FindFileByUri(ToUri(bMain))!;
         var bBinding = bResolver.ResolveAt(bFile, 1, 12);
         Assert.NotNull(bBinding);
-        Assert.Equal(ToUri(bLib), bBinding!.Symbol.Location.Uri);
+        Assert.Equal(ToUri(bLib), bBinding.Symbol.Location.Uri);
 
         // 引用与重命名不跨项目
         var references = resolver.FindReferences(binding, includeDeclaration: true);
@@ -94,7 +93,7 @@ public class ProjectBindingResolverTests : IDisposable
         var declarationFile = renameResolver.FindFileByUri(ToUri(aLib))!;
         var declaration = renameResolver.ResolveAt(declarationFile, 0, 5);
         Assert.NotNull(declaration);
-        Assert.True(renameResolver.TryCollectRenameLocations(declaration!, out var grouped, out _));
+        Assert.True(renameResolver.TryCollectRenameLocations(declaration, out var grouped, out _));
         Assert.Equal(2, grouped.Count);
         Assert.Contains(grouped.Keys, uri => uri == ToUri(aLib));
         Assert.Contains(grouped.Keys, uri => uri == ToUri(aMain));
@@ -122,7 +121,7 @@ public class ProjectBindingResolverTests : IDisposable
         var binding = resolver.ResolveAt(file, 2, 10);
 
         Assert.NotNull(binding);
-        Assert.Equal("second.old8", Path.GetFileName(binding!.DefinitionFile!.FilePath));
+        Assert.Equal("second.old8", Path.GetFileName(binding.DefinitionFile!.FilePath));
         Assert.NotEqual(ToUri(first), binding.Symbol.Location.Uri);
     }
 
@@ -147,7 +146,7 @@ public class ProjectBindingResolverTests : IDisposable
         var aliasBinding = resolver.ResolveAt(file, 1, 12);
 
         Assert.NotNull(aliasBinding);
-        Assert.Equal(BindingKind.ImportAlias, aliasBinding!.Kind);
+        Assert.Equal(BindingKind.ImportAlias, aliasBinding.Kind);
         Assert.Equal(0, aliasBinding.Symbol.Location.Line);
 
         var definitionHandler = new DefinitionHandler(manager, index);
@@ -171,7 +170,7 @@ public class ProjectBindingResolverTests : IDisposable
         }, CancellationToken.None);
 
         Assert.NotNull(aliasRename);
-        var aliasUris = aliasRename!.Changes!.Select(pair => pair.Key.ToString()).ToList();
+        var aliasUris = aliasRename.Changes!.Select(pair => pair.Key.ToString()).ToList();
         Assert.Equal([ToUri(main)], aliasUris);
         var aliasEdits = aliasRename.Changes![new Uri(ToUri(main))].ToList();
         Assert.Equal(2, aliasEdits.Count);
@@ -187,7 +186,7 @@ public class ProjectBindingResolverTests : IDisposable
         }, CancellationToken.None);
 
         Assert.NotNull(exportRename);
-        Assert.Single(exportRename!.Changes![new Uri(ToUri(lib))]);
+        Assert.Single(exportRename.Changes![new Uri(ToUri(lib))]);
         var mainEdits = exportRename.Changes![new Uri(ToUri(main))].ToList();
         var mainEdit = Assert.Single(mainEdits);
         Assert.Equal(0, mainEdit.Range.Start.Line);
@@ -213,7 +212,7 @@ public class ProjectBindingResolverTests : IDisposable
         var memberBinding = resolver.ResolveAt(file, 1, 15);
 
         Assert.NotNull(memberBinding);
-        Assert.Equal(BindingKind.ModuleAliasMember, memberBinding!.Kind);
+        Assert.Equal(BindingKind.ModuleAliasMember, memberBinding.Kind);
         Assert.Equal(ToUri(lib), memberBinding.Symbol.Location.Uri);
 
         var handler = new RenameHandler(manager, index);
@@ -225,7 +224,7 @@ public class ProjectBindingResolverTests : IDisposable
         }, CancellationToken.None);
 
         Assert.NotNull(memberRename);
-        Assert.Single(memberRename!.Changes![new Uri(ToUri(lib))]);
+        Assert.Single(memberRename.Changes![new Uri(ToUri(lib))]);
         var memberEdit = Assert.Single(memberRename.Changes![new Uri(ToUri(main))]);
         Assert.Equal(1, memberEdit.Range.Start.Line);
         Assert.Equal("calculate", memberEdit.NewText);
@@ -238,7 +237,7 @@ public class ProjectBindingResolverTests : IDisposable
         }, CancellationToken.None);
 
         Assert.NotNull(aliasRename);
-        Assert.Equal([ToUri(main)], aliasRename!.Changes!.Select(pair => pair.Key.ToString()));
+        Assert.Equal([ToUri(main)], aliasRename.Changes!.Select(pair => pair.Key.ToString()));
         var aliasEdits = aliasRename.Changes![new Uri(ToUri(main))].ToList();
         Assert.Equal(2, aliasEdits.Count);
         Assert.All(aliasEdits, edit => Assert.Equal("m", edit.NewText));
@@ -260,7 +259,7 @@ public class ProjectBindingResolverTests : IDisposable
         var binding = resolver.ResolveAt(file, 0, 12);
 
         Assert.NotNull(binding);
-        Assert.True(binding!.IsSpeculative);
+        Assert.True(binding.IsSpeculative);
         Assert.Equal(ToUri(defs), binding.Symbol.Location.Uri);
 
         var handler = new RenameHandler(manager, index);
@@ -280,9 +279,9 @@ public class ProjectBindingResolverTests : IDisposable
             Position = new Position(0, 12)
         }, CancellationToken.None);
         Assert.NotNull(hover);
-        var markup = hover!.Contents.MarkupContent;
+        var markup = hover.Contents.MarkupContent;
         Assert.NotNull(markup);
-        Assert.Contains("推测", markup!.Value);
+        Assert.Contains("推测", markup.Value);
     }
 
     [Fact]

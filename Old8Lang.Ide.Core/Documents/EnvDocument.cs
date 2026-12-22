@@ -244,8 +244,7 @@ public sealed class EnvDocument
                     if (seen.Add(key)) keys.Add(key);
                 }
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 // 模板文件不可读时忽略
             }
         }

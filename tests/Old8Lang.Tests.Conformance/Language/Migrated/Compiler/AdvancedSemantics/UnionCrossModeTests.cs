@@ -1,7 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
-using Xunit;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.AdvancedSemantics;
 
@@ -61,26 +57,13 @@ public class UnionCrossModeTests
             var mainPath = Path.Combine(tempDir, "main.old8");
             File.WriteAllText(mainPath, mainCode);
 
-            var interpreter = Capture(() =>
-            {
-                var interp = new LangInterpreter();
-                interp.Build(mainCode, mainPath).Run(interp.Manager);
-            });
+            var interpreter = MigratedConformanceBridge.Interpreter(mainCode, mainPath).Trim();
             Assert.Equal(expected, interpreter);
 
-            var il = Capture(() =>
-            {
-                var interp = new LangInterpreter();
-                Old8Lang.Compiler.Compiler.Compile(interp.Build(mainCode, mainPath), mainPath, interp)();
-            });
+            var il = MigratedConformanceBridge.Il(mainCode, mainPath);
             Assert.Equal(expected, NormalizeIl(il));
 
-            var vm = Capture(() =>
-            {
-                var interp = new LangInterpreter();
-                var bytecode = new BytecodeCompiler().Compile(interp.Build(mainCode, mainPath));
-                new VM(bytecode, baseDirectory: tempDir).Execute();
-            });
+            var vm = MigratedConformanceBridge.Vm(mainCode, mainPath, tempDir);
             Assert.Equal(expected, NormalizeVm(vm));
         }
         finally
@@ -92,26 +75,13 @@ public class UnionCrossModeTests
     private static (string Interpreter, string Il, string Vm) RunModesAtPath(
         string mainCode, string mainPath, string workspaceDirectory)
     {
-        var interpreter = Capture(() =>
-        {
-            var interp = new LangInterpreter();
-            interp.Build(mainCode, mainPath).Run(interp.Manager);
-        });
+        var interpreter = MigratedConformanceBridge.Interpreter(mainCode, mainPath).Trim();
 
-        var il = Capture(() =>
-        {
-            var interp = new LangInterpreter();
-            Old8Lang.Compiler.Compiler.Compile(interp.Build(mainCode, mainPath), mainPath, interp)();
-        });
+        var il = NormalizeIl(MigratedConformanceBridge.Il(mainCode, mainPath));
 
-        var vm = Capture(() =>
-        {
-            var interp = new LangInterpreter();
-            var bytecode = new BytecodeCompiler().Compile(interp.Build(mainCode, mainPath));
-            new VM(bytecode, baseDirectory: workspaceDirectory).Execute();
-        });
+        var vm = NormalizeVm(MigratedConformanceBridge.Vm(mainCode, mainPath, workspaceDirectory));
 
-        return (interpreter, NormalizeIl(il), NormalizeVm(vm));
+        return (interpreter, il, vm);
     }
 
     private static void AssertAllModesAtPath(string expected, string mainCode, string mainPath, string workspaceDirectory)

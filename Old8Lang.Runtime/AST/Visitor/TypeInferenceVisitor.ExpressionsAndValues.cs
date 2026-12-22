@@ -1,14 +1,8 @@
-using Old8Lang.AST;
-using Old8Lang.Syntax;
 using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.AnyValues;
-using Old8Lang.AST.Expression.Generators;
 using Old8Lang.AST.Expression.Intermediates;
-using Old8Lang.AST.Expression.Linq;
 using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Expression.OperationHelpers;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler.Specialization;
 using Old8Lang.Execution;
 using Old8Lang.Runtime;
@@ -124,7 +118,7 @@ public partial class TypeInferenceVisitor
                     return method.ReturnType;
                 }
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 忽略错误，回退到 object
             }
@@ -180,7 +174,7 @@ public partial class TypeInferenceVisitor
             }
 
             // 解析泛型类型注解，如 "list<int>" 或 "array<string>"
-            var typeName = node.AssumptionType.Trim().ToLower();
+            var typeName = node.AssumptionType.Trim().ToLowerInvariant();
 
             // 处理可空类型（例如 "int?", "string?"）
             // 在编译器中，可空类型被视为其基础类型（因为.NET的可空类型会自动处理null）
@@ -192,53 +186,8 @@ public partial class TypeInferenceVisitor
             // 检查是否为泛型类型
             if (typeName.Contains('<') && typeName.EndsWith('>'))
             {
-                // 提取泛型类型名称和参数
-                var genericIndex = typeName.IndexOf('<');
-                var baseTypeName = typeName[..genericIndex].Trim();
-                var genericArg = typeName[(genericIndex + 1)..^1].Trim();
-
-                // 首先尝试使用泛型类型解析器解析泛型参数
-                Type argType;
-                if (local.CurrentGenericTypeResolver is not null)
-                {
-                    var resolvedType = local.CurrentGenericTypeResolver.ResolveType(genericArg);
-                    if (resolvedType is not null)
-                    {
-                        argType = resolvedType;
-                    }
-                    else
-                    {
-                        // 回退到基本类型映射
-                        argType = genericArg switch
-                        {
-                            "int" => typeof(int),
-                            "double" => typeof(double),
-                            "string" => typeof(string),
-                            "bool" => typeof(bool),
-                            "char" => typeof(char),
-                            "cancellationtoken" => typeof(CancellationToken),
-                            "cancellationtokensource" => typeof(CancellationTokenSource),
-                            "object" => typeof(object),
-                            _ => typeof(object) // 默认为object
-                        };
-                    }
-                }
-                else
-                {
-                    // 没有泛型解析器时使用基本类型映射
-                    argType = genericArg switch
-                    {
-                        "int" => typeof(int),
-                        "double" => typeof(double),
-                        "string" => typeof(string),
-                        "bool" => typeof(bool),
-                        "char" => typeof(char),
-                        "cancellationtoken" => typeof(CancellationToken),
-                        "cancellationtokensource" => typeof(CancellationTokenSource),
-                        "object" => typeof(object),
-                        _ => typeof(object) // 默认为object
-                    };
-                }
+                // 提取泛型类型名称
+                var baseTypeName = typeName[..typeName.IndexOf('<')].Trim();
 
                 // 返回泛型类型。IL 运行期集合统一用 object 容器（字面量
                 // `{1,2,3}` 生成 List<object>、`[...]` 生成 object[]），
@@ -334,7 +283,7 @@ public partial class TypeInferenceVisitor
                 "cancellationtoken" => typeof(CancellationToken),
                 "cancellationtokensource" => typeof(CancellationTokenSource),
                 "object" => typeof(object),
-                _ => (Type?)null
+                _ => null
             };
 
             if (basicType is not null)
@@ -425,7 +374,7 @@ public partial class TypeInferenceVisitor
     /// <remarks>
     /// <c>void</c> 不会有值，按 <c>object</c> 处理；IL 发射对这类目标本身就会抛运行期错误。
     /// </remarks>
-    public Type? VisitPostfixUpdateExpression(PostfixUpdateExpression node)
+    public Type VisitPostfixUpdateExpression(PostfixUpdateExpression node)
     {
         var targetType = node.Target.Accept(this);
         return targetType is null || targetType == typeof(void) ? typeof(object) : targetType;
@@ -590,7 +539,7 @@ public partial class TypeInferenceVisitor
         // 一元负号 -x：支持 LangObject._neg() 返回类型推断与动态 object 操作数
         if (node.Left is null && node.Opera == LangTokenType.Minus)
         {
-            if (rightType is not null && typeof(Old8Lang.Runtime.LangObject).IsAssignableFrom(rightType))
+            if (rightType is not null && typeof(LangObject).IsAssignableFrom(rightType))
             {
                 return ResolveOperatorReturnType(rightType, "_neg", local);
             }
@@ -799,7 +748,7 @@ public partial class TypeInferenceVisitor
             // 基类方法 / GetType 等特殊方法仍走原有顺序，保证与发射端的语言特判一致。
             if (leftType is TypeBuilder buildingTypeForInference)
             {
-                var pendingReturnType = TryInferPendingClassMethodReturnType(buildingTypeForInference, instance, local, node.Left);
+                var pendingReturnType = PendingClassMethodTypeInference.TryInfer(this, buildingTypeForInference, instance, local, node.Left);
                 if (pendingReturnType is not null)
                 {
                     return pendingReturnType;
@@ -965,7 +914,7 @@ public partial class TypeInferenceVisitor
         {
             // 返回目标类型
             var typeName = rightAsId.IdName;
-            return typeName.ToLower() switch
+            return typeName.ToLowerInvariant() switch
             {
                 "int" => typeof(int),
                 "double" => typeof(double),
@@ -1009,7 +958,7 @@ public partial class TypeInferenceVisitor
         if ((node.Opera == LangTokenType.Plus || node.Opera == LangTokenType.Minus ||
              node.Opera == LangTokenType.Star || node.Opera == LangTokenType.Slash ||
              node.Opera == LangTokenType.Percent || node.Opera == LangTokenType.Caret) &&
-            leftType is not null && typeof(Old8Lang.Runtime.LangObject).IsAssignableFrom(leftType))
+            leftType is not null && typeof(LangObject).IsAssignableFrom(leftType))
         {
             var opMethodName = node.Opera switch
             {

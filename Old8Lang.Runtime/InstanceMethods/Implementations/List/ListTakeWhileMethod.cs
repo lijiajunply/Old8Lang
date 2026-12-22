@@ -49,7 +49,7 @@ public class ListTakeWhileMethod : BaseInstanceMethod, IIlNativeValueInstanceMet
                     break; // 遇到第一个不满足条件的元素就停止
                 }
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 break; // 执行错误也停止
             }
@@ -108,7 +108,7 @@ public class ListTakeWhileMethod : BaseInstanceMethod, IIlNativeValueInstanceMet
                     break; // 遇到第一个不满足条件的元素就停止
                 }
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 break; // 执行错误也停止
             }
@@ -122,7 +122,7 @@ public class ListTakeWhileMethod : BaseInstanceMethod, IIlNativeValueInstanceMet
         return typeof(List<object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is List<object?> list && arguments.Length > 0)
         {
@@ -144,7 +144,7 @@ public class ListTakeWhileMethod : BaseInstanceMethod, IIlNativeValueInstanceMet
                         break;
                     }
                 }
-                catch
+                catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     break;
                 }

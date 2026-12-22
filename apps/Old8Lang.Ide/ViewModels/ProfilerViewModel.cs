@@ -22,31 +22,31 @@ public partial class ProfilerViewModel : ViewModelBase
     private ProfileReportDto? _currentReport;
 
     [ObservableProperty]
-    private string _statusText = "点击“性能分析”以当前模式运行并生成报告。";
+    public partial string StatusText { get; set; } = "点击“性能分析”以当前模式运行并生成报告。";
 
     [ObservableProperty]
-    private bool _isSourceMismatch;
+    public partial bool IsSourceMismatch { get; set; }
 
     [ObservableProperty]
-    private string _executionTimeDisplay = "未采集";
+    public partial string ExecutionTimeDisplay { get; set; } = "未采集";
 
     [ObservableProperty]
-    private string _peakHeapDisplay = "未采集";
+    public partial string PeakHeapDisplay { get; set; } = "未采集";
 
     [ObservableProperty]
-    private string _totalAllocatedDisplay = "未采集";
+    public partial string TotalAllocatedDisplay { get; set; } = "未采集";
 
     [ObservableProperty]
-    private string _gcCountDisplay = "未采集";
+    public partial string GcCountDisplay { get; set; } = "未采集";
 
     [ObservableProperty]
-    private string _functionCallsDisplay = "未采集";
+    public partial string FunctionCallsDisplay { get; set; } = "未采集";
 
     [ObservableProperty]
-    private string _cacheHitRateDisplay = "未采集";
+    public partial string CacheHitRateDisplay { get; set; } = "未采集";
 
     [ObservableProperty]
-    private string _heapChartHint = "无内存采样数据（当前模式未采集内存历史）";
+    public partial string HeapChartHint { get; set; } = "无内存采样数据（当前模式未采集内存历史）";
 
     public ObservableCollection<Point> HeapChartPoints { get; } = [];
     public ObservableCollection<FunctionBarItem> TopFunctions { get; } = [];

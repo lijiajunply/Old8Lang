@@ -1,7 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -13,14 +10,7 @@ public class SliceAssignmentCrossModeTests
 {
     private static void RunAllThreeModes(string code)
     {
-        var interp = new LangInterpreter();
-        interp.Build(code).Run(interp.Manager);
-
-        var ilInterp = new LangInterpreter();
-        Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "test", ilInterp)();
-
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        new VM(bytecode).Execute();
+        MigratedConformanceBridge.VerifyAllModes(code);
     }
 
     [Fact]
@@ -92,18 +82,16 @@ public class SliceAssignmentCrossModeTests
 
     private static void AssertAllThreeModesThrow(string code, string message)
     {
-        var interpreter = new LangInterpreter();
         var interpreted = Assert.ThrowsAny<Old8Exception>(() =>
-            interpreter.Build(code).Run(interpreter.Manager));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
         Assert.Contains(message, interpreted.Message);
 
-        var ilInterpreter = new LangInterpreter();
         var compiled = Assert.ThrowsAny<Old8Exception>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter)());
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code));
         Assert.Contains(message, compiled.Message);
 
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        var virtualMachine = Assert.ThrowsAny<Old8Exception>(() => new VM(bytecode).Execute());
+        var virtualMachine = Assert.ThrowsAny<Old8Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
         Assert.Contains(message, virtualMachine.Message);
     }
 }

@@ -1,11 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.Loader;
-using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.Value;
-using Old8Lang.Bytecode;
 using Old8Lang.Compiler.Persistence;
-using Old8Lang.Hosting;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Functions;
 
@@ -18,38 +13,20 @@ namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Functions;
 [Collection("Sequential")]
 public class MultiClosureSharedCaptureTests
 {
-    private static int RunInterpreterInt(string code, string varName = "result")
+    private static int RunModeInt(ExecutionMode mode, string code, string varName = "result")
     {
-        var host = new Old8HostBuilder().Build();
-        var interp = host.CreateInterpreter();
-        var ast = interp.Build(code);
-        ast.Run(interp.Manager);
-        var val = interp.Manager.GetValue(new LangId(varName));
-        return Assert.IsType<IntLangValue>(val).Value;
+        var output = MigratedConformanceBridge.ThrowingRun(mode, code + $"\nPrintLine({varName})");
+        return int.Parse(output.Trim());
     }
 
-    private static int RunIlInt(string code, string varName = "result")
-    {
-        var host = new Old8HostBuilder().Build();
-        var interp = host.CreateInterpreter();
-        var ast = interp.Build(code);
-        var action = Old8Lang.Compiler.Compiler.Compile(ast, "multi_closure_test.old8", interp);
-        action();
-        var val = interp.Manager.GetValue(new LangId(varName));
-        return Assert.IsType<IntLangValue>(val).Value;
-    }
+    private static int RunInterpreterInt(string code, string varName = "result") =>
+        RunModeInt(ExecutionMode.Interpreter, code, varName);
 
-    private static int RunVmInt(string code, string varName = "result")
-    {
-        var host = new Old8HostBuilder().Build();
-        var interp = host.CreateInterpreter();
-        var ast = interp.Build(code);
-        var bytecode = new BytecodeCompiler().Compile(ast);
-        var vm = new Bytecode.VM.VirtualMachine(bytecode);
-        vm.Execute();
-        var raw = vm.GetGlobalVariable(varName);
-        return Convert.ToInt32(raw);
-    }
+    private static int RunIlInt(string code, string varName = "result") =>
+        RunModeInt(ExecutionMode.Il, code, varName);
+
+    private static int RunVmInt(string code, string varName = "result") =>
+        RunModeInt(ExecutionMode.Vm, code, varName);
 
     private static async Task RunPersistedDllAsync(string code, string expectedOutput)
     {
@@ -58,9 +35,7 @@ public class MultiClosureSharedCaptureTests
         try
         {
             var dllPath = Path.Combine(tempDir, "MultiClosureDll.dll");
-            var host = new Old8HostBuilder().Build();
-            var interp = host.CreateInterpreter();
-            var result = PersistedIlCompiler.CompileToDll(
+            var result = MigratedHostInspection.CompilePersistedDll(
                 code,
                 new DllCompilationOptions
                 {
@@ -69,8 +44,7 @@ public class MultiClosureSharedCaptureTests
                     GenerateRuntimeConfig = true,
                     GenerateDepsJson = true,
                     CopyRuntimeDependencies = true
-                },
-                interp);
+                });
 
             Assert.True(result.Success, result.ErrorMessage);
             Assert.True(File.Exists(dllPath));
@@ -127,7 +101,7 @@ public class MultiClosureSharedCaptureTests
         {
             if (Directory.Exists(tempDir))
             {
-                try { Directory.Delete(tempDir, recursive: true); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+                try { Directory.Delete(tempDir, recursive: true); } catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) { Trace.TraceWarning("{0}", caughtException); }
             }
         }
     }

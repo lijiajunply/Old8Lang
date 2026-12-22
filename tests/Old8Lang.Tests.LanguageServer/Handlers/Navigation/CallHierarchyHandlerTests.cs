@@ -232,8 +232,7 @@ public class CallHierarchyHandlerTests
             {
                 Directory.Delete(root, recursive: true);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 // 忽略临时目录清理失败
             }
         }

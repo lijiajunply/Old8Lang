@@ -25,7 +25,7 @@ public class TypeLangValueReflectionRetainedTests
 
         // Act & Assert
         var ast = interpreter.Build(code);
-        Assert.Throws<Old8Lang.Error.InvalidOperationError>(() => ast.Run(interpreter.Manager));
+        Assert.Throws<Error.InvalidOperationError>(() => ast.Run(interpreter.Manager));
     }
 
     #endregion

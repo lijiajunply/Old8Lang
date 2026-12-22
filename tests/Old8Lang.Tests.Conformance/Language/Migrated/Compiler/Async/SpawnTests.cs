@@ -1,4 +1,3 @@
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Async;
 
@@ -10,21 +9,8 @@ public class SpawnTests
 {
     private static void CompileAndRun(string code)
     {
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code);
-        var prevVerification = Old8Lang.Compiler.Compiler.IlVerificationEnabled;
-        Old8Lang.Compiler.Compiler.IlVerificationEnabled = false;
-        Action compiledAction;
-        try
-        {
-            compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
-        }
-        finally
-        {
-            Old8Lang.Compiler.Compiler.IlVerificationEnabled = prevVerification;
-        }
-
-        var exception = Record.Exception(() => compiledAction());
+        var exception = Record.Exception(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "test"));
         Assert.Null(exception);
     }
 
@@ -43,41 +29,9 @@ public class SpawnTests
             PrintLine(t.Join())
             """;
 
-        static string Capture(Action run)
-        {
-            var original = TestOutput.Out;
-            using var writer = new StringWriter();
-            TestOutput.SetOut(writer);
-            try
-            {
-                run();
-                return string.Join(
-                        "\n",
-                        writer.ToString()
-                            .Split('\n')
-                            .Where(line => !line.StartsWith("[编译信息]", StringComparison.Ordinal)))
-                    .Trim();
-            }
-            finally
-            {
-                TestOutput.SetOut(original);
-            }
-        }
-
-        var interpreter = new LangInterpreter();
-        var interpreted = Capture(() =>
-        {
-            var ast = interpreter.Build(code);
-            ast.Run(interpreter.Manager);
-        });
-
-        var ilInterpreter = new LangInterpreter();
-        var ilAst = ilInterpreter.Build(code);
-        var compiled = Capture(() => Old8Lang.Compiler.Compiler.Compile(ilAst, "test", ilInterpreter)());
-
-        var vm = new Old8Lang.Bytecode.VM.VirtualMachine(
-            new Old8Lang.Bytecode.BytecodeCompiler().Compile(new LangInterpreter().Build(code)));
-        var virtualMachine = Capture(() => vm.Execute());
+        var interpreted = MigratedConformanceBridge.Interpreter(code).Trim();
+        var compiled = MigratedConformanceBridge.Il(code, "test").Trim();
+        var virtualMachine = MigratedConformanceBridge.Vm(code).Trim();
 
         Assert.Equal("15", interpreted);
         Assert.Equal(interpreted, compiled);

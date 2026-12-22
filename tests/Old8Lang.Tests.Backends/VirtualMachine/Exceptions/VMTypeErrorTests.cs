@@ -21,17 +21,16 @@ public class VMTypeErrorTests(ITestOutputHelper output)
             var bytecodeFile = compiler.Compile(ast);
 
             var vm = new Bytecode.VM.VirtualMachine(bytecodeFile);
-            var exception = Assert.ThrowsAny<System.Exception>(() => vm.Execute());
+            var exception = Assert.ThrowsAny<Exception>(() => vm.Execute());
             output.WriteLine($"Exception type: {exception.GetType().Name}");
             output.WriteLine($"Exception message: {exception.Message}");
         }
-        catch (System.Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             // 编译时异常也是有效的类型错误
             output.WriteLine($"Exception type: {ex.GetType().Name}");
             output.WriteLine($"Exception message: {ex.Message}");
             // 重新抛出以确保测试通过
-            return;
         }
     }
 

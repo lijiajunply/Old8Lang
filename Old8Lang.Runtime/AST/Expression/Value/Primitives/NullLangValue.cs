@@ -22,7 +22,7 @@ public partial class NullLangValue(SourcePosition position = default) : LangValu
     public static readonly NullLangValue Instance = new();
 
     /// <summary>
-    /// 语言显示形式与字面量一致（小写 null）。类型名仍是 <c>Null</c>（<see cref="TypeToString"/>）。
+    /// 语言显示形式与字面量一致（小写 null）。类型名仍是 <c>Null</c>（<c>TypeToString</c>）。
     /// </summary>
     public override string ToString() => "null";
 

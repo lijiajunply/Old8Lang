@@ -1,10 +1,8 @@
 using System.Reflection;
 using System.Reflection.Emit;
 using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler.Helpers;
 using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
@@ -319,7 +317,7 @@ public partial class CompilerVisitor
                 .GetMethods(BindingFlags.Public | BindingFlags.Instance)
                 .Where(method => method.Name == "init")];
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             candidates = [];
         }

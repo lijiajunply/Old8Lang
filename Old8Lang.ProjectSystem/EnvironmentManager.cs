@@ -117,8 +117,7 @@ public class EnvironmentManager
                 }
             }
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             Console.WriteLine($"Warning: Failed to load {fileName}: {ex.Message}");
         }
     }

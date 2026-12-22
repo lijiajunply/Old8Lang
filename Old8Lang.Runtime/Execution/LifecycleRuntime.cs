@@ -24,7 +24,7 @@ public static class LifecycleRuntime
     /// <summary>把清理阶段捕获到的异常打印到 stderr（不传播）。</summary>
     public static void ReportDeferFailure(Exception exception)
     {
-        Old8Lang.Runtime.ExecutionOutput.ErrorWriteLine(DeferExceptionPrefix + exception.Message);
+        ExecutionOutput.ErrorWriteLine(DeferExceptionPrefix + exception.Message);
     }
 
     /// <summary>
@@ -59,8 +59,7 @@ public static class LifecycleRuntime
         {
             ReportDeferFailure(ex.InnerException);
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException)) {
             ReportDeferFailure(ex);
         }
     }
@@ -102,7 +101,7 @@ public sealed class DeferredStack
             {
                 LifecycleRuntime.ReportDeferFailure(ex.InnerException);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 LifecycleRuntime.ReportDeferFailure(ex);
             }

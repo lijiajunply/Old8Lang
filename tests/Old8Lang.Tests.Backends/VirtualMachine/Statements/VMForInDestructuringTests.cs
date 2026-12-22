@@ -131,7 +131,7 @@ public class VMForInDestructuringTests
     [Fact]
     public void ForIn_TwoIdentifiersOverNonPairCollection_ReportsClearError()
     {
-        var exception = Assert.Throws<Old8Lang.Error.TypeError>(() =>
+        var exception = Assert.Throws<Error.TypeError>(() =>
             ExecuteVm("""
                 for a, b in [1, 2, 3] {
                     print(a)

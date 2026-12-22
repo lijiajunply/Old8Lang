@@ -20,7 +20,7 @@ public partial class VirtualMachine
         // 极热路径：32 位整数加法，溢出时升级为 long
         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Int)
         {
-            long fastResult = (long)a.AsInt + (long)b.AsInt;
+            long fastResult = (long)a.AsInt + b.AsInt;
             if (fastResult is > int.MaxValue or < int.MinValue)
             {
                 return VmValue.FromLong(fastResult);
@@ -42,10 +42,10 @@ public partial class VirtualMachine
             return VmValue.FromLong(a.AsLong + b.AsLong);
 
         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Long)
-            return VmValue.FromLong((long)a.AsInt + b.AsLong);
+            return VmValue.FromLong(a.AsInt + b.AsLong);
 
         if (a.Kind == VmValueKind.Long && b.Kind == VmValueKind.Int)
-            return VmValue.FromLong(a.AsLong + (long)b.AsInt);
+            return VmValue.FromLong(a.AsLong + b.AsInt);
 
         if (a.Kind == VmValueKind.Long && b.Kind == VmValueKind.Double)
             return VmValue.FromDouble(a.AsLong + b.AsDouble);
@@ -57,7 +57,7 @@ public partial class VirtualMachine
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private object? AddSlow(object? a, object? b)
+    private object AddSlow(object? a, object? b)
     {
         // 检查是否是 BytecodeObjectInstance（运算符重载）
         if (a is BytecodeObjectInstance objA)
@@ -149,7 +149,7 @@ public partial class VirtualMachine
         // 与 Add / Mul 同一口径：VM 保留 64 位整数，而不是 32 位 unchecked 回绕。
         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Int)
         {
-            long fastResult = (long)a.AsInt - (long)b.AsInt;
+            long fastResult = (long)a.AsInt - b.AsInt;
             if (fastResult is > int.MaxValue or < int.MinValue)
             {
                 return VmValue.FromLong(fastResult);
@@ -171,10 +171,10 @@ public partial class VirtualMachine
             return VmValue.FromLong(a.AsLong - b.AsLong);
 
         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Long)
-            return VmValue.FromLong((long)a.AsInt - b.AsLong);
+            return VmValue.FromLong(a.AsInt - b.AsLong);
 
         if (a.Kind == VmValueKind.Long && b.Kind == VmValueKind.Int)
-            return VmValue.FromLong(a.AsLong - (long)b.AsInt);
+            return VmValue.FromLong(a.AsLong - b.AsInt);
 
         if (a.Kind == VmValueKind.Long && b.Kind == VmValueKind.Double)
             return VmValue.FromDouble(a.AsLong - b.AsDouble);
@@ -186,7 +186,7 @@ public partial class VirtualMachine
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private object? SubSlow(object? a, object? b)
+    private object SubSlow(object? a, object? b)
     {
         // 检查是否是 BytecodeObjectInstance（运算符重载）
         if (a is BytecodeObjectInstance objA)
@@ -233,7 +233,7 @@ public partial class VirtualMachine
     {
         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Int)
         {
-            long fastResult = (long)a.AsInt * (long)b.AsInt;
+            long fastResult = (long)a.AsInt * b.AsInt;
             if (fastResult is > int.MaxValue or < int.MinValue)
             {
                 return VmValue.FromLong(fastResult);
@@ -255,10 +255,10 @@ public partial class VirtualMachine
             return VmValue.FromLong(a.AsLong * b.AsLong);
 
         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Long)
-            return VmValue.FromLong((long)a.AsInt * b.AsLong);
+            return VmValue.FromLong(a.AsInt * b.AsLong);
 
         if (a.Kind == VmValueKind.Long && b.Kind == VmValueKind.Int)
-            return VmValue.FromLong(a.AsLong * (long)b.AsInt);
+            return VmValue.FromLong(a.AsLong * b.AsInt);
 
         if (a.Kind == VmValueKind.Long && b.Kind == VmValueKind.Double)
             return VmValue.FromDouble(a.AsLong * b.AsDouble);
@@ -270,7 +270,7 @@ public partial class VirtualMachine
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private object? MulSlow(object? a, object? b)
+    private object MulSlow(object? a, object? b)
     {
         // 检查是否是 BytecodeObjectInstance（运算符重载）
         if (a is BytecodeObjectInstance objA)
@@ -392,10 +392,10 @@ public partial class VirtualMachine
             return VmValue.FromLong(a.AsLong / b.AsLong);
 
         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Long)
-            return VmValue.FromLong((long)a.AsInt / b.AsLong);
+            return VmValue.FromLong(a.AsInt / b.AsLong);
 
         if (a.Kind == VmValueKind.Long && b.Kind == VmValueKind.Int)
-            return VmValue.FromLong(a.AsLong / (long)b.AsInt);
+            return VmValue.FromLong(a.AsLong / b.AsInt);
 
         if (a.Kind == VmValueKind.Long && b.Kind == VmValueKind.Double)
             return VmValue.FromDouble(a.AsLong / b.AsDouble);
@@ -407,7 +407,7 @@ public partial class VirtualMachine
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private object? DivSlow(object? a, object? b)
+    private object DivSlow(object? a, object? b)
     {
         // 检查是否是 BytecodeObjectInstance（运算符重载）
         if (a is BytecodeObjectInstance objA)
@@ -462,7 +462,7 @@ public partial class VirtualMachine
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private object? ModSlow(object? a, object? b)
+    private object ModSlow(object? a, object? b)
     {
         // 检查是否是 BytecodeObjectInstance（运算符重载）
         if (a is BytecodeObjectInstance objA)

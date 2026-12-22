@@ -38,8 +38,6 @@ public class FunctionParser(
 
         var isExpressionBody = false;
         SourcePosition? arrowPosition = null;
-        SourcePosition? expressionBodyPosition = null;
-        SourcePosition? expressionBodyEndPosition = null;
 
         if (hasPostfixReturnType)
         {
@@ -65,9 +63,8 @@ public class FunctionParser(
                 var (exprBlock, bodyArrow, bodyStart, bodyEnd) =
                     ParseExpressionFunctionBodyInParameterScope(arrowPos, parameters);
                 arrowPosition = bodyArrow;
-                expressionBodyPosition = bodyStart;
-                expressionBodyEndPosition = bodyEnd;
-                isExpressionBody = true;
+                var expressionBodyPosition = bodyStart;
+                var expressionBodyEndPosition = bodyEnd;
                 return BuildFuncInit(exprBlock, true, arrowPosition, expressionBodyPosition,
                     expressionBodyEndPosition);
             }
@@ -122,9 +119,8 @@ public class FunctionParser(
                 var (exprBlock, bodyArrow, bodyStart, bodyEnd) =
                     ParseExpressionFunctionBodyInParameterScope(arrowPos, parameters);
                 arrowPosition = bodyArrow;
-                expressionBodyPosition = bodyStart;
-                expressionBodyEndPosition = bodyEnd;
-                isExpressionBody = true;
+                var expressionBodyPosition = bodyStart;
+                var expressionBodyEndPosition = bodyEnd;
                 return BuildFuncInit(exprBlock, true, arrowPosition, expressionBodyPosition,
                     expressionBodyEndPosition);
             }
@@ -435,6 +431,7 @@ public class FunctionParser(
     /// </summary>
     private bool IsLegacyArrowReturnWithContract(SourcePosition arrowPosition)
     {
+        _ = arrowPosition;
         if (CurrentToken.Type != LangTokenType.Arrow)
         {
             return false;
@@ -709,6 +706,7 @@ public class FunctionParser(
     /// </summary>
     private void ValidateContractClauseShape(List<ContractClauseSyntax> clauses)
     {
+        _ = clauses;
         // 规约子句中的 Predicate 类型、绑定名字与允许操作由 Runtime 绑定阶段统一校验。
     }
 
@@ -1050,7 +1048,7 @@ public class FunctionParser(
     /// </summary>
     /// <returns>泛型类型注解字符串（包括 &lt; 和 >）</returns>
     /// <summary>
-    /// 解析复杂类型注解（支持联合类型 A | B 和交叉类型 A & B）
+    /// 解析复杂类型注解（支持联合类型 A | B 和交叉类型 A &amp; B）
     /// 停止条件：遇到 &lt;-, ,, ), }, where, {, ; 等终止符
     /// </summary>
     public string ParseComplexTypeAnnotation()
@@ -1224,8 +1222,8 @@ public class FunctionParser(
 
     /// <summary>
     /// 解析 where 子句
-    /// 语法：where T: IComparable | where T: IComparable & ICloneable | where T: IComparable, U: ICloneable
-    /// 支持：where T: new() & class & IComparable
+    /// 语法：where T: IComparable | where T: IComparable &amp; ICloneable | where T: IComparable, U: ICloneable
+    /// 支持：where T: new() &amp; class &amp; IComparable
     /// </summary>
     /// <param name="genericParameters">泛型参数列表的引用，将在其中更新约束</param>
     internal void ParseWhereClause(ref List<GenericParameter>? genericParameters) =>

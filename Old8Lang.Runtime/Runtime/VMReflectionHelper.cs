@@ -78,7 +78,7 @@ public static class VMReflectionHelper
     /// </remarks>
     public static string DescribeValueType(object? value)
     {
-        if (Old8Lang.Error.Enhanced.BusinessErrorRuntime.GetTypeName(value) is { } businessType)
+        if (Error.Enhanced.BusinessErrorRuntime.GetTypeName(value) is { } businessType)
         {
             return businessType;
         }
@@ -89,8 +89,8 @@ public static class VMReflectionHelper
             BytecodeObjectInstance instance => instance.ClassName,
             // IL 模式把运行期错误绑定成 ExceptionWrapper，类型名取被包装的语言错误名
             // （如 ZeroDivisionError），让 typeof(e) 与解释器/虚拟机一致。
-            Old8Lang.Runtime.IlSupport.ExceptionWrapper wrapper => wrapper.TypeName,
-            Old8Lang.Error.Old8Exception old8 => Old8Lang.Error.Enhanced.LangErrorTypes.DescribeException(old8).Name,
+            ExceptionWrapper wrapper => wrapper.TypeName,
+            Error.Old8Exception old8 => Error.Enhanced.LangErrorTypes.DescribeException(old8).Name,
             LangValueType langValue => langValue.TypeToString(),
             // object[] 也实现 IList，必须排在集合分支之前
             object[] => "Array",
@@ -100,7 +100,7 @@ public static class VMReflectionHelper
             bool => "Bool",
             char => "Char",
             // 枚举值在三种模式下都按底层整数对待（与 EnumLangValue.TypeToString 一致）
-            System.Enum => "Int",
+            Enum => "Int",
             int => "Int",
             double => "Double",
             string => "String",
@@ -122,7 +122,7 @@ public static class VMReflectionHelper
             return "Null";
         }
 
-        if (Old8Lang.Error.Enhanced.BusinessErrorRuntime.TryGetInfo(type, out var businessInfo))
+        if (Error.Enhanced.BusinessErrorRuntime.TryGetInfo(type, out var businessInfo))
         {
             return businessInfo.ClassName;
         }
@@ -191,7 +191,7 @@ public static class VMReflectionHelper
     /// </summary>
     public static List<string> GetAllMethodNames(IVirtualMachine vm, ClassMetadata classMetadata)
     {
-        var methodNames = new List<string>();
+        List<string> methodNames = [];
         foreach (var metadata in EnumerateClassChain(vm, classMetadata))
         {
             AddDistinct(methodNames, metadata.Methods.Select(m => m.Name));
@@ -206,7 +206,7 @@ public static class VMReflectionHelper
     /// </summary>
     public static List<string> GetAllFieldNames(IVirtualMachine vm, ClassMetadata classMetadata)
     {
-        var fieldNames = new List<string>();
+        List<string> fieldNames = [];
         // 继承链自底向上枚举，字段按「祖先 → 子类」顺序输出，与解释器/IL 的类型元数据一致。
         foreach (var metadata in EnumerateClassChain(vm, classMetadata).Reverse())
         {
@@ -290,14 +290,14 @@ public static class VMReflectionHelper
     /// </summary>
     public static List<(string, object?)> CreateMethodInfoTuples(MethodMetadata method)
     {
-        return new List<(string, object?)>
-        {
+        return
+        [
             ("name", method.Name),
             ("isStatic", method.IsStatic),
             ("isPublic", method.AccessModifier == AccessModifier.Public),
             ("isPrivate", method.AccessModifier == AccessModifier.Private),
             ("parameterCount", method.Function.Parameters.Count)
-        };
+        ];
     }
 
     /// <summary>
@@ -305,13 +305,13 @@ public static class VMReflectionHelper
     /// </summary>
     public static List<(string, object?)> CreateFieldInfoTuples(FieldMetadata field)
     {
-        return new List<(string, object?)>
-        {
+        return
+        [
             ("name", field.Name),
             ("isStatic", field.IsStatic),
             ("isPublic", field.AccessModifier == AccessModifier.Public),
             ("isPrivate", field.AccessModifier == AccessModifier.Private)
-        };
+        ];
     }
 
     /// <summary>
@@ -324,7 +324,7 @@ public static class VMReflectionHelper
     /// </remarks>
     public static List<string> GetAllTypeNames(IVirtualMachine vm)
     {
-        var typeNames = new List<string>();
+        List<string> typeNames = [];
 
         // 遍历全局变量，查找所有 ClassMetadata
         foreach (var (name, value) in vm.GetAllGlobalVariables())
@@ -427,6 +427,6 @@ public static class VMReflectionHelper
     public static List<string> GetInterfaces(IVirtualMachine vm, string className)
     {
         // VM 模式下暂不支持接口，返回空列表
-        return new List<string>();
+        return [];
     }
 }

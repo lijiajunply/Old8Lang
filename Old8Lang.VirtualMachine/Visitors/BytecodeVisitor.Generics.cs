@@ -4,9 +4,6 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
-using Old8Lang.Execution;
-using Old8Lang.Syntax;
-using Old8Lang.TypeSystem;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -301,7 +298,7 @@ public partial class BytecodeVisitor
     }
 
     private List<UnionTagMetadata> ToUnionTagMetadata(
-        IEnumerable<Old8Lang.AST.Statement.UnionTagSyntax> tags,
+        IEnumerable<Statement.UnionTagSyntax> tags,
         Dictionary<string, string>? typeMapping = null) =>
         [.. tags.Select(tag => new UnionTagMetadata
         {
@@ -454,6 +451,7 @@ public partial class BytecodeVisitor
     /// <summary>
     /// 验证泛型约束
     /// </summary>
+    /// <param name="node">参数。</param>
     /// <param name="genericParameters">泛型参数列表</param>
     /// <param name="typeMapping">类型参数映射</param>
     private void ValidateGenericConstraints(List<GenericParameter> genericParameters,

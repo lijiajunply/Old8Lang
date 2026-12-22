@@ -218,7 +218,7 @@ public static class LangErrorBridge
             : null;
 
         Exception exception;
-        LangThrowRecord? record = null;
+        LangThrowRecord? record;
         LangThrowRecord? previousRecord = null;
         object? thrownPayload = value;
         switch (value)
@@ -690,7 +690,7 @@ public static class LangErrorBridge
                 position: position),
             Dictionary<string, object?> dictionary => ToDictionaryValue(dictionary, position),
             List<object?> list => new ListLangValue(list
-                .Select(item => (LangValueType)ToLangValue(item, position)).ToList(), position: position),
+                .Select(item => ToLangValue(item, position)).ToList(), position: position),
             _ => new StringLangValue(value.ToString() ?? string.Empty, position)
         };
     }

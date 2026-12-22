@@ -104,7 +104,7 @@ public class ModuleLoader(CacheManager? cacheManager = null)
                 manager.Path = previousPath;
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             result.Error = ex;
             return result;
@@ -152,8 +152,7 @@ public class ModuleLoader(CacheManager? cacheManager = null)
 
             return result;
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             result.Error = ex;
             return result;
         }

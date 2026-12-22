@@ -132,17 +132,19 @@ public sealed class IdeMargin : AbstractMargin
                     drawingContext.DrawEllipse(null, disabledPen, center, 4.2, 4.2);
                 }
                 else
-                switch (state.State)
                 {
-                    case BreakpointState.Verified:
-                        drawingContext.DrawEllipse(breakpointBrush, null, center, 4.6, 4.6);
-                        break;
-                    case BreakpointState.Rejected:
-                        DrawDiamond(drawingContext, center, rejectedBrush, IsHighContrast);
-                        break;
-                    default:
-                        drawingContext.DrawEllipse(null, pendingPen, center, 4.2, 4.2);
-                        break;
+                    switch (state.State)
+                    {
+                        case BreakpointState.Verified:
+                            drawingContext.DrawEllipse(breakpointBrush, null, center, 4.6, 4.6);
+                            break;
+                        case BreakpointState.Rejected:
+                            DrawDiamond(drawingContext, center, rejectedBrush, IsHighContrast);
+                            break;
+                        default:
+                            drawingContext.DrawEllipse(null, pendingPen, center, 4.2, 4.2);
+                            break;
+                    }
                 }
             }
             else if (_previewLine == lineNumber && script is null)
@@ -466,7 +468,7 @@ public sealed class IdeMargin : AbstractMargin
         var geometry = new StreamGeometry();
         using (var ctx = geometry.Open())
         {
-            ctx.BeginFigure(new Point(center.X, center.Y - 5), true);
+            ctx.BeginFigure(new Point(center.X, center.Y - 5));
             ctx.LineTo(new Point(center.X + 4.5, center.Y));
             ctx.LineTo(new Point(center.X, center.Y + 5));
             ctx.LineTo(new Point(center.X - 4.5, center.Y));
@@ -481,7 +483,7 @@ public sealed class IdeMargin : AbstractMargin
         var geometry = new StreamGeometry();
         using (var ctx = geometry.Open())
         {
-            ctx.BeginFigure(new Point(center.X - 2.6, center.Y - 4), true);
+            ctx.BeginFigure(new Point(center.X - 2.6, center.Y - 4));
             ctx.LineTo(new Point(center.X + 4, center.Y));
             ctx.LineTo(new Point(center.X - 2.6, center.Y + 4));
             ctx.EndFigure(true);

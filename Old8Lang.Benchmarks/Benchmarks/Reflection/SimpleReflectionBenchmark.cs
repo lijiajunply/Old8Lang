@@ -47,8 +47,8 @@ public class SimpleReflectionBenchmark
         var sw3 = Stopwatch.StartNew();
         for (int i = 0; i < 500000; i++)
         {
-            Math.Sqrt(16.0);
-            Math.Pow(2.0, 3.0);
+            _ = Math.Sqrt(16.0);
+            _ = Math.Pow(2.0, 3.0);
         }
         sw3.Stop();
 

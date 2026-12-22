@@ -847,7 +847,7 @@ public static class LangErrorRuntime
     {
         while (exception is System.Reflection.TargetInvocationException { InnerException: { } inner })
             exception = inner;
-        return exception is Old8Lang.AsyncGeneration.GeneratorAbortException;
+        return exception is AsyncGeneration.GeneratorAbortException;
     }
 
     public static bool IsInternalControlSignal(object? value) =>
@@ -871,7 +871,7 @@ public static class LangErrorRuntime
         // 未映射的宿主异常保持宿主边界：沿用 CLR 类型名与原始消息，不冒充语言 RuntimeError。
         var hostBody = new LangErrorBody(exception.GetType().Name, exception.Message, "RUNTIME_ERROR",
             nativeException: null);
-        return new CapturedLangError(hostBody, null);
+        return new CapturedLangError(hostBody);
     }
 
     public static CapturedLangError CaptureValue(LangValueType value)
@@ -979,7 +979,7 @@ public static class LangErrorRuntime
         if (left is ErrorLangValue)
             return false;
 
-        return left.GetType() == right.GetType() && left.GetValue() is IComparable comparable
+        return left.GetType() == right.GetType() && left.GetValue() is IComparable
             ? left.GetValue() is var lv && right.GetValue() is var rv && Equals(lv, rv)
             : left.GetType() == right.GetType() && Equals(left.GetValue(), right.GetValue());
     }
@@ -1004,10 +1004,11 @@ public static class LangErrorRuntime
     private static CapturedLangError CreateStandaloneWrap(object? nativePayload, LangValueType? langPayload = null,
         SourcePosition? position = null)
     {
+        _ = position;
         var message = DescribeWrappedPayload(nativePayload, langPayload);
         var body = new LangErrorBody("RuntimeError", message, "RUNTIME_ERROR",
             rawValue: langPayload ?? nativePayload, hasRawValue: true);
-        return new CapturedLangError(body, null);
+        return new CapturedLangError(body);
     }
 
     private static string DescribeWrappedPayload(object? payload, LangValueType? langPayload)
@@ -1043,7 +1044,7 @@ public static class LangErrorRuntime
 
         if (payload is null)
             return "null";
-        return "<" + Old8Lang.Runtime.VMReflectionHelper.DescribeValueType(payload) + ">";
+        return "<" + Runtime.VMReflectionHelper.DescribeValueType(payload) + ">";
     }
 
     private static string DescribeLanguageType(LangValueType value)
@@ -1234,9 +1235,9 @@ public static class LangErrorRuntime
     }
 
     public static void StartIsolatedStateMachine<TStateMachine>(
-        ref System.Runtime.CompilerServices.AsyncTaskMethodBuilder<object> builder,
+        ref AsyncTaskMethodBuilder<object> builder,
         ref TStateMachine stateMachine)
-        where TStateMachine : System.Runtime.CompilerServices.IAsyncStateMachine
+        where TStateMachine : IAsyncStateMachine
     {
         using (BeginTaskScope())
         {
@@ -1321,7 +1322,7 @@ public static class LangErrorRuntime
             double => "Double",
             bool => "Bool",
             char => "Char",
-            _ => Old8Lang.Runtime.VMReflectionHelper.DescribeValueType(value),
+            _ => Runtime.VMReflectionHelper.DescribeValueType(value),
         };
     }
 }

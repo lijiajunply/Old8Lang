@@ -1,5 +1,4 @@
 using System.Text;
-using Old8Lang.AST;
 using Old8Lang.AST.Visitor;
 
 namespace Old8Lang.AST.Statement;
@@ -7,7 +6,7 @@ namespace Old8Lang.AST.Statement;
 /// <summary>
 /// 块语句：把声明/导入与普通语句分开保存，保持既有的执行与编译顺序。
 /// </summary>
-public partial class BlockStatement : OldStatement, ISyntaxFeatureHints
+public class BlockStatement : OldStatement, ISyntaxFeatureHints
 {
     SyntaxFeatureHints ISyntaxFeatureHints.SyntaxHints
     {

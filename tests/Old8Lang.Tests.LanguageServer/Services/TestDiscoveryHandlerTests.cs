@@ -20,8 +20,7 @@ public class TestDiscoveryHandlerTests : IDisposable
         {
             Directory.Delete(_root, recursive: true);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略清理失败
         }
     }

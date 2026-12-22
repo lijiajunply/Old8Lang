@@ -1,7 +1,6 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Hosting;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Backends.Compiler.Functions;
 

@@ -18,7 +18,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 public class LangListZipMethod : BaseLangListMethod
 {
     public override string[] Names => ["Zip", "zip"];
-    public override string[]? ParameterNames => ["other", "zipper"];
+    public override string[] ParameterNames => ["other", "zipper"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 2;
 
@@ -34,7 +34,7 @@ public class LangListZipMethod : BaseLangListMethod
         }
 
         var otherItems = otherList.GetItems().ToList();
-        var zippedItems = new List<LangValueType>();
+        List<LangValueType> zippedItems = [];
 
         // 如果提供了 zipper 函数
         if (parameters.Count == 2)
@@ -48,7 +48,7 @@ public class LangListZipMethod : BaseLangListMethod
             int minLength = Math.Min(items.Count, otherItems.Count);
             for (int i = 0; i < minLength; i++)
             {
-                var args = new List<LangExpression> { items[i], otherItems[i] };
+                List<LangExpression> args = [items[i], otherItems[i]];
                 var result = zipper.Run(manager, args);
                 zippedItems.Add(result);
             }
@@ -59,7 +59,7 @@ public class LangListZipMethod : BaseLangListMethod
             int minLength = Math.Min(items.Count, otherItems.Count);
             for (int i = 0; i < minLength; i++)
             {
-                var tuple = new TupleLangValue(new List<LangExpression> { items[i], otherItems[i] }, position);
+                var tuple = new TupleLangValue([items[i], otherItems[i]], position);
                 tuple.ItemValues.Add(items[i]);
                 tuple.ItemValues.Add(otherItems[i]);
                 zippedItems.Add(tuple);
@@ -80,7 +80,7 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
         return typeof(ListLangValue);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         // 获取第一个集合元素
         List<object?> items;
@@ -117,7 +117,7 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
             throw new ArgumentException($"Zip 方法的第一个参数必须实现 ILangList 接口或 IList 接口");
         }
 
-        var zippedItems = new List<object?>();
+        List<object?> zippedItems = [];
         int minLength = Math.Min(items.Count, otherItems.Count);
 
         // 如果提供了 zipper 函数

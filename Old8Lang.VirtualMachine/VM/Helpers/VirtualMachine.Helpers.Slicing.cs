@@ -144,13 +144,4 @@ public partial class VirtualMachine
         return result.ToString();
     }
 
-    /// <summary>
-    /// 重新排列参数以匹配函数参数定义(支持命名参数)
-    /// </summary>
-    /// <param name="function">函数元数据</param>
-    /// <param name="positionalArgs">位置参数</param>
-    /// <param name="namedArgNames">命名参数名称数组</param>
-    /// <param name="namedArgValues">命名参数值数组</param>
-    /// <returns>按函数参数定义顺序排列的参数数组</returns>
-
 }

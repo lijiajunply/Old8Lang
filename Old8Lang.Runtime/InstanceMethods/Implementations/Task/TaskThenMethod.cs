@@ -22,7 +22,7 @@ public class TaskThenMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
 {
     public override string[] Names => ["Then", "then"];
     public override Type TargetType => typeof(TaskLangValue);
-    public override string[]? ParameterNames => ["callback"];
+    public override string[] ParameterNames => ["callback"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 1;
 
@@ -148,7 +148,7 @@ public class TaskThenMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
     /// 虚拟机模式：接收者是 <see cref="TaskLangValue"/>，回调是 VM 函数对象
     /// （<see cref="ClosureValue"/> 或 <see cref="FunctionMetadata"/>）。
     /// </summary>
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is not TaskLangValue task)
         {

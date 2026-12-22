@@ -208,7 +208,7 @@ public static class IlNativeCollectionBridge
         Type? methodType, out object? result)
     {
         result = null;
-        var wrapped = receiver is System.Runtime.CompilerServices.ITuple and not TupleLangValue
+        var wrapped = receiver is System.Runtime.CompilerServices.ITuple
             ? WrapFlatTuple((System.Runtime.CompilerServices.ITuple)receiver)
             : WrapFully(receiver);
         if (wrapped is not (ListLangValue or ArrayLangValue or DictionaryLangValue or TupleLangValue))
@@ -229,7 +229,7 @@ public static class IlNativeCollectionBridge
         }
         else
         {
-            var extensionScope = Old8Lang.Runtime.IlSupport.RuntimeGlobalWriter.CurrentManager?.Extensions;
+            var extensionScope = RuntimeGlobalWriter.CurrentManager?.Extensions;
             method = ScopedInstanceMethodResolver.ResolveMethod(
                 extensionScope, wrapped.GetType(), methodName, argumentExpressions, local: null);
         }

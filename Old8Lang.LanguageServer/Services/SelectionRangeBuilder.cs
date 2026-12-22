@@ -26,8 +26,8 @@ public static class SelectionRangeBuilder
 
         foreach (var position in positions)
         {
-            var line = (int)position.Line;
-            var character = (int)position.Character;
+            var line = position.Line;
+            var character = position.Character;
 
             var candidates = new List<Span>();
 

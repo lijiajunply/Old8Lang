@@ -6,7 +6,7 @@ namespace Old8Lang.InstanceMethods.Core;
 /// <remarks>
 /// 静态类型为 <c>object</c> 的值可能装着字符串/数字；之前直接
 /// <c>unbox.any int</c>，`"1" as int` 抛 InvalidCastException。
-/// 这里包装成语言值后调用 <see cref="LangValueType.Converse"/>，
+/// 这里包装成语言值后调用 <c>LangValueType.Converse</c>，
 /// 与解释器一致（字符串会解析、无法解析时抛 FORMAT_ERROR）。
 /// </remarks>
 public static class IlConversionHelper

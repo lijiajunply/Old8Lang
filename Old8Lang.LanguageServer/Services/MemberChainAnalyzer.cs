@@ -20,7 +20,7 @@ public sealed record MemberChainResult(
 /// 成员链分析器 - 负责解析和推断成员访问链的类型。
 /// 支持多级属性链、方法调用链、继承/Mixin/接口成员、静态访问、this/super 及作用域内局部变量与参数。
 /// </summary>
-public partial class MemberChainAnalyzer(
+public class MemberChainAnalyzer(
     List<LangToken> tokens,
     Dictionary<string, SymbolInfo> symbolTable,
     Position position,
@@ -30,6 +30,8 @@ public partial class MemberChainAnalyzer(
     TokenLineIndex? tokenIndex = null,
     StaticSemanticResult? semanticResult = null)
 {
+    private readonly MemberChainTypeResolver _typeResolver = new(symbolTable, workspaceIndex, documentUri, semanticResult);
+
     public MemberChainAnalyzer(
         DocumentParseResult document,
         Position position,
@@ -352,7 +354,7 @@ public partial class MemberChainAnalyzer(
                 var memberTypeName = StandardLibraryMemberCompletionProvider.ResolveModuleMemberTypeName(
                     moduleName,
                     memberName);
-                currentType = ResolveTypeSymbolOrSequence(memberTypeName);
+                currentType = _typeResolver.ResolveTypeSymbolOrSequence(memberTypeName);
                 isStaticAccess = false;
                 if (currentType == null)
                 {
@@ -374,7 +376,7 @@ public partial class MemberChainAnalyzer(
                 else if (rootSymbol.Kind is SymbolKind.Function or SymbolKind.Method)
                 {
                     var retType = TypeResolver.ExtractRawReturnType(rootSymbol.Type);
-                    currentType = ResolveTypeSymbolOrSequence(retType);
+                    currentType = _typeResolver.ResolveTypeSymbolOrSequence(retType);
                     isStaticAccess = false;
                 }
                 else
@@ -390,7 +392,7 @@ public partial class MemberChainAnalyzer(
             }
             else
             {
-                currentType = GetSymbolType(rootSymbol) ?? ResolveSequenceType(rootSymbol.Type);
+                currentType = _typeResolver.GetSymbolType(rootSymbol) ?? _typeResolver.ResolveSequenceType(rootSymbol.Type);
                 isStaticAccess = false;
             }
 
@@ -439,7 +441,7 @@ public partial class MemberChainAnalyzer(
                         return null;
                     }
 
-                    currentType = ResolveTypeSymbolOrSequence(returnType);
+                    currentType = _typeResolver.ResolveTypeSymbolOrSequence(returnType);
                     if (currentType == null)
                     {
                         return null;
@@ -456,7 +458,7 @@ public partial class MemberChainAnalyzer(
                         return null;
                     }
 
-                    currentType = ResolveTypeSymbolOrSequence(propertyType);
+                    currentType = _typeResolver.ResolveTypeSymbolOrSequence(propertyType);
                     if (currentType == null)
                     {
                         return null;

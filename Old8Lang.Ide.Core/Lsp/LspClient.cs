@@ -130,7 +130,7 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
                 await SendRequestRawAsync(proc, "shutdown", null, cts.Token);
                 await SendNotificationRawAsync(proc, "exit", null, cts.Token);
             }
-            catch
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or OperationCanceledException or TimeoutException or ObjectDisposedException or JsonException or System.Net.Sockets.SocketException or HttpRequestException or InvalidOperationException or ArgumentException)
             {
                 // 忽略关闭期异常，直接终止进程树
             }
@@ -142,8 +142,7 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
                     proc.Kill(entireProcessTree: true);
                 }
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or ObjectDisposedException) {
                 // 忽略已退出
             }
         }
@@ -157,7 +156,7 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
 
         if (_readLoopTask is not null)
         {
-            try { await _readLoopTask.WaitAsync(TimeSpan.FromSeconds(1)); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            try { await _readLoopTask.WaitAsync(TimeSpan.FromSeconds(1)); } catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or OperationCanceledException or TimeoutException or ObjectDisposedException or JsonException or System.Net.Sockets.SocketException or HttpRequestException or InvalidOperationException or ArgumentException) { Trace.TraceWarning("{0}", caughtException); }
             _readLoopTask = null;
         }
 
@@ -246,7 +245,7 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
         {
             await tail.WaitAsync(ct).ConfigureAwait(false);
         }
-        catch
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or OperationCanceledException or TimeoutException or ObjectDisposedException or JsonException or System.Net.Sockets.SocketException or HttpRequestException or InvalidOperationException or ArgumentException)
         {
             // 单次同步失败不阻塞后续请求，诊断与状态由调用方展示。
         }
@@ -268,7 +267,7 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
         {
             await previous.ConfigureAwait(false);
         }
-        catch
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or OperationCanceledException or TimeoutException or ObjectDisposedException or JsonException or System.Net.Sockets.SocketException or HttpRequestException or InvalidOperationException or ArgumentException)
         {
             // 前一条失败不影响后续通知继续发送
         }
@@ -1239,8 +1238,7 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
             if (TraceEnabled) TraceMessage?.Invoke($"[LSP ->] $/cancelRequest (#{requestId})");
             await WriteMessageAsync(proc.StandardInput.BaseStream, payload, CancellationToken.None);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is JsonException or IOException or NotSupportedException or ArgumentException or InvalidOperationException) {
             // 取消通知是最佳努力，请求本身已经以取消结束。
         }
     }
@@ -1311,9 +1309,8 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
                 HandleIncomingMessage(doc.RootElement);
             }
         }
-        catch (OperationCanceledException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
-        catch (Exception ex)
-        {
+        catch (OperationCanceledException caughtException) { Trace.TraceWarning("{0}", caughtException); }
+        catch (Exception ex) when (ex is JsonException or IOException or NotSupportedException or ArgumentException or InvalidOperationException) {
             ServerErrorReceived?.Invoke($"LSP 读取循环异常：{ex.Message}");
         }
     }
@@ -1420,7 +1417,7 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
                 ServerErrorReceived?.Invoke(line);
             }
         }
-        catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or OperationCanceledException or TimeoutException or ObjectDisposedException or JsonException or System.Net.Sockets.SocketException or HttpRequestException or InvalidOperationException or ArgumentException) { Trace.TraceWarning("{0}", caughtException); }
     }
 
     private void FailAllPending(Exception ex)
@@ -1547,8 +1544,7 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
 
             return map.Count > 0 ? new LspWorkspaceEdit(map) : null;
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is JsonException or IOException or NotSupportedException or ArgumentException or InvalidOperationException) {
             return null;
         }
     }

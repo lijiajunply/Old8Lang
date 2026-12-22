@@ -34,7 +34,7 @@ internal static class ParserBenchmarkCorpus
 
     public static string ReadInput(string name)
     {
-        if (!Inputs.Value.TryGetValue(name, out var input))
+        if (!Inputs.Value.TryGetValue(name, out _))
         {
             throw new InvalidOperationException($"基准输入清单中不存在 {name}。");
         }

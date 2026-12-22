@@ -94,7 +94,7 @@ public sealed class GetFunctionInfoFunction : BaseGlobalFunction
                 typeof(ReflectionHelper),
                 nameof(ReflectionHelper.GetFunctionInfo),
                 [typeof(object), typeof(string)]);
-            ilGenerator.Emit(OpCodes.Call, method!);
+            ilGenerator.Emit(OpCodes.Call, method);
         }
         else
         {
@@ -103,7 +103,7 @@ public sealed class GetFunctionInfoFunction : BaseGlobalFunction
                 typeof(ReflectionHelper),
                 nameof(ReflectionHelper.GetFunctionInfo),
                 [typeof(object)]);
-            ilGenerator.Emit(OpCodes.Call, method!);
+            ilGenerator.Emit(OpCodes.Call, method);
         }
     }
 

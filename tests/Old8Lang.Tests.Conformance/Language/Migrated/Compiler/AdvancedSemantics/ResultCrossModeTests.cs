@@ -1,7 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
-using Xunit;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.AdvancedSemantics;
 
@@ -44,33 +40,21 @@ public class ResultCrossModeTests
     private static string NormalizeVm(string stdout) =>
         string.Join('\n', stdout.Split('\n').TakeWhile(line => !line.StartsWith("------------------"))).Trim();
 
-    private static void AssertAllModes(string expected, string code)
+    private static (string Stdout, string Stderr) RunWithStderr(
+        ExecutionMode mode, string code, string fileName, string? sourceBaseDirectory = null)
     {
-        var interpreter = Capture(() =>
+        var (output, stderr, error) = MigratedConformanceBridge.RunOutcomeWithStderr(
+            mode, code, fileName, sourceBaseDirectory);
+        if (error is not null)
         {
-            var interp = new LangInterpreter();
-            interp.Build(code).Run(interp.Manager);
-        });
-        Assert.Equal(expected, interpreter.Stdout);
-        Assert.Empty(interpreter.Stderr);
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+        }
 
-        var il = Capture(() =>
-        {
-            var interp = new LangInterpreter();
-            Old8Lang.Compiler.Compiler.Compile(interp.Build(code), "stage4_result", interp)();
-        });
-        Assert.Equal(expected, NormalizeIl(il.Stdout));
-        Assert.Empty(il.Stderr);
-
-        var vm = Capture(() =>
-        {
-            var vmInterp = new LangInterpreter();
-            var bytecode = new BytecodeCompiler().Compile(vmInterp.Build(code));
-            new VM(bytecode).Execute();
-        });
-        Assert.Equal(expected, NormalizeVm(vm.Stdout));
-        Assert.Empty(vm.Stderr);
+        return (output.Trim(), stderr.Trim());
     }
+
+    private static void AssertAllModes(string expected, string code) =>
+        Assert.Equal(expected, MigratedConformanceBridge.VerifyAllModesAgree(code).Trim());
 
     private static void AssertAllModesInWorkspace(
         string expected, string mainCode, params (string Name, string Code)[] files)
@@ -85,28 +69,15 @@ public class ResultCrossModeTests
             var mainPath = Path.Combine(tempDir, "main.old8");
             File.WriteAllText(mainPath, mainCode);
 
-            var interpreter = Capture(() =>
-            {
-                var interp = new LangInterpreter();
-                interp.Build(mainCode, mainPath).Run(interp.Manager);
-            });
-            Assert.Equal(expected, interpreter.Stdout);
+            var interpreter = RunWithStderr(ExecutionMode.Interpreter, mainCode, mainPath);
+            Assert.Equal(expected, interpreter.Stdout.Trim());
             Assert.Empty(interpreter.Stderr);
 
-            var il = Capture(() =>
-            {
-                var interp = new LangInterpreter();
-                Old8Lang.Compiler.Compiler.Compile(interp.Build(mainCode, mainPath), mainPath, interp)();
-            });
+            var il = RunWithStderr(ExecutionMode.Il, mainCode, mainPath);
             Assert.Equal(expected, NormalizeIl(il.Stdout));
             Assert.Empty(il.Stderr);
 
-            var vm = Capture(() =>
-            {
-                var interp = new LangInterpreter();
-                var bytecode = new BytecodeCompiler().Compile(interp.Build(mainCode, mainPath));
-                new VM(bytecode, baseDirectory: tempDir).Execute();
-            });
+            var vm = RunWithStderr(ExecutionMode.Vm, mainCode, mainPath, tempDir);
             Assert.Equal(expected, NormalizeVm(vm.Stdout));
             Assert.Empty(vm.Stderr);
         }

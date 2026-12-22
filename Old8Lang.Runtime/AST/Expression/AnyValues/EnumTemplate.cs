@@ -8,7 +8,7 @@ namespace Old8Lang.AST.Expression.AnyValues;
 /// <summary>
 /// 枚举模板类，用于存储枚举的定义信息
 /// </summary>
-public partial class EnumTemplate(
+public class EnumTemplate(
     string enumName,
     Dictionary<string, int> members,
     SourcePosition position = default)

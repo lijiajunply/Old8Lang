@@ -1,6 +1,5 @@
 using System.Reflection;
 using System.Reflection.Emit;
-using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.AST.Visitor;
@@ -107,7 +106,7 @@ internal static class PersistedAssemblyHelper
         ILGenerator il,
         LocalManager local,
         string methodName,
-        IReadOnlyList<FuncLangValueIlCompilerExtensions.CapturedLocalValue> capturedValues)
+        IReadOnlyList<FuncLangValueCaptureCellEmitter.CapturedLocalValue> capturedValues)
     {
         var entryType = local.PersistedTypeBuilder!;
         int closureId = Interlocked.Increment(ref _closureCounter);
@@ -147,7 +146,7 @@ internal static class PersistedAssemblyHelper
             }
         }
 
-        var returnType = FuncLangValue.GetItemType(func.BlockStatement, funcLocal);
+        var returnType = FuncReturnTypeInferenceHelper.GetItemType(func.BlockStatement, funcLocal);
         var delegateType = BuildDelegateType(parameterTypes, returnType);
         var delegateCtor = delegateType.GetConstructor([typeof(object), typeof(IntPtr)])!;
 
@@ -242,7 +241,7 @@ internal static class PersistedAssemblyHelper
         // 每个委托实例拥有自己的环境数组；嵌套捕获沿用内存编译的快照语义。
         il.Emit(OpCodes.Newobj, displayCtor);
         il.Emit(OpCodes.Dup);
-        FuncLangValueIlCompilerExtensions.EmitCaptureArray(il, local, capturedValues);
+        FuncLangValueCaptureCellEmitter.EmitCaptureArray(il, local, capturedValues);
         il.Emit(OpCodes.Stfld, environmentField);
 
         il.Emit(OpCodes.Ldftn, invokeMethod);

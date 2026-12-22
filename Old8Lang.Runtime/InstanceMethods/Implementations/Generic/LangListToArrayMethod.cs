@@ -18,7 +18,7 @@ public class LangListToArrayMethod : BaseLangListMethod, IIlNativeValueInstanceM
     public override string[]? ParameterNames => null;
     public override int MinParameterCount => 0;
     public override int MaxParameterCount => 0;
-    public override Type? DeclaredReturnType => typeof(ArrayLangValue);
+    public override Type DeclaredReturnType => typeof(ArrayLangValue);
 
     protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
         VariateManager manager, SourcePosition position)
@@ -88,7 +88,7 @@ public class LangListToArrayMethod : BaseLangListMethod, IIlNativeValueInstanceM
         return typeof(object?[]);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         // 在 VM 模式下，数组表示为 object[]
         if (instance is object[] arr)

@@ -94,15 +94,15 @@ public class IdeShortcutViewModelTests
         {
             var saveAlias = table.GetPlatformAliasText(IdeCommandRegistry.FileSave, ShortcutPreset.VSCode, platform);
             Assert.NotNull(saveAlias);
-            Assert.True(saveAlias!.Contains("Cmd+S") || saveAlias.Contains("Ctrl+S"));
+            Assert.True(saveAlias.Contains("Cmd+S") || saveAlias.Contains("Ctrl+S"));
 
             var closeAlias = table.GetPlatformAliasText(IdeCommandRegistry.FileCloseTab, ShortcutPreset.VSCode, platform);
             Assert.NotNull(closeAlias);
-            Assert.True(closeAlias!.Contains("Cmd+W") || closeAlias.Contains("Ctrl+F4") || closeAlias.Contains("Ctrl+W"));
+            Assert.True(closeAlias.Contains("Cmd+W") || closeAlias.Contains("Ctrl+F4") || closeAlias.Contains("Ctrl+W"));
 
             var paletteAlias = table.GetPlatformAliasText(IdeCommandRegistry.SearchCommands, ShortcutPreset.VSCode, platform);
             Assert.NotNull(paletteAlias);
-            Assert.True(paletteAlias!.Contains("Cmd+Shift+P") || paletteAlias.Contains("Ctrl+Shift+P"));
+            Assert.True(paletteAlias.Contains("Cmd+Shift+P") || paletteAlias.Contains("Ctrl+Shift+P"));
 
             // 两种预设下双 Shift 仍作为统一搜索的 IDE 扩展别名展示
             Assert.Contains("双 Shift",

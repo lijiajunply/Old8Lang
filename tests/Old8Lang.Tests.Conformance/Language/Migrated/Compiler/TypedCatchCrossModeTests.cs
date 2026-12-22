@@ -1,4 +1,3 @@
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -8,47 +7,18 @@ namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 /// </summary>
 public class TypedCatchCrossModeTests
 {
-    private static string Capture(Action run)
-    {
-        var original = TestOutput.Out;
-        using var writer = new StringWriter();
-        TestOutput.SetOut(writer);
-        try
-        {
-            run();
-            return string.Join(
-                    "\n",
-                    writer.ToString()
-                        .Split('\n')
-                        .Where(line => !line.StartsWith("[编译信息]", StringComparison.Ordinal)))
-                .Trim();
-        }
-        finally
-        {
-            TestOutput.SetOut(original);
-        }
-    }
+    private static string Normalize(string output) => string.Join(
+            "\n",
+            output
+                .Split('\n')
+                .Where(line => !line.StartsWith("[编译信息]", StringComparison.Ordinal)))
+        .Trim();
 
     private static (string Interpreter, string Il, string Vm) RunAllThreeModes(string code)
     {
-        var interpreted = Capture(() =>
-        {
-            var interpreter = new LangInterpreter();
-            interpreter.Build(code).Run(interpreter.Manager);
-        });
-
-        var compiled = Capture(() =>
-        {
-            var interpreter = new LangInterpreter();
-            Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter)();
-        });
-
-        var virtualMachine = Capture(() =>
-        {
-            var vm = new Old8Lang.Bytecode.VM.VirtualMachine(
-                new Old8Lang.Bytecode.BytecodeCompiler().Compile(new LangInterpreter().Build(code)));
-            vm.Execute();
-        });
+        var interpreted = Normalize(MigratedConformanceBridge.Interpreter(code));
+        var compiled = Normalize(MigratedConformanceBridge.Il(code));
+        var virtualMachine = Normalize(MigratedConformanceBridge.Vm(code));
 
         return (interpreted, compiled, virtualMachine);
     }

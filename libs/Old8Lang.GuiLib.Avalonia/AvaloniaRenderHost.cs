@@ -4,7 +4,6 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
-using Old8Lang.GuiLib;
 
 namespace Old8Lang.GuiLib.Avalonia;
 
@@ -73,8 +72,7 @@ internal sealed class AvaloniaRenderHost : IGuiRenderHost
             {
                 _window.Close();
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is ObjectDisposedException or AggregateException or InvalidOperationException or IOException or System.Net.Sockets.SocketException or OperationCanceledException) {
                 // 窗口可能尚未显示或已关闭
             }
 

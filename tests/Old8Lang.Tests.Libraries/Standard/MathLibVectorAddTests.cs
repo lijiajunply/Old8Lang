@@ -35,8 +35,9 @@ public class MathLibVectorAddTests
     [Fact]
     public void VectorAdd_WithHostArrays_KeepsHostCallContract()
     {
-        Assert.Equal([4.0, 6.0], MathLib.VectorAdd(new double[] { 1.0, 2.0 }, new double[] { 3.0, 4.0 }));
-        Assert.Equal([4.0, 6.0], MathLib.VectorAdd(new double[][] { [1.0, 2.0], [3.0, 4.0] }));
+        Assert.Equal([4.0, 6.0], MathLib.VectorAdd(new[] { 1.0, 2.0 }, new[] { 3.0, 4.0 }));
+        object[] nestedVectors = [new[] { 1.0, 2.0 }, new[] { 3.0, 4.0 }];
+        Assert.Equal([4.0, 6.0], MathLib.VectorAdd(nestedVectors));
     }
 
     [Fact]

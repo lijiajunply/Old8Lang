@@ -1,6 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Extern;
 
@@ -28,16 +25,7 @@ public class ExternBindingContractTests
 
     private static void RunAllThreeModes(string code)
     {
-        var interpreter = new LangInterpreter();
-        interpreter.Build(code).Run(interpreter.Manager);
-
-        var ilInterpreter = new LangInterpreter();
-        var ilAction = Old8Lang.Compiler.Compiler.Compile(
-            ilInterpreter.Build(code), "extern_binding_contract", ilInterpreter);
-        ilAction();
-
-        var vm = new VM(new BytecodeCompiler().Compile(new LangInterpreter().Build(code)));
-        vm.Execute();
+        MigratedConformanceBridge.VerifyAllModes(code);
     }
 
     [Fact]

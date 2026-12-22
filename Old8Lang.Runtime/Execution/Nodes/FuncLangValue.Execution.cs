@@ -1051,6 +1051,9 @@ public partial class FuncLangValue
     /// <summary>
     /// 解释与编译路径共用的装饰器应用实现。
     /// </summary>
+    /// <param name="decorator">参数。</param>
+    /// <param name="manager">参数。</param>
+    /// <param name="targetFunc">参数。</param>
     /// <param name="preserveReturnTypeAnnotation">返回包装函数时是否保留原函数 Id 的返回类型注解。</param>
     internal static FuncLangValue ApplySingleDecoratorCore(FunctionDecorator decorator, FuncLangValue targetFunc,
         VariateManager manager, bool preserveReturnTypeAnnotation)
@@ -1152,7 +1155,7 @@ public partial class FuncLangValue
     /// 原先会直接逃出模块桥接，只有 IL 顶层兜底才会补上错误码。这里在桥接边界统一翻译，
     /// 让解释器 / IL / 虚拟机拿到相同的错误码与消息体。
     /// </remarks>
-    private static object? ConvertArgument(object value, Type targetType, SourcePosition position)
+    private static object ConvertArgument(object value, Type targetType, SourcePosition position)
     {
         if (value is DateTimeOffset && targetType == typeof(DateTime))
             throw new ArgumentError(position,

@@ -1,5 +1,4 @@
 using Old8Lang.Bytecode.Debugger;
-using Old8Lang.Tests.Backends.VirtualMachine;
 using VmMachine = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Backends.VirtualMachine.Debugger;

@@ -41,7 +41,7 @@ b <- 20
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var edits = result.ToList();
 
         testOutputHelper.WriteLine($"Found {edits.Count} formatting edits");
@@ -59,7 +59,7 @@ b <- 20
             Assert.Equal(0, edit.Range.End.Character);
             Assert.Equal("    ", edit.NewText);
         });
-        Assert.Equal([2, 3], [.. edits.Select(edit => (int)edit.Range.Start.Line)]);
+        Assert.Equal([2, 3], [.. edits.Select(edit => edit.Range.Start.Line)]);
         Assert.All(edits, edit => Assert.True(edit.Range.End.Line <= code.Split('\n').Length - 1));
     }
 
@@ -98,7 +98,7 @@ c <- 30
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var edits = result.ToList();
 
         testOutputHelper.WriteLine($"Found {edits.Count} range formatting edits");
@@ -109,7 +109,7 @@ c <- 30
         }
 
         Assert.Equal(2, edits.Count);
-        Assert.Equal([2, 3], [.. edits.Select(edit => (int)edit.Range.Start.Line)]);
+        Assert.Equal([2, 3], [.. edits.Select(edit => edit.Range.Start.Line)]);
         Assert.All(edits, edit => Assert.Equal("    ", edit.NewText));
     }
 
@@ -142,7 +142,7 @@ a <- 10
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var edits = result.ToList();
 
         testOutputHelper.WriteLine($"Found {edits.Count} edits with tabs");
@@ -175,7 +175,7 @@ a <- 10
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert - 空文档返回空编辑列表
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.Empty(result.ToList());
     }
 
@@ -212,7 +212,7 @@ a <- 10
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var edits = result.ToList();
 
         testOutputHelper.WriteLine($"Found {edits.Count} edits for nested blocks");
@@ -222,7 +222,7 @@ a <- 10
             testOutputHelper.WriteLine($"Edit: {edit.NewText.Replace("\n", "\\n")}");
         }
 
-        var byLine = edits.ToDictionary(edit => (int)edit.Range.Start.Line, edit => edit.NewText);
+        var byLine = edits.ToDictionary(edit => edit.Range.Start.Line, edit => edit.NewText);
         Assert.Equal(4, byLine[2].Length);
         Assert.Equal(8, byLine[3].Length);
         Assert.Equal(12, byLine[4].Length);
@@ -247,8 +247,9 @@ a <- 10
         );
 
         // Assert
-        Assert.NotNull(options); Assert.IsAssignableFrom<object>(options);
-        Assert.NotNull(options.DocumentSelector); Assert.IsAssignableFrom<object>(options.DocumentSelector);
+        Assert.NotNull(options);
+        Assert.NotNull(options.DocumentSelector);
+        Assert.Contains("old8lang", options.DocumentSelector.ToString());
 
         testOutputHelper.WriteLine($"Full document formatting options: {options.DocumentSelector}");
     }
@@ -268,8 +269,9 @@ a <- 10
         );
 
         // Assert
-        Assert.NotNull(options); Assert.IsAssignableFrom<object>(options);
-        Assert.NotNull(options.DocumentSelector); Assert.IsAssignableFrom<object>(options.DocumentSelector);
+        Assert.NotNull(options);
+        Assert.NotNull(options.DocumentSelector);
+        Assert.Contains("old8lang", options.DocumentSelector.ToString());
 
         testOutputHelper.WriteLine($"Range formatting options: {options.DocumentSelector}");
     }
@@ -303,7 +305,7 @@ return a + b
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var edits = result.ToList();
 
         testOutputHelper.WriteLine($"Found {edits.Count} edits");

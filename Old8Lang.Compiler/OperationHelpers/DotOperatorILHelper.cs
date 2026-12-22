@@ -1,17 +1,12 @@
 using System.Reflection;
 using System.Reflection.Emit;
-using System.Runtime.ExceptionServices;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
-using Old8Lang.Error.Enhanced;
 using Old8Lang.Runtime;
-using System.Collections;
 using Old8Lang.Compiler.CodeGeneration;
-using Old8Lang.Compiler.Helpers;
 using Old8Lang.Compiler.Specialization;
-using Old8Lang.InstanceMethods.Core;
 using Old8Lang.LangParser;
 
 using Old8Lang.AST.Visitor;
@@ -187,7 +182,7 @@ public static partial class DotOperatorILHelper
         LangExpression? expression,
         LocalManager local,
         out Type? classType,
-        out Old8Lang.AST.Expression.AnyValues.TypeTemplate? template)
+        out AnyValues.TypeTemplate? template)
     {
         classType = null;
         template = null;
@@ -240,7 +235,7 @@ public static partial class DotOperatorILHelper
     /// <c>TaskScheduler.Default</c> 的语言值包装：IL 模式没有静态类值对象，按值构造。
     /// </summary>
     public static TaskSchedulerLangValue CreateDefaultTaskScheduler() =>
-        new(System.Threading.Tasks.TaskScheduler.Default);
+        new(TaskScheduler.Default);
 
     /// <summary>
     /// <c>Task.Factory</c> 的语言值包装：IL 模式没有静态类值对象，按值构造。
@@ -355,7 +350,7 @@ public static partial class DotOperatorILHelper
                 // DynamicMethod 令牌（CLR 报 "Unable to import a global method or field
                 // from a different module"）。与类方法内调用泛型特化一致，改为从本次
                 // 编译会话取出同签名委托，实参照常加载后 Callvirt Invoke。
-                LocalBuilder? moduleBridgeDelegate = null;
+                LocalBuilder? moduleBridgeDelegate;
                 MethodInfo? moduleBridgeInvoke = null;
                 if (method is DynamicMethod &&
                     local.InClassEnv is not null &&
@@ -371,17 +366,17 @@ public static partial class DotOperatorILHelper
                     {
                         var bridgeDelegateType = System.Linq.Expressions.Expression.GetDelegateType(bridgeSignature);
                         moduleBridgeDelegate = ilGenerator.DeclareLocal(bridgeDelegateType);
-                        if (local.CompilationSession is Old8Lang.Compiler.CompilationSession session)
+                        if (local.CompilationSession is Compiler.CompilationSession session)
                         {
                             session.EmitLoadFunctionValue(ilGenerator, method);
                         }
                         else
                         {
-                            var bridgeId = Old8Lang.Compiler.CompiledDelegateRegistry.RegisterFunctionValue(method);
+                            var bridgeId = Compiler.CompiledDelegateRegistry.RegisterFunctionValue(method);
                             ilGenerator.Emit(OpCodes.Ldc_I4, bridgeId);
                             ilGenerator.Emit(OpCodes.Call,
-                                typeof(Old8Lang.Compiler.CompiledDelegateRegistry)
-                                    .GetMethod(nameof(Old8Lang.Compiler.CompiledDelegateRegistry.Get))!);
+                                typeof(Compiler.CompiledDelegateRegistry)
+                                    .GetMethod(nameof(Compiler.CompiledDelegateRegistry.Get))!);
                         }
 
                         ilGenerator.Emit(OpCodes.Castclass, bridgeDelegateType);
@@ -435,7 +430,7 @@ public static partial class DotOperatorILHelper
                     globals.IsSlot(moduleSlotName))
                 {
                     resultType = typeof(object);
-                    Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitLoadGlobal(
+                    Compiler.Persistence.PersistedAssemblyHelper.EmitLoadGlobal(
                         ilGenerator, local, moduleSlotName, resultType);
                     return true;
                 }
@@ -528,8 +523,8 @@ public static partial class DotOperatorILHelper
         isInitOnly = false;
         if (type is null) return null;
         var names = isWrite
-            ? new[] { Old8Lang.AST.PropertyRuntime.SetterName(memberName), Old8Lang.AST.PropertyRuntime.InitSetterName(memberName) }
-            : [Old8Lang.AST.PropertyRuntime.GetterName(memberName)];
+            ? new[] { PropertyRuntime.SetterName(memberName), PropertyRuntime.InitSetterName(memberName) }
+            : [PropertyRuntime.GetterName(memberName)];
         foreach (var name in names)
         {
             MethodInfo? match = null;
@@ -543,7 +538,7 @@ public static partial class DotOperatorILHelper
                                              BindingFlags.Instance | BindingFlags.Static);
             }
             if (match is null) continue;
-            isInitOnly = name.StartsWith(Old8Lang.AST.PropertyRuntime.InitSetterPrefix, StringComparison.Ordinal);
+            isInitOnly = name.StartsWith(PropertyRuntime.InitSetterPrefix, StringComparison.Ordinal);
             return match;
         }
         return null;

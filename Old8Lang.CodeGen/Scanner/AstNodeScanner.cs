@@ -58,8 +58,7 @@ public class AstNodeScanner(
                     }
                 }
             }
-            catch (Exception ex)
-            {
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 Console.WriteLine($"[ERROR] 解析文件失败 {file}: {ex.Message}");
             }
         }
@@ -133,7 +132,7 @@ public class AstNodeScanner(
     /// <summary>
     /// 提取节点信息
     /// </summary>
-    private AstNodeInfo? ExtractNodeInfo(ClassDeclarationSyntax classDecl, string filePath)
+    private AstNodeInfo ExtractNodeInfo(ClassDeclarationSyntax classDecl, string filePath)
     {
         var className = classDecl.Identifier.Text;
         var namespaceName = GetNamespace(classDecl);

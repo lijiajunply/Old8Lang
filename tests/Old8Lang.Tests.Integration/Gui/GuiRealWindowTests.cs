@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using Old8Lang.ProjectManagement.Templates;
 using Old8Lang.Tests.Shared.Processes;
-using Xunit;
 
 namespace Old8Lang.Tests.Integration.Gui;
 
@@ -33,7 +32,7 @@ public class GuiRealWindowTests : IDisposable
                 Directory.Delete(_tempDir, recursive: true);
             }
         }
-        catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) { Trace.TraceWarning("{0}", caughtException); }
     }
 
     [Theory]
@@ -311,7 +310,7 @@ public class GuiRealWindowTests : IDisposable
             {
                 process.Kill(entireProcessTree: true);
             }
-            catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            catch (Exception caughtException) when (caughtException is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or ObjectDisposedException) { Trace.TraceWarning("{0}", caughtException); }
 
             throw new TimeoutException($"swift 辅助脚本 '{scenario}' 执行超时");
         }
@@ -346,7 +345,7 @@ public class GuiRealWindowTests : IDisposable
             {
                 process.Kill(entireProcessTree: true);
             }
-            catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            catch (Exception caughtException) when (caughtException is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or ObjectDisposedException) { Trace.TraceWarning("{0}", caughtException); }
 
             throw new TimeoutException("Old8Lang.App 执行超时");
         }
@@ -403,7 +402,7 @@ public class GuiRealWindowTests : IDisposable
                 process.Kill(entireProcessTree: true);
             }
         }
-        catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+        catch (Exception caughtException) when (caughtException is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or ObjectDisposedException) { Trace.TraceWarning("{0}", caughtException); }
 
         process.Dispose();
     }

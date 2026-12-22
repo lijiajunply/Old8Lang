@@ -18,7 +18,7 @@ public class ArraySliceMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
 {
     public override string[] Names => ["Slice", "slice"];
     public override Type TargetType => typeof(ArrayLangValue);
-    public override string[]? ParameterNames => ["start", "end", "step"];
+    public override string[] ParameterNames => ["start", "end", "step"];
     public override int MinParameterCount => 2;
     public override int MaxParameterCount => 3;
 
@@ -150,7 +150,7 @@ public class ArraySliceMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         return typeof(object[]);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is not object[] array)
         {

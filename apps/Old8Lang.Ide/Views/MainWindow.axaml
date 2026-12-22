@@ -8,11 +8,9 @@
         xmlns:vm="using:Old8Lang.Ide.ViewModels"
         xmlns:shell="using:Old8Lang.Ide.Views.Shell"
         xmlns:ws="using:Old8Lang.Ide.Core.Workspace"
-        xmlns:doc="using:Old8Lang.Ide.Core.Documents"
         xmlns:lsp="using:Old8Lang.Ide.Core.Lsp"
         xmlns:proto="using:Old8Lang.Tooling.Protocol"
         xmlns:dap="using:Old8Lang.Ide.Core.Dap"
-        xmlns:prof="using:Old8Lang.Ide.Core.Profiler"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="1440" d:DesignHeight="900"
@@ -58,25 +56,25 @@
                                          IsChecked="{Binding IsNavFilesSelected}"
                                          ToolTip.Tip="项目文件"
                                          AutomationProperties.Name="项目文件">
-                                <iconPacks:PackIconCodicons Classes="ide-icon" Kind="Files" />
+                                <iconPacks:PackIconCodicons Kind="Files" />
                             </RadioButton>
                             <RadioButton Classes="xcode-nav-tab" GroupName="LeftNav"
                                          IsChecked="{Binding IsNavOutlineSelected}"
                                          ToolTip.Tip="文档大纲"
                                          AutomationProperties.Name="文档大纲">
-                                <iconPacks:PackIconCodicons Classes="ide-icon" Kind="ListTree" />
+                                <iconPacks:PackIconCodicons Kind="ListTree" />
                             </RadioButton>
                             <RadioButton Classes="xcode-nav-tab" GroupName="LeftNav"
                                          IsChecked="{Binding IsNavSearchSelected}"
                                          ToolTip.Tip="项目搜索"
                                          AutomationProperties.Name="项目搜索">
-                                <iconPacks:PackIconCodicons Classes="ide-icon" Kind="Search" />
+                                <iconPacks:PackIconCodicons Kind="Search" />
                             </RadioButton>
                             <RadioButton Classes="xcode-nav-tab edge-island-top-right" GroupName="LeftNav"
                                          IsChecked="{Binding IsNavDebugSelected}"
                                          ToolTip.Tip="调试导航器"
                                          AutomationProperties.Name="调试导航器">
-                                <iconPacks:PackIconCodicons Classes="ide-icon" Kind="DebugAlt" />
+                                <iconPacks:PackIconCodicons Kind="DebugAlt" />
                             </RadioButton>
                         </UniformGrid>
                     </shell:PanelHeaderView>
@@ -97,28 +95,28 @@
                                             Click="OnFileTreeToolbarNewOld8FileClicked"
                                             ToolTip.Tip="新建文件"
                                             AutomationProperties.Name="新建文件">
-                                        <iconPacks:PackIconCodicons Classes="ide-icon" Width="13" Height="13" Kind="NewFile" />
+                                        <iconPacks:PackIconCodicons Width="13" Height="13" Kind="NewFile" />
                                     </Button>
                                     <Button Classes="xcode-toolbar-btn"
                                             MinWidth="24" MinHeight="24" Padding="4"
                                             Click="OnFileTreeToolbarNewFolderClicked"
                                             ToolTip.Tip="新建目录"
                                             AutomationProperties.Name="新建目录">
-                                        <iconPacks:PackIconCodicons Classes="ide-icon" Width="13" Height="13" Kind="NewFolder" />
+                                        <iconPacks:PackIconCodicons Width="13" Height="13" Kind="NewFolder" />
                                     </Button>
                                     <Button Classes="xcode-toolbar-btn"
                                             MinWidth="24" MinHeight="24" Padding="4"
                                             Command="{Binding RefreshFileTreeCommand}"
                                             ToolTip.Tip="刷新文件树"
                                             AutomationProperties.Name="刷新文件树">
-                                        <iconPacks:PackIconCodicons Classes="ide-icon" Width="13" Height="13" Kind="Refresh" />
+                                        <iconPacks:PackIconCodicons Width="13" Height="13" Kind="Refresh" />
                                     </Button>
                                     <Button Classes="xcode-toolbar-btn"
                                             MinWidth="24" MinHeight="24" Padding="4"
                                             Click="OnFileTreeCollapseAllClicked"
                                             ToolTip.Tip="全部折叠"
                                             AutomationProperties.Name="全部折叠">
-                                        <iconPacks:PackIconCodicons Classes="ide-icon" Width="13" Height="13" Kind="CollapseAll" />
+                                        <iconPacks:PackIconCodicons Width="13" Height="13" Kind="CollapseAll" />
                                     </Button>
                                 </StackPanel>
                             </Grid>
@@ -413,7 +411,7 @@
                                                     CommandParameter="{Binding}"
                                                     ToolTip.Tip="关闭标签页"
                                                     AutomationProperties.Name="关闭标签页">
-                                                <iconPacks:PackIconCodicons Classes="ide-icon" Width="11" Height="11" Kind="Close" />
+                                                <iconPacks:PackIconCodicons Width="11" Height="11" Kind="Close" />
                                             </Button>
                                         </StackPanel>
                                     </DataTemplate>
@@ -439,7 +437,7 @@
                                                VerticalAlignment="Center" />
                                     <StackPanel Orientation="Horizontal" Spacing="4"
                                                 IsVisible="{Binding CurrentSymbolName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                                        <iconPacks:PackIconCodicons Classes="ide-icon" Width="11" Height="11"
+                                        <iconPacks:PackIconCodicons Width="11" Height="11"
                                                                     Kind="ChevronRight"
                                                                     Foreground="{DynamicResource Text.Muted}" />
                                         <TextBlock Text="{Binding CurrentSymbolName}"
@@ -471,7 +469,7 @@
                                     BorderThickness="0,0,0,1"
                                     BorderBrush="{DynamicResource Border.Default}">
                                 <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                                    <iconPacks:PackIconCodicons Classes="ide-icon" Width="13" Height="13"
+                                    <iconPacks:PackIconCodicons Width="13" Height="13"
                                                                 Kind="Warning"
                                                                 Foreground="{DynamicResource Status.Warning}" />
                                     <TextBlock Text="磁盘上的文件已被外部修改，本地草稿尚未覆盖。"
@@ -880,7 +878,7 @@
                                             Command="{Binding ToggleBottomDebugAreaCommand}"
                                             ToolTip.Tip="收起底部面板"
                                             AutomationProperties.Name="收起底部面板">
-                                        <iconPacks:PackIconCodicons Classes="ide-icon" Width="11" Height="11" Kind="Close" />
+                                        <iconPacks:PackIconCodicons Width="11" Height="11" Kind="Close" />
                                     </Button>
                                 </StackPanel>
                             </Grid>
@@ -1011,7 +1009,7 @@
                                              IsChecked="{Binding IsRightAstSelected}"
                                              ToolTip.Tip="实时抽象语法树 (AST)">
                                     <StackPanel Orientation="Horizontal" Spacing="4">
-                                        <iconPacks:PackIconCodicons Classes="ide-icon" Width="13" Height="13" Kind="TypeHierarchy" />
+                                        <iconPacks:PackIconCodicons Width="13" Height="13" Kind="TypeHierarchy" />
                                         <TextBlock Text="AST" FontSize="12" />
                                     </StackPanel>
                                 </RadioButton>
@@ -1019,7 +1017,7 @@
                                              IsChecked="{Binding IsRightVmSelected}"
                                              ToolTip.Tip="VM 字节码分析">
                                     <StackPanel Orientation="Horizontal" Spacing="4">
-                                        <iconPacks:PackIconCodicons Classes="ide-icon" Width="13" Height="13" Kind="Chip" />
+                                        <iconPacks:PackIconCodicons Width="13" Height="13" Kind="Chip" />
                                         <TextBlock Text="VM" FontSize="12" />
                                     </StackPanel>
                                 </RadioButton>
@@ -1027,7 +1025,7 @@
                                              IsChecked="{Binding IsRightIlSelected}"
                                              ToolTip.Tip=".NET IL 反汇编分析">
                                     <StackPanel Orientation="Horizontal" Spacing="4">
-                                        <iconPacks:PackIconCodicons Classes="ide-icon" Width="13" Height="13" Kind="Code" />
+                                        <iconPacks:PackIconCodicons Width="13" Height="13" Kind="Code" />
                                         <TextBlock Text="IL" FontSize="12" />
                                     </StackPanel>
                                 </RadioButton>

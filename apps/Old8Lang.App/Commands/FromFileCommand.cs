@@ -1,8 +1,6 @@
-using Old8Lang.Runtime;
 using Old8Lang.App.Testing;
 using Old8Lang.Interpreter;
 using Old8Lang.LangParser;
-using Old8Lang.ProjectManagement;
 using Old8Lang.Execution;
 
 using Old8Lang.Profiler;
@@ -161,7 +159,7 @@ public class FromFileCommand : ICommand
 
             return 0;
         }
-        catch (Exception e)
+        catch (Exception e) when (e is Error.Old8Exception or IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or System.Text.Json.JsonException)
         {
             EditorDiagnostic.Report(e, args[0]);
             monitor?.StopMonitoring();

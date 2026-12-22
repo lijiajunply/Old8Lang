@@ -13,7 +13,7 @@ namespace Old8Lang.AST.Expression.AnyValues;
 /// <summary>
 /// 类型模板类，用于存储类的定义信息
 /// </summary>
-public partial class TypeTemplate(
+public class TypeTemplate(
     string className,
     Dictionary<ClassMemberId, LangExpression> variates,
     Dictionary<ClassMemberId, LangExpression> staticVariates,
@@ -65,7 +65,7 @@ public partial class TypeTemplate(
     /// <summary>类型声明身份；泛型特化共享同一身份，不同模块的同名声明的身份不同。</summary>
     public readonly object DeclarationIdentity = declarationIdentity ??
         (isUnion
-            ? Old8Lang.Execution.UnionRuntime.CreateDeclarationIdentity(position, className)
+            ? Execution.UnionRuntime.CreateDeclarationIdentity(position, className)
             : new object());
 
     /// <summary>
@@ -81,7 +81,7 @@ public partial class TypeTemplate(
     public readonly IReadOnlyList<ContractClauseSyntax> Invariants = invariants ?? [];
 
     /// <summary>已绑定的类型不变量契约（仅带 invariant 的普通类）。</summary>
-    public Old8Lang.Runtime.Contracts.BoundClassContract? Contract { get; internal set; }
+    public Runtime.Contracts.BoundClassContract? Contract { get; internal set; }
 
     /// <summary>
     /// 泛型参数列表
@@ -230,7 +230,7 @@ public partial class TypeTemplate(
 
         foreach (var mixinName in template.MixinNames)
         {
-            if (manager.ResolveTypeTemplate(mixinName) is not TypeTemplate mixin)
+            if (manager.ResolveTypeTemplate(mixinName) is not{ } mixin)
             {
                 continue;
             }
@@ -242,7 +242,7 @@ public partial class TypeTemplate(
         }
 
         // 父 mixin（mixin Q extends P）的静态成员在子 mixin 与混入类方法体内同样可见。
-        if (template.IsMixin && template.ResolveParentTemplate(manager) is TypeTemplate parentMixin)
+        if (template.IsMixin && template.ResolveParentTemplate(manager) is { } parentMixin)
         {
             foreach (var member in EnumerateStaticMembersWithMixins(parentMixin, manager, seen, visited))
             {
@@ -273,7 +273,7 @@ public partial class TypeTemplate(
         // 检查父类的静态成员
         if (!memberExists && ParentClassName is not null)
         {
-            if (ResolveParentTemplate(manager) is TypeTemplate parentType)
+            if (ResolveParentTemplate(manager) is { } parentType)
             {
                 parentType.SetStaticMember(memberName, value, manager);
                 return;
@@ -390,7 +390,7 @@ public partial class TypeTemplate(
         // 2. 如果没找到，查找父类的静态成员
         if (actualMemberId is null && ParentClassName is not null)
         {
-            if (ResolveParentTemplate(manager) is TypeTemplate parentType)
+            if (ResolveParentTemplate(manager) is { } parentType)
             {
                 return parentType.GetStaticMember(id, manager);
             }
@@ -451,11 +451,11 @@ public partial class TypeTemplate(
     private LangValueType CreateNullaryUnionValue(string tagName, VariateManager manager)
     {
         var instance = CreateInstance(manager);
-        instance.InstanceData[Old8Lang.AST.PropertyRuntime.BackingFieldName(UnionRuntimeSyntax.TagFieldName)] =
+        instance.InstanceData[PropertyRuntime.BackingFieldName(UnionRuntimeSyntax.TagFieldName)] =
             new StringLangValue(tagName, Position);
         for (var i = 0; i < UnionTags.Max(t => t.Fields.Count); i++)
         {
-            instance.InstanceData[Old8Lang.AST.PropertyRuntime.BackingFieldName(UnionRuntimeSyntax.ArgFieldName(i))] =
+            instance.InstanceData[PropertyRuntime.BackingFieldName(UnionRuntimeSyntax.ArgFieldName(i))] =
                 NullLangValue.Instance;
         }
         return instance;
@@ -615,7 +615,7 @@ public partial class TypeTemplate(
         // 查找父类的静态方法
         if (ParentClassName is not null)
         {
-            if (ResolveParentTemplate(manager) is TypeTemplate parentType)
+            if (ResolveParentTemplate(manager) is { } parentType)
             {
                 return parentType.CallStaticMethod(instance, manager);
             }
@@ -767,6 +767,10 @@ public partial class TypeTemplate(
     /// <summary>
     /// 递归构建方法表和字段表（包括继承的成员）
     /// </summary>
+    /// <param name="fieldTable">参数。</param>
+    /// <param name="manager">参数。</param>
+    /// <param name="methodTable">参数。</param>
+    /// <param name="type">参数。</param>
     /// <param name="typeParameterSubstitution">
     /// 当前类型（含父类）的类型参数到实际类型注解字符串的映射。泛型实例化后，
     /// 继承来的字段声明写的是父类自己的类型参数名（如 <c>Base&lt;E&gt;</c> 的 <c>E</c>），
@@ -926,7 +930,7 @@ public partial class TypeTemplate(
         HashSet<string> staticMemberNames)
     {
         if (type.ParentClassName is not null &&
-            type.ResolveParentTemplate(manager) is TypeTemplate parentType)
+            type.ResolveParentTemplate(manager) is { } parentType)
         {
             CollectStaticMemberNames(manager, parentType, staticMemberNames);
         }
@@ -945,7 +949,7 @@ public partial class TypeTemplate(
     /// </summary>
     private static TypeTemplate? ResolveTypeTemplate(VariateManager manager, string typeName)
     {
-        if (manager.ResolveTypeTemplate(typeName) is TypeTemplate scopedType)
+        if (manager.ResolveTypeTemplate(typeName) is { } scopedType)
         {
             return scopedType;
         }
@@ -1002,7 +1006,7 @@ public partial class TypeTemplate(
                 bool isFirst = true;
                 foreach (var overload in overloadList.Overloads)
                 {
-                    if (overload is FuncLangValue { IsDeclarationOnly: true }) continue;
+                    if (overload is { IsDeclarationOnly: true }) continue;
 
                     var methodInfo = new LangMethodInfo(
                         methodName: memberId.IdName,
@@ -1195,7 +1199,7 @@ public partial class TypeTemplate(
             var resolvedName = isBound ? declaredArguments![i] : "object";
             if (mapping.Count > 0)
             {
-                resolvedName = FuncLangValue.ReplaceGenericTypeParameters(resolvedName, mapping);
+                resolvedName = FuncGenericTypeSyntaxHelper.ReplaceGenericTypeParameters(resolvedName, mapping);
             }
 
             var typeInfo = annotationManager?.GetTypeFamily().GetType(resolvedName)

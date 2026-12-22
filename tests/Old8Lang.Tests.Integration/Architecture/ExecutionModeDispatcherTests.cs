@@ -28,7 +28,7 @@ public class ExecutionModeDispatcherTests
         var interpreter = new LangInterpreter();
         var program = interpreter.Build("result <- 19 + 23");
 
-        var action = Old8Lang.Compiler.Compiler.Compile(program, "dispatcher.old8", interpreter);
+        var action = Compiler.Compiler.Compile(program, "dispatcher.old8", interpreter);
 
         var exception = Record.Exception(action);
         Assert.Null(exception);

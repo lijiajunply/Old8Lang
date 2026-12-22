@@ -361,7 +361,7 @@ result <- add()
         Assert.Contains("name:string", signature.Label);
         var parameters = signature.Parameters!.ToList();
         Assert.Equal(2, parameters.Count);
-        var titleLabel = parameters[1].Label?.ToString() ?? string.Empty;
+        var titleLabel = parameters[1].Label.ToString();
         Assert.Contains("title", titleLabel);
         Assert.Contains("= ...", titleLabel);
         Assert.Contains("title:var = ...", signature.Label);

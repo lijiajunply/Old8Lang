@@ -5,7 +5,7 @@ namespace Old8Lang.AST.Statement;
 /// <summary>
 /// Select语句，用于Channel多路选择（类似Go的select）
 /// </summary>
-public partial class SelectStatement(
+public class SelectStatement(
     List<SelectCase> cases,
     BlockStatement? defaultCase,
     SourcePosition position = default) : OldStatement(position)

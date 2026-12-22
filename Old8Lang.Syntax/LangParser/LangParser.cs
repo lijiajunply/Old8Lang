@@ -112,13 +112,13 @@ public class LangParser
         var classParser = new ClassParser(
             _context,
             () => _statementParser!,
-            () => _expressionParser!,
-            () => functionParser!);
+            () => _expressionParser,
+            () => functionParser);
 
         // 创建ExtensionParser（需要延迟加载FunctionParser）
         var extensionParser = new ExtensionParser(
             _context,
-            () => functionParser!);
+            () => functionParser);
 
         // 最后创建StatementParser（依赖所有其他解析器）
         _statementParser = new StatementParser(
@@ -223,7 +223,7 @@ public class LangParser
             {
                 context = GetSourceContextWindow(line);
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 如果获取上下文失败，使用空窗口
                 context = SourceContextWindow.Empty;

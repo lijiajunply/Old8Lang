@@ -387,8 +387,7 @@ public abstract class LangValueType(SourcePosition position = default) : LangExp
 
             return new VoidLangValue();
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is Old8Exception or System.Reflection.TargetInvocationException or System.Reflection.AmbiguousMatchException or System.Reflection.ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
             // Task 转换失败，返回包含错误信息的字符串
             return StringLangValue.Create($"Task转换失败: {ex.Message}");
         }
@@ -409,7 +408,7 @@ public abstract class LangValueType(SourcePosition position = default) : LangExp
 
             return new ArrayLangValue(list);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             return StringLangValue.Create($"数组转换失败: {ex.Message}");
         }
@@ -430,7 +429,7 @@ public abstract class LangValueType(SourcePosition position = default) : LangExp
 
             return new ListLangValue(list);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             return StringLangValue.Create($"集合转换失败: {ex.Message}");
         }
@@ -511,7 +510,7 @@ public abstract class LangValueType(SourcePosition position = default) : LangExp
 
             return dictValue;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             return StringLangValue.Create($"字典转换失败: {ex.Message}");
         }
@@ -559,7 +558,7 @@ public abstract class LangValueType(SourcePosition position = default) : LangExp
 
             return StringLangValue.Create($"不支持的元组类型: {tuple.GetType().Name}");
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             return StringLangValue.Create($"元组转换失败: {ex.Message}");
         }
@@ -587,7 +586,7 @@ public abstract class LangValueType(SourcePosition position = default) : LangExp
             // 这保留了类型信息，允许访问成员和调用方法
             return new NativeAnyLangValue(value, position);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             // 最后的备选方案：转换为字符串
             return StringLangValue.Create($"[{value.GetType().Name} 转换失败: {ex.Message}]");
@@ -815,8 +814,7 @@ public abstract class LangValueType(SourcePosition position = default) : LangExp
 
             return result;
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is Old8Exception or System.Reflection.TargetInvocationException or System.Reflection.AmbiguousMatchException or System.Reflection.ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
             // 如果失败，返回字符串表示
             return value.ToDisplayString();
         }

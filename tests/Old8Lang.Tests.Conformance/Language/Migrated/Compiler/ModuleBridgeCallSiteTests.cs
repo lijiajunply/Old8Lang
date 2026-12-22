@@ -1,7 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -10,29 +7,20 @@ namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 /// </summary>
 public class ModuleBridgeCallSiteTests
 {
-    private static Old8Exception RunInterpreterExpectingLanguageError(string code)
-    {
-        var interpreter = new LangInterpreter();
-        return Assert.ThrowsAny<Old8Exception>(() => interpreter.Build(code).Run(interpreter.Manager));
-    }
+    private static Old8Exception RunInterpreterExpectingLanguageError(string code) => Assert.ThrowsAny<Old8Exception>(() => MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
 
-    private static Old8Exception RunIlExpectingLanguageError(string code)
-    {
-        var interpreter = new LangInterpreter();
-        var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "module_bridge_position", interpreter);
-        return Assert.ThrowsAny<Old8Exception>(() => action());
-    }
+    private static Old8Exception RunIlExpectingLanguageError(string code) => Assert.ThrowsAny<Old8Exception>(() => MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code));
 
     private static Old8Exception RunVmExpectingLanguageError(string code)
     {
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        var exception = Assert.ThrowsAny<Exception>(() => new VM(bytecode).Execute());
+        var exception = Assert.ThrowsAny<Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
 
         for (Exception? current = exception; current is not null; current = current.InnerException)
         {
             if (current is Old8Exception old8Exception)
                 return old8Exception;
-            if (current is Old8Lang.Bytecode.VM.VmException { Value: Old8Exception wrapped })
+            if (current is Bytecode.VM.VmException { Value: Old8Exception wrapped })
                 return wrapped;
         }
 
@@ -48,14 +36,7 @@ public class ModuleBridgeCallSiteTests
             Assert.Equal("", x.ToStr())
             """;
 
-        var interpreter = new LangInterpreter();
-        interpreter.Build(code).Run(interpreter.Manager);
-
-        var ilInterpreter = new LangInterpreter();
-        Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "module_void_result", ilInterpreter)();
-
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        new VM(bytecode).Execute();
+        MigratedConformanceBridge.VerifyAllModes(code);
     }
 
     [Theory]

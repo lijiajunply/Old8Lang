@@ -214,8 +214,7 @@ public static class TemplateWriter
                         File.Delete(createdFileFullPaths[i]);
                     }
                 }
-                catch
-                {
+                catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                     // 尽力清理
                 }
             }
@@ -230,8 +229,7 @@ public static class TemplateWriter
                         Directory.Delete(createdDirFullPaths[i]);
                     }
                 }
-                catch
-                {
+                catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                     // 尽力清理
                 }
             }
@@ -310,8 +308,7 @@ public static class TemplateWriter
                 Directory.Delete(stagingDir, recursive: true);
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略清理异常
         }
 
@@ -325,8 +322,7 @@ public static class TemplateWriter
                     Directory.Delete(createdParents[i]);
                 }
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 // 忽略清理异常
             }
         }

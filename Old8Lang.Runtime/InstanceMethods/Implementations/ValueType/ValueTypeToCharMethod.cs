@@ -18,7 +18,7 @@ public class ValueTypeToCharMethod : BaseValueTypeMethod
     public override string[]? ParameterNames => null;
     public override int MinParameterCount => 0;
     public override int MaxParameterCount => 0;
-    public override Type? DeclaredReturnType => typeof(CharLangValue);
+    public override Type DeclaredReturnType => typeof(CharLangValue);
 
     protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
         VariateManager manager, SourcePosition position)
@@ -46,7 +46,7 @@ public class ValueTypeToCharMethod : BaseValueTypeMethod
         return typeof(char);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         var langValue = ConvertToLangValueType(instance);
         var result = ConvertToChar(langValue);

@@ -25,7 +25,7 @@ public sealed class TemplatePackageService
         Store = store ?? new TemplateStore();
         _builtInLoader = builtInLoader ?? (() => BuiltInTemplateRegistry.LoadBuiltInTemplates());
         _configPath = configPath;
-        _remoteSourceFactory = remoteSourceFactory ?? new Func<string, string?, RemotePackageSource>((registryUrl, apiKey) =>
+        _remoteSourceFactory = remoteSourceFactory ?? ((registryUrl, apiKey) =>
             new RemotePackageSource(
                 name: "Old8Lang Templates Registry",
                 source: registryUrl,
@@ -210,7 +210,7 @@ public sealed class TemplatePackageService
                 results.Add((pkg.PackageId, true,
                     $"已将远程模板包 '{updated.PackageId}' 从 {pkg.Version} 更新为 {updated.Version}。"));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or System.Text.Json.JsonException or HttpRequestException or TemplateException or OperationCanceledException or TimeoutException)
             {
                 var safeMsg = GlobalPackageConfig.RedactSecrets(ex.Message, apiKey, originUrl);
                 results.Add((pkg.PackageId, false,
@@ -333,7 +333,7 @@ public sealed class TemplatePackageService
         {
             if (!string.IsNullOrEmpty(tempArchivePath) && File.Exists(tempArchivePath))
             {
-                try { File.Delete(tempArchivePath); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+                try { File.Delete(tempArchivePath); } catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
             }
         }
     }
@@ -415,7 +415,7 @@ public sealed class TemplatePackageService
         {
             throw;
         }
-        catch
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or System.Text.Json.JsonException or HttpRequestException or TemplateException or OperationCanceledException or TimeoutException)
         {
             // 忽略补充探测异常，回退标准未找到提示
         }

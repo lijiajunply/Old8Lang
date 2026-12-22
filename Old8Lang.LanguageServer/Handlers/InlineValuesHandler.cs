@@ -42,13 +42,13 @@ public class InlineValuesHandler(
             return Task.FromResult<Container<InlineValueBase>?>(new Container<InlineValueBase>());
         }
 
-        var startLine = Math.Max(0, (int)request.Range.Start.Line);
-        var endLine = Math.Max(startLine, (int)request.Range.End.Line);
+        var startLine = Math.Max(0, request.Range.Start.Line);
+        var endLine = Math.Max(startLine, request.Range.End.Line);
 
         // 只展示暂停位置及之前的变量值，不提前剧透未执行代码
         if (request.Context?.StoppedLocation != null)
         {
-            var stoppedEndLine = (int)request.Context.StoppedLocation.End.Line;
+            var stoppedEndLine = request.Context.StoppedLocation.End.Line;
             if (stoppedEndLine < endLine)
             {
                 endLine = stoppedEndLine;

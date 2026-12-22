@@ -76,7 +76,7 @@ public class CsvTests
         string csvContent = "Name,Age\nJohn,30\nJane,25";
         
         // Act
-        var result = Csv.ParseCsvContent(csvContent, true);
+        var result = Csv.ParseCsvContent(csvContent);
         
         // Assert
         Assert.NotNull(result);

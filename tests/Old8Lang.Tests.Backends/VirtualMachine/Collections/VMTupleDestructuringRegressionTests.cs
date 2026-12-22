@@ -11,7 +11,7 @@ public class VMTupleDestructuringRegressionTests
     public void TuplePattern_InvalidNestedValueThrowsLanguageError(string code)
     {
         var vm = new Old8Lang.Bytecode.VM.VirtualMachine(new BytecodeCompiler().Compile(new LangInterpreter().Build(code)));
-        Assert.ThrowsAny<Old8Lang.Error.Old8Exception>(() => vm.Execute());
+        Assert.ThrowsAny<Error.Old8Exception>(() => vm.Execute());
     }
 
     [Theory]

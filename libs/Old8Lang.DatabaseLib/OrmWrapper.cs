@@ -46,7 +46,7 @@ public class OrmWrapper : IDisposable
         if (primaryKey != null && IsAutoIncrementKey(primaryKey))
         {
             var lastIdSql = "SELECT last_insert_rowid()";
-            var lastId = ExecuteScalar<long>(lastIdSql, null);
+            var lastId = ExecuteScalar<long>(lastIdSql);
             primaryKey.SetValue(entity, Convert.ChangeType(lastId, primaryKey.PropertyType));
         }
 

@@ -1,7 +1,6 @@
 using System.Runtime.ExceptionServices;
 using Old8Lang.Error;
 using Old8Lang.LangParser;
-using Xunit;
 using LangParserClass = Old8Lang.LangParser.LangParser;
 
 namespace Old8Lang.Tests.Parser.Differential;
@@ -50,6 +49,7 @@ public class CallPathExceptionTests
         var testThreadId = Environment.CurrentManagedThreadId;
         EventHandler<FirstChanceExceptionEventArgs> handler = (_, args) =>
         {
+            // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
             if (!collecting || Environment.CurrentManagedThreadId != testThreadId)
             {
                 return;
@@ -67,7 +67,7 @@ public class CallPathExceptionTests
             {
                 _ = new LangParserClass(tokens, headers, source, fileName: null).ParseProgram();
             }
-            catch (Old8Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            catch (Old8Exception caughtException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
         }
         finally
         {

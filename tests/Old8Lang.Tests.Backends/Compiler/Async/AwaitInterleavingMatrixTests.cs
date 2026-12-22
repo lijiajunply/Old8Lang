@@ -39,7 +39,6 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
     private readonly ITestOutputHelper _output;
     private readonly AssemblyLoadContext _context;
     private readonly Assembly _assembly;
-    private readonly Type _programType;
     private readonly MethodInfo _choose;
     private readonly MethodInfo _outer;
     private readonly string _moveNextIl;
@@ -70,9 +69,9 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
 
         _context = new AssemblyLoadContext($"AwaitMatrix-{Guid.NewGuid():N}", isCollectible: true);
         _assembly = _context.LoadFromAssemblyPath(path);
-        _programType = _assembly.GetType("Old8Program")!;
-        _choose = _programType.GetMethod("choose")!;
-        _outer = _programType.GetMethod("outer")!;
+        var programType = _assembly.GetType("Old8Program")!;
+        _choose = programType.GetMethod("choose")!;
+        _outer = programType.GetMethod("outer")!;
 
         var stateMachine = FindStateMachine("choose");
         _moveNextIl = IlDisassembler.Disassemble(
@@ -86,8 +85,7 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
         {
             if (Directory.Exists(_tempDir)) Directory.Delete(_tempDir, recursive: true);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 临时目录清理占用不影响测试结论
         }
     }
@@ -243,6 +241,7 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
                     Assert.False(task.IsCompleted);
                     ThreadPool.QueueUserWorkItem(_ =>
                     {
+                        // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
                         Interlocked.Exchange(ref completeThread, Environment.CurrentManagedThreadId);
                         selected.SetResult(useFast ? "fast" : "slow");
                     });
@@ -259,6 +258,7 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
                     using var barrier = new Barrier(2);
                     var completer = new Thread(() =>
                     {
+                        // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
                         barrier.SignalAndWait();
                         Interlocked.Exchange(ref completeThread, Environment.CurrentManagedThreadId);
                         selected.SetResult(useFast ? "fast" : "slow");
@@ -281,12 +281,12 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
                     throw new ArgumentOutOfRangeException(nameof(mode), mode, null);
             }
 
-            var result = await task!.WaitAsync(TimeSpan.FromSeconds(10));
+            var result = await task.WaitAsync(TimeSpan.FromSeconds(10));
             Assert.Equal(expected, result);
             Assert.Equal(TaskStatus.RanToCompletion, task.Status);
             Record("pass", mode, useFast, asynchronousContinuations: options == TaskCreationOptions.RunContinuationsAsynchronously,
                 invocationId, instanceId, invokeThread, completeThread, start, iteration,
-                result?.ToString() ?? "<null>");
+                result.ToString() ?? "<null>");
         }
         catch (Exception ex)
         {
@@ -398,7 +398,7 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
                     var slow = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
                     var task = Invoke(useFast, fast.Task, slow.Task, nested: i % 2 == 0);
                     (useFast ? fast : slow).SetResult(useFast ? "fast" : "slow");
-                    string result = (await task.WaitAsync(TimeSpan.FromSeconds(10)))?.ToString() ?? "<null>";
+                    string result = (await task.WaitAsync(TimeSpan.FromSeconds(10))).ToString() ?? "<null>";
                     builder.Append(useFast).Append(':').Append(result).Append(';');
                 }
             }
@@ -463,14 +463,15 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
                         });
                     }
 
-                    string actual = (await task.WaitAsync(TimeSpan.FromSeconds(15)))?.ToString() ?? "<null>";
+                    string actual = (await task.WaitAsync(TimeSpan.FromSeconds(15))).ToString() ?? "<null>";
                     if (actual != expected)
                         failures.Enqueue($"worker={worker} i={i} expected={expected} actual={actual}");
+                    // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
                     Interlocked.Increment(ref calls);
                     Record("stress-pass", CompletionMode.SuspendedThreadPool, useFast, options == TaskCreationOptions.RunContinuationsAsynchronously,
                         invocationId, instanceId, invokeThread, completeThread, start, i, actual);
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     failures.Enqueue($"worker={worker} i={i} {ex.GetType().Name}: {ex.Message}");
                     Record($"stress-fail:{ex.GetType().Name}", CompletionMode.SuspendedThreadPool, useFast,
@@ -595,8 +596,7 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
             foreach (var item in _ring.Snapshot()) writer.WriteLine(JsonSerializer.Serialize(item));
             return dir;
         }
-        catch (Exception dumpError)
-        {
+        catch (Exception dumpError) when (dumpError is JsonException or IOException or NotSupportedException or ArgumentException or InvalidOperationException) {
             return $"<dump-failed: {dumpError.Message}>";
         }
     }
@@ -665,7 +665,7 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
         finally
         {
             Environment.SetEnvironmentVariable("O8_AWAIT_DIAG_DIR", prevDiagDir);
-            try { if (Directory.Exists(diagRoot)) Directory.Delete(diagRoot, recursive: true); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            try { if (Directory.Exists(diagRoot)) Directory.Delete(diagRoot, recursive: true); } catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) { Trace.TraceWarning("{0}", caughtException); }
         }
     }
 
@@ -674,7 +674,7 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
         if (!task.IsCompleted) return "<pending>";
         if (task.IsFaulted) return task.Exception?.GetBaseException().Message ?? "<faulted>";
         if (task.IsCanceled) return "<canceled>";
-        return task.Result?.ToString() ?? "<null>";
+        return task.Result.ToString() ?? "<null>";
     }
 
     private Dictionary<string, int> BuildIlShape()
@@ -756,7 +756,7 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
 
                 var writer = new StringWriter();
                 var originalOut = TestOutput.Out;
-                string? output = null;
+                string? output;
                 try
                 {
                     TestOutput.SetOut(writer);
@@ -779,13 +779,13 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
                     (useFast ? fast.Task : slow.Task).Status);
                 Record("pass-output", CompletionMode.SuspendedCaller, useFast,
                     asynchronousContinuations: true, invocationId, instanceId,
-                    invokeThread, Environment.CurrentManagedThreadId, start, 0, output!);
+                    invokeThread, Environment.CurrentManagedThreadId, start, 0, output);
             }
         }
         finally
         {
             context.Unload();
-            try { Directory.Delete(tempDir, recursive: true); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            try { Directory.Delete(tempDir, recursive: true); } catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) { Trace.TraceWarning("{0}", caughtException); }
         }
     }
 

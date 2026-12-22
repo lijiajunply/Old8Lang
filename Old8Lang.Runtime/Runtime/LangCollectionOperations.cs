@@ -27,7 +27,7 @@ public static class LangCollectionOperations
     /// <summary>列表按顺序拼接（原生 <see cref="List{T}"/> / 任意 <see cref="IEnumerable"/>）。</summary>
     public static List<object?> ConcatLists(IEnumerable left, IEnumerable right)
     {
-        var result = new List<object?>();
+        List<object?> result = [];
         foreach (var item in left) result.Add(item);
         foreach (var item in right) result.Add(item);
         return result;

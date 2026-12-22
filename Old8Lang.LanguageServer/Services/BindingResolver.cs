@@ -1,9 +1,7 @@
-using Old8Lang.AST.Statement;
 using Old8Lang.LangParser;
 using Old8Lang.LanguageServer.Models;
 using Old8Lang.ModuleSystem.Resolution;
 using SymbolInfo = Old8Lang.LanguageServer.Models.SymbolInfo;
-using SymbolKind = Old8Lang.LanguageServer.Models.SymbolKind;
 
 namespace Old8Lang.LanguageServer.Services;
 
@@ -60,7 +58,7 @@ public sealed class BindingResult
 
     /// <summary>声明身份（定义 URI + 位置 + 种类 + 名称）</summary>
     public string Identity =>
-        Old8Lang.Semantic.SemanticSymbolIdentity.Build(
+        Semantic.SemanticSymbolIdentity.Build(
             Symbol.Location.Uri, Symbol.Location.Line, Symbol.Location.Column, Symbol.Kind.ToString(), Symbol.Name);
 
     /// <summary>引用目标身份：导入别名指向被导入的导出声明，其余等同 Identity。</summary>
@@ -81,7 +79,7 @@ public sealed class BindingResult
     }
 
     public static string BuildIdentity(SymbolInfo symbol) =>
-        Old8Lang.Semantic.SemanticSymbolIdentity.Build(
+        Semantic.SemanticSymbolIdentity.Build(
             symbol.Location.Uri, symbol.Location.Line, symbol.Location.Column, symbol.Kind.ToString(), symbol.Name);
 }
 
@@ -171,7 +169,7 @@ public sealed partial class BindingResolver
     /// <summary>按 0-based 位置查找 token 并解析绑定</summary>
     public BindingResult? ResolveAt(IndexedFile file, int line, int column)
     {
-        var tokenIndex = FindTokenIndexAt(file.Tokens, line, column);
+        var tokenIndex = BindingResolverSymbolHelper.FindTokenIndexAt(file.Tokens, line, column);
         if (tokenIndex < 0)
         {
             return null;
@@ -205,14 +203,14 @@ public sealed partial class BindingResolver
         }
 
         // 命名参数键 / 字典字面量键不是对同名符号的引用（参数声明本身除外）
-        if (IsNamedArgumentKey(tokens, tokenIndex) &&
-            !IsDeclarationAt(file, token.Value, line, column))
+        if (BindingResolverSymbolHelper.IsNamedArgumentKey(tokens, tokenIndex) &&
+            !BindingResolverSymbolHelper.IsDeclarationAt(file, token.Value, line, column))
         {
             return null;
         }
 
         // 1. import 语句内部的标识符（导出名、别名、模块别名）
-        var import = FindImportAt(file, line, column);
+        var import = BindingResolverSymbolHelper.FindImportAt(file, line, column);
         if (import != null)
         {
             return ResolveImportToken(file, import, tokenIndex);
@@ -255,7 +253,7 @@ public sealed partial class BindingResolver
                 };
             }
 
-            var kind = local.IsTopLevel && IsDefinedInFile(file, local)
+            var kind = local.IsTopLevel && BindingResolverSymbolHelper.IsDefinedInFile(file, local)
                 ? BindingKind.TopLevel
                 : BindingKind.Local;
             return CreateFromSymbol(file, local, kind);
@@ -297,7 +295,7 @@ public sealed partial class BindingResolver
                     };
                 }
 
-                var kind = resolved.IsTopLevel && IsDefinedInFile(file, resolved)
+                var kind = resolved.IsTopLevel && BindingResolverSymbolHelper.IsDefinedInFile(file, resolved)
                     ? BindingKind.TopLevel
                     : BindingKind.Local;
                 return CreateFromSymbol(file, resolved, kind);
@@ -353,8 +351,7 @@ public sealed partial class BindingResolver
                     resolvedPath = Path.GetFullPath(resolved.ResolvedPath);
                 }
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 // 继续尝试工作区内的相对路径解析
             }
         }
@@ -398,7 +395,7 @@ public sealed partial class BindingResolver
 
         // 3. 项目内按相对路径/模块名匹配（兼容未保存与虚拟 URI）
         var project = GetProject(file);
-        var normalized = NormalizeModuleName(moduleName);
+        var normalized = BindingResolverSymbolHelper.NormalizeModuleName(moduleName);
         var normalizedWithExt = normalized.EndsWith(".old8", StringComparison.OrdinalIgnoreCase)
             ? normalized
             : normalized + ".old8";
@@ -442,8 +439,7 @@ public sealed partial class BindingResolver
                         return string.Equals(relative, normalizedWithExt, StringComparison.OrdinalIgnoreCase) ||
                                string.Equals(relative, normalized, StringComparison.OrdinalIgnoreCase);
                     }
-                    catch
-                    {
+                    catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                         return false;
                     }
                 });
@@ -476,8 +472,7 @@ public sealed partial class BindingResolver
                     return true;
                 }
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 // 忽略相对路径计算失败
             }
         }

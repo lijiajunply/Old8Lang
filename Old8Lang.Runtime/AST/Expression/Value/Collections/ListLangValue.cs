@@ -108,8 +108,8 @@ public partial class ListLangValue : LangValueType, ILangList
     {
         if (Values.Count == 0)
             return value;
-        var existingType = Values[0].TypeToString().ToLower();
-        var newValueType = value.TypeToString().ToLower();
+        var existingType = Values[0].TypeToString().ToLowerInvariant();
+        var newValueType = value.TypeToString().ToLowerInvariant();
         if (existingType == newValueType)
             return value;
         try

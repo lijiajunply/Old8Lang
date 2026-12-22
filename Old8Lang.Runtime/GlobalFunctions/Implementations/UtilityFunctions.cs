@@ -137,8 +137,8 @@ public sealed class RangeFunction : BaseGlobalFunction
     public override string[] Names => ["Range", "range"];
     public override string[] ParameterNames => ["start", "end", "step"];
     public override Type?[] ParameterTypes => [typeof(int), typeof(int), typeof(int)];
-    public override Type? DeclaredReturnType => typeof(int[]);
-    public override string? Documentation => "创建一个整数范围序列";
+    public override Type DeclaredReturnType => typeof(int[]);
+    public override string Documentation => "创建一个整数范围序列";
     public override int MinParameterCount => 3;
     public override int MaxParameterCount => 3;
 
@@ -324,7 +324,7 @@ public sealed class AssertFunction : BaseGlobalFunction
             }
         }
 
-        ilGenerator.Emit(OpCodes.Call, typeof(Old8Lang.Runtime.IlSupport.AssertHelper).GetMethod(nameof(Old8Lang.Runtime.IlSupport.AssertHelper.AssertValues))!);
+        ilGenerator.Emit(OpCodes.Call, typeof(AssertHelper).GetMethod(nameof(AssertHelper.AssertValues))!);
         ilGenerator.Emit(OpCodes.Ldc_I4_1);
     }
 
@@ -335,7 +335,7 @@ public sealed class AssertFunction : BaseGlobalFunction
 
     protected override object ExecuteInVMInternal(object?[] arguments)
     {
-        Old8Lang.Runtime.IlSupport.AssertHelper.AssertValues(arguments[0], arguments[1]);
+        AssertHelper.AssertValues(arguments[0], arguments[1]);
         return true;
     }
 }

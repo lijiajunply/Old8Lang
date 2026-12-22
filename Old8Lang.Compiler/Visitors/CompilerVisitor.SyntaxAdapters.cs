@@ -55,7 +55,7 @@ public partial class CompilerVisitor
     public object? VisitCallExpression(CallExpression node) => node.ToInstance().Accept(this);
 
     /// <summary>生成 record with 的 IL：目标求值一次，克隆后按顺序求值更新值。</summary>
-    public object? VisitWithExpression(WithExpression node)
+    public object VisitWithExpression(WithExpression node)
     {
         var targetType = node.Target.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
         node.Target.Accept(this);
@@ -111,7 +111,7 @@ public partial class CompilerVisitor
         LambdaExpressionRuntimeFactory.Create(node).Accept(this);
 
     /// <summary>nameof 在编译期只解析名字与声明成员，并生成常量字符串。</summary>
-    public object? VisitNameOfExpression(NameOfExpression node) {
+    public object VisitNameOfExpression(NameOfExpression node) {
         var segments = node.Segments;
         var first = segments[0].IdName;
         var known = local.HasLocalBinding(first) || local.ClassVar.ContainsKey(first) ||
@@ -233,7 +233,7 @@ public partial class CompilerVisitor
                         return true;
                     }
                 }
-                catch (NotSupportedException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+                catch (NotSupportedException caughtException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
 
                 try
                 {
@@ -244,7 +244,7 @@ public partial class CompilerVisitor
                         return true;
                     }
                 }
-                catch (NotSupportedException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+                catch (NotSupportedException caughtException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
 
                 continue;
             }

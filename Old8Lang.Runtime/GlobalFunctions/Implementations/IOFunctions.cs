@@ -87,7 +87,7 @@ public sealed class ReadLineFunction : BaseGlobalFunction
     protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
     {
         // 从标准输入读一行，null 归一为空串（与解释器 OutputProvider.ReadLine 契约一致）。
-        ilGenerator.Emit(OpCodes.Call, typeof(Console).GetMethod(nameof(Console.ReadLine), Type.EmptyTypes)!);
+        ilGenerator.Emit(OpCodes.Call, typeof(ExecutionInput).GetMethod(nameof(ExecutionInput.ReadLine), Type.EmptyTypes)!);
         var end = ilGenerator.DefineLabel();
         ilGenerator.Emit(OpCodes.Dup);
         ilGenerator.Emit(OpCodes.Brtrue, end);
@@ -103,7 +103,7 @@ public sealed class ReadLineFunction : BaseGlobalFunction
 
     protected override object ExecuteInVMInternal(object?[] arguments)
     {
-        return Console.ReadLine() ?? "";
+        return ExecutionInput.ReadLine() ?? "";
     }
 }
 
@@ -115,8 +115,8 @@ public sealed class InputFunction : BaseGlobalFunction
     public override string[] Names => ["Input", "input"];
     public override string[] ParameterNames => ["prompt"];
     public override Type?[] ParameterTypes => [typeof(string)];
-    public override Type? DeclaredReturnType => typeof(string);
-    public override string? Documentation => "读取用户输入并返回字符串";
+    public override Type DeclaredReturnType => typeof(string);
+    public override string Documentation => "读取用户输入并返回字符串";
     public override int MinParameterCount => 0;
     public override int MaxParameterCount => 1;
 
@@ -153,7 +153,7 @@ public sealed class InputFunction : BaseGlobalFunction
                 .GetMethod(nameof(ExecutionOutput.Write), [typeof(string)])!);
         }
 
-        ilGenerator.Emit(OpCodes.Call, typeof(Console).GetMethod(nameof(Console.ReadLine), Type.EmptyTypes)!);
+        ilGenerator.Emit(OpCodes.Call, typeof(ExecutionInput).GetMethod(nameof(ExecutionInput.ReadLine), Type.EmptyTypes)!);
         var end = ilGenerator.DefineLabel();
         ilGenerator.Emit(OpCodes.Dup);
         ilGenerator.Emit(OpCodes.Brtrue, end);
@@ -174,7 +174,7 @@ public sealed class InputFunction : BaseGlobalFunction
             ExecutionOutput.Write(ToString(arguments[0]));
         }
 
-        return Console.ReadLine() ?? "";
+        return ExecutionInput.ReadLine() ?? "";
     }
 
     private static string ToString(object? value)
@@ -220,9 +220,9 @@ public sealed class ErrorFunction : BaseGlobalFunction
         // IL 模式使用 Console.Error.WriteLine
         if (parameters.Count == 0)
         {
-            var errorProp = GlobalMethodInfoCache.GetPropertyGetter(typeof(ExecutionOutput), nameof(ExecutionOutput.Error))!;
+            var errorProp = GlobalMethodInfoCache.GetPropertyGetter(typeof(ExecutionOutput), nameof(ExecutionOutput.Error));
             ilGenerator.Emit(OpCodes.Call, errorProp);
-            var writeLineMethod = GlobalMethodInfoCache.GetMethod(typeof(TextWriter), "WriteLine", Type.EmptyTypes)!;
+            var writeLineMethod = GlobalMethodInfoCache.GetMethod(typeof(TextWriter), "WriteLine", Type.EmptyTypes);
             ilGenerator.Emit(OpCodes.Callvirt, writeLineMethod);
             return;
         }
@@ -249,17 +249,17 @@ public sealed class ErrorFunction : BaseGlobalFunction
         }
 
         ilGenerator.Emit(OpCodes.Call,
-            GlobalMethodInfoCache.GetMethod(typeof(ErrorFunction), nameof(FormatErrorMessage), [typeof(object[])])!);
+            GlobalMethodInfoCache.GetMethod(typeof(ErrorFunction), nameof(FormatErrorMessage), [typeof(object[])]));
 
         // Console.Error 必须压在消息字符串之前入栈（callvirt 需要实例在实参下方），
         // 先把拼接结果存进局部槽再按正确顺序重新入栈。
         var messageLocal = ilGenerator.DeclareLocal(typeof(string));
         ilGenerator.Emit(OpCodes.Stloc, messageLocal);
 
-        var errorProperty = GlobalMethodInfoCache.GetPropertyGetter(typeof(ExecutionOutput), nameof(ExecutionOutput.Error))!;
+        var errorProperty = GlobalMethodInfoCache.GetPropertyGetter(typeof(ExecutionOutput), nameof(ExecutionOutput.Error));
         ilGenerator.Emit(OpCodes.Call, errorProperty);
         ilGenerator.Emit(OpCodes.Ldloc, messageLocal);
-        var writeLineStringMethod = GlobalMethodInfoCache.GetMethod(typeof(TextWriter), "WriteLine", [typeof(string)])!;
+        var writeLineStringMethod = GlobalMethodInfoCache.GetMethod(typeof(TextWriter), "WriteLine", [typeof(string)]);
         ilGenerator.Emit(OpCodes.Callvirt, writeLineStringMethod);
     }
 

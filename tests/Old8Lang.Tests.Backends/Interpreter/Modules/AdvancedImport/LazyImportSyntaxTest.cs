@@ -1,4 +1,5 @@
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Statement;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
 using Xunit.Abstractions;
@@ -15,7 +16,7 @@ public class LazyImportSyntaxTest(ITestOutputHelper output)
     {
         // 测试基本的懒导入语法解析
         var tempDir = Path.Combine(
-            Old8Lang.Tests.Shared.IO.TemporaryDirectory.ProcessScopedRoot("old8lang-module-tests"),
+            TemporaryDirectory.ProcessScopedRoot("old8lang-module-tests"),
             "Interpreter_LazyImportSyntaxTest");
         Directory.CreateDirectory(tempDir);
 
@@ -48,7 +49,8 @@ lazy import ""test_lazy_module""
             // 如果解析没有抛出异常，说明语法被正确识别
             var ast = interpreter.Build(code, testFilePath);
 
-            Assert.NotNull(ast); Assert.IsAssignableFrom<object>(ast);
+            Assert.NotNull(ast);
+            Assert.Contains(ast.ImportStatements, statement => statement is ImportStatement);
             output.WriteLine("Lazy import syntax parsed successfully!");
         }
         catch (Exception ex)
@@ -63,8 +65,7 @@ lazy import ""test_lazy_module""
                 File.Delete(modulePath);
                 File.Delete(testFilePath);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 // 忽略清理错误
             }
         }
@@ -75,7 +76,7 @@ lazy import ""test_lazy_module""
     {
         // 测试带别名的懒导入语法
         var tempDir = Path.Combine(
-            Old8Lang.Tests.Shared.IO.TemporaryDirectory.ProcessScopedRoot("old8lang-module-tests"),
+            TemporaryDirectory.ProcessScopedRoot("old8lang-module-tests"),
             "Interpreter_LazyImportSyntaxTest");
         Directory.CreateDirectory(tempDir);
 
@@ -105,7 +106,7 @@ result <- tm.value
             ast.Run(interpreter.Manager);
 
             var result = interpreter.Manager.GetValue(new LangId("result"));
-            Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+            Assert.NotNull(result);
             Assert.IsType<IntLangValue>(result);
             Assert.Equal(42, ((IntLangValue)result).Value);
 
@@ -124,8 +125,7 @@ result <- tm.value
                 File.Delete(modulePath);
                 File.Delete(testFilePath);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 // 忽略清理错误
             }
         }

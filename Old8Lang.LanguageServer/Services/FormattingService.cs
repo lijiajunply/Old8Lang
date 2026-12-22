@@ -8,7 +8,7 @@ namespace Old8Lang.LanguageServer.Services;
 /// <summary>
 /// 代码格式化服务：基于词法保护区的行首缩进分析，只生成合法、可重复应用的最小空白编辑。
 /// </summary>
-public partial class FormattingService
+public class FormattingService
 {
     public List<TextEdit> FormatDocument(string content, FormattingOptions options)
     {
@@ -50,10 +50,10 @@ public partial class FormattingService
             return [];
         }
 
-        var startLine = Math.Max(0, (int)range.Start.Line);
+        var startLine = Math.Max(0, range.Start.Line);
         var lastLine = range.End.Character == 0 && range.End.Line > range.Start.Line
-            ? (int)range.End.Line - 1
-            : (int)range.End.Line;
+            ? range.End.Line - 1
+            : range.End.Line;
         lastLine = Math.Min(lastLine, analysis.Lines.Count - 1);
         if (lastLine < startLine)
         {
@@ -112,9 +112,9 @@ public partial class FormattingService
                 return [];
             }
 
-            var line = analysis.Lines[(int)edit.Range.Start.Line];
-            var startCharacter = (int)edit.Range.Start.Character;
-            var endCharacter = (int)edit.Range.End.Character;
+            var line = analysis.Lines[edit.Range.Start.Line];
+            var startCharacter = edit.Range.Start.Character;
+            var endCharacter = edit.Range.End.Character;
             if (startCharacter < 0 || endCharacter < startCharacter || endCharacter > line.Text.Length)
             {
                 return [];
@@ -202,7 +202,7 @@ public partial class FormattingService
 
         if (options.InsertSpaces)
         {
-            var tabSize = Math.Max(1, (int)options.TabSize);
+            var tabSize = Math.Max(1, options.TabSize);
             return new string(' ', level * tabSize);
         }
 
@@ -211,7 +211,7 @@ public partial class FormattingService
 
     private static FormattingAnalysis Analyze(string content, FormattingOptions options)
     {
-        var lines = SplitLines(content);
+        var lines = FormattingLineHelpers.SplitLines(content);
         var analysis = new FormattingAnalysis(options, lines);
         if (lines.Count == 0)
         {
@@ -243,7 +243,7 @@ public partial class FormattingService
             }
 
             line.StartsProtected = inBlockComment || inString || inChar;
-            if (!line.StartsProtected && IsDirectiveOrHeader(line.Text))
+            if (!line.StartsProtected && FormattingLineHelpers.IsDirectiveOrHeader(line.Text))
             {
                 line.IsDirectiveOrHeader = true;
                 line.IsEditable = false;
@@ -342,11 +342,11 @@ public partial class FormattingService
                     continue;
                 }
 
-                if (IsIdentifierStart(character))
+                if (FormattingLineHelpers.IsIdentifierStart(character))
                 {
                     var identifierStart = i;
                     i++;
-                    while (i < lineEndOffset && IsIdentifierPart(content[i]))
+                    while (i < lineEndOffset && FormattingLineHelpers.IsIdentifierPart(content[i]))
                     {
                         i++;
                     }
@@ -359,7 +359,7 @@ public partial class FormattingService
                             var region = dslScan.Region;
                             var regionStart = identifierStart;
                             var regionEnd = region.End > regionStart ? region.End : Math.Min(content.Length, regionStart + 3);
-                            var endLine = FindLineIndexForOffset(lines, Math.Max(regionStart, regionEnd - 1));
+                            var endLine = FormattingLineHelpers.FindLineIndexForOffset(lines, Math.Max(regionStart, regionEnd - 1));
                             for (var marked = lineIndex; marked <= endLine && marked < lines.Count; marked++)
                             {
                                 lines[marked].IsRawDslLine = true;
@@ -370,7 +370,6 @@ public partial class FormattingService
                             analysis.AddProtectedSpan(regionStart, regionEnd);
                             skipUntilOffset = regionEnd;
                             braceDelta = 0;
-                            i = lineEndOffset;
                             break;
                         }
                     }
@@ -392,6 +391,7 @@ public partial class FormattingService
                     continue;
                 }
 
+                // ReSharper disable once DuplicatedStatements
                 i++;
             }
 
@@ -409,7 +409,7 @@ public partial class FormattingService
                 return analysis;
             }
 
-            line.LeadingCloseCount = CountLeadingClosingBraces(line.Text);
+            line.LeadingCloseCount = FormattingLineHelpers.CountLeadingClosingBraces(line.Text);
             line.EffectiveDepth = Math.Max(0, line.DepthBefore - line.LeadingCloseCount);
             line.IsEditable = !line.StartsProtected &&
                               !line.IsRawDslLine &&
@@ -427,7 +427,7 @@ public partial class FormattingService
         return analysis;
     }
 
-    private static void ApplyChainContinuationIndent(List<LineInfo> lines)
+    private static void ApplyChainContinuationIndent(List<FormattingLineInfo> lines)
     {
         for (var lineIndex = 0; lineIndex < lines.Count; lineIndex++)
         {
@@ -456,7 +456,7 @@ public partial class FormattingService
         }
     }
 
-    private static bool IsSkippableChainGap(LineInfo line)
+    private static bool IsSkippableChainGap(FormattingLineInfo line)
     {
         if (line.IsBlank)
         {

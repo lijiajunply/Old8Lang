@@ -1,6 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -15,46 +12,7 @@ public class CrossModeCollectionValueSemanticsTests
     /// </summary>
     private static string RunAllThreeModes(string code)
     {
-        var originalOut = TestOutput.Out;
-        using var writer = new StringWriter();
-        TestOutput.SetOut(writer);
-
-        try
-        {
-            var interpreter = new LangInterpreter();
-            interpreter.Build(code).Run(interpreter.Manager);
-            var expected = writer.ToString();
-            writer.GetStringBuilder().Clear();
-
-            var ilInterpreter = new LangInterpreter();
-            // 编译阶段会打印「[编译信息] 编译成功」，先清空缓冲，只比较程序本身的输出。
-            var ilAction = Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter);
-            writer.GetStringBuilder().Clear();
-            ilAction();
-            var ilOutput = writer.ToString();
-            writer.GetStringBuilder().Clear();
-
-            // 走一遍字节码序列化往返，确保缺陷不在持久化层被掩盖。
-            var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-            using var stream = new MemoryStream();
-            using (var bytecodeWriter = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
-            {
-                bytecode.WriteTo(bytecodeWriter);
-            }
-
-            stream.Position = 0;
-            using var reader = new BinaryReader(stream);
-            new VM(BytecodeFile.ReadFrom(reader)).Execute();
-            var vmOutput = writer.ToString();
-
-            Assert.Equal(expected, ilOutput);
-            Assert.Equal(expected, vmOutput);
-            return expected;
-        }
-        finally
-        {
-            TestOutput.SetOut(originalOut);
-        }
+        return MigratedConformanceBridge.VerifyAllModesAgree(code);
     }
 
     [Fact]

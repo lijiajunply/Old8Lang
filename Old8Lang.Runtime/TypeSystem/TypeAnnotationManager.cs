@@ -290,9 +290,9 @@ public class TypeAnnotationManager
     /// - A 兼容于 A|B（任一成员类型可以赋值给联合类型）
     ///
     /// 交叉类型兼容性规则：
-    /// - A & B 兼容于 A（交叉类型满足所有成员，可以赋值给任一成员）
-    /// - A & B 兼容于 B
-    /// - A 不兼容于 A & B（单个类型不满足所有约束）
+    /// - A &amp; B 兼容于 A（交叉类型满足所有成员，可以赋值给任一成员）
+    /// - A &amp; B 兼容于 B
+    /// - A 不兼容于 A &amp; B（单个类型不满足所有约束）
     /// </summary>
     private bool ValidateParsedTypeCompatibility(ParsedTypeAnnotation expected, ParsedTypeAnnotation actual)
     {
@@ -392,7 +392,7 @@ public class TypeAnnotationManager
     /// 验证函数类型兼容性
     /// 规则：
     /// - 基本 function 类型兼容任何函数类型
-    /// - 泛型函数类型 function<...> 需要检查参数数量和类型匹配
+    /// - 泛型函数类型 function&lt;...> 需要检查参数数量和类型匹配
     /// - 最后一个泛型参数是返回类型，前面的是参数类型
     /// </summary>
     private bool ValidateFunctionTypeCompatibility(ParsedTypeAnnotation expected, ParsedTypeAnnotation actual)
@@ -490,7 +490,7 @@ public class TypeAnnotationManager
 
     /// <summary>
     /// 获取函数值的完整类型注解
-    /// 格式: function<param1, param2, ..., returnType>
+    /// 格式: function&lt;param1, param2, ..., returnType>
     /// 规则: 最后一个泛型参数是返回值类型，前面的都是参数类型
     /// </summary>
     private string GetFunctionTypeAnnotation(FuncLangValue funcValue)

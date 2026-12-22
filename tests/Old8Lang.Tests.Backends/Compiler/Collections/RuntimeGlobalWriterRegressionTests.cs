@@ -1,6 +1,5 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime.IlSupport;
 

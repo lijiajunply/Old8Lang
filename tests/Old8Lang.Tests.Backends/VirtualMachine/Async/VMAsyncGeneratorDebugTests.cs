@@ -45,7 +45,7 @@ gen <- asyncRange(1, 4)
 
         // 查找 asyncRange 函数
         var asyncRangeFunc = bytecodeFile.Functions.FirstOrDefault(f => f.Name == "asyncRange");
-        Assert.NotNull(asyncRangeFunc); Assert.IsAssignableFrom<object>(asyncRangeFunc);
+        Assert.NotNull(asyncRangeFunc);
 
         // 验证标志
         output.WriteLine($"asyncRange 函数标志:");
@@ -81,7 +81,8 @@ gen <- asyncRange(1, 4)
 
         // 查找主函数
         var mainFunc = bytecodeFile.Functions.FirstOrDefault(f => f.Name == "<main>");
-        Assert.NotNull(mainFunc); Assert.IsAssignableFrom<object>(mainFunc);
+        Assert.NotNull(mainFunc);
+        Assert.NotEmpty(mainFunc.Instructions);
 
         // 打印主函数的指令
         output.WriteLine("=== 主函数指令 ===");

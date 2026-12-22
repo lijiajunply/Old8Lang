@@ -1,7 +1,6 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Statement;
 using Old8Lang.LangParser;
-using Old8Lang.Tests.Parser.Infrastructure;
 
 namespace Old8Lang.Tests.Parser.Lexing;
 
@@ -46,7 +45,7 @@ public class BasicParsingTests
         Assert.IsType<LangId>(setStmt.Id);
         Assert.IsType<ScalarLiteralExpression>(setStmt.Value);
         
-        var id = (LangId)setStmt.Id;
+        var id = setStmt.Id;
         var value = (ScalarLiteralExpression)setStmt.Value;
         
         Assert.Equal("a", id.IdName);

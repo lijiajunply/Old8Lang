@@ -9,7 +9,6 @@ using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
-using Old8Lang.Runtime;
 
 namespace Old8Lang.InstanceMethods.Implementations.Generic;
 
@@ -20,7 +19,7 @@ public sealed class ListToImmutableMethod : BaseInstanceMethod, IIlNativeValueIn
     public override string[]? ParameterNames => null;
     public override int MinParameterCount => 0;
     public override int MaxParameterCount => 0;
-    public override Type? DeclaredReturnType => typeof(ListLangValue);
+    public override Type DeclaredReturnType => typeof(ListLangValue);
 
     protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
         VariateManager manager, SourcePosition position)
@@ -48,7 +47,7 @@ public sealed class ListToImmutableMethod : BaseInstanceMethod, IIlNativeValueIn
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local) =>
         typeof(ListLangValue);
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is ListLangValue langList)
             return langList.ToImmutable();
@@ -70,7 +69,7 @@ public sealed class DictionaryToImmutableMethod : BaseInstanceMethod, IIlNativeV
     public override string[]? ParameterNames => null;
     public override int MinParameterCount => 0;
     public override int MaxParameterCount => 0;
-    public override Type? DeclaredReturnType => typeof(DictionaryLangValue);
+    public override Type DeclaredReturnType => typeof(DictionaryLangValue);
 
     protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
         VariateManager manager, SourcePosition position)
@@ -98,7 +97,7 @@ public sealed class DictionaryToImmutableMethod : BaseInstanceMethod, IIlNativeV
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local) =>
         typeof(DictionaryLangValue);
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is DictionaryLangValue langDict)
             return langDict.ToImmutable();

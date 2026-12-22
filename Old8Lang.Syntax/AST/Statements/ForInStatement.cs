@@ -6,7 +6,7 @@ namespace Old8Lang.AST.Statement;
 /// <summary>
 /// for-in 循环语句。
 /// </summary>
-public partial class ForInStatement(
+public class ForInStatement(
     LangId id,
     LangExpression expression,
     OldStatement body,

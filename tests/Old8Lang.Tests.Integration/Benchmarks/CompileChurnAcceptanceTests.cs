@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.Text.Json;
 using Old8Lang.Benchmarks.Tools;
 using Old8Lang.Tests.Shared.Processes;
-using Xunit;
 
 namespace Old8Lang.Tests.Integration.Benchmarks;
 
@@ -292,7 +291,7 @@ public class CompileChurnAcceptanceTests
             Assert.True(File.Exists(failJsonPath), $"缺少故障注入报告: {fail.Stdout}\n{fail.Stderr}");
             var failReport = JsonSerializer.Deserialize<CompileChurnRunner.ChurnReport>(File.ReadAllText(failJsonPath));
             Assert.NotNull(failReport);
-            Assert.True(failReport!.StoppedEarly,
+            Assert.True(failReport.StoppedEarly,
                 $"预算中止报告未标记 StoppedEarly（stopReason={failReport.StopReason}）");
             Assert.NotNull(failReport.Acceptance);
             Assert.False(failReport.Acceptance!.Passed);
@@ -323,7 +322,7 @@ public class CompileChurnAcceptanceTests
                 $"acceptance={string.Join("; ", retainReport?.Acceptance?.FailureReasons ?? [])}\n" +
                 $"STDOUT:\n{retain.Stdout}\nSTDERR:\n{retain.Stderr}");
             Assert.NotNull(retainReport);
-            Assert.False(retainReport!.StoppedEarly);
+            Assert.False(retainReport.StoppedEarly);
             Assert.NotNull(retainReport.Acceptance);
             Assert.True(retainReport.Acceptance!.Passed, string.Join("; ", retainReport.Acceptance.FailureReasons));
             Assert.Equal(5, retainReport.Checkpoints[^1].LiveCollectibleDynamicAssemblies);
@@ -333,7 +332,7 @@ public class CompileChurnAcceptanceTests
         {
             if (Directory.Exists(tempDir))
             {
-                try { Directory.Delete(tempDir, recursive: true); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+                try { Directory.Delete(tempDir, recursive: true); } catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) { Trace.TraceWarning("{0}", caughtException); }
             }
         }
     }

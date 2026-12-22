@@ -131,7 +131,7 @@ public class PerformanceEvolutionTests
     public void StopProfiling_ShouldReturnMetricsWithAllocationTotals()
     {
         using var manager = new ProfilerManager();
-        var samplingThreadId = Environment.CurrentManagedThreadId;
+        _ = Environment.CurrentManagedThreadId;
         manager.StartProfiling("metrics-session", "metrics.old8", "VM");
         var allocatedBefore = GC.GetTotalAllocatedBytes(precise: true);
         GC.KeepAlive(new byte[4096]);

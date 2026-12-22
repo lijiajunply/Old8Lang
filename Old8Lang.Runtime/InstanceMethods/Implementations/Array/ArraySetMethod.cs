@@ -18,7 +18,7 @@ public class ArraySetMethod : BaseInstanceMethod
 {
     public override string[] Names => ["Set", "set"];
     public override Type TargetType => typeof(ArrayLangValue);
-    public override string[]? ParameterNames => ["index", "value"];
+    public override string[] ParameterNames => ["index", "value"];
     public override int MinParameterCount => 2;
     public override int MaxParameterCount => 2;
 

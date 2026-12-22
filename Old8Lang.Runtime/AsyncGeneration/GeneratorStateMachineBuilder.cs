@@ -2,7 +2,6 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.AST.Visitor;
-using Old8Lang.Execution;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.AsyncGeneration;
@@ -69,7 +68,7 @@ public class FlatGeneratorExecutor(FuncLangValue function, GeneratorAstScanner.S
     public override ExecutionResult Execute(int statePoint, Dictionary<string, LangValueType> locals,
         VariateManager manager)
     {
-        using var taskScope = Old8Lang.Error.Enhanced.LangErrorRuntime.BeginTaskScope();
+        using var taskScope = Error.Enhanced.LangErrorRuntime.BeginTaskScope();
         // 保存外部生成器上下文（如果有）
         var outerContext = manager.GeneratorContext;
 
@@ -89,7 +88,7 @@ public class FlatGeneratorExecutor(FuncLangValue function, GeneratorAstScanner.S
             if (statePoint > 0)
             {
                 context.ErrorHandlerSnapshot = _errorHandlerSnapshot;
-                Old8Lang.Error.Enhanced.LangErrorRuntime.RestoreHandlerSnapshot(_errorHandlerSnapshot);
+                Error.Enhanced.LangErrorRuntime.RestoreHandlerSnapshot(_errorHandlerSnapshot);
                 // 从 locals 中恢复上一次 yield 的路径
                 if (locals.TryGetValue("__last_yield_path__", out var pathValue) && pathValue is StringLangValue strValue)
                 {

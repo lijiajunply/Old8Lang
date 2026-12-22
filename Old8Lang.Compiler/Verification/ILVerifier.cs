@@ -54,8 +54,7 @@ public static class IlVerifier
                     Context = "CLR在创建委托时检测到无效IL代码"
                 });
             }
-            catch (Exception ex)
-            {
+            catch (Exception ex) when (ex is System.Reflection.TargetInvocationException or System.Reflection.AmbiguousMatchException or System.Reflection.ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
                 // 其他类型的异常
                 result.Errors.Add(new VerificationError
                 {
@@ -67,8 +66,7 @@ public static class IlVerifier
                 });
             }
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is System.Reflection.TargetInvocationException or System.Reflection.AmbiguousMatchException or System.Reflection.ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
             // 验证器内部发生异常
             result.Errors.Add(new VerificationError
             {

@@ -253,7 +253,7 @@ public partial class PrimaryParser
     /// <summary>
     /// 拆分类型参数字符串为独立的类型参数列表
     /// 例如: "string, int" -> ["string", "int"]
-    ///       "List<int>, Dict<string, int>" -> ["List<int>", "Dict<string, int>"]
+    ///       "List&lt;int>, Dict&lt;string, int>" -> ["List&lt;int>", "Dict&lt;string, int>"]
     /// </summary>
     /// <param name="typeArgumentsString">类型参数字符串</param>
     /// <returns>类型参数列表</returns>

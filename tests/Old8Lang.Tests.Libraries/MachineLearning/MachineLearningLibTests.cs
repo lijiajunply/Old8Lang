@@ -14,13 +14,13 @@ public class MlContextWrapperTests
         var mlContext = new MLContextWrapper(seed: 42);
 
         // Assert
-        Assert.NotNull(mlContext); Assert.IsAssignableFrom<object>(mlContext);
-        Assert.NotNull(mlContext.Context); Assert.IsAssignableFrom<object>(mlContext.Context);
-        Assert.NotNull(mlContext.DataLoader); Assert.IsAssignableFrom<object>(mlContext.DataLoader);
-        Assert.NotNull(mlContext.ClassificationTrainer); Assert.IsAssignableFrom<object>(mlContext.ClassificationTrainer);
-        Assert.NotNull(mlContext.RegressionTrainer); Assert.IsAssignableFrom<object>(mlContext.RegressionTrainer);
-        Assert.NotNull(mlContext.ClusteringTrainer); Assert.IsAssignableFrom<object>(mlContext.ClusteringTrainer);
-        Assert.NotNull(mlContext.ModelPredictor); Assert.IsAssignableFrom<object>(mlContext.ModelPredictor);
+        Assert.NotNull(mlContext);
+        Assert.IsType<MLContext>(mlContext.Context);
+        Assert.IsType<DataLoader>(mlContext.DataLoader);
+        Assert.IsType<ClassificationTrainer>(mlContext.ClassificationTrainer);
+        Assert.IsType<RegressionTrainer>(mlContext.RegressionTrainer);
+        Assert.IsType<ClusteringTrainer>(mlContext.ClusteringTrainer);
+        Assert.IsType<ModelPredictor>(mlContext.ModelPredictor);
     }
 
     [Fact]
@@ -30,8 +30,8 @@ public class MlContextWrapperTests
         var mlContext = new MLContextWrapper();
 
         // Assert
-        Assert.NotNull(mlContext); Assert.IsAssignableFrom<object>(mlContext);
-        Assert.NotNull(mlContext.Context); Assert.IsAssignableFrom<object>(mlContext.Context);
+        Assert.NotNull(mlContext);
+        Assert.IsType<MLContext>(mlContext.Context);
     }
 }
 
@@ -52,8 +52,8 @@ public class DataLoaderTests
         var dataView = mlContext.DataLoader.LoadFromEnumerable(data);
 
         // Assert
-        Assert.NotNull(dataView); Assert.IsAssignableFrom<object>(dataView);
-        Assert.NotNull(dataView.Schema); Assert.IsAssignableFrom<object>(dataView.Schema);
+        Assert.NotNull(dataView);
+        Assert.Equal(5, dataView.Schema.Count);
     }
 
     [Fact]
@@ -68,8 +68,11 @@ public class DataLoaderTests
         var (trainSet, testSet) = mlContext.DataLoader.SplitData(dataView, testFraction: 0.2);
 
         // Assert
-        Assert.NotNull(trainSet); Assert.IsAssignableFrom<object>(trainSet);
-        Assert.NotNull(testSet); Assert.IsAssignableFrom<object>(testSet);
+        Assert.NotNull(trainSet);
+        Assert.NotNull(testSet);
+        Assert.NotSame(trainSet, testSet);
+        Assert.Equal(dataView.Schema.Count, trainSet.Schema.Count);
+        Assert.Equal(dataView.Schema.Count, testSet.Schema.Count);
     }
 
     [Fact]
@@ -84,7 +87,9 @@ public class DataLoaderTests
         var shuffledData = mlContext.DataLoader.ShuffleData(dataView, seed: 42);
 
         // Assert
-        Assert.NotNull(shuffledData); Assert.IsAssignableFrom<object>(shuffledData);
+        Assert.NotNull(shuffledData);
+        Assert.NotSame(dataView, shuffledData);
+        Assert.Equal(dataView.Schema.Count, shuffledData.Schema.Count);
     }
 
     private static List<MlTestData> GenerateTestData(int count)
@@ -125,7 +130,8 @@ public class ClassificationTrainerTests
             "Feature1", "Feature2", "Feature3", "Feature4");
 
         // Assert
-        Assert.NotNull(model); Assert.IsAssignableFrom<object>(model);
+        Assert.NotNull(model);
+        Assert.True(model.GetOutputSchema(dataView.Schema).Count > 0);
     }
 
     [Fact]
@@ -145,7 +151,8 @@ public class ClassificationTrainerTests
             "Feature1", "Feature2", "Feature3", "Feature4");
 
         // Assert
-        Assert.NotNull(model); Assert.IsAssignableFrom<object>(model);
+        Assert.NotNull(model);
+        Assert.True(model.GetOutputSchema(dataView.Schema).Count > 0);
     }
 
     [Fact]
@@ -166,7 +173,7 @@ public class ClassificationTrainerTests
         var metrics = mlContext.ClassificationTrainer.EvaluateBinaryClassification(model, testSet);
 
         // Assert
-        Assert.NotNull(metrics); Assert.IsAssignableFrom<object>(metrics);
+        Assert.NotNull(metrics);
         Assert.InRange(metrics.Accuracy, 0, 1);
         Assert.InRange(metrics.AreaUnderRocCurve, 0, 1);
     }
@@ -209,7 +216,8 @@ public class RegressionTrainerTests
             "Feature1", "Feature2", "Feature3", "Feature4");
 
         // Assert
-        Assert.NotNull(model); Assert.IsAssignableFrom<object>(model);
+        Assert.NotNull(model);
+        Assert.True(model.GetOutputSchema(dataView.Schema).Count > 0);
     }
 
     [Fact]
@@ -229,7 +237,8 @@ public class RegressionTrainerTests
             "Feature1", "Feature2", "Feature3", "Feature4");
 
         // Assert
-        Assert.NotNull(model); Assert.IsAssignableFrom<object>(model);
+        Assert.NotNull(model);
+        Assert.True(model.GetOutputSchema(dataView.Schema).Count > 0);
     }
 
     [Fact]
@@ -250,7 +259,7 @@ public class RegressionTrainerTests
         var metrics = mlContext.RegressionTrainer.Evaluate(model, testSet);
 
         // Assert
-        Assert.NotNull(metrics); Assert.IsAssignableFrom<object>(metrics);
+        Assert.NotNull(metrics);
         Assert.True(metrics.MeanAbsoluteError >= 0);
         Assert.True(metrics.RootMeanSquaredError >= 0);
     }
@@ -297,7 +306,8 @@ public class ClusteringTrainerTests
             "Feature1", "Feature2", "Feature3", "Feature4");
 
         // Assert
-        Assert.NotNull(model); Assert.IsAssignableFrom<object>(model);
+        Assert.NotNull(model);
+        Assert.True(model.GetOutputSchema(dataView.Schema).Count > 0);
     }
 
     [Fact]
@@ -317,7 +327,7 @@ public class ClusteringTrainerTests
         var metrics = mlContext.ClusteringTrainer.Evaluate(model, dataView);
 
         // Assert
-        Assert.NotNull(metrics); Assert.IsAssignableFrom<object>(metrics);
+        Assert.NotNull(metrics);
         Assert.True(metrics.AverageDistance >= 0);
     }
 
@@ -389,8 +399,9 @@ public class ModelPredictorTests
             var (loadedModel, schema) = mlContext.ModelPredictor.LoadModel(tempFile);
 
             // Assert
-            Assert.NotNull(loadedModel); Assert.IsAssignableFrom<object>(loadedModel);
-            Assert.NotNull(schema); Assert.IsAssignableFrom<object>(schema);
+            Assert.NotNull(loadedModel);
+            Assert.True(loadedModel.GetOutputSchema(schema).Count > 0);
+            Assert.Equal(dataView.Schema.Count, schema.Count);
         }
         finally
         {

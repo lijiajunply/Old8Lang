@@ -95,7 +95,7 @@ public class ListSliceMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         return typeof(List<object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is List<object?> list && arguments.Length >= 2)
         {

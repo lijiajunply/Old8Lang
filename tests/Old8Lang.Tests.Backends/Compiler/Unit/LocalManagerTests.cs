@@ -320,7 +320,7 @@ public class LocalManagerTests
         Assert.Equal("p", cloned.FuncParameters["f"][0].IdName);
         Assert.Equal(0, cloned.ArgumentIndices["p"]);
         Assert.IsType<IntLangValue>(cloned.GlobalStaticClasses["S"]);
-        Assert.Equal(typeof(int), cloned.InferredFunctionParamTypes["f"]![0]);
+        Assert.Equal(typeof(int), cloned.InferredFunctionParamTypes["f"][0]);
         Assert.Equal(typeof(int), cloned.InferredFunctionReturnTypes["f"]);
         Assert.Equal(typeof(int), cloned.PrecomputedSlotTypes["x"]);
         Assert.Same(logicalType, cloned.LogicalVarTypes["x"]);

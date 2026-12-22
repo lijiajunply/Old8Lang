@@ -134,7 +134,7 @@ public partial class ThreadLangValue : LangValueType
                 // 线程被取消
                 SetException(new OperationCanceledException("线程被取消"));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 SetException(ex);
             }
@@ -151,6 +151,7 @@ public partial class ThreadLangValue : LangValueType
     public ThreadLangValue(ParameterizedThreadStart parameterizedThreadStart, object? parameter,
         SourcePosition position = default, CancellationToken cancellationToken = default) : base(position)
     {
+        _ = parameter;
         _cancellationToken = cancellationToken;
         _parameterizedThreadStart = parameterizedThreadStart;
         _thread = new Thread((param) =>
@@ -165,7 +166,7 @@ public partial class ThreadLangValue : LangValueType
                 // 线程被取消
                 SetException(new OperationCanceledException("线程被取消"));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 SetException(ex);
             }
@@ -196,7 +197,7 @@ public partial class ThreadLangValue : LangValueType
                 // 线程被取消
                 SetException(new OperationCanceledException("线程被取消"));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 SetException(ex);
             }
@@ -215,7 +216,7 @@ public partial class ThreadLangValue : LangValueType
             unwrapped = tie.InnerException;
         }
 
-        if (unwrapped is Old8Exception or Old8Lang.Runtime.IlSupport.LangThrownException)
+        if (unwrapped is Old8Exception or LangThrownException)
         {
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(unwrapped).Throw();
         }
@@ -640,10 +641,11 @@ public partial class ThreadLangValue : LangValueType
                 // 设置结果。continuation 可能返回 void 线程，Join 得到 VoidLangValue，
                 // 而 VoidLangValue.GetValue() 会抛 INVALID_OPERATION_ERROR；这里保留空结果，
                 // 让本线程 Join 仍返回 VoidLangValue（与 IL / 虚拟机一致）。
+                // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
                 thenThread?.SetResult(nextResult is VoidLangValue ? null : nextResult.GetValue());
             }
-            catch (Exception ex)
-            {
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException)) {
+                // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
                 thenThread?.SetException(ex);
             }
         }, Position, tcs.Token);
@@ -684,10 +686,11 @@ public partial class ThreadLangValue : LangValueType
                 }
 
                 // 已结束：取回结果（若线程内部有异常，Join() 会抛出）
+                // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
                 timeoutThread?.SetResult(Join().GetValue()!);
             }
-            catch (Exception ex)
-            {
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException)) {
+                // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
                 timeoutThread?.SetException(ex);
             }
         }, Position, tcs.Token)
@@ -737,10 +740,11 @@ public partial class ThreadLangValue : LangValueType
                         throw _exception;
                     }
 
+                    // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
                     retryThread?.SetResult(_result!);
                     return;
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     lastException = ex;
 

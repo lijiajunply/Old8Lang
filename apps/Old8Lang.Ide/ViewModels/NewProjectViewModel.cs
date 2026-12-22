@@ -13,6 +13,7 @@ namespace Old8Lang.Ide.ViewModels;
 public partial class TemplateParameterItemViewModel : ViewModelBase
 {
     private readonly Action _onChanged;
+    private readonly bool _initializing;
 
     public TemplateParameterDefinition Definition { get; }
     public string Name => Definition.Name;
@@ -34,32 +35,44 @@ public partial class TemplateParameterItemViewModel : ViewModelBase
     };
 
     [ObservableProperty]
-    private bool _boolValue;
+    public partial bool BoolValue { get; set; }
 
     [ObservableProperty]
-    private string _textValue = string.Empty;
+    public partial string TextValue { get; set; } = string.Empty;
 
     public TemplateParameterItemViewModel(TemplateParameterDefinition definition, Action onChanged)
     {
+        _initializing = true;
         Definition = definition;
         _onChanged = onChanged;
         if (definition.Type == TemplateParameterType.Bool)
         {
-            _boolValue = definition.DefaultValue is true;
+            BoolValue = definition.DefaultValue is true;
         }
         else if (definition.Type == TemplateParameterType.Int)
         {
-            _textValue = Convert.ToInt32(definition.DefaultValue, CultureInfo.InvariantCulture)
+            TextValue = Convert.ToInt32(definition.DefaultValue, CultureInfo.InvariantCulture)
                 .ToString(CultureInfo.InvariantCulture);
         }
         else
         {
-            _textValue = definition.DefaultValue?.ToString() ?? string.Empty;
+            TextValue = definition.DefaultValue?.ToString() ?? string.Empty;
         }
+
+        _initializing = false;
     }
 
-    partial void OnBoolValueChanged(bool value) => _onChanged();
-    partial void OnTextValueChanged(string value) => _onChanged();
+    partial void OnBoolValueChanged(bool value)
+    {
+        _ = value;
+        if (!_initializing) _onChanged();
+    }
+
+    partial void OnTextValueChanged(string value)
+    {
+        _ = value;
+        if (!_initializing) _onChanged();
+    }
 }
 
 /// <summary>
@@ -73,31 +86,31 @@ public partial class NewProjectViewModel : ViewModelBase
     public ObservableCollection<TemplateParameterItemViewModel> Parameters { get; } = [];
 
     [ObservableProperty]
-    private bool _isOpen;
+    public partial bool IsOpen { get; set; }
 
     [ObservableProperty]
-    private TemplateEntry? _selectedTemplate;
+    public partial TemplateEntry? SelectedTemplate { get; set; }
 
     [ObservableProperty]
-    private string _projectName = "MyOld8App";
+    public partial string ProjectName { get; set; } = "MyOld8App";
 
     [ObservableProperty]
-    private string _parentDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    public partial string ParentDirectory { get; set; } = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
     [ObservableProperty]
-    private string _targetDirectoryPreview = string.Empty;
+    public partial string TargetDirectoryPreview { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private bool _openAfterCreate = true;
+    public partial bool OpenAfterCreate { get; set; } = true;
 
     [ObservableProperty]
-    private string? _validationError;
+    public partial string? ValidationError { get; set; }
 
     [ObservableProperty]
-    private string? _statusMessage;
+    public partial string? StatusMessage { get; set; }
 
     [ObservableProperty]
-    private bool _isCreating;
+    public partial bool IsCreating { get; set; }
 
     public bool CanCreate => !IsCreating && SelectedTemplate is not null && string.IsNullOrEmpty(ValidationError);
 
@@ -201,8 +214,7 @@ public partial class NewProjectViewModel : ViewModelBase
             Closed?.Invoke();
             ProjectCreated?.Invoke(result, OpenAfterCreate);
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException)) {
             ValidationError = ex.Message;
         }
         finally
@@ -229,11 +241,23 @@ public partial class NewProjectViewModel : ViewModelBase
         Revalidate();
     }
 
-    partial void OnProjectNameChanged(string value) => Revalidate();
+    partial void OnProjectNameChanged(string value)
+    {
+        _ = value;
+        Revalidate();
+    }
 
-    partial void OnParentDirectoryChanged(string value) => Revalidate();
+    partial void OnParentDirectoryChanged(string value)
+    {
+        _ = value;
+        Revalidate();
+    }
 
-    partial void OnValidationErrorChanged(string? value) => OnPropertyChanged(nameof(CanCreate));
+    partial void OnValidationErrorChanged(string? value)
+    {
+        _ = value;
+        OnPropertyChanged(nameof(CanCreate));
+    }
 
     private void Revalidate()
     {

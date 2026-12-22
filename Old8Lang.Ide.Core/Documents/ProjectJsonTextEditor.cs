@@ -221,6 +221,7 @@ public sealed class ProjectJsonTextEditor
 
     private bool TryRemoveNode(JsonSourceIndex.Node parent, JsonSourceIndex.Node node, out string updated, out string? error)
     {
+        _ = parent;
         updated = Text;
         error = null;
 

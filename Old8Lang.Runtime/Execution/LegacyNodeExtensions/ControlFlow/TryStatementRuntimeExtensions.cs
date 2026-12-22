@@ -15,166 +15,11 @@ namespace Old8Lang.AST.Statement;
 /// </summary>
 internal static class TryStatementRuntimeExtensions
 {
-    /// <summary>
-    /// 生成器上下文模式执行
-    /// </summary>
-    internal static void RunWithGeneratorContext(this TryStatement node, VariateManager manager)
-    {
-        var context = manager.GeneratorContext!;
-        var suspended = false;
-        var exceptionInFlight = false;
-        var basePath = context.GetCurrentPath();
-        var resumingCatchIndex = GetResumingCatchIndex(context.ExecutionPath, basePath);
-        var resumingElse = IsResumingElse(context.ExecutionPath, basePath);
-        var captureElseBindings = node.ElseBlock is not null;
-        if (captureElseBindings)
-            manager.BeginTryElseCapture(node);
-
-        try
-        {
-            try
-            {
-                if (resumingCatchIndex >= 0 && resumingCatchIndex < node.CatchClauses.Count)
-                {
-                    RunResumedGeneratorCatch(node, manager, context, resumingCatchIndex, ref suspended);
-                }
-                else if (resumingElse)
-                {
-                    RunGeneratorElse(node, manager, context, ref suspended);
-                }
-                else
-                {
-                    context.PathStack.Push("/try");
-                    try
-                    {
-                        node.TryBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
-
-                        if (context.HasYielded)
-                        {
-                            suspended = true;
-                            return;
-                        }
-
-                        if (manager.IsReturn)
-                        {
-                        }
-                    }
-                    catch (Exception ex) when (IsCatchable(ex))
-                    {
-                        context.PathStack.Pop();
-                        var matchedCatch = FindMatchingCatchBlock(node.CatchClauses, ex, manager);
-                        if (matchedCatch is null)
-                        {
-                            throw;
-                        }
-
-                        var catchPath = CatchPath(matchedCatch.Value.ClauseIndex);
-                        context.PathStack.Push(catchPath);
-                        var candidateActive = true;
-                        try
-                        {
-                            try
-                            {
-                                matchedCatch.Value.Block.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                                if (context.HasYielded)
-                                {
-                                    suspended = true;
-                                    SuspendGeneratorCandidate(manager, node, matchedCatch.Value.ClauseIndex,
-                                        matchedCatch.Value.BoundName);
-                                    candidateActive = false;
-                                    return;
-                                }
-
-                                if (manager.IsReturn)
-                                {
-                                }
-                            }
-                            finally
-                            {
-                                if (candidateActive)
-                                {
-                                    FinishGeneratorCandidate(manager, node, matchedCatch.Value.ClauseIndex,
-                                        matchedCatch.Value.BoundName);
-                                    candidateActive = false;
-                                }
-                            }
-                        }
-                        finally
-                        {
-                            if (matchedCatch.Value.HandlerPushed)
-                                LangErrorRuntime.PopHandler();
-                            if (context.PathStack.Count > 0 && context.PathStack.Peek() == catchPath)
-                                context.PathStack.Pop();
-                        }
-
-                        return;
-                    }
-                    finally
-                    {
-                        if (context.PathStack.Count > 0 && context.PathStack.Peek() == "/try")
-                        {
-                            context.PathStack.Pop();
-                        }
-                    }
-
-                    if (node.ElseBlock is not null &&
-                        !manager.IsReturn &&
-                        !manager.ControlFlowManager.BreakFlag &&
-                        !manager.ControlFlowManager.ContinueFlag)
-                    {
-                        manager.SealTryElseCapture(node);
-                        RunGeneratorElse(node, manager, context, ref suspended);
-                    }
-                }
-            }
-            catch
-            {
-                exceptionInFlight = true;
-                throw;
-            }
-        }
-        finally
-        {
-            if (!suspended && captureElseBindings)
-                manager.EndTryElseCapture(node);
-
-            // 语言 finally：yield 挂起时由恢复/中止路径在真正退出时执行。
-            // 执行前临时清空恢复路径与中止标记，让 finally 语句完整执行而不是被恢复逻辑跳过。
-            if (!suspended && node.FinallyBlock is not null)
-            {
-                var savedPath = context.ExecutionPath;
-                var savedAbort = context.AbortRequested;
-                context.ExecutionPath = null;
-                context.AbortRequested = false;
-                var savedIsReturn = manager.IsReturn;
-                var savedResult = manager.Result;
-                var savedBreak = manager.ControlFlowManager.BreakFlag;
-                var savedContinue = manager.ControlFlowManager.ContinueFlag;
-                try
-                {
-                    node.FinallyBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                }
-                finally
-                {
-                    context.ExecutionPath = savedPath;
-                    context.AbortRequested = savedAbort;
-                    if (exceptionInFlight)
-                    {
-                        // 待传播异常优先：finally 内 return/break/continue 只结束 finally 体。
-                        manager.IsReturn = savedIsReturn;
-                        manager.Result = savedResult;
-                        manager.ControlFlowManager.BreakFlag = savedBreak;
-                        manager.ControlFlowManager.ContinueFlag = savedContinue;
-                    }
-                }
-            }
-        }
-    }
 
     private static void RunResumedGeneratorCatch(
         TryStatement node,
         VariateManager manager,
-        Old8Lang.AsyncGeneration.GeneratorExecutionContext context,
+        AsyncGeneration.GeneratorExecutionContext context,
         int catchIndex,
         ref bool suspended)
     {
@@ -206,6 +51,7 @@ internal static class TryStatementRuntimeExtensions
                 {
                     suspended = true;
                     SuspendGeneratorCandidate(manager, node, catchIndex, boundName);
+                    // ReSharper disable once RedundantAssignment
                     candidateActive = false;
                     return;
                 }
@@ -219,6 +65,7 @@ internal static class TryStatementRuntimeExtensions
                 if (candidateActive)
                 {
                     FinishGeneratorCandidate(manager, node, catchIndex, boundName);
+                    // ReSharper disable once RedundantAssignment
                     candidateActive = false;
                 }
             }
@@ -252,7 +99,7 @@ internal static class TryStatementRuntimeExtensions
     private static void RunGeneratorElse(
         TryStatement node,
         VariateManager manager,
-        Old8Lang.AsyncGeneration.GeneratorExecutionContext context,
+        AsyncGeneration.GeneratorExecutionContext context,
         ref bool suspended)
     {
         if (node.ElseBlock is null)
@@ -360,143 +207,6 @@ internal static class TryStatementRuntimeExtensions
         manager.RemoveCurrentScopeBinding(GeneratorCatchBoundKey(node, catchIndex));
     }
 
-    /// <summary>
-    /// 标准模式执行（非生成器）
-    /// </summary>
-    internal static void RunStandard(this TryStatement node, VariateManager manager)
-    {
-        // 异常正在穿越本语句时，finally 里的 return/break/continue 只结束 finally 体，
-        // 不能把控制标志留给外层 catch/try 后续语句（T20）。
-        var exceptionInFlight = false;
-        var captureElseBindings = node.ElseBlock is not null;
-        if (captureElseBindings)
-            manager.BeginTryElseCapture(node);
-
-        try
-        {
-            try
-            {
-                node.TryBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
-            }
-            catch (Exception ex) when (IsCatchable(ex))
-            {
-                var matchedCatch = FindMatchingCatchBlock(node.CatchClauses, ex, manager);
-                if (matchedCatch is null)
-                {
-                    // 如果没有匹配的catch块，则重新抛出异常
-                    throw;
-                }
-
-                ExecuteMatchedCatch(matchedCatch.Value, manager);
-                return; // 只执行第一个匹配的catch块
-            }
-
-            // 成功分支：仅当 try 正常落底且没有待完成的离开动作时执行一次。
-            if (node.ElseBlock is not null &&
-                !manager.IsReturn &&
-                !manager.ControlFlowManager.BreakFlag &&
-                !manager.ControlFlowManager.ContinueFlag)
-            {
-                manager.SealTryElseCapture(node);
-                var elseBindings = manager.GetTryElseBindings(node);
-                // 分支内首次声明的变量只对 else 可见：放进独立作用域，
-                // 不改写进入 try 前已存在的绑定，也不泄漏到 finally / 后继代码。
-                manager.AddChildren();
-                try
-                {
-                    var seedAll = !TryElseDefiniteAssignmentValidator.TryGetElseVisibleNames(node, out var allowedNames);
-                    foreach (var (name, value) in elseBindings)
-                    {
-                        if (!seedAll && !allowedNames.Contains(name))
-                            continue;
-                        if (!manager.IsDefined(name))
-                            manager.SetLocal(new LangId(name), value);
-                    }
-
-                    node.ElseBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                }
-                finally
-                {
-                    manager.CaptureCurrentScopeForTryElse();
-                    manager.RemoveChildren();
-                }
-            }
-        }
-        catch
-        {
-            exceptionInFlight = true;
-            throw;
-        }
-        finally
-        {
-            if (captureElseBindings)
-                manager.EndTryElseCapture(node);
-
-            if (node.FinallyBlock is not null)
-            {
-                if (!exceptionInFlight)
-                {
-                    // 待完成的 return/break/continue 只是「离开本语句后生效」，
-                    // 不能让它截断 finally 体：块执行器看到标志会在第一条语句后停下，
-                    // 于是 finally 里的 await、赋值与嵌套 finally 都不会执行（三模式原先只有解释器如此）。
-                    // 先摘掉标志让 finally 完整跑完，finally 自己产生的完成再覆盖回去。
-                    var pendingIsReturn = manager.IsReturn;
-                    var pendingResult = manager.Result;
-                    var pendingBreak = manager.ControlFlowManager.BreakFlag;
-                    var pendingContinue = manager.ControlFlowManager.ContinueFlag;
-                    manager.IsReturn = false;
-                    manager.ControlFlowManager.BreakFlag = false;
-                    manager.ControlFlowManager.ContinueFlag = false;
-                    try
-                    {
-                        node.FinallyBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                    }
-                    finally
-                    {
-                        // finally 自己的 return 覆盖待完成状态。
-                        if (!manager.IsReturn)
-                        {
-                            if (pendingIsReturn)
-                            {
-                                // 待完成的 return 优先于 finally 内的 break/continue：不能改道去执行循环后续
-                                manager.IsReturn = true;
-                                manager.Result = pendingResult;
-                                manager.ControlFlowManager.BreakFlag = false;
-                                manager.ControlFlowManager.ContinueFlag = false;
-                            }
-                            else if (!manager.ControlFlowManager.BreakFlag &&
-                                     !manager.ControlFlowManager.ContinueFlag)
-                            {
-                                manager.Result = pendingResult;
-                                manager.ControlFlowManager.BreakFlag = pendingBreak;
-                                manager.ControlFlowManager.ContinueFlag = pendingContinue;
-                            }
-                        }
-                    }
-                }
-                else
-                {
-                    // 待传播异常优先：finally 内 return/break/continue 只结束 finally 体，
-                    // 执行完恢复进入 finally 前的完成状态，让原异常继续传播。
-                    var savedIsReturn = manager.IsReturn;
-                    var savedResult = manager.Result;
-                    var savedBreak = manager.ControlFlowManager.BreakFlag;
-                    var savedContinue = manager.ControlFlowManager.ContinueFlag;
-                    try
-                    {
-                        node.FinallyBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                    }
-                    finally
-                    {
-                        manager.IsReturn = savedIsReturn;
-                        manager.Result = savedResult;
-                        manager.ControlFlowManager.BreakFlag = savedBreak;
-                        manager.ControlFlowManager.ContinueFlag = savedContinue;
-                    }
-                }
-            }
-        }
-    }
 
     private static void ExecuteMatchedCatch(MatchedCatch matched, VariateManager manager)
     {
@@ -742,5 +452,303 @@ internal static class TryStatementRuntimeExtensions
         }
 
         return false;
+    }
+    extension(TryStatement node)
+    {
+        /// <summary>
+        /// 生成器上下文模式执行
+        /// </summary>
+        internal void RunWithGeneratorContext(VariateManager manager)
+        {
+            var context = manager.GeneratorContext!;
+            var suspended = false;
+            var exceptionInFlight = false;
+            var basePath = context.GetCurrentPath();
+            var resumingCatchIndex = GetResumingCatchIndex(context.ExecutionPath, basePath);
+            var resumingElse = IsResumingElse(context.ExecutionPath, basePath);
+            var captureElseBindings = node.ElseBlock is not null;
+            if (captureElseBindings)
+                manager.BeginTryElseCapture(node);
+
+            try
+            {
+                try
+                {
+                    if (resumingCatchIndex >= 0 && resumingCatchIndex < node.CatchClauses.Count)
+                    {
+                        RunResumedGeneratorCatch(node, manager, context, resumingCatchIndex, ref suspended);
+                    }
+                    else if (resumingElse)
+                    {
+                        RunGeneratorElse(node, manager, context, ref suspended);
+                    }
+                    else
+                    {
+                        context.PathStack.Push("/try");
+                        try
+                        {
+                            node.TryBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
+
+                            if (context.HasYielded)
+                            {
+                                suspended = true;
+                                return;
+                            }
+
+                            if (manager.IsReturn)
+                            {
+                            }
+                        }
+                        catch (Exception ex) when (IsCatchable(ex))
+                        {
+                            context.PathStack.Pop();
+                            var matchedCatch = FindMatchingCatchBlock(node.CatchClauses, ex, manager);
+                            if (matchedCatch is null)
+                            {
+                                throw;
+                            }
+
+                            var catchPath = CatchPath(matchedCatch.Value.ClauseIndex);
+                            context.PathStack.Push(catchPath);
+                            var candidateActive = true;
+                            try
+                            {
+                                try
+                                {
+                                    matchedCatch.Value.Block.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                                    if (context.HasYielded)
+                                    {
+                                        suspended = true;
+                                        SuspendGeneratorCandidate(manager, node, matchedCatch.Value.ClauseIndex,
+                                            matchedCatch.Value.BoundName);
+                                        // ReSharper disable once RedundantAssignment
+                                        candidateActive = false;
+                                        return;
+                                    }
+
+                                    if (manager.IsReturn)
+                                    {
+                                    }
+                                }
+                                finally
+                                {
+                                    if (candidateActive)
+                                    {
+                                        FinishGeneratorCandidate(manager, node, matchedCatch.Value.ClauseIndex,
+                                            matchedCatch.Value.BoundName);
+                                        // ReSharper disable once RedundantAssignment
+                                        candidateActive = false;
+                                    }
+                                }
+                            }
+                            finally
+                            {
+                                if (matchedCatch.Value.HandlerPushed)
+                                    LangErrorRuntime.PopHandler();
+                                if (context.PathStack.Count > 0 && context.PathStack.Peek() == catchPath)
+                                    context.PathStack.Pop();
+                            }
+
+                            return;
+                        }
+                        finally
+                        {
+                            if (context.PathStack.Count > 0 && context.PathStack.Peek() == "/try")
+                            {
+                                context.PathStack.Pop();
+                            }
+                        }
+
+                        if (node.ElseBlock is not null &&
+                            !manager.IsReturn &&
+                            !manager.ControlFlowManager.BreakFlag &&
+                            !manager.ControlFlowManager.ContinueFlag)
+                        {
+                            manager.SealTryElseCapture(node);
+                            RunGeneratorElse(node, manager, context, ref suspended);
+                        }
+                    }
+                }
+                catch
+                {
+                    exceptionInFlight = true;
+                    throw;
+                }
+            }
+            finally
+            {
+                if (!suspended && captureElseBindings)
+                    manager.EndTryElseCapture(node);
+
+                // 语言 finally：yield 挂起时由恢复/中止路径在真正退出时执行。
+                // 执行前临时清空恢复路径与中止标记，让 finally 语句完整执行而不是被恢复逻辑跳过。
+                if (!suspended && node.FinallyBlock is not null)
+                {
+                    var savedPath = context.ExecutionPath;
+                    var savedAbort = context.AbortRequested;
+                    context.ExecutionPath = null;
+                    context.AbortRequested = false;
+                    var savedIsReturn = manager.IsReturn;
+                    var savedResult = manager.Result;
+                    var savedBreak = manager.ControlFlowManager.BreakFlag;
+                    var savedContinue = manager.ControlFlowManager.ContinueFlag;
+                    try
+                    {
+                        node.FinallyBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                    }
+                    finally
+                    {
+                        context.ExecutionPath = savedPath;
+                        context.AbortRequested = savedAbort;
+                        if (exceptionInFlight)
+                        {
+                            // 待传播异常优先：finally 内 return/break/continue 只结束 finally 体。
+                            manager.IsReturn = savedIsReturn;
+                            manager.Result = savedResult;
+                            manager.ControlFlowManager.BreakFlag = savedBreak;
+                            manager.ControlFlowManager.ContinueFlag = savedContinue;
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// 标准模式执行（非生成器）
+        /// </summary>
+        internal void RunStandard(VariateManager manager)
+        {
+            // 异常正在穿越本语句时，finally 里的 return/break/continue 只结束 finally 体，
+            // 不能把控制标志留给外层 catch/try 后续语句（T20）。
+            var exceptionInFlight = false;
+            var captureElseBindings = node.ElseBlock is not null;
+            if (captureElseBindings)
+                manager.BeginTryElseCapture(node);
+
+            try
+            {
+                try
+                {
+                    node.TryBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                }
+                catch (Exception ex) when (IsCatchable(ex))
+                {
+                    var matchedCatch = FindMatchingCatchBlock(node.CatchClauses, ex, manager);
+                    if (matchedCatch is null)
+                    {
+                        // 如果没有匹配的catch块，则重新抛出异常
+                        throw;
+                    }
+
+                    ExecuteMatchedCatch(matchedCatch.Value, manager);
+                    return; // 只执行第一个匹配的catch块
+                }
+
+                // 成功分支：仅当 try 正常落底且没有待完成的离开动作时执行一次。
+                if (node.ElseBlock is not null &&
+                    !manager.IsReturn &&
+                    !manager.ControlFlowManager.BreakFlag &&
+                    !manager.ControlFlowManager.ContinueFlag)
+                {
+                    manager.SealTryElseCapture(node);
+                    var elseBindings = manager.GetTryElseBindings(node);
+                    // 分支内首次声明的变量只对 else 可见：放进独立作用域，
+                    // 不改写进入 try 前已存在的绑定，也不泄漏到 finally / 后继代码。
+                    manager.AddChildren();
+                    try
+                    {
+                        var seedAll = !TryElseDefiniteAssignmentValidator.TryGetElseVisibleNames(node, out var allowedNames);
+                        foreach (var (name, value) in elseBindings)
+                        {
+                            if (!seedAll && !allowedNames.Contains(name))
+                                continue;
+                            if (!manager.IsDefined(name))
+                                manager.SetLocal(new LangId(name), value);
+                        }
+
+                        node.ElseBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                    }
+                    finally
+                    {
+                        manager.CaptureCurrentScopeForTryElse();
+                        manager.RemoveChildren();
+                    }
+                }
+            }
+            catch
+            {
+                exceptionInFlight = true;
+                throw;
+            }
+            finally
+            {
+                if (captureElseBindings)
+                    manager.EndTryElseCapture(node);
+
+                if (node.FinallyBlock is not null)
+                {
+                    if (!exceptionInFlight)
+                    {
+                        // 待完成的 return/break/continue 只是「离开本语句后生效」，
+                        // 不能让它截断 finally 体：块执行器看到标志会在第一条语句后停下，
+                        // 于是 finally 里的 await、赋值与嵌套 finally 都不会执行（三模式原先只有解释器如此）。
+                        // 先摘掉标志让 finally 完整跑完，finally 自己产生的完成再覆盖回去。
+                        var pendingIsReturn = manager.IsReturn;
+                        var pendingResult = manager.Result;
+                        var pendingBreak = manager.ControlFlowManager.BreakFlag;
+                        var pendingContinue = manager.ControlFlowManager.ContinueFlag;
+                        manager.IsReturn = false;
+                        manager.ControlFlowManager.BreakFlag = false;
+                        manager.ControlFlowManager.ContinueFlag = false;
+                        try
+                        {
+                            node.FinallyBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                        }
+                        finally
+                        {
+                            // finally 自己的 return 覆盖待完成状态。
+                            if (!manager.IsReturn)
+                            {
+                                if (pendingIsReturn)
+                                {
+                                    // 待完成的 return 优先于 finally 内的 break/continue：不能改道去执行循环后续
+                                    manager.IsReturn = true;
+                                    manager.Result = pendingResult;
+                                    manager.ControlFlowManager.BreakFlag = false;
+                                    manager.ControlFlowManager.ContinueFlag = false;
+                                }
+                                else if (!manager.ControlFlowManager.BreakFlag &&
+                                         !manager.ControlFlowManager.ContinueFlag)
+                                {
+                                    manager.Result = pendingResult;
+                                    manager.ControlFlowManager.BreakFlag = pendingBreak;
+                                    manager.ControlFlowManager.ContinueFlag = pendingContinue;
+                                }
+                            }
+                        }
+                    }
+                    else
+                    {
+                        // 待传播异常优先：finally 内 return/break/continue 只结束 finally 体，
+                        // 执行完恢复进入 finally 前的完成状态，让原异常继续传播。
+                        var savedIsReturn = manager.IsReturn;
+                        var savedResult = manager.Result;
+                        var savedBreak = manager.ControlFlowManager.BreakFlag;
+                        var savedContinue = manager.ControlFlowManager.ContinueFlag;
+                        try
+                        {
+                            node.FinallyBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                        }
+                        finally
+                        {
+                            manager.IsReturn = savedIsReturn;
+                            manager.Result = savedResult;
+                            manager.ControlFlowManager.BreakFlag = savedBreak;
+                            manager.ControlFlowManager.ContinueFlag = savedContinue;
+                        }
+                    }
+                }
+            }
+        }
     }
 }

@@ -55,7 +55,7 @@ public class SocketClient : IDisposable
             throw new InvalidOperationException("Socket client is not connected");
         }
 
-        byte[] buffer = System.Text.Encoding.UTF8.GetBytes(data);
+        byte[] buffer = Encoding.UTF8.GetBytes(data);
         await _stream?.WriteAsync(buffer, 0, buffer.Length)!;
     }
 

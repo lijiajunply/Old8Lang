@@ -23,7 +23,7 @@
                               IsChecked="{Binding IsLeftSidebarVisible}"
                               ToolTip.Tip="{Binding LeftSidebarTooltip}"
                               AutomationProperties.Name="切换左侧导航栏">
-                    <iconPacks:PackIconCodicons Classes="ide-icon" Kind="LayoutSidebarLeft" />
+                    <iconPacks:PackIconCodicons Kind="LayoutSidebarLeft" />
                 </ToggleButton>
 
                 <Button Name="WorkspaceTitleButton"
@@ -42,7 +42,7 @@
                                    MaxWidth="160"
                                    TextTrimming="CharacterEllipsis"
                                    VerticalAlignment="Center" />
-                        <iconPacks:PackIconCodicons Classes="ide-icon" Width="11" Height="11"
+                        <iconPacks:PackIconCodicons Width="11" Height="11"
                                                     Kind="ChevronDown"
                                                     Foreground="{DynamicResource Text.Muted}" />
                     </StackPanel>
@@ -53,7 +53,7 @@
                         Command="{Binding OpenNewProjectCommand}"
                         ToolTip.Tip="{Binding NewProjectTooltip}"
                         AutomationProperties.Name="新建项目">
-                    <iconPacks:PackIconCodicons Classes="ide-icon" Kind="Add" />
+                    <iconPacks:PackIconCodicons Kind="Add" />
                 </Button>
             </StackPanel>
 
@@ -108,7 +108,7 @@
                                 IsEnabled="{Binding CanStartRun}"
                                 ToolTip.Tip="{Binding RunTooltip}"
                                 AutomationProperties.Name="运行">
-                            <iconPacks:PackIconCodicons Classes="ide-icon" Kind="Play" />
+                            <iconPacks:PackIconCodicons Kind="Play" />
                         </Button>
 
                         <Button Name="InlineDebugButton"
@@ -117,7 +117,7 @@
                                 IsEnabled="{Binding CanStartDebug}"
                                 ToolTip.Tip="{Binding DebugStartTooltip}"
                                 AutomationProperties.Name="启动调试">
-                            <iconPacks:PackIconCodicons Classes="ide-icon" Kind="DebugAlt" />
+                            <iconPacks:PackIconCodicons Kind="DebugAlt" />
                         </Button>
 
                         <Button Name="MoreRunActionsButton"
@@ -125,7 +125,7 @@
                                 Padding="4,3"
                                 ToolTip.Tip="更多执行与构建操作"
                                 AutomationProperties.Name="更多执行操作">
-                            <iconPacks:PackIconCodicons Classes="ide-icon" Width="12" Height="12" Kind="ChevronDown" />
+                            <iconPacks:PackIconCodicons Width="12" Height="12" Kind="ChevronDown" />
                             <Button.Flyout>
                                 <MenuFlyout Placement="BottomEdgeAlignedLeft">
                                     <MenuItem Header="{Binding BuildMenuHeader}"
@@ -158,7 +158,7 @@
                                 IsEnabled="{Binding CanStopRun}"
                                 ToolTip.Tip="{Binding StopRunTooltip}"
                                 AutomationProperties.Name="停止运行">
-                            <iconPacks:PackIconCodicons Classes="ide-icon" Width="13" Height="13" Kind="DebugStop" />
+                            <iconPacks:PackIconCodicons Width="13" Height="13" Kind="DebugStop" />
                         </Button>
                     </StackPanel>
                 </Border>
@@ -190,7 +190,7 @@
                         ToolTip.Tip="{Binding UnifiedSearchTooltip}"
                         AutomationProperties.Name="统一搜索">
                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                        <iconPacks:PackIconCodicons Classes="ide-icon" Width="13" Height="13" Kind="Search" />
+                        <iconPacks:PackIconCodicons Width="13" Height="13" Kind="Search" />
                         <TextBlock Text="⇧⇧"
                                    FontSize="11"
                                    FontWeight="SemiBold"
@@ -204,7 +204,7 @@
                         Command="{Binding OpenSettingsCommand}"
                         ToolTip.Tip="{Binding SettingsTooltip}"
                         AutomationProperties.Name="打开设置">
-                    <iconPacks:PackIconCodicons Classes="ide-icon" Kind="SettingsGear" />
+                    <iconPacks:PackIconCodicons Kind="SettingsGear" />
                 </Button>
 
                 <Border Classes="ide-capsule" Padding="2">
@@ -213,14 +213,14 @@
                                       IsChecked="{Binding IsBottomDebugAreaVisible}"
                                       ToolTip.Tip="{Binding BottomAreaTooltip}"
                                       AutomationProperties.Name="切换底部调试区">
-                            <iconPacks:PackIconCodicons Classes="ide-icon" Kind="LayoutPanel" />
+                            <iconPacks:PackIconCodicons Kind="LayoutPanel" />
                         </ToggleButton>
                         <ToggleButton Name="RightInspectorToggle"
                                       Classes="xcode-pane-toggle edge-capsule-right"
                                       IsChecked="{Binding IsRightInspectorVisible}"
                                       ToolTip.Tip="{Binding RightInspectorTooltip}"
                                       AutomationProperties.Name="切换右侧检查器">
-                            <iconPacks:PackIconCodicons Classes="ide-icon" Kind="LayoutSidebarRight" />
+                            <iconPacks:PackIconCodicons Kind="LayoutSidebarRight" />
                         </ToggleButton>
                     </StackPanel>
                 </Border>

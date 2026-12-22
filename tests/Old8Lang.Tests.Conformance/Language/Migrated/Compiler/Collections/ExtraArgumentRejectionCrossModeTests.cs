@@ -1,7 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Collections;
 
@@ -19,16 +16,14 @@ public class ExtraArgumentRejectionCrossModeTests
             d.Keys(1)
             """;
 
-        var interpreter = new LangInterpreter();
-        Assert.ThrowsAny<Old8Exception>(() => interpreter.Build(code).Run(interpreter.Manager));
-
-        var ilInterpreter = new LangInterpreter();
         Assert.ThrowsAny<Old8Exception>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter)());
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
 
-        var vmInterpreter = new LangInterpreter();
         Assert.ThrowsAny<Old8Exception>(() =>
-            new VM(new BytecodeCompiler().Compile(vmInterpreter.Build(code))).Execute());
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "test"));
+
+        Assert.ThrowsAny<Old8Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
     }
 
     [Fact]
@@ -44,16 +39,11 @@ public class ExtraArgumentRejectionCrossModeTests
 
         const string expected = "2\n2\n42\n";
 
-        var interpreter = new LangInterpreter();
-        Assert.Equal(expected, Capture(() => interpreter.Build(code).Run(interpreter.Manager)));
+        Assert.Equal(expected, MigratedConformanceBridge.Interpreter(code));
 
-        var ilInterpreter = new LangInterpreter();
-        Assert.Equal(expected, WithoutCompilerInfo(Capture(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter)())));
+        Assert.Equal(expected, WithoutCompilerInfo(MigratedConformanceBridge.Il(code, "test")));
 
-        var vmInterpreter = new LangInterpreter();
-        Assert.Equal(expected, Capture(() =>
-            new VM(new BytecodeCompiler().Compile(vmInterpreter.Build(code))).Execute()));
+        Assert.Equal(expected, MigratedConformanceBridge.Vm(code));
     }
 
     private static string Capture(Action action)

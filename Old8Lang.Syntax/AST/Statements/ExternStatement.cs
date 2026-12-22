@@ -90,6 +90,7 @@ public class CSharpDllImportDeclaration
     /// </summary>
     public CSharpDllImportDeclaration(string className, bool importAll)
     {
+        _ = importAll;
         ClassName = className;
         ImportMode = CSharpImportMode.AllMethods;
     }
@@ -109,6 +110,7 @@ public class CSharpDllImportDeclaration
     /// </summary>
     public CSharpDllImportDeclaration(string className, string? alias, bool isClassImport)
     {
+        _ = isClassImport;
         ClassName = className;
         ImportMode = CSharpImportMode.ClassImport;
         Alias = alias;
@@ -119,7 +121,7 @@ public class CSharpDllImportDeclaration
 /// Extern 语句类，用于处理外部函数调用
 /// 支持 C/C++ 原生库函数导入（P/Invoke）和 Python 函数导入
 /// </summary>
-public partial class ExternStatement : OldStatement, IBlockDeclaration
+public class ExternStatement : OldStatement, IBlockDeclaration
 {
     /// <summary>
     /// DLL/模块名称（对于 C/C++ 是 DLL 名，对于 Python 是脚本路径或模块名）
@@ -156,6 +158,7 @@ public partial class ExternStatement : OldStatement, IBlockDeclaration
     /// <summary>
     /// 构造函数：创建 extern 语句
     /// </summary>
+    /// <param name="position">参数。</param>
     /// <param name="dllName">DLL/模块名称</param>
     /// <param name="functions">外部函数声明列表</param>
     /// <param name="defaultCallingConvention">默认调用约定</param>
@@ -229,14 +232,14 @@ public partial class ExternStatement : OldStatement, IBlockDeclaration
     public override string ToString()
     {
         var convStr = _defaultCallingConvention != CallingConventionType.Cdecl
-            ? $" {_defaultCallingConvention.ToString().ToLower()}"
+            ? $" {_defaultCallingConvention.ToString().ToLowerInvariant()}"
             : "";
 
         if (_functions.Count == 1)
         {
             var func = _functions[0];
             var convOverrideStr = func.CallingConvention != _defaultCallingConvention
-                ? $"{func.CallingConvention.ToString().ToLower()} "
+                ? $"{func.CallingConvention.ToString().ToLowerInvariant()} "
                 : "";
             var aliasStr = func.Alias is not null ? $" as {func.Alias}" : "";
             var signature = FormatFunctionSignature(func);
@@ -247,7 +250,7 @@ public partial class ExternStatement : OldStatement, IBlockDeclaration
         var funcs = string.Join("\n    ", _functions.Select(f =>
         {
             var convOverrideStr = f.CallingConvention != _defaultCallingConvention
-                ? $"{f.CallingConvention.ToString().ToLower()} "
+                ? $"{f.CallingConvention.ToString().ToLowerInvariant()} "
                 : "";
             var aliasStr = f.Alias is not null ? $" as {f.Alias}" : "";
             var signature = FormatFunctionSignature(f);

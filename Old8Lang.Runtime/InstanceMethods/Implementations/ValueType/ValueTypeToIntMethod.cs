@@ -7,7 +7,6 @@ using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
-using Old8Lang.AST.Visitor;
 
 namespace Old8Lang.InstanceMethods.Implementations.ValueType;
 
@@ -20,7 +19,7 @@ public class ValueTypeToIntMethod : BaseValueTypeMethod
     public override string[]? ParameterNames => null;
     public override int MinParameterCount => 0;
     public override int MaxParameterCount => 0;
-    public override Type? DeclaredReturnType => typeof(IntLangValue);
+    public override Type DeclaredReturnType => typeof(IntLangValue);
 
     protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
         VariateManager manager, SourcePosition position)
@@ -52,7 +51,7 @@ public class ValueTypeToIntMethod : BaseValueTypeMethod
         return typeof(int);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         var langValue = ConvertToLangValueType(instance);
         var result = ConvertToInt(langValue);

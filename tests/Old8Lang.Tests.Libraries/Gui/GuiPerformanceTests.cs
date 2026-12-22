@@ -23,7 +23,7 @@ public class GuiPerformanceTests
             {
                 state.Set(1);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 threadError = ex;
             }
@@ -55,7 +55,7 @@ public class GuiPerformanceTests
             {
                 session.DispatchAction(() => ran = true);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 threadError = ex;
             }
@@ -133,10 +133,10 @@ public class GuiPerformanceTests
     {
         const int count = 5000;
         var oldViews = Enumerable.Range(0, count)
-            .Select(i => (GuiView)new TextGuiView("old-" + i).Key("k" + i))
+            .Select(i => new TextGuiView("old-" + i).Key("k" + i))
             .ToArray();
         var newViews = Enumerable.Range(0, count)
-            .Select(i => (GuiView)new TextGuiView("new-" + (count - 1 - i)).Key("k" + (count - 1 - i)))
+            .Select(i => new TextGuiView("new-" + (count - 1 - i)).Key("k" + (count - 1 - i)))
             .ToArray();
 
         var stopwatch = Stopwatch.StartNew();

@@ -82,8 +82,8 @@ public class HoverHandler(DocumentManager documentManager, WorkspaceIndex? works
             return null;
         }
 
-        var tokenLine = (int)position.Line + 1;
-        var tokenColumn = (int)position.Character;
+        var tokenLine = position.Line + 1;
+        var tokenColumn = position.Character;
         var cursorIndex = document.TokenIndex.FindLastTokenAtOrBefore(tokenLine - 1, tokenColumn);
         if (cursorIndex < 0 || cursorIndex >= tokens.Count)
         {
@@ -156,7 +156,7 @@ public class HoverHandler(DocumentManager documentManager, WorkspaceIndex? works
         var modifiers = new List<string>();
         if (symbol.AccessModifier != Models.AccessModifier.Public)
         {
-            modifiers.Add(symbol.AccessModifier.ToString().ToLower());
+            modifiers.Add(symbol.AccessModifier.ToString().ToLowerInvariant());
         }
         if (symbol.IsStatic)
         {

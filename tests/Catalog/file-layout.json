@@ -193,6 +193,10 @@
     {
       "path": "tests/Old8Lang.Tests.Integration/Ide/IdeRealDesktopTests.cs",
       "reason": "EnvironmentRequired 真桌面验收；延时用于 UI 等待与可访问性轮询"
+    },
+    {
+      "path": "tests/Old8Lang.Tests.Conformance/Infrastructure/BackendAdapters.cs",
+      "reason": "Conformance 进程内后端适配器基础设施：Stopwatch 用于每用例超时与耗时观测，非性能用例"
     }
   ]
 }

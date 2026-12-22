@@ -16,7 +16,7 @@ namespace Old8Lang.AST.Expression;
 /// 支持类型注解、默认值、params 可变参数等功能。
 /// 注意：this 关键字现在由独立的 ThisExpression 类处理。
 /// </remarks>
-public partial class LangId(
+public class LangId(
     string name,
     string assumptionType = "",
     LangExpression? defaultValue = null,

@@ -23,5 +23,4 @@
   <PropertyGroup Condition="'$(MSBuildProjectName)' != 'Old8Lang.Benchmarks'">
     <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
   </PropertyGroup>
-  <!-- 存量待格式化的风格告警先不升级为错误（P2/P5 分批清偿后移除）；新增编译器/分析器告警仍按错误处理。 -->
 </Project>

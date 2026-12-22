@@ -1,16 +1,29 @@
-using Old8Lang.Runtime;
 
 namespace Old8Lang.Interpreter;
 
-public class ConsoleOutputProvider : AbsOutputProvider
+public class ConsoleOutputProvider(VariateManager? manager = null) : AbsOutputProvider
 {
     public override void WriteLine(string? text)
     {
+        if (manager is not null)
+        {
+            var writer = manager.Output;
+            lock (writer) writer.WriteLine(text);
+            return;
+        }
+
         ExecutionOutput.WriteLine(text);
     }
 
     public override void Write(string text)
     {
+        if (manager is not null)
+        {
+            var writer = manager.Output;
+            lock (writer) writer.Write(text);
+            return;
+        }
+
         ExecutionOutput.Write(text);
     }
 
@@ -21,11 +34,11 @@ public class ConsoleOutputProvider : AbsOutputProvider
 
     public override string ReadLine()
     {
-        return Console.ReadLine() ?? string.Empty;
+        return ExecutionInput.ReadLine() ?? string.Empty;
     }
 
     public override void Clear()
     {
-        Old8Lang.GlobalFunctions.Implementations.ClearFunction.ClearConsoleIfSupported();
+        GlobalFunctions.Implementations.ClearFunction.ClearConsoleIfSupported();
     }
 }

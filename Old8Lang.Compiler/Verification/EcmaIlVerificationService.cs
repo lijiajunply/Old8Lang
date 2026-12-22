@@ -1,6 +1,4 @@
-using System.Reflection;
 using System.Reflection.Metadata;
-using System.Reflection.Metadata.Ecma335;
 using System.Reflection.PortableExecutable;
 using Old8Lang.AST.Statement;
 using Old8Lang.Compiler.Persistence;
@@ -40,39 +38,31 @@ public static class EcmaIlVerificationService
 
     private static IlVerificationResult VerifyLoaded(ILangInterpreter interpreter, BlockStatement statement, string? sourceFilePath)
     {
-        var tempRoot = Path.Combine(Path.GetTempPath(), "old8-ecma-verify-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempRoot);
-        try
-        {
-            var dllPath = Path.Combine(tempRoot, "VerifyProgram.dll");
-            var compileResult = PersistedIlCompiler.CompileToDll(
-                statement,
-                new DllCompilationOptions
-                {
-                    OutputPath = dllPath,
-                    OutputKind = DllOutputKind.ClassLibrary,
-                    AssemblyName = "Old8VerifyProgram",
-                    GenerateRuntimeConfig = false,
-                    GenerateDepsJson = false,
-                    CopyRuntimeDependencies = false,
-                    EmitDslBootstrap = false
-                },
-                interpreter,
-                sourceFilePath);
-            if (!compileResult.Success || !File.Exists(dllPath))
+        using var peStream = new MemoryStream();
+        var compileResult = PersistedIlCompiler.CompileToDll(
+            statement,
+            new DllCompilationOptions
             {
-                return new IlVerificationResult(false,
-                [
-                    new IlVerificationIssue("<compile>", compileResult.ErrorMessage ?? "持久化 IL 程序集生成失败")
-                ]);
-            }
-
-            return VerifyAssemblyBytes(File.ReadAllBytes(dllPath));
-        }
-        finally
+                OutputPath = "Old8VerifyProgram.dll",
+                OutputStream = peStream,
+                OutputKind = DllOutputKind.ClassLibrary,
+                AssemblyName = "Old8VerifyProgram",
+                GenerateRuntimeConfig = false,
+                GenerateDepsJson = false,
+                CopyRuntimeDependencies = false,
+                EmitDslBootstrap = false
+            },
+            interpreter,
+            sourceFilePath);
+        if (!compileResult.Success || peStream.Length == 0)
         {
-            try { Directory.Delete(tempRoot, recursive: true); } catch (IOException) { /* 临时目录清理失败不影响校验结论 */ }
+            return new IlVerificationResult(false,
+            [
+                new IlVerificationIssue("<compile>", compileResult.ErrorMessage ?? "持久化 IL 程序集生成失败")
+            ]);
         }
+
+        return VerifyAssemblyBytes(peStream.ToArray());
     }
 
     public static IlVerificationResult VerifyAssemblyBytes(byte[] peBytes)

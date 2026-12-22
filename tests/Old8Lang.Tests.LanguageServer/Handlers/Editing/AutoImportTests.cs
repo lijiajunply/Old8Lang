@@ -28,8 +28,7 @@ public class AutoImportTests : IDisposable
                 Directory.Delete(_root, recursive: true);
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略临时目录清理失败
         }
     }
@@ -70,7 +69,7 @@ public class AutoImportTests : IDisposable
     {
         var start = OffsetOf(original, edit.Range.Start.Line, edit.Range.Start.Character);
         var end = OffsetOf(original, edit.Range.End.Line, edit.Range.End.Character);
-        return original[..start] + (edit.NewText ?? string.Empty) + original[end..];
+        return original[..start] + (edit.NewText) + original[end..];
     }
 
     private static int OffsetOf(string text, int line, int character)
@@ -147,7 +146,7 @@ public class AutoImportTests : IDisposable
             .SingleOrDefault(item => item.Title.Contains("从 \"./lib.old8\" 导入 'greet'"));
 
         Assert.NotNull(action);
-        var edit = Assert.Single(action!.Edit!.Changes![new Uri(mainUri)]);
+        var edit = Assert.Single(action.Edit!.Changes![new Uri(mainUri)]);
         var applied = ApplyEdit(mainText, edit);
         Assert.StartsWith(
             "// header comment\r\nimport { greet } from \"./lib.old8\"\r\nfunc demo()",
@@ -213,7 +212,7 @@ public class AutoImportTests : IDisposable
             .SingleOrDefault(item => item.Title.Contains("通过模块别名 'lib' 访问 'greet'"));
 
         Assert.NotNull(action);
-        var edit = Assert.Single(action!.Edit!.Changes![new Uri(mainUri)]);
+        var edit = Assert.Single(action.Edit!.Changes![new Uri(mainUri)]);
         Assert.Equal("lib.greet", edit.NewText);
         var applied = ApplyEdit(mainText, edit);
         Assert.Contains("    PrintLine(lib.greet())", applied);
@@ -326,7 +325,7 @@ public class AutoImportTests : IDisposable
         var item = result.Items.SingleOrDefault(item =>
             item.Label == "greet" && item.AdditionalTextEdits is not null);
         Assert.NotNull(item);
-        Assert.Contains("自动导入", item!.Detail);
+        Assert.Contains("自动导入", item.Detail);
         var edit = Assert.Single(item.AdditionalTextEdits!);
         var applied = ApplyEdit(main, edit);
         Assert.StartsWith("import { greet } from \"./lib.old8\"\nfunc demo()", applied);
@@ -354,7 +353,7 @@ public class AutoImportTests : IDisposable
         var item = result.Items.SingleOrDefault(item =>
             item.Label == "greet" && item.Detail != null && item.Detail.Contains("模块别名"));
         Assert.NotNull(item);
-        Assert.Equal("lib.greet", item!.InsertText);
+        Assert.Equal("lib.greet", item.InsertText);
         Assert.True(item.AdditionalTextEdits is null);
     }
 }

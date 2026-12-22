@@ -170,10 +170,6 @@ internal static class StrictJsonHelper
 
             return doc;
         }
-        catch (TemplateException)
-        {
-            throw;
-        }
         catch (JsonException ex)
         {
             throw new TemplateException($"{sourceDescription}: JSON 格式无效: {ex.Message}", ex);

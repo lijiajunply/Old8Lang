@@ -95,7 +95,7 @@ internal static class TaskWhenAllCollector
         SourcePosition position)
     {
         var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var all = System.Threading.Tasks.Task.WhenAll(slots);
+        var all = Task.WhenAll(slots);
         all.ContinueWith(_ =>
         {
             var results = new List<object?>(slots.Count);

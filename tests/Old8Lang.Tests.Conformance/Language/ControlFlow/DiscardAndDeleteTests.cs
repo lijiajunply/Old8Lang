@@ -9,7 +9,6 @@ using Old8Lang.Compiler.Persistence;
 using Old8Lang.Compiler.Verification;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
-using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.Tests.Conformance.Language.ControlFlow;
 
@@ -30,7 +29,7 @@ public class DiscardAndDeleteTests
 
         var vmInterp = new LangInterpreter();
         var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
-        new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
+        new Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
     }
 
     private static void AssertAllThreeModesThrow<TException>(string code) where TException : Exception
@@ -52,7 +51,7 @@ public class DiscardAndDeleteTests
         Assert.ThrowsAny<TException>(() =>
         {
             var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
-            new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
+            new Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
         });
     }
 
@@ -320,6 +319,9 @@ public class DiscardAndDeleteTests
             p <- P()
             {name: _} <- p
             """).Run(interp.Manager);
+        var visible = interp.Manager.GetVisibleVariables();
+        Assert.Contains("p", visible.Keys);
+        Assert.DoesNotContain("_", visible.Keys);
     }
 
     [Fact]
@@ -434,11 +436,11 @@ public class DiscardAndDeleteTests
         Assert.NotNull(Record.Exception(() =>
         {
             var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
-            new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
+            new Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
         })); Assert.NotNull(Record.Exception(() =>
         {
             var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
-            new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
+            new Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
         }));
     }
 
@@ -459,11 +461,11 @@ public class DiscardAndDeleteTests
         Assert.NotNull(Record.Exception(() =>
         {
             var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
-            new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
+            new Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
         })); Assert.NotNull(Record.Exception(() =>
         {
             var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
-            new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
+            new Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
         }));
     }
 
@@ -484,11 +486,11 @@ public class DiscardAndDeleteTests
         Assert.NotNull(Record.Exception(() =>
         {
             var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
-            new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
+            new Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
         })); Assert.NotNull(Record.Exception(() =>
         {
             var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
-            new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
+            new Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
         }));
     }
 
@@ -509,11 +511,11 @@ public class DiscardAndDeleteTests
         Assert.NotNull(Record.Exception(() =>
         {
             var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
-            new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
+            new Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
         })); Assert.NotNull(Record.Exception(() =>
         {
             var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
-            new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
+            new Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
         }));
     }
 
@@ -810,7 +812,7 @@ public class DiscardAndDeleteTests
         try
         {
             bytecodeFile.SaveToFile(path);
-            new Old8Lang.Bytecode.VM.VirtualMachine(BytecodeFile.LoadFromFile(path)).Execute();
+            new Bytecode.VM.VirtualMachine(BytecodeFile.LoadFromFile(path)).Execute();
         }
         finally
         {
@@ -833,7 +835,7 @@ public class DiscardAndDeleteTests
         {
             bytecodeFile.SaveToFile(path);
             var loaded = BytecodeFile.LoadFromFile(path);
-            Assert.Throws<VariableDeletedError>(() => new Old8Lang.Bytecode.VM.VirtualMachine(loaded).Execute());
+            Assert.Throws<VariableDeletedError>(() => new Bytecode.VM.VirtualMachine(loaded).Execute());
         }
         finally
         {
@@ -852,7 +854,7 @@ public class DiscardAndDeleteTests
             """;
 
         var bytecodeFile = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        var vm = new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile);
+        var vm = new Bytecode.VM.VirtualMachine(bytecodeFile);
         var debugger = new VMDebugger(bytecodeFile.DebugInfo);
         debugger.StepInto();
         var pauses = 0;

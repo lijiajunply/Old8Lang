@@ -25,17 +25,17 @@ public class ListLastWithPredicateMethod : BaseInstanceMethod
     /// <summary>
     /// 参数类型：predicate 必须是函数
     /// </summary>
-    public override Type?[]? ParameterTypes => [typeof(FuncLangValue)];
+    public override Type?[] ParameterTypes => [typeof(FuncLangValue)];
 
     /// <summary>
     /// 返回类型
     /// </summary>
-    public override Type? DeclaredReturnType => typeof(LangValueType);
+    public override Type DeclaredReturnType => typeof(LangValueType);
 
     /// <summary>
     /// 方法文档
     /// </summary>
-    public override string? Documentation => "返回满足条件的最后一个元素";
+    public override string Documentation => "返回满足条件的最后一个元素";
 
     protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
         VariateManager manager, SourcePosition position)

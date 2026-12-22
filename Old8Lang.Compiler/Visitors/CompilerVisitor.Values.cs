@@ -58,7 +58,7 @@ public partial class CompilerVisitor
     public object? VisitCharLangValue(CharLangValue node)
     {
         // 迁移自 CharLangValue.LoadIlValue()
-        ilGenerator.Emit(OpCodes.Ldc_I4, (int)node.Value);
+        ilGenerator.Emit(OpCodes.Ldc_I4, node.Value);
         return null;
     }
 
@@ -123,7 +123,7 @@ public partial class CompilerVisitor
 
     public object? VisitAsyncFuncLangValue(AsyncFuncLangValue node)
     {
-        var capturedValues = FuncLangValueIlCompilerExtensions.GetCapturedLocalValues(local);
+        var capturedValues = FuncLangValueCaptureCellEmitter.GetCapturedLocalValues(local);
         var hasCaptures = capturedValues.Count > 0;
 
         // 1. 创建新的 LocalManager 实例，继承全局与捕获信息
@@ -185,7 +185,7 @@ public partial class CompilerVisitor
         methodParameterTypes[0] = typeof(object[]);
         for (var i = 0; i < parameterTypes.Length; i++)
         {
-            methodParameterTypes[i + 1] = parameterTypes[i]!;
+            methodParameterTypes[i + 1] = parameterTypes[i];
         }
 
         // 3. 创建 DynamicMethod
@@ -235,7 +235,7 @@ public partial class CompilerVisitor
         for (var i = 0; i < node.Ids!.Count; i++)
         {
             var id = node.Ids![i];
-            var paramType = parameterTypes[i]!;
+            var paramType = parameterTypes[i];
             var localVar = methodIl.DeclareLocal(paramType);
             funcLocal.AddLocalVar(id.IdName, localVar);
             funcLocal.LocalVarTypes[id.IdName] = paramType;

@@ -32,7 +32,7 @@ public class BytecodeGeneratorLangValue(int generatorId, VirtualMachine vm, Sour
     private object? _currentRaw;
 
     /// <summary>生成器是否已完成</summary>
-    public bool IsCompleted { get; private set; } = false;
+    public bool IsCompleted { get; private set; }
 
     /// <summary>
     /// 推进生成器到下一个yield点

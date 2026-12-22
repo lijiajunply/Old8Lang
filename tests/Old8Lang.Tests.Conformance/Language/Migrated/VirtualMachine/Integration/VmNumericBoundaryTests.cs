@@ -1,6 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.VirtualMachine.Integration;
 
@@ -43,24 +40,17 @@ public class VmNumericBoundaryTests
 
     private static string RunInterpreter(string code)
     {
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code);
-        return CaptureOutput(() => ast.Run(interpreter.Manager));
+        return MigratedConformanceBridge.Interpreter(code).Trim();
     }
 
     private static string RunIl(string code)
     {
-        var interpreter = new LangInterpreter();
-        var action = Old8Lang.Compiler.Compiler.Compile(
-            interpreter.Build(code), "batch20_numeric", interpreter);
-        return CaptureOutput(action);
+        return MigratedConformanceBridge.Il(code).Trim();
     }
 
     private static string RunVm(string code)
     {
-        var interpreter = new LangInterpreter();
-        var bytecode = new BytecodeCompiler().Compile(interpreter.Build(code), "batch20_numeric");
-        return CaptureOutput(() => new VM(bytecode).Execute());
+        return MigratedConformanceBridge.Vm(code).Trim();
     }
 
     private static void AssertThreeModesAgree(string code)

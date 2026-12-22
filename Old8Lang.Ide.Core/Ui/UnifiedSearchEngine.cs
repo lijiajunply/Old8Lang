@@ -423,7 +423,7 @@ public sealed class UnifiedSearchEngine : IDisposable
         {
             throw;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             if (!ct.IsCancellationRequested)
             {

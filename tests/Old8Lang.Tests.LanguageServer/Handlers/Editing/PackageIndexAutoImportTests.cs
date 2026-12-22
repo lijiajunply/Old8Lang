@@ -25,8 +25,7 @@ public class PackageIndexAutoImportTests : IDisposable
                 Directory.Delete(_root, recursive: true);
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略清理失败
         }
     }
@@ -72,7 +71,7 @@ public class PackageIndexAutoImportTests : IDisposable
 
         var diagnostic = new Diagnostic
         {
-            Message = info!.Message,
+            Message = info.Message,
             Range = new Range(new Position(info.Line - 1, info.Column), new Position(info.Line - 1, info.Column)),
             Severity = DiagnosticSeverity.Error
         };
@@ -88,7 +87,7 @@ public class PackageIndexAutoImportTests : IDisposable
             .Select(item => item.CodeAction!)
             .SingleOrDefault(action => action.Title.Contains("从 \"demo\" 导入 'demoFunc'"));
         Assert.NotNull(editAction);
-        var edit = Assert.Single(editAction!.Edit!.Changes![new Uri(mainUri)]);
+        var edit = Assert.Single(editAction.Edit!.Changes![new Uri(mainUri)]);
         Assert.Contains("import { demoFunc } from \"demo\"", edit.NewText);
 
         // 包内入口本身也可通过 `import { ... } from "demo"` 解析
@@ -98,7 +97,7 @@ public class PackageIndexAutoImportTests : IDisposable
         var importedFile = resolver.FindFileByUri(importedUri)!;
         var binding = resolver.ResolveAt(importedFile, 1, 12);
         Assert.NotNull(binding);
-        Assert.Equal(BindingKind.ImportedExport, binding!.Kind);
+        Assert.Equal(BindingKind.ImportedExport, binding.Kind);
         Assert.Equal(Path.GetFullPath(packageEntry), Path.GetFullPath(binding.DefinitionFile!.FilePath!));
         Assert.NotNull(importedManager);
 
@@ -112,7 +111,7 @@ public class PackageIndexAutoImportTests : IDisposable
         var item = completions.Items.FirstOrDefault(entry =>
             entry.Label == "demoFunc" && entry.Detail != null && entry.Detail.Contains("\"demo\""));
         Assert.NotNull(item);
-        Assert.NotNull(item!.AdditionalTextEdits);
+        Assert.NotNull(item.AdditionalTextEdits);
         Assert.Single(item.AdditionalTextEdits!);
     }
 
@@ -189,7 +188,7 @@ public class PackageIndexAutoImportTests : IDisposable
             .Select(item => item.CodeAction!)
             .SingleOrDefault(item => item.Title.Contains("通过模块别名 'demo' 访问 'demoFunc'"));
         Assert.NotNull(action);
-        var edit = Assert.Single(action!.Edit!.Changes![new Uri(mainUri)]);
+        var edit = Assert.Single(action.Edit!.Changes![new Uri(mainUri)]);
         Assert.Equal("demo.demoFunc", edit.NewText);
 
         var completions = await new CompletionHandler(manager, index).Handle(new CompletionParams
@@ -200,7 +199,7 @@ public class PackageIndexAutoImportTests : IDisposable
         var item = completions.Items.SingleOrDefault(entry =>
             entry.Label == "demoFunc" && entry.InsertText == "demo.demoFunc");
         Assert.NotNull(item);
-        Assert.Null(item!.AdditionalTextEdits);
+        Assert.Null(item.AdditionalTextEdits);
     }
 
     [Fact]

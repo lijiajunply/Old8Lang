@@ -43,28 +43,28 @@ public partial class UnifiedSearchViewModel : ViewModelBase, IDisposable
     public ObservableCollection<UnifiedSearchItem> Results { get; } = [];
 
     [ObservableProperty]
-    private bool _isOpen;
+    public partial bool IsOpen { get; set; }
 
     [ObservableProperty]
-    private bool _isContextActionMode;
+    public partial bool IsContextActionMode { get; set; }
 
     [ObservableProperty]
-    private string _query = "";
+    public partial string Query { get; set; } = "";
 
     [ObservableProperty]
-    private UnifiedSearchScope _scope = UnifiedSearchScope.All;
+    public partial UnifiedSearchScope Scope { get; set; } = UnifiedSearchScope.All;
 
     [ObservableProperty]
-    private UnifiedSearchItem? _selectedItem;
+    public partial UnifiedSearchItem? SelectedItem { get; set; }
 
     [ObservableProperty]
-    private bool _isSearching;
+    public partial bool IsSearching { get; set; }
 
     [ObservableProperty]
-    private string _warningMessage = "";
+    public partial string WarningMessage { get; set; } = "";
 
     [ObservableProperty]
-    private string _emptyMessage = "";
+    public partial string EmptyMessage { get; set; } = "";
 
     public event Action? Opened;
     public event Action<bool>? Closed;
@@ -92,12 +92,14 @@ public partial class UnifiedSearchViewModel : ViewModelBase, IDisposable
 
     partial void OnQueryChanged(string value)
     {
+        _ = value;
         if (!IsOpen) return;
         _ = RefreshResultsAsync(skipDebounce: false);
     }
 
     partial void OnScopeChanged(UnifiedSearchScope value)
     {
+        _ = value;
         NotifyScopeProperties();
         if (!IsOpen) return;
         _ = RefreshResultsAsync(skipDebounce: true);
@@ -105,13 +107,22 @@ public partial class UnifiedSearchViewModel : ViewModelBase, IDisposable
 
     partial void OnIsContextActionModeChanged(bool value)
     {
+        _ = value;
         OnPropertyChanged(nameof(HeaderTitle));
         OnPropertyChanged(nameof(PlaceholderText));
         NotifyScopeProperties();
     }
 
-    partial void OnWarningMessageChanged(string value) => OnPropertyChanged(nameof(HasWarning));
-    partial void OnIsSearchingChanged(bool value) => OnPropertyChanged(nameof(ShowEmptyState));
+    partial void OnWarningMessageChanged(string value)
+    {
+        _ = value;
+        OnPropertyChanged(nameof(HasWarning));
+    }
+    partial void OnIsSearchingChanged(bool value)
+    {
+        _ = value;
+        OnPropertyChanged(nameof(ShowEmptyState));
+    }
 
     private void NotifyScopeProperties()
     {

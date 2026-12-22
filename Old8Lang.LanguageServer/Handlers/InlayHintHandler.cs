@@ -5,7 +5,6 @@ using Old8Lang.LangParser;
 using Old8Lang.LanguageServer.Models;
 using Old8Lang.LanguageServer.Services;
 using Old8Lang.Semantic;
-using SymbolKind = Old8Lang.LanguageServer.Models.SymbolKind;
 
 namespace Old8Lang.LanguageServer.Handlers;
 
@@ -35,8 +34,8 @@ public class InlayHintHandler(
         var effectiveWorkspace = workspaceIndex ?? documentManager.WorkspaceIndex;
         var config = (configurationStore ?? documentManager.ConfigurationStore)
             ?.GetForUri(uri, effectiveWorkspace?.Roots);
-        var startLine = Math.Max(0, (int)request.Range.Start.Line - 8);
-        var endLine = (int)request.Range.End.Line;
+        var startLine = Math.Max(0, request.Range.Start.Line - 8);
+        var endLine = request.Range.End.Line;
         var (startIdx, endIdx) = document.TokenIndex.GetTokenRangeForLines(startLine, endLine);
 
         if (config?.ParameterHintsEnabled != false)
@@ -94,7 +93,7 @@ public class InlayHintHandler(
                 }
 
                 var parameterIndex = resolution.ParameterForArgument(argumentIndex);
-                if (parameterIndex is not int mapped || mapped < 0 || mapped >= parameters.Count)
+                if (parameterIndex is not{ } mapped || mapped < 0 || mapped >= parameters.Count)
                 {
                     continue;
                 }
@@ -208,7 +207,7 @@ public class InlayHintHandler(
 
             var position = new Position(token.Line - 1, token.Column + token.Value.Length);
             if (!IsInRequestedRange(position, request.Range) ||
-                !seenPositions.Add(((int)position.Line, (int)position.Character)))
+                !seenPositions.Add((position.Line, position.Character)))
             {
                 continue;
             }
@@ -233,7 +232,7 @@ public class InlayHintHandler(
     {
         var existingPositions = hints
             .Where(h => h.Kind == InlayHintKind.Type)
-            .Select(h => ((int)h.Position.Line, (int)h.Position.Character))
+            .Select(h => (h.Position.Line, h.Position.Character))
             .ToHashSet();
         for (var i = startIdx; i + 2 < endIdx && i + 2 < tokens.Count; i++)
         {
@@ -277,7 +276,7 @@ public class InlayHintHandler(
 
             var position = new Position(identifier.Line - 1, identifier.Column + identifier.Value.Length);
             if (!IsInRequestedRange(position, request.Range) ||
-                existingPositions.Contains(((int)position.Line, (int)position.Character)))
+                existingPositions.Contains((position.Line, position.Character)))
             {
                 continue;
             }

@@ -13,7 +13,7 @@ namespace Old8Lang.InstanceMethods.Implementations.List;
 
 /// <summary>
 /// List 排序实例方法族共用骨架：解释路径复制列表后交给子类算法，
-/// IL/VM 路径委托 <see cref="Array.ArraySortVmSupport"/>，比较规则共用 <see cref="Less"/>。
+/// IL/VM 路径委托 <c>Array.ArraySortVmSupport</c>，比较规则共用 <see cref="Less"/>。
 /// </summary>
 public abstract class ListSortMethodBase : BaseInstanceMethod, IIlNativeValueInstanceMethod
 {

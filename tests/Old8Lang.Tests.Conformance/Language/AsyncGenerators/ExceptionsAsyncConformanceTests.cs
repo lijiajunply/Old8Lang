@@ -1,4 +1,3 @@
-using Old8Lang.Tests.Conformance.Infrastructure;
 
 namespace Old8Lang.Tests.Conformance.Language.AsyncGenerators;
 

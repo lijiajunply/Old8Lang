@@ -215,7 +215,7 @@ public class TypeConstraintCollector(TypeInferenceContext context, LocalManager 
             {
                 argType = argumentTypeResolver(arg);
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 argType = null;
             }
@@ -289,7 +289,7 @@ public class TypeConstraintCollector(TypeInferenceContext context, LocalManager 
 
         try
         {
-            return typeAnnotation.ToLower() switch
+            return typeAnnotation.ToLowerInvariant() switch
             {
                 "int" => typeof(int),
                 "double" => typeof(double),
@@ -305,7 +305,7 @@ public class TypeConstraintCollector(TypeInferenceContext context, LocalManager 
                 _ => typeof(object)
             };
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             return null;
         }

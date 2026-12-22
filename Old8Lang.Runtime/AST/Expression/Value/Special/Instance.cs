@@ -16,7 +16,7 @@ public partial class Instance : LangValueType
     public readonly LangId Id;
     public readonly List<NamedArgument> NamedArgs;
 
-    public List<Old8Lang.AST.Expression.ObjectInitializerMember>? Initializers { get; init; }
+    public List<ObjectInitializerMember>? Initializers { get; init; }
 
     public Instance(LangId langId, List<LangExpression> ids, SourcePosition position = default)
         : base(position)
@@ -40,11 +40,10 @@ public partial class Instance : LangValueType
         // 1. 首先尝试通过实例方法注册器执行（新系统）
         if (TryExecuteInstanceMethod(baseLangValue, manager ?? new VariateManager(), out var instanceMethodResult))
         {
-            return instanceMethodResult!;
+            return instanceMethodResult;
         }
 
         // 2. 如果新系统没有找到方法，使用旧的反射系统（向后兼容）
-        var type = baseLangValue.GetType();
         MethodInfo? m = null;
 
         // 设置执行上下文，以便扩展方法可以访问当前的 VariateManager
@@ -59,7 +58,7 @@ public partial class Instance : LangValueType
         // 如果没有找到扩展方法，尝试在类型本身上查找
         if (m is null)
         {
-            type = baseLangValue.GetType();
+            var type = baseLangValue.GetType();
             // 根据参数数量查找正确的重载
             var allInstanceMethods = type.GetMethods().Where(x => x.Name == Id.IdName).ToArray();
             if (allInstanceMethods is { Length: > 0 })

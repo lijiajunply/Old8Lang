@@ -5,7 +5,7 @@ namespace Old8Lang.AST.Statement;
 /// <summary>
 /// continue 语句。
 /// </summary>
-public partial class ContinueStatement(SourcePosition position = default) : OldStatement(position)
+public class ContinueStatement(SourcePosition position = default) : OldStatement(position)
 {
     public override TResult Accept<TResult>(IVisitor<TResult> visitor) => visitor.VisitContinueStatement(this);
 

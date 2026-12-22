@@ -24,8 +24,7 @@ public class ProjectCliIntegrationTests : IDisposable
         {
             if (Directory.Exists(_tempDir)) Directory.Delete(_tempDir, recursive: true);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略临时目录清理失败
         }
     }
@@ -309,7 +308,7 @@ public class ProjectCliIntegrationTests : IDisposable
         var stderrTask = process.StandardError.ReadToEndAsync();
         if (!process.WaitForExit(30_000))
         {
-            try { process.Kill(entireProcessTree: true); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            try { process.Kill(entireProcessTree: true); } catch (Exception caughtException) when (caughtException is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or ObjectDisposedException) { Trace.TraceWarning("{0}", caughtException); }
             throw new TimeoutException($"CLI 超时: {string.Join(' ', args)}");
         }
 

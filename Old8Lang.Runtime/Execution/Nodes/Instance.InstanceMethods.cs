@@ -13,7 +13,7 @@ namespace Old8Lang.AST.Expression.Value;
 /// </summary>
 public partial class Instance
 {
-    private IInstanceMethod? ResolveAndOrder(Type instanceType, Old8Lang.InstanceMethods.Core.ExtensionMethodScope? scope,
+    private IInstanceMethod? ResolveAndOrder(Type instanceType, ExtensionMethodScope? scope,
         out List<LangExpression> orderedParameters)
     {
         orderedParameters = Ids;
@@ -108,7 +108,7 @@ public partial class Instance
                 return false;
             }
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             // 如果无法获取类型，返回 false
             return false;
@@ -169,7 +169,7 @@ public partial class Instance
 
         return [.. orderedParameters
             .Select(expression => evaluated.TryGetValue(expression, out var value)
-                ? (LangExpression)new BridgedArgumentExpression(value)
+                ? new BridgedArgumentExpression(value)
                 : expression)];
     }
 

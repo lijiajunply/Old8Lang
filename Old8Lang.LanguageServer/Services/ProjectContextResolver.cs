@@ -42,8 +42,7 @@ public static class ProjectContextResolver
         {
             fullPath = Path.GetFullPath(filePath);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             return ProjectContext.None;
         }
 
@@ -95,8 +94,7 @@ public static class ProjectContextResolver
                 return Resolve(path, workspaceRoots);
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is UriFormatException or ArgumentException or InvalidOperationException or NotSupportedException) {
             // 忽略非法 URI
         }
 
@@ -126,8 +124,7 @@ public static class ProjectContextResolver
 
             return new ProjectContext(rootDirectory, manifestPath, projectName, true, null);
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is JsonException or IOException or NotSupportedException or ArgumentException or InvalidOperationException) {
             return new ProjectContext(rootDirectory, manifestPath, null, false, ex.Message);
         }
     }
@@ -152,8 +149,7 @@ public static class ProjectContextResolver
             {
                 fullRoot = Path.GetFullPath(root);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 continue;
             }
 
@@ -192,8 +188,7 @@ public static class ProjectContextResolver
         {
             return Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             return path;
         }
     }

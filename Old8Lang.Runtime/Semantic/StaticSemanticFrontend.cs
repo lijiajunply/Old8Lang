@@ -45,7 +45,7 @@ public static class StaticSemanticFrontend
             return new StaticParsedSource(uri, sourceText, filePath, null, tokens, headerTokens,
                 TypeCheckConfig.DirectivesFromHeaderTokens(headerTokens), diagnostic);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             var diagnostic = new StaticSemanticDiagnostic(
                 "O8-SYN-002",
@@ -123,7 +123,7 @@ public static class StaticSemanticFrontend
     {
         var parser = new LangParser.LangParser(tokens, headerTokens, sourceText, filePath ?? uri);
         var ast = parser.ParseProgram();
-        Old8Lang.Execution.ResultPrelude.Inject(ast, tokens);
+        Execution.ResultPrelude.Inject(ast, tokens);
         var directives = parser.GetHeaderDirectives().DirectiveList.ToList();
         if (directives.Count == 0 && headerTokens.Count > 0)
             directives = [.. TypeCheckConfig.DirectivesFromHeaderTokens(headerTokens)];

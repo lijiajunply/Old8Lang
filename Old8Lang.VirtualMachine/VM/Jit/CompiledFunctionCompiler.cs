@@ -1,8 +1,4 @@
-using System.Reflection;
-using System.Reflection.Emit;
 using OpCode = Old8Lang.Bytecode.Core.OpCode;
-using Old8Lang.Bytecode;
-using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 
@@ -54,7 +50,7 @@ public partial class VirtualMachine
             }
 
             var compiler = new CompiledFunctionCompiler(this, function);
-            CompiledFunction? result = null;
+            CompiledFunction? result;
             try
             {
                 result = compiler.CompileRoot(instructionArray);
@@ -160,8 +156,8 @@ public partial class VirtualMachine
                 continue;
             }
 
-            if (fieldName.StartsWith(Old8Lang.AST.PropertyRuntime.FieldPrefix, StringComparison.Ordinal) ||
-                fieldName.StartsWith(Old8Lang.AST.PropertyRuntime.RequiredMarkerPrefix, StringComparison.Ordinal))
+            if (fieldName.StartsWith(AST.PropertyRuntime.FieldPrefix, StringComparison.Ordinal) ||
+                fieldName.StartsWith(AST.PropertyRuntime.RequiredMarkerPrefix, StringComparison.Ordinal))
             {
                 return false;
             }
@@ -267,9 +263,9 @@ public partial class VirtualMachine
 
             foreach (var method in current.Methods)
             {
-                if ((method.Name == Old8Lang.AST.PropertyRuntime.GetterName(fieldName) ||
-                     method.Name == Old8Lang.AST.PropertyRuntime.SetterName(fieldName) ||
-                     method.Name == Old8Lang.AST.PropertyRuntime.InitSetterName(fieldName)) &&
+                if ((method.Name == AST.PropertyRuntime.GetterName(fieldName) ||
+                     method.Name == AST.PropertyRuntime.SetterName(fieldName) ||
+                     method.Name == AST.PropertyRuntime.InitSetterName(fieldName)) &&
                     method.AccessModifier != AccessModifier.Public)
                 {
                     return true;

@@ -88,7 +88,7 @@ public static class NamedTupleRuntime
         if (receiver is NamedTupleValue named && named.TryGetNameIndex(name, out var idx))
             return named.Elements[idx];
         if (TupleElementStore.TryGetNameIndex(receiver, name, out var storedIdx) &&
-            Old8Lang.Runtime.VmTupleShape.TryGetElements(receiver, out var elements) && storedIdx < elements.Length)
+            Runtime.VmTupleShape.TryGetElements(receiver, out var elements) && storedIdx < elements.Length)
             return elements[storedIdx];
         if (receiver is ITuple tuple && name.StartsWith("Item", StringComparison.Ordinal) &&
             int.TryParse(name.AsSpan(4), out var item) && item >= 1 && item <= tuple.Length)
@@ -107,7 +107,7 @@ public static class NamedTupleRuntime
                 int.TryParse(name.AsSpan(4), out var item) && item >= 1 && item <= named.Length)
                 return named.Elements[item - 1];
             if (name is "Length" or "Count") return named.Length;
-            throw new Old8Lang.Error.AttributeError(new SourcePosition(), name, "Tuple");
+            throw new Error.AttributeError(new SourcePosition(), name, "Tuple");
         }
         return ReadMember(receiver, name);
     }

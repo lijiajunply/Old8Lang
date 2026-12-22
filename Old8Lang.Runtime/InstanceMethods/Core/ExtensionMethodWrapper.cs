@@ -6,7 +6,6 @@ using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
-using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
@@ -59,7 +58,7 @@ public class ExtensionMethodWrapper(
 
     public Type TargetType => targetType;
 
-    public string[]? ParameterNames
+    public string[] ParameterNames
     {
         get
         {
@@ -251,7 +250,7 @@ public class ExtensionMethodWrapper(
         {
             expressionType = expression.Accept(new TypeInferenceVisitor(local));
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             expressionType = null;
         }

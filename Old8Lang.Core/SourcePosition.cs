@@ -12,7 +12,7 @@ namespace Old8Lang;
 /// </list>
 /// <para>
 /// LSP 协议里 <c>Position.Line</c> 与 <c>Position.Character</c> 都是 0 起始，
-/// 因此从本结构体跨界到 LSP 时：<b>行号要减 1，列号原样使用</b>。
+/// 因此从本结构体跨界到 LSP 时：&lt;b>行号要减 1，列号原样使用&lt;/b>。
 /// 反过来，<see cref="ToString"/> 面向人展示时才把列号转成 1 起始。
 /// </para>
 /// <para>

@@ -101,7 +101,7 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
         try
         {
             return JsonTextFormat.WithLfNewLines(
-                JsonSerializer.Serialize(ToVmJsonValue(arguments[0], depth: 0, null), DefaultOptions));
+                JsonSerializer.Serialize(ToVmJsonValue(arguments[0], depth: 0), DefaultOptions));
         }
         catch (Exception ex) when (ex is JsonException or NotSupportedException or ArgumentException or Old8Exception)
         {
@@ -176,7 +176,7 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
         var result = new Dictionary<string, object?>();
         foreach (var (name, value) in instance.InstanceData)
         {
-            if (Old8Lang.AST.PropertyRuntime.IsHiddenName(name))
+            if (PropertyRuntime.IsHiddenName(name))
                 continue;
             var fieldDef = instance.Metadata.FieldTable.LookupField(name);
             if (fieldDef is not null && !fieldDef.IsAccessibleFrom(false))
@@ -185,17 +185,17 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
         }
         foreach (var method in instance.Metadata.MethodTable.GetAllMethods())
         {
-            if (method.IsStatic || !method.MethodName.StartsWith(Old8Lang.AST.PropertyRuntime.GetterPrefix, StringComparison.Ordinal))
+            if (method.IsStatic || !method.MethodName.StartsWith(PropertyRuntime.GetterPrefix, StringComparison.Ordinal))
                 continue;
             if (method.HasModifier(AccessModifierType.Private) || method.HasModifier(AccessModifierType.Protected))
                 continue;
-            var propertyName = method.MethodName[Old8Lang.AST.PropertyRuntime.GetterPrefix.Length..];
+            var propertyName = method.MethodName[PropertyRuntime.GetterPrefix.Length..];
             if (manager is not null)
             {
                 result[propertyName] = instance.ReflectionInvokeMethod(method.MethodName, [], manager);
                 continue;
             }
-            var backing = Old8Lang.AST.PropertyRuntime.BackingFieldName(propertyName);
+            var backing = PropertyRuntime.BackingFieldName(propertyName);
             if (instance.InstanceData.TryGetValue(backing, out var value))
                 result[propertyName] = value;
         }
@@ -207,7 +207,7 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
         var result = new Dictionary<string, object?>();
         foreach (var (name, value) in instance.Fields)
         {
-            if (Old8Lang.AST.PropertyRuntime.IsHiddenName(name))
+            if (PropertyRuntime.IsHiddenName(name))
                 continue;
             var fieldDef = instance.Metadata?.Fields.FirstOrDefault(field => field.Name == name && !field.IsStatic);
             if (fieldDef is not null && fieldDef.AccessModifier != AccessModifier.Public)
@@ -218,17 +218,17 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
         {
             foreach (var method in metadata.Methods)
             {
-                if (!method.Name.StartsWith(Old8Lang.AST.PropertyRuntime.GetterPrefix, StringComparison.Ordinal) ||
+                if (!method.Name.StartsWith(PropertyRuntime.GetterPrefix, StringComparison.Ordinal) ||
                     method.AccessModifier != AccessModifier.Public)
                     continue;
-                var propertyName = method.Name[Old8Lang.AST.PropertyRuntime.GetterPrefix.Length..];
+                var propertyName = method.Name[PropertyRuntime.GetterPrefix.Length..];
                 var vm = Bytecode.Core.VMContext.CurrentVM;
                 if (vm is not null)
                 {
                     result[propertyName] = vm.InvokeInstanceMethod(instance, method.Name, []);
                     continue;
                 }
-                var backing = Old8Lang.AST.PropertyRuntime.BackingFieldName(propertyName);
+                var backing = PropertyRuntime.BackingFieldName(propertyName);
                 if (instance.Fields.TryGetValue(backing, out var value))
                     result[propertyName] = value;
             }
@@ -236,7 +236,7 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
         return result;
     }
 
-    private static object? ToClrObjectJsonValue(object value, int depth, VariateManager? manager)
+    private static object ToClrObjectJsonValue(object value, int depth, VariateManager? manager)
     {
         var type = value.GetType();
         if (type.IsEnum)
@@ -250,7 +250,7 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
             System.Reflection.BindingFlags.NonPublic |
             System.Reflection.BindingFlags.Instance);
         var propertyGetters = methods.Where(method =>
-            method.Name.StartsWith(Old8Lang.AST.PropertyRuntime.GetterPrefix, StringComparison.Ordinal) &&
+            method.Name.StartsWith(PropertyRuntime.GetterPrefix, StringComparison.Ordinal) &&
             method.IsPublic).ToList();
         var fields = type.GetFields(
             System.Reflection.BindingFlags.Public |
@@ -261,14 +261,14 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
             var dict = new Dictionary<string, object?>();
             foreach (var field in fields)
             {
-                if (!field.IsPublic || field.Name.StartsWith('<') || Old8Lang.AST.PropertyRuntime.IsHiddenName(field.Name))
+                if (!field.IsPublic || field.Name.StartsWith('<') || PropertyRuntime.IsHiddenName(field.Name))
                     continue;
                 dict[field.Name] = ToVmJsonValue(field.GetValue(value), depth + 1, manager);
             }
 
             foreach (var getter in propertyGetters)
             {
-                var propertyName = getter.Name[Old8Lang.AST.PropertyRuntime.GetterPrefix.Length..];
+                var propertyName = getter.Name[PropertyRuntime.GetterPrefix.Length..];
                 dict[propertyName] = ToVmJsonValue(getter.Invoke(value, null), depth + 1, manager);
             }
 
@@ -435,7 +435,7 @@ public sealed class JsonDeserializeRecordFunction : BaseGlobalFunction
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) => typeof(object);
 
-    protected override object? ExecuteInVMInternal(object?[] arguments) =>
+    protected override object ExecuteInVMInternal(object?[] arguments) =>
         DeserializeRecordRuntime(arguments.Length > 0 ? arguments[0] : null, arguments.Length > 1 ? arguments[1] : null);
 
     public static object DeserializeRecordRuntime(object? jsonArg, object? template) =>
@@ -665,7 +665,7 @@ public sealed class JsonDeserializeRecordFunction : BaseGlobalFunction
             _ => JsonDeserializeFunction.ConvertJsonElementToNative(element)!
         };
 
-        object? converted = interpreter ? WrapInterpreterValue(raw) : raw;
+        object converted = interpreter ? WrapInterpreterValue(raw) : raw;
         if (!RecordRuntime.MatchesDeclaredType(typeName, converted))
             throw new InvalidOperationError(position, $"record 字段 '{fieldName}' 类型不匹配");
         return converted;
@@ -924,8 +924,7 @@ public sealed class JsonIsValidFunction : BaseGlobalFunction
             using var _ = JsonDocument.Parse(json);
             return true;
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is JsonException or IOException or NotSupportedException or ArgumentException or InvalidOperationException) {
             return false;
         }
     }
@@ -1330,8 +1329,7 @@ public sealed class JsonCompareFunction : BaseGlobalFunction
             using var doc2 = JsonDocument.Parse(json2);
             return CompareJsonElements(doc1.RootElement, doc2.RootElement);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is JsonException or IOException or NotSupportedException or ArgumentException or InvalidOperationException) {
             return false;
         }
     }

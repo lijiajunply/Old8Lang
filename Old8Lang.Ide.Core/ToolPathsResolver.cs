@@ -212,17 +212,27 @@ public sealed class ToolPathsResolver
             ? AppContext.BaseDirectory
             : BundledDirectoryOverride!;
 
-        // 同目录发布产物优先 .dll 经由 dotnet 启动，避免跨平台/测试目录 apphost 签名问题
-        var siblingDll = Path.Combine(baseDir, $"{assemblyName}.dll");
-        if (File.Exists(siblingDll))
-        {
-            return FromFile(kind, IdeToolSource.Bundled, siblingDll);
-        }
+        // 优先查找隔离边车目录 tools/<AssemblyName>/，避免边车依赖覆盖 IDE 自身程序集；
+        // 其次兼容平铺同目录发布产物。优先 .dll 经由 dotnet 启动，避免跨平台/测试目录 apphost 签名问题。
+        string[] candidateDirs =
+        [
+            Path.Combine(baseDir, "tools", assemblyName),
+            baseDir
+        ];
 
-        var siblingExe = Path.Combine(baseDir, exeName);
-        if (File.Exists(siblingExe))
+        foreach (var dir in candidateDirs)
         {
-            return FromFile(kind, IdeToolSource.Bundled, siblingExe);
+            var dllPath = Path.Combine(dir, $"{assemblyName}.dll");
+            if (File.Exists(dllPath))
+            {
+                return FromFile(kind, IdeToolSource.Bundled, dllPath);
+            }
+
+            var exePath = Path.Combine(dir, exeName);
+            if (File.Exists(exePath))
+            {
+                return FromFile(kind, IdeToolSource.Bundled, exePath);
+            }
         }
 
         return null;
@@ -354,8 +364,7 @@ public sealed class ToolPathsResolver
                 UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
             return (mode & executeBits) != 0;
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             return false;
         }
     }

@@ -45,8 +45,7 @@ public sealed class ProjectCreationService
         {
             return Path.GetFullPath(Path.Combine(baseDir, name));
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             return Path.Combine(baseDir, name);
         }
     }
@@ -103,8 +102,7 @@ public sealed class ProjectCreationService
         {
             return ex.Message;
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             return $"参数校验失败: {ex.Message}";
         }
     }

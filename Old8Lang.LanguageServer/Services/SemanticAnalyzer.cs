@@ -1,15 +1,7 @@
-using Old8Lang.AST;
-using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.Intermediates;
-using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
-using Old8Lang.LangParser;
 using Old8Lang.LanguageServer.Models;
-using Old8Lang.ModuleSystem.Resolution;
-using Old8Lang.ModuleSystem.StandardLibrary;
-using Old8Lang.Syntax;
 using SymbolInfo = Old8Lang.LanguageServer.Models.SymbolInfo;
 using SymbolKind = Old8Lang.LanguageServer.Models.SymbolKind;
 
@@ -294,6 +286,7 @@ public partial class SemanticAnalyzer(DocumentParseResult document, WorkspaceInd
 
     private void CollectImports(BlockStatement ast)
     {
+        _ = ast;
         if (_bindingResolver == null || _currentIndexedFile == null)
         {
             return;

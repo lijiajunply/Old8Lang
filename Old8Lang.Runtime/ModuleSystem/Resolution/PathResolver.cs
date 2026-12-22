@@ -130,7 +130,7 @@ public class PathResolver
     /// <returns>带扩展名的路径</returns>
     public string EnsureExtension(string path, string defaultExtension = ".old8")
     {
-        var ext = Path.GetExtension(path).ToLower();
+        var ext = Path.GetExtension(path).ToLowerInvariant();
 
         // 如果已经有支持的扩展名，直接返回
         if (ext is ".old8" or ".ol")
@@ -178,8 +178,7 @@ public class PathResolver
 
             return true;
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             return false;
         }
     }

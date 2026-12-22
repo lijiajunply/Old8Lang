@@ -38,7 +38,7 @@ public class IlEnhancementsTests
 
         var classifyMethod = debugMap.CompiledMethods.FirstOrDefault(m => m.Name == "classify");
         Assert.NotNull(classifyMethod);
-        var disasm = IlDisassembler.Disassemble(classifyMethod!, debugMap);
+        var disasm = IlDisassembler.Disassemble(classifyMethod, debugMap);
         Assert.DoesNotContain("IlMatchRegistry", disasm);
     }
 

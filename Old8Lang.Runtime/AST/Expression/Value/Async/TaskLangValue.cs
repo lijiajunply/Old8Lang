@@ -154,7 +154,7 @@ public partial class TaskLangValue : LangValueType
             {
                 throw old8Ex;
             }
-            if (innerException is Old8Lang.Runtime.IlSupport.LangThrownException thrown
+            if (innerException is LangThrownException thrown
                 && LangErrorRuntimeState.HostScopeDepth.Value > 0)
             {
                 throw thrown;
@@ -178,7 +178,7 @@ public partial class TaskLangValue : LangValueType
             {
                 throw old8Ex;
             }
-            if (ex is Old8Lang.Runtime.IlSupport.LangThrownException thrown
+            if (ex is LangThrownException thrown
                 && LangErrorRuntimeState.HostScopeDepth.Value > 0)
             {
                 throw thrown;
@@ -463,7 +463,7 @@ public partial class TaskLangValue : LangValueType
     /// <summary>
     /// 回调链传播取消状态：无令牌取消改用已取消令牌，避免 <see cref="Task.FromCanceled{TResult}"/> 拒绝默认令牌。
     /// </summary>
-    internal static System.Threading.Tasks.Task<T> CanceledTask<T>(System.Threading.Tasks.Task source) =>
+    internal static Task<T> CanceledTask<T>(Task source) =>
         System.Threading.Tasks.Task.FromCanceled<T>(new CancellationToken(true));
 
     /// <summary>
@@ -636,7 +636,7 @@ public partial class TaskLangValue : LangValueType
                 {
                     return await Task;
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     lastException = ex;
 

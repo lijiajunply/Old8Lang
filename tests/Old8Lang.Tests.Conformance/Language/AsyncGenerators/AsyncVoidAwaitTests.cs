@@ -15,12 +15,12 @@ public class AsyncVoidAwaitTests
         interp.Build(code).Run(interp.Manager);
 
         var ilInterp = new LangInterpreter();
-        var ilAction = Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "async_void_await", ilInterp);
+        var ilAction = Compiler.Compiler.Compile(ilInterp.Build(code), "async_void_await", ilInterp);
         ilAction();
 
         var vmInterp = new LangInterpreter();
         var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
-        new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
+        new Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
     }
 
     private const string VoidVersusNullCode = """

@@ -1,6 +1,7 @@
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using Old8Lang.Syntax;
+using System.Globalization;
 
 namespace Old8Lang.AST.Expression.Value;
 
@@ -15,7 +16,7 @@ public partial class CharLangValue(char value = '\0', SourcePosition position = 
     public char Value = value;
 
     /// <inheritdoc />
-    public object? LiteralValue => Value;
+    public object LiteralValue => Value;
 
     public LiteralKind Kind => LiteralKind.Char;
 
@@ -77,7 +78,7 @@ public partial class CharLangValue(char value = '\0', SourcePosition position = 
             "Bool" or "bool" => throw new TypeError(this, "bool", "无法将字符转换为布尔值"),
             "String" or "string" => StringLangValue.Create(Value.ToString()),
             "char" or "Char" => this,
-            "Double" or "double" => DoubleLangValue.Create(Convert.ToDouble(Value)),
+            "Double" or "double" => DoubleLangValue.Create(Convert.ToDouble(Value, CultureInfo.InvariantCulture)),
             _ => throw new TypeError(this, $"不支持的类型转换: {GetType().Name} 到 {value.Value}")
         };
     }

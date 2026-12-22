@@ -51,10 +51,11 @@ public static class ThreadRetryHelper
                     var result = newThread.Join();
 
                     // 执行成功，设置结果并返回
+                    // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
                     retryThread?.SetResult(result.GetValue()!);
                     return;
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     lastException = ex;
 

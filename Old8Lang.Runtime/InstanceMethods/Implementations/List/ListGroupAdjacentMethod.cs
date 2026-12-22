@@ -23,14 +23,14 @@ public class ListGroupAdjacentMethod : BaseInstanceMethod
         VariateManager manager, SourcePosition position)
     {
         var list = (ListLangValue)instance;
-        var result = new List<LangValueType>();
+        List<LangValueType> result = [];
 
         if (list.Values.Count == 0)
         {
             return new ListLangValue(result);
         }
 
-        var currentGroup = new List<LangValueType> { list.Values[0] };
+        List<LangValueType> currentGroup = [list.Values[0]];
 
         for (int i = 1; i < list.Values.Count; i++)
         {
@@ -41,7 +41,7 @@ public class ListGroupAdjacentMethod : BaseInstanceMethod
             else
             {
                 result.Add(new ListLangValue(currentGroup));
-                currentGroup = new List<LangValueType> { list.Values[i] };
+                currentGroup = [list.Values[i]];
             }
         }
 
@@ -57,14 +57,14 @@ public class ListGroupAdjacentMethod : BaseInstanceMethod
 
     public static List<object?> GroupAdjacentHelper(List<object?> list)
     {
-        var result = new List<object?>();
+        List<object?> result = [];
 
         if (list.Count == 0)
         {
             return result;
         }
 
-        var currentGroup = new List<object?> { list[0] };
+        List<object?> currentGroup = [list[0]];
 
         for (int i = 1; i < list.Count; i++)
         {
@@ -75,7 +75,7 @@ public class ListGroupAdjacentMethod : BaseInstanceMethod
             else
             {
                 result.Add(currentGroup.ToArray());
-                currentGroup = new List<object?> { list[i] };
+                currentGroup = [list[i]];
             }
         }
 
@@ -88,7 +88,7 @@ public class ListGroupAdjacentMethod : BaseInstanceMethod
         return typeof(List<object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         // 支持 List<object?> 和 object?[] 两种类型
         if (instance is List<object?> list)

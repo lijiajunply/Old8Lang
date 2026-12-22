@@ -43,8 +43,8 @@ public class TypeHierarchyHandler(DocumentManager documentManager, WorkspaceInde
 
         var symbol = SymbolFinder.FindSymbolAtPosition(
             document,
-            (int)request.Position.Line,
-            (int)request.Position.Character,
+            request.Position.Line,
+            request.Position.Character,
             EffectiveWorkspace);
 
         if (symbol == null)

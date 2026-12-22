@@ -8,10 +8,10 @@ namespace Old8Lang.Bytecode.Metadata;
 public class FunctionMetadata
 {
     /// <summary>已绑定的函数规约（requires/ensures）；无规约为 null（2.3 起随字节码持久化）。</summary>
-    public Old8Lang.Runtime.Contracts.BoundFunctionContract? Contract { get; set; }
+    public Runtime.Contracts.BoundFunctionContract? Contract { get; set; }
 
     /// <summary>实例方法所属类的类型不变量契约（2.3 起随字节码持久化）。</summary>
-    public Old8Lang.Runtime.Contracts.BoundClassContract? OwnerContract { get; set; }
+    public Runtime.Contracts.BoundClassContract? OwnerContract { get; set; }
 
     public enum FastParameterTypeKind : byte
     {
@@ -201,7 +201,7 @@ public class FunctionMetadata
 
         // 2.3：函数规约与所属类不变量（JSON 内含谓词树、子句位置与源码行）
         if (includeContractMetadata)
-            writer.Write(Old8Lang.Runtime.Contracts.ContractCodec.SerializeFunctionPayload(Contract, OwnerContract) ?? string.Empty);
+            writer.Write(Runtime.Contracts.ContractCodec.SerializeFunctionPayload(Contract, OwnerContract) ?? string.Empty);
     }
 
     /// <summary>
@@ -277,7 +277,7 @@ public class FunctionMetadata
         {
             var contractJson = reader.ReadString();
             var (contract, ownerContract) =
-                Old8Lang.Runtime.Contracts.ContractCodec.DeserializeFunctionPayload(contractJson);
+                Runtime.Contracts.ContractCodec.DeserializeFunctionPayload(contractJson);
             func.Contract = contract;
             func.OwnerContract = ownerContract;
         }

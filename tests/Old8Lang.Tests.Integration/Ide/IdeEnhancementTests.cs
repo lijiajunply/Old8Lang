@@ -314,9 +314,9 @@ public class IdeEnhancementTests
                        "    \"description\": \"中文描述\",\r\n" +
                        "    \"note\": \"say \\\"hi\\\"\",\r\n" +
                        "    \"scripts\": {\r\n        \"dev\": \"run old\"\r\n    }\r\n}\r\n";
-        Assert.True(ProjectJsonTextEditor.TryCreate(original, out var editor, out var error));
+        Assert.True(ProjectJsonTextEditor.TryCreate(original, out var editor, out _));
 
-        Assert.True(editor.TrySetString(["scripts", "dev"], "run new", out var updated, out error));
+        Assert.True(editor.TrySetString(["scripts", "dev"], "run new", out var updated, out _));
         Assert.Contains("\"customField\"", updated);
         Assert.Contains("\"keep\": true", updated);
         Assert.Contains("中文描述", updated);
@@ -331,7 +331,7 @@ public class IdeEnhancementTests
         Assert.Equal("run new", index.FindBySegments("scripts", "dev")?.StringValue);
         Assert.Equal("中文描述", index.FindBySegments("description")?.StringValue);
         Assert.Equal("say \"hi\"", index.FindBySegments("note")?.StringValue);
-        Assert.True(index.FindBySegments("customField", "keep")?.Kind == System.Text.Json.JsonValueKind.True);
+        Assert.Equal(JsonValueKind.True, index.FindBySegments("customField", "keep")?.Kind);
     }
 
     [Fact]
@@ -460,46 +460,46 @@ public class IdeEnhancementTests
     public void ProjectJsonTextEditor_AddsAndRemovesPropertiesAndArrayItems()
     {
         const string threeProps = "{\n  \"a\": 1,\n  \"b\": 2,\n  \"c\": 3\n}";
-        Assert.True(ProjectJsonTextEditor.TryCreate(threeProps, out var editor, out var error));
+        Assert.True(ProjectJsonTextEditor.TryCreate(threeProps, out var editor, out _));
 
-        Assert.True(editor.TryAddProperty([], "scripts", "{}", out var withScripts, out error));
+        Assert.True(editor.TryAddProperty([], "scripts", "{}", out var withScripts, out _));
         var added = JsonSourceIndex.Parse(withScripts);
         Assert.True(added.IsValid);
         Assert.Equal(JsonValueKind.Object, added.FindBySegments("scripts")?.Kind);
         Assert.Equal(JsonValueKind.Number, added.FindBySegments("a")?.Kind);
 
         // 键名中的引号与反斜杠必须转义，旧实现会写入空键。
-        Assert.True(ProjectJsonTextEditor.TryCreate(withScripts, out var escapingEditor, out error));
-        Assert.True(escapingEditor.TryAddProperty([], "a\"b\\c", "1", out var escapedKey, out error));
+        Assert.True(ProjectJsonTextEditor.TryCreate(withScripts, out var escapingEditor, out _));
+        Assert.True(escapingEditor.TryAddProperty([], "a\"b\\c", "1", out var escapedKey, out _));
         var escapedIndex = JsonSourceIndex.Parse(escapedKey);
         Assert.True(escapedIndex.IsValid);
         Assert.Equal(JsonValueKind.Number, escapedIndex.FindBySegments("a\"b\\c")?.Kind);
 
         // 删除中间项：前一项的逗号保留，后续项仍可解析。
-        Assert.True(editor.TryRemoveProperty([], "b", out var removedMiddle, out error));
+        Assert.True(editor.TryRemoveProperty([], "b", out var removedMiddle, out _));
         Assert.Equal("{\n  \"a\": 1,\n  \"c\": 3\n}", removedMiddle);
         Assert.True(JsonSourceIndex.Parse(removedMiddle).IsValid);
 
         // 删除末尾项：前一项的逗号要一并移除，不留下尾随逗号。
-        Assert.True(ProjectJsonTextEditor.TryCreate(removedMiddle, out var tailEditor, out error));
-        Assert.True(tailEditor.TryRemoveProperty([], "c", out var removedLast, out error));
+        Assert.True(ProjectJsonTextEditor.TryCreate(removedMiddle, out var tailEditor, out _));
+        Assert.True(tailEditor.TryRemoveProperty([], "c", out var removedLast, out _));
         Assert.Equal("{\n  \"a\": 1\n}", removedLast);
         Assert.True(JsonSourceIndex.Parse(removedLast).IsValid);
 
         const string arrayJson = "{\n  \"tags\": [\n    \"a\",\n    \"b\",\n    \"c\"\n  ]\n}";
-        Assert.True(ProjectJsonTextEditor.TryCreate(arrayJson, out var arrayEditor, out error));
-        Assert.True(arrayEditor.TryAddArrayItem("tags", "\"d\"", out var addedItem, out error));
+        Assert.True(ProjectJsonTextEditor.TryCreate(arrayJson, out var arrayEditor, out _));
+        Assert.True(arrayEditor.TryAddArrayItem("tags", "\"d\"", out var addedItem, out _));
         var addedItemIndex = JsonSourceIndex.Parse(addedItem);
         Assert.True(addedItemIndex.IsValid);
         Assert.Equal(4, addedItemIndex.FindBySegments("tags")?.Children.Count);
 
-        Assert.True(arrayEditor.TryRemoveArrayItem("tags", 0, out var removedHead, out error));
+        Assert.True(arrayEditor.TryRemoveArrayItem("tags", 0, out var removedHead, out _));
         var removedHeadTags = JsonSourceIndex.Parse(removedHead).FindBySegments("tags");
         Assert.True(JsonSourceIndex.Parse(removedHead).IsValid);
         Assert.Equal(2, removedHeadTags?.Children.Count);
         Assert.Equal("b", removedHeadTags?.Children[0].StringValue);
 
-        Assert.True(arrayEditor.TryRemoveArrayItem("tags", 2, out var removedTail, out error));
+        Assert.True(arrayEditor.TryRemoveArrayItem("tags", 2, out var removedTail, out _));
         var removedTailIndex = JsonSourceIndex.Parse(removedTail);
         Assert.True(removedTailIndex.IsValid);
         Assert.Equal(2, removedTailIndex.FindBySegments("tags")?.Children.Count);

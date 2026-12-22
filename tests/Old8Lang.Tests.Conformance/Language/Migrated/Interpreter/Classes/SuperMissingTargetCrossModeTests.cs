@@ -1,7 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Interpreter.Classes;
 
@@ -21,29 +18,7 @@ public class SuperMissingTargetCrossModeTests
 
     private static void Execute(string code, string mode)
     {
-        switch (mode)
-        {
-            case ModeInterpreter:
-            {
-                var interpreter = new LangInterpreter();
-                interpreter.Build(code).Run(interpreter.Manager);
-                return;
-            }
-            case ModeIl:
-            {
-                var interpreter = new LangInterpreter();
-                var action = Old8Lang.Compiler.Compiler.Compile(
-                    interpreter.Build(code), "super_missing_target", interpreter);
-                action();
-                return;
-            }
-            default:
-            {
-                var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-                new VM(bytecode).Execute();
-                return;
-            }
-        }
+        MigratedConformanceBridge.VerifyAllModesByName(code, mode);
     }
 
     private static Old8Exception? CaptureError(string code, string mode)
@@ -52,7 +27,7 @@ public class SuperMissingTargetCrossModeTests
         {
             Execute(code, mode);
         }
-        catch (Exception exception)
+        catch (Exception exception) when (exception is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             // 反射/委托边界可能再包一层，逐层剥到语言错误。
             while (exception is System.Reflection.TargetInvocationException { InnerException: { } inner })
@@ -177,7 +152,7 @@ public class SuperMissingTargetCrossModeTests
         {
             Execute(code, mode);
         }
-        catch (Exception)
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             // 预期：错误已被 CaptureError 断言，这里只要确认没有打印后续语句。
         }

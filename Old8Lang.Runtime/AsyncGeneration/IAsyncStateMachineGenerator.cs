@@ -90,6 +90,7 @@ public interface IAsyncStateMachineGenerator
     /// <summary>
     /// 进入受保护区域（try 块 / using 块）：标记区域首指令，并发射该区域内部的状态派发链。
     /// </summary>
+    /// <param name="il">参数。</param>
     /// <param name="regionNode">区域对应的 AST 节点（<c>TryStatement</c> 或 <c>UsingStatement</c>）。</param>
     /// <remarks>
     /// 不能只在 <c>MoveNext</c> 开头用一个 <c>switch</c> 跳到所有恢复标签：恢复标签可能

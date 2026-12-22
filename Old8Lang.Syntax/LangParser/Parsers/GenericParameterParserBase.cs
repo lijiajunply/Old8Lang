@@ -11,7 +11,7 @@ public abstract class GenericParameterParserBase(ParserContext context) : Parser
 {
     /// <summary>
     /// 解析泛型参数列表
-    /// 语法：<T, U, V> 或 <T: IComparable, U> 或 <T?, U?> 或 <T: new() & class, U>
+    /// 语法：&lt;T, U, V> 或 &lt;T: IComparable, U> 或 &lt;T?, U?> 或 &lt;T: new() &amp; class, U>
     /// </summary>
     /// <returns>泛型参数列表</returns>
     internal List<GenericParameter> ParseGenericParameters()
@@ -124,7 +124,7 @@ public abstract class GenericParameterParserBase(ParserContext context) : Parser
     /// <summary>
     /// 解析泛型约束列表（结构化版本）
     /// 语法：new() | class | struct | IComparable | T
-    /// 支持使用 | 或 & 作为分隔符
+    /// 支持使用 | 或 &amp; 作为分隔符
     /// </summary>
     /// <param name="genericParamNames">当前泛型参数名称集合（用于判断类型参数约束）</param>
     /// <returns>结构化约束列表</returns>
@@ -213,7 +213,7 @@ public abstract class GenericParameterParserBase(ParserContext context) : Parser
 
     /// <summary>
     /// 解析 where 子句，并把约束合并进对应的泛型参数（类与函数共用）。
-    /// 语法：where T: IComparable, U: ICloneable，约束之间可用 | 或 & 分隔。
+    /// 语法：where T: IComparable, U: ICloneable，约束之间可用 | 或 &amp; 分隔。
     /// </summary>
     /// <param name="genericParameters">泛型参数列表的引用，将在其中更新约束</param>
     /// <param name="targetName">适用对象的名称，用于错误提示（如“类”“函数”）</param>

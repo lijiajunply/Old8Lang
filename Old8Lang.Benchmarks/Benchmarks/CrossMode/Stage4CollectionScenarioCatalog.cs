@@ -36,15 +36,9 @@ public static class Stage4CollectionScenarioCatalog
         foreach (string operation in new[] { "AddDiscard", "AddConsume", "Index", "Enumerate", "Remove", "Dictionary" })
         {
             const int n = 10_000;
-            string body = operation switch
-            {
-                "AddDiscard" => "items.Add(i)",
-                "AddConsume" => "v:int <- items.Add(i)\nsum <- sum + v",
-                "Index" => "items.Add(i)",
-                "Enumerate" => "items.Add(i)",
-                "Remove" => "items.Add(i)",
-                _ => "items.Add(i)"
-            };
+            string body = operation == "AddConsume"
+                ? "v:int <- items.Add(i)\nsum <- sum + v"
+                : "items.Add(i)";
             string tail = operation switch
             {
                 "Index" => "i <- 0\nwhile i < n { sum <- sum + items[i]\ni <- i + 1 }",

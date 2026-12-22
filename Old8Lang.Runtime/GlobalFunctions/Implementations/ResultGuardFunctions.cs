@@ -46,6 +46,6 @@ public sealed class ResultFlatMapCompatibleFunction : BaseGlobalFunction
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) => typeof(bool);
 
-    protected override object? ExecuteInVMInternal(object?[] arguments) =>
+    protected override object ExecuteInVMInternal(object?[] arguments) =>
         ResultRuntime.FlatMapCompatible(arguments[0], arguments[1]);
 }

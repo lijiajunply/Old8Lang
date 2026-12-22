@@ -63,7 +63,7 @@ public abstract class BaseLangListMethod : BaseInstanceMethod
     }
 
     /// <summary>
-    /// 从 VM 模式下的实例获取元素列表（支持 object[], List<object?>, ILangList, Tuple）
+    /// 从 VM 模式下的实例获取元素列表（支持 object[], List&lt;object?>, ILangList, Tuple）
     /// </summary>
     protected List<object?> GetItemsForVM(object? instance)
     {
@@ -100,7 +100,7 @@ public abstract class BaseLangListMethod : BaseInstanceMethod
             return [.. tupleElements];
         }
         throw new ArgumentException(
-            $"实例必须实现 ILangList 接口或是数组/列表/元组类型，当前类型：{Runtime.VMReflectionHelper.DescribeValueType(instance)}");
+            $"实例必须实现 ILangList 接口或是数组/列表/元组类型，当前类型：{VMReflectionHelper.DescribeValueType(instance)}");
     }
 
     /// <summary>按语言值的相等语义比较 VM 集合元素。</summary>
@@ -108,7 +108,7 @@ public abstract class BaseLangListMethod : BaseInstanceMethod
         ReferenceEquals(left, right) || IlValueBridge.Wrap(left).Equal(IlValueBridge.Wrap(right));
 
     /// <summary>
-    /// 从 VM 模式下的实例获取长度（支持 object[], List<object?>, ILangList, Tuple）
+    /// 从 VM 模式下的实例获取长度（支持 object[], List&lt;object?>, ILangList, Tuple）
     /// </summary>
     protected int GetLengthForVM(object? instance)
     {
@@ -134,6 +134,6 @@ public abstract class BaseLangListMethod : BaseInstanceMethod
             return tupleElements.Length;
         }
         throw new ArgumentException(
-            $"实例必须实现 ILangList 接口或是数组/列表/元组类型，当前类型：{Runtime.VMReflectionHelper.DescribeValueType(instance)}");
+            $"实例必须实现 ILangList 接口或是数组/列表/元组类型，当前类型：{VMReflectionHelper.DescribeValueType(instance)}");
     }
 }

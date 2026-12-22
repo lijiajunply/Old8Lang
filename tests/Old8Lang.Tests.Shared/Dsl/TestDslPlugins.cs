@@ -12,7 +12,7 @@ public sealed class EchoDslPluginFactory : IDslPluginFactory, IDslPluginModulePr
     public DslPluginDescriptor Descriptor { get; } =
         new("test.echo", "1.0.0", DslPluginDescriptor.CurrentContractMajorVersion, ["echo"]);
 
-    public IEnumerable<Old8Lang.Modules.Abstractions.IStandardLibraryModule> Modules =>
+    public IEnumerable<Modules.Abstractions.IStandardLibraryModule> Modules =>
         [new TestDslModuleBinding()];
 
     /// <summary>已创建的求值实例数；用于验证「每次求值创建执行实例」。</summary>
@@ -148,13 +148,13 @@ public static class TestDslModule
 /// <summary>
 /// 宿主注册用的测试模块绑定。
 /// </summary>
-public sealed class TestDslModuleBinding : Old8Lang.Modules.Abstractions.IStandardLibraryModule
+public sealed class TestDslModuleBinding : Modules.Abstractions.IStandardLibraryModule
 {
-    public void Register(Old8Lang.Modules.Abstractions.IStandardLibraryRegistry registry)
+    public void Register(Modules.Abstractions.IStandardLibraryRegistry registry)
     {
-        registry.Register(new Old8Lang.Modules.Abstractions.StandardLibraryModuleDescriptor(
+        registry.Register(new Modules.Abstractions.StandardLibraryModuleDescriptor(
             "TestDsl",
             "Old8Lang.Tests.Shared",
-            [Old8Lang.Modules.Abstractions.StandardLibraryTypeExport.StaticClass(typeof(TestDslModule))]));
+            [Modules.Abstractions.StandardLibraryTypeExport.StaticClass(typeof(TestDslModule))]));
     }
 }

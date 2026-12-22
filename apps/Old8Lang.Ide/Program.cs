@@ -1,5 +1,4 @@
 ﻿using Avalonia;
-using System;
 
 namespace Old8Lang.Ide;
 

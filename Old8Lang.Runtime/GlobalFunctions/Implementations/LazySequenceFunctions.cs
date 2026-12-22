@@ -1,7 +1,6 @@
 using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.Generators;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Visitor;
@@ -112,7 +111,7 @@ public sealed class LazyWhereFunction : LazySequenceFunctionBase
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
         typeof(NativeLazySequenceValue);
 
-    protected override object? ExecuteInVMInternal(object?[] arguments) =>
+    protected override object ExecuteInVMInternal(object?[] arguments) =>
         NativeLazySequenceRuntime.Where(arguments[0], arguments[1], VmInvoker(), VmSourceEnumerator());
 }
 
@@ -153,7 +152,7 @@ public sealed class LazySelectFunction : LazySequenceFunctionBase
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
         typeof(NativeLazySequenceValue);
 
-    protected override object? ExecuteInVMInternal(object?[] arguments) =>
+    protected override object ExecuteInVMInternal(object?[] arguments) =>
         NativeLazySequenceRuntime.Select(arguments[0], arguments[1], VmInvoker(), VmSourceEnumerator());
 }
 
@@ -194,7 +193,7 @@ public sealed class LazySelectManyFunction : LazySequenceFunctionBase
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
         typeof(NativeLazySequenceValue);
 
-    protected override object? ExecuteInVMInternal(object?[] arguments) =>
+    protected override object ExecuteInVMInternal(object?[] arguments) =>
         NativeLazySequenceRuntime.SelectMany(arguments[0], arguments[1], VmInvoker(), VmSourceEnumerator());
 }
 
@@ -238,7 +237,7 @@ public sealed class LazyTakeFunction : LazySequenceFunctionBase
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
         typeof(NativeLazySequenceValue);
 
-    protected override object? ExecuteInVMInternal(object?[] arguments) =>
+    protected override object ExecuteInVMInternal(object?[] arguments) =>
         NativeLazySequenceRuntime.Take(arguments[0], ToIntCount(arguments[1], "Take"), VmSourceEnumerator());
 }
 
@@ -282,7 +281,7 @@ public sealed class LazySkipFunction : LazySequenceFunctionBase
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
         typeof(NativeLazySequenceValue);
 
-    protected override object? ExecuteInVMInternal(object?[] arguments) =>
+    protected override object ExecuteInVMInternal(object?[] arguments) =>
         NativeLazySequenceRuntime.Skip(arguments[0], ToIntCount(arguments[1], "Skip"), VmSourceEnumerator());
 }
 
@@ -317,7 +316,7 @@ public sealed class LazyToListFunction : LazySequenceFunctionBase
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
         typeof(List<object?>);
 
-    protected override object? ExecuteInVMInternal(object?[] arguments) =>
+    protected override object ExecuteInVMInternal(object?[] arguments) =>
         NativeLazySequenceRuntime.ToList(arguments[0], VmSourceEnumerator());
 }
 
@@ -372,7 +371,7 @@ public sealed class LazyAnyFunction : LazySequenceFunctionBase
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local) =>
         typeof(bool);
 
-    protected override object? ExecuteInVMInternal(object?[] arguments)
+    protected override object ExecuteInVMInternal(object?[] arguments)
     {
         if (arguments.Length == 1)
         {

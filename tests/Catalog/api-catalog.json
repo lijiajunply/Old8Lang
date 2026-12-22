@@ -15003,8 +15003,7 @@
       "applicableDimensions": [
         "normal",
         "type_error_negative",
-        "lock_usable_after_callback_exception",
-        "boundary"
+        "lock_usable_after_callback_exception"
       ],
       "mappedCases": [
         "API-LCK-001-N1",
@@ -15012,8 +15011,7 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "type_error_negative": "读取成员不接受参数，不存在类型校验入口（见 API_REFERENCE LockedVariable 表）。",
-        "boundary": "边界行为已由 API-LCK-001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "type_error_negative": "读取成员不接受参数，不存在类型校验入口（见 API_REFERENCE LockedVariable 表）。"
       }
     },
     {
@@ -15041,8 +15039,7 @@
       "applicableDimensions": [
         "normal",
         "type_error_negative",
-        "lock_usable_after_callback_exception",
-        "boundary"
+        "lock_usable_after_callback_exception"
       ],
       "mappedCases": [
         "API-LCK-001-N1",
@@ -15050,8 +15047,7 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "type_error_negative": "读取成员不接受参数，不存在类型校验入口（见 API_REFERENCE LockedVariable 表）。",
-        "boundary": "边界行为已由 API-LCK-001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "type_error_negative": "读取成员不接受参数，不存在类型校验入口（见 API_REFERENCE LockedVariable 表）。"
       }
     },
     {
@@ -15079,8 +15075,7 @@
       "applicableDimensions": [
         "normal",
         "type_error_negative",
-        "lock_usable_after_callback_exception",
-        "boundary"
+        "lock_usable_after_callback_exception"
       ],
       "mappedCases": [
         "API-LCK-001-N1",
@@ -15088,8 +15083,7 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "type_error_negative": "Set 向目标绑定写入任意受支持值，动态类型下不产生类型错误（实测 int 锁写入字符串成功）。",
-        "boundary": "边界行为已由 API-LCK-001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "type_error_negative": "Set 向目标绑定写入任意受支持值，动态类型下不产生类型错误（实测 int 锁写入字符串成功）。"
       }
     },
     {
@@ -15117,8 +15111,7 @@
       "applicableDimensions": [
         "normal",
         "type_error_negative",
-        "lock_usable_after_callback_exception",
-        "boundary"
+        "lock_usable_after_callback_exception"
       ],
       "mappedCases": [
         "API-LCK-001-N1",
@@ -15126,9 +15119,7 @@
         "API-LCK-005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-LCK-001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-LCK-005",
@@ -15155,8 +15146,7 @@
       "applicableDimensions": [
         "normal",
         "type_error_negative",
-        "lock_usable_after_callback_exception",
-        "boundary"
+        "lock_usable_after_callback_exception"
       ],
       "mappedCases": [
         "API-LCK-001-N1",
@@ -15164,9 +15154,7 @@
         "API-LCK-005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-LCK-001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-LCK-006",
@@ -15193,8 +15181,7 @@
       "applicableDimensions": [
         "normal",
         "type_error_negative",
-        "lock_usable_after_callback_exception",
-        "boundary"
+        "lock_usable_after_callback_exception"
       ],
       "mappedCases": [
         "API-LCK-001-N1",
@@ -15202,9 +15189,7 @@
         "API-LCK-005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-LCK-001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-LCK-007",
@@ -15231,8 +15216,7 @@
       "applicableDimensions": [
         "normal",
         "type_error_negative",
-        "lock_usable_after_callback_exception",
-        "boundary"
+        "lock_usable_after_callback_exception"
       ],
       "mappedCases": [
         "API-LCK-001-N1",
@@ -15240,8 +15224,7 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "type_error_negative": "Add 等价于 Update(x => x + delta)，合法拼接/运算不产生类型错误（实测字符串与整数拼接得到 abc1）。",
-        "boundary": "边界行为已由 API-LCK-001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "type_error_negative": "Add 等价于 Update(x => x + delta)，合法拼接/运算不产生类型错误（实测字符串与整数拼接得到 abc1）。"
       }
     },
     {
@@ -15268,8 +15251,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-TASK002-N1",
@@ -15278,8 +15260,7 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "error_behavior": "任务异常传播在解释器/VM 抛宿主 Exception（非 Old8Exception），框架禁止视为语言错误；仅 API-STC-008 的 FromException().Await() 以 RUNTIME_ERROR 覆盖，见 changes/Todo.md。",
-        "boundary": "边界行为已由 API-STC-TASK002-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "任务异常传播在解释器/VM 抛宿主 Exception（非 Old8Exception），框架禁止视为语言错误；仅 API-STC-008 的 FromException().Await() 以 RUNTIME_ERROR 覆盖，见 changes/Todo.md。"
       }
     },
     {
@@ -15306,8 +15287,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-TASK002-N1",
@@ -15316,8 +15296,7 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "error_behavior": "任务异常传播在解释器/VM 抛宿主 Exception（非 Old8Exception），框架禁止视为语言错误；仅 API-STC-008 的 FromException().Await() 以 RUNTIME_ERROR 覆盖，见 changes/Todo.md。",
-        "boundary": "边界行为已由 API-STC-TASK002-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "任务异常传播在解释器/VM 抛宿主 Exception（非 Old8Exception），框架禁止视为语言错误；仅 API-STC-008 的 FromException().Await() 以 RUNTIME_ERROR 覆盖，见 changes/Todo.md。"
       }
     },
     {
@@ -15344,8 +15323,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-TASK002-N1",
@@ -15354,8 +15332,7 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "error_behavior": "任务异常传播在解释器/VM 抛宿主 Exception（非 Old8Exception），框架禁止视为语言错误；仅 API-STC-008 的 FromException().Await() 以 RUNTIME_ERROR 覆盖，见 changes/Todo.md。",
-        "boundary": "边界行为已由 API-STC-TASK002-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "任务异常传播在解释器/VM 抛宿主 Exception（非 Old8Exception），框架禁止视为语言错误；仅 API-STC-008 的 FromException().Await() 以 RUNTIME_ERROR 覆盖，见 changes/Todo.md。"
       }
     },
     {
@@ -15382,8 +15359,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-TASK001-N1",
@@ -15392,8 +15368,7 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "error_behavior": "任务异常传播在解释器/VM 抛宿主 Exception（非 Old8Exception），框架禁止视为语言错误；仅 API-STC-008 的 FromException().Await() 以 RUNTIME_ERROR 覆盖，见 changes/Todo.md。",
-        "boundary": "边界行为已由 API-STC-TASK001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "任务异常传播在解释器/VM 抛宿主 Exception（非 Old8Exception），框架禁止视为语言错误；仅 API-STC-008 的 FromException().Await() 以 RUNTIME_ERROR 覆盖，见 changes/Todo.md。"
       }
     },
     {
@@ -15420,8 +15395,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-TASK001-N1",
@@ -15430,8 +15404,7 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "error_behavior": "任务异常传播在解释器/VM 抛宿主 Exception（非 Old8Exception），框架禁止视为语言错误；仅 API-STC-008 的 FromException().Await() 以 RUNTIME_ERROR 覆盖，见 changes/Todo.md。",
-        "boundary": "边界行为已由 API-STC-TASK001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "任务异常传播在解释器/VM 抛宿主 Exception（非 Old8Exception），框架禁止视为语言错误；仅 API-STC-008 的 FromException().Await() 以 RUNTIME_ERROR 覆盖，见 changes/Todo.md。"
       }
     },
     {
@@ -15458,8 +15431,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-TASK001-N1",
@@ -15468,8 +15440,7 @@
       "status": "Mapped",
       "excludedDimensions": {
         "named_args": "零参/属性访问入口，不存在命名实参形态。",
-        "error_behavior": "任务异常传播在解释器/VM 抛宿主 Exception（非 Old8Exception），框架禁止视为语言错误；仅 API-STC-008 的 FromException().Await() 以 RUNTIME_ERROR 覆盖，见 changes/Todo.md。",
-        "boundary": "边界行为已由 API-STC-TASK001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "任务异常传播在解释器/VM 抛宿主 Exception（非 Old8Exception），框架禁止视为语言错误；仅 API-STC-008 的 FromException().Await() 以 RUNTIME_ERROR 覆盖，见 changes/Todo.md。"
       }
     },
     {
@@ -15496,8 +15467,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-TASK001-N1",
@@ -15506,8 +15476,7 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "error_behavior": "任务异常传播在解释器/VM 抛宿主 Exception（非 Old8Exception），框架禁止视为语言错误；仅 API-STC-008 的 FromException().Await() 以 RUNTIME_ERROR 覆盖，见 changes/Todo.md。",
-        "boundary": "边界行为已由 API-STC-TASK001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "任务异常传播在解释器/VM 抛宿主 Exception（非 Old8Exception），框架禁止视为语言错误；仅 API-STC-008 的 FromException().Await() 以 RUNTIME_ERROR 覆盖，见 changes/Todo.md。"
       }
     },
     {
@@ -15534,8 +15503,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-TASK001-N1",
@@ -15544,9 +15512,7 @@
         "API-STC-TASK012-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-TASK001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-009",
@@ -15572,8 +15538,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-TASK003-N1",
@@ -15582,8 +15547,7 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "error_behavior": "任务异常传播在解释器/VM 抛宿主 Exception（非 Old8Exception），框架禁止视为语言错误；仅 API-STC-008 的 FromException().Await() 以 RUNTIME_ERROR 覆盖，见 changes/Todo.md。",
-        "boundary": "边界行为已由 API-STC-TASK003-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "任务异常传播在解释器/VM 抛宿主 Exception（非 Old8Exception），框架禁止视为语言错误；仅 API-STC-008 的 FromException().Await() 以 RUNTIME_ERROR 覆盖，见 changes/Todo.md。"
       }
     },
     {
@@ -15610,8 +15574,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-TASK003-N1",
@@ -15620,8 +15583,7 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "error_behavior": "任务异常传播在解释器/VM 抛宿主 Exception（非 Old8Exception），框架禁止视为语言错误；仅 API-STC-008 的 FromException().Await() 以 RUNTIME_ERROR 覆盖，见 changes/Todo.md。",
-        "boundary": "边界行为已由 API-STC-TASK003-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "任务异常传播在解释器/VM 抛宿主 Exception（非 Old8Exception），框架禁止视为语言错误；仅 API-STC-008 的 FromException().Await() 以 RUNTIME_ERROR 覆盖，见 changes/Todo.md。"
       }
     },
     {
@@ -15648,8 +15610,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-TASK004-N1",
@@ -15658,8 +15619,7 @@
       "status": "Mapped",
       "excludedDimensions": {
         "invalid_args_negative": "属性访问入口（Task.Factory / TaskScheduler.Default），非法实参只作用于其后的方法调用；无独立非法实参形态。",
-        "error_behavior": "任务异常传播在解释器/VM 抛宿主 Exception（非 Old8Exception），框架禁止视为语言错误；仅 API-STC-008 的 FromException().Await() 以 RUNTIME_ERROR 覆盖，见 changes/Todo.md。",
-        "boundary": "边界行为已由 API-STC-TASK004-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "任务异常传播在解释器/VM 抛宿主 Exception（非 Old8Exception），框架禁止视为语言错误；仅 API-STC-008 的 FromException().Await() 以 RUNTIME_ERROR 覆盖，见 changes/Todo.md。"
       }
     },
     {
@@ -15686,8 +15646,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-THREAD001-N1",
@@ -15696,8 +15655,7 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "error_behavior": "Thread/TaskScheduler 入口无错误形态（Sleep 正常返回，CurrentThread 无参，Default 为属性）。",
-        "boundary": "边界行为已由 API-STC-THREAD001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "Thread/TaskScheduler 入口无错误形态（Sleep 正常返回，CurrentThread 无参，Default 为属性）。"
       }
     },
     {
@@ -15724,8 +15682,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-THREAD001-N1",
@@ -15734,8 +15691,7 @@
       "status": "Mapped",
       "excludedDimensions": {
         "named_args": "零参/属性访问入口，不存在命名实参形态。",
-        "error_behavior": "Thread/TaskScheduler 入口无错误形态（Sleep 正常返回，CurrentThread 无参，Default 为属性）。",
-        "boundary": "边界行为已由 API-STC-THREAD001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "Thread/TaskScheduler 入口无错误形态（Sleep 正常返回，CurrentThread 无参，Default 为属性）。"
       }
     },
     {
@@ -15762,8 +15718,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-THREAD001-N1"
@@ -15772,8 +15727,7 @@
       "excludedDimensions": {
         "named_args": "零参/属性访问入口，不存在命名实参形态。",
         "invalid_args_negative": "属性访问入口（Task.Factory / TaskScheduler.Default），非法实参只作用于其后的方法调用；无独立非法实参形态。VM 对 Default(1) 静默接受，无统一错误契约。",
-        "error_behavior": "Thread/TaskScheduler 入口无错误形态（Sleep 正常返回，CurrentThread 无参，Default 为属性）。",
-        "boundary": "边界行为已由 API-STC-THREAD001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "Thread/TaskScheduler 入口无错误形态（Sleep 正常返回，CurrentThread 无参，Default 为属性）。"
       }
     },
     {
@@ -15802,8 +15756,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-ASSERT001-N1",
@@ -15813,9 +15766,7 @@
         "API-STC-ASSERT005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-ASSERT001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-016",
@@ -15843,8 +15794,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-ASSERT001-N1",
@@ -15853,9 +15803,7 @@
         "API-STC-ASSERT005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-ASSERT001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-017",
@@ -15883,8 +15831,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-ASSERT001-N1",
@@ -15893,9 +15840,7 @@
         "API-STC-ASSERT005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-ASSERT001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-018",
@@ -15923,8 +15868,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-ASSERT001-N1",
@@ -15933,9 +15877,7 @@
         "API-STC-ASSERT005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-ASSERT001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-019",
@@ -15963,8 +15905,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-ASSERT001-N1",
@@ -15973,9 +15914,7 @@
         "API-STC-ASSERT005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-ASSERT001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-020",
@@ -16003,8 +15942,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-ASSERT001-N1",
@@ -16013,9 +15951,7 @@
         "API-STC-ASSERT005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-ASSERT001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-021",
@@ -16043,8 +15979,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-ASSERT001-N1",
@@ -16053,9 +15988,7 @@
         "API-STC-ASSERT005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-ASSERT001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-022",
@@ -16083,8 +16016,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-ASSERT001-N1",
@@ -16093,9 +16025,7 @@
         "API-STC-ASSERT005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-ASSERT001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-023",
@@ -16123,8 +16053,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-ASSERT001-N1",
@@ -16133,9 +16062,7 @@
         "API-STC-ASSERT005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-ASSERT001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-024",
@@ -16163,8 +16090,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-ASSERT001-N1",
@@ -16173,9 +16099,7 @@
         "API-STC-ASSERT005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-ASSERT001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-025",
@@ -16203,8 +16127,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-ASSERT001-N1",
@@ -16213,9 +16136,7 @@
         "API-STC-ASSERT005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-ASSERT001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-026",
@@ -16243,8 +16164,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-ASSERT001-N1",
@@ -16253,9 +16173,7 @@
         "API-STC-ASSERT005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-ASSERT001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-027",
@@ -16283,8 +16201,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-ASSERT001-N1",
@@ -16293,9 +16210,7 @@
         "API-STC-ASSERT005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-ASSERT001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-028",
@@ -16323,8 +16238,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-ASSERT001-N1",
@@ -16333,9 +16247,7 @@
         "API-STC-ASSERT005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-ASSERT001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-029",
@@ -16363,8 +16275,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-ASSERT001-N1",
@@ -16373,9 +16284,7 @@
         "API-STC-ASSERT005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-ASSERT001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-030",
@@ -16403,8 +16312,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-ASSERT001-N1",
@@ -16413,9 +16321,7 @@
         "API-STC-ASSERT005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-ASSERT001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-031",
@@ -16443,8 +16349,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-ASSERT001-N1",
@@ -16453,9 +16358,7 @@
         "API-STC-ASSERT005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-ASSERT001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-032",
@@ -16483,8 +16386,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-ASSERT001-N1",
@@ -16493,9 +16395,7 @@
         "API-STC-ASSERT005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-ASSERT001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-033",
@@ -16523,8 +16423,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-ASSERT001-N1",
@@ -16533,9 +16432,7 @@
         "API-STC-ASSERT005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-ASSERT001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-034",
@@ -16563,8 +16460,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-ASSERT001-N1",
@@ -16573,9 +16469,7 @@
         "API-STC-ASSERT005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-ASSERT001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-035",
@@ -16603,8 +16497,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-ASSERT001-N1",
@@ -16613,9 +16506,7 @@
         "API-STC-ASSERT005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-ASSERT001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-036",
@@ -16643,8 +16534,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-ASSERT001-N1",
@@ -16653,9 +16543,7 @@
         "API-STC-ASSERT005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-ASSERT001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-037",
@@ -16683,8 +16571,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-ASSERT001-N1",
@@ -16693,9 +16580,7 @@
         "API-STC-ASSERT005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-ASSERT001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-038",
@@ -16723,8 +16608,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-ASSERT001-N1",
@@ -16733,9 +16617,7 @@
         "API-STC-ASSERT005-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-ASSERT001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-039",
@@ -16761,8 +16643,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-TR001-N1",
@@ -16771,9 +16652,7 @@
         "API-STC-TR009-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-TR001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-040",
@@ -16799,8 +16678,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-TR001-N1",
@@ -16809,9 +16687,7 @@
         "API-STC-TR009-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-TR001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-041",
@@ -16837,8 +16713,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-TR001-N1",
@@ -16847,9 +16722,7 @@
         "API-STC-TR009-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-TR001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-042",
@@ -16875,8 +16748,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-TR001-N1",
@@ -16885,9 +16757,7 @@
         "API-STC-TR009-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-TR001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-043",
@@ -16913,8 +16783,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-TR001-N1",
@@ -16923,8 +16792,7 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "named_args": "零参/属性访问入口，不存在命名实参形态。",
-        "boundary": "边界行为已由 API-STC-TR001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "named_args": "零参/属性访问入口，不存在命名实参形态。"
       }
     },
     {
@@ -16951,8 +16819,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-TR001-N1",
@@ -16961,9 +16828,7 @@
         "API-STC-TR009-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-TR001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-045",
@@ -16989,8 +16854,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-TR001-N1",
@@ -16999,8 +16863,7 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "named_args": "零参/属性访问入口，不存在命名实参形态。",
-        "boundary": "边界行为已由 API-STC-TR001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "named_args": "零参/属性访问入口，不存在命名实参形态。"
       }
     },
     {
@@ -17027,8 +16890,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-TR001-N1",
@@ -17037,8 +16899,7 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "named_args": "零参/属性访问入口，不存在命名实参形态。",
-        "boundary": "边界行为已由 API-STC-TR001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "named_args": "零参/属性访问入口，不存在命名实参形态。"
       }
     },
     {
@@ -17065,8 +16926,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-TR001-N1",
@@ -17075,8 +16935,7 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "named_args": "零参/属性访问入口，不存在命名实参形态。",
-        "boundary": "边界行为已由 API-STC-TR001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "named_args": "零参/属性访问入口，不存在命名实参形态。"
       }
     },
     {
@@ -17103,8 +16962,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-TR002-N1",
@@ -17113,8 +16971,7 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "error_behavior": "报告打印入口无独立错误形态；失败统计与报告输出由 TR009/TR002 覆盖。",
-        "boundary": "边界行为已由 API-STC-TR002-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "报告打印入口无独立错误形态；失败统计与报告输出由 TR009/TR002 覆盖。"
       }
     },
     {
@@ -17141,8 +16998,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-TR002-N1",
@@ -17151,8 +17007,7 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "error_behavior": "报告打印入口无独立错误形态；失败统计与报告输出由 TR009/TR002 覆盖。",
-        "boundary": "边界行为已由 API-STC-TR002-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "报告打印入口无独立错误形态；失败统计与报告输出由 TR009/TR002 覆盖。"
       }
     },
     {
@@ -17179,8 +17034,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-TR002-N1",
@@ -17189,8 +17043,7 @@
       "status": "Mapped",
       "excludedDimensions": {
         "named_args": "零参/属性访问入口，不存在命名实参形态。",
-        "error_behavior": "报告打印入口无独立错误形态；失败统计与报告输出由 TR009/TR002 覆盖。",
-        "boundary": "边界行为已由 API-STC-TR002-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "报告打印入口无独立错误形态；失败统计与报告输出由 TR009/TR002 覆盖。"
       }
     },
     {
@@ -17217,8 +17070,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-TR003-N1",
@@ -17227,9 +17079,7 @@
         "API-STC-TR009-N1"
       ],
       "status": "Mapped",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 API-STC-TR003-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      }
+      "excludedDimensions": {}
     },
     {
       "id": "API-STC-052",
@@ -17255,8 +17105,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-MOCK001-N1",
@@ -17265,8 +17114,7 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "error_behavior": "Mock 验证失败在解释器/VM 抛宿主 Exception（不可被语言 try/catch 捕获），框架禁止视为语言错误，见 changes/Todo.md。",
-        "boundary": "边界行为已由 API-STC-MOCK001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "Mock 验证失败在解释器/VM 抛宿主 Exception（不可被语言 try/catch 捕获），框架禁止视为语言错误，见 changes/Todo.md。"
       }
     },
     {
@@ -17293,8 +17141,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-MOCK002-N1",
@@ -17303,8 +17150,7 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "error_behavior": "Mock 验证失败在解释器/VM 抛宿主 Exception（不可被语言 try/catch 捕获），框架禁止视为语言错误，见 changes/Todo.md。",
-        "boundary": "边界行为已由 API-STC-MOCK002-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "Mock 验证失败在解释器/VM 抛宿主 Exception（不可被语言 try/catch 捕获），框架禁止视为语言错误，见 changes/Todo.md。"
       }
     },
     {
@@ -17331,8 +17177,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-MOCK001-N1",
@@ -17341,8 +17186,7 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "error_behavior": "Mock 验证失败在解释器/VM 抛宿主 Exception（不可被语言 try/catch 捕获），框架禁止视为语言错误，见 changes/Todo.md。",
-        "boundary": "边界行为已由 API-STC-MOCK001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "Mock 验证失败在解释器/VM 抛宿主 Exception（不可被语言 try/catch 捕获），框架禁止视为语言错误，见 changes/Todo.md。"
       }
     },
     {
@@ -17369,8 +17213,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-MOCK001-N1",
@@ -17379,8 +17222,7 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "error_behavior": "Mock 验证失败在解释器/VM 抛宿主 Exception（不可被语言 try/catch 捕获），框架禁止视为语言错误，见 changes/Todo.md。",
-        "boundary": "边界行为已由 API-STC-MOCK001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "Mock 验证失败在解释器/VM 抛宿主 Exception（不可被语言 try/catch 捕获），框架禁止视为语言错误，见 changes/Todo.md。"
       }
     },
     {
@@ -17407,8 +17249,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-MOCK002-N1",
@@ -17417,8 +17258,7 @@
       "status": "Mapped",
       "excludedDimensions": {
         "named_args": "VM 接受命名参数但验证成功路径需要 MockObject 实例记录调用，VM 未分派实例方法；f/IL 拒绝命名参数，无法构造正向命名契约，见 changes/Todo.md。",
-        "error_behavior": "Mock 验证失败在解释器/VM 抛宿主 Exception（不可被语言 try/catch 捕获），框架禁止视为语言错误，见 changes/Todo.md。",
-        "boundary": "边界行为已由 API-STC-MOCK002-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "Mock 验证失败在解释器/VM 抛宿主 Exception（不可被语言 try/catch 捕获），框架禁止视为语言错误，见 changes/Todo.md。"
       }
     },
     {
@@ -17445,8 +17285,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-MOCK001-N1",
@@ -17455,8 +17294,7 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "error_behavior": "Mock 验证失败在解释器/VM 抛宿主 Exception（不可被语言 try/catch 捕获），框架禁止视为语言错误，见 changes/Todo.md。",
-        "boundary": "边界行为已由 API-STC-MOCK001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "Mock 验证失败在解释器/VM 抛宿主 Exception（不可被语言 try/catch 捕获），框架禁止视为语言错误，见 changes/Todo.md。"
       }
     },
     {
@@ -17483,8 +17321,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-MOCK001-N1",
@@ -17493,8 +17330,7 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "error_behavior": "Mock 验证失败在解释器/VM 抛宿主 Exception（不可被语言 try/catch 捕获），框架禁止视为语言错误，见 changes/Todo.md。",
-        "boundary": "边界行为已由 API-STC-MOCK001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "Mock 验证失败在解释器/VM 抛宿主 Exception（不可被语言 try/catch 捕获），框架禁止视为语言错误，见 changes/Todo.md。"
       }
     },
     {
@@ -17521,8 +17357,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-MOCK002-N1",
@@ -17531,8 +17366,7 @@
       "status": "Mapped",
       "excludedDimensions": {
         "named_args": "VM 接受命名参数但验证成功路径需要 MockObject 实例记录调用，VM 未分派实例方法；f/IL 拒绝命名参数，无法构造正向命名契约，见 changes/Todo.md。",
-        "error_behavior": "Mock 验证失败在解释器/VM 抛宿主 Exception（不可被语言 try/catch 捕获），框架禁止视为语言错误，见 changes/Todo.md。",
-        "boundary": "边界行为已由 API-STC-MOCK002-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "Mock 验证失败在解释器/VM 抛宿主 Exception（不可被语言 try/catch 捕获），框架禁止视为语言错误，见 changes/Todo.md。"
       }
     },
     {
@@ -17559,8 +17393,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-MOCK002-N1",
@@ -17569,8 +17402,7 @@
       "status": "Mapped",
       "excludedDimensions": {
         "named_args": "VM 接受命名参数但验证成功路径需要 MockObject 实例记录调用，VM 未分派实例方法；f/IL 拒绝命名参数，无法构造正向命名契约，见 changes/Todo.md。",
-        "error_behavior": "Mock 验证失败在解释器/VM 抛宿主 Exception（不可被语言 try/catch 捕获），框架禁止视为语言错误，见 changes/Todo.md。",
-        "boundary": "边界行为已由 API-STC-MOCK002-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "Mock 验证失败在解释器/VM 抛宿主 Exception（不可被语言 try/catch 捕获），框架禁止视为语言错误，见 changes/Todo.md。"
       }
     },
     {
@@ -17597,8 +17429,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-MOCK001-N1",
@@ -17607,8 +17438,7 @@
       "status": "Mapped",
       "excludedDimensions": {
         "named_args": "VM 静态类参数名表与实现签名不一致（StubReturns/PrintCalls），命名调用在 VM 报元数错误；f/IL 拒绝命名参数，见 changes/Todo.md。",
-        "error_behavior": "Mock 验证失败在解释器/VM 抛宿主 Exception（不可被语言 try/catch 捕获），框架禁止视为语言错误，见 changes/Todo.md。",
-        "boundary": "边界行为已由 API-STC-MOCK001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "Mock 验证失败在解释器/VM 抛宿主 Exception（不可被语言 try/catch 捕获），框架禁止视为语言错误，见 changes/Todo.md。"
       }
     },
     {
@@ -17635,8 +17465,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-MOCK001-N1",
@@ -17645,8 +17474,7 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "error_behavior": "Mock 验证失败在解释器/VM 抛宿主 Exception（不可被语言 try/catch 捕获），框架禁止视为语言错误，见 changes/Todo.md。",
-        "boundary": "边界行为已由 API-STC-MOCK001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "Mock 验证失败在解释器/VM 抛宿主 Exception（不可被语言 try/catch 捕获），框架禁止视为语言错误，见 changes/Todo.md。"
       }
     },
     {
@@ -17673,8 +17501,7 @@
         "normal",
         "named_args",
         "invalid_args_negative",
-        "error_behavior",
-        "boundary"
+        "error_behavior"
       ],
       "mappedCases": [
         "API-STC-MOCK001-N1",
@@ -17683,8 +17510,7 @@
       "status": "Mapped",
       "excludedDimensions": {
         "named_args": "VM 静态类参数名表与实现签名不一致（StubReturns/PrintCalls），命名调用在 VM 报元数错误；f/IL 拒绝命名参数，见 changes/Todo.md。",
-        "error_behavior": "Mock 验证失败在解释器/VM 抛宿主 Exception（不可被语言 try/catch 捕获），框架禁止视为语言错误，见 changes/Todo.md。",
-        "boundary": "边界行为已由 API-STC-MOCK001-N1 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "error_behavior": "Mock 验证失败在解释器/VM 抛宿主 Exception（不可被语言 try/catch 捕获），框架禁止视为语言错误，见 changes/Todo.md。"
       }
     },
     {
@@ -30982,16 +30808,13 @@
       "applicableDimensions": [
         "exit_code",
         "stdout_stderr",
-        "arg_validation_negative",
-        "boundary"
+        "arg_validation_negative"
       ],
       "mappedCases": [
         "ApiCliIntegrationConformanceTests.CliEntries_AreDeclaredSpecializedIntegration"
       ],
       "status": "MappedSpecialized",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 ApiCliIntegrationConformanceTests.CliEntries_AreDeclaredSpecializedIntegration 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      },
+      "excludedDimensions": {},
       "statusNote": "进程级 CLI 参数，见 Docs/CLI_GUIDE.md。"
     },
     {
@@ -31019,16 +30842,13 @@
       "applicableDimensions": [
         "exit_code",
         "stdout_stderr",
-        "arg_validation_negative",
-        "boundary"
+        "arg_validation_negative"
       ],
       "mappedCases": [
         "ApiCliIntegrationConformanceTests.CliEntries_AreDeclaredSpecializedIntegration"
       ],
       "status": "MappedSpecialized",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 ApiCliIntegrationConformanceTests.CliEntries_AreDeclaredSpecializedIntegration 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      },
+      "excludedDimensions": {},
       "statusNote": "进程级字节码构建，见 Docs/CLI_GUIDE.md。"
     },
     {
@@ -31056,16 +30876,13 @@
       "applicableDimensions": [
         "exit_code",
         "stdout_stderr",
-        "arg_validation_negative",
-        "boundary"
+        "arg_validation_negative"
       ],
       "mappedCases": [
         "ApiCliIntegrationConformanceTests.CliEntries_AreDeclaredSpecializedIntegration"
       ],
       "status": "MappedSpecialized",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 ApiCliIntegrationConformanceTests.CliEntries_AreDeclaredSpecializedIntegration 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      },
+      "excludedDimensions": {},
       "statusNote": "进程级调试/性能工具，见 Docs/DEVELOPER_TOOLS.md。"
     },
     {
@@ -31093,16 +30910,13 @@
       "applicableDimensions": [
         "exit_code",
         "stdout_stderr",
-        "arg_validation_negative",
-        "boundary"
+        "arg_validation_negative"
       ],
       "mappedCases": [
         "ApiCliIntegrationConformanceTests.CliEntries_AreDeclaredSpecializedIntegration"
       ],
       "status": "MappedSpecialized",
-      "excludedDimensions": {
-        "boundary": "边界行为已由 ApiCliIntegrationConformanceTests.CliEntries_AreDeclaredSpecializedIntegration 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
-      },
+      "excludedDimensions": {},
       "statusNote": "进程级项目/包管理，见 Docs/CLI_GUIDE.md。"
     },
     {
@@ -31128,8 +30942,7 @@
       "applicableDimensions": [
         "normal",
         "invalid_args_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -31138,8 +30951,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -31166,8 +30978,7 @@
       "applicableDimensions": [
         "normal",
         "empty_or_null_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -31176,8 +30987,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -31204,8 +31014,7 @@
       "applicableDimensions": [
         "normal",
         "empty_or_null_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -31214,8 +31023,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -31242,8 +31050,7 @@
       "applicableDimensions": [
         "normal",
         "empty_or_null_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -31252,8 +31059,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -31280,8 +31086,7 @@
       "applicableDimensions": [
         "normal",
         "empty_or_null_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -31290,8 +31095,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -31318,8 +31122,7 @@
       "applicableDimensions": [
         "normal",
         "empty_or_null_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -31328,8 +31131,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -31356,8 +31158,7 @@
       "applicableDimensions": [
         "normal",
         "empty_or_null_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -31366,8 +31167,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -31394,8 +31194,7 @@
       "applicableDimensions": [
         "normal",
         "empty_or_null_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -31404,8 +31203,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -31432,8 +31230,7 @@
       "applicableDimensions": [
         "normal",
         "empty_or_null_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -31442,8 +31239,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -31470,8 +31266,7 @@
       "applicableDimensions": [
         "normal",
         "empty_or_null_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -31480,8 +31275,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -31508,8 +31302,7 @@
       "applicableDimensions": [
         "normal",
         "empty_or_null_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -31518,8 +31311,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -31546,8 +31338,7 @@
       "applicableDimensions": [
         "normal",
         "empty_or_null_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -31556,8 +31347,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -31584,8 +31374,7 @@
       "applicableDimensions": [
         "normal",
         "empty_or_null_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -31594,8 +31383,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -31622,8 +31410,7 @@
       "applicableDimensions": [
         "normal",
         "empty_or_null_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -31632,8 +31419,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -31660,8 +31446,7 @@
       "applicableDimensions": [
         "normal",
         "empty_or_null_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -31670,8 +31455,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -31698,8 +31482,7 @@
       "applicableDimensions": [
         "normal",
         "empty_or_null_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -31708,8 +31491,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -31736,8 +31518,7 @@
       "applicableDimensions": [
         "normal",
         "empty_or_null_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -31746,8 +31527,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -31774,8 +31554,7 @@
       "applicableDimensions": [
         "normal",
         "empty_or_null_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -31784,8 +31563,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -31812,8 +31590,7 @@
       "applicableDimensions": [
         "normal",
         "empty_or_null_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -31822,8 +31599,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -31850,8 +31626,7 @@
       "applicableDimensions": [
         "normal",
         "empty_or_null_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -31860,8 +31635,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -31888,8 +31662,7 @@
       "applicableDimensions": [
         "normal",
         "empty_or_null_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -31898,8 +31671,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -31926,8 +31698,7 @@
       "applicableDimensions": [
         "normal",
         "empty_or_null_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -31936,8 +31707,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -31964,8 +31734,7 @@
       "applicableDimensions": [
         "normal",
         "empty_or_null_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -31974,8 +31743,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -32002,8 +31770,7 @@
       "applicableDimensions": [
         "normal",
         "empty_or_null_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -32012,8 +31779,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -32040,8 +31806,7 @@
       "applicableDimensions": [
         "normal",
         "empty_or_null_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -32050,8 +31815,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -32078,8 +31842,7 @@
       "applicableDimensions": [
         "normal",
         "empty_or_null_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -32088,8 +31851,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -32116,8 +31878,7 @@
       "applicableDimensions": [
         "normal",
         "empty_or_null_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -32126,8 +31887,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "empty_or_null_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -32154,8 +31914,7 @@
       "applicableDimensions": [
         "normal",
         "invalid_args_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -32164,8 +31923,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -32192,8 +31950,7 @@
       "applicableDimensions": [
         "normal",
         "invalid_args_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -32202,8 +31959,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -32230,8 +31986,7 @@
       "applicableDimensions": [
         "normal",
         "invalid_args_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -32240,8 +31995,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -32268,8 +32022,7 @@
       "applicableDimensions": [
         "normal",
         "invalid_args_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -32278,8 +32031,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -32306,8 +32058,7 @@
       "applicableDimensions": [
         "normal",
         "invalid_args_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -32316,8 +32067,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -32344,8 +32094,7 @@
       "applicableDimensions": [
         "normal",
         "invalid_args_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -32354,8 +32103,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -32382,8 +32130,7 @@
       "applicableDimensions": [
         "normal",
         "invalid_args_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -32392,8 +32139,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -32420,8 +32166,7 @@
       "applicableDimensions": [
         "normal",
         "invalid_args_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -32430,8 +32175,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -32458,8 +32202,7 @@
       "applicableDimensions": [
         "normal",
         "invalid_args_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -32468,8 +32211,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -32507,7 +32249,7 @@
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "boundary": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "negative": "负例行为由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "negative": "API-INS-428「DateTimeValue」仅由 Conformance 文件桥接共享脚本跨模式覆盖，未建立独立 C# CaseId 负例；错误/类型不匹配行为按 MODE_SUPPORT 已知限制跟踪，不假借正向文件契约。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -32534,8 +32276,7 @@
       "applicableDimensions": [
         "normal",
         "invalid_args_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -32544,8 +32285,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -32572,8 +32312,7 @@
       "applicableDimensions": [
         "normal",
         "invalid_args_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -32582,8 +32321,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -32610,8 +32348,7 @@
       "applicableDimensions": [
         "normal",
         "invalid_args_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -32620,8 +32357,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -32648,8 +32384,7 @@
       "applicableDimensions": [
         "normal",
         "invalid_args_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -32658,8 +32393,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -32686,8 +32420,7 @@
       "applicableDimensions": [
         "normal",
         "invalid_args_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -32696,8 +32429,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -32724,8 +32456,7 @@
       "applicableDimensions": [
         "normal",
         "invalid_args_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -32734,8 +32465,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -32773,7 +32503,7 @@
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "boundary": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "negative": "负例行为由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "negative": "API-INS-429「TimeSpanValue」仅由 Conformance 文件桥接共享脚本跨模式覆盖，未建立独立 C# CaseId 负例；错误/类型不匹配行为按 MODE_SUPPORT 已知限制跟踪，不假借正向文件契约。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -32800,7 +32530,6 @@
       "applicableDimensions": [
         "normal",
         "return_value_and_type",
-        "boundary",
         "negative"
       ],
       "mappedCases": [
@@ -32810,8 +32539,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "negative": "API-INS-430「ToImmutableList」仅由 Conformance 文件桥接共享脚本跨模式覆盖，未建立独立 C# CaseId 负例；错误/类型不匹配行为按 MODE_SUPPORT 已知限制跟踪，不假借正向文件契约。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -32838,7 +32566,6 @@
       "applicableDimensions": [
         "normal",
         "return_value_and_type",
-        "boundary",
         "negative"
       ],
       "mappedCases": [
@@ -32848,8 +32575,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "negative": "API-INS-431「ToImmutableDictionary」仅由 Conformance 文件桥接共享脚本跨模式覆盖，未建立独立 C# CaseId 负例；错误/类型不匹配行为按 MODE_SUPPORT 已知限制跟踪，不假借正向文件契约。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -32952,7 +32678,6 @@
       "applicableDimensions": [
         "normal",
         "return_value_and_type",
-        "boundary",
         "negative"
       ],
       "mappedCases": [
@@ -32962,8 +32687,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "negative": "API-INS-434「IsSuccess」仅由 Conformance 文件桥接共享脚本跨模式覆盖，未建立独立 C# CaseId 负例；错误/类型不匹配行为按 MODE_SUPPORT 已知限制跟踪，不假借正向文件契约。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -32990,7 +32714,6 @@
       "applicableDimensions": [
         "normal",
         "return_value_and_type",
-        "boundary",
         "negative"
       ],
       "mappedCases": [
@@ -33000,8 +32723,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "negative": "API-INS-435「IsFailure」仅由 Conformance 文件桥接共享脚本跨模式覆盖，未建立独立 C# CaseId 负例；错误/类型不匹配行为按 MODE_SUPPORT 已知限制跟踪，不假借正向文件契约。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -33039,7 +32761,7 @@
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "boundary": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "negative": "负例行为由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "negative": "API-INS-436「GetOrNull」仅由 Conformance 文件桥接共享脚本跨模式覆盖，未建立独立 C# CaseId 负例；错误/类型不匹配行为按 MODE_SUPPORT 已知限制跟踪，不假借正向文件契约。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -33066,7 +32788,6 @@
       "applicableDimensions": [
         "normal",
         "return_value_and_type",
-        "boundary",
         "negative"
       ],
       "mappedCases": [
@@ -33076,8 +32797,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "negative": "API-INS-437「GetOrDefault」仅由 Conformance 文件桥接共享脚本跨模式覆盖，未建立独立 C# CaseId 负例；错误/类型不匹配行为按 MODE_SUPPORT 已知限制跟踪，不假借正向文件契约。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -33105,7 +32825,6 @@
         "normal",
         "effect_and_side_effect",
         "return_value_and_type",
-        "boundary",
         "negative"
       ],
       "mappedCases": [
@@ -33116,8 +32835,7 @@
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "effect_and_side_effect": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "negative": "API-INS-438「GetOrElse」仅由 Conformance 文件桥接共享脚本跨模式覆盖，未建立独立 C# CaseId 负例；错误/类型不匹配行为按 MODE_SUPPORT 已知限制跟踪，不假借正向文件契约。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -33144,8 +32862,7 @@
       "applicableDimensions": [
         "normal",
         "invalid_args_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -33154,8 +32871,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -33183,7 +32899,6 @@
         "normal",
         "effect_and_side_effect",
         "return_value_and_type",
-        "boundary",
         "negative"
       ],
       "mappedCases": [
@@ -33194,8 +32909,7 @@
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "effect_and_side_effect": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "negative": "API-INS-440「Map」仅由 Conformance 文件桥接共享脚本跨模式覆盖，未建立独立 C# CaseId 负例；错误/类型不匹配行为按 MODE_SUPPORT 已知限制跟踪，不假借正向文件契约。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -33222,8 +32936,7 @@
       "applicableDimensions": [
         "normal",
         "invalid_args_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -33232,8 +32945,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -33261,7 +32973,6 @@
         "normal",
         "effect_and_side_effect",
         "return_value_and_type",
-        "boundary",
         "negative"
       ],
       "mappedCases": [
@@ -33272,8 +32983,7 @@
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "effect_and_side_effect": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "negative": "API-INS-442「OnSuccess」仅由 Conformance 文件桥接共享脚本跨模式覆盖，未建立独立 C# CaseId 负例；错误/类型不匹配行为按 MODE_SUPPORT 已知限制跟踪，不假借正向文件契约。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -33301,7 +33011,6 @@
         "normal",
         "effect_and_side_effect",
         "return_value_and_type",
-        "boundary",
         "negative"
       ],
       "mappedCases": [
@@ -33312,8 +33021,7 @@
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "effect_and_side_effect": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "negative": "API-INS-443「OnFailure」仅由 Conformance 文件桥接共享脚本跨模式覆盖，未建立独立 C# CaseId 负例；错误/类型不匹配行为按 MODE_SUPPORT 已知限制跟踪，不假借正向文件契约。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -33340,8 +33048,7 @@
       "applicableDimensions": [
         "normal",
         "invalid_args_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -33350,8 +33057,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -33378,8 +33084,7 @@
       "applicableDimensions": [
         "normal",
         "invalid_args_negative",
-        "return_value_and_type",
-        "boundary"
+        "return_value_and_type"
       ],
       "mappedCases": [
         "FileConformanceBridgeTests.SharedFiles_PassThreeModes"
@@ -33388,8 +33093,7 @@
       "excludedDimensions": {
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "invalid_args_negative": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。"
+        "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -33417,7 +33121,6 @@
         "normal",
         "effect_and_side_effect",
         "return_value_and_type",
-        "boundary",
         "negative"
       ],
       "mappedCases": [
@@ -33428,8 +33131,7 @@
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "effect_and_side_effect": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "negative": "API-INS-444「Let」仅由 Conformance 文件桥接共享脚本跨模式覆盖，未建立独立 C# CaseId 负例；错误/类型不匹配行为按 MODE_SUPPORT 已知限制跟踪，不假借正向文件契约。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -33457,7 +33159,6 @@
         "normal",
         "effect_and_side_effect",
         "return_value_and_type",
-        "boundary",
         "negative"
       ],
       "mappedCases": [
@@ -33468,8 +33169,7 @@
         "normal": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "effect_and_side_effect": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
         "return_value_and_type": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。",
-        "boundary": "边界行为已由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 FileConformanceBridgeTests.SharedFiles_PassThreeModes 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "negative": "API-INS-445「Also」仅由 Conformance 文件桥接共享脚本跨模式覆盖，未建立独立 C# CaseId 负例；错误/类型不匹配行为按 MODE_SUPPORT 已知限制跟踪，不假借正向文件契约。"
       },
       "statusNote": "由 Conformance 文件桥接共享入口（STAGE2-* / BASELINE20-* / STAGE4-*）三模式执行覆盖，不计入 C# CaseId 维度映射。"
     },
@@ -33503,8 +33203,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiGlobalFunctionsConformanceTests.CataloguedExtraGlobalFunctions_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiGlobalFunctionsConformanceTests.CataloguedExtraGlobalFunctions_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-GLB-901「IsNullOrEmpty」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-GLB-901「IsNullOrEmpty」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -33538,8 +33238,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiGlobalFunctionsConformanceTests.CataloguedExtraGlobalFunctions_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiGlobalFunctionsConformanceTests.CataloguedExtraGlobalFunctions_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-GLB-902「IsNullOrWhiteSpace」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-GLB-902「IsNullOrWhiteSpace」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -33573,8 +33273,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-901「AsAsync」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-901「AsAsync」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -33608,8 +33308,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-902「containsIgnoreCase」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-902「containsIgnoreCase」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -33643,8 +33343,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-903「ContainsIgnoreCase」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-903「ContainsIgnoreCase」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -33678,8 +33378,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-904「equalsIgnoreCase」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-904「equalsIgnoreCase」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -33713,8 +33413,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-905「EqualsIgnoreCase」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-905「EqualsIgnoreCase」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -33748,8 +33448,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-906「getOrAdd」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-906「getOrAdd」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -33783,8 +33483,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-907「GetOrAdd」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-907「GetOrAdd」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -33818,8 +33518,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-908「getOrNull」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-908「getOrNull」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -33853,8 +33553,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-909「indent」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-909「indent」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -33888,8 +33588,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-910「Indent」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-910「Indent」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -33923,8 +33623,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-911「isBlank」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-911「isBlank」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -33958,8 +33658,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-912「IsBlank」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-912「IsBlank」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -33993,8 +33693,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-913「lines」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-913「lines」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34028,8 +33728,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-914「Lines」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-914「Lines」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34063,8 +33763,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-915「removePrefix」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-915「removePrefix」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34098,8 +33798,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-916「RemovePrefix」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-916「RemovePrefix」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34133,8 +33833,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-917「removeSuffix」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-917「removeSuffix」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34168,8 +33868,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-918「RemoveSuffix」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-918「RemoveSuffix」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34203,8 +33903,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-919「setItem」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-919「setItem」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34238,8 +33938,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-920「substringAfter」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-920「substringAfter」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34273,8 +33973,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-921「SubstringAfter」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-921「SubstringAfter」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34308,8 +34008,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-922「substringBefore」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-922「substringBefore」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34343,8 +34043,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-923「SubstringBefore」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-923「SubstringBefore」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34378,8 +34078,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-924「toBoolOrNull」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-924「toBoolOrNull」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34413,8 +34113,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-925「ToBoolOrNull」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-925「ToBoolOrNull」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34448,8 +34148,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-926「toDoubleOrNull」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-926「toDoubleOrNull」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34483,8 +34183,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-927「ToDoubleOrNull」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-927「ToDoubleOrNull」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34518,8 +34218,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-928「toImmutableDictionary」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-928「toImmutableDictionary」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34553,8 +34253,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-929「toImmutableList」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-929「toImmutableList」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34588,8 +34288,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-930「toIntOrNull」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-930「toIntOrNull」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34623,8 +34323,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-931「ToIntOrNull」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-931「ToIntOrNull」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34658,8 +34358,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-932「truncate」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-932「truncate」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34693,8 +34393,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-933「Truncate」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-933「Truncate」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34728,8 +34428,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-934「tryAdd」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-934「tryAdd」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34763,8 +34463,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-935「TryAdd」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-935「TryAdd」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34798,8 +34498,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-936「tryGetValue」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-936「tryGetValue」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34833,8 +34533,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-937「TryGetValue」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-937「TryGetValue」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34868,8 +34568,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-938「tryRemove」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-938「tryRemove」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34903,8 +34603,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-939「TryRemove」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-939「TryRemove」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34938,8 +34638,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-940「tryToBool」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-940「tryToBool」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -34973,8 +34673,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-941「TryToBool」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-941「TryToBool」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -35008,8 +34708,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-942「tryToDouble」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-942「tryToDouble」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -35043,8 +34743,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-943「TryToDouble」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-943「TryToDouble」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -35078,8 +34778,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-944「tryToInt」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-944「tryToInt」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     },
@@ -35113,8 +34813,8 @@
       ],
       "status": "MappedUnexecuted",
       "excludedDimensions": {
-        "boundary": "边界行为已由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 等已映射契约用例按同族能力覆盖，不单独拆分边界场景（见 Docs/TESTING_GUIDE.md）。",
-        "negative": "负例行为由 ApiValueInstancesConformanceTests.CataloguedExtraInstanceMethods_AreRegistered 所属入口的既有错误/类型契约承担，不重复拆分负例场景（见 Docs/TESTING_GUIDE.md）。"
+        "boundary": "API-INS-945「TryToInt」当前没有独立的三模式边界场景映射：登记状态 MappedUnexecuted，未建立 C# 边界 CaseId；按现状显式登记为维度缺口而非借用正向用例。",
+        "negative": "API-INS-945「TryToInt」登记为 MappedUnexecuted（无独立执行 CaseId），尚无三模式非法/空值负例契约；显式登记为负例缺口，不以注册正向用例冒领负例覆盖。"
       },
       "statusNote": "P3 对账补齐条目；声明 Fact 验证已注册。"
     }

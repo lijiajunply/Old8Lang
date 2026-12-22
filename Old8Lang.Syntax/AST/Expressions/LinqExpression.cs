@@ -6,7 +6,7 @@ namespace Old8Lang.AST.Expression.Linq;
 /// <summary>
 /// LINQ 查询表达式
 /// </summary>
-public partial class LinqExpression(
+public class LinqExpression(
     FromClause fromClause,
     List<LinqClause> bodyClauses,
     LinqClause terminationClause,

@@ -16,7 +16,7 @@ internal static class LangListAggregateCompare
             (IntLangValue ia, IntLangValue ib) => ia.Value.CompareTo(ib.Value),
             (DoubleLangValue da, DoubleLangValue db) => da.Value.CompareTo(db.Value),
             (IntLangValue ia, DoubleLangValue db) => ((double)ia.Value).CompareTo(db.Value),
-            (DoubleLangValue da, IntLangValue ib) => da.Value.CompareTo((double)ib.Value),
+            (DoubleLangValue da, IntLangValue ib) => da.Value.CompareTo(ib.Value),
             (StringLangValue sa, StringLangValue sb) => string.Compare(sa.Value, sb.Value, StringComparison.Ordinal),
             (BoolLangValue ba, BoolLangValue bb) => ba.Value.CompareTo(bb.Value),
             (CharLangValue ca, CharLangValue cb) => ca.Value.CompareTo(cb.Value),

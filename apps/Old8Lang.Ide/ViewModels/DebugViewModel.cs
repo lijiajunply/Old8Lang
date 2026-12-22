@@ -14,36 +14,36 @@ public enum BreakpointState
 public sealed partial class BreakpointItemViewModel : ViewModelBase
 {
     [ObservableProperty]
-    private string _filePath = string.Empty;
+    public partial string FilePath { get; set; } = string.Empty;
 
     public string FileName => Path.GetFileName(FilePath);
 
     [ObservableProperty]
-    private int _line;
+    public partial int Line { get; set; }
 
     [ObservableProperty]
-    private bool _enabled = true;
+    public partial bool Enabled { get; set; } = true;
 
     [ObservableProperty]
-    private bool _verified;
+    public partial bool Verified { get; set; }
 
     [ObservableProperty]
-    private BreakpointState _state = BreakpointState.Pending;
+    public partial BreakpointState State { get; set; } = BreakpointState.Pending;
 
     [ObservableProperty]
-    private int? _actualLine;
+    public partial int? ActualLine { get; set; }
 
     [ObservableProperty]
-    private string? _condition;
+    public partial string? Condition { get; set; }
 
     [ObservableProperty]
-    private string? _hitCondition;
+    public partial string? HitCondition { get; set; }
 
     [ObservableProperty]
-    private string? _logMessage;
+    public partial string? LogMessage { get; set; }
 
     [ObservableProperty]
-    private string? _statusMessage;
+    public partial string? StatusMessage { get; set; }
 
     public string StateGlyph => !Enabled ? "○" : State switch
     {
@@ -70,6 +70,7 @@ public sealed partial class BreakpointItemViewModel : ViewModelBase
 
     partial void OnEnabledChanged(bool value)
     {
+        _ = value;
         OnPropertyChanged(nameof(StateGlyph));
         OnPropertyChanged(nameof(StateDescription));
         OnPropertyChanged(nameof(ToggleEnabledHeader));
@@ -77,6 +78,7 @@ public sealed partial class BreakpointItemViewModel : ViewModelBase
 
     partial void OnFilePathChanged(string value)
     {
+        _ = value;
         OnPropertyChanged(nameof(FileName));
     }
 }
@@ -98,16 +100,16 @@ public sealed class VariableTreeItemViewModel
 public partial class DebugViewModel : ViewModelBase
 {
     [ObservableProperty]
-    private bool _isDebugging;
+    public partial bool IsDebugging { get; set; }
 
     [ObservableProperty]
-    private bool _isPaused;
+    public partial bool IsPaused { get; set; }
 
     [ObservableProperty]
-    private DebugSessionState _sessionState = DebugSessionState.Idle;
+    public partial DebugSessionState SessionState { get; set; } = DebugSessionState.Idle;
 
     [ObservableProperty]
-    private bool _isIlModeBlocked;
+    public partial bool IsIlModeBlocked { get; set; }
 
     public bool CanPauseDebug => SessionState == DebugSessionState.Running;
     public bool CanContinueDebug => SessionState == DebugSessionState.Paused;
@@ -120,6 +122,7 @@ public partial class DebugViewModel : ViewModelBase
 
     partial void OnSessionStateChanged(DebugSessionState value)
     {
+        _ = value;
         OnPropertyChanged(nameof(CanPauseDebug));
         OnPropertyChanged(nameof(CanContinueDebug));
         OnPropertyChanged(nameof(CanStepDebug));
@@ -136,52 +139,52 @@ public partial class DebugViewModel : ViewModelBase
     }
 
     [ObservableProperty]
-    private string _debugMode = "vm";
+    public partial string DebugMode { get; set; } = "vm";
 
     [ObservableProperty]
-    private bool _stopOnEntry;
+    public partial bool StopOnEntry { get; set; }
 
     [ObservableProperty]
-    private bool _noDebug;
+    public partial bool NoDebug { get; set; }
 
     [ObservableProperty]
-    private string _statusText = "未启动调试";
+    public partial string StatusText { get; set; } = "未启动调试";
 
     [ObservableProperty]
-    private string _remoteHost = "127.0.0.1";
+    public partial string RemoteHost { get; set; } = "127.0.0.1";
 
     [ObservableProperty]
-    private int _remotePort = 4711;
+    public partial int RemotePort { get; set; } = 4711;
 
     [ObservableProperty]
-    private string _remoteAuthToken = "";
+    public partial string RemoteAuthToken { get; set; } = "";
 
     [ObservableProperty]
-    private string _remoteRootPath = "";
+    public partial string RemoteRootPath { get; set; } = "";
 
     [ObservableProperty]
-    private string _watchExpression = "";
+    public partial string WatchExpression { get; set; } = "";
 
     [ObservableProperty]
-    private string _watchResult = "";
+    public partial string WatchResult { get; set; } = "";
 
     [ObservableProperty]
-    private string _functionBreakpointInput = "";
+    public partial string FunctionBreakpointInput { get; set; } = "";
 
     [ObservableProperty]
-    private string _exceptionSummary = "";
+    public partial string ExceptionSummary { get; set; } = "";
 
     [ObservableProperty]
-    private bool _supportsDisassemble;
+    public partial bool SupportsDisassemble { get; set; }
 
     [ObservableProperty]
-    private bool _supportsFunctionBreakpoints;
+    public partial bool SupportsFunctionBreakpoints { get; set; }
 
     [ObservableProperty]
-    private bool _supportsExceptionInfo;
+    public partial bool SupportsExceptionInfo { get; set; }
 
     [ObservableProperty]
-    private DapStackFrame? _selectedFrame;
+    public partial DapStackFrame? SelectedFrame { get; set; }
 
     public int ActiveThreadId { get; set; } = 1;
 

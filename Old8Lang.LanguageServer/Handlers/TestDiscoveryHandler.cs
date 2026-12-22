@@ -144,8 +144,7 @@ public sealed class TestDiscoveryHandler(DocumentManager documentManager) : ILsp
                     return Path.GetFullPath(path);
                 }
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 // 退回 path 字段
             }
         }
@@ -156,8 +155,7 @@ public sealed class TestDiscoveryHandler(DocumentManager documentManager) : ILsp
             {
                 return Path.GetFullPath(request.Path!);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 return null;
             }
         }

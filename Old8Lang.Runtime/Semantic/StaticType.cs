@@ -9,15 +9,15 @@ namespace Old8Lang.Semantic;
 /// </summary>
 public sealed class StaticType : IEquatable<StaticType>
 {
-    public static readonly StaticType Unknown = new("unknown", [], false);
-    public static readonly StaticType Dynamic = new("dynamic", [], false);
+    public static readonly StaticType Unknown = new("unknown", []);
+    public static readonly StaticType Dynamic = new("dynamic", []);
     public static readonly StaticType Null = new("null", [], true);
-    public static readonly StaticType Void = new("void", [], false);
-    public static readonly StaticType Int = new("int", [], false);
-    public static readonly StaticType Double = new("double", [], false);
-    public static readonly StaticType String = new("string", [], false);
-    public static readonly StaticType Bool = new("bool", [], false);
-    public static readonly StaticType Char = new("char", [], false);
+    public static readonly StaticType Void = new("void", []);
+    public static readonly StaticType Int = new("int", []);
+    public static readonly StaticType Double = new("double", []);
+    public static readonly StaticType String = new("string", []);
+    public static readonly StaticType Bool = new("bool", []);
+    public static readonly StaticType Char = new("char", []);
 
     public string Name { get; }
     public IReadOnlyList<StaticType> Arguments { get; }

@@ -27,11 +27,11 @@ public class CompletionHandler_AsyncFuncTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         var asyncKeyword = items.FirstOrDefault(i => i.Label == "async");
-        Assert.NotNull(asyncKeyword);
+        Assert.Contains(items, i => i.Label == "async");         Assert.NotNull(asyncKeyword);
         Assert.Equal(CompletionItemKind.Keyword, asyncKeyword.Kind);
 
         output.WriteLine($"Found async keyword: {asyncKeyword.Label}");
@@ -53,12 +53,12 @@ public class CompletionHandler_AsyncFuncTests(ITestOutputHelper output)
         };
 
         var result = await handler.Handle(request, CancellationToken.None);
-        Assert.NotNull(result);
+        Assert.NotNull(result); Assert.NotEmpty(result.Items); Assert.All(result.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Label)));
 
         var items = result.Items.ToList();
         var asyncfuncSnippet = items.FirstOrDefault(i => i.Kind == CompletionItemKind.Snippet && i.Label == "async func");
 
-        Assert.NotNull(asyncfuncSnippet);
+        Assert.Contains(items, i => i.Kind == CompletionItemKind.Snippet && i.Label == "async func");         Assert.NotNull(asyncfuncSnippet);
         Assert.Contains("async func", asyncfuncSnippet.InsertText);
 
         output.WriteLine($"Found async func snippet");

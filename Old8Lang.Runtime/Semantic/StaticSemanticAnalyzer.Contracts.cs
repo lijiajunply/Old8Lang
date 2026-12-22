@@ -2,11 +2,9 @@ using System.Runtime.CompilerServices;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Statement;
-using Old8Lang.Compiler;
 using Old8Lang.Error;
 using Old8Lang.Runtime.Contracts;
 using Old8Lang.Syntax;
-using Old8Lang.Semantic;
 
 namespace Old8Lang.Semantic;
 
@@ -310,7 +308,7 @@ internal sealed partial class StaticSemanticAnalyzer
             case Operation
             {
                 Left: null,
-                Opera: Old8Lang.LangParser.LangTokenType.Minus,
+                Opera: LangParser.LangTokenType.Minus,
                 Right: ScalarLiteralExpression { Kind: LiteralKind.Int, LiteralValue: int negated }
             } when negated != int.MinValue:
                 return ContractScalar.FromInt(-negated);

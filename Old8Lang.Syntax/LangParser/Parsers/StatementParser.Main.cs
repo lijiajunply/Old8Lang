@@ -124,7 +124,7 @@ public partial class StatementParser : ParserBase
                     return new FuncRunStatement(expr, expr.Position);
                 }
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 忽略错误
             }
@@ -454,7 +454,6 @@ public partial class StatementParser : ParserBase
                             if (nextToken.Type == LangTokenType.Assignment)
                             {
                                 foundAssignment = true;
-                                break;
                             }
                             else if (nextToken.Type == LangTokenType.Colon)
                             {
@@ -463,7 +462,6 @@ public partial class StatementParser : ParserBase
                                     Tokens[tempIndex + 3].Type == LangTokenType.Assignment)
                                 {
                                     foundAssignment = true;
-                                    break;
                                 }
                             }
                         }
@@ -653,7 +651,7 @@ public partial class StatementParser : ParserBase
             {
                 throw;
             }
-            catch (Exception)
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 如果解析左值表达式失败，回退到原始位置
                 CurrentIndex = savedIndex;
@@ -707,7 +705,7 @@ public partial class StatementParser : ParserBase
                 // 不是赋值语句，回退
                 CurrentIndex = savedIndex;
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 解析失败，回退
                 CurrentIndex = savedIndex;
@@ -784,7 +782,7 @@ public partial class StatementParser : ParserBase
             // 重新抛出语法错误和其他 Old8 异常
             throw;
         }
-        catch (Exception)
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             // 解析失败，回滚，尝试解析为其他语句类型
             CurrentIndex = i;

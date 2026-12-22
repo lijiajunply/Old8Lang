@@ -6,7 +6,6 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler;
 using Old8Lang.Hosting;
-using Old8Lang.Interpreter;
 using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.Tests.Backends.Compiler.Functions;
@@ -180,7 +179,7 @@ public class CompilationSessionLifecycleTests
 
         var addMethod = boxInstance.GetType().GetMethod("add");
         Assert.NotNull(addMethod);
-        Assert.Equal(42, addMethod!.Invoke(boxInstance, [2]));
+        Assert.Equal(42, addMethod.Invoke(boxInstance, [2]));
         return assemblyRef;
     }
 
@@ -394,8 +393,8 @@ public class CompilationSessionLifecycleTests
         Assert.NotNull(instance);
 
         return (
-            instance!,
-            new WeakReference(instance!.GetType().Assembly),
+            instance,
+            new WeakReference(instance.GetType().Assembly),
             new WeakReference(host),
             new WeakReference(interp),
             new WeakReference(action));
@@ -450,7 +449,7 @@ public class CompilationSessionLifecycleTests
     {
         var field = typeof(CompiledDelegateRegistry).GetField(fieldName, BindingFlags.NonPublic | BindingFlags.Static);
         Assert.NotNull(field);
-        var dict = Assert.IsAssignableFrom<ICollection>(field!.GetValue(null));
+        var dict = Assert.IsAssignableFrom<ICollection>(field.GetValue(null));
         return dict.Count;
     }
 

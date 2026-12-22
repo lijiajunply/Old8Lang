@@ -5,7 +5,7 @@ namespace Old8Lang.AST.Statement;
 /// <summary>
 /// break 语句。
 /// </summary>
-public partial class BreakStatement(SourcePosition position = default) : OldStatement(position)
+public class BreakStatement(SourcePosition position = default) : OldStatement(position)
 {
     public override TResult Accept<TResult>(IVisitor<TResult> visitor) => visitor.VisitBreakStatement(this);
 

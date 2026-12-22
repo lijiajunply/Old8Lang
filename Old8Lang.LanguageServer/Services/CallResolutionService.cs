@@ -236,7 +236,7 @@ public static class CallResolutionService
         Position position,
         WorkspaceIndex? workspaceIndex)
     {
-        var located = FindEnclosingCall(document, (int)position.Line, (int)position.Character);
+        var located = FindEnclosingCall(document, position.Line, position.Character);
         if (located == null)
         {
             return null;
@@ -333,7 +333,7 @@ public static class CallResolutionService
         {
             var analyzer = new MemberChainAnalyzer(
                 document,
-                new Position(Math.Max(0, (int)nameToken.Line - 1), Math.Max(0, nameToken.Column)),
+                new Position(Math.Max(0, nameToken.Line - 1), Math.Max(0, nameToken.Column)),
                 workspaceIndex);
             var chain = analyzer.AnalyzeChainAtDotIndex(nameTokenIndex - 1);
             if (chain == null)
@@ -492,7 +492,7 @@ public static class CallResolutionService
                 }
 
                 positionalIndex++;
-                if (parameterIndex is int pIndex)
+                if (parameterIndex is { } pIndex)
                 {
                     if (used.Add(pIndex))
                     {

@@ -1,7 +1,3 @@
-using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.Value;
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Integration;
 
@@ -38,9 +34,8 @@ async func compute() -> int {
 res <- await compute()
 Assert.Equal(171, res)
 ";
-        var interpreter = new LangInterpreter();
-        var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test_expr_await", interpreter);
-        Assert.Null(Record.Exception(() => action()));
+        Assert.Null(Record.Exception(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code)));
     }
 
     [Fact]
@@ -76,9 +71,8 @@ for item in items {
 }
 Assert.Equal(15, sum)
 ";
-        var interpreter = new LangInterpreter();
-        var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test_dyn_arith", interpreter);
-        Assert.Null(Record.Exception(() => action()));
+        Assert.Null(Record.Exception(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code)));
     }
 
     [Fact]
@@ -112,9 +106,8 @@ try {
 }
 Assert.Equal(7, y)
 ";
-        var interpreter = new LangInterpreter();
-        var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test_catch_val", interpreter);
-        Assert.Null(Record.Exception(() => action()));
+        Assert.Null(Record.Exception(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code)));
     }
 
     [Fact]
@@ -138,19 +131,15 @@ try {
 Assert.Equal(""Task failed"", caught)
 ";
         // 1. 解释模式
-        var interp = new LangInterpreter();
-        interp.Build(code).Run(interp.Manager);
-        Assert.Equal("Task failed", ((StringLangValue)interp.Manager.GetValue(new LangId("caught"))!).Value);
+        Assert.Equal("Task failed",
+            MigratedConformanceBridge.Interpreter(code + "\nPrintLine(caught)").Trim());
 
         // 2. IL 模式
-        var ilInterp = new LangInterpreter();
-        var compiled = Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "test_thread_ex_il", ilInterp);
-        Assert.Null(Record.Exception(() => compiled()));
+        Assert.Null(Record.Exception(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code)));
 
         // 3. VM 模式
-        var vmInterp = new LangInterpreter();
-        var bytecode = new BytecodeCompiler().Compile(vmInterp.Build(code));
-        var vm = new Old8Lang.Bytecode.VM.VirtualMachine(bytecode);
-        Assert.Null(Record.Exception(() => vm.Execute()));
+        Assert.Null(Record.Exception(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code)));
     }
 }

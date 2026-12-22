@@ -1,4 +1,3 @@
-using Old8Lang.Tests.Conformance.Infrastructure;
 
 namespace Old8Lang.Tests.Conformance.Api;
 
@@ -1025,8 +1024,8 @@ public class ApiGlobalFunctionsConformanceTests
     [Fact]
     public void CataloguedExtraGlobalFunctions_AreRegistered()
     {
-        Old8Lang.GlobalFunctions.Core.GlobalFunctionInitializer.EnsureInitialized();
-        var registry = Old8Lang.GlobalFunctions.Core.GlobalFunctionRegistry.Instance;
+        GlobalFunctions.Core.GlobalFunctionInitializer.EnsureInitialized();
+        var registry = GlobalFunctions.Core.GlobalFunctionRegistry.Instance;
         Assert.True(registry.HasFunction("IsNullOrEmpty"));
         Assert.True(registry.HasFunction("IsNullOrWhiteSpace"));
     }

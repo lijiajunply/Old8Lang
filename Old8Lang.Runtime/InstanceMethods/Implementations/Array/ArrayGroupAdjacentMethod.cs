@@ -23,14 +23,14 @@ public class ArrayGroupAdjacentMethod : BaseInstanceMethod
         VariateManager manager, SourcePosition position)
     {
         var array = (ArrayLangValue)instance;
-        var result = new List<LangValueType>();
+        List<LangValueType> result = [];
 
         if (array.RunResult.Length == 0)
         {
             return new ListLangValue(result);
         }
 
-        var currentGroup = new List<LangValueType> { array.RunResult[0] };
+        List<LangValueType> currentGroup = [array.RunResult[0]];
 
         for (int i = 1; i < array.RunResult.Length; i++)
         {
@@ -41,7 +41,7 @@ public class ArrayGroupAdjacentMethod : BaseInstanceMethod
             else
             {
                 result.Add(new ArrayLangValue(currentGroup.ToArray()));
-                currentGroup = new List<LangValueType> { array.RunResult[i] };
+                currentGroup = [array.RunResult[i]];
             }
         }
 
@@ -57,14 +57,14 @@ public class ArrayGroupAdjacentMethod : BaseInstanceMethod
 
     public static List<object?> GroupAdjacentHelper(object?[] array)
     {
-        var result = new List<object?>();
+        List<object?> result = [];
 
         if (array.Length == 0)
         {
             return result;
         }
 
-        var currentGroup = new List<object?> { array[0] };
+        List<object?> currentGroup = [array[0]];
 
         for (int i = 1; i < array.Length; i++)
         {
@@ -75,7 +75,7 @@ public class ArrayGroupAdjacentMethod : BaseInstanceMethod
             else
             {
                 result.Add(currentGroup.ToArray());
-                currentGroup = new List<object?> { array[i] };
+                currentGroup = [array[i]];
             }
         }
 
@@ -88,7 +88,7 @@ public class ArrayGroupAdjacentMethod : BaseInstanceMethod
         return typeof(List<object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is object?[] array)
         {

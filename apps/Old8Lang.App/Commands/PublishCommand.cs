@@ -1,4 +1,3 @@
-using Old8Lang.Runtime;
 using Old8Lang.App.Services;
 using Old8Lang.PackageManager.Core.Interfaces;
 using Old8Lang.PackageManager.Core.Models;
@@ -91,7 +90,7 @@ public class PublishCommand : ICommand
             string packageDescription;
             string packageLicense = string.Empty;
             string packageProjectUrl = string.Empty;
-            List<string> packageTags = [];
+            List<string> packageTags;
 
             if (isTemplatePackage)
             {
@@ -191,7 +190,7 @@ public class PublishCommand : ICommand
                 if (!force)
                 {
                     ExecutionOutput.Write($"  包文件已存在: {packageFileName}\n  是否覆盖？(y/N): ");
-                    var response = Console.ReadLine()?.Trim().ToLower();
+                    var response = Console.ReadLine()?.Trim().ToLowerInvariant();
                     if (response is not "y" and not "yes")
                     {
                         CommandHelper.PrintInfo("已取消发布");
@@ -237,7 +236,7 @@ public class PublishCommand : ICommand
                 {
                     CommandHelper.PrintWarning("⚠ 警告: 证书已过期！");
                     ExecutionOutput.Write("是否继续签名？(y/N): ");
-                    var response = Console.ReadLine()?.Trim().ToLower();
+                    var response = Console.ReadLine()?.Trim().ToLowerInvariant();
                     if (response is not "y" and not "yes")
                     {
                         CommandHelper.PrintInfo("已取消签名");
@@ -313,7 +312,7 @@ public class PublishCommand : ICommand
 
             return 0;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             CommandHelper.PrintError($"\n发布失败: {ex.Message}");
 #if DEBUG
@@ -340,12 +339,12 @@ public class PublishCommand : ICommand
             var name = certName ?? (string.IsNullOrWhiteSpace(packageAuthor) ? "Old8Lang Package Publisher" : packageAuthor);
             var email = certEmail;
 
-            var certificate = service.GenerateSelfSignedCertificate(name, email, 5);
+            var certificate = service.GenerateSelfSignedCertificate(name, email);
             ExecutionOutput.WriteLine($"  证书主题: {name}");
             CommandHelper.PrintSuccess("  ✓ 证书生成完成");
 
             ExecutionOutput.Write("\n  是否保存生成的证书以供将来使用？(Y/n): ");
-            var response = Console.ReadLine()?.Trim().ToLower();
+            var response = Console.ReadLine()?.Trim().ToLowerInvariant();
             if (response is not "n" and not "no")
             {
                 var defaultPath = $"{packageId}.publisher.pfx";

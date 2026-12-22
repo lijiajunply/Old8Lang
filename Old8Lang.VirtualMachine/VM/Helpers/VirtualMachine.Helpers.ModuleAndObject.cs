@@ -1,9 +1,7 @@
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
-using Old8Lang.Syntax;
 using Old8Lang.Bytecode.ModuleSystem;
 using Old8Lang.Error;
-using Old8Lang.Error.Enhanced;
 using Old8Lang.AST.Expression.ModuleObjects;
 using Old8Lang.Interpreter;
 using Old8Lang.ModuleSystem.StandardLibrary;
@@ -32,8 +30,7 @@ public partial class VirtualMachine
         {
             return Path.GetFullPath(resolved);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             return resolved;
         }
     }
@@ -108,8 +105,7 @@ public partial class VirtualMachine
                 {
                     identity = Path.GetFullPath(moduleBytecode.SourceFilePath);
                 }
-                catch
-                {
+                catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                     // 保留预解析身份
                 }
             }

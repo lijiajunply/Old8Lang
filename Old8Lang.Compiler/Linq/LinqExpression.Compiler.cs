@@ -5,6 +5,7 @@ using System.Reflection.Emit;
 using Old8Lang.Compiler.CodeGeneration;
 
 using Old8Lang.AST.Visitor;
+using System.Globalization;
 
 namespace Old8Lang.AST.Expression.Linq;
 
@@ -14,267 +15,273 @@ namespace Old8Lang.AST.Expression.Linq;
 /// </summary>
 internal static partial class LinqExpressionRuntimeExtensions
 {
-    /// <summary>
-    /// 生成 Where 子句的 IL 代码
-    /// </summary>
-    internal static void GenerateWhereClauseIL(this LinqExpression node, WhereClause whereClause, ILGenerator ilGenerator, LocalManager local)
+
+
+
+    extension(LinqExpression node)
     {
-        // 栈顶是 IEnumerable
-        // 我们需要生成类似于 source.Where(x => condition) 的代码
-
-        // 创建一个 List 来存储过滤后的结果
-        var resultLocal = ilGenerator.DeclareLocal(typeof(List<object>));
-        ilGenerator.Emit(OpCodes.Newobj, typeof(List<object>).GetConstructor(Type.EmptyTypes)!);
-        ilGenerator.Emit(OpCodes.Stloc, resultLocal);
-
-        // 统一转换成 IEnumerable 再取枚举器（上游 join/orderby 的静态栈类型不一定是接口）
-        ConvertToEnumerableStatic(ilGenerator);
-        var enumeratorLocal = ilGenerator.DeclareLocal(typeof(IEnumerator));
-        ilGenerator.Emit(OpCodes.Callvirt, typeof(IEnumerable).GetMethod("GetEnumerator")!);
-        ilGenerator.Emit(OpCodes.Stloc, enumeratorLocal);
-
-        // 预先声明循环内使用的局部变量
-        var currentLocal = ilGenerator.DeclareLocal(typeof(object));
-        GetOrCreateRangeVariable(ilGenerator, local, node.FromClause.RangeVariable);
-        // 循环标签
-        var loopStart = ilGenerator.DefineLabel();
-        var loopEnd = ilGenerator.DefineLabel();
-
-        // 开始循环
-        ilGenerator.MarkLabel(loopStart);
-        ilGenerator.Emit(OpCodes.Ldloc, enumeratorLocal);
-        ilGenerator.Emit(OpCodes.Callvirt, typeof(IEnumerator).GetMethod("MoveNext")!);
-        ilGenerator.Emit(OpCodes.Brfalse, loopEnd);
-
-        // 获取当前元素
-        ilGenerator.Emit(OpCodes.Ldloc, enumeratorLocal);
-        ilGenerator.Emit(OpCodes.Callvirt, typeof(IEnumerator).GetProperty("Current")!.GetMethod!);
-
-        // 保存当前元素到局部变量
-        ilGenerator.Emit(OpCodes.Stloc, currentLocal);
-
-        // 将当前元素转换为LangValueType并存储到范围变量
-        node.EmitBindRow(ilGenerator, local, currentLocal, whereClause);
-
-        // 计算条件表达式
-        whereClause.Condition.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-        // 检查条件是否为真（需要按条件类型装箱：语言值比较返回的是原生 bool）
-        var conditionType = whereClause.Condition.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
-        GenerateIsTruthy(ilGenerator, conditionType);
-
-        // 如果条件为假，跳过添加
-        var skipAdd = ilGenerator.DefineLabel();
-        ilGenerator.Emit(OpCodes.Brfalse, skipAdd);
-
-        // 添加到结果列表
-        ilGenerator.Emit(OpCodes.Ldloc, resultLocal);
-        ilGenerator.Emit(OpCodes.Ldloc, currentLocal);
-        ilGenerator.Emit(OpCodes.Callvirt, typeof(List<object>).GetMethod("Add")!);
-
-        ilGenerator.MarkLabel(skipAdd);
-
-        // 继续循环
-        ilGenerator.Emit(OpCodes.Br, loopStart);
-
-        // 循环结束
-        ilGenerator.MarkLabel(loopEnd);
-
-        // 加载结果列表到栈上
-        ilGenerator.Emit(OpCodes.Ldloc, resultLocal);
-    }
-
-    /// <summary>
-    /// 生成 Select 子句的 IL 代码
-    /// </summary>
-    internal static void GenerateSelectClauseIL(this LinqExpression node, SelectClause selectClause, ILGenerator ilGenerator, LocalManager local)
-    {
-        // 栈顶是 IEnumerable
-        // 我们需要生成类似于 source.Select(x => projection) 的代码
-
-        // 创建一个 List 来存储投影后的结果
-        var resultLocal = ilGenerator.DeclareLocal(typeof(List<object>));
-        ilGenerator.Emit(OpCodes.Newobj, typeof(List<object>).GetConstructor(Type.EmptyTypes)!);
-        ilGenerator.Emit(OpCodes.Stloc, resultLocal);
-
-        // 获取枚举器
-        var enumeratorLocal = ilGenerator.DeclareLocal(typeof(IEnumerator));
-        ilGenerator.Emit(OpCodes.Callvirt, typeof(IEnumerable).GetMethod("GetEnumerator")!);
-        ilGenerator.Emit(OpCodes.Stloc, enumeratorLocal);
-
-        // 预先声明循环内使用的局部变量
-        var currentLocal = ilGenerator.DeclareLocal(typeof(object));
-        var projectionLocal = ilGenerator.DeclareLocal(typeof(LangValueType));
-        GetOrCreateRangeVariable(ilGenerator, local, node.FromClause.RangeVariable);
-
-        // 循环标签
-        var loopStart = ilGenerator.DefineLabel();
-        var loopEnd = ilGenerator.DefineLabel();
-
-        // 开始循环
-        ilGenerator.MarkLabel(loopStart);
-        ilGenerator.Emit(OpCodes.Ldloc, enumeratorLocal);
-        ilGenerator.Emit(OpCodes.Callvirt, typeof(IEnumerator).GetMethod("MoveNext")!);
-        ilGenerator.Emit(OpCodes.Brfalse, loopEnd);
-
-        // 获取当前元素
-        ilGenerator.Emit(OpCodes.Ldloc, enumeratorLocal);
-        ilGenerator.Emit(OpCodes.Callvirt, typeof(IEnumerator).GetProperty("Current")!.GetMethod!);
-
-        // 保存当前元素到局部变量
-        ilGenerator.Emit(OpCodes.Stloc, currentLocal);
-
-        // 将当前元素转换为LangValueType并存储到范围变量
-        node.EmitBindRow(ilGenerator, local, currentLocal, null);
-
-        // 计算投影表达式
-        selectClause.Projection.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-        var projectionType = selectClause.Projection.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
-        if (projectionType.IsValueType) ilGenerator.Emit(OpCodes.Box, projectionType);
-        GenerateConvertToLangValue(ilGenerator);
-
-        // 保存投影结果
-        ilGenerator.Emit(OpCodes.Stloc, projectionLocal);
-
-        // 添加到结果列表
-        ilGenerator.Emit(OpCodes.Ldloc, resultLocal);
-        ilGenerator.Emit(OpCodes.Ldloc, projectionLocal);
-        GenerateConvertFromLangValue(ilGenerator);
-        ilGenerator.Emit(OpCodes.Callvirt, typeof(List<object>).GetMethod("Add")!);
-
-        // 继续循环
-        ilGenerator.Emit(OpCodes.Br, loopStart);
-
-        // 循环结束
-        ilGenerator.MarkLabel(loopEnd);
-
-        // 加载结果列表到栈上
-        ilGenerator.Emit(OpCodes.Ldloc, resultLocal);
-    }
-
-    /// <summary>
-    /// 生成 OrderBy 子句的 IL 代码
-    /// </summary>
-    internal static void GenerateOrderByClauseIL(this LinqExpression node, OrderByClause orderByClause, ILGenerator ilGenerator, LocalManager local)
-    {
-        var rows = ilGenerator.DeclareLocal(typeof(List<object>));
-        ilGenerator.Emit(OpCodes.Newobj, typeof(List<object>).GetConstructor(Type.EmptyTypes)!);
-        ilGenerator.Emit(OpCodes.Stloc, rows);
-        ConvertToEnumerableStatic(ilGenerator);
-        var enumerator = ilGenerator.DeclareLocal(typeof(IEnumerator));
-        ilGenerator.Emit(OpCodes.Callvirt, typeof(IEnumerable).GetMethod("GetEnumerator")!);
-        ilGenerator.Emit(OpCodes.Stloc, enumerator);
-        var current = ilGenerator.DeclareLocal(typeof(object));
-        var loop = ilGenerator.DefineLabel();
-        var end = ilGenerator.DefineLabel();
-        ilGenerator.MarkLabel(loop);
-        ilGenerator.Emit(OpCodes.Ldloc, enumerator);
-        ilGenerator.Emit(OpCodes.Callvirt, typeof(IEnumerator).GetMethod("MoveNext")!);
-        ilGenerator.Emit(OpCodes.Brfalse, end);
-        ilGenerator.Emit(OpCodes.Ldloc, enumerator);
-        ilGenerator.Emit(OpCodes.Callvirt, typeof(IEnumerator).GetProperty("Current")!.GetMethod!);
-        ilGenerator.Emit(OpCodes.Stloc, current);
-        node.EmitBindRow(ilGenerator, local, current, orderByClause);
-
-        ilGenerator.Emit(OpCodes.Ldloc, rows);
-        ilGenerator.Emit(OpCodes.Ldloc, current);
-        ilGenerator.Emit(OpCodes.Ldc_I4, orderByClause.Orderings.Count);
-        ilGenerator.Emit(OpCodes.Newarr, typeof(object));
-        for (var i = 0; i < orderByClause.Orderings.Count; i++)
+        /// <summary>
+        /// 生成 Where 子句的 IL 代码
+        /// </summary>
+        internal void GenerateWhereClauseIL(WhereClause whereClause, ILGenerator ilGenerator, LocalManager local)
         {
-            var expression = orderByClause.Orderings[i].KeyExpression;
-            ilGenerator.Emit(OpCodes.Dup);
-            ilGenerator.Emit(OpCodes.Ldc_I4, i);
-            expression.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            var type = expression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
-            if (type.IsValueType) ilGenerator.Emit(OpCodes.Box, type);
-            ilGenerator.Emit(OpCodes.Stelem_Ref);
+            // 栈顶是 IEnumerable
+            // 我们需要生成类似于 source.Where(x => condition) 的代码
+
+            // 创建一个 List 来存储过滤后的结果
+            var resultLocal = ilGenerator.DeclareLocal(typeof(List<object>));
+            ilGenerator.Emit(OpCodes.Newobj, typeof(List<object>).GetConstructor(Type.EmptyTypes)!);
+            ilGenerator.Emit(OpCodes.Stloc, resultLocal);
+
+            // 统一转换成 IEnumerable 再取枚举器（上游 join/orderby 的静态栈类型不一定是接口）
+            ConvertToEnumerableStatic(ilGenerator);
+            var enumeratorLocal = ilGenerator.DeclareLocal(typeof(IEnumerator));
+            ilGenerator.Emit(OpCodes.Callvirt, typeof(IEnumerable).GetMethod("GetEnumerator")!);
+            ilGenerator.Emit(OpCodes.Stloc, enumeratorLocal);
+
+            // 预先声明循环内使用的局部变量
+            var currentLocal = ilGenerator.DeclareLocal(typeof(object));
+            GetOrCreateRangeVariable(ilGenerator, local, node.FromClause.RangeVariable);
+            // 循环标签
+            var loopStart = ilGenerator.DefineLabel();
+            var loopEnd = ilGenerator.DefineLabel();
+
+            // 开始循环
+            ilGenerator.MarkLabel(loopStart);
+            ilGenerator.Emit(OpCodes.Ldloc, enumeratorLocal);
+            ilGenerator.Emit(OpCodes.Callvirt, typeof(IEnumerator).GetMethod("MoveNext")!);
+            ilGenerator.Emit(OpCodes.Brfalse, loopEnd);
+
+            // 获取当前元素
+            ilGenerator.Emit(OpCodes.Ldloc, enumeratorLocal);
+            ilGenerator.Emit(OpCodes.Callvirt, typeof(IEnumerator).GetProperty("Current")!.GetMethod!);
+
+            // 保存当前元素到局部变量
+            ilGenerator.Emit(OpCodes.Stloc, currentLocal);
+
+            // 将当前元素转换为LangValueType并存储到范围变量
+            node.EmitBindRow(ilGenerator, local, currentLocal, whereClause);
+
+            // 计算条件表达式
+            whereClause.Condition.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+
+            // 检查条件是否为真（需要按条件类型装箱：语言值比较返回的是原生 bool）
+            var conditionType = whereClause.Condition.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+            GenerateIsTruthy(ilGenerator, conditionType);
+
+            // 如果条件为假，跳过添加
+            var skipAdd = ilGenerator.DefineLabel();
+            ilGenerator.Emit(OpCodes.Brfalse, skipAdd);
+
+            // 添加到结果列表
+            ilGenerator.Emit(OpCodes.Ldloc, resultLocal);
+            ilGenerator.Emit(OpCodes.Ldloc, currentLocal);
+            ilGenerator.Emit(OpCodes.Callvirt, typeof(List<object>).GetMethod("Add")!);
+
+            ilGenerator.MarkLabel(skipAdd);
+
+            // 继续循环
+            ilGenerator.Emit(OpCodes.Br, loopStart);
+
+            // 循环结束
+            ilGenerator.MarkLabel(loopEnd);
+
+            // 加载结果列表到栈上
+            ilGenerator.Emit(OpCodes.Ldloc, resultLocal);
         }
-        ilGenerator.Emit(OpCodes.Call, typeof(LinqCompilerHelper).GetMethod(nameof(LinqCompilerHelper.AddSortRow))!);
-        ilGenerator.Emit(OpCodes.Br, loop);
-        ilGenerator.MarkLabel(end);
-        ilGenerator.Emit(OpCodes.Ldloc, rows);
-        ilGenerator.Emit(OpCodes.Ldc_I4, orderByClause.Orderings.Count);
-        ilGenerator.Emit(OpCodes.Newarr, typeof(bool));
-        for (var i = 0; i < orderByClause.Orderings.Count; i++)
+
+        /// <summary>
+        /// 生成 Select 子句的 IL 代码
+        /// </summary>
+        internal void GenerateSelectClauseIL(SelectClause selectClause, ILGenerator ilGenerator, LocalManager local)
         {
-            ilGenerator.Emit(OpCodes.Dup);
-            ilGenerator.Emit(OpCodes.Ldc_I4, i);
-            ilGenerator.Emit(orderByClause.Orderings[i].IsAscending ? OpCodes.Ldc_I4_1 : OpCodes.Ldc_I4_0);
-            ilGenerator.Emit(OpCodes.Stelem_I1);
+            // 栈顶是 IEnumerable
+            // 我们需要生成类似于 source.Select(x => projection) 的代码
+
+            // 创建一个 List 来存储投影后的结果
+            var resultLocal = ilGenerator.DeclareLocal(typeof(List<object>));
+            ilGenerator.Emit(OpCodes.Newobj, typeof(List<object>).GetConstructor(Type.EmptyTypes)!);
+            ilGenerator.Emit(OpCodes.Stloc, resultLocal);
+
+            // 获取枚举器
+            var enumeratorLocal = ilGenerator.DeclareLocal(typeof(IEnumerator));
+            ilGenerator.Emit(OpCodes.Callvirt, typeof(IEnumerable).GetMethod("GetEnumerator")!);
+            ilGenerator.Emit(OpCodes.Stloc, enumeratorLocal);
+
+            // 预先声明循环内使用的局部变量
+            var currentLocal = ilGenerator.DeclareLocal(typeof(object));
+            var projectionLocal = ilGenerator.DeclareLocal(typeof(LangValueType));
+            GetOrCreateRangeVariable(ilGenerator, local, node.FromClause.RangeVariable);
+
+            // 循环标签
+            var loopStart = ilGenerator.DefineLabel();
+            var loopEnd = ilGenerator.DefineLabel();
+
+            // 开始循环
+            ilGenerator.MarkLabel(loopStart);
+            ilGenerator.Emit(OpCodes.Ldloc, enumeratorLocal);
+            ilGenerator.Emit(OpCodes.Callvirt, typeof(IEnumerator).GetMethod("MoveNext")!);
+            ilGenerator.Emit(OpCodes.Brfalse, loopEnd);
+
+            // 获取当前元素
+            ilGenerator.Emit(OpCodes.Ldloc, enumeratorLocal);
+            ilGenerator.Emit(OpCodes.Callvirt, typeof(IEnumerator).GetProperty("Current")!.GetMethod!);
+
+            // 保存当前元素到局部变量
+            ilGenerator.Emit(OpCodes.Stloc, currentLocal);
+
+            // 将当前元素转换为LangValueType并存储到范围变量
+            node.EmitBindRow(ilGenerator, local, currentLocal, null);
+
+            // 计算投影表达式
+            selectClause.Projection.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+
+            var projectionType = selectClause.Projection.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+            if (projectionType.IsValueType) ilGenerator.Emit(OpCodes.Box, projectionType);
+            GenerateConvertToLangValue(ilGenerator);
+
+            // 保存投影结果
+            ilGenerator.Emit(OpCodes.Stloc, projectionLocal);
+
+            // 添加到结果列表
+            ilGenerator.Emit(OpCodes.Ldloc, resultLocal);
+            ilGenerator.Emit(OpCodes.Ldloc, projectionLocal);
+            GenerateConvertFromLangValue(ilGenerator);
+            ilGenerator.Emit(OpCodes.Callvirt, typeof(List<object>).GetMethod("Add")!);
+
+            // 继续循环
+            ilGenerator.Emit(OpCodes.Br, loopStart);
+
+            // 循环结束
+            ilGenerator.MarkLabel(loopEnd);
+
+            // 加载结果列表到栈上
+            ilGenerator.Emit(OpCodes.Ldloc, resultLocal);
         }
-        ilGenerator.Emit(OpCodes.Call, typeof(LinqCompilerHelper).GetMethod(nameof(LinqCompilerHelper.SortRows))!);
-    }
 
-    /// <summary>
-    /// 生成 Let 子句的 IL 代码
-    /// </summary>
-    internal static void GenerateLetClauseIL(this LinqExpression node, LetClause letClause, ILGenerator ilGenerator, LocalManager local)
-    {
-        // Let 子句需要在遍历过程中计算表达式并存储到变量
-        // 由于Let子句在循环内部执行，我们需要在循环外部声明变量
+        /// <summary>
+        /// 生成 OrderBy 子句的 IL 代码
+        /// </summary>
+        internal void GenerateOrderByClauseIL(OrderByClause orderByClause, ILGenerator ilGenerator, LocalManager local)
+        {
+            var rows = ilGenerator.DeclareLocal(typeof(List<object>));
+            ilGenerator.Emit(OpCodes.Newobj, typeof(List<object>).GetConstructor(Type.EmptyTypes)!);
+            ilGenerator.Emit(OpCodes.Stloc, rows);
+            ConvertToEnumerableStatic(ilGenerator);
+            var enumerator = ilGenerator.DeclareLocal(typeof(IEnumerator));
+            ilGenerator.Emit(OpCodes.Callvirt, typeof(IEnumerable).GetMethod("GetEnumerator")!);
+            ilGenerator.Emit(OpCodes.Stloc, enumerator);
+            var current = ilGenerator.DeclareLocal(typeof(object));
+            var loop = ilGenerator.DefineLabel();
+            var end = ilGenerator.DefineLabel();
+            ilGenerator.MarkLabel(loop);
+            ilGenerator.Emit(OpCodes.Ldloc, enumerator);
+            ilGenerator.Emit(OpCodes.Callvirt, typeof(IEnumerator).GetMethod("MoveNext")!);
+            ilGenerator.Emit(OpCodes.Brfalse, end);
+            ilGenerator.Emit(OpCodes.Ldloc, enumerator);
+            ilGenerator.Emit(OpCodes.Callvirt, typeof(IEnumerator).GetProperty("Current")!.GetMethod!);
+            ilGenerator.Emit(OpCodes.Stloc, current);
+            node.EmitBindRow(ilGenerator, local, current, orderByClause);
 
-        // 栈顶是 IEnumerable
-        // 创建一个 List 来存储带有let变量的结果
-        var resultLocal = ilGenerator.DeclareLocal(typeof(List<object>));
-        ilGenerator.Emit(OpCodes.Newobj, typeof(List<object>).GetConstructor(Type.EmptyTypes)!);
-        ilGenerator.Emit(OpCodes.Stloc, resultLocal);
+            ilGenerator.Emit(OpCodes.Ldloc, rows);
+            ilGenerator.Emit(OpCodes.Ldloc, current);
+            ilGenerator.Emit(OpCodes.Ldc_I4, orderByClause.Orderings.Count);
+            ilGenerator.Emit(OpCodes.Newarr, typeof(object));
+            for (var i = 0; i < orderByClause.Orderings.Count; i++)
+            {
+                var expression = orderByClause.Orderings[i].KeyExpression;
+                ilGenerator.Emit(OpCodes.Dup);
+                ilGenerator.Emit(OpCodes.Ldc_I4, i);
+                expression.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+                var type = expression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+                if (type.IsValueType) ilGenerator.Emit(OpCodes.Box, type);
+                ilGenerator.Emit(OpCodes.Stelem_Ref);
+            }
+            ilGenerator.Emit(OpCodes.Call, typeof(LinqCompilerHelper).GetMethod(nameof(LinqCompilerHelper.AddSortRow))!);
+            ilGenerator.Emit(OpCodes.Br, loop);
+            ilGenerator.MarkLabel(end);
+            ilGenerator.Emit(OpCodes.Ldloc, rows);
+            ilGenerator.Emit(OpCodes.Ldc_I4, orderByClause.Orderings.Count);
+            ilGenerator.Emit(OpCodes.Newarr, typeof(bool));
+            for (var i = 0; i < orderByClause.Orderings.Count; i++)
+            {
+                ilGenerator.Emit(OpCodes.Dup);
+                ilGenerator.Emit(OpCodes.Ldc_I4, i);
+                ilGenerator.Emit(orderByClause.Orderings[i].IsAscending ? OpCodes.Ldc_I4_1 : OpCodes.Ldc_I4_0);
+                ilGenerator.Emit(OpCodes.Stelem_I1);
+            }
+            ilGenerator.Emit(OpCodes.Call, typeof(LinqCompilerHelper).GetMethod(nameof(LinqCompilerHelper.SortRows))!);
+        }
 
-        // 获取枚举器
-        var enumeratorLocal = ilGenerator.DeclareLocal(typeof(IEnumerator));
-        ilGenerator.Emit(OpCodes.Callvirt, typeof(IEnumerable).GetMethod("GetEnumerator")!);
-        ilGenerator.Emit(OpCodes.Stloc, enumeratorLocal);
+        /// <summary>
+        /// 生成 Let 子句的 IL 代码
+        /// </summary>
+        internal void GenerateLetClauseIL(LetClause letClause, ILGenerator ilGenerator, LocalManager local)
+        {
+            // Let 子句需要在遍历过程中计算表达式并存储到变量
+            // 由于Let子句在循环内部执行，我们需要在循环外部声明变量
 
-        // 预先声明循环内使用的局部变量
-        var currentLocal = ilGenerator.DeclareLocal(typeof(object));
-        GetOrCreateRangeVariable(ilGenerator, local, node.FromClause.RangeVariable);
+            // 栈顶是 IEnumerable
+            // 创建一个 List 来存储带有let变量的结果
+            var resultLocal = ilGenerator.DeclareLocal(typeof(List<object>));
+            ilGenerator.Emit(OpCodes.Newobj, typeof(List<object>).GetConstructor(Type.EmptyTypes)!);
+            ilGenerator.Emit(OpCodes.Stloc, resultLocal);
 
-        // 循环标签
-        var loopStart = ilGenerator.DefineLabel();
-        var loopEnd = ilGenerator.DefineLabel();
+            // 获取枚举器
+            var enumeratorLocal = ilGenerator.DeclareLocal(typeof(IEnumerator));
+            ilGenerator.Emit(OpCodes.Callvirt, typeof(IEnumerable).GetMethod("GetEnumerator")!);
+            ilGenerator.Emit(OpCodes.Stloc, enumeratorLocal);
 
-        // 开始循环
-        ilGenerator.MarkLabel(loopStart);
-        ilGenerator.Emit(OpCodes.Ldloc, enumeratorLocal);
-        ilGenerator.Emit(OpCodes.Callvirt, typeof(IEnumerator).GetMethod("MoveNext")!);
-        ilGenerator.Emit(OpCodes.Brfalse, loopEnd);
+            // 预先声明循环内使用的局部变量
+            var currentLocal = ilGenerator.DeclareLocal(typeof(object));
+            GetOrCreateRangeVariable(ilGenerator, local, node.FromClause.RangeVariable);
 
-        // 获取当前元素
-        ilGenerator.Emit(OpCodes.Ldloc, enumeratorLocal);
-        ilGenerator.Emit(OpCodes.Callvirt, typeof(IEnumerator).GetProperty("Current")!.GetMethod!);
+            // 循环标签
+            var loopStart = ilGenerator.DefineLabel();
+            var loopEnd = ilGenerator.DefineLabel();
 
-        // 保存当前元素到局部变量
-        ilGenerator.Emit(OpCodes.Stloc, currentLocal);
+            // 开始循环
+            ilGenerator.MarkLabel(loopStart);
+            ilGenerator.Emit(OpCodes.Ldloc, enumeratorLocal);
+            ilGenerator.Emit(OpCodes.Callvirt, typeof(IEnumerator).GetMethod("MoveNext")!);
+            ilGenerator.Emit(OpCodes.Brfalse, loopEnd);
 
-        // 将当前元素转换为LangValueType并存储到范围变量
-        node.EmitBindRow(ilGenerator, local, currentLocal, letClause);
+            // 获取当前元素
+            ilGenerator.Emit(OpCodes.Ldloc, enumeratorLocal);
+            ilGenerator.Emit(OpCodes.Callvirt, typeof(IEnumerator).GetProperty("Current")!.GetMethod!);
 
-        // 计算let表达式
-        letClause.Expression.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var letType = letClause.Expression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
-        if (letType.IsValueType) ilGenerator.Emit(OpCodes.Box, letType);
-        GenerateConvertToLangValue(ilGenerator);
-        var letVarLocal = BindLinqVariable(ilGenerator, local, letClause.Variable);
-        ilGenerator.Emit(OpCodes.Stloc, letVarLocal);
+            // 保存当前元素到局部变量
+            ilGenerator.Emit(OpCodes.Stloc, currentLocal);
 
-        // 添加当前元素到结果列表
-        ilGenerator.Emit(OpCodes.Ldloc, resultLocal);
-        ilGenerator.Emit(OpCodes.Ldloc, currentLocal);
-        ilGenerator.Emit(OpCodes.Ldstr, node.FromClause.RangeVariable);
-        ilGenerator.Emit(OpCodes.Ldstr, letClause.Variable);
-        ilGenerator.Emit(OpCodes.Ldloc, letVarLocal);
-        ilGenerator.Emit(OpCodes.Call, typeof(LinqCompilerHelper).GetMethod(nameof(LinqCompilerHelper.AddRowBinding))!);
-        ilGenerator.Emit(OpCodes.Callvirt, typeof(List<object>).GetMethod("Add")!);
+            // 将当前元素转换为LangValueType并存储到范围变量
+            node.EmitBindRow(ilGenerator, local, currentLocal, letClause);
 
-        // 继续循环
-        ilGenerator.Emit(OpCodes.Br, loopStart);
+            // 计算let表达式
+            letClause.Expression.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            var letType = letClause.Expression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+            if (letType.IsValueType) ilGenerator.Emit(OpCodes.Box, letType);
+            GenerateConvertToLangValue(ilGenerator);
+            var letVarLocal = BindLinqVariable(ilGenerator, local, letClause.Variable);
+            ilGenerator.Emit(OpCodes.Stloc, letVarLocal);
 
-        // 循环结束
-        ilGenerator.MarkLabel(loopEnd);
+            // 添加当前元素到结果列表
+            ilGenerator.Emit(OpCodes.Ldloc, resultLocal);
+            ilGenerator.Emit(OpCodes.Ldloc, currentLocal);
+            ilGenerator.Emit(OpCodes.Ldstr, node.FromClause.RangeVariable);
+            ilGenerator.Emit(OpCodes.Ldstr, letClause.Variable);
+            ilGenerator.Emit(OpCodes.Ldloc, letVarLocal);
+            ilGenerator.Emit(OpCodes.Call, typeof(LinqCompilerHelper).GetMethod(nameof(LinqCompilerHelper.AddRowBinding))!);
+            ilGenerator.Emit(OpCodes.Callvirt, typeof(List<object>).GetMethod("Add")!);
 
-        // 加载结果列表到栈上
-        ilGenerator.Emit(OpCodes.Ldloc, resultLocal);
+            // 继续循环
+            ilGenerator.Emit(OpCodes.Br, loopStart);
+
+            // 循环结束
+            ilGenerator.MarkLabel(loopEnd);
+
+            // 加载结果列表到栈上
+            ilGenerator.Emit(OpCodes.Ldloc, resultLocal);
+        }
     }
 }
 
@@ -419,7 +426,7 @@ public static class LinqCompilerHelper
         if (a is string leftString && b is string rightString)
             return string.CompareOrdinal(leftString, rightString);
         if (a is int or double && b is int or double)
-            return Convert.ToDouble(a).CompareTo(Convert.ToDouble(b));
+            return Convert.ToDouble(a, CultureInfo.InvariantCulture).CompareTo(Convert.ToDouble(b, CultureInfo.InvariantCulture));
 
         // 尝试使用 IComparable
         if (a is IComparable comparableA)
@@ -428,7 +435,7 @@ public static class LinqCompilerHelper
             {
                 return comparableA.CompareTo(b);
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 如果类型不兼容，使用字符串比较
             }

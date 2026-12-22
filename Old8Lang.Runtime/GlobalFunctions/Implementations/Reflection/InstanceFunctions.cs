@@ -1,5 +1,4 @@
 using System.Reflection.Emit;
-using Old8Lang.Compiler;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
@@ -53,7 +52,7 @@ public sealed class CreateInstanceFunction : BaseGlobalFunction
         instance.Init(manager.Interpreter);
 
         // 调用 init 构造函数
-        var arguments = argsList.Value.Select(v => (LangExpression)v).ToList();
+        var arguments = argsList.Value.Select(v => v).ToList();
         instance.CallInit(arguments, manager);
 
         return instance;
@@ -76,7 +75,7 @@ public sealed class CreateInstanceFunction : BaseGlobalFunction
 
         // 调用 ReflectionHelper.CreateInstance(string, object, VariateManager)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ReflectionHelper), nameof(ReflectionHelper.CreateInstance));
-        ilGenerator.Emit(OpCodes.Call, method!);
+        ilGenerator.Emit(OpCodes.Call, method);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -194,7 +193,7 @@ public sealed class IsInstanceOfFunction : BaseGlobalFunction
         {
             return new BoolLangValue(anyValue.ClassId.IdName == className);
         }
-        return new BoolLangValue(false);
+        return new BoolLangValue();
     }
 
     protected override void GenerateIlInternal(
@@ -211,7 +210,7 @@ public sealed class IsInstanceOfFunction : BaseGlobalFunction
 
         // 调用 ReflectionHelper.IsInstanceOf(object, string)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ReflectionHelper), nameof(ReflectionHelper.IsInstanceOf));
-        ilGenerator.Emit(OpCodes.Call, method!);
+        ilGenerator.Emit(OpCodes.Call, method);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)

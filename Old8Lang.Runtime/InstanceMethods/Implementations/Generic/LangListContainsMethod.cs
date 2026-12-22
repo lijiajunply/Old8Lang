@@ -67,7 +67,7 @@ public class LangListContainsMethod : BaseLangListMethod, IIlNativeValueInstance
         return typeof(bool);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is ILangList langList)
         {

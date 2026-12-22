@@ -1,4 +1,3 @@
-using Old8Lang.Runtime;
 using Old8Lang.LangParser;
 using Old8Lang.Semantic;
 
@@ -154,14 +153,14 @@ public static class TypeCheckCli
 
     private static string UriToDisplayPath(string uri, string? fallbackPath, string resultUri)
     {
+        _ = resultUri;
         if (uri.StartsWith("file://", StringComparison.OrdinalIgnoreCase))
         {
             try
             {
                 return new Uri(uri).LocalPath;
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is UriFormatException or ArgumentException or InvalidOperationException or NotSupportedException) {
                 // 回退到原始 URI
             }
         }

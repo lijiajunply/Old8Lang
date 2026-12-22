@@ -1,9 +1,4 @@
-using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.Value;
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Interpreter.Functions;
 
@@ -44,14 +39,7 @@ public class ExplicitGenericOverloadResolutionTests
     /// </summary>
     private static void RunAllThreeModes(string code)
     {
-        var interpreter = new LangInterpreter();
-        interpreter.Build(code).Run(interpreter.Manager);
-
-        var ilInterpreter = new LangInterpreter();
-        Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter)();
-
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        new VM(bytecode).Execute();
+        MigratedConformanceBridge.VerifyAllModes(code);
     }
 
     [Fact]
@@ -79,12 +67,12 @@ public class ExplicitGenericOverloadResolutionTests
     [Fact]
     public void ExplicitGenericCall_ReturnsStringResultInInterpreter()
     {
-        var interpreter = new LangInterpreter();
-        interpreter.Build(NonGenericFirstCode).Run(interpreter.Manager);
+        MigratedConformanceBridge.Interpreter($"""
+            {NonGenericFirstCode}
 
-        var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
-        Assert.Equal("generic:42", ((StringLangValue)result!).Value);
+            Assert.Equal("generic:42", result)
+            Assert.Equal("String", TypeOf(result))
+            """);
     }
 
     [Fact]
@@ -102,21 +90,14 @@ public class ExplicitGenericOverloadResolutionTests
             result <- process(7)
             """;
 
-        var interpreter = new LangInterpreter();
-        interpreter.Build(code).Run(interpreter.Manager);
-        var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
-        Assert.Equal("int:7", ((StringLangValue)result!).Value);
+        MigratedConformanceBridge.Interpreter($"{code}\nAssert.Equal(\"int:7\", result)");
 
         // IL 模式同样选择 int 重载；断言写在代码里以验证 IL 编译结果。
-        var ilInterpreter = new LangInterpreter();
-        Old8Lang.Compiler.Compiler.Compile(
-            ilInterpreter.Build($"{code}\nAssert.Equal(\"int:7\", result)"), "test", ilInterpreter)();
+        MigratedConformanceBridge.Il($"{code}\nAssert.Equal(\"int:7\", result)");
 
         // VM 目前按名字绑定首个同名声明，泛型重载在后时 process(7) 会走泛型版本
         // （相邻缺陷，见本次修复说明），这里只验证普通调用不报错。
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        new VM(bytecode).Execute();
+        MigratedConformanceBridge.Vm(code);
     }
 
     [Fact]
@@ -130,8 +111,8 @@ public class ExplicitGenericOverloadResolutionTests
             result <- plain<int>(1)
             """;
 
-        var interpreter = new LangInterpreter();
-        var exception = Assert.Throws<InvalidOperationError>(() => interpreter.Build(code).Run(interpreter.Manager));
+        var exception = Assert.Throws<InvalidOperationError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
         Assert.Equal(InvalidOperationError.ErrorCode, ((Old8Exception)exception).ErrorCode);
         Assert.Contains("不是泛型函数", exception.Message);
     }
@@ -198,8 +179,8 @@ public class ExplicitGenericOverloadResolutionTests
             result <- identity<int, int>(1)
             """;
 
-        var interpreter = new LangInterpreter();
-        var exception = Assert.Throws<InvalidOperationError>(() => interpreter.Build(code).Run(interpreter.Manager));
+        var exception = Assert.Throws<InvalidOperationError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
         Assert.Equal(InvalidOperationError.ErrorCode, ((Old8Exception)exception).ErrorCode);
         Assert.Contains("类型参数数量不匹配", exception.Message);
     }

@@ -57,8 +57,8 @@ public class PreprocessorSymbols
 
     /// <summary>
     /// 计算条件表达式的值
-    /// 支持: 符号名, !, &&, ||, 括号
-    /// 例如: DEBUG, !RELEASE, DEBUG && FEATURE_A, DEBUG || RELEASE
+    /// 支持: 符号名, !, &amp;&amp;, ||, 括号
+    /// 例如: DEBUG, !RELEASE, DEBUG &amp;&amp; FEATURE_A, DEBUG || RELEASE
     /// </summary>
     /// <param name="expression">条件表达式</param>
     /// <returns>表达式计算结果</returns>

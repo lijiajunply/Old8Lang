@@ -1,9 +1,6 @@
 using System.Reflection;
 using System.Runtime.Loader;
-using Old8Lang.Bytecode;
 using Old8Lang.Compiler.Persistence;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Async;
 
@@ -133,23 +130,11 @@ public class AsyncObservationProbeTests
 
     private static (string Interpreter, string Il, string Vm) RunAllModes(string code)
     {
-        var interpreter = new LangInterpreter();
-        var interpreted = Capture(() =>
-            interpreter.Build(code, "async_observation.old8").Run(interpreter.Manager));
+        var interpreted = MigratedConformanceBridge.Interpreter(code, "async_observation.old8").Trim();
 
-        var ilInterpreter = new LangInterpreter();
-        var il = Capture(() =>
-            Old8Lang.Compiler.Compiler.Compile(
-                ilInterpreter.Build(code, "async_observation.old8"),
-                "async_observation.old8",
-                ilInterpreter)());
+        var il = MigratedConformanceBridge.Il(code, "async_observation.old8").Trim();
 
-        var vmInterpreter = new LangInterpreter();
-        var vm = Capture(() =>
-        {
-            var bytecode = new BytecodeCompiler().Compile(vmInterpreter.Build(code, "async_observation.old8"));
-            new VM(bytecode).Execute();
-        });
+        var vm = MigratedConformanceBridge.Vm(code, "async_observation.old8").Trim();
 
         return (interpreted, il, vm);
     }
@@ -182,11 +167,11 @@ public class AsyncObservationProbeTests
         try
         {
             var dllPath = Path.Combine(tempDir, "ObsT02.dll");
-            var result = PersistedIlCompiler.CompileToDll(T02RebindCode, new DllCompilationOptions
+            var result = MigratedHostInspection.CompilePersistedDll(T02RebindCode, new DllCompilationOptions
             {
                 OutputPath = dllPath,
                 OutputKind = DllOutputKind.ClassLibrary
-            }, new LangInterpreter());
+            });
             Assert.True(result.Success, result.ErrorMessage);
 
             var assembly = alc.LoadFromAssemblyPath(dllPath);
@@ -200,7 +185,7 @@ public class AsyncObservationProbeTests
         finally
         {
             alc.Unload();
-            try { Directory.Delete(tempDir, recursive: true); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            try { Directory.Delete(tempDir, recursive: true); } catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
         }
     }
 

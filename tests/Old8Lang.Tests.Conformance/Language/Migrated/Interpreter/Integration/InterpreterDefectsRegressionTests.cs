@@ -1,8 +1,4 @@
-using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.Value;
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
 
 using Xunit.Abstractions;
 
@@ -37,13 +33,12 @@ foundA <- rm.has(""a"")
 foundB <- rm.has(""b"")
 foundC <- rm.has(""c"")
 ";
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code);
-        ast.Run(interpreter.Manager);
+        MigratedConformanceBridge.Interpreter(code + """
 
-        Assert.True(((BoolLangValue)interpreter.Manager.GetValue(new LangId("foundA"))!).Value);
-        Assert.True(((BoolLangValue)interpreter.Manager.GetValue(new LangId("foundB"))!).Value);
-        Assert.False(((BoolLangValue)interpreter.Manager.GetValue(new LangId("foundC"))!).Value);
+            Assert.Equal(true, foundA)
+            Assert.Equal(true, foundB)
+            Assert.Equal(false, foundC)
+            """);
     }
 
     [Fact]
@@ -84,12 +79,11 @@ obj <- Level3(""ok"")
 traceResult <- obj.trace
 descResult <- obj.describe()
 ";
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code);
-        ast.Run(interpreter.Manager);
+        MigratedConformanceBridge.Interpreter(code + """
 
-        Assert.Equal("L1:ok->L2->L3", ((StringLangValue)interpreter.Manager.GetValue(new LangId("traceResult"))!).Value);
-        Assert.Equal("Level1->Level2->Level3", ((StringLangValue)interpreter.Manager.GetValue(new LangId("descResult"))!).Value);
+            Assert.Equal("L1:ok->L2->L3", traceResult)
+            Assert.Equal("Level1->Level2->Level3", descResult)
+            """);
     }
 
     [Fact]
@@ -119,17 +113,16 @@ row0 <- rows[0][""idx""]
 row1 <- rows[1][""idx""]
 row2 <- rows[2][""idx""]
 ";
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code);
-        ast.Run(interpreter.Manager);
+        MigratedConformanceBridge.Interpreter(code + """
 
-        Assert.Equal(3, ((IntLangValue)interpreter.Manager.GetValue(new LangId("groupCount"))!).Value);
-        Assert.Equal(10, ((IntLangValue)interpreter.Manager.GetValue(new LangId("firstVal"))!).Value);
-        Assert.Equal(20, ((IntLangValue)interpreter.Manager.GetValue(new LangId("secondVal"))!).Value);
-        Assert.Equal(40, ((IntLangValue)interpreter.Manager.GetValue(new LangId("lastVal"))!).Value);
-        Assert.Equal(0, ((IntLangValue)interpreter.Manager.GetValue(new LangId("row0"))!).Value);
-        Assert.Equal(1, ((IntLangValue)interpreter.Manager.GetValue(new LangId("row1"))!).Value);
-        Assert.Equal(2, ((IntLangValue)interpreter.Manager.GetValue(new LangId("row2"))!).Value);
+            Assert.Equal(3, groupCount)
+            Assert.Equal(10, firstVal)
+            Assert.Equal(20, secondVal)
+            Assert.Equal(40, lastVal)
+            Assert.Equal(0, row0)
+            Assert.Equal(1, row1)
+            Assert.Equal(2, row2)
+            """);
     }
 
     [Fact]
@@ -158,14 +151,15 @@ localOffset <- offset
 ";
         CreateTempModuleFile("iso_alias_a.old8", modA);
         CreateTempModuleFile("iso_alias_b.old8", modB);
-        CreateTempModuleFile("iso_alias_main.old8", main);
+        var verifiedMain = main + """
 
-        var (interpreter, exception) = ExecuteCodeFile("iso_alias_main.old8");
+            Assert.Equal(15, resA)
+            Assert.Equal(105, resB)
+            Assert.Equal(1, localOffset)
+            """;
+        var mainPath = CreateTempModuleFile("iso_alias_main.old8", verifiedMain);
 
-        Assert.Null(exception);
-        AssertVariableValue(interpreter, "resA", 15);
-        AssertVariableValue(interpreter, "resB", 105);
-        AssertVariableValue(interpreter, "localOffset", 1);
+        MigratedConformanceBridge.Interpreter(verifiedMain, mainPath);
     }
 
     [Fact]
@@ -177,10 +171,8 @@ func boom(n:int) -> int {
 }
 boom(0)
 ";
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code);
-
-        Assert.Throws<RecursionError>(() => ast.Run(interpreter.Manager));
+        Assert.Throws<RecursionError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
     }
 
     [Fact]
@@ -190,10 +182,8 @@ boom(0)
 num <- 42
 res <- num(1)
 ";
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code);
-
-        Assert.Throws<InvalidOperationError>(() => ast.Run(interpreter.Manager));
+        Assert.Throws<InvalidOperationError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
     }
 
     [Fact]
@@ -212,15 +202,14 @@ scaled <- Flags.Write * Flags.Exec
 intPlusEnum <- 10 + Flags.Write
 doublePlusEnum <- 1.5 + Flags.Read
 ";
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code);
-        ast.Run(interpreter.Manager);
+        MigratedConformanceBridge.Interpreter(code + """
 
-        Assert.Equal(7, ((IntLangValue)interpreter.Manager.GetValue(new LangId("combined"))!).Value);
-        Assert.Equal(3, ((IntLangValue)interpreter.Manager.GetValue(new LangId("diff"))!).Value);
-        Assert.Equal(8, ((IntLangValue)interpreter.Manager.GetValue(new LangId("scaled"))!).Value);
-        Assert.Equal(12, ((IntLangValue)interpreter.Manager.GetValue(new LangId("intPlusEnum"))!).Value);
-        Assert.Equal(2.5, ((DoubleLangValue)interpreter.Manager.GetValue(new LangId("doublePlusEnum"))!).Value, 4);
+            Assert.Equal(7, combined)
+            Assert.Equal(3, diff)
+            Assert.Equal(8, scaled)
+            Assert.Equal(12, intPlusEnum)
+            Assert.Equal(2.5, doublePlusEnum)
+            """);
     }
 
     [Fact]
@@ -243,10 +232,7 @@ d <- Dog()
 c <- Cage<Dog, Animal>(d)
 res <- c.item.breed
 ";
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(validCode);
-        ast.Run(interpreter.Manager);
-        Assert.Equal("husky", ((StringLangValue)interpreter.Manager.GetValue(new LangId("res"))!).Value);
+        MigratedConformanceBridge.Interpreter(validCode + "\nAssert.Equal(\"husky\", res)\n");
 
         var invalidCode = @"
 class Animal {}
@@ -254,9 +240,8 @@ class Car {}
 class Cage<T, U> where T: U {}
 c <- Cage<Car, Animal>()
 ";
-        var badInterpreter = new LangInterpreter();
-        var badAst = badInterpreter.Build(invalidCode);
-        var ex = Assert.Throws<TypeError>(() => badAst.Run(badInterpreter.Manager));
+        var ex = Assert.Throws<TypeError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, invalidCode));
         Assert.Contains("不满足泛型参数", ex.Message);
     }
 
@@ -277,20 +262,7 @@ Assert.Equal(7, res[0])
 Assert.Equal(9, res[1])
 Assert.Equal(11, res[2])
 ";
-        // 1. 解释模式
-        var interp = new LangInterpreter();
-        interp.Build(code).Run(interp.Manager);
-
-        // 2. IL 模式
-        var ilInterp = new LangInterpreter();
-        var compiled = Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "test_linq_chain", ilInterp);
-        compiled();
-
-        // 3. VM 模式
-        var vmInterp = new LangInterpreter();
-        var vmAst = vmInterp.Build(code);
-        var bytecode = new BytecodeCompiler().Compile(vmAst);
-        var vm = new Old8Lang.Bytecode.VM.VirtualMachine(bytecode);
-        vm.Execute();
+        // 解释 / IL / VM 三模式
+        MigratedConformanceBridge.VerifyAllModes(code);
     }
 }

@@ -1,5 +1,4 @@
 using Old8Lang.Hosting;
-using Old8Lang.Tests.Shared.IO;
 
 namespace Old8Lang.Tests.Integration.Dsl;
 

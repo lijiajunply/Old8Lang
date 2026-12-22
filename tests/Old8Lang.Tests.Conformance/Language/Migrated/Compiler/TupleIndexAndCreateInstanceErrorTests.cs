@@ -1,7 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -29,21 +26,19 @@ public class TupleIndexAndCreateInstanceErrorTests
             x <- t[5]
             """;
 
-        var interp = new LangInterpreter();
         var interpreterError = Assert.IsType<IndexError>(Assert.Throws<IndexError>(() =>
-            interp.Build(code).Run(interp.Manager)));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code)));
         Assert.Equal("INDEX_ERROR", ((Old8Exception)interpreterError).ErrorCode);
         Assert.Contains("索引 5 超出范围 [0, 2]", interpreterError.Message);
 
         // IL：常量越界下标改为运行期检查，不再在编译期抛宿主 InvalidOperationException。
-        var ilInterp = new LangInterpreter();
-        var ilAction = Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "tuple_oob", ilInterp);
-        var ilError = Assert.IsType<IndexError>(Unwrap(Assert.ThrowsAny<Exception>(ilAction)));
+        var ilError = Assert.IsType<IndexError>(Unwrap(Assert.ThrowsAny<Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "tuple_oob"))));
         Assert.Equal("INDEX_ERROR", ((Old8Exception)ilError).ErrorCode);
         Assert.Contains("索引 5 超出范围 [0, 2]", ilError.Message);
 
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        var vmError = Assert.IsType<IndexError>(Assert.Throws<IndexError>(() => new VM(bytecode).Execute()));
+        var vmError = Assert.IsType<IndexError>(Assert.Throws<IndexError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code)));
         Assert.Equal("INDEX_ERROR", ((Old8Exception)vmError).ErrorCode);
         Assert.Contains("索引 5 超出范围 [0, 2]", vmError.Message);
     }
@@ -61,21 +56,19 @@ public class TupleIndexAndCreateInstanceErrorTests
             obj <- CreateInstance("X", {})
             """;
 
-        var interp = new LangInterpreter();
         var interpreterError = Assert.IsType<ArgumentError>(Assert.Throws<ArgumentError>(() =>
-            interp.Build(code).Run(interp.Manager)));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code)));
         Assert.Equal("ARGUMENT_ERROR", ((Old8Exception)interpreterError).ErrorCode);
         Assert.Contains("参数 'n' 缺少实参且没有默认值", interpreterError.Message);
 
         // IL：此前会静默跳过 init 并返回实例；现在必须与解释器同错误码和消息。
-        var ilInterp = new LangInterpreter();
-        var ilAction = Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "create_instance_missing_init", ilInterp);
-        var ilError = Assert.IsType<ArgumentError>(Unwrap(Assert.ThrowsAny<Exception>(ilAction)));
+        var ilError = Assert.IsType<ArgumentError>(Unwrap(Assert.ThrowsAny<Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "create_instance_missing_init"))));
         Assert.Equal("ARGUMENT_ERROR", ((Old8Exception)ilError).ErrorCode);
         Assert.Contains("参数 'n' 缺少实参且没有默认值", ilError.Message);
 
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        var vmError = Assert.IsType<ArgumentError>(Assert.Throws<ArgumentError>(() => new VM(bytecode).Execute()));
+        var vmError = Assert.IsType<ArgumentError>(Assert.Throws<ArgumentError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code)));
         Assert.Equal("ARGUMENT_ERROR", ((Old8Exception)vmError).ErrorCode);
         Assert.Contains("参数 'n'", vmError.Message);
         Assert.Contains("没有默认值", vmError.Message);
@@ -106,13 +99,6 @@ public class TupleIndexAndCreateInstanceErrorTests
             Assert.True(IsInstanceOf(y, "Y"))
             """;
 
-        var interp = new LangInterpreter();
-        interp.Build(code).Run(interp.Manager);
-
-        var ilInterp = new LangInterpreter();
-        Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "create_instance_valid", ilInterp)();
-
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        new VM(bytecode).Execute();
+        MigratedConformanceBridge.VerifyAllModes(code, "create_instance_valid");
     }
 }

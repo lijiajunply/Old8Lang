@@ -217,7 +217,7 @@ public class VMThreadWrapper : IDisposable
                 _completionSource.TrySetResult(null);
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             _completionSource.TrySetException(ex);
         }

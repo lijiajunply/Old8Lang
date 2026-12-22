@@ -25,15 +25,26 @@ select {
     }
     default -> {
     }
-}";
+}
+PrintLine(""SELECT_EMPTY_OK"")";
         var interpreter = new LangInterpreter();
 
         // Act
         var ast = interpreter.Build(code);
+        var writer = new StringWriter();
+        var original = TestOutput.Out;
+        TestOutput.SetOut(writer);
+        try
+        {
+            ast.Run(interpreter.Manager);
+        }
+        finally
+        {
+            TestOutput.SetOut(original);
+        }
 
-        // Assert - 应该不抛出异常
-        Assert.NotNull(ast); Assert.IsAssignableFrom<object>(ast);
-        ast.Run(interpreter.Manager);
+        // Assert
+        Assert.Equal("SELECT_EMPTY_OK", writer.ToString().Trim());
     }
 
     /// <summary>
@@ -49,15 +60,26 @@ select {
     case ch <- 100 -> {
         // This is a comment
     }
-}";
+}
+PrintLine(""SELECT_COMMENT_OK"")";
         var interpreter = new LangInterpreter();
 
         // Act
         var ast = interpreter.Build(code);
-        ast.Run(interpreter.Manager);
+        var writer = new StringWriter();
+        var original = TestOutput.Out;
+        TestOutput.SetOut(writer);
+        try
+        {
+            ast.Run(interpreter.Manager);
+        }
+        finally
+        {
+            TestOutput.SetOut(original);
+        }
 
         // Assert
-        Assert.NotNull(ast); Assert.IsAssignableFrom<object>(ast);
+        Assert.Equal("SELECT_COMMENT_OK", writer.ToString().Trim());
     }
 
     /// <summary>
@@ -95,7 +117,7 @@ result <- 0
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
         // 应该执行其中一个 case
         Assert.True(((IntLangValue)result).Value is >= 0 and < 20);
@@ -135,7 +157,7 @@ select {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
         Assert.True(((IntLangValue)result).Value is >= 1 and <= 3);
     }
@@ -173,7 +195,7 @@ select {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(123, ((IntLangValue)result).Value);
     }
@@ -209,7 +231,7 @@ select {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
         // 已关闭的 channel 应该执行 default
         Assert.Equal(2, ((IntLangValue)result).Value);
@@ -242,7 +264,7 @@ select {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(2, ((IntLangValue)result).Value);
     }
@@ -273,7 +295,7 @@ select {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(2, ((IntLangValue)result).Value);
     }
@@ -310,7 +332,7 @@ for i in [1~10] {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(5, ((IntLangValue)result).Value);
     }
@@ -343,7 +365,7 @@ for i in [1~5] {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(12, ((IntLangValue)result).Value); // 1+2+4+5 = 12
     }
@@ -376,7 +398,7 @@ result <- testReturn()";
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
         Assert.True(((IntLangValue)result).Value is 77 or 88);
     }
@@ -414,7 +436,7 @@ try {
 
         // Assert
         var errorCaught = interpreter.Manager.GetValue(new LangId("errorCaught"));
-        Assert.NotNull(errorCaught); Assert.IsAssignableFrom<object>(errorCaught);
+        Assert.NotNull(errorCaught);
         Assert.IsType<BoolLangValue>(errorCaught);
         Assert.True(((BoolLangValue)errorCaught).Value);
     }
@@ -453,7 +475,7 @@ try {
 
         // Assert
         var errorCaught = interpreter.Manager.GetValue(new LangId("errorCaught"));
-        Assert.NotNull(errorCaught); Assert.IsAssignableFrom<object>(errorCaught);
+        Assert.NotNull(errorCaught);
         Assert.IsType<BoolLangValue>(errorCaught);
         Assert.True(((BoolLangValue)errorCaught).Value);
     }
@@ -490,7 +512,7 @@ select {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
         Assert.True(((IntLangValue)result).Value is 0 or 1);
     }
@@ -521,7 +543,7 @@ select {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
         Assert.True(((IntLangValue)result).Value is 1 or 2);
     }
@@ -554,7 +576,7 @@ select {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(42, ((IntLangValue)result).Value);
     }
@@ -588,7 +610,7 @@ select {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
         // 应该是 10 或 40
         Assert.True(((IntLangValue)result).Value is 10 or 40);
@@ -626,7 +648,7 @@ for i in [1~5] {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(5, ((IntLangValue)result).Value);
     }
@@ -663,7 +685,7 @@ select {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(0, ((IntLangValue)result).Value);
     }
@@ -693,7 +715,7 @@ select {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(5, ((IntLangValue)result).Value);
     }
@@ -723,7 +745,7 @@ select {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(6, ((IntLangValue)result).Value);
     }
@@ -762,7 +784,7 @@ select {{
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(30, ((IntLangValue)result).Value);
     }
@@ -798,7 +820,7 @@ using ch <- ChannelCreate() {
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
         Assert.True(((IntLangValue)result).Value is 0 or 1);
     }
@@ -834,7 +856,7 @@ MutexDispose(mutex)";
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
         Assert.Equal(1, ((IntLangValue)result).Value);
     }

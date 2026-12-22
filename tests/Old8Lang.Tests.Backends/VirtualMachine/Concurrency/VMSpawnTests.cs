@@ -15,7 +15,7 @@ public class VMSpawnTests
 {
     private static readonly string[] IgnorableOutput = ["Time", "Total", "Parser Build", "Bytecode", "VM Exec"];
 
-    private static (string Output, System.Exception? Error) ExecuteVm(string code)
+    private static (string Output, Exception? Error) ExecuteVm(string code)
     {
         var interpreter = new LangInterpreter();
         var bytecodeFile = new BytecodeCompiler().Compile(interpreter.Build(code));
@@ -29,7 +29,7 @@ public class VMSpawnTests
             new VM(bytecodeFile).Execute();
             return (Clean(writer.ToString()), null);
         }
-        catch (System.Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             return (Clean(writer.ToString()), ex);
         }
@@ -131,7 +131,7 @@ public class VMSpawnTests
             """);
 
         Assert.NotNull(error);
-        var text = error!.ToString();
+        var text = error.ToString();
         // 报错必须指出"线程尚未启动"，而不是反射包装后的 "Exception has been thrown by
         // the target of an invocation."（那样等于丢失了真实原因）
         Assert.DoesNotContain("target of an invocation", text);

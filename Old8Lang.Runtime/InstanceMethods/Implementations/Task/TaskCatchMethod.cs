@@ -22,7 +22,7 @@ public class TaskCatchMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
 {
     public override string[] Names => ["Catch", "catch"];
     public override Type TargetType => typeof(TaskLangValue);
-    public override string[]? ParameterNames => ["errorHandler"];
+    public override string[] ParameterNames => ["errorHandler"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 1;
 
@@ -149,7 +149,7 @@ public class TaskCatchMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
     /// <summary>
     /// 虚拟机模式：接收者是 <see cref="TaskLangValue"/>，错误处理函数是 VM 函数对象。
     /// </summary>
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is not TaskLangValue task)
         {

@@ -17,7 +17,7 @@ public class ThreadJoinMethod : BaseInstanceMethod
 {
     public override string[] Names => ["Join", "join"];
     public override Type TargetType => typeof(ThreadLangValue);
-    public override string[]? ParameterNames => ["timeout"];
+    public override string[] ParameterNames => ["timeout"];
     public override int MinParameterCount => 0;
     public override int MaxParameterCount => 1;
 

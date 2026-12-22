@@ -3,7 +3,6 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Old8Lang.Tests.Shared.Processes;
-using Xunit;
 
 namespace Old8Lang.Tests.Integration.Ide;
 
@@ -63,7 +62,7 @@ public class IdeRealDesktopTests : IDisposable
                 Directory.Delete(_tempDir, recursive: true);
             }
         }
-        catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) { Trace.TraceWarning("{0}", caughtException); }
     }
 
     [Fact]
@@ -247,7 +246,7 @@ public class IdeRealDesktopTests : IDisposable
 
         var snippetNav = new StringBuilder();
         snippetNav.AppendLine("activate");
-        snippetNav.AppendLine($"click {F(localSnippet!.X + 20)} {F(localSnippet.Y + 8)}");
+        snippetNav.AppendLine($"click {F(localSnippet.X + 20)} {F(localSnippet.Y + 8)}");
         snippetNav.AppendLine("wait 450");
         snippetNav.AppendLine("key 48");
         snippetNav.AppendLine("wait 120");
@@ -340,7 +339,7 @@ public class IdeRealDesktopTests : IDisposable
         Assert.NotNull(localsNode);
         var expandScript = new StringBuilder();
         expandScript.AppendLine("activate");
-        expandScript.AppendLine($"click {F(localsNode!.X - 9)} {F(localsNode.Y + 7)}");
+        expandScript.AppendLine($"click {F(localsNode.X - 9)} {F(localsNode.Y + 7)}");
         expandScript.AppendLine("wait 500");
         expandScript.AppendLine("dump");
         var expanded = await RunHelperAsync(expandScript.ToString());
@@ -454,7 +453,7 @@ public class IdeRealDesktopTests : IDisposable
         Assert.NotNull(localsNode);
         var expandScript = new StringBuilder();
         expandScript.AppendLine("activate");
-        expandScript.AppendLine($"click {F(localsNode!.X - 9)} {F(localsNode.Y + 7)}");
+        expandScript.AppendLine($"click {F(localsNode.X - 9)} {F(localsNode.Y + 7)}");
         expandScript.AppendLine("wait 500");
         expandScript.AppendLine("dump");
         var expanded = await RunHelperAsync(expandScript.ToString());
@@ -543,7 +542,7 @@ public class IdeRealDesktopTests : IDisposable
         Assert.NotNull(vmLocals);
         var vmExpandScript = new StringBuilder();
         vmExpandScript.AppendLine("activate");
-        vmExpandScript.AppendLine($"click {F(vmLocals!.X - 9)} {F(vmLocals.Y + 7)}");
+        vmExpandScript.AppendLine($"click {F(vmLocals.X - 9)} {F(vmLocals.Y + 7)}");
         vmExpandScript.AppendLine("wait 500");
         vmExpandScript.AppendLine("dump");
         var vmExpanded = await RunHelperAsync(vmExpandScript.ToString());
@@ -782,7 +781,7 @@ public class IdeRealDesktopTests : IDisposable
             {
                 process.Kill(entireProcessTree: true);
             }
-            catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            catch (Exception caughtException) when (caughtException is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or ObjectDisposedException) { Trace.TraceWarning("{0}", caughtException); }
 
             throw new TimeoutException($"桌面辅助脚本超时（{timeoutMs}ms）：{script.Split('\n')[0]}");
         }
@@ -800,7 +799,7 @@ public class IdeRealDesktopTests : IDisposable
             if (_stdoutTask is not null) await _stdoutTask.WaitAsync(TimeSpan.FromSeconds(2));
             if (_stderrTask is not null) await _stderrTask.WaitAsync(TimeSpan.FromSeconds(2));
         }
-        catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+        catch (Exception caughtException) when (caughtException is TimeoutException or OperationCanceledException or IOException or ObjectDisposedException) { Trace.TraceWarning("{0}", caughtException); }
     }
 
     private void KillApp()
@@ -813,7 +812,7 @@ public class IdeRealDesktopTests : IDisposable
                 _app.WaitForExit(2000);
             }
         }
-        catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+        catch (Exception caughtException) when (caughtException is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or ObjectDisposedException) { Trace.TraceWarning("{0}", caughtException); }
         _app?.Dispose();
         _app = null;
     }
@@ -857,7 +856,7 @@ public class IdeRealDesktopTests : IDisposable
             {
                 process.Kill(entireProcessTree: true);
             }
-            catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            catch (Exception caughtException) when (caughtException is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or ObjectDisposedException) { Trace.TraceWarning("{0}", caughtException); }
 
             throw new TimeoutException("编译 IDE 桌面辅助脚本超时");
         }

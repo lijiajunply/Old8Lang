@@ -1,6 +1,5 @@
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
-using Old8Lang.Bytecode.ModuleSystem;
 using Old8Lang.Error.Enhanced;
 using ClassMetadata = Old8Lang.Bytecode.Metadata.ClassMetadata;
 
@@ -235,7 +234,7 @@ public partial class VirtualMachine
                 NormalizeSourceFile(right),
                 StringComparison.Ordinal);
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             return false;
         }
@@ -323,7 +322,7 @@ public partial class VirtualMachine
             return BusinessErrorRuntime.MatchesExpectedName(instance, expected, resolvedClass);
 
         if (LangErrorTypes.IsLegacyCatchAll(expected) || LangErrorTypes.TryGet(expected, out _))
-            return BusinessErrorRuntime.MatchesExpectedName(instance, expected, null);
+            return BusinessErrorRuntime.MatchesExpectedName(instance, expected);
 
         // 业务异常不按短名跨模块/跨文件匹配：当前可见声明解析不到该名字时直接否定，
         // 避免落入布局里的同名类/父类名字符串比较。

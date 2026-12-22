@@ -39,7 +39,7 @@ public class DictForEachMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
             {
                 action.Run(manager, [key, value]);
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 忽略执行错误，继续处理下一项
             }
@@ -91,7 +91,7 @@ public class DictForEachMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
             {
                 function.Run(manager, [key, value]);
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 忽略执行错误，继续处理下一项
             }
@@ -118,7 +118,7 @@ public class DictForEachMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
                 {
                     vm.CallFunctionObject(action, [key, value]);
                 }
-                catch
+                catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     // 忽略执行错误，继续处理下一项
                 }

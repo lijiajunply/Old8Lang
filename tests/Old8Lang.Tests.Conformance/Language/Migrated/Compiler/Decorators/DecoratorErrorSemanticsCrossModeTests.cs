@@ -1,6 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Decorators;
 
@@ -35,26 +33,17 @@ public class DecoratorErrorSemanticsCrossModeTests
 
     private static string RunInterpreter(string code)
     {
-        var interpreter = new LangInterpreter();
-        return Capture(() => interpreter.Build(code).Run(interpreter.Manager));
+        return MigratedConformanceBridge.Interpreter(code);
     }
 
     private static string RunIl(string code)
     {
-        var interpreter = new LangInterpreter();
-        var stdout = Capture(() =>
-            Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter)());
-
-        // [编译信息] 与 [DEBUG] 横幅与源码位置无关，逐行剥离后再比较输出。
-        return string.Join('\n', stdout.Split('\n').Where(line =>
-            !line.StartsWith("[编译信息]", StringComparison.Ordinal) &&
-            !line.StartsWith("[DEBUG]", StringComparison.Ordinal)));
+        return MigratedConformanceBridge.Il(code);
     }
 
     private static string RunVm(string code)
     {
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        return Capture(() => new Old8Lang.Bytecode.VM.VirtualMachine(bytecode).Execute());
+        return MigratedConformanceBridge.Vm(code);
     }
 
     private const string NonFunctionDecoratorCode = """
@@ -134,43 +123,40 @@ public class DecoratorErrorSemanticsCrossModeTests
     [Fact]
     public void NonFunctionDecorator_ReportsTypeError_AllModes()
     {
-        var interpreter = new LangInterpreter();
-        Assert.Throws<TypeError>(() => interpreter.Build(NonFunctionDecoratorCode).Run(interpreter.Manager));
-
-        var ilInterpreter = new LangInterpreter();
         Assert.Throws<TypeError>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(NonFunctionDecoratorCode), "test", ilInterpreter));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, NonFunctionDecoratorCode));
 
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(NonFunctionDecoratorCode));
-        Assert.Throws<TypeError>(() => new Old8Lang.Bytecode.VM.VirtualMachine(bytecode).Execute());
+        Assert.Throws<TypeError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, NonFunctionDecoratorCode, "test"));
+
+        Assert.Throws<TypeError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, NonFunctionDecoratorCode));
     }
 
     [Fact]
     public void WrapperSignatureMismatch_ReportsArgumentError_AllModes()
     {
-        var interpreter = new LangInterpreter();
-        Assert.Throws<ArgumentError>(() => interpreter.Build(WrongSignatureCode).Run(interpreter.Manager));
-
-        var ilInterpreter = new LangInterpreter();
         Assert.Throws<ArgumentError>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(WrongSignatureCode), "test", ilInterpreter));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, WrongSignatureCode));
 
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(WrongSignatureCode));
-        Assert.Throws<ArgumentError>(() => new Old8Lang.Bytecode.VM.VirtualMachine(bytecode).Execute());
+        Assert.Throws<ArgumentError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, WrongSignatureCode, "test"));
+
+        Assert.Throws<ArgumentError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, WrongSignatureCode));
     }
 
     [Fact]
     public void UndefinedDecorator_ReportsNameError_AllModes()
     {
-        var interpreter = new LangInterpreter();
-        Assert.Throws<NameError>(() => interpreter.Build(UndefinedDecoratorCode).Run(interpreter.Manager));
-
-        var ilInterpreter = new LangInterpreter();
         Assert.Throws<NameError>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(UndefinedDecoratorCode), "test", ilInterpreter));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, UndefinedDecoratorCode));
 
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(UndefinedDecoratorCode));
-        Assert.Throws<NameError>(() => new Old8Lang.Bytecode.VM.VirtualMachine(bytecode).Execute());
+        Assert.Throws<NameError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, UndefinedDecoratorCode, "test"));
+
+        Assert.Throws<NameError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, UndefinedDecoratorCode));
     }
 
     [Fact]
@@ -218,9 +204,8 @@ public class DecoratorErrorSemanticsCrossModeTests
         Assert.Equal("caught-argument\n", RunVm(code));
 
         // IL 在编译期应用装饰器，同一错误码不可被 try/catch 捕获。
-        var ilInterpreter = new LangInterpreter();
         Assert.Throws<ArgumentError>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "test"));
     }
 
     [Fact]
@@ -246,8 +231,7 @@ public class DecoratorErrorSemanticsCrossModeTests
         Assert.Equal("caught-type\n", RunInterpreter(code));
         Assert.Equal("caught-type\n", RunVm(code));
 
-        var ilInterpreter = new LangInterpreter();
         Assert.Throws<TypeError>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "test"));
     }
 }

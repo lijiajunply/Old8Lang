@@ -19,7 +19,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 public class LangListJoinMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
 {
     public override string[] Names => ["Join", "join"];
-    public override string[]? ParameterNames => ["separator"];
+    public override string[] ParameterNames => ["separator"];
     public override int MinParameterCount => 0;
     public override int MaxParameterCount => 1;
 
@@ -101,7 +101,7 @@ public class LangListJoinMethod : BaseLangListMethod, IIlNativeValueInstanceMeth
         return typeof(string);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         string separator = arguments.Length > 0 ? arguments[0]?.ToString() ?? ", " : ", ";
 

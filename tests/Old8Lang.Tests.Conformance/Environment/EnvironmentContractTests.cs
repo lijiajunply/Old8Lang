@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Net;
-using System.Net.Http;
 using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Runtime.InteropServices;
@@ -8,12 +7,9 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Jint;
-using Jint.Native;
 using Microsoft.Data.Sqlite;
 using Old8Lang.DatabaseLib;
 using Old8Lang.NetLib;
-using Old8Lang.Tests.Shared.IO;
-using Xunit;
 using SysEnvironment = System.Environment;
 
 namespace Old8Lang.Tests.Conformance.Environment;
@@ -69,26 +65,34 @@ public class EnvironmentContractTests
 
         var server = Task.Run(async () =>
         {
+            // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
             using (var client = await listener.AcceptTcpClientAsync(timeout.Token))
             await using (var stream = client.GetStream())
             {
                 var buffer = new byte[16];
+                // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
                 var read = await stream.ReadAsync(buffer, timeout.Token);
+                // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
                 await stream.WriteAsync(buffer.AsMemory(0, read), timeout.Token);
             }
 
+            // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
             using (var client = await listener.AcceptTcpClientAsync(timeout.Token))
             await using (var stream = client.GetStream())
             {
+                // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
                 await ReadHeadersAsync(stream, timeout.Token);
                 var response = Encoding.ASCII.GetBytes(
                     "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok");
+                // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
                 await stream.WriteAsync(response, timeout.Token);
             }
 
+            // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
             using (var client = await listener.AcceptTcpClientAsync(timeout.Token))
             await using (var stream = client.GetStream())
             {
+                // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
                 var headers = await ReadHeadersAsync(stream, timeout.Token);
                 var keyLine = headers.Split("\r\n")
                     .Single(line => line.StartsWith("Sec-WebSocket-Key:", StringComparison.OrdinalIgnoreCase));
@@ -98,7 +102,9 @@ public class EnvironmentContractTests
                 var response = Encoding.ASCII.GetBytes(
                     "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n" +
                     $"Sec-WebSocket-Accept: {accept}\r\n\r\n");
+                // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
                 await stream.WriteAsync(response, timeout.Token);
+                // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
                 await Task.Delay(500, timeout.Token);
             }
         }, timeout.Token);
@@ -113,8 +119,9 @@ public class EnvironmentContractTests
             Assert.Equal("ping", Encoding.ASCII.GetString(buffer));
         }
 
-        using (var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) })
+        using (var http = new HttpClient())
         {
+            http.Timeout = TimeSpan.FromSeconds(10);
             Assert.Equal("ok", await http.GetStringAsync($"http://127.0.0.1:{port}/", timeout.Token));
         }
 
@@ -147,7 +154,7 @@ public class EnvironmentContractTests
         using var plan = LoadPlan();
         if (!IsRequested(plan, "jint")) return;
 
-        var engine = new Jint.Engine();
+        var engine = new Engine();
         Assert.Equal(42d, engine.Evaluate("const n = 6; n * 7").AsNumber());
     }
 
@@ -242,7 +249,7 @@ public class EnvironmentContractTests
             var handle = NativeLibrary.Load(library);
             try
             {
-                var function = System.Runtime.InteropServices.Marshal.GetDelegateForFunctionPointer<AddDelegate>(
+                var function = Marshal.GetDelegateForFunctionPointer<AddDelegate>(
                     NativeLibrary.GetExport(handle, "o8test_add"));
                 Assert.Equal(42, function(20, 22));
             }
@@ -315,7 +322,7 @@ public class EnvironmentContractTests
             {
                 process.StandardInput.Close();
             }
-            catch (IOException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            catch (IOException caughtException) { Trace.TraceWarning("{0}", caughtException); }
 
             if (!process.WaitForExit((int)ProcessTimeout.TotalMilliseconds))
             {

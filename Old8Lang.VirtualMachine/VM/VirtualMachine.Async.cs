@@ -13,7 +13,7 @@ public partial class VirtualMachine
     /// 恢复异步生成器执行。
     /// </summary>
     /// <remarks>
-    /// <para><b>必须整体同步执行，不能在这里 <c>await</c>。</b>虚拟机的求值栈、调用栈与帧池都按线程存放
+    /// <para>&lt;b>必须整体同步执行，不能在这里 <c>await</c>。&lt;/b>虚拟机的求值栈、调用栈与帧池都按线程存放
     /// （<c>_callStack</c> 等是 <c>ThreadLocal</c>／<c>ThreadStatic</c>），一旦某个 <c>await</c> 让线程池线程
     /// 接管后续代码，恢复出来的就是那个线程上的空栈，表现为
     /// <c>IteratorMoveNext</c> 报「求值栈为空」，或 <c>_callStack.Pop()</c> 抛 <c>Stack empty</c>。
@@ -272,7 +272,7 @@ public partial class VirtualMachine
                 AbortSuspendedGenerator(asyncGeneratorState.Function, null, asyncGeneratorId, ip, locals, stack);
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             cleanupError = ex;
         }
@@ -329,8 +329,7 @@ public partial class VirtualMachine
                         break;
                 }
             }
-            catch (Exception ex)
-            {
+            catch (Exception ex) when (ex is ObjectDisposedException or AggregateException or InvalidOperationException or IOException or System.Net.Sockets.SocketException or OperationCanceledException) {
                 firstError ??= ex;
             }
         }

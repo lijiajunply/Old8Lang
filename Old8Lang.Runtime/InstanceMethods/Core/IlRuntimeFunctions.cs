@@ -1,7 +1,6 @@
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Visitor;
-using Old8Lang.Compiler;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using Old8Lang.AST.Expression.Value;
@@ -64,8 +63,7 @@ public static class IlRuntimeFunctions
                     RuntimeGlobals.Set(slotName, IlValueBridge.Unwrap(slotValue));
                 }
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is Old8Exception or System.Reflection.TargetInvocationException or System.Reflection.AmbiguousMatchException or System.Reflection.ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
                 // 管理器里没有该变量（例如本次调用未涉及）：保留原槽位值。
             }
         }
@@ -124,8 +122,7 @@ public static class IlRuntimeFunctions
                     RuntimeGlobals.Set(slotName, IlValueBridge.Unwrap(slotValue));
                 }
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is Old8Exception or System.Reflection.TargetInvocationException or System.Reflection.AmbiguousMatchException or System.Reflection.ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
                 // 管理器里没有该变量时保留原槽位值
             }
         }

@@ -12,10 +12,10 @@ namespace Old8Lang.Runtime.IlSupport;
 public static class IlCompletionSourceHelper
 {
     public static TaskCompletionSourceLangValue CreateTaskCompletionSource()
-        => new(new SourcePosition());
+        => new();
 
     public static CancellationTokenSourceLangValue CreateCancellationTokenSource()
-        => new(new SourcePosition());
+        => new();
 
     public static CancellationTokenSourceLangValue CreateCancellationTokenSourceWithDelay(int millisecondsDelay)
         => new(new SourcePosition(), millisecondsDelay);

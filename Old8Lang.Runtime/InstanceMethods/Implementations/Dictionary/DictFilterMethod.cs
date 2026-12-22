@@ -44,7 +44,7 @@ public class DictFilterMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
                     newDict.Value.Add((key, value));
                 }
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 如果过滤函数失败，保留该项
                 newDict.Value.Add((key, value));
@@ -103,7 +103,7 @@ public class DictFilterMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
                     newDict[IlValueBridge.Unwrap(key)!] = IlValueBridge.Unwrap(value);
                 }
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 如果过滤函数失败，保留该项
                 newDict[IlValueBridge.Unwrap(key)!] = IlValueBridge.Unwrap(value);
@@ -118,7 +118,7 @@ public class DictFilterMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         return typeof(Dictionary<object, object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is Dictionary<object, object> dict && arguments.Length > 0)
         {
@@ -136,7 +136,7 @@ public class DictFilterMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
                         newDict[key] = value;
                     }
                 }
-                catch
+                catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     // 如果过滤函数失败，保留该项
                     newDict[key] = value;

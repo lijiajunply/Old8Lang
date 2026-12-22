@@ -1,6 +1,5 @@
 using Old8Lang.LanguageServer.Handlers;
 using Old8Lang.LanguageServer.Services;
-using OmniSharp.Extensions.LanguageServer.Protocol;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 
 namespace Old8Lang.Tests.LanguageServer.Services;
@@ -77,7 +76,7 @@ public class SequenceChainEditorTests
             Position = new Position(6, 12) // r <- l.Where
         }, CancellationToken.None);
         Assert.NotNull(hover);
-        var hoverText = hover!.Contents.MarkupContent?.Value ?? string.Empty;
+        var hoverText = hover.Contents.MarkupContent?.Value ?? string.Empty;
         Assert.Contains("Where", hoverText);
         Assert.Contains("LazySequence", hoverText);
         Assert.Contains("重复消费", hoverText);
@@ -88,7 +87,7 @@ public class SequenceChainEditorTests
             Position = new Position(7, 52) // s <- a.ParallelMap(callback, 2, 4, ordered: true|)
         }, CancellationToken.None);
         Assert.NotNull(sig);
-        Assert.Equal(3, sig!.ActiveParameter);
+        Assert.Equal(3, sig.ActiveParameter);
         var info = Assert.Single(sig.Signatures);
         Assert.Contains("callback:function", info.Label);
         Assert.Contains("ordered:bool", info.Label);

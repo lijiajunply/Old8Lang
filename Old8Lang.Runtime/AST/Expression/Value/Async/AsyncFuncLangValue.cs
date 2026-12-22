@@ -12,7 +12,7 @@ namespace Old8Lang.AST.Expression.Value;
 /// 异步函数值类型
 /// 表示一个异步函数，可以被调用并返回 TaskLangValue
 /// </summary>
-public partial class AsyncFuncLangValue : ImportInfo
+public class AsyncFuncLangValue : ImportInfo
 {
     public readonly LangId? Id;
     public readonly List<LangId>? Ids;
@@ -234,6 +234,7 @@ public partial class AsyncFuncLangValue : ImportInfo
 
         var executionThread = new Thread(() =>
         {
+            // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
             AsyncStartupContext.Active = startupSignal;
             try
             {
@@ -243,12 +244,13 @@ public partial class AsyncFuncLangValue : ImportInfo
             {
                 completion.SetCanceled(cancellationToken);
             }
-            catch (System.Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 completion.SetException(ex);
             }
             finally
             {
+                // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
                 startupSignal.Signal();
                 AsyncStartupContext.Active = null;
             }

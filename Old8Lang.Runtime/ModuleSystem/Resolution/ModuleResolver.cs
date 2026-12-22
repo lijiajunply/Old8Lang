@@ -525,7 +525,7 @@ public class ModuleResolver
                     }
                 }
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 忽略错误，继续尝试下一个路径
             }
@@ -579,8 +579,7 @@ public class ModuleResolver
                     searchPaths.InsertRange(0, localSearchPaths); // 本地包优先级更高
                 }
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 // 忽略路径解析错误
             }
         }

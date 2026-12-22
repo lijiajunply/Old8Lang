@@ -1,9 +1,4 @@
-using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.Value;
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -130,30 +125,15 @@ public class GenericExtensionConstraintCrossModeTests
         Assert.Contains("约束", exception.Message);
     }
 
-    private static long RunInterpreter(string code)
-    {
-        var interpreter = new LangInterpreter();
-        interpreter.Build(code).Run(interpreter.Manager);
-        var value = Assert.IsType<IntLangValue>(interpreter.Manager.GetValue(new LangId("result")));
-        return value.Value;
-    }
+    private static long RunInterpreter(string code) => RunResult(ExecutionMode.Interpreter, code);
 
-    private static long RunIl(string code)
-    {
-        var interpreter = new LangInterpreter();
-        var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter);
-        action();
-        var value = Assert.IsType<IntLangValue>(interpreter.Manager.GetValue(new LangId("result")));
-        return value.Value;
-    }
+    private static long RunIl(string code) => RunResult(ExecutionMode.Il, code);
 
-    private static long RunVm(string code)
+    private static long RunVm(string code) => RunResult(ExecutionMode.Vm, code);
+
+    private static long RunResult(ExecutionMode mode, string code)
     {
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        var vm = new VM(bytecode);
-        vm.Execute();
-        var value = vm.GetGlobalVariable("result");
-        Assert.NotNull(value);
-        return Convert.ToInt64(value);
+        var output = MigratedConformanceBridge.ThrowingRun(mode, code + "\nPrintLine(result)");
+        return long.Parse(output.Trim());
     }
 }

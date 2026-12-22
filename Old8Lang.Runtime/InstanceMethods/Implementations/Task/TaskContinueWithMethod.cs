@@ -22,7 +22,7 @@ public class TaskContinueWithMethod : BaseInstanceMethod, IIlNativeValueInstance
 {
     public override string[] Names => ["ContinueWith", "continueWith"];
     public override Type TargetType => typeof(TaskLangValue);
-    public override string[]? ParameterNames => ["callback"];
+    public override string[] ParameterNames => ["callback"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 1;
 
@@ -148,7 +148,7 @@ public class TaskContinueWithMethod : BaseInstanceMethod, IIlNativeValueInstance
     /// <summary>
     /// 虚拟机模式：接收者是 <see cref="TaskLangValue"/>，回调是 VM 函数对象。
     /// </summary>
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is not TaskLangValue task)
         {

@@ -15,7 +15,7 @@ namespace Old8Lang.LanguageServer.Handlers;
 /// 调用层次结构处理器：支持 textDocument/prepareCallHierarchy、callHierarchy/incomingCalls
 /// 与 callHierarchy/outgoingCalls，覆盖单文件与跨文件函数、方法及顶层脚本调用。
 /// </summary>
-public partial class CallHierarchyHandler(DocumentManager documentManager, WorkspaceIndex? workspaceIndex = null)
+public class CallHierarchyHandler(DocumentManager documentManager, WorkspaceIndex? workspaceIndex = null)
     : CallHierarchyHandlerBase
 {
     private WorkspaceIndex? EffectiveWorkspace => workspaceIndex ?? documentManager.WorkspaceIndex;
@@ -43,8 +43,8 @@ public partial class CallHierarchyHandler(DocumentManager documentManager, Works
 
         var symbol = SymbolFinder.FindSymbolAtPosition(
             document,
-            (int)request.Position.Line,
-            (int)request.Position.Character,
+            request.Position.Line,
+            request.Position.Character,
             EffectiveWorkspace);
 
         if (symbol == null)
@@ -64,8 +64,8 @@ public partial class CallHierarchyHandler(DocumentManager documentManager, Works
             return Task.FromResult<Container<CallHierarchyItem>?>(null);
         }
 
-        var ownerScope = FindScopeForSymbol(symbol.Location.Uri, symbol);
-        var item = CreateCallHierarchyItem(symbol, ownerScope?.Range);
+        var ownerScope = CallHierarchyItemFactory.FindScopeForSymbol(documentManager, EffectiveWorkspace, symbol.Location.Uri, symbol);
+        var item = CallHierarchyItemFactory.CreateCallHierarchyItem(symbol, ownerScope?.Range);
         return Task.FromResult<Container<CallHierarchyItem>?>(new Container<CallHierarchyItem>(item));
     }
 
@@ -85,7 +85,7 @@ public partial class CallHierarchyHandler(DocumentManager documentManager, Works
         foreach (var file in files)
         {
             // 1. 检查所有函数与类方法内部的调用点
-            foreach (var caller in EnumerateCallableSymbols(file))
+            foreach (var caller in CallHierarchyItemFactory.EnumerateCallableSymbols(file))
             {
                 if (caller.Calls.Count == 0)
                 {
@@ -97,16 +97,16 @@ public partial class CallHierarchyHandler(DocumentManager documentManager, Works
                 {
                     if (CallMatchesTarget(call, target, caller, file))
                     {
-                        matchedRanges.Add(ToLspRange(call.Location));
+                        matchedRanges.Add(CallHierarchyItemFactory.ToLspRange(call.Location));
                     }
                 }
 
                 if (matchedRanges.Count > 0)
                 {
-                    var callerScope = FindScopeInTree(file.RootScope, caller);
+                    var callerScope = CallHierarchyItemFactory.FindScopeInTree(file.RootScope, caller);
                     incoming.Add(new CallHierarchyIncomingCall
                     {
-                        From = CreateCallHierarchyItem(caller, callerScope?.Range),
+                        From = CallHierarchyItemFactory.CreateCallHierarchyItem(caller, callerScope?.Range),
                         FromRanges = new Container<LspRange>(matchedRanges)
                     });
                 }
@@ -120,13 +120,13 @@ public partial class CallHierarchyHandler(DocumentManager documentManager, Works
                 {
                     if (CallMatchesTarget(call, target, caller: null, file))
                     {
-                        topRanges.Add(ToLspRange(call.Location));
+                        topRanges.Add(CallHierarchyItemFactory.ToLspRange(call.Location));
                     }
                 }
 
                 if (topRanges.Count > 0)
                 {
-                    var scriptName = ExtractFileDisplayName(file.Uri);
+                    var scriptName = CallHierarchyItemFactory.ExtractFileDisplayName(file.Uri);
                     var firstRange = topRanges[0];
                     incoming.Add(new CallHierarchyIncomingCall
                     {
@@ -207,16 +207,16 @@ public partial class CallHierarchyHandler(DocumentManager documentManager, Works
                 grouped[key] = entry;
             }
 
-            entry.Ranges.Add(ToLspRange(call.Location));
+            entry.Ranges.Add(CallHierarchyItemFactory.ToLspRange(call.Location));
         }
 
         var outgoing = new List<CallHierarchyOutgoingCall>(grouped.Count);
         foreach (var (_, (callee, ranges)) in grouped)
         {
-            var calleeScope = FindScopeForSymbol(callee.Location.Uri, callee);
+            var calleeScope = CallHierarchyItemFactory.FindScopeForSymbol(documentManager, EffectiveWorkspace, callee.Location.Uri, callee);
             outgoing.Add(new CallHierarchyOutgoingCall
             {
-                To = CreateCallHierarchyItem(callee, calleeScope?.Range),
+                To = CallHierarchyItemFactory.CreateCallHierarchyItem(callee, calleeScope?.Range),
                 FromRanges = new Container<LspRange>(ranges)
             });
         }
@@ -432,7 +432,7 @@ public partial class CallHierarchyHandler(DocumentManager documentManager, Works
 
         if (line.HasValue && column.HasValue)
         {
-            var exact = EnumerateCallableSymbols(file).FirstOrDefault(s =>
+            var exact = CallHierarchyItemFactory.EnumerateCallableSymbols(file).FirstOrDefault(s =>
                 s.Location.Line == line.Value &&
                 s.Location.Column == column.Value &&
                 s.Name == name &&
@@ -460,7 +460,7 @@ public partial class CallHierarchyHandler(DocumentManager documentManager, Works
             return top;
         }
 
-        return EnumerateCallableSymbols(file).FirstOrDefault(s =>
+        return CallHierarchyItemFactory.EnumerateCallableSymbols(file).FirstOrDefault(s =>
             s.Name == name &&
             (string.IsNullOrEmpty(parentClass) || s.Parent?.Name == parentClass));
     }

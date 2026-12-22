@@ -1,7 +1,6 @@
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
-using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.Execution;
 using Old8Lang.LangParser;
@@ -87,6 +86,7 @@ internal sealed partial class StaticSemanticAnalyzer
         bool isStatement,
         BlockStatement? defaultBlock = null)
     {
+        _ = matchValue;
         var baseFlow = _flow.Clone();
         var liveFlows = new List<FlowState> { baseFlow.Clone() };
         var resultTypes = new List<StaticType>();
@@ -141,7 +141,7 @@ internal sealed partial class StaticSemanticAnalyzer
             }
 
             BeginScope();
-            var scopeIdentity = CurrentScope.Identity;
+            var scopeIdentity = CurrentScope?.Identity;
             if (info.MatchCase is not null)
             {
                 BindPatternVariables(info.MatchCase, valueType);

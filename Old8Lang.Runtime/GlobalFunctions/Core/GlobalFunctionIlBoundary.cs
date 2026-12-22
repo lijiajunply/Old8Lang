@@ -108,10 +108,6 @@ public static class GlobalFunctionIlBoundary
         {
             throw WrapHostException(exception.InnerException, functionName, line, column, fileName);
         }
-        catch (Old8Exception)
-        {
-            throw;
-        }
     }
 
     /// <summary>

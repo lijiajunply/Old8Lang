@@ -1,5 +1,4 @@
 using System.Reflection;
-using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 
@@ -19,11 +18,11 @@ public class CharToIntMethod : CharMethodBase
 
     public static int ToIntHelper(char c)
     {
-        return (int)c;
+        return c;
     }
 
     protected override LangValueType ExecuteOnChar(char value, SourcePosition position) =>
-        IntLangValue.Create((int)value, position);
+        IntLangValue.Create(value, position);
 
     protected override object ExecuteOnCharInVm(char value) => (int)value;
 }

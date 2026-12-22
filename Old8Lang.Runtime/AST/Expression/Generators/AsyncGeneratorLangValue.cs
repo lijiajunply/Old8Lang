@@ -124,7 +124,7 @@ public partial class AsyncGeneratorLangValue : LangValueType, ILangList
         {
             StateMachine?.Abort();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             cleanupError = ex;
         }
@@ -133,7 +133,7 @@ public partial class AsyncGeneratorLangValue : LangValueType, ILangList
         {
             cleanupError ??= StateMachine?.ClosePersistentStreams();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException or OperationCanceledException or Error.Old8Exception)
         {
             cleanupError ??= ex;
         }
@@ -231,6 +231,7 @@ public partial class AsyncGeneratorLangValue : LangValueType, ILangList
             CancellationTokenSource?.Dispose();
         }
     }
+
 }
 
 /// <summary>

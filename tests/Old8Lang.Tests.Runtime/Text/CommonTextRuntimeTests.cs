@@ -28,7 +28,7 @@ public class CommonTextRuntimeTests
     [Fact]
     public void FormatObject_UsesInvariantCulture()
     {
-        var position = new Old8Lang.SourcePosition(1, 1);
+        var position = new SourcePosition(1, 1);
         WithCulture("fr-FR", () =>
         {
             Assert.Equal("19.90", CommonTextRuntime.FormatObject(new DoubleLangValue(19.9), "F2", null, position));
@@ -65,7 +65,7 @@ public class CommonTextRuntimeTests
     [Fact]
     public void StringOperations_EdgeCases()
     {
-        var position = new Old8Lang.SourcePosition(1, 1);
+        var position = new SourcePosition(1, 1);
         Assert.True(CommonTextRuntime.IsBlank(""));
         Assert.True(CommonTextRuntime.IsBlank(" \t\n"));
         Assert.False(CommonTextRuntime.IsBlank(" a "));
@@ -97,7 +97,7 @@ public class CommonTextRuntimeTests
     [Fact]
     public void FormatObject_TypeMismatchAndAlignmentBounds()
     {
-        var position = new Old8Lang.SourcePosition(2, 3);
+        var position = new SourcePosition(2, 3);
         var mismatch = Assert.Throws<TypeError>(() =>
             CommonTextRuntime.FormatObject(new StringLangValue("abc"), "F2", null, position));
         Assert.Contains("F2", mismatch.Message);

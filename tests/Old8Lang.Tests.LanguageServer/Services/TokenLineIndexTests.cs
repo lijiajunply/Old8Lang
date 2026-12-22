@@ -99,7 +99,7 @@ public class TokenLineIndexTests
     {
         var manualTokens = new List<LangToken>
         {
-            new("second", LangTokenType.Identifier, 5, 0),
+            new("second", LangTokenType.Identifier, 5),
             new("first", LangTokenType.Identifier, 2, 4)
         };
 

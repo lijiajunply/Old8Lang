@@ -2,7 +2,6 @@ using System.Reflection.Emit;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
-using Old8Lang.TypeSystem;
 using LangObject = Old8Lang.Runtime.LangObject;
 
 using Old8Lang.AST.Visitor;
@@ -13,9 +12,9 @@ namespace Old8Lang.AST.Expression.OperationHelpers;
 /// 数值二元运算助手类
 /// 处理数值运算中的类型转换和IL代码生成
 /// </summary>
-internal static partial class NumericBinaryOpHelper
+internal static class NumericBinaryOpHelper
 {
-    private static bool TryEmitDynamicObjectBinary(
+    internal static bool TryEmitDynamicObjectBinary(
         LangExpression? left,
         LangExpression? right,
         ILGenerator il,
@@ -65,14 +64,14 @@ internal static partial class NumericBinaryOpHelper
     /// 会静默得到垃圾整数。语言层运算按解释器/VM 的同一套规则抛
     /// INVALID_OPERATION_ERROR（可被 try/catch 捕获的 Old8Exception）。
     /// </remarks>
-    private static bool RequiresLanguageLevelBinary(Type? leftType, Type? rightType) =>
+    internal static bool RequiresLanguageLevelBinary(Type? leftType, Type? rightType) =>
         (leftType is not null && !IsRawNumericOperandType(leftType)) ||
         (rightType is not null && !IsRawNumericOperandType(rightType));
 
     /// <summary>
     /// 生成运行期按语言值语义分派的二元算术调用（结果静态类型为 <see cref="object"/>）。
     /// </summary>
-    private static void EmitLanguageLevelBinary(
+    internal static void EmitLanguageLevelBinary(
         LangExpression? left,
         LangExpression? right,
         ILGenerator ilGenerator,
@@ -98,7 +97,7 @@ internal static partial class NumericBinaryOpHelper
                 .GetMethod(helperName, [typeof(object), typeof(object)])!);
     }
 
-    private static bool TryEmitLanguageBinary(LangExpression? left, LangExpression? right,
+    internal static bool TryEmitLanguageBinary(LangExpression? left, LangExpression? right,
         ILGenerator il, LocalManager local, Type? leftType, Type? rightType, string method)
     {
         if (!(leftType != null && typeof(LangValueType).IsAssignableFrom(leftType)) &&
@@ -200,7 +199,7 @@ internal static partial class NumericBinaryOpHelper
         return false;
     }
 
-    private static Type EmitLangObjectBinaryOp(
+    internal static Type EmitLangObjectBinaryOp(
         LangExpression? left,
         LangExpression? right,
         ILGenerator ilGenerator,
@@ -233,7 +232,7 @@ internal static partial class NumericBinaryOpHelper
     /// AnyLangValue（解释器模式）运算符重载：求值操作数并把右侧装箱后调用对应方法。
     /// 左侧不是 AnyLangValue 时返回 null，由调用方继续其它分支。
     /// </summary>
-    private static Type? TryEmitAnyLangValueBinary(
+    internal static Type? TryEmitAnyLangValueBinary(
         LangExpression? left,
         LangExpression? right,
         ILGenerator ilGenerator,
@@ -525,9 +524,47 @@ internal static partial class NumericBinaryOpHelper
             return typeof(double);
         }
 
-        EmitIntegralZeroDivisorGuard(ilGenerator, rightType);
+        NumericModuloPowerEmitter.EmitIntegralZeroDivisorGuard(ilGenerator, rightType);
         ilGenerator.Emit(OpCodes.Div);
         return typeof(int);
     }
-}
 
+    /// <summary>
+    /// 将基本类型转换为 LangValueType
+    /// </summary>
+    internal static void ConvertToLangValueType(ILGenerator ilGenerator, Type type)
+    {
+        if (type == typeof(int))
+        {
+            // new IntLangValue(value)
+            var ctor = typeof(IntLangValue).GetConstructor([typeof(int)])!;
+            ilGenerator.Emit(OpCodes.Newobj, ctor);
+        }
+        else if (type == typeof(double))
+        {
+            // new DoubleLangValue(value)
+            var ctor = typeof(DoubleLangValue).GetConstructor([typeof(double)])!;
+            ilGenerator.Emit(OpCodes.Newobj, ctor);
+        }
+        else if (type == typeof(string))
+        {
+            // new StringLangValue(value)
+            var ctor = typeof(StringLangValue).GetConstructor([typeof(string)])!;
+            ilGenerator.Emit(OpCodes.Newobj, ctor);
+        }
+        else if (type == typeof(bool))
+        {
+            // new BoolLangValue(value)
+            var ctor = typeof(BoolLangValue).GetConstructor([typeof(bool)])!;
+            ilGenerator.Emit(OpCodes.Newobj, ctor);
+        }
+        else if (type == typeof(char))
+        {
+            // new CharLangValue(value)
+            var ctor = typeof(CharLangValue).GetConstructor([typeof(char)])!;
+            ilGenerator.Emit(OpCodes.Newobj, ctor);
+        }
+        // 如果已经是 LangValueType，不需要转换
+    }
+
+}

@@ -60,7 +60,7 @@ public class CharCompareToMethod : BaseInstanceMethod
         return typeof(int);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is not char c1)
         {

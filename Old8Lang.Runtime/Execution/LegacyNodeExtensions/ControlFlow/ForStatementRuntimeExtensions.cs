@@ -10,14 +10,6 @@ namespace Old8Lang.AST.Statement;
 /// </summary>
 internal static class ForStatementRuntimeExtensions
 {
-    /// <summary>
-    /// 检测是否为简单的计数循环（可以优化）
-    /// </summary>
-    internal static bool IsSimpleCountingLoop(this ForStatement node)
-    {
-        // 简单启发式：检查是否是二元比较表达式
-        return node.Condition is Operation;
-    }
 
     internal static void EndLoopVariableShadow(
         LocalManager local,
@@ -135,5 +127,16 @@ internal static class ForStatementRuntimeExtensions
         local.LocalVar[name] = loopLocal;
         local.LocalVarTypes[name] = type;
         return (name, previousLocal, hadPreviousLocal, previousType, hadPreviousType, savedFlag);
+    }
+    extension(ForStatement node)
+    {
+        /// <summary>
+        /// 检测是否为简单的计数循环（可以优化）
+        /// </summary>
+        internal bool IsSimpleCountingLoop()
+        {
+            // 简单启发式：检查是否是二元比较表达式
+            return node.Condition is Operation;
+        }
     }
 }

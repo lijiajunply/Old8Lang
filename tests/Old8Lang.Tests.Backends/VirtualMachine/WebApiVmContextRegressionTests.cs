@@ -1,7 +1,5 @@
 using System.Reflection;
-using System.Text;
 using Old8Lang.Bytecode.Core;
-using Old8Lang.Bytecode.Metadata;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Backends.VirtualMachine;

@@ -2,7 +2,6 @@ using System.Text.Json;
 using Old8Lang.Error;
 using Old8Lang.Runtime.Contracts;
 using Old8Lang.Semantic;
-using Old8Lang.TypeSystem;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Contracts;
 

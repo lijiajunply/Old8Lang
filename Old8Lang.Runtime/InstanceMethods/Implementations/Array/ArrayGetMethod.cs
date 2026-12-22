@@ -18,7 +18,7 @@ public class ArrayGetMethod : BaseInstanceMethod
 {
     public override string[] Names => ["Get", "get"];
     public override Type TargetType => typeof(ArrayLangValue);
-    public override string[]? ParameterNames => ["index"];
+    public override string[] ParameterNames => ["index"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 1;
 
@@ -42,7 +42,7 @@ public class ArrayGetMethod : BaseInstanceMethod
         IlNativeCollectionBridge.EmitBridgeCall(this, instance, parameters, ilGenerator, local);
     }
 
-    public static object? GetHelper(object[] array, object indexObj)
+    public static object GetHelper(object[] array, object indexObj)
     {
         if (indexObj is not int index)
         {
@@ -68,7 +68,7 @@ public class ArrayGetMethod : BaseInstanceMethod
         return typeof(object);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is not object[] array)
         {

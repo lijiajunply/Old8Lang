@@ -20,7 +20,7 @@ public class ValueTypeToStrMethod : BaseValueTypeMethod
     public override string[]? ParameterNames => null;
     public override int MinParameterCount => 0;
     public override int MaxParameterCount => 0;
-    public override Type? DeclaredReturnType => typeof(StringLangValue);
+    public override Type DeclaredReturnType => typeof(StringLangValue);
 
     protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
         VariateManager manager, SourcePosition position)
@@ -56,7 +56,7 @@ public class ValueTypeToStrMethod : BaseValueTypeMethod
         return typeof(string);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         // 与 PrintLine / Print / Error 共用同一套显示格式化，保证 print(x) 与 print(x.ToStr()) 一致
         return Runtime.VMValueFormatter.ToDisplayString(instance);

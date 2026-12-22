@@ -62,8 +62,7 @@ public static class ContextualKeywordUsageAnalyzer
             {
                 fieldValue = field.GetValue(node);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is TargetInvocationException or AmbiguousMatchException or ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
                 continue;
             }
 
@@ -81,8 +80,7 @@ public static class ContextualKeywordUsageAnalyzer
             {
                 propertyValue = property.GetValue(node);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is TargetInvocationException or AmbiguousMatchException or ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
                 continue;
             }
 
@@ -196,8 +194,7 @@ public static class ContextualKeywordUsageAnalyzer
             {
                 fieldValue = field.GetValue(value);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is TargetInvocationException or AmbiguousMatchException or ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
                 continue;
             }
 
@@ -215,8 +212,7 @@ public static class ContextualKeywordUsageAnalyzer
             {
                 propertyValue = property.GetValue(value);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is TargetInvocationException or AmbiguousMatchException or ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
                 continue;
             }
 

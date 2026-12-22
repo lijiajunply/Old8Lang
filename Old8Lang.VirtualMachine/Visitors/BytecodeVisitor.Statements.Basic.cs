@@ -1,12 +1,6 @@
-using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.Intermediates;
-using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.Bytecode.Core;
-using Old8Lang.Compiler;
 using Old8Lang.Error;
-using Old8Lang.LangParser;
-using Old8Lang.TypeSystem;
 using Old8Lang.Semantic;
 
 namespace Old8Lang.AST.Visitor;
@@ -34,7 +28,7 @@ public partial class BytecodeVisitor
         // 先处理导入语句（函数定义、类定义等）
         foreach (var statement in node.ImportStatements)
         {
-            if (statement is OldStatement oldStatement)
+            if (statement is { } oldStatement)
             {
                 oldStatement.Accept(this);
             }
@@ -139,7 +133,7 @@ public partial class BytecodeVisitor
             return annotation;
 
         // const 只是只读标记，真正的类型约束在其后，替换时保留前缀
-        if (DeletionAnalysis.IsConstAnnotation(annotation!))
+        if (DeletionAnalysis.IsConstAnnotation(annotation))
         {
             var typePart = annotation.Length > "const".Length ? annotation["const".Length..].Trim() : "";
             return string.IsNullOrEmpty(typePart)

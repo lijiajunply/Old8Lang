@@ -1,7 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -17,38 +14,23 @@ public class IlOperatorSafetyTests
 {
     private static void RunAllThreeModes(string code)
     {
-        var interp = new LangInterpreter();
-        interp.Build(code).Run(interp.Manager);
-
-        var ilInterp = new LangInterpreter();
-        Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "test", ilInterp)();
-
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        using var ms = new MemoryStream();
-        using (var writer = new BinaryWriter(ms, System.Text.Encoding.UTF8, leaveOpen: true))
-            bytecode.WriteTo(writer);
-        ms.Position = 0;
-        using var reader = new BinaryReader(ms);
-        var reloaded = BytecodeFile.ReadFrom(reader);
-        new VM(reloaded).Execute();
+        MigratedConformanceBridge.VerifyAllModes(code);
     }
 
     /// <summary>三种模式都必须抛出同码语言错误，且诊断里带指定片段。</summary>
     private static void AssertAllThreeModesRaise(string code, string expectedCode, string messageFragment)
     {
-        var interp = new LangInterpreter();
-        var interpError = Assert.ThrowsAny<Old8Exception>(() => interp.Build(code).Run(interp.Manager));
+        var interpError = Assert.ThrowsAny<Old8Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
         Assert.Equal(expectedCode, interpError.ErrorCode);
         Assert.Contains(messageFragment, interpError.Message);
 
-        var ilInterp = new LangInterpreter();
         var ilError = Assert.ThrowsAny<Old8Exception>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "test", ilInterp)());
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code));
         Assert.Equal(expectedCode, ilError.ErrorCode);
         Assert.Contains(messageFragment, ilError.Message);
 
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        var vmError = Record.Exception(() => new VM(bytecode).Execute());
+        var vmError = MigratedConformanceBridge.RunOutcome(ExecutionMode.Vm, code).Error;
         Assert.NotNull(vmError);
         Assert.Contains(messageFragment, vmError.Message);
         // 虚拟机对部分运行期检查会包一层 VmException；是语言异常时继续核对错误码。
@@ -101,18 +83,17 @@ public class IlOperatorSafetyTests
         // 既有契约：IL 在编译期就拒绝布尔大小比较，解释器/虚拟机在运行期拒绝。
         const string code = """value <- true < "hello" """;
 
-        var interp = new LangInterpreter();
-        var interpError = Assert.ThrowsAny<Old8Exception>(() => interp.Build(code).Run(interp.Manager));
+        var interpError = Assert.ThrowsAny<Old8Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
         Assert.Equal("INVALID_OPERATION_ERROR", interpError.ErrorCode);
 
-        var ilInterp = new LangInterpreter();
         var ilError = Assert.ThrowsAny<Old8Exception>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "test", ilInterp)());
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code));
         Assert.Equal("INVALID_OPERATION_ERROR", ilError.ErrorCode);
         Assert.Contains("布尔值不支持大小比较", ilError.Message);
 
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        Assert.ThrowsAny<Old8Exception>(() => new VM(bytecode).Execute());
+        Assert.ThrowsAny<Old8Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
     }
 
     [Fact]
@@ -161,18 +142,17 @@ public class IlOperatorSafetyTests
 
         // 解释器报「属性不存在」，IL/虚拟机报空引用；三者都必须是语言层错误，
         // 不能泄漏宿主 NullReferenceException（RUNTIME_ERROR）。
-        var interp = new LangInterpreter();
-        var interpError = Assert.ThrowsAny<Old8Exception>(() => interp.Build(code).Run(interp.Manager));
+        var interpError = Assert.ThrowsAny<Old8Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
         Assert.Contains("tag", interpError.Message);
 
-        var ilInterp = new LangInterpreter();
         var ilError = Assert.ThrowsAny<Old8Exception>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "test", ilInterp)());
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code));
         Assert.Equal("NULL_REFERENCE_ERROR", ilError.ErrorCode);
         Assert.Contains("tag", ilError.Message);
 
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        var vmError = Assert.ThrowsAny<Old8Exception>(() => new VM(bytecode).Execute());
+        var vmError = Assert.ThrowsAny<Old8Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
         Assert.Equal("NULL_REFERENCE_ERROR", vmError.ErrorCode);
 
         // 正常可选链：接收者为空时结果为空，不报错。

@@ -1,6 +1,5 @@
 using Old8Lang.InstanceMethods.Core;
 using System.Reflection;
-using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 
@@ -23,13 +22,13 @@ public class StringToUpperMethod : StringMethodBase
     /// </summary>
     public static string ToUpperHelper(LangValueType strValue)
     {
-        return IlHelperGuards.String(strValue).Value.ToUpper();
+        return IlHelperGuards.String(strValue).Value.ToUpperInvariant();
     }
 
     protected override LangValueType ExecuteOnString(string value, SourcePosition position)
     {
-        return new StringLangValue(value.ToUpper());
+        return new StringLangValue(value.ToUpperInvariant());
     }
 
-    protected override object ExecuteOnStringInVm(string value) => value.ToUpper();
+    protected override object ExecuteOnStringInVm(string value) => value.ToUpperInvariant();
 }

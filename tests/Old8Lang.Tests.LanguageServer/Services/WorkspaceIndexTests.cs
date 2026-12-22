@@ -22,8 +22,7 @@ public class WorkspaceIndexTests : IDisposable
         {
             Directory.Delete(_root, recursive: true);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略清理失败
         }
     }
@@ -291,13 +290,13 @@ public class WorkspaceIndexTests : IDisposable
         Assert.True(index.TryResolveSymbol("same", aMainUri, out var aSymbol, out var aFile));
         Assert.Equal(
             OmniSharp.Extensions.LanguageServer.Protocol.DocumentUri.FromFileSystemPath(aLib).ToString(),
-            aSymbol!.Location.Uri);
-        Assert.Equal(aLib, aFile!.FilePath);
+            aSymbol.Location.Uri);
+        Assert.Equal(aLib, aFile.FilePath);
 
         Assert.True(index.TryResolveSymbol("same", bMainUri, out var bSymbol, out var bFile));
-        Assert.Equal(bLib, bFile!.FilePath);
+        Assert.Equal(bLib, bFile.FilePath);
         Assert.NotEqual(aLib, bFile.FilePath);
         Assert.Equal(OmniSharp.Extensions.LanguageServer.Protocol.DocumentUri.FromFileSystemPath(bLib).ToString(),
-            bSymbol!.Location.Uri);
+            bSymbol.Location.Uri);
     }
 }

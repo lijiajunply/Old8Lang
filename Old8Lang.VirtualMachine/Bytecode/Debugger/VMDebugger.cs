@@ -5,16 +5,9 @@ namespace Old8Lang.Bytecode.Debugger;
 /// <summary>
 /// 虚拟机调试器
 /// </summary>
-public partial class VMDebugger
+public class VMDebugger
 {
-    /// <summary>断点集合</summary>
-    private readonly Dictionary<int, Breakpoint> _breakpoints = new();
-
-    /// <summary>按文件和行号索引的断点</summary>
-    private readonly Dictionary<string, Dictionary<int, Breakpoint>> _breakpointsByLocation = new();
-
-    /// <summary>下一个断点ID</summary>
-    private int _nextBreakpointId = 1;
+    private readonly VMDebuggerBreakpointStore _breakpointStore;
 
     /// <summary>当前调试器状态</summary>
     public DebuggerState State { get; private set; } = DebuggerState.NotStarted;
@@ -79,200 +72,68 @@ public partial class VMDebugger
     public VMDebugger(DebugInfo? debugInfo = null)
     {
         _debugInfo = debugInfo;
+        _breakpointStore = new VMDebuggerBreakpointStore(debugInfo);
     }
 
 
-    /// <summary>
-    /// 添加断点
-    /// </summary>
-    public Breakpoint AddBreakpoint(string filePath, int line)
-    {
-        var breakpoint = new Breakpoint
-        {
-            Id = _nextBreakpointId++,
-            FilePath = filePath,
-            Line = line,
-            InstructionOffset = -1,
-            Enabled = true
-        };
+    /// <summary>添加断点</summary>
+    public Breakpoint AddBreakpoint(string filePath, int line) =>
+        _breakpointStore.AddBreakpoint(filePath, line);
 
-        // 如果有调试信息,尝试找到对应的指令偏移
-        if (_debugInfo != null)
-        {
-            foreach (var (offset, location) in _debugInfo.InstructionLocations)
-            {
-                if (location.FilePath == filePath && location.Line == line)
-                {
-                    breakpoint.InstructionOffset = offset;
-                    break;
-                }
-            }
-        }
-
-        _breakpoints[breakpoint.Id] = breakpoint;
-
-        // 按位置索引
-        if (!_breakpointsByLocation.ContainsKey(filePath))
-            _breakpointsByLocation[filePath] = new Dictionary<int, Breakpoint>();
-
-        _breakpointsByLocation[filePath][line] = breakpoint;
-
-        return breakpoint;
-    }
-
-    /// <summary>
-    /// 添加指令偏移断点
-    /// </summary>
+    /// <summary>添加指令偏移断点</summary>
     public Breakpoint AddBreakpoint(int instructionOffset) => AddFunctionBreakpoint(null, instructionOffset);
 
-    /// <summary>
-    /// 添加指令偏移断点（限定函数名）。
-    /// </summary>
-    /// <remarks>
-    /// 指令下标在每个函数内都从 0 开始，只按 offset 建断点会在别的函数里误命中；
-    /// 指定 <paramref name="functionName"/> 后只在同名函数内命中。
-    /// </remarks>
+    /// <summary>添加指令偏移断点（限定函数名）。</summary>
     public Breakpoint AddFunctionBreakpoint(
         string? functionName,
         int instructionOffset,
         string? condition = null,
         int line = 0,
         string? hitCondition = null,
-        string? logMessage = null)
-    {
-        var breakpoint = new Breakpoint
-        {
-            Id = _nextBreakpointId++,
-            FunctionName = functionName,
-            InstructionOffset = instructionOffset,
-            Condition = string.IsNullOrWhiteSpace(condition) ? null : condition.Trim(),
-            HitCondition = string.IsNullOrWhiteSpace(hitCondition) ? null : hitCondition.Trim(),
-            LogMessage = string.IsNullOrWhiteSpace(logMessage) ? null : logMessage,
-            Line = line,
-            Enabled = true
-        };
-
-        // 如果有调试信息,尝试找到对应的源码位置
-        if (_debugInfo != null)
-        {
-            var location = _debugInfo.GetSourceLocation(instructionOffset);
-            if (location != null)
-            {
-                breakpoint.FilePath = location.FilePath;
-                if (breakpoint.Line == 0)
-                {
-                    breakpoint.Line = location.Line;
-                }
-            }
-        }
-
-        _breakpoints[breakpoint.Id] = breakpoint;
-
-        return breakpoint;
-    }
+        string? logMessage = null) =>
+        _breakpointStore.AddFunctionBreakpoint(functionName, instructionOffset, condition, line, hitCondition, logMessage);
 
     /// <summary>清除所有断点</summary>
-    public void ClearBreakpoints()
-    {
-        _breakpoints.Clear();
-        _breakpointsByLocation.Clear();
-    }
+    public void ClearBreakpoints() => _breakpointStore.Clear();
 
     /// <summary>仅清除所有行断点（保留按函数入口 offset == 0 且 line == 0 注册的函数断点）</summary>
     public void ClearLineBreakpoints()
     {
-        var toRemove = _breakpoints.Values.Where(b => b.Line > 0).Select(b => b.Id).ToList();
+        var toRemove = _breakpointStore.All.Where(b => b.Line > 0).Select(b => b.Id).ToList();
         foreach (var id in toRemove)
         {
-            RemoveBreakpoint(id);
+            _breakpointStore.Remove(id);
         }
     }
 
     /// <summary>仅清除所有函数入口断点</summary>
     public void ClearFunctionBreakpoints()
     {
-        var toRemove = _breakpoints.Values.Where(b => b.Line == 0 && b.FunctionName != null).Select(b => b.Id).ToList();
+        var toRemove = _breakpointStore.All.Where(b => b.Line == 0 && b.FunctionName != null).Select(b => b.Id).ToList();
         foreach (var id in toRemove)
         {
-            RemoveBreakpoint(id);
+            _breakpointStore.Remove(id);
         }
     }
 
-    /// <summary>
-    /// 移除断点
-    /// </summary>
-    public bool RemoveBreakpoint(int breakpointId)
-    {
-        if (!_breakpoints.TryGetValue(breakpointId, out var breakpoint))
-            return false;
+    /// <summary>移除断点</summary>
+    public bool RemoveBreakpoint(int breakpointId) => _breakpointStore.Remove(breakpointId);
 
-        _breakpoints.Remove(breakpointId);
+    /// <summary>启用断点</summary>
+    public bool EnableBreakpoint(int breakpointId) => _breakpointStore.Enable(breakpointId);
 
-        // 从位置索引中移除
-        if (breakpoint.FilePath != null &&
-            _breakpointsByLocation.TryGetValue(breakpoint.FilePath, out var lineBreakpoints))
-        {
-            lineBreakpoints.Remove(breakpoint.Line);
-            if (lineBreakpoints.Count == 0)
-                _breakpointsByLocation.Remove(breakpoint.FilePath);
-        }
+    /// <summary>禁用断点</summary>
+    public bool DisableBreakpoint(int breakpointId) => _breakpointStore.Disable(breakpointId);
 
-        return true;
-    }
+    /// <summary>获取所有断点</summary>
+    public IReadOnlyCollection<Breakpoint> GetBreakpoints() => _breakpointStore.All;
 
-    /// <summary>
-    /// 启用断点
-    /// </summary>
-    public bool EnableBreakpoint(int breakpointId)
-    {
-        if (!_breakpoints.TryGetValue(breakpointId, out var breakpoint))
-            return false;
-
-        breakpoint.Enabled = true;
-        return true;
-    }
-
-    /// <summary>
-    /// 禁用断点
-    /// </summary>
-    public bool DisableBreakpoint(int breakpointId)
-    {
-        if (!_breakpoints.TryGetValue(breakpointId, out var breakpoint))
-            return false;
-
-        breakpoint.Enabled = false;
-        return true;
-    }
-
-    /// <summary>
-    /// 获取所有断点
-    /// </summary>
-    public IReadOnlyCollection<Breakpoint> GetBreakpoints()
-    {
-        return _breakpoints.Values;
-    }
-
-    /// <summary>
-    /// 检查指定位置是否有断点
-    /// </summary>
+    /// <summary>检查指定位置是否有断点</summary>
     public bool HasBreakpoint(int instructionOffset) => HasBreakpoint(null, instructionOffset);
 
-    /// <summary>
-    /// 检查指定函数、指定位置是否有断点
-    /// </summary>
-    public bool HasBreakpoint(string? functionName, int instructionOffset)
-    {
-        foreach (var breakpoint in _breakpoints.Values)
-        {
-            if (breakpoint.Enabled && breakpoint.InstructionOffset == instructionOffset &&
-                (breakpoint.FunctionName is null || breakpoint.FunctionName == functionName))
-                return true;
-        }
-
-        return false;
-    }
-
-
+    /// <summary>检查指定函数、指定位置是否有断点</summary>
+    public bool HasBreakpoint(string? functionName, int instructionOffset) =>
+        _breakpointStore.HasBreakpoint(functionName, instructionOffset);
 
     /// <summary>
     /// 开始调试会话
@@ -388,7 +249,7 @@ public partial class VMDebugger
         // 检查断点
         if (HasBreakpoint(functionName, instructionOffset))
         {
-            foreach (var breakpoint in _breakpoints.Values)
+            foreach (var breakpoint in _breakpointStore.All)
             {
                 if (breakpoint.Enabled && breakpoint.InstructionOffset == instructionOffset &&
                     (breakpoint.FunctionName is null || breakpoint.FunctionName == functionName))
@@ -452,6 +313,169 @@ public partial class VMDebugger
         }
 
         return State == DebuggerState.Paused;
+    }
+
+    /// <summary>
+    /// 判断命中次数是否满足 VS Code 风格的 hitCondition。
+    /// 支持纯数字（等于）、比较运算与取模（%N 表示每 N 次命中一次）。
+    /// </summary>
+    public static bool MatchesHitCondition(string? hitCondition, int hitCount)
+    {
+        if (string.IsNullOrWhiteSpace(hitCondition))
+        {
+            return true;
+        }
+
+        var text = hitCondition.Trim();
+        if (int.TryParse(text, out var exact))
+        {
+            return hitCount == exact;
+        }
+
+        if (text.StartsWith('%') && int.TryParse(text[1..].Trim(), out var modulus) && modulus > 0)
+        {
+            return hitCount % modulus == 0;
+        }
+
+        foreach (var op in new[] { ">=", "<=", "==", "!=", ">", "<" })
+        {
+            if (!text.StartsWith(op, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (!int.TryParse(text[op.Length..].Trim(), out var value))
+            {
+                return true;
+            }
+
+            return op switch
+            {
+                ">=" => hitCount >= value,
+                "<=" => hitCount <= value,
+                "==" => hitCount == value,
+                "!=" => hitCount != value,
+                ">" => hitCount > value,
+                "<" => hitCount < value,
+                _ => true
+            };
+        }
+
+        return true;
+    }
+
+
+    /// <summary>
+    /// 进入函数调用
+    /// </summary>
+    public void EnterFunction(string functionName, int instructionOffset)
+    {
+        if (!Enabled) return;
+
+        var frame = new CallStackFrame
+        {
+            FunctionName = functionName,
+            InstructionOffset = instructionOffset
+        };
+
+        // 如果有调试信息,填充源码位置
+        if (_debugInfo != null)
+        {
+            var location = _debugInfo.GetSourceLocation(instructionOffset);
+            if (location != null)
+            {
+                frame.FilePath = location.FilePath;
+                frame.Line = location.Line;
+            }
+        }
+
+        _callStack.Push(frame);
+    }
+
+    /// <summary>
+    /// 退出函数调用
+    /// </summary>
+    public void ExitFunction()
+    {
+        if (!Enabled) return;
+
+        if (_callStack.Count > 0)
+            _callStack.Pop();
+    }
+
+    /// <summary>
+    /// 获取当前调用栈
+    /// </summary>
+    public IReadOnlyCollection<CallStackFrame> GetCallStack()
+    {
+        return [.. _callStack];
+    }
+
+    /// <summary>
+    /// 获取当前栈帧
+    /// </summary>
+    public CallStackFrame? GetCurrentFrame()
+    {
+        return _callStack.Count > 0 ? _callStack.Peek() : null;
+    }
+
+
+
+    /// <summary>
+    /// 更新当前栈帧的局部变量
+    /// </summary>
+    public void UpdateLocalVariable(string name, object? value)
+    {
+        if (!Enabled) return;
+
+        var frame = GetCurrentFrame();
+        if (frame != null)
+        {
+            frame.LocalVariables[name] = value;
+        }
+    }
+
+    /// <summary>
+    /// 获取局部变量值
+    /// </summary>
+    public object? GetLocalVariable(string name)
+    {
+        if (!Enabled) return null;
+
+        var frame = GetCurrentFrame();
+        if (frame != null && frame.LocalVariables.TryGetValue(name, out var value))
+        {
+            return value;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// 获取所有局部变量
+    /// </summary>
+    public IReadOnlyDictionary<string, object?> GetLocalVariables()
+    {
+        if (!Enabled) return new Dictionary<string, object?>();
+
+        var frame = GetCurrentFrame();
+        return frame?.LocalVariables ?? new Dictionary<string, object?>();
+    }
+
+    /// <summary>
+    /// 获取指定栈帧的局部变量
+    /// </summary>
+    public IReadOnlyDictionary<string, object?> GetLocalVariables(int frameIndex)
+    {
+        if (!Enabled) return new Dictionary<string, object?>();
+
+        var frames = _callStack.ToArray();
+        if (frameIndex >= 0 && frameIndex < frames.Length)
+        {
+            return frames[frameIndex].LocalVariables;
+        }
+
+        return new Dictionary<string, object?>();
     }
 }
 

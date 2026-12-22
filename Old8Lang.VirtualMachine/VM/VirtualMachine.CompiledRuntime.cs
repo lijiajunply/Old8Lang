@@ -1,14 +1,11 @@
 using System.Buffers;
 using System.Runtime.CompilerServices;
-using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
-using Old8Lang.Bytecode.ModuleSystem;
 using Old8Lang.Error;
-using Old8Lang.Error.Enhanced;
 using Old8Lang.Execution;
 
 // ReSharper disable once CheckNamespace
@@ -21,7 +18,7 @@ namespace Old8Lang.Bytecode.VM;
 /// </summary>
 public partial class VirtualMachine
 {
-    private const string RequiredMarkerPrefix = Old8Lang.AST.PropertyRuntime.RequiredMarkerPrefix;
+    private const string RequiredMarkerPrefix = AST.PropertyRuntime.RequiredMarkerPrefix;
 
     internal sealed class CompiledFunctionCacheEntry(
         List<Instruction> sourceList,
@@ -250,7 +247,7 @@ public partial class VirtualMachine
             {
                 if (value.Kind == VmValueKind.Int ||
                     (value.Kind == VmValueKind.Object &&
-                     value.ObjectRef is Old8Lang.AST.Expression.Value.IntLangValue))
+                     value.ObjectRef is IntLangValue))
                 {
                     return;
                 }

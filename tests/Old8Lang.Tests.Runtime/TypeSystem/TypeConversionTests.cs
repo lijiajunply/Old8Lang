@@ -153,7 +153,7 @@ public class TypeConversionTests
     {
         // Arrange
         var a = new BoolLangValue(true);
-        var b = new BoolLangValue(false);
+        var b = new BoolLangValue();
 
         // Act
         var result = a.Equal(b);
@@ -292,7 +292,7 @@ public class TypeConversionTests
     {
         // Arrange
         var trueLangValue = new BoolLangValue(true);
-        var falseLangValue = new BoolLangValue(false);
+        var falseLangValue = new BoolLangValue();
 
         // Act
         var trueResult = LangValueType.ValueToObj(trueLangValue);
@@ -689,9 +689,9 @@ public class TypeConversionTests
         Assert.NotNull(langValue); Assert.NotNull(langValue);
 
         // Act - 访问属性
-        var idValue = langValue.Dot(new LangId("Id"), new Old8Lang.Interpreter.VariateManager());
-        var nameValue = langValue.Dot(new LangId("Name"), new Old8Lang.Interpreter.VariateManager());
-        var valueValue = langValue.Dot(new LangId("Value"), new Old8Lang.Interpreter.VariateManager());
+        var idValue = langValue.Dot(new LangId("Id"), new Interpreter.VariateManager());
+        var nameValue = langValue.Dot(new LangId("Name"), new Interpreter.VariateManager());
+        var valueValue = langValue.Dot(new LangId("Value"), new Interpreter.VariateManager());
 
         // Assert
         Assert.IsType<IntLangValue>(idValue);

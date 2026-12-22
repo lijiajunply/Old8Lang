@@ -38,7 +38,7 @@ PERF_TRAIT_RE = re.compile(
 )
 CONSOLE_RE = re.compile(r"\bConsole\s*\.\s*(?:SetOut|SetError)\s*\(")
 NAMESPACE_RE = re.compile(r"^\s*namespace\s+([A-Za-z_][\w.]*)\s*[;{]", re.MULTILINE)
-ASSERT_CALL_RE = re.compile(r"\bAssert\s*\.\s*(\w+)\s*(?:<[^;{}()]*>)?\s*\(")
+ASSERT_CALL_RE = re.compile(r"\bAssert\s*\.\s*(\w+)\s*(?:<\s*([^;{}()]*?)\s*>)?\s*\(")
 HELPER_ASSERT_RE = re.compile(
     r"\b(?:Assert|Verify|Expect)\w*\s*(?:<[^;{}()]*>)?\s*\("
     r"|\b(?:[\w]+\.)*(?:Assert|Verify|Expect)\w*\s*(?:<[^;{}()]*>)?\s*\("
@@ -52,7 +52,20 @@ ANY_METHOD_DECL_RE = re.compile(
 )
 CALL_NAME_RE = re.compile(r"\b([A-Za-z_]\w*)\s*(?:<[^;{}()]*>)?\s*\(")
 WEAK_ASSERT_NAMES = {"NotNull"}
-TRIVIAL_BOOL_ASSERT_RE = re.compile(r"\bAssert\.(?:True|False)\(\s*(?:true|false)\s*\)")
+TRIVIAL_BOOL_ASSERT_RE = re.compile(r"\bAssert\s*\.\s*(?:True|False)\s*\(\s*(?:true|false)\s*\)")
+WEAK_NOTSAME_NULL_RE = re.compile(r"\bAssert\s*\.\s*NotSame\s*\(\s*null\s*!?\s*,")
+LANG_ASSERT_SENTINEL = "__O8_LANG_ASSERT__"
+
+
+def extract_asserts(body: str) -> list[tuple[str, str]]:
+    return [
+        (match.group(1), re.sub(r"\s+", "", match.group(2) or ""))
+        for match in ASSERT_CALL_RE.finditer(body)
+    ]
+
+
+def is_weak_assert(name: str, type_argument: str = "") -> bool:
+    return name in WEAK_ASSERT_NAMES or (name == "IsAssignableFrom" and type_argument == "object")
 
 
 @dataclass(frozen=True)
@@ -82,7 +95,7 @@ def strip_csharp_comments_and_strings(text: str) -> str:
 
     def string_marker(start: int, end: int) -> str:
         if re.search(r"Assert\s*[.(]", text[start:end]):
-            return ' Assert.Equal(0, 0) '
+            return f' "{LANG_ASSERT_SENTINEL}" '
         return ' "" '
 
     while i < n:
@@ -98,12 +111,14 @@ def strip_csharp_comments_and_strings(text: str) -> str:
             continue
         if ch == "#" or (ch == "\n" and text[max(0, text.rfind("\n", 0, i)):i].lstrip().startswith("#")):
             pass
-        # 原始字符串 """..."""
+        # 原始字符串 """...""" / """"..."""" 等（分隔符为连续 3 个及以上双引号）
         if text.startswith('"""', i):
-            j = text.find('"""', i + 3)
-            while j >= 0 and text.startswith('"""', j + 3):
-                j += 1
-            end = n if j < 0 else j + 3
+            quote_count = 3
+            while i + quote_count < n and text[i + quote_count] == '"':
+                quote_count += 1
+            delimiter = '"' * quote_count
+            j = text.find(delimiter, i + quote_count)
+            end = n if j < 0 else j + quote_count
             out.append(string_marker(i, end))
             i = end
             continue
@@ -198,11 +213,12 @@ def collect_method_bodies(code: str) -> dict[str, list[str]]:
 
 
 def body_has_strong_assertion(body: str, methods: dict[str, list[str]], stack: set[str]) -> bool:
-    if any(name not in WEAK_ASSERT_NAMES for name in ASSERT_CALL_RE.findall(body)):
+    sanitized = TRIVIAL_BOOL_ASSERT_RE.sub("", body)
+    if any(not is_weak_assert(name, type_arg) for name, type_arg in extract_asserts(sanitized)):
         return True
-    if HELPER_ASSERT_RE.search(body):
+    if HELPER_ASSERT_RE.search(sanitized):
         return True
-    for call in CALL_NAME_RE.findall(body):
+    for call in CALL_NAME_RE.findall(sanitized):
         if call in stack or call not in methods:
             continue
         stack.add(call)
@@ -212,37 +228,69 @@ def body_has_strong_assertion(body: str, methods: dict[str, list[str]], stack: s
     return False
 
 
+def reachable_method_bodies(
+    body: str,
+    methods: dict[str, list[str]],
+    visited: set[str] | None = None,
+) -> list[str]:
+    seen = visited if visited is not None else set()
+    bodies = [body]
+    for call in CALL_NAME_RE.findall(body):
+        if call in seen or call not in methods:
+            continue
+        seen.add(call)
+        for helper_body in methods[call]:
+            bodies.append(helper_body)
+            bodies.extend(reachable_method_bodies(helper_body, methods, seen))
+    return bodies
+
+
 def weak_test_methods(text: str) -> list[tuple[str, int, str]]:
     """返回 (方法名, 行号, 原因)。"""
     code = strip_csharp_comments_and_strings(text)
     methods = collect_method_bodies(code)
-    has_language_assert = "Assert.Equal(0, 0)" in code
+    sentinel_names = set(re.findall(
+        rf"\b(\w+)\s*=\s*\"\s*{LANG_ASSERT_SENTINEL}\s*\"",
+        code,
+    ))
     result: list[tuple[str, int, str]] = []
     for name, line, body in extract_test_methods(code):
-        asserts = ASSERT_CALL_RE.findall(body)
-        helpers = HELPER_ASSERT_RE.findall(body)
+        sanitized_body = TRIVIAL_BOOL_ASSERT_RE.sub("", body)
+        asserts = extract_asserts(sanitized_body)
+        helpers = HELPER_ASSERT_RE.findall(sanitized_body)
         helper_resolved = body_has_strong_assertion(body, methods, {name})
-        if has_language_assert and not asserts and not helpers:
-            # 调用执行 Old8Lang 代码的辅助方法或直接执行代码，断言位于被测语言代码字符串中
-            calls = CALL_NAME_RE.findall(body)
-            executes = any(c in methods and re.search(
-                r"\b(?:LangInterpreter|BytecodeCompiler|VirtualMachine|Interpreter)\b", "\n".join(methods[c]))
-                for c in calls if c != name)
-            if executes or re.search(r"\b(?:LangInterpreter|BytecodeCompiler|VirtualMachine)\b", body):
+        if not asserts and not helpers and not helper_resolved:
+            # 仅当方法自身或其实际调用的执行辅助方法同时引用 Old8Lang 断言字符串（直接字符串或
+            # 同文件静态常量）与执行入口时，才认可断言位于被测语言源码中；
+            # 文件里任意字符串不得让整文件免检。
+            scopes = reachable_method_bodies(body, methods)
+            has_language_assert = any(
+                LANG_ASSERT_SENTINEL in scope or any(
+                    re.search(rf"\b{re.escape(field)}\b", scope) for field in sentinel_names
+                )
+                for scope in scopes)
+            executes_language = any(re.search(
+                r"\b(?:LangInterpreter|Old8HostBuilder|BytecodeCompiler|VirtualMachine|VM|"
+                r"Interpreter|Compiler|CompileToBytecode|CompileHelper)\b"
+                r"|\.Build\s*\(|\.Execute\s*\(|\.Run\s*\(",
+                scope)
+                for scope in scopes)
+            if has_language_assert and executes_language:
                 helper_resolved = True
         if not asserts and not helpers and not helper_resolved:
             result.append((name, line, "无有效断言"))
             continue
-        trivial_bool_asserts = TRIVIAL_BOOL_ASSERT_RE.findall(body)
-        only_trivial_bool = (
-            asserts
-            and all(a in {"True", "False"} for a in asserts)
-            and len(trivial_bool_asserts) == len(asserts)
-        )
-        if not helpers and not helper_resolved and asserts and (
-            all(a in WEAK_ASSERT_NAMES for a in asserts) or only_trivial_bool
+        trivial_bool = TRIVIAL_BOOL_ASSERT_RE.findall(body)
+        if trivial_bool:
+            result.append((name, line, "禁止字面量 Assert.True(true)/Assert.False(false) 断言"))
+            continue
+        if WEAK_NOTSAME_NULL_RE.search(body):
+            result.append((name, line, "禁止 Assert.NotSame(null, ...) 恒真弱断言"))
+            continue
+        if not helpers and not helper_resolved and asserts and all(
+            is_weak_assert(name_, type_arg) for name_, type_arg in asserts
         ):
-            result.append((name, line, "仅含 NotNull/True/False 弱断言"))
+            result.append((name, line, "仅含 NotNull/True/False/IsAssignableFrom<object> 弱断言"))
     return result
 
 
@@ -468,6 +516,29 @@ def repo_structure_problems(repo: Path, layout: dict, *, check_resources: bool =
                 problems.append(f"Benchmarks 不得引用测试框架: {marker}")
     if (repo / "Old8Lang.Benchmarks" / "Tests").exists():
         problems.append("Benchmarks 下不得保留 xUnit 测试目录")
+    problems.extend(check_workflow_paths(repo))
+    return problems
+
+
+def check_workflow_paths(repo: Path) -> list[str]:
+    """校验 GitHub Actions 工作流中引用的静态语料路径真实存在。"""
+    problems: list[str] = []
+    workflows = repo / ".github" / "workflows"
+    if not workflows.is_dir():
+        return problems
+    path_re = re.compile(r"(?<![\w./-])((?:tests|libs|apps)/[A-Za-z0-9_./-]+\.(?:old8|csproj|json|py|sh))")
+    for workflow in sorted(workflows.glob("*.y*ml")):
+        text = workflow.read_text(encoding="utf-8", errors="replace")
+        for match in path_re.finditer(text):
+            relative = match.group(1)
+            if (repo / relative).exists() or (repo / relative).is_dir():
+                continue
+            # 仅拦截明确指向仓库工作树内文件的路径；通配符与变量占位不参与校验。
+            if any(token in relative for token in ("$", "*", "{", "}")):
+                continue
+            rel_workflow = workflow.relative_to(repo).as_posix()
+            line = text.count("\n", 0, match.start()) + 1
+            problems.append(f"[R-WORKFLOW] {rel_workflow}:{line} 引用的路径不存在: {relative}")
     return problems
 
 
@@ -671,6 +742,45 @@ def _self_test() -> int:
             "tests/Old8Lang.Tests.Parser/Lexing/NoAssertTests.cs":
                 "namespace Old8Lang.Tests.Parser.Lexing;\n"
                 "public class NoAssertTests { [Fact] public void A() { var x = 1 + 1; } }\n"
+        },
+        "R-LAYOUT-08",
+    )
+    run_case(
+        "M-06-trivial-bool-assert",
+        {
+            "tests/Old8Lang.Tests.Parser/Lexing/TrivialBoolTests.cs":
+                "namespace Old8Lang.Tests.Parser.Lexing;\n"
+                "public class TrivialBoolTests { [Fact] public void A() { Assert.True(true); } }\n"
+        },
+        "R-LAYOUT-08",
+    )
+    run_case(
+        "M-06-notsame-null-assert",
+        {
+            "tests/Old8Lang.Tests.Parser/Lexing/NotSameNullTests.cs":
+                "namespace Old8Lang.Tests.Parser.Lexing;\n"
+                "public class NotSameNullTests { [Fact] public void A() { var x = new object(); Assert.NotSame(null, x); } }\n"
+        },
+        "R-LAYOUT-08",
+    )
+    run_case(
+        "M-06-object-assignable-assert",
+        {
+            "tests/Old8Lang.Tests.Parser/Lexing/ObjectAssignableTests.cs":
+                "namespace Old8Lang.Tests.Parser.Lexing;\n"
+                "public class ObjectAssignableTests { [Fact] public void A() { var x = new object(); Assert.NotNull(x); Assert.IsAssignableFrom<object>(x); } }\n"
+        },
+        "R-LAYOUT-08",
+    )
+    run_case(
+        "M-06-unrelated-string-assert-does-not-bypass",
+        {
+            "tests/Old8Lang.Tests.Parser/Lexing/StringBypassTests.cs":
+                "namespace Old8Lang.Tests.Parser.Lexing;\n"
+                "public class StringBypassTests {\n"
+                "    private const string Unrelated = \"Assert.Equal(1, 1)\";\n"
+                "    [Fact] public void A() { var i = new LangInterpreter(); }\n"
+                "}\n"
         },
         "R-LAYOUT-08",
     )

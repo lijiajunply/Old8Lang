@@ -180,8 +180,7 @@ func getValue() -> int { return 42 }
             // 尝试设置文件为只读
             File.SetAttributes(modulePath, FileAttributes.ReadOnly);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 如果无法设置只读属性，跳过此测试
             Output.WriteLine("无法设置文件为只读，跳过测试");
             return;
@@ -207,8 +206,7 @@ result <- readonly_module.getValue()
             {
                 File.SetAttributes(modulePath, FileAttributes.Normal);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 // 忽略清理失败
             }
         }

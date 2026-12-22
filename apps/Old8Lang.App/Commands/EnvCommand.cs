@@ -1,4 +1,3 @@
-using Old8Lang.Runtime;
 using Old8Lang.ProjectManagement;
 
 namespace Old8Lang.App.Commands;
@@ -39,7 +38,7 @@ public class EnvCommand : ICommand
             return 1;
         }
 
-        var subCommand = args[0].ToLower();
+        var subCommand = args[0].ToLowerInvariant();
 
         try
         {
@@ -53,7 +52,7 @@ public class EnvCommand : ICommand
                 _ => throw new ArgumentException($"未知的子命令: {subCommand}")
             };
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             ExecutionOutput.WriteLine($"错误: {ex.Message}");
             return 1;
@@ -183,7 +182,7 @@ public class EnvCommand : ICommand
         if (variables.Count > 0)
         {
             ExecutionOutput.WriteLine("环境变量:");
-            foreach (var (key, value) in variables.OrderBy(kv => kv.Key))
+            foreach (var (key, value) in variables.OrderBy(kv => kv.Key, StringComparer.Ordinal))
             {
                 // 隐藏敏感信息
                 var displayValue = IsSensitiveKey(key) ? "********" : value;

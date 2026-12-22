@@ -3,7 +3,6 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
-using Old8Lang.Error;
 using Old8Lang.LangParser;
 using Old8Lang.Syntax;
 
@@ -19,12 +18,12 @@ namespace Old8Lang.AsyncGeneration;
 /// <c>AwaitExpression</c> 提升到语句前的临时变量赋值（<c>__async_await_tmp_N &lt;- ...</c>），
 /// 并直接保留原始 <see cref="AwaitExpression"/> 实例引用，确保挂起点位于栈空位置且索引映射不变。
 /// </remarks>
-internal sealed partial class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
+internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
 {
     /// <summary>await 求值顺序展开时合成临时变量的名字前缀（不属于用户块作用域）。</summary>
     public const string TempVariablePrefix = "<>__async_tmp_";
 
-    private int _tempCounter;
+    internal int TempCounter { get; set; }
 
     public BlockStatement LowerBlock(BlockStatement block)
     {
@@ -252,7 +251,7 @@ internal sealed partial class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
         }
     }
 
-    private void LowerStatementInto(OldStatement stmt, List<IOldLangTree> output)
+    internal void LowerStatementInto(OldStatement stmt, List<IOldLangTree> output)
     {
         switch (stmt)
         {
@@ -264,8 +263,8 @@ internal sealed partial class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
             {
                 if (setStmt.LeftExpression is not null)
                 {
-                    var loweredLeft = LowerExpression(setStmt.LeftExpression, output, hoistDirectAwait: false);
-                    var loweredValue = LowerExpression(setStmt.Value, output, hoistDirectAwait: true);
+                    var loweredLeft = this.LowerExpression(setStmt.LeftExpression, output, hoistDirectAwait: false);
+                    var loweredValue = this.LowerExpression(setStmt.Value, output, hoistDirectAwait: true);
                     output.Add(new SetStatement(loweredLeft, loweredValue, setStmt.Position));
                 }
                 else if (setStmt.Value is AwaitExpression directAwait && !ContainsAwait(directAwait.Expression))
@@ -274,7 +273,7 @@ internal sealed partial class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
                 }
                 else
                 {
-                    var loweredValue = LowerExpression(setStmt.Value, output, hoistDirectAwait: false);
+                    var loweredValue = this.LowerExpression(setStmt.Value, output, hoistDirectAwait: false);
                     output.Add(setStmt.DestructuringPattern is not null
                         ? new SetStatement(setStmt.DestructuringPattern, loweredValue, setStmt.Position)
                         : new SetStatement(setStmt.Id!, loweredValue, setStmt.Position));
@@ -291,7 +290,7 @@ internal sealed partial class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
                 }
                 else
                 {
-                    var loweredExpr = LowerExpression(funcRunStmt.Expression, output, hoistDirectAwait: false);
+                    var loweredExpr = this.LowerExpression(funcRunStmt.Expression, output, hoistDirectAwait: false);
                     output.Add(new FuncRunStatement(loweredExpr, funcRunStmt.Position));
                 }
 
@@ -307,7 +306,7 @@ internal sealed partial class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
                 }
                 else
                 {
-                    var loweredExpr = LowerExpression(returnStmt.Expression, output, hoistDirectAwait: false);
+                    var loweredExpr = this.LowerExpression(returnStmt.Expression, output, hoistDirectAwait: false);
                     output.Add(new ReturnStatement(loweredExpr, returnStmt.Position));
                 }
 
@@ -328,13 +327,13 @@ internal sealed partial class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
                 }
                 else if (throwStmt.CauseExpression is null)
                 {
-                    var loweredExpr = LowerExpression(throwStmt.Expression!, output, hoistDirectAwait: false);
+                    var loweredExpr = this.LowerExpression(throwStmt.Expression!, output, hoistDirectAwait: false);
                     output.Add(new ThrowStatement(loweredExpr, throwStmt.Position));
                 }
                 else
                 {
-                    var loweredExpr = LowerExpression(throwStmt.Expression!, output, hoistDirectAwait: true);
-                    var loweredCause = LowerExpression(throwStmt.CauseExpression, output, hoistDirectAwait: true);
+                    var loweredExpr = this.LowerExpression(throwStmt.Expression!, output, hoistDirectAwait: true);
+                    var loweredCause = this.LowerExpression(throwStmt.CauseExpression, output, hoistDirectAwait: true);
                     output.Add(new ThrowStatement(loweredExpr, loweredCause, throwStmt.FromPosition, throwStmt.Position));
                 }
 
@@ -349,7 +348,7 @@ internal sealed partial class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
                 }
                 else
                 {
-                    var loweredExpr = LowerExpression(yieldStmt.YieldExpression, output, hoistDirectAwait: false);
+                    var loweredExpr = this.LowerExpression(yieldStmt.YieldExpression, output, hoistDirectAwait: false);
                     output.Add(new YieldStatement(loweredExpr, yieldStmt.Position));
                 }
 
@@ -361,7 +360,7 @@ internal sealed partial class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
                 return;
 
             case WhileStatement whileStmt:
-                LowerWhileStatementInto(whileStmt, output);
+                this.LowerWhileStatementInto(whileStmt, output);
                 return;
 
             case ForStatement forStmt:
@@ -378,7 +377,7 @@ internal sealed partial class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
                     var outerStmts = new List<IOldLangTree>();
                     LowerStatementInto(forStmt.Init, outerStmts);
                     var loopBody = new List<IOldLangTree>();
-                    var loweredCond = LowerExpression(forStmt.Condition, loopBody, hoistDirectAwait: true);
+                    var loweredCond = this.LowerExpression(forStmt.Condition, loopBody, hoistDirectAwait: true);
                     var breakBlock = new BlockStatement([new BreakStatement(forStmt.Position)], forStmt.Position);
                     var negated = new Operation(null, LangTokenType.Exclamation, loweredCond, forStmt.Position);
                     loopBody.Add(new IfStatement(new IfChild(negated, breakBlock, forStmt.Position), [], null, forStmt.Position));
@@ -399,7 +398,7 @@ internal sealed partial class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
 
             case ForInStatement forInStmt:
             {
-                var loweredExpr = LowerExpression(forInStmt.Expression, output, hoistDirectAwait: true);
+                var loweredExpr = this.LowerExpression(forInStmt.Expression, output, hoistDirectAwait: true);
                 var loweredBody = LowerSingleStatement(forInStmt.Body);
                 var additionalIds = forInStmt.Ids.Count > 1 ? forInStmt.Ids.Skip(1).ToList() : null;
                 output.Add(new ForInStatement(forInStmt.Id, loweredExpr, loweredBody, forInStmt.Position, additionalIds));
@@ -408,7 +407,7 @@ internal sealed partial class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
 
             case AsyncForInStatement asyncForInStmt:
             {
-                var loweredExpr = LowerExpression(asyncForInStmt.Expression, output, hoistDirectAwait: false);
+                var loweredExpr = this.LowerExpression(asyncForInStmt.Expression, output, hoistDirectAwait: false);
                 var loweredBody = LowerSingleStatement(asyncForInStmt.Body);
                 var additionalIds = asyncForInStmt.Ids.Count > 1 ? asyncForInStmt.Ids.Skip(1).ToList() : null;
                 output.Add(new AsyncForInStatement(asyncForInStmt.Id, loweredExpr, loweredBody, asyncForInStmt.Position, additionalIds));
@@ -417,7 +416,7 @@ internal sealed partial class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
 
             case SwitchStatement switchStmt:
             {
-                var loweredExpr = LowerExpression(switchStmt.SwitchExpression, output, hoistDirectAwait: true);
+                var loweredExpr = this.LowerExpression(switchStmt.SwitchExpression, output, hoistDirectAwait: true);
                 var loweredCases = switchStmt.SwitchCaseList
                     .Select(c => new CaseStatement(
                         c.Expression,
@@ -456,7 +455,7 @@ internal sealed partial class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
 
             case UsingStatement usingStmt:
             {
-                var loweredResource = LowerExpression(usingStmt.ResourceExpression, output, hoistDirectAwait: false);
+                var loweredResource = this.LowerExpression(usingStmt.ResourceExpression, output, hoistDirectAwait: false);
                 var loweredBody = LowerBlock(usingStmt.BlockStatement);
                 output.Add(new UsingStatement(usingStmt.VariableName, loweredResource, loweredBody,
                     usingStmt.Position, usingStmt.VariablePosition));
@@ -469,7 +468,7 @@ internal sealed partial class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
         }
     }
 
-    private OldStatement LowerSingleStatement(OldStatement stmt)
+    internal OldStatement LowerSingleStatement(OldStatement stmt)
     {
         if (stmt is BlockStatement block)
         {
@@ -489,9 +488,9 @@ internal sealed partial class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
     private void LowerIfStatementInto(IfStatement ifStmt, List<IOldLangTree> output)
     {
         var children = ifStmt.Children.ToList();
-        if (children.Any(c => ContainsAwait(c.Condition) && ContainsPatternBinding(c.Condition)))
+        if (children.Any(c => ContainsAwait(c.Condition) && this.ContainsPatternBinding(c.Condition)))
         {
-            LowerPatternAwaitIfStatement(ifStmt, children, output);
+            this.LowerPatternAwaitIfStatement(ifStmt, children, output);
             return;
         }
 
@@ -506,7 +505,7 @@ internal sealed partial class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
             {
                 var branch = children[i];
                 var branchStmts = new List<IOldLangTree>();
-                var cond = LowerExpression(branch.Condition, branchStmts, hoistDirectAwait: true);
+                var cond = this.LowerExpression(branch.Condition, branchStmts, hoistDirectAwait: true);
                 branchStmts.Add(new IfStatement(
                     new IfChild(cond, LowerBlock(branch.Block), branch.Position),
                     [],
@@ -516,7 +515,7 @@ internal sealed partial class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
             }
 
             var first = children[0];
-            var firstCond = LowerExpression(first.Condition, output, hoistDirectAwait: true);
+            var firstCond = this.LowerExpression(first.Condition, output, hoistDirectAwait: true);
             output.Add(new IfStatement(
                 new IfChild(firstCond, LowerBlock(first.Block), first.Position),
                 [],
@@ -526,7 +525,7 @@ internal sealed partial class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
         }
 
         var head = children[0];
-        var loweredHeadCond = LowerExpression(head.Condition, output, hoistDirectAwait: true);
+        var loweredHeadCond = this.LowerExpression(head.Condition, output, hoistDirectAwait: true);
         var loweredHead = new IfChild(loweredHeadCond, LowerBlock(head.Block), head.Position);
         var loweredElifs = children.Skip(1)
             .Select(c => (IfChild?)new IfChild(c.Condition, LowerBlock(c.Block), c.Position))
@@ -534,4 +533,3 @@ internal sealed partial class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
         output.Add(new IfStatement(loweredHead, loweredElifs, loweredElse, ifStmt.Position));
     }
 }
-

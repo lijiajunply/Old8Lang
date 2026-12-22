@@ -28,8 +28,7 @@ public class SessionProtocolCliTests : IDisposable
                 Directory.Delete(_tempDir, recursive: true);
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略清理
         }
     }
@@ -165,12 +164,9 @@ public class SessionProtocolCliTests : IDisposable
     private sealed class SessionProcess : IAsyncDisposable
     {
         private readonly Process _process;
-        private readonly string _workingDirectory;
-        private readonly List<SessionEventLine> _buffered = [];
 
         public SessionProcess(string workingDirectory)
         {
-            _workingDirectory = workingDirectory;
             var psi = new ProcessStartInfo("dotnet")
             {
                 WorkingDirectory = workingDirectory,
@@ -337,7 +333,7 @@ public class SessionProtocolCliTests : IDisposable
                 else if (id == cancelId) cancel = result;
             }
 
-            return (execute!, ping!, cancel!, order);
+            return (execute, ping, cancel, order);
         }
 
         public async Task<(bool SawInput, SessionResult Execute)> CancelWaitingForInputAsync(
@@ -466,8 +462,7 @@ public class SessionProtocolCliTests : IDisposable
                     await _process.WaitForExitAsync();
                 }
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or ObjectDisposedException) {
                 // 忽略清理失败
             }
 

@@ -12,83 +12,6 @@ namespace Old8Lang.AST.Expression.Intermediates;
 /// </summary>
 internal static class MatchCaseRuntimeExtensions
 {
-    /// <summary>
-    /// 检查给定的值是否匹配当前 case
-    /// </summary>
-    /// <param name="node">case 分支</param>
-    /// <param name="value">要匹配的值</param>
-    /// <param name="manager">变量管理器</param>
-    /// <param name="boundValues">输出绑定的变量字典（变量名 -> 值）</param>
-    /// <returns>是否匹配</returns>
-    internal static bool IsMatch(this MatchCase node, LangValueType value, VariateManager manager,
-        out Dictionary<string, LangValueType>? boundValues)
-    {
-        boundValues = null;
-
-        switch (node.Type)
-        {
-            case PatternType.Wildcard:
-                // 通配符匹配所有值
-                return true;
-
-            case PatternType.VariableBinding:
-                // 变量绑定匹配所有值，并绑定变量
-                if (node.BindingVariable is not null)
-                {
-                    boundValues = new Dictionary<string, LangValueType>
-                    {
-                        [node.BindingVariable] = value
-                    };
-                }
-                return true;
-
-            case PatternType.Value:
-                // 无负载联合标签：先按声明/标签匹配，兼容省略泛型实参的写法；非 union 目标回退值匹配。
-                if (node.UnionPattern is not null && MatchStructural(node.UnionPattern, node, value, manager, out boundValues))
-                    return true;
-                // 值匹配：计算 pattern 表达式并比较
-                if (node.Pattern is not null)
-                {
-                    var patternValue = node.Pattern.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                    if (!value.Equal(patternValue))
-                        return false;
-                    if (node.GuardCondition is not null)
-                    {
-                        var guardResult = node.GuardCondition.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                        return guardResult is BoolLangValue { Value: true };
-                    }
-                    return true;
-                }
-                return false;
-
-            case PatternType.Tuple:
-                // 元组解构匹配
-                return MatchTuple(node, value, manager, out boundValues);
-
-            case PatternType.TypeMatch:
-                // 类型匹配（带可选守卫条件）
-                return MatchType(node, value, manager, out boundValues);
-
-            case PatternType.Object:
-                // 对象结构模式（带可选守卫条件）
-                return MatchStructural(node.ObjectPattern, node, value, manager, out boundValues);
-
-            case PatternType.List:
-                // 列表结构模式（带可选守卫条件）
-                return MatchStructural(node.ListPattern, node, value, manager, out boundValues);
-
-            case PatternType.Union:
-                // 联合标签构造模式（带可选守卫条件）
-                return MatchStructural(node.UnionPattern, node, value, manager, out boundValues);
-
-            case PatternType.Range:
-                // 范围匹配
-                return MatchRange(node, value, manager);
-
-            default:
-                return false;
-        }
-    }
 
     /// <summary>
     /// 执行元组解构匹配
@@ -318,7 +241,7 @@ internal static class MatchCaseRuntimeExtensions
     /// </summary>
     private static bool CheckTypeMatch(LangValueType value, string typeAnnotation)
     {
-        return typeAnnotation.ToLower() switch
+        return typeAnnotation.ToLowerInvariant() switch
         {
             "int" => value is IntLangValue,
             "double" => value is DoubleLangValue,
@@ -362,5 +285,84 @@ internal static class MatchCaseRuntimeExtensions
     private static List<LangValueType> FlattenTuple(TupleLangValue tuple)
     {
         return [.. tuple.GetItems()];
+    }
+    extension(MatchCase node)
+    {
+        /// <summary>
+        /// 检查给定的值是否匹配当前 case
+        /// </summary>
+        /// <param name="value">要匹配的值</param>
+        /// <param name="manager">变量管理器</param>
+        /// <param name="boundValues">输出绑定的变量字典（变量名 -> 值）</param>
+        /// <returns>是否匹配</returns>
+        internal bool IsMatch(LangValueType value, VariateManager manager,
+            out Dictionary<string, LangValueType>? boundValues)
+        {
+            boundValues = null;
+
+            switch (node.Type)
+            {
+                case PatternType.Wildcard:
+                    // 通配符匹配所有值
+                    return true;
+
+                case PatternType.VariableBinding:
+                    // 变量绑定匹配所有值，并绑定变量
+                    if (node.BindingVariable is not null)
+                    {
+                        boundValues = new Dictionary<string, LangValueType>
+                        {
+                            [node.BindingVariable] = value
+                        };
+                    }
+                    return true;
+
+                case PatternType.Value:
+                    // 无负载联合标签：先按声明/标签匹配，兼容省略泛型实参的写法；非 union 目标回退值匹配。
+                    if (node.UnionPattern is not null && MatchStructural(node.UnionPattern, node, value, manager, out boundValues))
+                        return true;
+                    // 值匹配：计算 pattern 表达式并比较
+                    if (node.Pattern is not null)
+                    {
+                        var patternValue = node.Pattern.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                        if (!value.Equal(patternValue))
+                            return false;
+                        if (node.GuardCondition is not null)
+                        {
+                            var guardResult = node.GuardCondition.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                            return guardResult is BoolLangValue { Value: true };
+                        }
+                        return true;
+                    }
+                    return false;
+
+                case PatternType.Tuple:
+                    // 元组解构匹配
+                    return MatchTuple(node, value, manager, out boundValues);
+
+                case PatternType.TypeMatch:
+                    // 类型匹配（带可选守卫条件）
+                    return MatchType(node, value, manager, out boundValues);
+
+                case PatternType.Object:
+                    // 对象结构模式（带可选守卫条件）
+                    return MatchStructural(node.ObjectPattern, node, value, manager, out boundValues);
+
+                case PatternType.List:
+                    // 列表结构模式（带可选守卫条件）
+                    return MatchStructural(node.ListPattern, node, value, manager, out boundValues);
+
+                case PatternType.Union:
+                    // 联合标签构造模式（带可选守卫条件）
+                    return MatchStructural(node.UnionPattern, node, value, manager, out boundValues);
+
+                case PatternType.Range:
+                    // 范围匹配
+                    return MatchRange(node, value, manager);
+
+                default:
+                    return false;
+            }
+        }
     }
 }

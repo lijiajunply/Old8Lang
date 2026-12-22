@@ -57,7 +57,7 @@ public partial class BytecodeVisitor
         Emit(OpCode.Jump, -1);
 
         // 处理 catch 块 (实现手动分发逻辑)
-        string? exceptionVariable = "<exception_dispatch>";
+        string exceptionVariable = "<exception_dispatch>";
         int exceptionVariableIndex = _compiler.AllocateLocal(exceptionVariable);
 
         int elseStart = -1;

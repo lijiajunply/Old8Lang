@@ -868,12 +868,12 @@ public partial class ExceptionBaselineCrossModeTests
         var canceled = new TaskCompletionSource<object[]>();
         canceled.SetCanceled();
 
-        var awaitable = Old8Lang.InstanceMethods.Core.IlRuntimeFunctions.ToAwaitableTask(canceled.Task);
+        var awaitable = InstanceMethods.Core.IlRuntimeFunctions.ToAwaitableTask(canceled.Task);
         var exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await awaitable);
-        Assert.IsNotType<Old8Lang.Error.OperationCancelledError>(exception);
+        Assert.IsNotType<Error.OperationCancelledError>(exception);
 
         var syncException = Assert.ThrowsAny<OperationCanceledException>(() =>
-            Old8Lang.AST.Expression.Value.TaskLangValue.AwaitWhenAllResult(canceled.Task));
-        Assert.IsNotType<Old8Lang.Error.OperationCancelledError>(syncException);
+            AST.Expression.Value.TaskLangValue.AwaitWhenAllResult(canceled.Task));
+        Assert.IsNotType<Error.OperationCancelledError>(syncException);
     }
 }

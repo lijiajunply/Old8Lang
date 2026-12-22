@@ -3,6 +3,7 @@ using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Old8Lang.Ide.Core.Documents;
+using static Old8Lang.Ide.ViewModels.ProjectJsonEditHelpers;
 
 namespace Old8Lang.Ide.ViewModels;
 
@@ -23,24 +24,46 @@ public partial class ProjectFormViewModel : ViewModelBase
 
     public bool IsApplyingEdit => _suppress;
 
+    internal bool Suppress
+    {
+        get => _suppress;
+        set => _suppress = value;
+    }
+
+    internal string DocumentText => _tab.Document.Text;
+    internal string DocumentFilePath => _tab.FilePath;
+
     public event Action<ProjectScriptEntry>? RunScriptRequested;
 
     public event Action<string>? OpenFileRequested;
 
-    [ObservableProperty] private bool _isWritable = true;
-    [ObservableProperty] private string _validationMessage = "";
-    [ObservableProperty] private string _mainEntryWarning = "";
+    [ObservableProperty]
+    public partial bool IsWritable { get; set; } = true;
+    [ObservableProperty]
+    public partial string ValidationMessage { get; set; } = "";
+    [ObservableProperty]
+    public partial string MainEntryWarning { get; set; } = "";
 
-    [ObservableProperty] private string _projectName = "";
-    [ObservableProperty] private string _version = "";
-    [ObservableProperty] private string _description = "";
-    [ObservableProperty] private string _author = "";
-    [ObservableProperty] private string _license = "";
-    [ObservableProperty] private string _projectUrl = "";
-    [ObservableProperty] private string _main = "";
-    [ObservableProperty] private string _framework = "";
-    [ObservableProperty] private string _registry = "";
-    [ObservableProperty] private string _runtime = "interpreter";
+    [ObservableProperty]
+    public partial string ProjectName { get; set; } = "";
+    [ObservableProperty]
+    public partial string Version { get; set; } = "";
+    [ObservableProperty]
+    public partial string Description { get; set; } = "";
+    [ObservableProperty]
+    public partial string Author { get; set; } = "";
+    [ObservableProperty]
+    public partial string License { get; set; } = "";
+    [ObservableProperty]
+    public partial string ProjectUrl { get; set; } = "";
+    [ObservableProperty]
+    public partial string Main { get; set; } = "";
+    [ObservableProperty]
+    public partial string Framework { get; set; } = "";
+    [ObservableProperty]
+    public partial string Registry { get; set; } = "";
+    [ObservableProperty]
+    public partial string Runtime { get; set; } = "interpreter";
 
     public IReadOnlyList<string> RuntimeOptions { get; } = ["interpreter", "vm", "il"];
     public IReadOnlyList<string> LogLevelOptions { get; } = ["debug", "info", "warning", "error"];
@@ -50,21 +73,36 @@ public partial class ProjectFormViewModel : ViewModelBase
     public ObservableCollection<string> Environments { get; } = [];
     public ObservableCollection<ProjectEnvVariableRow> EnvironmentVariables { get; } = [];
 
-    [ObservableProperty] private string? _selectedEnvironment;
-    [ObservableProperty] private string _envRuntime = "";
-    [ObservableProperty] private string _envLogLevel = "";
-    [ObservableProperty] private bool _envDebug;
-    [ObservableProperty] private string _newScriptName = "";
-    [ObservableProperty] private string _newScriptCommand = "";
-    [ObservableProperty] private string _newEnvKey = "";
-    [ObservableProperty] private string _newEnvValue = "";
-    [ObservableProperty] private string _newEnvironmentName = "";
-    [ObservableProperty] private string _newPackageId = "";
-    [ObservableProperty] private string _newPackageVersion = "";
-    [ObservableProperty] private bool _newPackageIsDev;
-    [ObservableProperty] private bool _showDiff;
-    [ObservableProperty] private string _diffPreview = "";
-    [ObservableProperty] private string _statusMessage = "";
+    [ObservableProperty]
+    public partial string? SelectedEnvironment { get; set; }
+    [ObservableProperty]
+    public partial string EnvRuntime { get; set; } = "";
+    [ObservableProperty]
+    public partial string EnvLogLevel { get; set; } = "";
+    [ObservableProperty]
+    public partial bool EnvDebug { get; set; }
+    [ObservableProperty]
+    public partial string NewScriptName { get; set; } = "";
+    [ObservableProperty]
+    public partial string NewScriptCommand { get; set; } = "";
+    [ObservableProperty]
+    public partial string NewEnvKey { get; set; } = "";
+    [ObservableProperty]
+    public partial string NewEnvValue { get; set; } = "";
+    [ObservableProperty]
+    public partial string NewEnvironmentName { get; set; } = "";
+    [ObservableProperty]
+    public partial string NewPackageId { get; set; } = "";
+    [ObservableProperty]
+    public partial string NewPackageVersion { get; set; } = "";
+    [ObservableProperty]
+    public partial bool NewPackageIsDev { get; set; }
+    [ObservableProperty]
+    public partial bool ShowDiff { get; set; }
+    [ObservableProperty]
+    public partial string DiffPreview { get; set; } = "";
+    [ObservableProperty]
+    public partial string StatusMessage { get; set; } = "";
 
     partial void OnProjectNameChanged(string value) => ApplyString(["projectName"], value);
     partial void OnVersionChanged(string value) => ApplyString(["version"], value);
@@ -111,141 +149,6 @@ public partial class ProjectFormViewModel : ViewModelBase
         foreach (var variable in EnvironmentVariables)
         {
             variable.IsRevealed = false;
-        }
-    }
-
-    public void ReloadFromText()
-    {
-        var index = JsonSourceIndex.Parse(_tab.Document.Text);
-        if (!index.IsValid)
-        {
-            IsWritable = false;
-            var line = index.ErrorOffset >= 0 ? JsonSourceIndex.LineFromOffset(_tab.Document.Text, index.ErrorOffset) + 1 : 0;
-            ValidationMessage = line > 0
-                ? $"JSON 无效（第 {line} 行）：{index.ErrorMessage}；表单已暂停写入"
-                : $"JSON 无效：{index.ErrorMessage}；表单已暂停写入";
-            return;
-        }
-
-        if (index.DuplicateKeys.Count > 0)
-        {
-            IsWritable = false;
-            var duplicate = index.DuplicateKeys[0];
-            var line = JsonSourceIndex.LineFromOffset(_tab.Document.Text, duplicate.SecondKeyStart) + 1;
-            ValidationMessage = $"重复的键 “{duplicate.Key}”（第 {line} 行）；表单已暂停写入，请先在源码中合并";
-            return;
-        }
-
-        IsWritable = true;
-        ValidationMessage = "";
-
-        var previousEnvironment = SelectedEnvironment;
-        _suppress = true;
-        try
-        {
-            ProjectName = ReadString(index, "projectName");
-            Version = ReadString(index, "version");
-            Description = ReadString(index, "description");
-            Author = ReadString(index, "author");
-            License = ReadString(index, "license");
-            ProjectUrl = ReadString(index, "projectUrl");
-            Main = ReadString(index, "main");
-            Framework = ReadString(index, "framework");
-            Registry = ReadString(index, "registry");
-            Runtime = ReadString(index, "old8lang", "runtime") is { Length: > 0 } rt ? rt : "interpreter";
-
-            RebuildScripts(index);
-            RebuildDependencies(index);
-            RebuildEnvironments(index, previousEnvironment);
-            UpdateMainEntryWarning();
-        }
-        finally
-        {
-            _suppress = false;
-        }
-    }
-
-    private void RebuildScripts(JsonSourceIndex index)
-    {
-        Scripts.Clear();
-        var entries = ProjectScriptIndex.Parse(_tab.Document.Text);
-        foreach (var entry in entries)
-        {
-            Scripts.Add(new ProjectScriptFormRow(this, entry));
-        }
-    }
-
-    private void RebuildDependencies(JsonSourceIndex index)
-    {
-        Dependencies.Clear();
-        var references = index.FindBySegments("references");
-        if (references is not { Kind: JsonValueKind.Array }) return;
-
-        for (var i = 0; i < references.Children.Count; i++)
-        {
-            var item = references.Children[i];
-            if (item.Kind != JsonValueKind.Object) continue;
-            var packageId = item.Children.FirstOrDefault(c => c.Key == "packageId")?.StringValue ?? "";
-            var version = item.Children.FirstOrDefault(c => c.Key == "version")?.StringValue ?? "";
-            var isDev = item.Children.FirstOrDefault(c => c.Key == "isDevDependency")?.Kind == JsonValueKind.True;
-            Dependencies.Add(new DependencyFormRow(this, i, packageId, version, isDev));
-        }
-    }
-
-    private void RebuildEnvironments(JsonSourceIndex index, string? previous)
-    {
-        Environments.Clear();
-        var environments = index.FindBySegments("old8lang", "environments");
-        if (environments is { Kind: JsonValueKind.Object })
-        {
-            foreach (var env in environments.Children.Where(c => c.Kind == JsonValueKind.Object))
-            {
-                if (env.Key is not null) Environments.Add(env.Key);
-            }
-        }
-
-        var target = previous is not null && Environments.Contains(previous)
-            ? previous
-            : Environments.FirstOrDefault();
-        SelectedEnvironment = target;
-        if (target is not null)
-        {
-            LoadEnvironmentSection(target);
-        }
-        else
-        {
-            EnvironmentVariables.Clear();
-            EnvRuntime = "";
-            EnvLogLevel = "";
-            EnvDebug = false;
-        }
-    }
-
-    private void LoadEnvironmentSection(string environment)
-    {
-        var index = JsonSourceIndex.Parse(_tab.Document.Text);
-        var prefix = new[] { "old8lang", "environments", environment };
-        _suppress = true;
-        try
-        {
-            EnvRuntime = ReadString(index, [.. prefix, "runtime"]);
-            EnvLogLevel = ReadString(index, [.. prefix, "logLevel"]);
-            EnvDebug = index.FindBySegments([.. prefix, "debug"])?.Kind == JsonValueKind.True;
-
-            EnvironmentVariables.Clear();
-            var envValues = index.FindBySegments([.. prefix, "env"]);
-            if (envValues is { Kind: JsonValueKind.Object })
-            {
-                foreach (var item in envValues.Children)
-                {
-                    if (item.Key is null || item.Kind != JsonValueKind.String) continue;
-                    EnvironmentVariables.Add(new ProjectEnvVariableRow(this, environment, item.Key, item.StringValue ?? ""));
-                }
-            }
-        }
-        finally
-        {
-            _suppress = false;
         }
     }
 
@@ -376,113 +279,303 @@ public partial class ProjectFormViewModel : ViewModelBase
             row.Key = row.OriginalKey;
         }
     }
-}
 
+    public void ReloadFromText() => ProjectFormReloader.Reload(this);
 
-public partial class ProjectScriptFormRow : ViewModelBase
-{
-    private readonly ProjectFormViewModel _form;
+    private void LoadEnvironmentSection(string environment) =>
+        ProjectFormReloader.LoadEnvironmentSection(this, environment);
 
-    public ProjectScriptFormRow(ProjectFormViewModel form, ProjectScriptEntry entry)
+    public void RemoveEnvironmentVariable(ProjectEnvVariableRow row)
     {
-        _form = form;
-        IsEnvironment = entry.IsEnvironmentScript;
-        EnvironmentName = entry.EnvironmentName;
-        OriginalName = entry.Name;
-        _name = entry.Name;
-        _command = entry.Command;
-        KeyLine = entry.KeyLine;
-    }
+        if (_suppress || !IsWritable) return;
+        var removed = ApplyEdit(editor => editor.TryRemoveProperty(
+            ["old8lang", "environments", row.EnvironmentName, "env"], row.OriginalKey, out var updated, out var error)
+            ? (true, updated, null)
+            : (false, editor.Text, error));
 
-    public bool IsEnvironment { get; }
-    public string? EnvironmentName { get; }
-    public string OriginalName { get; set; }
-    public int KeyLine { get; }
-
-    [ObservableProperty] private string _name;
-    [ObservableProperty] private string _command;
-
-    public bool CanRun => !IsEnvironment && !string.IsNullOrWhiteSpace(Command);
-    public string RunHint => IsEnvironment
-        ? "环境内脚本：当前 CLI 不合并执行，仅可查看与编辑"
-        : "在项目根目录执行 old8lang run " + OriginalName;
-
-    partial void OnCommandChanged(string value)
-    {
-        OnPropertyChanged(nameof(CanRun));
-        _form.UpdateScriptCommand(this, value);
-    }
-
-    public void CommitName()
-    {
-        if (string.Equals(Name, OriginalName, StringComparison.Ordinal)) return;
-        _form.RenameScript(this, Name);
+        if (removed)
+        {
+            EnvironmentVariables.Remove(row);
+        }
     }
 
     [RelayCommand]
-    private void Run() => _form.RunScriptFromRow(this);
-
-    [RelayCommand]
-    private void Delete() => _form.RemoveScript(this);
-}
-
-public partial class ProjectEnvVariableRow : ViewModelBase
-{
-    private readonly ProjectFormViewModel _form;
-
-    public ProjectEnvVariableRow(ProjectFormViewModel form, string environmentName, string key, string value)
+    private void AddScript()
     {
-        _form = form;
-        EnvironmentName = environmentName;
-        OriginalKey = key;
-        _key = key;
-        _value = value;
-    }
+        var name = NewScriptName.Trim();
+        var command = NewScriptCommand;
+        if (name.Length == 0)
+        {
+            StatusMessage = "请先填写脚本名称。";
+            return;
+        }
 
-    public string EnvironmentName { get; }
-    public string OriginalKey { get; set; }
+        if (Scripts.Any(s => string.Equals(s.Name, name, StringComparison.Ordinal) && !s.IsEnvironment))
+        {
+            StatusMessage = $"脚本名 “{name}” 已存在。";
+            return;
+        }
 
-    [ObservableProperty] private string _key;
-    [ObservableProperty] private string _value;
-    [ObservableProperty] private bool _isRevealed;
+        // scripts 对象不存在时由 SetOrAddString 先补齐父级，避免直接向根加键失败。
+        if (!ApplyEdit(editor => SetOrAddString(editor, ["scripts", name], command)))
+        {
+            return;
+        }
 
-    partial void OnValueChanged(string value) => _form.UpdateEnvironmentVariable(this, value);
-
-    public void CommitKey()
-    {
-        if (string.Equals(Key, OriginalKey, StringComparison.Ordinal)) return;
-        _form.RenameEnvironmentVariable(this, Key);
+        NewScriptName = "";
+        NewScriptCommand = "";
+        ReloadFromText();
+        StatusMessage = $"已添加脚本 “{name}”。";
     }
 
     [RelayCommand]
-    private void ToggleReveal() => IsRevealed = !IsRevealed;
-
-    [RelayCommand]
-    private void Delete() => _form.RemoveEnvironmentVariable(this);
-}
-
-public partial class DependencyFormRow : ViewModelBase
-{
-    private readonly ProjectFormViewModel _form;
-
-    public DependencyFormRow(ProjectFormViewModel form, int index, string packageId, string version, bool isDev)
+    private void AddEnvironmentVariable()
     {
-        _form = form;
-        Index = index;
-        PackageId = packageId;
-        _version = version;
-        _isDevDependency = isDev;
+        if (SelectedEnvironment is null)
+        {
+            StatusMessage = "请先选择或新增一个环境。";
+            return;
+        }
+
+        var key = NewEnvKey.Trim();
+        if (key.Length == 0 || key.Contains('=', StringComparison.Ordinal))
+        {
+            StatusMessage = "变量名不能为空且不能包含等号。";
+            return;
+        }
+
+        if (EnvironmentVariables.Any(v => v.Key == key))
+        {
+            StatusMessage = $"变量 “{key}” 已存在。";
+            return;
+        }
+
+        if (!ApplyEdit(editor => SetOrAddString(
+                editor,
+                ["old8lang", "environments", SelectedEnvironment, "env", key],
+                NewEnvValue)))
+        {
+            return;
+        }
+
+        NewEnvKey = "";
+        NewEnvValue = "";
+        ReloadFromText();
+        StatusMessage = $"已添加环境变量 “{key}”。";
     }
 
-    public int Index { get; }
-    public string PackageId { get; }
+    [RelayCommand]
+    private void AddEnvironment()
+    {
+        var name = NewEnvironmentName.Trim();
+        if (name.Length == 0)
+        {
+            StatusMessage = "请先填写环境名称。";
+            return;
+        }
 
-    [ObservableProperty] private string _version;
-    [ObservableProperty] private bool _isDevDependency;
+        if (Environments.Contains(name))
+        {
+            StatusMessage = $"环境 “{name}” 已存在。";
+            return;
+        }
 
-    partial void OnVersionChanged(string value) => _form.UpdateDependencyVersion(this, value);
-    partial void OnIsDevDependencyChanged(bool value) => _form.UpdateDependencyDev(this, value);
+        var text = _tab.Document.Text;
+        var error = "";
+        if (!EnsureObject(ref text, ["old8lang"]) ||
+            !EnsureObject(ref text, ["old8lang", "environments"]) ||
+            !ProjectJsonTextEditor.TryCreate(text, out var editor, out error) ||
+            !editor.TryAddProperty(["old8lang", "environments"], name, "{}", out text, out error))
+        {
+            StatusMessage = $"新增环境失败：{error}";
+            return;
+        }
+
+        ReplaceDocument(text);
+        NewEnvironmentName = "";
+        ReloadFromText();
+        SelectedEnvironment = name;
+        StatusMessage = $"已新增环境 “{name}”。";
+    }
 
     [RelayCommand]
-    private void Delete() => _form.RemoveDependency(this);
+    private void AddDependency()
+    {
+        var packageId = NewPackageId.Trim();
+        if (packageId.Length == 0)
+        {
+            StatusMessage = "请先填写包标识。";
+            return;
+        }
+
+        var raw = JsonSerializer.Serialize(new
+        {
+            packageId,
+            version = NewPackageVersion.Trim(),
+            isDevDependency = NewPackageIsDev
+        });
+
+        if (!ApplyEdit(editor =>
+            {
+                var references = JsonSourceIndex.Parse(editor.Text).FindBySegments("references");
+                if (references is null)
+                {
+                    return editor.TryAddProperty([], "references", $"[{raw}]", out var added, out var error)
+                        ? (true, added, null)
+                        : (false, editor.Text, error);
+                }
+
+                if (references.Kind != JsonValueKind.Array)
+                {
+                    return (false, editor.Text, "references 不是数组，表单已暂停写入");
+                }
+
+                return editor.TryAddArrayItem("references", raw, out var updated, out var addError)
+                    ? (true, updated, null)
+                    : (false, editor.Text, addError);
+            }))
+        {
+            return;
+        }
+
+        NewPackageId = "";
+        NewPackageVersion = "";
+        NewPackageIsDev = false;
+        ReloadFromText();
+    }
+
+    public void UpdateDependencyVersion(DependencyFormRow row, string version)
+    {
+        if (_suppress || !IsWritable) return;
+        ApplyEdit(editor => editor.TrySetString(["references", row.Index.ToString(), "version"], version, out var updated, out var error)
+            ? (true, updated, null)
+            : (false, editor.Text, error));
+    }
+
+    public void UpdateDependencyDev(DependencyFormRow row, bool isDev)
+    {
+        if (_suppress || !IsWritable) return;
+        ApplyEdit(editor => editor.TrySetRaw(
+                ["references", row.Index.ToString(), "isDevDependency"],
+                isDev ? "true" : "false",
+                out var updated,
+                out var error)
+            ? (true, updated, null)
+            : (false, editor.Text, error));
+    }
+
+    public void RemoveDependency(DependencyFormRow row)
+    {
+        if (_suppress || !IsWritable) return;
+        ApplyEdit(editor => editor.TryRemoveArrayItem("references", row.Index, out var updated, out var error)
+            ? (true, updated, null)
+            : (false, editor.Text, error));
+        ReloadFromText();
+    }
+
+    [RelayCommand]
+    private void RefreshDiff()
+    {
+        var disk = File.Exists(_tab.FilePath) ? File.ReadAllText(_tab.FilePath) : "";
+        var maskedDisk = SensitiveValueMasker.MaskJsonEnvironmentValues(disk);
+        var maskedBuffer = SensitiveValueMasker.MaskJsonEnvironmentValues(_tab.Document.Text);
+        DiffPreview = SimpleLineDiff.Build(maskedDisk, maskedBuffer);
+        ShowDiff = true;
+    }
+
+    [RelayCommand]
+    private void OpenEnvironmentFile()
+    {
+        if (SelectedEnvironment is null || SelectedEnvironment.Length == 0)
+        {
+            StatusMessage = "请先选择环境。";
+            return;
+        }
+
+        var root = Path.GetDirectoryName(_tab.FilePath) ?? "";
+        var path = Path.Combine(root, $".old8env.{SelectedEnvironment}");
+        if (!File.Exists(path))
+        {
+            StatusMessage = $"未找到 {Path.GetFileName(path)}；各环境文件需单独创建与保存。";
+            return;
+        }
+
+        OpenFileRequested?.Invoke(path);
+    }
+
+    private void ApplyString(string[] segments, string value)
+    {
+        if (_suppress || !IsWritable) return;
+        ApplyEdit(editor => SetOrAddString(editor, segments, value));
+    }
+
+    private void ApplyOptionalString(string[] segments, string value)
+    {
+        if (string.IsNullOrEmpty(value) && !NodeExists(segments)) return;
+        ApplyString(segments, value);
+    }
+
+    private void ApplyOptionalRaw(string[] segments, string raw)
+    {
+        if (_suppress || !IsWritable) return;
+        ApplyEdit(editor => SetOrAddRaw(editor, segments, raw));
+    }
+
+    private bool NodeExists(string[] segments)
+        => JsonSourceIndex.Parse(_tab.Document.Text).FindBySegments(segments) is not null;
+
+    private bool ApplyEdit(Func<ProjectJsonTextEditor, (bool Ok, string Updated, string? Error)> mutate)
+    {
+        if (_suppress || !IsWritable) return false;
+        if (!ProjectJsonTextEditor.TryCreate(_tab.Document.Text, out var editor, out var createError))
+        {
+            StatusMessage = $"表单写入暂停：{createError}";
+            return false;
+        }
+
+        var result = mutate(editor);
+        if (!result.Ok)
+        {
+            StatusMessage = result.Error ?? "表单写入失败。";
+            return false;
+        }
+
+        if (!string.Equals(result.Updated, editor.Text, StringComparison.Ordinal))
+        {
+            ReplaceDocument(result.Updated);
+        }
+
+        return true;
+    }
+
+    private void ReplaceDocument(string text)
+    {
+        _suppress = true;
+        try
+        {
+            _tab.Document.Text = text;
+            _tab.IsDirty = true;
+            _tab.LocalStatusMessage = "表单修改已写入缓冲区，保存后生效。";
+        }
+        finally
+        {
+            _suppress = false;
+        }
+    }
+
+    public void RunScriptFromRow(ProjectScriptFormRow row)
+    {
+        foreach (var entry in ProjectScriptIndex.Parse(_tab.Document.Text))
+        {
+            if (string.Equals(entry.Name, row.OriginalName, StringComparison.Ordinal) &&
+                entry.IsEnvironmentScript == row.IsEnvironment &&
+                string.Equals(entry.EnvironmentName, row.EnvironmentName, StringComparison.Ordinal))
+            {
+                RunScriptRequested?.Invoke(entry);
+                return;
+            }
+        }
+
+        StatusMessage = "脚本已失效，请先保存或刷新配置。";
+    }
 }

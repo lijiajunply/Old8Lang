@@ -233,8 +233,7 @@ public partial class VirtualMachine
         {
             return Path.GetFullPath(path);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             return path;
         }
     }
@@ -283,7 +282,7 @@ public partial class VirtualMachine
                 continue;
             }
 
-            if (slot.Value is Metadata.ClassMetadata or Metadata.FunctionMetadata)
+            if (slot.Value is ClassMetadata or FunctionMetadata)
             {
                 continue;
             }

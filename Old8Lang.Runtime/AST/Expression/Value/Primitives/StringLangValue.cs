@@ -3,6 +3,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using Old8Lang.Syntax;
+using System.Globalization;
 
 namespace Old8Lang.AST.Expression.Value;
 
@@ -18,7 +19,7 @@ public partial class StringLangValue(string context = "", SourcePosition positio
         .Replace(@"\\", "\\");
 
     /// <inheritdoc />
-    public object? LiteralValue => Value;
+    public object LiteralValue => Value;
 
     public LiteralKind Kind => LiteralKind.String;
 
@@ -133,7 +134,7 @@ public partial class StringLangValue(string context = "", SourcePosition positio
             case "Double" or "double":
                 try
                 {
-                    return DoubleLangValue.Create(double.Parse(Value));
+                    return DoubleLangValue.Create(double.Parse(Value, CultureInfo.InvariantCulture));
                 }
                 catch (FormatException)
                 {

@@ -30,7 +30,7 @@ public class SymbolTableCache
     /// 缓存版本号（用于失效检测）
     /// 每次作用域发生变化时递增
     /// </summary>
-    private long _cacheVersion = 0;
+    private long _cacheVersion;
 
     /// <summary>
     /// 最大缓存版本差（超过此值则认为缓存过期）

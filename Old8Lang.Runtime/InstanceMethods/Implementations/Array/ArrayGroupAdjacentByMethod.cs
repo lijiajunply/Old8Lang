@@ -34,14 +34,14 @@ public class ArrayGroupAdjacentByMethod : BaseInstanceMethod, IIlNativeValueInst
             throw new ArgumentError(position, "keySelector 参数必须是函数类型");
         }
 
-        var result = new List<LangValueType>();
+        List<LangValueType> result = [];
 
         if (array.RunResult.Length == 0)
         {
             return new ListLangValue(result);
         }
 
-        var currentGroup = new List<LangValueType> { array.RunResult[0] };
+        List<LangValueType> currentGroup = [array.RunResult[0]];
         var currentKey = keySelector.Run(manager, [array.RunResult[0]]);
 
         for (int i = 1; i < array.RunResult.Length; i++)
@@ -55,7 +55,7 @@ public class ArrayGroupAdjacentByMethod : BaseInstanceMethod, IIlNativeValueInst
             else
             {
                 result.Add(new ArrayLangValue(currentGroup.ToArray()));
-                currentGroup = new List<LangValueType> { array.RunResult[i] };
+                currentGroup = [array.RunResult[i]];
                 currentKey = key;
             }
         }
@@ -96,14 +96,14 @@ public class ArrayGroupAdjacentByMethod : BaseInstanceMethod, IIlNativeValueInst
         }
 
         var manager = new VariateManager();
-        var result = new List<object?>();
+        List<object?> result = [];
 
         if (items.Count == 0)
         {
             return result;
         }
 
-        var currentGroup = new List<object?> { IlValueBridge.Unwrap(items[0]) };
+        List<object?> currentGroup = [IlValueBridge.Unwrap(items[0])];
         var currentKey = func.Run(manager, [items[0]]);
 
         for (int i = 1; i < items.Count; i++)
@@ -117,7 +117,7 @@ public class ArrayGroupAdjacentByMethod : BaseInstanceMethod, IIlNativeValueInst
             else
             {
                 result.Add(currentGroup);
-                currentGroup = new List<object?> { IlValueBridge.Unwrap(items[i]) };
+                currentGroup = [IlValueBridge.Unwrap(items[i])];
                 currentKey = key;
             }
         }
@@ -145,20 +145,20 @@ public class ArrayGroupAdjacentByMethod : BaseInstanceMethod, IIlNativeValueInst
         return typeof(List<object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is object?[] array && arguments.Length > 0)
         {
             var keySelector = arguments[0];
             var vm = VMContext.CurrentVM!;
-            var result = new List<object?>();
+            List<object?> result = [];
 
             if (array.Length == 0)
             {
                 return result;
             }
 
-            var currentGroup = new List<object?> { array[0] };
+            List<object?> currentGroup = [array[0]];
             var currentKey = vm.CallFunctionObject(keySelector, [array[0]]);
 
             for (int i = 1; i < array.Length; i++)
@@ -172,7 +172,7 @@ public class ArrayGroupAdjacentByMethod : BaseInstanceMethod, IIlNativeValueInst
                 else
                 {
                     result.Add(currentGroup.ToArray());
-                    currentGroup = new List<object?> { array[i] };
+                    currentGroup = [array[i]];
                     currentKey = key;
                 }
             }

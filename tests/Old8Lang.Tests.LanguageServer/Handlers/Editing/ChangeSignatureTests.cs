@@ -27,8 +27,7 @@ public class ChangeSignatureTests : IDisposable
                 Directory.Delete(_root, recursive: true);
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略临时目录清理失败
         }
     }
@@ -61,7 +60,7 @@ public class ChangeSignatureTests : IDisposable
         {
             var start = OffsetOf(code, edit.Range.Start.Line, edit.Range.Start.Character);
             var end = OffsetOf(code, edit.Range.End.Line, edit.Range.End.Character);
-            code = code[..start] + (edit.NewText ?? string.Empty) + code[end..];
+            code = code[..start] + (edit.NewText) + code[end..];
         }
 
         return code;
@@ -125,8 +124,8 @@ public class ChangeSignatureTests : IDisposable
         return await handler.Handle(new ChangeSignatureImpactRequest
         {
             Uri = uri,
-            Line = (int)position.Line,
-            Character = (int)position.Character,
+            Line = position.Line,
+            Character = position.Character,
             ParameterName = parameterName,
             NewName = newName
         }, CancellationToken.None);
@@ -223,7 +222,7 @@ public class ChangeSignatureTests : IDisposable
         Assert.Equal(beforeDisk, File.ReadAllText(path));
         var stillOpen = manager.GetDocument(uri);
         Assert.NotNull(stillOpen);
-        Assert.Equal(code, stillOpen!.Text);
+        Assert.Equal(code, stillOpen.Text);
         Assert.Equal(5, stillOpen.DocumentVersion);
     }
 
@@ -242,7 +241,7 @@ public class ChangeSignatureTests : IDisposable
             manager, index, uri, FindPosition(code, "a:"), "left");
 
         Assert.NotNull(result);
-        var changes = result!.DocumentChanges!.Select(change => change.TextDocumentEdit!).ToList();
+        var changes = result.DocumentChanges!.Select(change => change.TextDocumentEdit!).ToList();
         var change = Assert.Single(changes);
         Assert.Equal(uri, change.TextDocument.Uri.ToString());
         Assert.Equal(5, change.TextDocument.Version);
@@ -283,7 +282,7 @@ public class ChangeSignatureTests : IDisposable
             manager, index, uri, FindPosition(code, "a:", occurrence: 1), "left");
 
         Assert.NotNull(result);
-        var change = Assert.Single(result!.DocumentChanges!.Select(c => c.TextDocumentEdit!));
+        var change = Assert.Single(result.DocumentChanges!.Select(c => c.TextDocumentEdit!));
         Assert.Equal(3, change.TextDocument.Version);
         var edits = change.Edits.ToList();
         Assert.Equal(3, edits.Count);

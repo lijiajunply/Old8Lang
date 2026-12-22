@@ -12,7 +12,7 @@ namespace Old8Lang.AST.Expression;
 /// - super.method(params) - 调用父类方法
 /// - super.property - 访问父类属性
 /// </remarks>
-public partial class SuperExpression(SourcePosition position = default) : LangExpression(position)
+public class SuperExpression(SourcePosition position = default) : LangExpression(position)
 {
     /// <inheritdoc />
     public override TResult Accept<TResult>(IVisitor<TResult> visitor) => visitor.VisitSuperExpression(this);

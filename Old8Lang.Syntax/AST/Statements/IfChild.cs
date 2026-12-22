@@ -5,7 +5,7 @@ namespace Old8Lang.AST.Statement;
 /// <summary>
 /// if / elif 分支：条件与语句块。
 /// </summary>
-public partial class IfChild(LangExpression expression, BlockStatement blockStatement, SourcePosition position = default)
+public class IfChild(LangExpression expression, BlockStatement blockStatement, SourcePosition position = default)
     : OldStatement(position)
 {
     public LangExpression Condition => expression;

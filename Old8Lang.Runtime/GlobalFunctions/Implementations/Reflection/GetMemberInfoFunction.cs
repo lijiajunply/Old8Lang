@@ -58,7 +58,7 @@ public sealed class GetMemberInfoFunction : BaseGlobalFunction
 
         // 调用 ReflectionHelper.GetMemberInfo(object, string)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ReflectionHelper), nameof(ReflectionHelper.GetMemberInfo));
-        ilGenerator.Emit(OpCodes.Call, method!);
+        ilGenerator.Emit(OpCodes.Call, method);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)

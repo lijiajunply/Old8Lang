@@ -1,6 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -12,37 +10,19 @@ public class FinallyCompletionSemanticsTests
 {
     private static void RunAllThreeModes(string code)
     {
-        var interp = new LangInterpreter();
-        interp.Build(code).Run(interp.Manager);
-
-        var ilInterp = new LangInterpreter();
-        var ilAction = Old8Lang.Compiler.Compiler.Compile(
-            ilInterp.Build(code), "finally_completion_semantics", ilInterp);
-        ilAction();
-
-        var vmInterp = new LangInterpreter();
-        var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
-        var vm = new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile);
-        vm.Execute();
+        MigratedConformanceBridge.VerifyAllModes(code);
     }
 
     private static void RunInterpreterAndVm(string code)
     {
-        var interp = new LangInterpreter();
-        interp.Build(code).Run(interp.Manager);
-
-        var vmInterp = new LangInterpreter();
-        var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
-        var vm = new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile);
-        vm.Execute();
+        MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code);
+        MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code);
     }
 
     private static void AssertIlCompileRejected(string code)
     {
-        var ilInterp = new LangInterpreter();
-        var program = ilInterp.Build(code);
         Assert.Throws<CompilerException>(() =>
-            Old8Lang.Compiler.Compiler.Compile(program, "finally_il_rejection", ilInterp));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "finally_il_rejection"));
     }
 
     [Fact]

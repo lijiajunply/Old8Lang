@@ -1,3 +1,4 @@
+using System.Globalization;
 namespace Old8Lang.Error;
 
 /// <summary>
@@ -113,7 +114,7 @@ public class Old8Exception : Exception
     /// <summary>
     /// 变量状态信息
     /// </summary>
-    public Dictionary<string, string> VariableStates { get; set; } = new();
+    public Dictionary<string, string> VariableStates { get; set; }
     
     /// <summary>
     /// 不可变调用栈链表节点：配合 <see cref="AsyncLocal{T}"/> 实现零锁写时分支，
@@ -212,6 +213,8 @@ public class Old8Exception : Exception
     /// <summary>
     /// 入栈，记录函数调用
     /// </summary>
+    /// <param name="isAsync">参数。</param>
+    /// <param name="isInternal">参数。</param>
     /// <param name="functionName">函数名称</param>
     /// <param name="position">源代码位置</param>
     public static void PushCallStack(string functionName, SourcePosition position,
@@ -461,7 +464,7 @@ public class Old8Exception : Exception
         sb.AppendLine($"{red}[{errorCode}]{reset} {message}");
 
         // 基本信息
-        sb.AppendLine($"{blue}时间:{reset} {timestamp:yyyy-MM-dd HH:mm:ss.fff}");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"{blue}时间:{reset} {timestamp:yyyy-MM-dd HH:mm:ss.fff}");
         sb.AppendLine($"{blue}请求ID:{reset} {requestId}");
         sb.AppendLine($"{blue}位置:{reset} {position}");
 

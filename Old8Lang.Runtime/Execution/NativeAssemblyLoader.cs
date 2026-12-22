@@ -49,8 +49,7 @@ public static class NativeAssemblyLoader
         {
             return Path.GetFullPath(path);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             return path;
         }
     }
@@ -62,8 +61,7 @@ public static class NativeAssemblyLoader
             var location = assembly.Location;
             return string.IsNullOrWhiteSpace(location) ? null : Path.GetFullPath(location);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             return null;
         }
     }

@@ -161,8 +161,7 @@ public class WebSocketClient : IAsyncDisposable
         {
             // 释放时中止底层套接字也可能以 WebSocketException 结束读取。
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException or OperationCanceledException or System.Net.Sockets.SocketException or WebSocketException or System.Net.HttpListenerException or InvalidOperationException) {
             InvokeReceiveCallback(() => _errorHandler?.Invoke(ex));
             IsConnected = false;
             InvokeReceiveCallback(() => _disconnectedHandler?.Invoke($"WebSocket error: {ex.Message}"));

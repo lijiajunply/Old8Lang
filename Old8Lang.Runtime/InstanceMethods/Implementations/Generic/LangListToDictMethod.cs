@@ -21,7 +21,7 @@ public class LangListToDictMethod : BaseLangListMethod, IIlNativeValueInstanceMe
     public override string[]? ParameterNames => null;
     public override int MinParameterCount => 0;
     public override int MaxParameterCount => 0;
-    public override Type? DeclaredReturnType => typeof(DictionaryLangValue);
+    public override Type DeclaredReturnType => typeof(DictionaryLangValue);
 
     protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
         VariateManager manager, SourcePosition position)
@@ -93,7 +93,7 @@ public class LangListToDictMethod : BaseLangListMethod, IIlNativeValueInstanceMe
         return typeof(Dictionary<object, object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         // 在 VM 模式下，字典表示为 Dictionary<object, object?>
         if (instance is Dictionary<object, object?> existingDict)

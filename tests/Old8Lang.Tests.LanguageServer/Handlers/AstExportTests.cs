@@ -103,7 +103,7 @@ public class AstExportTests
         Assert.NotNull(snapshot.Root);
         var firstChild = snapshot.Root!.Children.FirstOrDefault(c => c.Location is not null);
         Assert.NotNull(firstChild);
-        Assert.NotNull(firstChild!.Location);
+        Assert.NotNull(firstChild.Location);
         Assert.False(firstChild.Location!.HasEndRange);
         Assert.Null(firstChild.Location.Utf16Range);
         Assert.Equal(firstChild.Location.Line - 1, firstChild.Location.Utf16Start.Line);

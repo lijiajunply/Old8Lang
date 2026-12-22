@@ -13,7 +13,7 @@ namespace Old8Lang.AST.Expression;
 /// <param name="body">原文正文，从开启行换行之后到关闭行起始之前。</param>
 /// <param name="bodyPosition">正文起始位置（文件、行、列）。</param>
 /// <param name="position">表达式前缀 <c>dsl</c> 的位置。</param>
-public partial class DslExpression(
+public class DslExpression(
     string dslId,
     string body,
     SourcePosition bodyPosition,

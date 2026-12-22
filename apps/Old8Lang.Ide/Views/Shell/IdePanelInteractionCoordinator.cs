@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Old8Lang.Ide.Core;
 using Old8Lang.Ide.Core.Dap;
 using Old8Lang.Ide.Core.Lsp;
 using Old8Lang.Ide.Core.Workspace;

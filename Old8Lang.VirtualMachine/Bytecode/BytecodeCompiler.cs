@@ -1,5 +1,3 @@
-using Old8Lang.AST.Expression;
-using Old8Lang.Runtime;
 using Old8Lang.AST;
 using Old8Lang.AST.Statement;
 using Old8Lang.AST.Expression.Value;
@@ -7,17 +5,11 @@ using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Visitor;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Bytecode.ModuleSystem;
-using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
-using Old8Lang.Compiler;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Interpreter;
-using Old8Lang.ModuleSystem.Resolution;
 using Old8Lang.ModuleSystem.StandardLibrary;
 using Old8Lang.Runtime.Dsl;
 using Old8Lang.TypeSystem;
-using Old8Lang.Error;
-using Old8Lang.Error.Enhanced;
 using Old8Lang.Execution;
 using ClassMetadata = Old8Lang.Bytecode.Metadata.ClassMetadata;
 using Old8Lang.Semantic;
@@ -62,7 +54,7 @@ public partial class BytecodeCompiler : IBytecodeCompiler
     /// </remarks>
     private readonly List<DeferredClassMethodBody> _deferredClassMethodBodies = [];
 
-    /// <summary>批处理期间为 true：<see cref="DeclareClass"/> 只登记方法签名，方法体入队。</summary>
+    /// <summary>批处理期间为 true：<c>DeclareClass</c> 只登记方法签名，方法体入队。</summary>
     private bool _deferClassMethodBodies;
 
     /// <summary>延迟编译的类方法体（含批处理期间并入的接口默认方法）。</summary>
@@ -109,7 +101,7 @@ public partial class BytecodeCompiler : IBytecodeCompiler
     /// <summary>
     /// 编译字节码时可见的标准库目录。
     /// </summary>
-    public StandardLibraryCatalog StandardLibraries { get; set; } = StandardLibraryCatalog.Empty;
+    public StandardLibraryCatalog StandardLibraries { get; set; }
 
     /// <summary>
     /// 编译字节码时可见的 DSL 插件目录；目录内容写入指令操作数，执行时仍由虚拟机目录解析。
@@ -305,7 +297,7 @@ public partial class BytecodeCompiler : IBytecodeCompiler
 
         _bytecodeFile.ConstantPool = ConstantPool;
 
-        Old8Lang.Runtime.Contracts.ContractProgramValidator.ValidateProgram(ast, ImportResolutionFileName);
+        Runtime.Contracts.ContractProgramValidator.ValidateProgram(ast, ImportResolutionFileName);
 
         // `del` 的保守分析：收集删除目标名与 const 声明名，供读写点决定是否附加删除检查。
         Deletion = DeletionAnalysis.Analyze(ast);
@@ -401,7 +393,7 @@ public partial class BytecodeCompiler : IBytecodeCompiler
             // 虚拟机使用自描述字节码槽位，不依赖 CLR 类型；
             // 类型推断结果没有消费方，这里不再做一次丢弃结果的「空跑」。
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             // 类型检查失败时，输出警告但不中断编译
             Console.WriteLine($"[虚拟机类型检查警告] {ex.Message}");

@@ -60,28 +60,28 @@ public static class CryptoLib
     {
         using SHA256 sha256 = SHA256.Create();
         byte[] hashBytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(input));
-        return BitConverter.ToString(hashBytes).Replace("-", "").ToLower();
+        return BitConverter.ToString(hashBytes).Replace("-", "").ToLowerInvariant();
     }
     
     public static string Sha512Hash(string input)
     {
         using SHA512 sha512 = SHA512.Create();
         byte[] hashBytes = sha512.ComputeHash(Encoding.UTF8.GetBytes(input));
-        return BitConverter.ToString(hashBytes).Replace("-", "").ToLower();
+        return BitConverter.ToString(hashBytes).Replace("-", "").ToLowerInvariant();
     }
     
     public static string HmacSha256Hash(string input, string key)
     {
         using HMACSHA256 hmac = new(Encoding.UTF8.GetBytes(key));
         byte[] hashBytes = hmac.ComputeHash(Encoding.UTF8.GetBytes(input));
-        return BitConverter.ToString(hashBytes).Replace("-", "").ToLower();
+        return BitConverter.ToString(hashBytes).Replace("-", "").ToLowerInvariant();
     }
     
     public static string HmacSha512Hash(string input, string key)
     {
         using HMACSHA512 hmac = new(Encoding.UTF8.GetBytes(key));
         byte[] hashBytes = hmac.ComputeHash(Encoding.UTF8.GetBytes(input));
-        return BitConverter.ToString(hashBytes).Replace("-", "").ToLower();
+        return BitConverter.ToString(hashBytes).Replace("-", "").ToLowerInvariant();
     }
     
     public static string Base64Encode(string input)

@@ -6,7 +6,7 @@ namespace Old8Lang.AST.Expression;
 /// 三元表达式
 /// 语法：expression if condition else expression
 /// </summary>
-public partial class TernaryExpression(
+public class TernaryExpression(
     LangExpression condition,
     LangExpression trueExpression,
     LangExpression falseExpression,

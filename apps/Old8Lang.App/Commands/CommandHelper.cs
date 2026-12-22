@@ -1,4 +1,3 @@
-using Old8Lang.Runtime;
 using Old8Lang.ProjectManagement;
 
 namespace Old8Lang.App.Commands;
@@ -95,7 +94,7 @@ public static class CommandHelper
         var defaultStr = defaultValue ? "Y/n" : "y/N";
         ExecutionOutput.Write($"{prompt} ({defaultStr}): ");
 
-        var input = Console.ReadLine()?.Trim().ToLower();
+        var input = Console.ReadLine()?.Trim().ToLowerInvariant();
 
         if (string.IsNullOrEmpty(input))
             return defaultValue;

@@ -7,7 +7,7 @@ namespace Old8Lang.AST.Expression.StaticValues;
 /// 静态类方法的形参名表与命名实参绑定。
 /// </summary>
 /// <remarks>
-/// 这里是静态类命名参数的<b>唯一真源</b>：解释器的 <c>Dot(Instance, manager)</c> 分发、
+/// 这里是静态类命名参数的&lt;b>唯一真源&lt;/b>：解释器的 <c>Dot(Instance, manager)</c> 分发、
 /// IL 编译期重排、虚拟机编译期重排（<c>VmStaticClassRegistry</c> 转发到这里）
 /// 都读同一张表，避免三处各写一份导致「某个模式认得某个参数名、另一个模式不认」。
 ///

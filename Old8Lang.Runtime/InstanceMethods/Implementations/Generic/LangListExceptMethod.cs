@@ -94,7 +94,7 @@ public class LangListExceptMethod : BaseLangListMethod, IIlNativeValueInstanceMe
         return typeof(List<object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         var other = GetItemsForVM(arguments[0]);
         var result = new List<object?>();

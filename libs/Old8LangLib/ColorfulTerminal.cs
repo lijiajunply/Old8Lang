@@ -1,5 +1,5 @@
 using System.Drawing;
-using Old8Lang.Runtime;
+using Old8Lang;
 
 namespace Old8LangLib;
 

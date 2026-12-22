@@ -238,7 +238,7 @@ public class CSharpDllProvider : IExternProvider
     /// </summary>
     private Type ConvertOld8TypeToCSharpType(string? old8Type)
     {
-        return old8Type?.ToLower() switch
+        return old8Type?.ToLowerInvariant() switch
         {
             "int" => typeof(int),
             "long" => typeof(long),
@@ -254,7 +254,6 @@ public class CSharpDllProvider : IExternProvider
             "uint" => typeof(uint),
             "ulong" => typeof(ulong),
             "ushort" => typeof(ushort),
-            null => typeof(object),
             _ => typeof(object)
         };
     }

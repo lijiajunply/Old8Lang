@@ -1,7 +1,6 @@
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 
 namespace Old8Lang.Compiler.Helpers;
@@ -11,7 +10,6 @@ public static class IlSpreadCallRuntime
 {
     public sealed class Candidate
     {
-        private Delegate? _target;
         private MethodInfo? _resolvedMethod;
 
         public Candidate(string functionName, MethodInfo method, Type[] parameterTypes, string[] parameterNames,
@@ -48,7 +46,7 @@ public static class IlSpreadCallRuntime
         public Type? DeclaringType { get; }
         public Type ReturnType { get; }
 
-        public Delegate Target => _target ??= CompiledDelegateRegistry.CreateMethodDelegate(Method!);
+        public Delegate Target => field ??= CompiledDelegateRegistry.CreateMethodDelegate(Method!);
 
         public MethodInfo ResolveMethod(object? receiver)
         {
@@ -128,7 +126,7 @@ public static class IlSpreadCallRuntime
         string[] namedNames, object?[] namedValues, int line, int column, string? fileName)
     {
         if (receiver is not null)
-            Old8Lang.Execution.PropertyInitGuard.Begin(receiver);
+            Execution.PropertyInitGuard.Begin(receiver);
         try
         {
             return InvokeMethod(setId, receiver, positional, namedNames, namedValues, line, column, fileName);
@@ -136,7 +134,7 @@ public static class IlSpreadCallRuntime
         finally
         {
             if (receiver is not null)
-                Old8Lang.Execution.PropertyInitGuard.End(receiver);
+                Execution.PropertyInitGuard.End(receiver);
         }
     }
 
@@ -217,7 +215,7 @@ public static class IlSpreadCallRuntime
 
         var paramCount = candidate.ParameterTypes.Length;
         var paramsIndex = candidate.ParamsIndex;
-        var positionalLimit = paramsIndex >= 0 ? paramsIndex : paramCount;
+        _ = paramsIndex >= 0 ? paramsIndex : paramCount;
 
         if (positional.Count - (paramsIndex >= 0 ? paramsIndex : positional.Count) > 0 && paramsIndex < 0)
         {

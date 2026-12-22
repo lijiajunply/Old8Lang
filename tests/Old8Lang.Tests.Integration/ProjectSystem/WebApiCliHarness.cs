@@ -248,10 +248,8 @@ internal sealed class RunningWebApiProcess : IAsyncDisposable
 
     public async Task WaitUntilHealthyAsync(int port, TimeSpan timeout)
     {
-        using var http = new HttpClient(new SocketsHttpHandler { UseProxy = false })
-        {
-            Timeout = TimeSpan.FromMilliseconds(700)
-        };
+        using var http = new HttpClient(new SocketsHttpHandler { UseProxy = false });
+        http.Timeout = TimeSpan.FromMilliseconds(700);
         var healthUri = new Uri($"http://127.0.0.1:{port}/health");
         var deadline = DateTime.UtcNow + timeout;
 

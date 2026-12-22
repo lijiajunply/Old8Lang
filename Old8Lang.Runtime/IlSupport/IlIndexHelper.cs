@@ -159,7 +159,7 @@ public static class IlIndexHelper
 
     public static object? GetDynamicObjectItem(object? collection, object? key)
     {
-        if (collection is Old8Lang.Runtime.LangObject langObj)
+        if (collection is LangObject langObj)
             return langObj._getitem(key);
         if (collection is DictionaryLangValue languageDictionary)
             return IlValueBridge.Unwrap(languageDictionary.Get(IlValueBridge.Wrap(key)));
@@ -248,7 +248,7 @@ public static class IlIndexHelper
     /// </summary>
     public static object SetObjectItem(object? collection, object? key, object? value)
     {
-        if (collection is Old8Lang.Runtime.LangObject langObj)
+        if (collection is LangObject langObj)
         {
             langObj._setitem(key, value);
             return collection;

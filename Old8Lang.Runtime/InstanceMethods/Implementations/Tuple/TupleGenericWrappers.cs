@@ -48,7 +48,7 @@ public class TupleToStrMethod : LangListToStrMethod
 {
     public override Type TargetType => typeof(TupleLangValue);
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         // 虚拟机元组是嵌套的 Tuple<object?, object?>，交给共用格式化器展平并递归格式化，
         // 与 PrintLine / ToStr 的解释器口径一致。

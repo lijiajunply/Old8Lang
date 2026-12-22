@@ -72,7 +72,7 @@ public class LangListGroupByMethod : BaseLangListMethod
         return typeof(DictionaryLangValue);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         // 获取集合元素
         List<object?> items;

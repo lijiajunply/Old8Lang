@@ -599,8 +599,8 @@ public partial class StatementParser
 
     /// <summary>
     /// 跳过泛型类型注解，返回泛型结束后的token索引偏移量
-    /// 例如：对于 "List<T>"，从 < 开始跳过，返回 > 后的token位置
-    /// 支持嵌套泛型：List<List<int>>
+    /// 例如：对于 "List&lt;T>"，从 &lt; 开始跳过，返回 > 后的token位置
+    /// 支持嵌套泛型：List&lt;List&lt;int>>
     /// </summary>
     /// <param name="startOffset">起始偏移量（相对于当前位置）</param>
     /// <returns>泛型结束后的token索引偏移量</returns>

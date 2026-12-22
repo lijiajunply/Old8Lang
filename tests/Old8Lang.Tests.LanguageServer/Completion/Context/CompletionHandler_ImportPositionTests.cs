@@ -74,8 +74,8 @@ public class CompletionHandler_ImportPositionTests
         }, CancellationToken.None);
         var items = result.Items.ToList();
 
-        Assert.Contains(items, item => item.Label?.Contains("ownLibrary.old8", StringComparison.Ordinal) == true);
-        Assert.DoesNotContain(items, item => item.Label?.Contains("foreign.old8", StringComparison.Ordinal) == true);
+        Assert.Contains(items, item => item.Label.Contains("ownLibrary.old8", StringComparison.Ordinal));
+        Assert.DoesNotContain(items, item => item.Label.Contains("foreign.old8", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -101,8 +101,8 @@ public class CompletionHandler_ImportPositionTests
         }, CancellationToken.None);
         var items = result.Items.ToList();
 
-        Assert.Contains(items, item => item.Label?.Contains("own.old8", StringComparison.Ordinal) == true);
-        Assert.DoesNotContain(items, item => item.Label?.Contains("foreign.old8", StringComparison.Ordinal) == true);
+        Assert.Contains(items, item => item.Label.Contains("own.old8", StringComparison.Ordinal));
+        Assert.DoesNotContain(items, item => item.Label.Contains("foreign.old8", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -262,7 +262,7 @@ public class CompletionHandler_ImportPositionTests
     {
         var (items, _) = await CompleteAsync(marked, writeWorkspaceFile: true);
         var item = Assert.Single(items, candidate =>
-            candidate.Label?.EndsWith("library.old8", StringComparison.Ordinal) == true);
+            candidate.Label.EndsWith("library.old8", StringComparison.Ordinal));
         var edit = item.TextEdit!.TextEdit!;
         var original = marked.Remove(marked.IndexOf('|'), 1);
         var start = edit.Range.Start.Character;
@@ -318,7 +318,7 @@ public class CompletionHandler_ImportPositionTests
             writeWorkspaceFile: true);
 
         var item = Assert.Single(items, candidate =>
-            candidate.Label?.EndsWith("library.old8", StringComparison.Ordinal) == true);
+            candidate.Label.EndsWith("library.old8", StringComparison.Ordinal));
         Assert.NotNull(item.TextEdit);
         Assert.True(item.TextEdit!.IsTextEdit);
         Assert.Equal(position.Line, item.TextEdit.TextEdit!.Range.End.Line);

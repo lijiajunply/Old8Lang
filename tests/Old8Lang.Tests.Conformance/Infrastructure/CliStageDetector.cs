@@ -22,7 +22,7 @@ public static class CliStageDetector
             return ExecutionStage.Execute;
         }
 
-        var text = AnsiPattern.Replace((stdout ?? "") + "\n" + (stderr ?? ""), "");
+        var text = AnsiPattern.Replace((stdout) + "\n" + (stderr), "");
 
         if (text.Contains("[SYNTAX_ERROR]", StringComparison.Ordinal) || SyntaxTypePattern.IsMatch(text))
         {

@@ -148,7 +148,7 @@ public class SymbolScope
 
     /// <summary>
     /// 在当前函数/方法/Lambda 作用域链内查找已声明的局部变量或参数（不跨函数边界到全局）。
-    /// 用于判断块内赋值 `x <- expr` 是重新赋值还是新局部声明。
+    /// 用于判断块内赋值 `x &lt;- expr` 是重新赋值还是新局部声明。
     /// </summary>
     public SymbolInfo? ResolveInCurrentFunction(string name)
     {

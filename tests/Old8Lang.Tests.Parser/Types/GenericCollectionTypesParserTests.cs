@@ -1,17 +1,16 @@
-using Old8Lang.Tests.Parser.Infrastructure;
 
 namespace Old8Lang.Tests.Parser.Types;
 
 /// <summary>
 /// 泛型集合类型解析测试
-/// 测试 list<T>, array<T>, dict<K,V> 的语法解析
+/// 测试 list&lt;T>, array&lt;T>, dict&lt;K,V> 的语法解析
 /// </summary>
 public class GenericCollectionTypesParserTests
 {
     #region 基本泛型列表解析
 
     /// <summary>
-    /// 测试基本泛型列表语法 - list<int>
+    /// 测试基本泛型列表语法 - list&lt;int>
     /// </summary>
     [Fact]
     public void ParseProgram_BasicGenericList_ParsesSuccessfully()
@@ -72,7 +71,7 @@ empty:list<int> <- {}
     #region 基本泛型数组解析
 
     /// <summary>
-    /// 测试基本泛型数组语法 - array<int>
+    /// 测试基本泛型数组语法 - array&lt;int>
     /// </summary>
     [Fact]
     public void ParseProgram_BasicGenericArray_ParsesSuccessfully()
@@ -133,7 +132,7 @@ empty:array<string> <- []
     #region 基本泛型字典解析
 
     /// <summary>
-    /// 测试基本泛型字典语法 - dict<string, int>
+    /// 测试基本泛型字典语法 - dict&lt;string, int>
     /// </summary>
     [Fact]
     public void ParseProgram_BasicGenericDictionary_ParsesSuccessfully()
@@ -176,7 +175,7 @@ stringBoolDict:dict<string, bool> <- {""enabled"": true, ""debug"": false}
     #region 嵌套泛型类型解析
 
     /// <summary>
-    /// 测试嵌套泛型列表 - list<list<int>>
+    /// 测试嵌套泛型列表 - list&lt;list&lt;int>>
     /// </summary>
     [Fact]
     public void ParseProgram_NestedGenericList_ParsesSuccessfully()
@@ -194,7 +193,7 @@ matrix:list<list<int>> <- {{1, 2}, {3, 4}, {5, 6}}
     }
 
     /// <summary>
-    /// 测试字典值为列表 - dict<string, list<int>>
+    /// 测试字典值为列表 - dict&lt;string, list&lt;int>>
     /// </summary>
     [Fact]
     public void ParseProgram_DictionaryWithListValue_ParsesSuccessfully()
@@ -215,7 +214,7 @@ groups:dict<string, list<int>> <- {
     }
 
     /// <summary>
-    /// 测试列表元素为数组 - list<array<int>>
+    /// 测试列表元素为数组 - list&lt;array&lt;int>>
     /// </summary>
     [Fact]
     public void ParseProgram_ListWithArrayElement_ParsesSuccessfully()
@@ -233,7 +232,7 @@ arrays:list<array<int>> <- {[1, 2], [3, 4], [5, 6]}
     }
 
     /// <summary>
-    /// 测试三层嵌套泛型 - list<list<list<int>>>
+    /// 测试三层嵌套泛型 - list&lt;list&lt;list&lt;int>>>
     /// </summary>
     [Fact]
     public void ParseProgram_TripleNestedGenericList_ParsesSuccessfully()

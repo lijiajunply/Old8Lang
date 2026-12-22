@@ -21,12 +21,12 @@ public class RangeForInFastPathTests
         interp.Build(code).Run(interp.Manager);
 
         var ilInterp = new LangInterpreter();
-        var ilAction = Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "range_fastpath", ilInterp);
+        var ilAction = Compiler.Compiler.Compile(ilInterp.Build(code), "range_fastpath", ilInterp);
         ilAction();
 
         var vmInterp = new LangInterpreter();
         var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
-        new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
+        new Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
     }
 
     private const string EquivalenceCode = """

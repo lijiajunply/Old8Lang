@@ -1,7 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -48,12 +45,16 @@ public class IlInvalidProgramDefectRegressionTests
         }
     }
 
-    private static (string Out, string Err) RunInterpreter(string code) =>
-        CaptureOutputs(() =>
+    private static (string Out, string Err) RunInterpreter(string code)
+    {
+        var (output, stderr, error) = MigratedConformanceBridge.RunOutcomeWithStderr(ExecutionMode.Interpreter, code);
+        if (error is not null)
         {
-            var interpreter = new LangInterpreter();
-            interpreter.Build(code).Run(interpreter.Manager);
-        });
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+        }
+
+        return (output, stderr);
+    }
 
     /// <summary>
     /// 进程内 IL 编译成功时会往 stdout 打印这行横幅；比较语言输出前先去掉。
@@ -62,21 +63,25 @@ public class IlInvalidProgramDefectRegressionTests
 
     private static (string Out, string Err) RunIl(string code)
     {
-        var (output, error) = CaptureOutputs(() =>
+        var (output, stderr, error) = MigratedConformanceBridge.RunOutcomeWithStderr(ExecutionMode.Il, code);
+        if (error is not null)
         {
-            var interpreter = new LangInterpreter();
-            Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter)();
-        });
-        return (output.Replace(IlCompileSucceededBanner, ""), error);
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+        }
+
+        return (output, stderr);
     }
 
-    private static (string Out, string Err) RunVm(string code) =>
-        CaptureOutputs(() =>
+    private static (string Out, string Err) RunVm(string code)
+    {
+        var (output, stderr, error) = MigratedConformanceBridge.RunOutcomeWithStderr(ExecutionMode.Vm, code);
+        if (error is not null)
         {
-            var interpreter = new LangInterpreter();
-            var bytecode = new BytecodeCompiler().Compile(interpreter.Build(code));
-            new VM(bytecode).Execute();
-        });
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+        }
+
+        return (output, stderr);
+    }
 
     [Fact]
     public void ErrorFunction_WritesToStderr_AllModes()
@@ -221,21 +226,12 @@ public class IlInvalidProgramDefectRegressionTests
     }
 
     /// <summary>
-    /// 编译并执行 IL 代码；编译期（IL001）失败会直接抛出 <see cref="CompilerException"/>。
-    /// </summary>
-    private static Exception? CompileAndRunIl(string code, string assemblyName)
-    {
-        var interpreter = new LangInterpreter();
-        var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), assemblyName, interpreter);
-        return Record.Exception(() => action());
-    }
-
-    /// <summary>
     /// 断言 IL 模式不再生成无效 IL，而是在运行期抛语言级错误且信息与解释器对齐。
     /// </summary>
     private static void AssertRuntimeLanguageError(string code, string assemblyName, string expectedMessage)
     {
-        var exception = CompileAndRunIl(code, assemblyName);
+        var exception = Assert.ThrowsAny<Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, assemblyName));
 
         // 编译阶段必须成功：失败会以 CompilerException([IL001]) 抛出
         Assert.IsNotType<CompilerException>(exception);
@@ -305,7 +301,8 @@ class Foo {
 f <- Foo()
 r <- GetMemberInfo(f, ""bar"")
 ";
-        var exception = CompileAndRunIl(code, "test_reflect_getmemberinfo_class");
+        var exception = Record.Exception(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "test_reflect_getmemberinfo_class"));
 
         Assert.IsNotType<CompilerException>(exception);
     }
@@ -333,7 +330,8 @@ SetField(f, ""bar"", 9)
 Assert.Equal(9, GetField(f, ""bar""))
 Assert.Equal(true, HasMember(f, ""bar""))
 ";
-        var exception = CompileAndRunIl(code, "test_reflect_valid_arguments");
+        var exception = Record.Exception(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "test_reflect_valid_arguments"));
 
         Assert.Null(exception);
     }

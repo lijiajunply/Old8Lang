@@ -1,16 +1,10 @@
-using System.Collections;
-using System.Reflection;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
-using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Interpreter;
 using Old8Lang.ModuleSystem.Resolution;
-using Old8Lang.ModuleSystem.StandardLibrary;
-using Old8Lang.Runtime;
 
-using Old8Lang.AST.Visitor;
 using Old8Lang.LangParser;
 using Old8Lang.Semantic;
 
@@ -19,7 +13,7 @@ namespace Old8Lang.Compiler;
 /// <summary>
 /// 分析顶层变量中哪些需要跨动态方法共享。
 /// </summary>
-public static partial class GlobalVariableAnalysis
+public static class GlobalVariableAnalysis
 {
     /// <summary>
     /// 扫描程序，收集顶层变量、静态类型，以及被函数体引用的变量名。
@@ -75,11 +69,11 @@ public static partial class GlobalVariableAnalysis
 
             if (assignments.Count > 0)
             {
-                InferTopLevelTypes(assignments, functions, scope, path, interpreter, selectiveImportSlots);
+                GlobalVariableAnalysisHelpers.InferTopLevelTypes(assignments, functions, scope, path, interpreter, selectiveImportSlots);
 
                 // 函数体对已声明全局的写入也参与保守类型合并：
                 // null 写入或类型冲突必须把槽位保留为 object，不能按某个 int 写入收窄。
-                MergeGlobalWriteTypes(program, assignments, scope, path, interpreter);
+                GlobalVariableAnalysisHelpers.MergeGlobalWriteTypes(program, assignments, scope, path, interpreter);
 
                 // 可能被 `del` 的全局在删除后注解失效，可能重新绑定 null 等任意值；
                 // 槽位一律用 object，否则读回时按声明类型拆箱会把 null 变成默认值。
@@ -104,7 +98,7 @@ public static partial class GlobalVariableAnalysis
                 }
             }
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             // 分析失败时退回旧行为：所有顶层变量保持为局部变量，
             // 由后续编译阶段按原逻辑报告未声明变量。
@@ -117,7 +111,7 @@ public static partial class GlobalVariableAnalysis
         return scope;
     }
 
-    private sealed record TopLevelAssignment(string Name, LangId Id, LangExpression Value);
+    internal sealed record TopLevelAssignment(string Name, LangId Id, LangExpression Value);
 
     /// <summary>
     /// 收集顶层选择性导入中被入口函数引用的模块变量本地名。
@@ -169,8 +163,7 @@ public static partial class GlobalVariableAnalysis
 
                 moduleAbsolutePath = Path.GetFullPath(resolution.ResolvedPath);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 continue;
             }
 
@@ -205,7 +198,7 @@ public static partial class GlobalVariableAnalysis
                         }
                     }
                 }
-                catch
+                catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     // 解析失败交给真正的导入编译按原口径报错。
                 }
@@ -330,35 +323,35 @@ public static partial class GlobalVariableAnalysis
     /// </summary>
     private static void CollectFunctionReferences(BlockStatement program, HashSet<string> names)
     {
-        WalkTree(program, node =>
+        GlobalVariableAnalysisHelpers.WalkTree(program, node =>
         {
             switch (node)
             {
                 case FuncLangValue { Method: null } function:
                     // 包括参数默认值和函数体；它们都在独立的 DynamicMethod 中求值。
-                    CollectIdentifiers(function, names);
+                    GlobalVariableAnalysisHelpers.CollectIdentifiers(function, names);
                     return true;
 
                 case LambdaExpression lambda:
                     // lambda 语法节点在求值时同样是独立 DynamicMethod，其中的顶层变量必须提升。
-                    CollectIdentifiers(lambda, names);
+                    GlobalVariableAnalysisHelpers.CollectIdentifiers(lambda, names);
                     return true;
 
                 case FuncInit funcInit:
-                    CollectIdentifiers(funcInit.Syntax, names);
+                    GlobalVariableAnalysisHelpers.CollectIdentifiers(funcInit.Syntax, names);
                     return true;
 
                 case AsyncFuncInit asyncFuncInit:
-                    CollectIdentifiers(asyncFuncInit.Syntax, names);
+                    GlobalVariableAnalysisHelpers.CollectIdentifiers(asyncFuncInit.Syntax, names);
                     return true;
 
                 case ClassInit classInit:
                     // 字段初始化表达式与方法体编译进动态类型的方法，不能访问 OldLangRun 的局部变量。
-                    CollectIdentifiers(classInit, names);
+                    GlobalVariableAnalysisHelpers.CollectIdentifiers(classInit, names);
                     return true;
 
                 case AsyncFuncLangValue asyncFunction:
-                    CollectIdentifiers(asyncFunction, names);
+                    GlobalVariableAnalysisHelpers.CollectIdentifiers(asyncFunction, names);
                     return true;
 
                 default:
@@ -373,7 +366,7 @@ public static partial class GlobalVariableAnalysis
     internal static HashSet<string> CollectFreeNames(IOldLangTree root)
     {
         var names = new HashSet<string>(StringComparer.Ordinal);
-        CollectIdentifiers(root, names);
+        GlobalVariableAnalysisHelpers.CollectIdentifiers(root, names);
         return names;
     }
 
@@ -385,7 +378,7 @@ public static partial class GlobalVariableAnalysis
     internal static bool ReferencesThis(IOldLangTree root)
     {
         var references = false;
-        WalkTree(root, tree =>
+        GlobalVariableAnalysisHelpers.WalkTree(root, tree =>
         {
             switch (tree)
             {
@@ -410,7 +403,7 @@ public static partial class GlobalVariableAnalysis
     internal static HashSet<string> CollectAssignedLocalNames(IOldLangTree body)
     {
         var names = new HashSet<string>(StringComparer.Ordinal);
-        WalkTree(body, tree =>
+        GlobalVariableAnalysisHelpers.WalkTree(body, tree =>
         {
             switch (tree)
             {
@@ -466,7 +459,7 @@ public static partial class GlobalVariableAnalysis
                 }
 
                 children.Clear();
-                AppendChildren(id, children);
+                GlobalVariableAnalysisHelpers.AppendChildren(id, children);
                 for (var i = 0; i < children.Count; i++)
                 {
                     stack.Push(children[i]);
@@ -514,7 +507,7 @@ public static partial class GlobalVariableAnalysis
             }
 
             children.Clear();
-            AppendChildren(current, children);
+            GlobalVariableAnalysisHelpers.AppendChildren(current, children);
             for (var i = 0; i < children.Count; i++)
             {
                 stack.Push(children[i]);

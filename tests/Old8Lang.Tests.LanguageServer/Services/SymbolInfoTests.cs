@@ -2,7 +2,7 @@ using Old8Lang.LanguageServer.Models;
 
 namespace Old8Lang.Tests.LanguageServer.Services;
 
-public partial class SymbolInfoTests
+public class SymbolInfoTests
 {
     [Fact]
     public void TestSymbolInfo_BasicProperties()

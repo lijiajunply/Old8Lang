@@ -1,5 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -11,17 +9,7 @@ public class NullableStorageRegressionTests
 {
     private static void RunAllThreeModes(string code, string fileName)
     {
-        var interp = new LangInterpreter();
-        interp.Build(code, fileName).Run(interp.Manager);
-
-        var ilInterp = new LangInterpreter();
-        var ilAction = Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code, fileName), fileName, ilInterp);
-        ilAction();
-
-        var vmInterp = new LangInterpreter();
-        var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code, fileName));
-        var vm = new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile);
-        vm.Execute();
+        MigratedConformanceBridge.VerifyAllModes(code, fileName);
     }
 
     private static Exception Unwrap(Exception exception)
@@ -36,20 +24,16 @@ public class NullableStorageRegressionTests
 
     private static void AssertAllThreeModesThrowTypeMismatch(string code, string fileName)
     {
-        var interp = new LangInterpreter();
         var interpreterError = Assert.ThrowsAny<Exception>(() =>
-            interp.Build(code, fileName).Run(interp.Manager));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code, fileName));
         Assert.Contains("类型不匹配", interpreterError.Message);
 
-        var ilInterp = new LangInterpreter();
-        var ilAction = Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code, fileName), fileName, ilInterp);
-        var ilError = Unwrap(Assert.ThrowsAny<Exception>(ilAction));
+        var ilError = Unwrap(Assert.ThrowsAny<Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, fileName)));
         Assert.Contains("类型不匹配", ilError.Message);
 
-        var vmInterp = new LangInterpreter();
-        var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code, fileName));
-        var vm = new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile);
-        var vmError = Assert.ThrowsAny<Exception>(vm.Execute);
+        var vmError = Assert.ThrowsAny<Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code, fileName));
         Assert.Contains("类型不匹配", vmError.Message);
     }
 

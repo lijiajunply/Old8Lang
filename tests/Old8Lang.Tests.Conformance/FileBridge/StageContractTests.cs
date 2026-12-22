@@ -1,6 +1,4 @@
 using System.Text.Json;
-using Old8Lang.Tests.Shared.IO;
-using Old8Lang.Tests.Conformance.Infrastructure;
 
 namespace Old8Lang.Tests.Conformance.FileBridge;
 
@@ -144,7 +142,7 @@ public class StageContractTests
             File.ReadAllText(path),
             new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
         Assert.NotNull(document);
-        return document!;
+        return document;
     }
 
     private sealed class StageVectorDocument

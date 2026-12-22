@@ -9,7 +9,7 @@ namespace Old8Lang.AST.Expression;
 /// 与 <see cref="Old8Lang.AST.Statement.ThrowStatement"/> 共享载荷与 from 原因语义，
 /// 但作为表达式不产生正常值：求值时抛出，类型推断给出「无正常出口」标记。
 /// </remarks>
-public partial class ThrowExpression : LangExpression
+public class ThrowExpression : LangExpression
 {
     public ThrowExpression(
         LangExpression expression,

@@ -1,5 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Modules;
 
@@ -74,20 +72,13 @@ public class SelectiveImportOrderCrossModeTests
             var mainPath = Path.Combine(tempDir, "main.old8");
             File.WriteAllText(mainPath, MainCode);
 
-            var interp = new LangInterpreter();
-            var interpreted = Capture(() => interp.Build(MainCode, mainPath).Run(interp.Manager));
+            var interpreted = MigratedConformanceBridge.Interpreter(MainCode, mainPath);
             Assert.Equal(Expected, interpreted);
 
-            var ilInterp = new LangInterpreter();
-            var il = Capture(() =>
-                Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(MainCode, mainPath), mainPath, ilInterp)());
+            var il = MigratedConformanceBridge.Il(MainCode, mainPath);
             Assert.Equal(Expected, Normalize(il));
 
-            var vmInterp = new LangInterpreter();
-            var vm = Capture(() =>
-                new Old8Lang.Bytecode.VM.VirtualMachine(
-                        new BytecodeCompiler().Compile(vmInterp.Build(MainCode, mainPath)), baseDirectory: tempDir)
-                    .Execute());
+            var vm = MigratedConformanceBridge.Vm(MainCode, mainPath, tempDir);
             Assert.Equal(Expected, vm);
         }
         finally

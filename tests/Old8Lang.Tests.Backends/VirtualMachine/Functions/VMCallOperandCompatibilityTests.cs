@@ -41,7 +41,7 @@ public class VMCallOperandCompatibilityTests
         Assert.True(operands.Length >= 3);
 
         // 模拟旧格式: [argCount, funcName]
-        callInstruction.Operand = new object[] { operands[0], operands[1] };
+        callInstruction.Operand = new[] { operands[0], operands[1] };
 
         var vm = new VM(bytecodeFile);
         vm.Execute();
@@ -67,7 +67,7 @@ public class VMCallOperandCompatibilityTests
         Assert.True(operands.Length >= 5);
 
         // 模拟旧格式: [positionalCount, namedCount, funcName, namedArgNames[]]
-        callInstruction.Operand = new object[] { operands[0], operands[1], operands[2], operands[3] };
+        callInstruction.Operand = new[] { operands[0], operands[1], operands[2], operands[3] };
 
         var vm = new VM(bytecodeFile);
         vm.Execute();
@@ -149,7 +149,7 @@ public class VMCallOperandCompatibilityTests
         var callInstruction = mainFunction.Instructions.First(i => i.OpCode == OpCode.Call);
         var operands = Assert.IsType<object[]>(callInstruction.Operand);
 
-        callInstruction.Operand = new object[] { operands[0], operands[1], operands[2], operands[3], -1 };
+        callInstruction.Operand = new[] { operands[0], operands[1], operands[2], operands[3], -1 };
 
         var vm = new VM(bytecodeFile);
         vm.Execute();

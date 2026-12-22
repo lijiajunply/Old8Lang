@@ -35,7 +35,7 @@ PrintLine(x)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var highlights = result.ToList();
 
         testOutputHelper.WriteLine($"Found {highlights.Count} highlights for variable 'x'");
@@ -76,7 +76,7 @@ value <- calculate(20)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var highlights = result.ToList();
 
         testOutputHelper.WriteLine($"Found {highlights.Count} highlights for function 'calculate'");
@@ -114,7 +114,7 @@ y <- x
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var highlights = result.ToList();
 
         testOutputHelper.WriteLine($"Found {highlights.Count} highlights");
@@ -166,7 +166,7 @@ class Person {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var highlights = result.ToList();
 
         testOutputHelper.WriteLine($"Found {highlights.Count} highlights for 'name' member");
@@ -236,7 +236,7 @@ func add(a:int, b:int) -> int {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var highlights = result.ToList();
 
         testOutputHelper.WriteLine($"Found {highlights.Count} highlights for parameter 'a'");
@@ -276,7 +276,7 @@ PrintLine(count)
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var highlights = result.ToList();
 
         testOutputHelper.WriteLine($"Found {highlights.Count} highlights for 'count'");
@@ -286,14 +286,21 @@ PrintLine(count)
     }
 
     [Fact]
-    public void TestHandlerConfiguration()
+    public async Task TestHandlerConfiguration()
     {
         // Arrange
         var documentManager = new DocumentManager();
+        var uri = "file:///highlight-config.old8";
+        documentManager.UpdateDocument(uri, "x <- 1\nPrintLine(x)\n");
         var handler = new DocumentHighlightHandler(documentManager);
+        var result = await handler.Handle(new DocumentHighlightParams
+        {
+            TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) },
+            Position = new Position(0, 0)
+        }, CancellationToken.None);
 
-        // Assert - 能够创建Handler说明配置正确
-        Assert.NotNull(handler); Assert.IsAssignableFrom<object>(handler);
+        Assert.NotNull(result);
+        Assert.True(result.Count() >= 2);
 
         testOutputHelper.WriteLine("Document highlight handler configured correctly");
     }

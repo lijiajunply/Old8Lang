@@ -1,4 +1,3 @@
-using Old8Lang.AST.Expression;
 using Old8Lang.AST.Visitor;
 
 namespace Old8Lang.AST.Statement;
@@ -11,7 +10,7 @@ namespace Old8Lang.AST.Statement;
 /// <param name="elseBlock">try 正常完成时执行的 else 块</param>
 /// <param name="finallyBlock">finally块中的语句</param>
 /// <param name="position">位置信息</param>
-public partial class TryStatement(
+public class TryStatement(
     BlockStatement tryBlock,
     List<CatchClause> catchClauses,
     BlockStatement? elseBlock = null,

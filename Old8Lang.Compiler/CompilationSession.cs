@@ -230,7 +230,7 @@ internal sealed class CompilationSession
         typeBuilder.DefineField("CreateClosure", typeof(Func<int, object?[], Delegate>), FieldAttributes.Public | FieldAttributes.Static);
         typeBuilder.DefineField("InvokeDelegate", typeof(Func<string, object?[], object?>), FieldAttributes.Public | FieldAttributes.Static);
 
-        _slotsType = typeBuilder.CreateType()!;
+        _slotsType = typeBuilder.CreateType();
         _functionValuesField = _slotsType.GetField("FunctionValues")!;
         _openBodiesField = _slotsType.GetField("OpenBodies")!;
         _createClosureField = _slotsType.GetField("CreateClosure")!;

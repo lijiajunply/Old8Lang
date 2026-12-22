@@ -28,7 +28,10 @@ public static class CallSyntaxAdapter
 /// </summary>
 public static class CallExpressionRuntimeExtensions
 {
-    /// <summary>创建等价的运行时调用节点。</summary>
-    public static Instance ToInstance(this CallExpression node) =>
-        new(node.Id, node.Arguments, node.NamedArguments, node.Position) { Initializers = node.Initializers };
+    extension(CallExpression node)
+    {
+        /// <summary>创建等价的运行时调用节点。</summary>
+        public Instance ToInstance() =>
+            new(node.Id, node.Arguments, node.NamedArguments, node.Position) { Initializers = node.Initializers };
+    }
 }

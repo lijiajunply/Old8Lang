@@ -28,7 +28,7 @@ public partial class PrimaryParser
 
     /// <summary>
     /// 解析表达式体 lambda：把表达式包装成 return 语句块。
-    /// 表达式体不经 <see cref="ParseFunctionScopeBody"/>，需在此建立独立的 throw 表达式
+    /// 表达式体不经 <c>ParseFunctionScopeBody</c>，需在此建立独立的 throw 表达式
     /// 跟踪边界并把标记写入合成块，供 <c>ErrorSyntaxScanner</c> 在函数体编译入口判断捕获信息开关。
     /// </summary>
     private BlockStatement ParseExpressionLambdaBody(SourcePosition position)
@@ -81,7 +81,7 @@ public partial class PrimaryParser
                 Expect(LangTokenType.Colon);
                 var returnTypeName = CurrentToken.Value;
                 Expect(LangTokenType.Identifier);
-                returnTypeAnnotation = new LangId("", returnTypeName, null, position: position);
+                returnTypeAnnotation = new LangId("", returnTypeName,  position: position);
             }
 
             // 检查箭头符号
@@ -136,7 +136,7 @@ public partial class PrimaryParser
         if (CurrentToken.Type == LangTokenType.Identifier)
         {
             // 预读检查：如果是 identifier: number/string/... 则不是Lambda，而是命名元组
-            if (Peek(1).Type == LangTokenType.Colon)
+            if (Peek().Type == LangTokenType.Colon)
             {
                 var tokenAfterColon = Peek(2);
                 // 如果冒号后不是类型名称（identifier），则是命名元组
@@ -216,7 +216,7 @@ public partial class PrimaryParser
                                 $"不支持的返回类型注解: {returnTypeName}。支持的类型: int, double, string, bool, char, void, list, dict, any, tuple, array, object, function");
                         }
 
-                        returnTypeAnnotation = new LangId("", returnTypeName, null, position: position);
+                        returnTypeAnnotation = new LangId("", returnTypeName,  position: position);
                     }
                     else
                     {
@@ -451,6 +451,7 @@ public partial class PrimaryParser
     /// <summary>
     /// 解析元组元素，支持可选的命名语法：name: expression 或 expression
     /// </summary>
+    /// <param name="fieldNamePosition">参数。</param>
     /// <param name="fieldName">输出参数，字段名（如果有）</param>
     /// <returns>元组元素表达式</returns>
 
@@ -530,7 +531,7 @@ public partial class PrimaryParser
         }
 
         CurrentIndex++;
-        return new LangId("", returnTypeName, null, position: position);
+        return new LangId("", returnTypeName,  position: position);
     }
 
     private bool IsLambdaArrowAhead()
@@ -603,6 +604,6 @@ public partial class PrimaryParser
             }
         }
 
-        return new LangId(value, typeAnnotation, null, position: position);
+        return new LangId(value, typeAnnotation,  position: position);
     }
 }

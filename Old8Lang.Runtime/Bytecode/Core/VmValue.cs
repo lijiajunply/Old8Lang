@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Old8Lang.Bytecode.Closures;
+using System.Globalization;
 
 namespace Old8Lang.Bytecode.Core;
 
@@ -294,7 +295,7 @@ public readonly struct VmValue
             VmValueKind.Double => BitConverter.Int64BitsToDouble(RawBits),
             VmValueKind.Int => unchecked((int)RawBits),
             VmValueKind.Long => RawBits,
-            _ => Convert.ToDouble(ToObject())
+            _ => Convert.ToDouble(ToObject(), CultureInfo.InvariantCulture)
         };
     }
 
@@ -305,7 +306,7 @@ public readonly struct VmValue
             VmValueKind.Null => "null",
             VmValueKind.Int => AsInt.ToString(),
             VmValueKind.Long => AsLong.ToString(),
-            VmValueKind.Double => AsDouble.ToString(),
+            VmValueKind.Double => AsDouble.ToString(CultureInfo.InvariantCulture),
             VmValueKind.Bool => AsBool ? "true" : "false",
             VmValueKind.Char => AsChar.ToString(),
             VmValueKind.Object => ObjectRef?.ToString() ?? "null",

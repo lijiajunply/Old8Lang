@@ -1,11 +1,9 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Old8Lang.NetLib;
-using Old8Lang.Tests.Shared.IO;
 
 namespace Old8Lang.Tests.Integration.ProjectSystem;
 
@@ -18,16 +16,15 @@ public class WebApiTemplateEndToEndTests : IDisposable
     private const string VmMarker = "VM Execution Time :";
 
     private readonly string _tempDir;
-    private readonly string _templatesHome;
     private readonly WebApiCliHarness _harness;
 
     public WebApiTemplateEndToEndTests()
     {
         _tempDir = Path.Combine(Path.GetTempPath(), $"old8_webapi_e2e_{Guid.NewGuid():N}");
-        _templatesHome = Path.Combine(_tempDir, ".templates-home");
+        var templatesHome = Path.Combine(_tempDir, ".templates-home");
         Directory.CreateDirectory(_tempDir);
-        Directory.CreateDirectory(_templatesHome);
-        _harness = new WebApiCliHarness(_templatesHome);
+        Directory.CreateDirectory(templatesHome);
+        _harness = new WebApiCliHarness(templatesHome);
     }
 
     public void Dispose()
@@ -39,8 +36,7 @@ public class WebApiTemplateEndToEndTests : IDisposable
                 Directory.Delete(_tempDir, recursive: true);
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略临时目录清理错误
         }
     }
@@ -177,7 +173,7 @@ public class WebApiTemplateEndToEndTests : IDisposable
             Assert.Contains("通过: 3", result.StandardOutput);
         }
 
-        var legacyPort = WebApiHttpServer.FindAvailableLoopbackPort();
+        _ = WebApiHttpServer.FindAvailableLoopbackPort();
         await _harness.WithListeningServerAsync(
             legacyDir,
             _ => ["run", "start"],
@@ -440,7 +436,7 @@ public class WebApiTemplateEndToEndTests : IDisposable
     {
         await _harness.WithListeningServerAsync(
             projectDir,
-            port => args,
+            _ => args,
             async (port, process) =>
             {
                 await AssertProjectEndpointsAsync(port);
@@ -499,10 +495,8 @@ public class WebApiTemplateEndToEndTests : IDisposable
 
     private static async Task AssertProjectEndpointsAsync(int port)
     {
-        using var http = new HttpClient(new SocketsHttpHandler { UseProxy = false })
-        {
-            Timeout = TimeSpan.FromSeconds(10)
-        };
+        using var http = new HttpClient(new SocketsHttpHandler { UseProxy = false });
+        http.Timeout = TimeSpan.FromSeconds(10);
         var baseUri = $"http://127.0.0.1:{port}";
 
         var root = await http.GetAsync($"{baseUri}/");

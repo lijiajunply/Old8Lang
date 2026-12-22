@@ -1,5 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Modules;
 
@@ -8,33 +6,20 @@ public class StandardLibraryCrossModeImportRetainedTests
 {
     private static void RunIl(string code)
     {
-        var interpreter = new LangInterpreter();
-        Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter)();
+        MigratedConformanceBridge.Il(code);
     }
 
     private static void RunVm(string code, bool roundTrip = true)
     {
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
         if (roundTrip)
-        {
-            using var stream = new MemoryStream();
-            using (var writer = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
-                bytecode.WriteTo(writer);
-            stream.Position = 0;
-            using var reader = new BinaryReader(stream);
-            bytecode = BytecodeFile.ReadFrom(reader);
-        }
-
-        new Old8Lang.Bytecode.VM.VirtualMachine(bytecode).Execute();
+            MigratedConformanceBridge.VmRoundTrip(code);
+        else
+            MigratedConformanceBridge.Vm(code);
     }
 
-    private static void RunInterpreter(string code)
-    {
-        var interpreter = new LangInterpreter();
-        interpreter.Build(code).Run(interpreter.Manager);
-    }
+    private static void RunInterpreter(string code) => MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code);
 
-    private static void RunAll(string code)
+    private static void VerifyAll(string code)
     {
         RunInterpreter(code);
         RunIl(code);
@@ -50,7 +35,7 @@ public class StandardLibraryCrossModeImportRetainedTests
     [Fact]
     public void ClassExports_ModuleQualified_NativeClass()
     {
-        RunAll(@"
+        VerifyAll(@"
 import ""Vector""
 a <- Vector.Vector2(3.0, 4.0)
 b <- Vector.Vector2(1.0, 2.0)
@@ -63,7 +48,7 @@ Assert.Equal(4.0, a.Y)
     [Fact]
     public void ClassExports_FromImport_NativeClassAndStaticMember()
     {
-        RunAll(@"
+        VerifyAll(@"
 import { Vector2 } from ""Vector""
 a <- Vector2(3.0, 4.0)
 z <- Vector2.Zero
@@ -75,7 +60,7 @@ Assert.Equal(0.0, z.Y)
     [Fact]
     public void ClassExports_NoArgConstructor_FromNetModule()
     {
-        RunAll(@"
+        VerifyAll(@"
 import ""Net""
 client <- Net.HttpWebClient()
 client.SetTimeout(5000)

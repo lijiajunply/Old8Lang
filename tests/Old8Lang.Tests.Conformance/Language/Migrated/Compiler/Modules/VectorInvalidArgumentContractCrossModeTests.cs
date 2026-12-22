@@ -1,6 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Modules;
 
@@ -33,21 +31,8 @@ public class VectorInvalidArgumentContractCrossModeTests
             !line.StartsWith("[DEBUG]") && !line.StartsWith("[编译信息]")));
 
     /// <summary>三种模式执行同一段代码，输出必须完全一致且等于 <paramref name="expected"/>。</summary>
-    private static void AssertSameInAllModes(string code, string expected)
-    {
-        var interpreter = new LangInterpreter();
-        Assert.Equal(expected, Capture(() => interpreter.Build(code).Run(interpreter.Manager)));
-
-        var ilInterpreter = new LangInterpreter();
-        var ilStdout = Capture(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter)());
-        Assert.Equal(expected, WithoutCompilerInfo(ilStdout));
-
-        var vmInterpreter = new LangInterpreter();
-        Assert.Equal(expected, Capture(() =>
-            new Old8Lang.Bytecode.VM.VirtualMachine(
-                new BytecodeCompiler().Compile(vmInterpreter.Build(code))).Execute()));
-    }
+    private static void AssertSameInAllModes(string code, string expected) =>
+        Assert.Equal(expected, MigratedConformanceBridge.VerifyAllModesAgree(code));
 
     private const string ArgumentCodes = "ARGUMENT_ERROR,ARGUMENT_ERROR,ARGUMENT_ERROR,ARGUMENT_ERROR," +
                                          "ARGUMENT_ERROR,ARGUMENT_ERROR,ARGUMENT_ERROR,ARGUMENT_ERROR,";
@@ -134,11 +119,10 @@ public class VectorInvalidArgumentContractCrossModeTests
     [InlineData("VectorN.Unit(3, 9)")]
     public void Interpreter_InvalidArguments_ThrowArgumentError(string call)
     {
-        var interpreter = new LangInterpreter();
         var code = "import { Vector2, Vector3, Vector4, VectorN } from \"Vector\"\n" + call;
 
         var error = Assert.Throws<ArgumentError>(() =>
-            interpreter.Build(code).Run(interpreter.Manager));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
 
         Assert.Equal(ArgumentError.ErrorCode, ((Old8Exception)error).ErrorCode);
     }

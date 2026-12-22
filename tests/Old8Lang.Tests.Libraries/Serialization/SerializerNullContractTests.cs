@@ -11,7 +11,7 @@ public class SerializerNullContractTests
         byte[] nil = [0xc0];
         Assert.Null(serializer.Deserialize<string>(nil));
         Assert.Null(serializer.Deserialize<int?>(nil));
-        Assert.Throws<global::MessagePack.MessagePackSerializationException>(() => serializer.Deserialize<int>(nil));
+        Assert.Throws<MessagePack.MessagePackSerializationException>(() => serializer.Deserialize<int>(nil));
         ISerializer contract = serializer;
         Assert.Null(contract.Deserialize<string>(nil));
         Assert.Null(nil.FromBytes<string>());

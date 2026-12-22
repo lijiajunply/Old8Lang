@@ -2,8 +2,6 @@ using System.Diagnostics.CodeAnalysis;
 using Old8Lang.AST.Statement;
 using Old8Lang.LangParser;
 using Old8Lang.LanguageServer.Models;
-using Old8Lang.Semantic;
-using OmniSharp.Extensions.LanguageServer.Protocol;
 
 namespace Old8Lang.LanguageServer.Services;
 
@@ -83,91 +81,27 @@ public sealed class IndexedFile
 /// 没有配置根目录时退化为“仅已打开文档”，因此单元测试可以只构造
 /// <c>new WorkspaceIndex(documentManager)</c> 而不触碰文件系统。
 /// </summary>
-public sealed partial class WorkspaceIndex(DocumentManager documentManager) : IDisposable
+public sealed class WorkspaceIndex(DocumentManager documentManager) : IDisposable
 {
-    private static readonly string[] SkippedDirectoryNames =
-    [
-        "bin", "obj", "node_modules", ".git", ".vs", ".vscode", ".idea", "out", "dist"
-    ];
-
-    private static readonly TimeSpan RescanInterval = TimeSpan.FromSeconds(2);
-    private const int MaxIndexedFiles = 1000;
-
     private readonly DocumentManager _documentManager = documentManager;
-    private readonly Lock _gate = new();
-    private readonly Dictionary<string, IndexedFile> _diskFiles = new(StringComparer.Ordinal);
-    private readonly List<FileSystemWatcher> _watchers = [];
+    private readonly WorkspaceDiskIndex _diskIndex = new();
     private readonly InstalledPackageIndex _packageIndex = new();
-    private string[] _roots = [];
-    private DateTime _lastScanUtc = DateTime.MinValue;
-    private bool _diskScanTruncated;
-    private bool _diskScanHadErrors;
-    private int _fileBudget = MaxIndexedFiles;
-    private long _generation;
-    private bool _disposed;
 
     /// <summary>当前索引根目录（文件系统绝对路径）</summary>
-    public IReadOnlyList<string> Roots
-    {
-        get
-        {
-            lock (_gate)
-            {
-                return _roots;
-            }
-        }
-    }
+    public IReadOnlyList<string> Roots => _diskIndex.GetRoots();
 
     /// <summary>设置索引根目录；会清空磁盘缓存并在下次访问时重建</summary>
     public void SetRoots(IEnumerable<string>? roots)
     {
-        var normalized = (roots ?? [])
-            .Where(path => !string.IsNullOrWhiteSpace(path))
-            .Select(path =>
-            {
-                try
-                {
-                    return Path.GetFullPath(path);
-                }
-                catch
-                {
-                    return path;
-                }
-            })
-            .Where(Directory.Exists)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-
-        List<FileSystemWatcher> oldWatchers;
-        lock (_gate)
-        {
-            oldWatchers = [.. _watchers];
-            _watchers.Clear();
-            _roots = normalized;
-            _diskFiles.Clear();
-            _lastScanUtc = DateTime.MinValue;
-            _diskScanTruncated = false;
-            _diskScanHadErrors = false;
-            _generation++;
-            _packageIndex.Clear();
-        }
-
-        DisposeWatchers(oldWatchers);
-        CreateWatchers(normalized);
+        _packageIndex.Clear();
+        _diskIndex.SetRoots(roots);
     }
 
     /// <summary>强制下次访问时重新扫描磁盘文件</summary>
     public void Invalidate()
     {
-        lock (_gate)
-        {
-            _diskFiles.Clear();
-            _lastScanUtc = DateTime.MinValue;
-            _diskScanTruncated = false;
-            _diskScanHadErrors = false;
-            _generation++;
-            _packageIndex.Clear();
-        }
+        _diskIndex.Invalidate();
+        _packageIndex.Clear();
     }
 
     /// <summary>设置磁盘文件索引预算（至少 1 个文件）</summary>
@@ -178,12 +112,7 @@ public sealed partial class WorkspaceIndex(DocumentManager documentManager) : ID
             throw new ArgumentOutOfRangeException(nameof(budget), "索引预算必须大于 0");
         }
 
-        lock (_gate)
-        {
-            _fileBudget = budget;
-            _lastScanUtc = DateTime.MinValue;
-            _generation++;
-        }
+        _diskIndex.SetFileBudget(budget);
     }
 
     /// <summary>
@@ -196,30 +125,14 @@ public sealed partial class WorkspaceIndex(DocumentManager documentManager) : ID
             throw new ArgumentOutOfRangeException(nameof(additionalFiles), "追加数量必须大于 0");
         }
 
-        lock (_gate)
-        {
-            _fileBudget = _fileBudget > int.MaxValue - additionalFiles
-                ? int.MaxValue
-                : _fileBudget + additionalFiles;
-            _lastScanUtc = DateTime.MinValue;
-            _generation++;
-        }
-
+        _diskIndex.AddFileBudget(additionalFiles);
         return GetStatus();
     }
 
     /// <summary>清空缓存并重建索引，返回最新状态。</summary>
     public WorkspaceIndexStatus RebuildIndex()
     {
-        lock (_gate)
-        {
-            _diskFiles.Clear();
-            _lastScanUtc = DateTime.MinValue;
-            _diskScanTruncated = false;
-            _diskScanHadErrors = false;
-            _generation++;
-        }
-
+        _diskIndex.Rebuild();
         return GetStatus();
     }
 
@@ -228,23 +141,20 @@ public sealed partial class WorkspaceIndex(DocumentManager documentManager) : ID
     {
         var files = GetFiles();
         var installedPackageCount = GetInstalledPackages(null).Count;
-
-        lock (_gate)
+        var snapshot = _diskIndex.GetStatusSnapshot();
+        return new WorkspaceIndexStatus
         {
-            return new WorkspaceIndexStatus
-            {
-                Roots = [.. _roots],
-                FileBudget = _fileBudget,
-                DiskFileCount = _diskFiles.Count,
-                OpenDocumentCount = files.Count(file => file.IsOpen),
-                IndexedFileCount = files.Count,
-                BrokenFileCount = files.Count(file => file.HasError),
-                InstalledPackageCount = installedPackageCount,
-                IsTruncated = _diskScanTruncated,
-                HasScanErrors = _diskScanHadErrors,
-                LastScanUtc = _lastScanUtc
-            };
-        }
+            Roots = snapshot.Roots,
+            FileBudget = snapshot.FileBudget,
+            DiskFileCount = snapshot.DiskFileCount,
+            OpenDocumentCount = files.Count(file => file.IsOpen),
+            IndexedFileCount = files.Count,
+            BrokenFileCount = files.Count(file => file.HasError),
+            InstalledPackageCount = installedPackageCount,
+            IsTruncated = snapshot.IsTruncated,
+            HasScanErrors = snapshot.HasScanErrors,
+            LastScanUtc = snapshot.LastScanUtc
+        };
     }
 
     /// <summary>
@@ -254,26 +164,9 @@ public sealed partial class WorkspaceIndex(DocumentManager documentManager) : ID
     public bool TryGetIndexCompleteness(out string? reason)
     {
         var files = GetFiles();
-
-        lock (_gate)
+        if (!_diskIndex.TryValidateCompleteness(out reason))
         {
-            if (_roots.Length == 0)
-            {
-                reason = "未配置工作区根目录，无法确认相关文件是否已全部索引。";
-                return false;
-            }
-
-            if (_diskScanTruncated)
-            {
-                reason = $"工作区文件数量超过索引上限 {_fileBudget}，索引不完整，无法安全跨文件改写。";
-                return false;
-            }
-
-            if (_diskScanHadErrors)
-            {
-                reason = "工作区扫描或读取存在错误，索引不完整，无法安全跨文件改写。";
-                return false;
-            }
+            return false;
         }
 
         var broken = files.FirstOrDefault(file => file.HasError);
@@ -283,32 +176,25 @@ public sealed partial class WorkspaceIndex(DocumentManager documentManager) : ID
             return false;
         }
 
-        reason = null;
         return true;
     }
 
     /// <summary>获取当前索引快照（磁盘文件 + 已打开文档覆盖）</summary>
     public IReadOnlyList<IndexedFile> GetFiles()
     {
-        MaybeRefreshDiskFiles();
-
-        // 注意：解析暂存文档可能间接触发语义分析并回查索引，因此不要在持锁状态下调用 GetAllDocuments
+        var diskFiles = _diskIndex.GetFiles();
         var openDocuments = _documentManager.GetAllDocuments().ToList();
 
         var files = new Dictionary<string, IndexedFile>(StringComparer.Ordinal);
-        lock (_gate)
+        foreach (var file in diskFiles)
         {
-            // 统一以 LSP URI 为键（磁盘缓存内部用文件路径作键）
-            foreach (var file in _diskFiles.Values)
-            {
-                files[file.Uri] = file;
-            }
+            files[file.Uri] = file;
         }
 
         // 已打开文档优先，保证未保存内容立即生效
         foreach (var (uri, document) in openDocuments)
         {
-            files[uri] = FromOpenDocument(uri, document);
+            files[uri] = WorkspaceIndexFileFactory.FromOpenDocument(uri, document);
         }
 
         return [.. files.Values];
@@ -332,14 +218,13 @@ public sealed partial class WorkspaceIndex(DocumentManager documentManager) : ID
 
             try
             {
-                var full = Path.GetFullPath(candidate!);
+                var full = Path.GetFullPath(candidate);
                 if (Directory.Exists(full) && seen.Add(full))
                 {
                     packageRoots.Add(full);
                 }
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 // 忽略非法路径
             }
         }
@@ -480,7 +365,7 @@ public sealed partial class WorkspaceIndex(DocumentManager documentManager) : ID
                 continue;
             }
 
-            CollectIdentifierOccurrences(file, symbolName, references);
+            WorkspaceIndexFileFactory.CollectIdentifierOccurrences(file, symbolName, references);
         }
 
         return references;
@@ -491,5 +376,39 @@ public sealed partial class WorkspaceIndex(DocumentManager documentManager) : ID
     {
         return FindReferences(symbolName, definitionUri).Count;
     }
+
+    public void Dispose() => _diskIndex.Dispose();
+
+    /// <summary>收集单文件内的标识符出现位置（不做跨文件歧义过滤）。</summary>
+    public static List<SourceLocation> CollectIdentifierOccurrences(
+        IndexedFile file,
+        string symbolName,
+        List<SourceLocation>? into = null,
+        bool includeMemberAccess = false) =>
+        WorkspaceIndexFileFactory.CollectIdentifierOccurrences(file, symbolName, into, includeMemberAccess);
+
+    /// <summary>计算跨文件重命名的编辑位置。仅对顶层符号（函数/类/全局变量）跨文件生效。</summary>
+    public Dictionary<string, List<SourceLocation>> FindRenameLocations(string symbolName, string? definitionUri)
+    {
+        var grouped = new Dictionary<string, List<SourceLocation>>(StringComparer.Ordinal);
+        foreach (var location in FindReferences(symbolName, definitionUri))
+        {
+            if (!grouped.TryGetValue(location.Uri, out var list))
+            {
+                list = [];
+                grouped[location.Uri] = list;
+            }
+            list.Add(location);
+        }
+        return grouped;
+    }
+
+    /// <summary>单文件内的重命名位置（方法/参数等文件内作用域符号）</summary>
+    public static List<SourceLocation> FindLocalOccurrences(IndexedFile file, string symbolName) =>
+        WorkspaceIndexFileFactory.FindLocalOccurrences(file, symbolName);
+
+    /// <summary>按需解析一个尚未进入索引的磁盘文件；解析失败或文件不存在时返回 null。</summary>
+    internal static IndexedFile? TryParseFile(string path) =>
+        WorkspaceIndexFileFactory.TryParseFile(path);
 }
 

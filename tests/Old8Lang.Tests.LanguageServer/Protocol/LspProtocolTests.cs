@@ -106,7 +106,7 @@ public class LspProtocolTests : IAsyncLifetime
                 await _client.SendRequestAsync("shutdown", null);
                 await _client.SendNotificationAsync("exit", null);
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 忽略退出竞态
             }
@@ -122,8 +122,7 @@ public class LspProtocolTests : IAsyncLifetime
                 Directory.Delete(_tempDir, recursive: true);
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略清理失败
         }
     }
@@ -249,7 +248,7 @@ public class LspProtocolTests : IAsyncLifetime
             }
         });
         var actions = (JArray)actionResult!;
-        var fix = Assert.Single(actions, a => a["title"]?.ToString()!.Contains("补充", StringComparison.Ordinal) == true);
+        var fix = Assert.Single(actions, a => a["title"]?.ToString().Contains("补充", StringComparison.Ordinal) == true);
         Assert.Null(fix["disabled"]);
         var edit = fix["edit"]!;
         var documentChanges = (JArray)edit["documentChanges"]!;
@@ -261,7 +260,7 @@ public class LspProtocolTests : IAsyncLifetime
 
         var lines = source.Split('\n').ToList();
         var startLine = textEdit["range"]!["start"]!["line"]!.Value<int>();
-        var startChar = textEdit["range"]!["start"]!["character"]!.Value<int>();
+        _ = textEdit["range"]!["start"]!["character"]!.Value<int>();
         lines.Insert(startLine, newText.TrimEnd('\n'));
         var fixedSource = string.Join('\n', lines);
         Assert.Contains("false", fixedSource);
@@ -351,10 +350,10 @@ public class LspProtocolTests : IAsyncLifetime
         var vmDiagnostics = await _client.WaitForPublishDiagnosticsAsync(uri, 1, d =>
             ((JArray)d["diagnostics"]!).Any(x =>
                 x["code"]?.ToString() == DiagnosticCodes.UnsupportedModeFeature &&
-                x["message"]?.ToString()?.Contains("目标模式 Vm", StringComparison.Ordinal) == true));
+                x["message"]?.ToString().Contains("目标模式 Vm", StringComparison.Ordinal) == true));
         AssertModeDiagnostic(vmDiagnostics, "Vm");
         Assert.DoesNotContain((JArray)vmDiagnostics["diagnostics"]!,
-            d => d["message"]?.ToString()?.Contains("Gui", StringComparison.Ordinal) == true);
+            d => d["message"]?.ToString().Contains("Gui", StringComparison.Ordinal) == true);
 
         await _client.SendNotificationAsync("workspace/didChangeConfiguration", new JObject
         {
@@ -510,7 +509,7 @@ public class LspProtocolTests : IAsyncLifetime
             ["newName"] = "renamed"
         });
         Assert.NotNull(result);
-        var changes = (JArray)result!["changes"]![uri]!;
+        var changes = (JArray)result["changes"]![uri]!;
         Assert.Equal(2, changes.Count);
         Assert.All(changes, edit => Assert.Equal("renamed", edit["newText"]!.ToString()));
         var editLines = changes.Select(edit => edit["range"]!["start"]!["line"]!.Value<int>()).OrderBy(x => x).ToList();
@@ -595,7 +594,7 @@ public class LspProtocolTests : IAsyncLifetime
             ["position"] = PositionAt(source, "t.x", "t.".Length)
         });
         Assert.NotNull(hoverTuple);
-        Assert.Contains("x: int", hoverTuple!.ToString());
+        Assert.Contains("x: int", hoverTuple.ToString());
 
         // Signature help: function and record constructor labels
         var sigResult = await _client.SendRequestAsync("textDocument/signatureHelp", new JObject
@@ -631,7 +630,7 @@ public class LspProtocolTests : IAsyncLifetime
             ["newName"] = "title"
         });
         Assert.NotNull(renameField);
-        var fieldEdits = (JArray)renameField!["changes"]![uri]!;
+        var fieldEdits = (JArray)renameField["changes"]![uri]!;
         Assert.Equal(4, fieldEdits.Count); // declaration + named arg + with + member access
         Assert.All(fieldEdits, edit => Assert.Equal("title", edit["newText"]!.ToString()));
         var fieldLines = fieldEdits.Select(edit => edit["range"]!["start"]!["line"]!.Value<int>()).OrderBy(x => x).ToList();
@@ -648,7 +647,7 @@ public class LspProtocolTests : IAsyncLifetime
             ["newName"] = "first"
         });
         Assert.NotNull(renameTuple);
-        var tupleEdits = (JArray)renameTuple!["changes"]![uri]!;
+        var tupleEdits = (JArray)renameTuple["changes"]![uri]!;
         Assert.Equal(2, tupleEdits.Count);
         Assert.All(tupleEdits, edit => Assert.Equal("first", edit["newText"]!.ToString()));
         var tupleLines = tupleEdits.Select(edit => edit["range"]!["start"]!["line"]!.Value<int>()).OrderBy(x => x).ToList();
@@ -695,7 +694,7 @@ public class LspProtocolTests : IAsyncLifetime
             ["position"] = new JObject { ["line"] = line, ["character"] = character }
         });
         Assert.NotNull(result);
-        var items = result is JArray array ? array : result?["items"] as JArray ?? new JArray();
+        var items = result is JArray array ? array : result["items"] as JArray ?? new JArray();
         var labels = items.Select(item => item["label"]?.ToString()).ToList();
         Assert.Contains("name", labels);
         Assert.Contains("age", labels);
@@ -745,12 +744,12 @@ public class LspProtocolTests : IAsyncLifetime
             ["context"] = new JObject { ["diagnostics"] = new JArray { nonExhaustive.DeepClone() } }
         });
         var actionList = actions as JArray ?? new JArray();
-        var fix = Assert.Single(actionList, a => a["title"]?.ToString()!.Contains("补充", StringComparison.Ordinal) == true);
+        var fix = Assert.Single(actionList, a => a["title"]?.ToString().Contains("补充", StringComparison.Ordinal) == true);
         Assert.Null(fix["disabled"]);
         var editToken = fix["edit"]!;
         var changes = editToken["documentChanges"];
         Assert.NotNull(changes);
-        var textEdits = (JArray)changes![0]!["edits"]!;
+        var textEdits = (JArray)changes[0]!["edits"]!;
         var applied = ApplyLspEdits(source, textEdits);
         Assert.Contains("case Color.Blue", applied);
         Assert.Contains("case Color.Green", applied);
@@ -911,7 +910,7 @@ public class LspProtocolTests : IAsyncLifetime
 
             var readonlyActions = await RequestActionsAsync(diagnostic);
             var disabled = Assert.Single(readonlyActions,
-                a => a["title"]?.ToString()!.Contains("补充", StringComparison.Ordinal) == true);
+                a => a["title"]?.ToString().Contains("补充", StringComparison.Ordinal) == true);
             Assert.Null(disabled["edit"]);
             Assert.Contains("只读", disabled["disabled"]?["reason"]?.ToString());
 
@@ -920,7 +919,7 @@ public class LspProtocolTests : IAsyncLifetime
                 staleDiagnostic["range"]!["end"]!["character"]!.Value<int>() + 1;
             var staleActions = await RequestActionsAsync(staleDiagnostic);
             Assert.DoesNotContain(staleActions,
-                a => a["title"]?.ToString()!.Contains("补充", StringComparison.Ordinal) == true);
+                a => a["title"]?.ToString().Contains("补充", StringComparison.Ordinal) == true);
         }
         finally
         {

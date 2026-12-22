@@ -47,7 +47,7 @@ public abstract class CharMethodBase : BaseInstanceMethod
         return ReturnType;
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is not char c)
         {

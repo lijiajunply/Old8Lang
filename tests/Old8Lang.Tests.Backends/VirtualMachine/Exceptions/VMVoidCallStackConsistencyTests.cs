@@ -9,7 +9,7 @@ namespace Old8Lang.Tests.Backends.VirtualMachine.Exceptions;
 /// </summary>
 /// <remarks>
 /// 调用约定要求"一次调用在求值栈上恰好留下一个值"。此前无返回值的函数与原生函数都不压入任何值，
-/// 于是把这类调用当作值使用时（`r <- f()`、`print(f())`）消费方会读到空栈，
+/// 于是把这类调用当作值使用时（`r &lt;- f()`、`print(f())`）消费方会读到空栈，
 /// 报出与真实原因无关的 "Stack empty"。
 /// 与之相对，语句位置的调用（结果被丢弃）必须补 Pop，否则每次调用都会在栈上多留一个值。
 /// </remarks>

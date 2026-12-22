@@ -42,8 +42,16 @@ public sealed class DslPluginDirectory
     public bool IsFrozen => _isFrozen;
 
     /// <summary>已注册的插件描述。</summary>
-    public IEnumerable<DslPluginDescriptor> Descriptors =>
-        _factoriesByPluginId.Values.Select(factory => factory.Descriptor);
+    public IEnumerable<DslPluginDescriptor> Descriptors
+    {
+        get
+        {
+            lock (_registrationLock)
+            {
+                return [.. _factoriesByPluginId.Values.Select(factory => factory.Descriptor)];
+            }
+        }
+    }
 
     /// <summary>注册插件工厂。</summary>
     /// <exception cref="InvalidOperationException">目录已冻结、DSL id 或插件 id 重复、契约主版本不兼容。</exception>
@@ -95,8 +103,13 @@ public sealed class DslPluginDirectory
     }
 
     /// <summary>按 DSL id 查找工厂。</summary>
-    public IDslPluginFactory? FindFactory(string dslId) =>
-        _factoriesByDslId.GetValueOrDefault(dslId);
+    public IDslPluginFactory? FindFactory(string dslId)
+    {
+        lock (_registrationLock)
+        {
+            return _factoriesByDslId.GetValueOrDefault(dslId);
+        }
+    }
 
     /// <summary>创建冻结副本；之后注册会被拒绝。</summary>
     public DslPluginDirectory Freeze()

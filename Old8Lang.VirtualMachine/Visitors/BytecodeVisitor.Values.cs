@@ -4,14 +4,8 @@ using Old8Lang.AST.Expression.Generators;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.AST.Statement;
 using Old8Lang.Bytecode.Core;
-using Old8Lang.Error.Enhanced;
 using Old8Lang.Error;
-using Old8Lang.Execution;
-using Old8Lang.GlobalFunctions.Implementations;
-using Old8Lang.Bytecode.Closures;
-using ClassMetadata = Old8Lang.Bytecode.Metadata.ClassMetadata;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -151,7 +145,7 @@ public partial class BytecodeVisitor
         }
     }
 
-    public Instruction? VisitSpreadElementExpression(SpreadElementExpression node) =>
+    public Instruction VisitSpreadElementExpression(SpreadElementExpression node) =>
         throw new InvalidOperationError(node, "展开元素 '...' 只能出现在数组或列表字面量中");
 
     private void EmitRawCallArguments(IReadOnlyList<LangExpression> args)
@@ -223,28 +217,28 @@ public partial class BytecodeVisitor
     // 静默返回会让表达式不产出任何字节码，栈随之失衡，最终在无关指令处抛出
     // "Stack empty" 之类的错误，报出的原因和位置都与真实问题无关。
 
-    public Instruction? VisitAnyLangValue(AnyLangValue node) =>
+    public Instruction VisitAnyLangValue(AnyLangValue node) =>
         throw new VmUnsupportedError(node, "类实例值参与表达式求值");
 
-    public Instruction? VisitAsyncGeneratorLangValue(AsyncGeneratorLangValue node) =>
+    public Instruction VisitAsyncGeneratorLangValue(AsyncGeneratorLangValue node) =>
         throw new VmUnsupportedError(node, "异步生成器值");
 
-    public Instruction? VisitAsyncStreamLangValue(AsyncStreamLangValue node) =>
+    public Instruction VisitAsyncStreamLangValue(AsyncStreamLangValue node) =>
         throw new VmUnsupportedError(node, "异步流值");
 
-    public Instruction? VisitAsyncSequenceLangValue(AsyncSequenceLangValue node) =>
+    public Instruction VisitAsyncSequenceLangValue(AsyncSequenceLangValue node) =>
         throw new VmUnsupportedError(node, "异步序列值");
 
-    public Instruction? VisitCancellationTokenLangValue(CancellationTokenLangValue node) =>
+    public Instruction VisitCancellationTokenLangValue(CancellationTokenLangValue node) =>
         throw new VmUnsupportedError(node, "CancellationToken");
 
-    public Instruction? VisitCancellationTokenSourceLangValue(CancellationTokenSourceLangValue node) =>
+    public Instruction VisitCancellationTokenSourceLangValue(CancellationTokenSourceLangValue node) =>
         throw new VmUnsupportedError(node, "CancellationTokenSource");
 
-    public Instruction? VisitErrorLangValue(ErrorLangValue node) =>
+    public Instruction VisitErrorLangValue(ErrorLangValue node) =>
         throw new VmUnsupportedError(node, "错误值（ErrorValue）");
 
-    public Instruction? VisitGeneratorLangValue(GeneratorLangValue node) =>
+    public Instruction VisitGeneratorLangValue(GeneratorLangValue node) =>
         throw new VmUnsupportedError(node, "生成器值");
 }
 

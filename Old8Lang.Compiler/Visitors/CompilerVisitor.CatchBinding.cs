@@ -1,5 +1,4 @@
 using System.Reflection.Emit;
-using Old8Lang.AST.Expression;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error.Enhanced;
 using Old8Lang.TypeSystem;
@@ -153,7 +152,7 @@ public partial class CompilerVisitor
         var scope = PrepareCatchBindingScope(name, hiddenFieldName);
         if (asyncStorage)
         {
-            var field = ((Old8Lang.AsyncGeneration.AsyncStateMachineGenerator)
+            var field = ((AsyncGeneration.AsyncStateMachineGenerator)
                 local.AsyncStateMachineGenerator!).VariableFields[hiddenFieldName!];
             ilGenerator.Emit(OpCodes.Ldarg_0);
             ilGenerator.Emit(OpCodes.Ldloc, boundLocal);

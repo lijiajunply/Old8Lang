@@ -308,7 +308,7 @@ public partial class VirtualMachine
 
                 // 创建异步生成器状态（无参数）
                 var asyncGeneratorId = _nextAsyncGeneratorId++;
-                var asyncGeneratorState = new AsyncGeneratorState(function, null);
+                var asyncGeneratorState = new AsyncGeneratorState(function);
                 _asyncGenerators[asyncGeneratorId] = asyncGeneratorState;
 
                 // 创建异步生成器对象并压入栈

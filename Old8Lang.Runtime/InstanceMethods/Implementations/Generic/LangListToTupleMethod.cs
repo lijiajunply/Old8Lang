@@ -18,7 +18,7 @@ public class LangListToTupleMethod : BaseLangListMethod
     public override string[]? ParameterNames => null;
     public override int MinParameterCount => 0;
     public override int MaxParameterCount => 0;
-    public override Type? DeclaredReturnType => typeof(TupleLangValue);
+    public override Type DeclaredReturnType => typeof(TupleLangValue);
 
     protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
         VariateManager manager, SourcePosition position)
@@ -34,7 +34,7 @@ public class LangListToTupleMethod : BaseLangListMethod
 
         // 用已求值的结果直接构造元组：TupleLangValue 的 Count/ToStr/GetItems 都读 ItemValues，
         // 只塞 Elements 的元组在解释器里会被当作空元组。
-        var tuple = new TupleLangValue([.. items.Cast<LangExpression>()], position);
+        var tuple = new TupleLangValue([.. items], position);
         tuple.ItemValues.AddRange(items);
         return tuple;
     }
@@ -50,7 +50,7 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
         return typeof(TupleLangValue);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         // 在 VM 模式下，元组表示为 Tuple<object?, object?>
         // 如果已经是元组，直接返回

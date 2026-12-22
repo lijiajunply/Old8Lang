@@ -40,7 +40,7 @@ public static class CollectionTypeValidator
             return; // 非泛型类型,不需要验证
         }
 
-        var baseType = parsedAnnotation.BaseType.ToLower();
+        var baseType = parsedAnnotation.BaseType.ToLowerInvariant();
         if (baseType is not "list" and not "array" and not "dict")
         {
             return; // 非集合类型,不需要验证
@@ -60,7 +60,7 @@ public static class CollectionTypeValidator
         SourcePosition position,
         TypeAnnotationManager typeAnnotationManager)
     {
-        var baseType = parsedAnnotation.BaseType.ToLower();
+        var baseType = parsedAnnotation.BaseType.ToLowerInvariant();
 
         if (baseType == "list")
         {
@@ -384,7 +384,7 @@ public static class CollectionTypeValidator
     }
 
     /// <summary>
-    /// 嵌套集合的形状比较：`list<int>` 与 `list<string>` 这类同基类型但元素不同的
+    /// 嵌套集合的形状比较：`list&lt;int>` 与 `list&lt;string>` 这类同基类型但元素不同的
     /// 组合，类型兼容性判断会放行，需要在集合注解校验里单独拒绝。
     /// </summary>
     private static bool CollectionShapesCompatible(string expected, string actual)

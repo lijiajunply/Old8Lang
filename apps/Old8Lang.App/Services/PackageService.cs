@@ -166,7 +166,7 @@ public class PackageService : IDisposable
                 Message = $"成功安装 {packageId}@{version}"
             };
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or System.Text.Json.JsonException or HttpRequestException or ProjectManagement.Templates.TemplateException or OperationCanceledException or TimeoutException)
         {
             return new InstallPackageResult
             {
@@ -231,7 +231,7 @@ public class PackageService : IDisposable
 
             result.Success = result.FailedCount == 0;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or System.Text.Json.JsonException or HttpRequestException or ProjectManagement.Templates.TemplateException or OperationCanceledException or TimeoutException)
         {
             result.Success = false;
             result.ErrorMessage = ex.Message;
@@ -249,7 +249,7 @@ public class PackageService : IDisposable
         {
             return await Installer.UninstallPackageAsync(packageId, version, PackagesDir);
         }
-        catch
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or System.Text.Json.JsonException or HttpRequestException or ProjectManagement.Templates.TemplateException or OperationCanceledException or TimeoutException)
         {
             return false;
         }
@@ -285,7 +285,7 @@ public class PackageService : IDisposable
         {
             return await Installer.GetInstalledPackagesAsync(PackagesDir);
         }
-        catch
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or System.Text.Json.JsonException or HttpRequestException or ProjectManagement.Templates.TemplateException or OperationCanceledException or TimeoutException)
         {
             return [];
         }
@@ -321,7 +321,7 @@ public class PackageService : IDisposable
             var remoteVersions = await RemoteSource.GetPackageVersionsAsync(packageId, includePrerelease: true);
             availableVersions.AddRange(remoteVersions);
         }
-        catch
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or System.Text.Json.JsonException or HttpRequestException or ProjectManagement.Templates.TemplateException or OperationCanceledException or TimeoutException)
         {
             // 远程不可达时允许回退到本地缓存版本
         }
@@ -331,7 +331,7 @@ public class PackageService : IDisposable
             var localVersions = await LocalCacheSource.GetPackageVersionsAsync(packageId, includePrerelease: true);
             availableVersions.AddRange(localVersions);
         }
-        catch
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or System.Text.Json.JsonException or HttpRequestException or ProjectManagement.Templates.TemplateException or OperationCanceledException or TimeoutException)
         {
             // 忽略本地缓存异常
         }

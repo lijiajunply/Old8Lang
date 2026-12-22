@@ -5,7 +5,7 @@ namespace Old8Lang.Tests.Backends.Interpreter.Performance;
 
 /// <summary>
 /// 内存稳定性测试
-/// 目标: 长时间运行时内存增长 <5%
+/// 目标: 长时间运行时内存增长 &lt;5%
 /// </summary>
 [Trait("Category", "Performance")]
 public class MemoryStabilityTests

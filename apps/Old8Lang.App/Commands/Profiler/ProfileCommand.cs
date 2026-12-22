@@ -1,4 +1,3 @@
-using Old8Lang.Runtime;
 using Old8Lang.App.Services;
 using Old8Lang.Profiler;
 
@@ -31,7 +30,7 @@ public class ProfileCommand : ICommand
             return 1;
         }
 
-        var subCommand = args[0].ToLower();
+        var subCommand = args[0].ToLowerInvariant();
         return subCommand switch
         {
             "start" => StartProfiling([.. args.Skip(1)]),
@@ -70,7 +69,7 @@ public class ProfileCommand : ICommand
 
             return 0;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             ExecutionOutput.WriteLine($"启动性能分析失败: {ex.Message}");
             return 1;
@@ -118,7 +117,7 @@ public class ProfileCommand : ICommand
 
             return 0;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             ExecutionOutput.WriteLine($"停止性能分析失败: {ex.Message}");
             return 1;
@@ -151,7 +150,7 @@ public class ProfileCommand : ICommand
 
             return 0;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             ExecutionOutput.WriteLine($"获取状态失败: {ex.Message}");
             return 1;
@@ -166,7 +165,7 @@ public class ProfileCommand : ICommand
             ExecutionOutput.WriteLine("性能分析会话已清除");
             return 0;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             ExecutionOutput.WriteLine($"清除会话失败: {ex.Message}");
             return 1;

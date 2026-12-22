@@ -1,5 +1,4 @@
 using System.Reflection;
-using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 
@@ -19,11 +18,11 @@ public class CharToLowerMethod : CharMethodBase
 
     public static char ToLowerHelper(char c)
     {
-        return char.ToLower(c);
+        return char.ToLowerInvariant(c);
     }
 
     protected override LangValueType ExecuteOnChar(char value, SourcePosition position) =>
-        CharLangValue.Create(char.ToLower(value), position);
+        CharLangValue.Create(char.ToLowerInvariant(value), position);
 
-    protected override object ExecuteOnCharInVm(char value) => char.ToLower(value);
+    protected override object ExecuteOnCharInVm(char value) => char.ToLowerInvariant(value);
 }

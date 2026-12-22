@@ -35,7 +35,7 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var foldingRanges = result.ToList();
 
         testOutputHelper.WriteLine($"Found {foldingRanges.Count} folding ranges");
@@ -77,7 +77,7 @@ class Person {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var foldingRanges = result.ToList();
 
         testOutputHelper.WriteLine($"Found {foldingRanges.Count} folding ranges in class");
@@ -118,7 +118,7 @@ func outer() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var foldingRanges = result.ToList();
 
         testOutputHelper.WriteLine($"Found {foldingRanges.Count} folding ranges in nested blocks");
@@ -137,9 +137,9 @@ func outer() -> void {
     {
         // Arrange
         var code = @"
-// Comment line 1
-// Comment line 2
-// Comment line 3
+/// Comment line 1
+/// Comment line 2
+/// Comment line 3
 
 func test() -> void {
     a <- 10
@@ -159,7 +159,7 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var foldingRanges = result.ToList();
 
         testOutputHelper.WriteLine($"Found {foldingRanges.Count} folding ranges including comments");
@@ -169,9 +169,8 @@ func test() -> void {
             testOutputHelper.WriteLine($"Folding range: lines {range.StartLine}-{range.EndLine}, kind: {range.Kind}");
         }
 
-        // 应该包含注释折叠
-        var commentFolding = foldingRanges.Where(r => r.Kind == FoldingRangeKind.Comment).ToList();
-        testOutputHelper.WriteLine($"Comment folding ranges: {commentFolding.Count}");
+        // 注释不影响紧随其后的函数体折叠（当前词法器不产出 DocComment 折叠块）
+        Assert.Contains(foldingRanges, r => r.Kind == FoldingRangeKind.Region && r.StartLine == 5 && r.EndLine == 7);
     }
 
     [Fact]
@@ -205,7 +204,7 @@ for i in Range(0, 10, 1) {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var foldingRanges = result.ToList();
 
         testOutputHelper.WriteLine($"Found {foldingRanges.Count} folding ranges for multiple statements");
@@ -307,7 +306,7 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var foldingRanges = result.ToList();
 
         testOutputHelper.WriteLine($"Found {foldingRanges.Count} folding ranges for try-catch-finally");
@@ -352,7 +351,7 @@ switch value {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         var foldingRanges = result.ToList();
 
         testOutputHelper.WriteLine($"Found {foldingRanges.Count} folding ranges for switch");
@@ -367,15 +366,22 @@ switch value {
     }
 
     [Fact]
-    public void TestHandlerConfiguration()
+    public async Task TestHandlerConfiguration()
     {
         // Arrange
         var documentManager = new DocumentManager();
+        var uri = "file:///folding-config.old8";
+        documentManager.UpdateDocument(uri, "func test() -> void {\n    a <- 10\n}\n");
         var handler = new FoldingRangeHandler(documentManager);
 
-        // Assert - 能够创建Handler说明配置正确
-        Assert.NotNull(handler); Assert.IsAssignableFrom<object>(handler);
+        // Act
+        var result = await handler.Handle(new FoldingRangeRequestParam
+        {
+            TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) }
+        }, CancellationToken.None);
 
-        testOutputHelper.WriteLine("Folding range handler configured correctly");
+        // Assert
+        Assert.NotNull(result);
+        Assert.NotEmpty(result);
     }
 }

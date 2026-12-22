@@ -34,8 +34,7 @@ public class IdeProjectCreationTests : IDisposable
                 Directory.Delete(_tempDir, recursive: true);
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略临时目录清理错误
         }
     }
@@ -47,7 +46,7 @@ public class IdeProjectCreationTests : IDisposable
         var cmd = registry.Commands.FirstOrDefault(c => c.Id == IdeCommandRegistry.FileNewProject);
 
         Assert.NotNull(cmd);
-        Assert.Equal("新建项目...", cmd!.Title);
+        Assert.Equal("新建项目...", cmd.Title);
         Assert.Equal("文件", cmd.Category);
         Assert.Equal("Cmd+Shift+N", cmd.MacShortcut);
         Assert.Equal("Ctrl+Shift+N", cmd.DefaultShortcut);

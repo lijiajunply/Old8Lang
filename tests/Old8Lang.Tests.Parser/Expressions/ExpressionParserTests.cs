@@ -1,7 +1,6 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Statement;
 using Old8Lang.Error;
-using Old8Lang.Tests.Parser.Infrastructure;
 
 namespace Old8Lang.Tests.Parser.Expressions;
 
@@ -101,7 +100,7 @@ public class ExpressionParserTests
     }
 
     /// <summary>
-    /// 测试逻辑运算符和比较运算符的优先级 - a > b && c < d
+    /// 测试逻辑运算符和比较运算符的优先级 - a > b &amp;&amp; c &lt; d
     /// </summary>
     [Fact]
     public void ParseExpression_LogicalAndComparison_ParsesWithCorrectPrecedence()
@@ -123,7 +122,7 @@ public class ExpressionParserTests
     }
 
     /// <summary>
-    /// 测试复杂的混合运算符优先级 - 1 + 2 * 3 ^ 4 > 5 - 6 / 7 && 8 < 9
+    /// 测试复杂的混合运算符优先级 - 1 + 2 * 3 ^ 4 > 5 - 6 / 7 &amp;&amp; 8 &lt; 9
     /// </summary>
     [Fact]
     public void ParseExpression_ComplexMixedOperators_ParsesWithCorrectPrecedence()
@@ -215,7 +214,7 @@ public class ExpressionParserTests
     }
 
     /// <summary>
-    /// 测试左结合的逻辑 AND - a && b && c 应解析为 (a && b) && c
+    /// 测试左结合的逻辑 AND - a &amp;&amp; b &amp;&amp; c 应解析为 (a &amp;&amp; b) &amp;&amp; c
     /// </summary>
     [Fact]
     public void ParseExpression_LeftAssociativeLogicalAnd_ParsesCorrectly()
@@ -455,7 +454,7 @@ public class ExpressionParserTests
     }
 
     /// <summary>
-    /// 测试 if-then-else 三元表达式复杂条件 - if x > 10 and x < 20 then "in range" else "out of range"
+    /// 测试 if-then-else 三元表达式复杂条件 - if x > 10 and x &lt; 20 then "in range" else "out of range"
     /// </summary>
     [Fact]
     public void ParseIfThenElseTernaryExpression_ComplexCondition_ParsesSuccessfully()
@@ -503,7 +502,7 @@ public class ExpressionParserTests
     #region 布尔运算测试
 
     /// <summary>
-    /// 测试短路 AND 运算符 - a && b
+    /// 测试短路 AND 运算符 - a &amp;&amp; b
     /// </summary>
     [Fact]
     public void ParseBoolOpera_ShortCircuitAnd_ParsesSuccessfully()
@@ -547,7 +546,7 @@ public class ExpressionParserTests
     }
 
     /// <summary>
-    /// 测试混合的 AND 和 OR - a || b && c（应优先处理 AND）
+    /// 测试混合的 AND 和 OR - a || b &amp;&amp; c（应优先处理 AND）
     /// </summary>
     [Fact]
     public void ParseBoolOpera_MixedAndOr_ParsesWithCorrectPrecedence()
@@ -683,7 +682,7 @@ public class ExpressionParserTests
     }
 
     /// <summary>
-    /// 测试小于等于运算符 - a <= b
+    /// 测试小于等于运算符 - a &lt;= b
     /// </summary>
     [Fact]
     public void ParseComparison_LessThanOrEquals_ParsesSuccessfully()
@@ -705,7 +704,7 @@ public class ExpressionParserTests
     }
 
     /// <summary>
-    /// 测试链式比较（在某些语言中不支持，但应该能解析）- a < b < c
+    /// 测试链式比较（在某些语言中不支持，但应该能解析）- a &lt; b &lt; c
     /// </summary>
     [Fact]
     public void ParseComparison_ChainedComparison_ParsesSuccessfully()

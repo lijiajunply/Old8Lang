@@ -234,7 +234,7 @@ public partial class VirtualMachine
             return false;
         }
 
-        var args = new object?[] { obj, operand };
+        var args = new[] { obj, operand };
         result = ExecuteFunctionAndGetResult(func, args, moduleConstantPool);
         return true;
     }
@@ -262,7 +262,7 @@ public partial class VirtualMachine
             return false;
         }
 
-        var args = new object?[] { obj, arg1, arg2 };
+        var args = new[] { obj, arg1, arg2 };
         result = ExecuteFunctionAndGetResult(func, args, moduleConstantPool);
         return true;
     }

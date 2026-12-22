@@ -1,7 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Reflection.Emit;
-using Old8Lang.AST;
 using Old8Lang.AST.Expression.OperationHelpers;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.Helpers;

@@ -1,5 +1,6 @@
 using Microsoft.ML;
 using Old8Lang.MachineLearningLib;
+using System.Globalization;
 
 namespace Old8Lang.Tests.Libraries.MachineLearning;
 
@@ -19,17 +20,17 @@ public class MachineLearningBindingContractTests
 
         try
         {
-            var data = (IDataView)MachineLearningLibBinding.LoadDataFromCsv(csvPath, true, ",");
+            var data = (IDataView)MachineLearningLibBinding.LoadDataFromCsv(csvPath);
             var parts = MachineLearningLibBinding.SplitData(data, 0.25);
             var train = (IDataView)parts[0]!;
             var test = (IDataView)parts[1]!;
 
             // CSV 标签列是 Single 的 0/1；绑定层应规范化为 Boolean 后训练成功。
-            var model = MachineLearningLibBinding.TrainLogisticRegression(train, "Label");
+            var model = MachineLearningLibBinding.TrainLogisticRegression(train);
             Assert.IsType<MlModelHandle>(model);
 
-            var metrics = MachineLearningLibBinding.EvaluateBinaryClassification(model, test, "Label");
-            var accuracy = Convert.ToDouble(metrics["Accuracy"]);
+            var metrics = MachineLearningLibBinding.EvaluateBinaryClassification(model, test);
+            var accuracy = Convert.ToDouble(metrics["Accuracy"], CultureInfo.InvariantCulture);
             Assert.InRange(accuracy, 0.0, 1.0);
         }
         finally
@@ -60,7 +61,7 @@ public class MachineLearningBindingContractTests
         var data = context.Data.LoadFromEnumerable(rows);
         Assert.IsType<Microsoft.ML.Data.TextDataViewType>(data.Schema.GetColumnOrNull("Label")!.Value.Type);
 
-        var model = MachineLearningLibBinding.TrainLogisticRegression(data, "Label");
+        var model = MachineLearningLibBinding.TrainLogisticRegression(data);
 
         Assert.IsType<MlModelHandle>(model);
     }
@@ -91,7 +92,7 @@ public class MachineLearningBindingContractTests
         ]);
 
         var ex = Assert.Throws<ArgumentException>(
-            () => MachineLearningLibBinding.EvaluateRegression(new List<object?> { 1, 2, 3 }, data, "Label"));
+            () => MachineLearningLibBinding.EvaluateRegression(new List<object?> { 1, 2, 3 }, data));
         Assert.Contains("模型句柄", ex.Message);
     }
 
@@ -105,7 +106,7 @@ public class MachineLearningBindingContractTests
             .ToList();
         var data = context.Data.LoadFromEnumerable(rows);
 
-        var classification = MachineLearningLibBinding.TrainLogisticRegression(data, "Label");
+        var classification = MachineLearningLibBinding.TrainLogisticRegression(data);
         var clustering = MachineLearningLibBinding.TrainKMeans(data, 2);
 
         // TransformerChain 本身实现 IEnumerable；句柄必须不暴露集合语义，否则语言侧会退化成列表。

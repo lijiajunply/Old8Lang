@@ -1,4 +1,3 @@
-using Old8Lang.Tests.Conformance.Infrastructure;
 
 namespace Old8Lang.Tests.Conformance;
 
@@ -45,6 +44,25 @@ public static class ConformanceHarness
             .ToArray();
         Assert.Equal(report.ModeResults.Count, distinctTempDirs.Length);
         Assert.All(distinctTempDirs, dir => Assert.False(Directory.Exists(dir)));
+    }
+
+    public static ConformanceReport RunCase(ConformanceCase caseDef, ConformanceRunner? runner = null,
+        bool verifyPostconditions = true)
+    {
+        var report = (runner ?? ConformanceRunner.Default).Run(caseDef);
+        try
+        {
+            if (verifyPostconditions)
+            {
+                VerifyPostconditions(report);
+            }
+
+            return report;
+        }
+        finally
+        {
+            caseDef.ProcessStateCleanup?.Invoke();
+        }
     }
 
     public static IEnumerable<object[]> CaseRows(IReadOnlyList<ConformanceCase> cases)

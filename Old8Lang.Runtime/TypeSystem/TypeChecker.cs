@@ -8,6 +8,7 @@ using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
+using System.Globalization;
 
 namespace Old8Lang.TypeSystem;
 
@@ -26,9 +27,8 @@ public static class TypeChecker
     /// <summary>
     /// 跟踪 const 变量的集合（线程隔离，避免并行测试互相污染）
     /// </summary>
-    [ThreadStatic]
-    private static HashSet<string>? _constVariables;
-    private static HashSet<string> ConstVariables => _constVariables ??= [];
+    [field: ThreadStatic]
+    private static HashSet<string> ConstVariables => field ??= [];
 
     /// <summary>
     /// 初始化类型检查器
@@ -142,7 +142,7 @@ public static class TypeChecker
         }
 
         // 统一递归替换：T、T?、list<T>、function<A, B> 等嵌套注解都按同一映射解析。
-        var replaced = FuncLangValue.ReplaceGenericTypeParameters(body, typeArgumentMapping);
+        var replaced = FuncGenericTypeSyntaxHelper.ReplaceGenericTypeParameters(body, typeArgumentMapping);
         return string.IsNullOrWhiteSpace(replaced) ? typeAnnotation : prefix + replaced;
     }
 
@@ -521,7 +521,7 @@ public static class TypeChecker
 
             return false;
         }
-        catch (Exception)
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             // 如果发生任何异常，则不认为实现了接口
             return false;
@@ -969,7 +969,7 @@ public static class TypeChecker
                     return DoubleLangValue.Create(intValue.Value);
                 }
 
-                if (value is StringLangValue strValue && double.TryParse(strValue.Value, out var dblVal))
+                if (value is StringLangValue strValue && double.TryParse(strValue.Value,CultureInfo.InvariantCulture,  out var dblVal))
                 {
                     return DoubleLangValue.Create(dblVal);
                 }
@@ -991,7 +991,7 @@ public static class TypeChecker
 
             return null; // 无法转换
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             return null; // 转换失败
         }
@@ -1216,8 +1216,7 @@ public static class TypeChecker
                 return true;
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is Old8Exception or System.Reflection.TargetInvocationException or System.Reflection.AmbiguousMatchException or System.Reflection.ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
             // 作用域查找失败不改变结论：继续按静态类型注册表判定。
         }
 

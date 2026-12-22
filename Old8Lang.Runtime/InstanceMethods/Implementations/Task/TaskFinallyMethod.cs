@@ -23,7 +23,7 @@ public class TaskFinallyMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
 {
     public override string[] Names => ["Finally", "finally"];
     public override Type TargetType => typeof(TaskLangValue);
-    public override string[]? ParameterNames => ["finallyHandler"];
+    public override string[] ParameterNames => ["finallyHandler"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 1;
 
@@ -66,16 +66,7 @@ public class TaskFinallyMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
             }
 
             // 执行 finally 处理函数（不传递参数）
-            try
-            {
-                finallyHandler.Run(capturedManager, []);
-            }
-            catch (Exception)
-            {
-                // 如果 finally 处理函数抛出异常，优先抛出 finally 的异常；
-                // 使用裸 throw 保留原始堆栈信息。
-                throw;
-            }
+            finallyHandler.Run(capturedManager, []);
 
             // 组合任务取消在清理后呈现语言错误，普通取消保持取消状态。
             TaskLangValue.ThrowIfWhenAllCanceled(t);
@@ -188,7 +179,7 @@ public class TaskFinallyMethod : BaseInstanceMethod, IIlNativeValueInstanceMetho
     /// <summary>
     /// 虚拟机模式：接收者是 <see cref="TaskLangValue"/>，清理函数是 VM 函数对象。
     /// </summary>
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is not TaskLangValue task)
         {

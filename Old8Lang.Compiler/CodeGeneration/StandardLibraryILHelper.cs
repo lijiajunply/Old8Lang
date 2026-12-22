@@ -12,6 +12,7 @@ using Old8Lang.LangParser;
 
 using Old8Lang.AST.Visitor;
 using Old8Lang.Runtime.IlSupport;
+using System.Globalization;
 
 namespace Old8Lang.Compiler.CodeGeneration;
 
@@ -205,7 +206,7 @@ public static class StandardLibraryILHelper
     {
         null => 0.0,
         double d => d,
-        _ => Convert.ToDouble(value)
+        _ => Convert.ToDouble(value, CultureInfo.InvariantCulture)
     };
 
     public static object? Invoke(UnifiedModule module, string methodName, object?[] args) =>
@@ -253,7 +254,7 @@ public static class StandardLibraryILHelper
                 catch (System.Reflection.TargetInvocationException ex) when (ex.InnerException is not null)
                 {
                     // 持久化 DLL 下的原生异常同样要变成语言错误，否则 catch 到的是 .NET 异常对象。
-                    throw Old8Lang.Runtime.HostExceptionBridge.Translate(ex.InnerException, new SourcePosition());
+                    throw Runtime.HostExceptionBridge.Translate(ex.InnerException, new SourcePosition());
                 }
 
                 return raw is LangValueType langVal ? IlValueBridge.Unwrap(langVal) : raw;
@@ -325,22 +326,22 @@ public static class StandardLibraryILHelper
         {
             if (targetType == typeof(double) && value is int or long or float or decimal)
             {
-                converted = Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture);
+                converted = Convert.ToDouble(value, CultureInfo.InvariantCulture);
                 return true;
             }
             if (targetType == typeof(int) && value is long or double or short or byte)
             {
-                converted = Convert.ToInt32(value, System.Globalization.CultureInfo.InvariantCulture);
+                converted = Convert.ToInt32(value, CultureInfo.InvariantCulture);
                 return true;
             }
             if (targetType == typeof(long) && value is int or short or byte)
             {
-                converted = Convert.ToInt64(value, System.Globalization.CultureInfo.InvariantCulture);
+                converted = Convert.ToInt64(value, CultureInfo.InvariantCulture);
                 return true;
             }
             if (targetType == typeof(float) && value is int or long or double)
             {
-                converted = Convert.ToSingle(value, System.Globalization.CultureInfo.InvariantCulture);
+                converted = Convert.ToSingle(value, CultureInfo.InvariantCulture);
                 return true;
             }
             if (targetType == typeof(string))
@@ -349,7 +350,7 @@ public static class StandardLibraryILHelper
                 return true;
             }
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             return false;
         }

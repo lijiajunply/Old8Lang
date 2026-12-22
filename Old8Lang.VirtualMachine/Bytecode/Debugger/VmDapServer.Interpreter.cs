@@ -1,14 +1,9 @@
-using System.Diagnostics.CodeAnalysis;
-using System.Text.RegularExpressions;
-using DevTools = System.Diagnostics;
-using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Statement;
 using Old8Lang.Debugging;
 using Old8Lang.Execution;
 using Old8Lang.Interpreter;
-using Old8Lang.Syntax;
 using Old8Lang.TypeSystem;
 using Old8Lang.Profiler;
 using Old8Lang.Testing;
@@ -29,13 +24,12 @@ public sealed partial class VmDapServer
 
     private sealed class InterpreterFunctionMetrics
     {
-        public long CallCount;
-        public double TotalMilliseconds;
         public long AllocatedBytes;
     }
 
     private void RecordInterpreterFunctionExecution(string functionName, double elapsedMilliseconds, long allocatedBytes)
     {
+        _ = elapsedMilliseconds;
         lock (_stateLock)
         {
             if (!_interpreterMetrics.TryGetValue(functionName, out var metrics))
@@ -44,8 +38,6 @@ public sealed partial class VmDapServer
                 _interpreterMetrics[functionName] = metrics;
             }
 
-            metrics.CallCount++;
-            metrics.TotalMilliseconds += elapsedMilliseconds;
             metrics.AllocatedBytes += Math.Max(0, allocatedBytes);
         }
     }
@@ -73,8 +65,7 @@ public sealed partial class VmDapServer
             {
                 count = File.ReadLines(path).Count();
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 count = 0;
             }
 
@@ -243,7 +234,7 @@ public sealed partial class VmDapServer
         _testRunRecorder = new TestRunRecorder(
             relativePath,
             sourceText,
-            string.IsNullOrWhiteSpace(runId) ? Guid.NewGuid().ToString("N") : runId!,
+            string.IsNullOrWhiteSpace(runId) ? Guid.NewGuid().ToString("N") : runId,
             filters,
             eventsPath);
     }

@@ -3,7 +3,6 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler.Helpers;
-using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Runtime;
 using Old8Lang.TypeSystem;
@@ -51,7 +50,7 @@ public partial class CompilerVisitor
             if (!asyncStateMachine.IsVariableShadowed(node.IdName) &&
                 local.Globals is { } globalScope && globalScope.IsSlotScoped(node.IdName))
             {
-                Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitLoadGlobal(
+                Compiler.Persistence.PersistedAssemblyHelper.EmitLoadGlobal(
                     ilGenerator, local, globalScope.ResolveSlotName(node.IdName),
                     globalScope.GetScopedType(node.IdName));
                 return null;
@@ -78,7 +77,7 @@ public partial class CompilerVisitor
             local.IsTopLevelScope && local.Globals is { } moduleGlobals &&
             moduleGlobals.IsOwnModuleSlotScoped(node.IdName))
         {
-            Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitLoadGlobal(
+            Compiler.Persistence.PersistedAssemblyHelper.EmitLoadGlobal(
                 ilGenerator, local, moduleGlobals.ResolveSlotName(node.IdName),
                 moduleGlobals.GetScopedType(node.IdName));
             return null;
@@ -148,7 +147,7 @@ public partial class CompilerVisitor
         {
             if (local.IsPersistedAssemblyMode)
             {
-                Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitStaticMethodDelegate(ilGenerator, functionMethod);
+                Compiler.Persistence.PersistedAssemblyHelper.EmitStaticMethodDelegate(ilGenerator, functionMethod);
                 return null;
             }
 
@@ -169,7 +168,7 @@ public partial class CompilerVisitor
         // 读取时按变量名从全局环境取回，而不是复用 OldLangRun 的 LocalBuilder。
         if (local.Globals is { } globals && globals.IsSlotScoped(node.IdName))
         {
-            Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitLoadGlobal(
+            Compiler.Persistence.PersistedAssemblyHelper.EmitLoadGlobal(
                 ilGenerator, local, globals.ResolveSlotName(node.IdName),
                 globals.GetScopedType(node.IdName));
             return null;
@@ -515,7 +514,7 @@ public partial class CompilerVisitor
     /// <summary>编译 union 结构模式测试：成功写入绑定并跳到匹配分支，失败走 fallback/下一分支。</summary>
     private bool IsKnownUnionTypeName(string typeName) => ResolveUnionPatternType(typeName) is not null;
 
-    private Old8Lang.Execution.UnionPatternResolution? ResolveUnionPatternType(string typeName)
+    private Execution.UnionPatternResolution? ResolveUnionPatternType(string typeName)
     {
         if (string.IsNullOrEmpty(typeName)) return null;
         var segments = typeName.Split('.', StringSplitOptions.RemoveEmptyEntries);
@@ -524,19 +523,19 @@ public partial class CompilerVisitor
         {
             var relative = string.Join('.', segments.Skip(1));
             if (exports.Classes.TryGetValue(relative, out var exportedClass) &&
-                Old8Lang.Execution.UnionRuntime.TryGetIlUnion(exportedClass, out var exportedInfo))
-                return new Old8Lang.Execution.UnionPatternResolution(exportedInfo.Identity, exportedInfo.ClassName);
+                Execution.UnionRuntime.TryGetIlUnion(exportedClass, out var exportedInfo))
+                return new Execution.UnionPatternResolution(exportedInfo.Identity, exportedInfo.ClassName);
             if (exports.GenericClasses.TryGetValue(relative, out var exportedTemplate) &&
                 exportedTemplate.IsUnion)
-                return new Old8Lang.Execution.UnionPatternResolution(
+                return new Execution.UnionPatternResolution(
                     exportedTemplate.DeclarationIdentity, exportedTemplate.ClassName);
         }
 
         if (local.ClassVar.TryGetValue(typeName, out var type) &&
-            Old8Lang.Execution.UnionRuntime.TryGetIlUnion(type, out var info))
-            return new Old8Lang.Execution.UnionPatternResolution(info.Identity, info.ClassName);
+            Execution.UnionRuntime.TryGetIlUnion(type, out var info))
+            return new Execution.UnionPatternResolution(info.Identity, info.ClassName);
         if (local.GenericClasses.TryGetValue(typeName, out var template) && template.IsUnion)
-            return new Old8Lang.Execution.UnionPatternResolution(
+            return new Execution.UnionPatternResolution(
                 template.DeclarationIdentity, template.ClassName);
         return null;
     }

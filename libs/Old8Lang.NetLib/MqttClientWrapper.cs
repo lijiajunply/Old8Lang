@@ -87,7 +87,7 @@ public class MqttClientWrapper : IDisposable, IAsyncDisposable
             var handlers = MessageReceivedAsync;
             if (handlers is not null)
             {
-                foreach (Func<string, string, Task> handler in handlers.GetInvocationList())
+                foreach (var handler in handlers.GetInvocationList().Cast<Func<string, string, Task>>())
                     await handler(topic, payload);
             }
 
@@ -100,7 +100,7 @@ public class MqttClientWrapper : IDisposable, IAsyncDisposable
     private static async Task InvokeHandlersAsync(Func<Task>? handlers)
     {
         if (handlers is null) return;
-        foreach (Func<Task> handler in handlers.GetInvocationList())
+        foreach (var handler in handlers.GetInvocationList().Cast<Func<Task>>())
             await handler();
     }
 

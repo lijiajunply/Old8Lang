@@ -1,13 +1,6 @@
-using System.Collections;
-using Old8Lang.AST.Expression.Intermediates;
-using Old8Lang.AST.Expression.Value;
-using Old8Lang.Bytecode.Generators;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Bytecode.ModuleSystem;
-using Old8Lang.Error;
 using Old8Lang.Execution;
-using Old8Lang.GlobalFunctions.Core;
-using Old8Lang.Runtime;
 
 // ReSharper disable once CheckNamespace
 
@@ -38,7 +31,7 @@ public partial class VirtualMachine
             return ToUnionPatternResolution(localUnion);
         }
 
-        object? current = null;
+        object? current;
         var found = TryGetGlobalValue(segments[0], out current);
         if (segments.Length > 1)
         {

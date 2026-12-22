@@ -1,6 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Modules;
 
@@ -73,24 +71,17 @@ public class ModuleAliasBareNameLeakCrossModeTests
 
     private static string RunInterpreter(string mainCode, string mainPath)
     {
-        var interpreter = new LangInterpreter();
-        return Capture(() => interpreter.Build(mainCode, mainPath).Run(interpreter.Manager));
+        return MigratedConformanceBridge.Interpreter(mainCode, mainPath);
     }
 
     private static string RunIl(string mainCode, string mainPath)
     {
-        var interpreter = new LangInterpreter();
-        return Normalize(Capture(() =>
-            Old8Lang.Compiler.Compiler.Compile(interpreter.Build(mainCode, mainPath), mainPath, interpreter)()));
+        return MigratedConformanceBridge.Il(mainCode, mainPath);
     }
 
     private static string RunVm(string mainCode, string mainPath, string tempDir)
     {
-        var interpreter = new LangInterpreter();
-        return Capture(() =>
-            new Old8Lang.Bytecode.VM.VirtualMachine(
-                    new BytecodeCompiler().Compile(interpreter.Build(mainCode, mainPath)), baseDirectory: tempDir)
-                .Execute());
+        return MigratedConformanceBridge.Vm(mainCode, mainPath, tempDir);
     }
 
     private static void AssertAllModes(string expected, string mainCode)

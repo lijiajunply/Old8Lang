@@ -55,7 +55,9 @@ public class AsyncSequenceRuntimeTests
             async (item, token) =>
             {
                 var current = Interlocked.Increment(ref active);
+                // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
                 InterlockedMax(ref maxActive, current);
+                // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
                 Interlocked.Increment(ref started);
                 await gate.Task.WaitAsync(token).ConfigureAwait(false);
                 Interlocked.Decrement(ref active);
@@ -162,7 +164,8 @@ public class AsyncSequenceRuntimeTests
     {
         var pulled = 0;
         var factory = AsyncSequenceRuntime.ParallelMap(
-            _ => ItemsAsync(50, i => Interlocked.Increment(ref pulled)),
+            // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
+            _ => ItemsAsync(50, _ => Interlocked.Increment(ref pulled)),
             (item, _) => Task.FromResult(item),
             concurrency: 4,
             capacity: 1,
@@ -212,6 +215,7 @@ public class AsyncSequenceRuntimeTests
                 }
                 catch (OperationCanceledException)
                 {
+                    // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
                     Interlocked.Increment(ref cancelled);
                     throw;
                 }
@@ -248,6 +252,7 @@ public class AsyncSequenceRuntimeTests
                 }
                 catch (OperationCanceledException)
                 {
+                    // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
                     Interlocked.Increment(ref cancelled);
                     throw;
                 }
@@ -315,12 +320,14 @@ public class AsyncSequenceRuntimeTests
                 for (var i = 1; i <= 50; i++)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
+                    // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
                     Interlocked.Increment(ref pulled);
                     yield return i;
                 }
             }
             finally
             {
+                // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
                 Interlocked.Increment(ref disposed);
             }
         }
@@ -340,6 +347,7 @@ public class AsyncSequenceRuntimeTests
                 }
                 catch (OperationCanceledException)
                 {
+                    // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
                     Interlocked.Increment(ref callbackCancelled);
                     throw;
                 }
@@ -487,12 +495,14 @@ public class AsyncSequenceRuntimeTests
                 for (var i = 1; i <= 50; i++)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
+                    // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
                     Interlocked.Increment(ref pulled);
                     yield return i;
                 }
             }
             finally
             {
+                // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
                 Interlocked.Increment(ref disposed);
             }
         }
@@ -517,6 +527,7 @@ public class AsyncSequenceRuntimeTests
         async IAsyncEnumerable<object?> Faulting(
             [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
+            _ = cancellationToken;
             yield return 1;
             yield return 2;
             await Task.Yield();
@@ -572,7 +583,8 @@ public class AsyncSequenceRuntimeTests
     {
         var pulled = 0;
         var stage1 = AsyncSequenceRuntime.ParallelMap(
-            _ => ItemsAsync(500, i => Interlocked.Increment(ref pulled)),
+            // ReSharper disable once AccessToModifiedClosure // 闭包按调用时状态读取/写入共享捕获变量（测试/线程结果回填语义）
+            _ => ItemsAsync(500, _ => Interlocked.Increment(ref pulled)),
             (item, _) => Task.FromResult(item),
             concurrency: 2,
             capacity: 1,

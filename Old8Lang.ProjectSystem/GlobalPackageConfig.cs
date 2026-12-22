@@ -77,8 +77,7 @@ public class GlobalPackageConfig
             };
             return JsonSerializer.Deserialize<GlobalPackageConfig>(json, options) ?? new GlobalPackageConfig();
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is JsonException or IOException or NotSupportedException or ArgumentException or InvalidOperationException) {
             return new GlobalPackageConfig();
         }
     }

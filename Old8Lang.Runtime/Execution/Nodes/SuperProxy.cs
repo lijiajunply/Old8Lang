@@ -81,9 +81,9 @@ public partial class SuperProxy(AnyLangValue currentInstance, VariateManager var
     {
         if (BusinessErrorRuntime.TryGetState(currentInstance, out var businessState))
         {
-            BusinessErrorInfo? directParentInfo = null;
+            BusinessErrorInfo? directParentInfo;
             var executingName = ResolveCurrentClassName();
-            if (variateManager.ResolveTypeTemplate(executingName) is TypeTemplate executingTemplate &&
+            if (variateManager.ResolveTypeTemplate(executingName) is { } executingTemplate &&
                 BusinessErrorRuntime.TryGetInfo(executingTemplate, out var executingInfo))
             {
                 directParentInfo = executingInfo.Parent;
@@ -219,7 +219,7 @@ public partial class SuperProxy(AnyLangValue currentInstance, VariateManager var
     {
         // 从管理器中获取父类类型模板
         var parentType = manager.ResolveTypeTemplate(parentClassName);
-        if (parentType is TypeTemplate typeTemplate)
+        if (parentType is { } typeTemplate)
         {
             return typeTemplate.BuildMetadata(manager);
         }
@@ -394,8 +394,7 @@ public partial class SuperProxy(AnyLangValue currentInstance, VariateManager var
                     currentInstance.InstanceData[fieldName] = updatedValue;
                 }
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is Old8Exception or System.Reflection.TargetInvocationException or System.Reflection.AmbiguousMatchException or System.Reflection.ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
                 // 如果字段在执行作用域中不存在，跳过
             }
         }

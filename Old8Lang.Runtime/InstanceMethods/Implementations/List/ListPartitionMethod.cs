@@ -50,7 +50,7 @@ public class ListPartitionMethod : BaseInstanceMethod, IIlNativeValueInstanceMet
                     falseList.Add(item);
                 }
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 执行错误的元素放入 false 列表
                 falseList.Add(item);
@@ -115,7 +115,7 @@ public class ListPartitionMethod : BaseInstanceMethod, IIlNativeValueInstanceMet
                     falseList.Add(IlValueBridge.Unwrap(item));
                 }
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 执行错误的元素放入 false 列表
                 falseList.Add(IlValueBridge.Unwrap(item));
@@ -134,7 +134,7 @@ public class ListPartitionMethod : BaseInstanceMethod, IIlNativeValueInstanceMet
         return typeof(List<object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is List<object?> list && arguments.Length > 0)
         {
@@ -157,7 +157,7 @@ public class ListPartitionMethod : BaseInstanceMethod, IIlNativeValueInstanceMet
                         falseList.Add(item);
                     }
                 }
-                catch
+                catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     // 执行错误的元素放入 false 列表
                     falseList.Add(item);

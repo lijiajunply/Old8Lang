@@ -42,7 +42,7 @@ public sealed class GetAllTypesFunction : BaseGlobalFunction
     {
         // 调用 ReflectionHelper.GetAllTypes()
         var method = GlobalMethodInfoCache.GetMethod(typeof(ReflectionHelper), nameof(ReflectionHelper.GetAllTypes));
-        ilGenerator.Emit(OpCodes.Call, method!);
+        ilGenerator.Emit(OpCodes.Call, method);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)

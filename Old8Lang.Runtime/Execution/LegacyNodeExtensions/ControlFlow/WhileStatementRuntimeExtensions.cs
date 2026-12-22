@@ -16,7 +16,6 @@ internal static class WhileStatementRuntimeExtensions
     /// <summary>
     /// 使用新架构运行（基于路径的状态恢复）
     /// </summary>
-    /// <param name="node">while 语句</param>
     /// <param name="manager">变量管理器</param>
     internal void RunWithGeneratorContext(VariateManager manager)
     {

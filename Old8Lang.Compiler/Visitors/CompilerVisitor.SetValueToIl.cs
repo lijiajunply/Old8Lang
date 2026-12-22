@@ -1,16 +1,11 @@
-using Old8Lang.InstanceMethods.Core;
 using System.Reflection.Emit;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Generators;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.AST.Statement;
-using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler.Helpers;
-using Old8Lang.Execution;
 using Old8Lang.TypeSystem;
 using Old8Lang.Runtime;
-using System.Reflection;
 using Old8Lang.Semantic;
 
 namespace Old8Lang.AST.Visitor;
@@ -127,7 +122,7 @@ public partial class CompilerVisitor
             slotType = typeof(object);
         }
 
-        if (slotType is System.Reflection.Emit.TypeBuilder && local.IsInDynamicMethod)
+        if (slotType is TypeBuilder && local.IsInDynamicMethod)
         {
             slotType = typeof(object);
         }
@@ -241,7 +236,7 @@ public partial class CompilerVisitor
             return annotation;
 
         // const 只是只读标记，真正的类型约束在其后，替换时保留前缀
-        if (DeletionAnalysis.IsConstAnnotation(annotation!))
+        if (DeletionAnalysis.IsConstAnnotation(annotation))
         {
             var typePart = annotation.Length > "const".Length ? annotation["const".Length..].Trim() : "";
             return string.IsNullOrEmpty(typePart)

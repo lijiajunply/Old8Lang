@@ -2,7 +2,6 @@ using System.Globalization;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
-using Old8Lang.AST.Statement;
 using Old8Lang.Syntax;
 
 namespace Old8Lang.LangParser.Parsers;
@@ -366,6 +365,8 @@ public partial class PrimaryParser
         string templateContent,
         bool isRaw)
     {
+        _ = templateContent;
+        _ = isRaw;
         var leading = 0;
         while (leading < exprText.Length && char.IsWhiteSpace(exprText[leading])) leading++;
         var trimmed = exprText.Trim();
@@ -617,7 +618,7 @@ public partial class PrimaryParser
             var exprParser = new LangParser(exprTokens, source, $"{Context.FileName}:template");
             return exprParser.ParseExpressionEntry();
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             return null;
         }

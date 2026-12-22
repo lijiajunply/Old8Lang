@@ -180,7 +180,7 @@ public sealed class WebApiHttpServer : IDisposable
             }
             catch (Exception ex)
             {
-                try { listener.Close(); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+                try { listener.Close(); } catch (Exception caughtException) when (caughtException is IOException or ObjectDisposedException or OperationCanceledException or SocketException or System.Net.WebSockets.WebSocketException or HttpListenerException or InvalidOperationException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
                 throw new InvalidOperationException(
                     $"无法在 {prefix} 启动 HTTP 服务（端口可能已被占用或无监听权限）: {ex.Message}", ex);
             }
@@ -197,7 +197,9 @@ public sealed class WebApiHttpServer : IDisposable
 
         using var reg = cancellationToken.Register(Stop);
 
+        // ReSharper disable AccessToDisposedClosure // Dispose 会先取消并等待 acceptTask 结束，再释放 listener/stopCts
         var acceptTask = Task.Run(() => AcceptLoopAsync(listener, queue, stopCts.Token));
+        // ReSharper restore AccessToDisposedClosure
 
         try
         {
@@ -234,8 +236,8 @@ public sealed class WebApiHttpServer : IDisposable
                     var response = pending.Handler(pending.Request);
                     pending.TryComplete(response);
                 }
-                catch (Exception)
-                {
+                catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException)) {
+                    // 路由处理器隔离边界：用户脚本路由回调可抛任意语言/宿主异常，统一转 500 且不泄漏内部消息。
                     pending.TryComplete(WebApiResponseSnapshot.JsonError(500, "Internal Server Error"));
                 }
             }
@@ -254,7 +256,7 @@ public sealed class WebApiHttpServer : IDisposable
             {
                 acceptTask.Wait(TimeSpan.FromSeconds(2));
             }
-            catch
+            catch (Exception caughtException) when (caughtException is AggregateException)
             {
                 // 忽略退出等待异常
             }
@@ -267,7 +269,7 @@ public sealed class WebApiHttpServer : IDisposable
                 {
                     Task.WhenAll(inFlight).Wait(TimeSpan.FromSeconds(2));
                 }
-                catch
+                catch (Exception caughtException) when (caughtException is AggregateException)
                 {
                     // 忽略在途连接等待异常
                 }
@@ -275,7 +277,7 @@ public sealed class WebApiHttpServer : IDisposable
 
             lock (_stateLock)
             {
-                try { listener.Close(); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+                try { listener.Close(); } catch (Exception caughtException) when (caughtException is IOException or ObjectDisposedException or OperationCanceledException or SocketException or System.Net.WebSockets.WebSocketException or HttpListenerException or InvalidOperationException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
                 if (ReferenceEquals(_listener, listener)) _listener = null;
                 if (ReferenceEquals(_queue, queue)) _queue = null;
                 if (ReferenceEquals(_stopCts, stopCts)) _stopCts = null;
@@ -308,8 +310,8 @@ public sealed class WebApiHttpServer : IDisposable
             stopCts = _stopCts;
         }
 
-        try { stopCts?.Cancel(); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
-        try { queue?.CompleteAdding(); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+        try { stopCts?.Cancel(); } catch (Exception caughtException) when (caughtException is ObjectDisposedException or AggregateException or InvalidOperationException or IOException or SocketException or OperationCanceledException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
+        try { queue?.CompleteAdding(); } catch (Exception caughtException) when (caughtException is ObjectDisposedException or AggregateException or InvalidOperationException or IOException or SocketException or OperationCanceledException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
     }
 
     public void Dispose()
@@ -527,26 +529,23 @@ public sealed class WebApiHttpServer : IDisposable
                 await WriteResponseAsync(context.Response, WebApiResponseSnapshot.JsonError(503, "Service Unavailable"))
                     .ConfigureAwait(false);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or ObjectDisposedException or OperationCanceledException or SocketException or System.Net.WebSockets.WebSocketException or HttpListenerException or InvalidOperationException) {
                 // 客户端可能已断开连接或响应已提交
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or ObjectDisposedException or OperationCanceledException or SocketException or System.Net.WebSockets.WebSocketException or HttpListenerException or InvalidOperationException) {
             try
             {
                 await WriteResponseAsync(context.Response, WebApiResponseSnapshot.JsonError(500, "Internal Server Error"))
                     .ConfigureAwait(false);
             }
-            catch
-            {
+            catch (Exception netException) when (netException is IOException or ObjectDisposedException or OperationCanceledException or SocketException or System.Net.WebSockets.WebSocketException or HttpListenerException or InvalidOperationException) {
                 // 客户端可能已断开连接
             }
         }
         finally
         {
-            try { context.Response.Close(); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            try { context.Response.Close(); } catch (Exception caughtException) when (caughtException is ObjectDisposedException or AggregateException or InvalidOperationException or IOException or SocketException or OperationCanceledException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
         }
     }
 
@@ -592,8 +591,7 @@ public sealed class WebApiHttpServer : IDisposable
                 drained += read;
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or ObjectDisposedException or OperationCanceledException or SocketException or System.Net.WebSockets.WebSocketException or HttpListenerException or InvalidOperationException) {
             // 客户端可能已断开
         }
     }

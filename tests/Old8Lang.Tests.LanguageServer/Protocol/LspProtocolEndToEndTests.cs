@@ -185,7 +185,7 @@ public class LspProtocolEndToEndTests : IAsyncLifetime
                 await _client.SendRequestAsync("shutdown", null);
                 await _client.SendNotificationAsync("exit", null);
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 忽略退出时的管道关闭竞态
             }
@@ -202,8 +202,7 @@ public class LspProtocolEndToEndTests : IAsyncLifetime
                 Directory.Delete(_tempDir, recursive: true);
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略临时目录清理错误
         }
     }
@@ -468,7 +467,7 @@ public class LspProtocolEndToEndTests : IAsyncLifetime
         });
         var callItems = Assert.IsType<JArray>(callPrep);
         Assert.Single(callItems);
-        Assert.Equal("compute", callItems[0]!["name"]!.Value<string>());
+        Assert.Equal("compute", callItems[0]["name"]!.Value<string>());
 
         var incomingCalls = await _client.SendRequestAsync("callHierarchy/incomingCalls", new JObject
         {
@@ -490,7 +489,7 @@ public class LspProtocolEndToEndTests : IAsyncLifetime
         });
         var typeItems = Assert.IsType<JArray>(typePrep);
         Assert.Single(typeItems);
-        Assert.Equal("Dog", typeItems[0]!["name"]!.Value<string>());
+        Assert.Equal("Dog", typeItems[0]["name"]!.Value<string>());
 
         var supers = await _client.SendRequestAsync("typeHierarchy/supertypes", new JObject
         {

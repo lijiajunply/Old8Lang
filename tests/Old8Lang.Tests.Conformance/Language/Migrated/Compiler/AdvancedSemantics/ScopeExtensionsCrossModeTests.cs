@@ -1,9 +1,5 @@
 using Old8Lang.AST.Expression;
-using Old8Lang.Bytecode;
 using Old8Lang.InstanceMethods.Core;
-using Old8Lang.Interpreter;
-using Xunit;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.AdvancedSemantics;
 
@@ -63,55 +59,31 @@ public class ScopeExtensionsCrossModeTests
             var mainPath = Path.Combine(tempDir, "main.old8");
             File.WriteAllText(mainPath, mainCode);
 
-            try
             {
-                LangInterpreter? executedInterpreter = null;
-                var interpreter = Capture(() =>
-                {
-                    var interp = new LangInterpreter();
-                    executedInterpreter = interp;
-                    interp.Build(mainCode, mainPath).Run(interp.Manager);
-                });
+                var interpreter = MigratedConformanceBridge.Interpreter(mainCode, mainPath).Trim();
                 Assert.Equal(expected, interpreter);
-                Assert.NotNull(executedInterpreter);
-                Assert.Null(executedInterpreter.Manager.GetAny(new LangId("Let")));
-                Assert.Null(executedInterpreter.Manager.GetAny(new LangId("Also")));
-            }
-            finally
-            {
-                // 会话级作用域不写进程级注册表，无需清理也不得泄漏到全局表。
+                // 宿主内省：确认导入的扩展方法没有泄漏为管理器全局绑定。
+                var executedManager = MigratedHostInspection.RunInterpreterWithManager(mainCode, mainPath);
+                Assert.Null(executedManager.GetAny(new LangId("Let")));
+                Assert.Null(executedManager.GetAny(new LangId("Also")));
             }
 
             Assert.Null(InstanceMethodRegistry.Instance.ResolveMethod(typeof(object), "Let", [], null));
             Assert.Null(InstanceMethodRegistry.Instance.ResolveMethod(typeof(object), "Also", [], null));
 
-            try
             {
-                LangInterpreter? ilInterpreter = null;
-                var il = Capture(() =>
-                {
-                    var interp = new LangInterpreter();
-                    ilInterpreter = interp;
-                    Old8Lang.Compiler.Compiler.Compile(interp.Build(mainCode, mainPath), mainPath, interp)();
-                });
+                var il = MigratedConformanceBridge.Il(mainCode, mainPath);
                 Assert.Equal(expected, NormalizeIl(il));
-                Assert.NotNull(ilInterpreter);
-                Assert.Null(ilInterpreter.Manager.GetAny(new LangId("Let")));
-                Assert.Null(ilInterpreter.Manager.GetAny(new LangId("Also")));
-            }
-            finally
-            {
+                // 宿主内省：确认 IL 编译执行没有把导入扩展注册为管理器全局绑定。
+                var ilManager = MigratedHostInspection.CompileAndRunIlWithManager(mainCode, mainPath, mainPath);
+                Assert.Null(ilManager.GetAny(new LangId("Let")));
+                Assert.Null(ilManager.GetAny(new LangId("Also")));
             }
 
             Assert.Null(InstanceMethodRegistry.Instance.ResolveMethod(typeof(object), "Let", [], null));
             Assert.Null(InstanceMethodRegistry.Instance.ResolveMethod(typeof(object), "Also", [], null));
 
-            var vm = Capture(() =>
-            {
-                var interp = new LangInterpreter();
-                var bytecode = new BytecodeCompiler().Compile(interp.Build(mainCode, mainPath));
-                new VM(bytecode, baseDirectory: tempDir).Execute();
-            });
+            var vm = MigratedConformanceBridge.Vm(mainCode, mainPath, tempDir);
             Assert.Equal(expected, NormalizeVm(vm));
             Assert.Null(InstanceMethodRegistry.Instance.ResolveMethod(typeof(object), "Let", [], null));
             Assert.Null(InstanceMethodRegistry.Instance.ResolveMethod(typeof(object), "Also", [], null));
@@ -208,29 +180,17 @@ public class ScopeExtensionsCrossModeTests
             PrintLine(4.Also(inc).ToStr())
             """;
 
-        var interpreterOutput = string.Empty;
-        Assert.ThrowsAny<Exception>(() => interpreterOutput = Capture(() =>
-        {
-            var interp = new LangInterpreter();
-            interp.Build(code).Run(interp.Manager);
-        }));
-        Assert.DoesNotContain("5", interpreterOutput);
+        var interpreter = MigratedConformanceBridge.RunOutcome(ExecutionMode.Interpreter, code);
+        Assert.NotNull(interpreter.Error);
+        Assert.DoesNotContain("5", interpreter.Output.Trim());
 
-        var ilOutput = string.Empty;
-        Assert.ThrowsAny<Exception>(() => ilOutput = Capture(() =>
-        {
-            var interp = new LangInterpreter();
-            Old8Lang.Compiler.Compiler.Compile(interp.Build(code), "no_import", interp)();
-        }));
-        Assert.DoesNotContain("5", NormalizeIl(ilOutput));
+        var il = MigratedConformanceBridge.RunOutcome(ExecutionMode.Il, code, "no_import");
+        Assert.NotNull(il.Error);
+        Assert.DoesNotContain("5", NormalizeIl(il.Output));
 
-        var vmOutput = string.Empty;
-        Assert.ThrowsAny<Exception>(() => vmOutput = Capture(() =>
-        {
-            var interp = new LangInterpreter();
-            new VM(new BytecodeCompiler().Compile(interp.Build(code))).Execute();
-        }));
-        Assert.DoesNotContain("5", NormalizeVm(vmOutput));
+        var vm = MigratedConformanceBridge.RunOutcome(ExecutionMode.Vm, code);
+        Assert.NotNull(vm.Error);
+        Assert.DoesNotContain("5", NormalizeVm(vm.Output));
     }
 
     [Fact]
@@ -259,56 +219,33 @@ public class ScopeExtensionsCrossModeTests
             File.WriteAllText(unimportedPath, unimported);
 
             // 同一进程内先执行导入扩展的脚本（解释/IL/VM 各一次）。
-            var interpreterFirst = Capture(() =>
-            {
-                var interp = new LangInterpreter();
-                interp.Build(imported, importedPath).Run(interp.Manager);
-            });
+            var interpreterFirst = MigratedConformanceBridge.Interpreter(imported, importedPath).Trim();
             Assert.Equal(expected, interpreterFirst);
 
-            var ilFirst = Capture(() =>
-            {
-                var interp = new LangInterpreter();
-                Old8Lang.Compiler.Compiler.Compile(interp.Build(imported, importedPath), importedPath, interp)();
-            });
+            var ilFirst = MigratedConformanceBridge.Il(imported, importedPath);
             Assert.Equal(expected, NormalizeIl(ilFirst));
 
-            var vmFirst = Capture(() =>
-            {
-                var interp = new LangInterpreter();
-                var bytecode = new BytecodeCompiler().Compile(interp.Build(imported, importedPath));
-                new VM(bytecode, baseDirectory: tempDir).Execute();
-            });
+            var vmFirst = MigratedConformanceBridge.Vm(imported, importedPath, tempDir);
             Assert.Equal(expected, NormalizeVm(vmFirst));
 
             Assert.Null(InstanceMethodRegistry.Instance.ResolveMethod(typeof(object), "Let", [], null));
             Assert.Null(InstanceMethodRegistry.Instance.ResolveMethod(typeof(object), "Also", [], null));
 
             // 新会话未导入扩展模块：三端都必须不可见（不依赖手动清理注册表）。
-            var interpreterSecondOutput = string.Empty;
-            Assert.ThrowsAny<Exception>(() => interpreterSecondOutput = Capture(() =>
-            {
-                var interp = new LangInterpreter();
-                interp.Build(unimported, unimportedPath).Run(interp.Manager);
-            }));
-            Assert.DoesNotContain(expected, interpreterSecondOutput);
+            var interpreterSecond = MigratedConformanceBridge.RunOutcome(
+                ExecutionMode.Interpreter, unimported, unimportedPath);
+            Assert.NotNull(interpreterSecond.Error);
+            Assert.DoesNotContain(expected, interpreterSecond.Output.Trim());
 
-            var ilSecondOutput = string.Empty;
-            Assert.ThrowsAny<Exception>(() => ilSecondOutput = Capture(() =>
-            {
-                var interp = new LangInterpreter();
-                Old8Lang.Compiler.Compiler.Compile(interp.Build(unimported, unimportedPath), unimportedPath, interp)();
-            }));
-            Assert.DoesNotContain(expected, NormalizeIl(ilSecondOutput));
+            var ilSecond = MigratedConformanceBridge.RunOutcome(
+                ExecutionMode.Il, unimported, unimportedPath);
+            Assert.NotNull(ilSecond.Error);
+            Assert.DoesNotContain(expected, NormalizeIl(ilSecond.Output));
 
-            var vmSecondOutput = string.Empty;
-            Assert.ThrowsAny<Exception>(() => vmSecondOutput = Capture(() =>
-            {
-                var interp = new LangInterpreter();
-                var bytecode = new BytecodeCompiler().Compile(interp.Build(unimported, unimportedPath));
-                new VM(bytecode, baseDirectory: tempDir).Execute();
-            }));
-            Assert.DoesNotContain(expected, NormalizeVm(vmSecondOutput));
+            var vmSecond = MigratedConformanceBridge.RunOutcome(
+                ExecutionMode.Vm, unimported, unimportedPath, tempDir);
+            Assert.NotNull(vmSecond.Error);
+            Assert.DoesNotContain(expected, NormalizeVm(vmSecond.Output));
         }
         finally
         {
@@ -346,45 +283,14 @@ public class ScopeExtensionsCrossModeTests
         var unimported = """
             PrintLine(4.Let((x) -> x + 1).ToStr())
             """;
-        Assert.ThrowsAny<Exception>(() => Capture(() =>
-        {
-            var interp = new LangInterpreter();
-            interp.Build(unimported).Run(interp.Manager);
-        }));
-        Assert.ThrowsAny<Exception>(() => Capture(() =>
-        {
-            var interp = new LangInterpreter();
-            Old8Lang.Compiler.Compiler.Compile(interp.Build(unimported), "scope_no_import", interp)();
-        }));
-        Assert.ThrowsAny<Exception>(() => Capture(() =>
-        {
-            var interp = new LangInterpreter();
-            new VM(new BytecodeCompiler().Compile(interp.Build(unimported))).Execute();
-        }));
+        Assert.ThrowsAny<Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, unimported));
+        Assert.ThrowsAny<Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, unimported, "scope_no_import"));
+        Assert.ThrowsAny<Exception>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, unimported));
     }
 
-    private static void AssertAllModesWithoutImport(string expected, string code)
-    {
-        var interpreter = Capture(() =>
-        {
-            var interp = new LangInterpreter();
-            interp.Build(code).Run(interp.Manager);
-        });
-        Assert.Equal(expected, interpreter);
-
-        var il = Capture(() =>
-        {
-            var interp = new LangInterpreter();
-            Old8Lang.Compiler.Compiler.Compile(interp.Build(code), "scope_official", interp)();
-        });
-        Assert.Equal(expected, NormalizeIl(il));
-
-        var vm = Capture(() =>
-        {
-            var interp = new LangInterpreter();
-            var bytecode = new BytecodeCompiler().Compile(interp.Build(code));
-            new VM(bytecode).Execute();
-        });
-        Assert.Equal(expected, NormalizeVm(vm));
-    }
+    private static void AssertAllModesWithoutImport(string expected, string code) =>
+        Assert.Equal(expected, MigratedConformanceBridge.VerifyAllModesAgree(code).Trim());
 }

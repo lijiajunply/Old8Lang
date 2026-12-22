@@ -1,4 +1,3 @@
-using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
@@ -16,12 +15,10 @@ public class ExceptionWrapper
     /// </summary>
     public Exception Exception { get; }
 
-    private CapturedLangError? _capture;
-
     /// <summary>
     /// 共享错误模型中的捕获对象（主体 + 传播记录）。
     /// </summary>
-    public CapturedLangError Capture => _capture ??= LangErrorRuntime.FromException(Exception);
+    public CapturedLangError Capture => field ??= LangErrorRuntime.FromException(Exception);
 
     /// <summary>
     /// 语言层可观察的错误文本。

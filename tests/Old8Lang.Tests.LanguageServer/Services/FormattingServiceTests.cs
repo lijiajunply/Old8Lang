@@ -11,8 +11,8 @@ public class FormattingServiceTests(ITestOutputHelper testOutputHelper)
 
     private static int GetOffset(string text, Position position)
     {
-        var line = (int)position.Line;
-        var character = (int)position.Character;
+        var line = position.Line;
+        var character = position.Character;
         if (line < 0 || character < 0)
         {
             throw new InvalidOperationException($"无效位置 {position}");
@@ -282,7 +282,7 @@ public class FormattingServiceTests(ITestOutputHelper testOutputHelper)
         var service = new FormattingService();
         var edits = service.FormatRange(code, new Range(new Position(1, 0), new Position(2, 5)), Spaces4);
         Assert.Equal(2, edits.Count);
-        Assert.Equal([1, 2], [.. edits.Select(edit => (int)edit.Range.Start.Line)]);
+        Assert.Equal([1, 2], [.. edits.Select(edit => edit.Range.Start.Line)]);
         var updated = Apply(code, edits);
         Assert.Equal("func f() -> void {\n    a <- 1\n    b <- 2\nc <- 3\n}\n", updated);
     }

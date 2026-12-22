@@ -48,31 +48,47 @@ public static class SerializerFactory
 /// </summary>
 public static class SerializationExtensions
 {
-    /// <summary>
-    /// 将对象序列化为字节数组
-    /// </summary>
-    public static byte[] ToBytes<T>(this T obj, SerializationFormat format = SerializationFormat.MessagePack)
+    extension<T>(T obj)
     {
-        var serializer = SerializerFactory.Create(format);
-        return serializer.Serialize(obj);
+        /// <summary>
+        /// 将对象序列化为字节数组
+        /// </summary>
+        public byte[] ToBytes(SerializationFormat format = SerializationFormat.MessagePack)
+        {
+            var serializer = SerializerFactory.Create(format);
+            return serializer.Serialize(obj);
+        }
+
+        /// <summary>
+        /// 将对象序列化到文件
+        /// </summary>
+        public void SaveToFile(string filePath, SerializationFormat format = SerializationFormat.MessagePack)
+        {
+            var serializer = SerializerFactory.Create(format);
+            serializer.SerializeToFile(obj, filePath);
+        }
+
+        /// <summary>
+        /// 克隆对象（通过序列化/反序列化）
+        /// </summary>
+        public T? DeepClone(SerializationFormat format = SerializationFormat.MessagePack)
+        {
+            var serializer = SerializerFactory.Create(format);
+            var data = serializer.Serialize(obj);
+            return serializer.Deserialize<T>(data);
+        }
     }
 
-    /// <summary>
-    /// 从字节数组反序列化对象
-    /// </summary>
-    public static T? FromBytes<T>(this byte[] data, SerializationFormat format = SerializationFormat.MessagePack)
+    extension(byte[] data)
     {
-        var serializer = SerializerFactory.Create(format);
-        return serializer.Deserialize<T>(data);
-    }
-
-    /// <summary>
-    /// 将对象序列化到文件
-    /// </summary>
-    public static void SaveToFile<T>(this T obj, string filePath, SerializationFormat format = SerializationFormat.MessagePack)
-    {
-        var serializer = SerializerFactory.Create(format);
-        serializer.SerializeToFile(obj, filePath);
+        /// <summary>
+        /// 从字节数组反序列化对象
+        /// </summary>
+        public T? FromBytes<T>(SerializationFormat format = SerializationFormat.MessagePack)
+        {
+            var serializer = SerializerFactory.Create(format);
+            return serializer.Deserialize<T>(data);
+        }
     }
 
     /// <summary>
@@ -82,15 +98,5 @@ public static class SerializationExtensions
     {
         var serializer = SerializerFactory.Create(format);
         return serializer.DeserializeFromFile<T>(filePath);
-    }
-
-    /// <summary>
-    /// 克隆对象（通过序列化/反序列化）
-    /// </summary>
-    public static T? DeepClone<T>(this T obj, SerializationFormat format = SerializationFormat.MessagePack)
-    {
-        var serializer = SerializerFactory.Create(format);
-        var data = serializer.Serialize(obj);
-        return serializer.Deserialize<T>(data);
     }
 }

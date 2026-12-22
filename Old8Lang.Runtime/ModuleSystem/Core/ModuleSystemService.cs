@@ -70,7 +70,7 @@ public class ModuleSystemService
                     return result;
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             result.Error = ex;
             return result;
@@ -377,7 +377,7 @@ public class ModuleSystemService
     {
         foreach (var importInfo in moduleImportInfos)
         {
-            if (importInfo.Position.FileName == Old8Lang.Execution.ResultPrelude.FileName)
+            if (importInfo.Position.FileName == Execution.ResultPrelude.FileName)
             {
                 continue;
             }

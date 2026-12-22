@@ -19,10 +19,10 @@ public class ModuleCompositionTests
     {
         Assert.Equal("Old8Lang.Core", typeof(SourcePosition).Assembly.GetName().Name);
         Assert.Equal("Old8Lang.Core", typeof(LangInfo).Assembly.GetName().Name);
-        Assert.Equal("Old8Lang.Core", typeof(Old8Lang.Error.CompilerException).Assembly.GetName().Name);
-        Assert.Equal("Old8Lang.Core", typeof(Old8Lang.Error.SourceContextWindow).Assembly.GetName().Name);
-        Assert.Equal("Old8Lang.Core", typeof(Old8Lang.Error.Old8Exception).Assembly.GetName().Name);
-        Assert.Equal("Old8Lang.Core", typeof(Old8Lang.Error.SyntaxError).Assembly.GetName().Name);
+        Assert.Equal("Old8Lang.Core", typeof(Error.CompilerException).Assembly.GetName().Name);
+        Assert.Equal("Old8Lang.Core", typeof(Error.SourceContextWindow).Assembly.GetName().Name);
+        Assert.Equal("Old8Lang.Core", typeof(Error.Old8Exception).Assembly.GetName().Name);
+        Assert.Equal("Old8Lang.Core", typeof(Error.SyntaxError).Assembly.GetName().Name);
         Assert.Equal("Old8Lang.Core", typeof(LangParser.LangTokenType).Assembly.GetName().Name);
         Assert.Equal("Old8Lang.Core", typeof(LangParser.PreprocessorSymbols).Assembly.GetName().Name);
         Assert.Equal("Old8Lang.Core", typeof(LangParser.PreprocessorTokenizer).Assembly.GetName().Name);

@@ -103,8 +103,7 @@ public static class AutoImportPlanner
         {
             targetPath = Path.GetFullPath(targetFile.FilePath);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             return null;
         }
 
@@ -121,8 +120,7 @@ public static class AutoImportPlanner
 
                 relative = Path.GetRelativePath(currentDirectory, targetPath);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 return null;
             }
         }
@@ -228,7 +226,6 @@ public static class AutoImportPlanner
                 }
 
                 // #if / #region 等边界保持原样，插入点停在其前面
-                break;
             }
 
             break;

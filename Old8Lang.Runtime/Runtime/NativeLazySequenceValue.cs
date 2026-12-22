@@ -9,6 +9,7 @@ using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using Old8Lang.ModuleSystem.StandardLibrary;
 using Old8Lang.Runtime.IlSupport;
+using System.Globalization;
 
 namespace Old8Lang.Runtime;
 
@@ -210,8 +211,8 @@ public static class NativeLazySequenceRuntime
         if (a is null || b is null) return IsNull(a) && IsNull(b);
         if (a is LangValueType la && b is LangValueType lb) return la.Equal(lb);
         if (a is LangValueType lva) return lva.Equal(b as LangValueType);
-        if (b is LangValueType lvb) return b.Equals(a);
-        if (IsNumber(a) && IsNumber(b)) return Convert.ToDouble(a).Equals(Convert.ToDouble(b));
+        if (b is LangValueType) return b.Equals(a);
+        if (IsNumber(a) && IsNumber(b)) return Convert.ToDouble(a, CultureInfo.InvariantCulture).Equals(Convert.ToDouble(b, CultureInfo.InvariantCulture));
         return Equals(a, b);
     }
 
@@ -220,8 +221,8 @@ public static class NativeLazySequenceRuntime
 
     private static double ToDouble(object? value) => value switch
     {
-        LangValueType lv => Convert.ToDouble(lv.GetValue()),
-        _ => Convert.ToDouble(value)
+        LangValueType lv => Convert.ToDouble(lv.GetValue(), CultureInfo.InvariantCulture),
+        _ => Convert.ToDouble(value, CultureInfo.InvariantCulture)
     };
 
     internal static int CompareKeys(object? a, object? b, SourcePosition position)
@@ -234,12 +235,12 @@ public static class NativeLazySequenceRuntime
             return string.CompareOrdinal(la.ToString(), lb.ToString());
         }
         if (a is null || b is null) return a is null ? (b is null ? 0 : -1) : 1;
-        if (IsNumber(a) && IsNumber(b)) return Convert.ToDouble(a).CompareTo(Convert.ToDouble(b));
+        if (IsNumber(a) && IsNumber(b)) return Convert.ToDouble(a, CultureInfo.InvariantCulture).CompareTo(Convert.ToDouble(b, CultureInfo.InvariantCulture));
         if (a is string sa && b is string sb) return string.CompareOrdinal(sa, sb);
         if (a is IComparable ca)
         {
             try { return ca.CompareTo(b); }
-            catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException)) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
         }
         var aText = a.ToString();
         var bText = b.ToString();
@@ -458,7 +459,7 @@ public static class NativeLazySequenceRuntime
             else if (IsNumber(value))
             {
                 hasDouble = true;
-                sum += Convert.ToDouble(value);
+                sum += Convert.ToDouble(value, CultureInfo.InvariantCulture);
             }
             else throw new TypeError(new SourcePosition(), $"类型不匹配: Sum 需要数值元素，但得到 {value?.GetType().Name ?? "null"}");
         }
@@ -537,7 +538,7 @@ public static class NativeLazySequenceRuntime
         if (source is IlSyncGenerator generator)
         {
             return LazySequenceRuntime.GuardSingleShot(
-                generator, () => (IEnumerable<object?>)generator);
+                generator, () => generator);
         }
 
         if (source is IEnumerable enumerable) return enumerable.Cast<object?>();

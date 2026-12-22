@@ -12,7 +12,7 @@ internal static class VMExecutionUnitContext
     {
         get
         {
-            if (CurrentExecutionUnit.Value is int executionUnitId)
+            if (CurrentExecutionUnit.Value is { } executionUnitId)
             {
                 return executionUnitId;
             }

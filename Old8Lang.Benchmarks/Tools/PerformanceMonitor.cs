@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using System.Globalization;
 
 namespace Old8Lang.Benchmarks.Tools;
 
@@ -93,18 +94,18 @@ public class PerformanceReport
 
         // 时间分析
         report.AppendLine("⏱️  执行时间分析:");
-        report.AppendLine($"   执行时间: {ExecutionTime.TotalMilliseconds:F2} ms");
-        report.AppendLine($"   执行时间: {ExecutionTime.TotalSeconds:F4} 秒");
+        report.AppendLine(CultureInfo.InvariantCulture, $"   执行时间: {ExecutionTime.TotalMilliseconds:F2} ms");
+        report.AppendLine(CultureInfo.InvariantCulture, $"   执行时间: {ExecutionTime.TotalSeconds:F4} 秒");
         report.AppendLine($"   执行时间: {ExecutionTime.Ticks} ticks");
         report.AppendLine();
 
         // 内存分析
         report.AppendLine("💾 内存使用分析:");
-        report.AppendLine($"   初始内存: {InitialMemory / 1024.0:F2} KB");
-        report.AppendLine($"   最终内存: {FinalMemory / 1024.0:F2} KB");
-        report.AppendLine($"   使用内存: {MemoryUsed / 1024.0:F2} KB");
-        report.AppendLine($"   峰值内存: {PeakMemory / 1024.0:F2} KB");
-        report.AppendLine($"   内存效率: {(double)MemoryUsed / Math.Max(1, PeakMemory) * 100:F2}%");
+        report.AppendLine(CultureInfo.InvariantCulture, $"   初始内存: {InitialMemory / 1024.0:F2} KB");
+        report.AppendLine(CultureInfo.InvariantCulture, $"   最终内存: {FinalMemory / 1024.0:F2} KB");
+        report.AppendLine(CultureInfo.InvariantCulture, $"   使用内存: {MemoryUsed / 1024.0:F2} KB");
+        report.AppendLine(CultureInfo.InvariantCulture, $"   峰值内存: {PeakMemory / 1024.0:F2} KB");
+        report.AppendLine(CultureInfo.InvariantCulture, $"   内存效率: {(double)MemoryUsed / Math.Max(1, PeakMemory) * 100:F2}%");
         report.AppendLine();
 
         // 垃圾回收分析

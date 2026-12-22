@@ -1,5 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Modules;
 
@@ -45,10 +43,9 @@ public class CircularImportRetainedTests : IDisposable
         WriteModule("b", "import \"a\"\nfunc getB() -> int {\n    return 15\n}\n");
         var mainPath = WriteModule("main", "import \"a\"\nPrintLine(getA())\n");
 
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(File.ReadAllText(mainPath), mainPath);
+        var code = File.ReadAllText(mainPath);
         var error = Unwrap(Assert.ThrowsAny<Exception>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ast, mainPath, interpreter)));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, mainPath)));
         Assert.Contains("循环依赖", error.Message);
     }
 
@@ -59,12 +56,9 @@ public class CircularImportRetainedTests : IDisposable
         WriteModule("b", "import \"a\"\nfunc getB() -> int {\n    return 15\n}\n");
         var mainPath = WriteModule("main", "import \"a\"\nPrintLine(getA())\n");
 
-        var interpreter = new LangInterpreter();
-        var bytecode = new BytecodeCompiler().Compile(
-            interpreter.Build(File.ReadAllText(mainPath), mainPath), mainPath);
-
+        var code = File.ReadAllText(mainPath);
         var error = Assert.ThrowsAny<Exception>(() =>
-            new Old8Lang.Bytecode.VM.VirtualMachine(bytecode, _directory).Execute());
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code, mainPath, _directory));
         Assert.Contains("循环依赖", error.Message);
     }
 
@@ -74,9 +68,8 @@ public class CircularImportRetainedTests : IDisposable
         WriteModule("leaf", "func getLeaf() -> int {\n    return 3\n}\n");
         var mainPath = WriteModule("main_ok", "import \"leaf\"\nAssert.Equal(3, getLeaf())\n");
 
-        var interpreter = new LangInterpreter();
-        var bytecode = new BytecodeCompiler().Compile(
-            interpreter.Build(File.ReadAllText(mainPath), mainPath), mainPath);
-        new Old8Lang.Bytecode.VM.VirtualMachine(bytecode, _directory).Execute();
+        var code = File.ReadAllText(mainPath);
+        var output = MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code, mainPath, _directory);
+        Assert.Empty(output.Trim());
     }
 }

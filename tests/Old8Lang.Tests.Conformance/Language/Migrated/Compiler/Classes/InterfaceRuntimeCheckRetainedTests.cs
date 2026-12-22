@@ -1,5 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Classes;
 
@@ -45,28 +43,17 @@ public class InterfaceRuntimeCheckRetainedTests
 
     private static string RunInterpreter(string code)
     {
-        var interpreter = new LangInterpreter();
-        return CaptureOutput(() =>
-        {
-            var ast = interpreter.Build(code);
-            ast.Run(interpreter.Manager);
-        });
+        return MigratedConformanceBridge.Interpreter(code).Trim();
     }
 
     private static string RunIl(string code)
     {
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code);
-        var compiled = Old8Lang.Compiler.Compiler.Compile(ast, "interface_runtime_check.old8", interpreter);
-        return CaptureOutput(compiled);
+        return MigratedConformanceBridge.Il(code).Trim();
     }
 
     private static string RunVm(string code)
     {
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code);
-        var bytecode = new BytecodeCompiler().Compile(ast);
-        return CaptureOutput(() => new Old8Lang.Bytecode.VM.VirtualMachine(bytecode).Execute());
+        return MigratedConformanceBridge.Vm(code).Trim();
     }
 
     private static void AssertConsistentAcrossModes(string code, string expected)

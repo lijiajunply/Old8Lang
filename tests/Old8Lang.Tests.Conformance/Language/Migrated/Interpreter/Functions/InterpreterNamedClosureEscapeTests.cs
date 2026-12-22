@@ -1,6 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Interpreter.Functions;
 
@@ -29,23 +26,13 @@ public class InterpreterNamedClosureEscapeTests
         }
     }
 
-    private static string RunInterpreter(string code) => Capture(() =>
-    {
-        var interpreter = new LangInterpreter();
-        interpreter.Build(code).Run(interpreter.Manager);
-    });
+    private static string RunInterpreter(string code) => MigratedConformanceBridge.Interpreter(code).Trim();
 
-    private static string RunVm(string code) => Capture(() =>
-    {
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        new VM(bytecode).Execute();
-    });
+    private static string RunVm(string code) => MigratedConformanceBridge.Vm(code).Trim();
 
     private static string RunIl(string code)
     {
-        var ilInterp = new LangInterpreter();
-        var compiled = Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "test", ilInterp);
-        return Capture(() => compiled());
+        return MigratedConformanceBridge.Il(code).Trim();
     }
 
     [Fact]

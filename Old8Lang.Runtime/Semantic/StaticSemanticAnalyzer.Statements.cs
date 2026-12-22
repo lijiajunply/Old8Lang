@@ -1,7 +1,5 @@
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.Intermediates;
-using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.LangParser;
 using Old8Lang.Syntax;
@@ -44,7 +42,7 @@ internal sealed partial class StaticSemanticAnalyzer
         if (createScope)
         {
             CollectDeclarations(block, isTopLevel: false);
-            var scopeBefore = CurrentScope;
+            _ = CurrentScope;
             var parentKeys = _flow.Variables.Keys.ToHashSet(StringComparer.Ordinal);
             BeginScope();
             var newScopeIdentity = CurrentScope.Identity;
@@ -208,7 +206,7 @@ internal sealed partial class StaticSemanticAnalyzer
             if (property.GetIndexParameters().Length > 0) continue;
             object? value;
             try { value = property.GetValue(statement); }
-            catch { continue; }
+            catch (Exception caughtException) when (caughtException is System.Reflection.TargetInvocationException or System.Reflection.AmbiguousMatchException or System.Reflection.ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) { continue; }
             if (value is LangExpression expression)
             {
                 InferExpression(expression);
@@ -236,7 +234,7 @@ internal sealed partial class StaticSemanticAnalyzer
             if (property.GetIndexParameters().Length > 0) continue;
             object? value;
             try { value = property.GetValue(selectStmt); }
-            catch { continue; }
+            catch (Exception caughtException) when (caughtException is System.Reflection.TargetInvocationException or System.Reflection.AmbiguousMatchException or System.Reflection.ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) { continue; }
             if (value is System.Collections.IEnumerable enumerable and not string)
             {
                 foreach (var item in enumerable)
@@ -385,7 +383,7 @@ internal sealed partial class StaticSemanticAnalyzer
         var inferred = MergeReturnTypes(fnCtx.ReturnTypes);
         if (declaredReturn.IsUnknown)
         {
-            var result = inferred.IsVoid && syntax.IsExpressionBody ? inferred : inferred;
+            var result = inferred;
             if (existingFn is not null && !result.IsUnknown) existingFn.CachedInferredReturn = result;
             _functionStack.Pop();
             EndScope();
@@ -443,7 +441,6 @@ internal sealed partial class StaticSemanticAnalyzer
         {
             if (statement is ClassFuncInitStatement)
             {
-                continue;
             }
             else if (statement is ClassFieldSetStatement fieldSet)
             {
@@ -649,12 +646,12 @@ internal sealed partial class StaticSemanticAnalyzer
         {
             var valueType = InferExpression(set.Value);
             var names = set.DestructuringPattern.Targets?.Select(t => t.Name).Where(n => n is not null).ToList()
-                        ?? [];
+ ?? [];
             for (var i = 0; i < names.Count; i++)
             {
                 var elemType = valueType.IsTuple && i < valueType.Arguments.Count ? valueType.Arguments[i]
                     : valueType.IsList || valueType.IsLazy ? valueType.ElementType : Unknown;
-                AddBinding(names[i]!, elemType, explicitType: false, set.Position, isDynamicBoundary: false);
+                AddBinding(names[i], elemType, explicitType: false, set.Position, isDynamicBoundary: false);
             }
         }
     }
@@ -850,7 +847,7 @@ internal sealed partial class StaticSemanticAnalyzer
 
         var premise = ExtractNullPremise(condition);
         if (premise is null) return;
-        var (name, kind, typeName, bindingName) = premise.Value;
+        var (name, kind, _, _) = premise.Value;
         var canonical = ResolveCanonical(name);
         if (kind == PremiseKind.TypeMatch)
         {
@@ -949,18 +946,21 @@ internal sealed partial class StaticSemanticAnalyzer
 
     private (object? Then, object? Else) ExtractConditionPremises(LangExpression? condition)
     {
+        _ = condition;
         // Placeholder for compatibility with expression analyzer bitwise conditions; not used for proofs directly.
         return (null, null);
     }
 
     private void ApplyPremise(object premise, bool truthy)
     {
+        _ = truthy;
+        _ = premise;
         // Intentionally empty: premise details are applied through ApplyConditionPremise.
     }
 
     private void AnalyzeWhile(WhileStatement whileStmt)
     {
-        var entryFlow = _flow.Clone();
+        _ = _flow.Clone();
         InferExpression(whileStmt.Condition);
         var conditionFlow = _flow.Clone();
         var exitFalse = conditionFlow.Clone();

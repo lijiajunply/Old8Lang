@@ -40,7 +40,8 @@ public static class ProcessRunner
             }
 
         var stopwatch = Stopwatch.StartNew();
-        using var process = new Process { StartInfo = startInfo };
+        using var process = new Process();
+        process.StartInfo = startInfo;
         if (!process.Start())
             throw new InvalidOperationException($"无法启动进程: {fileName}");
 

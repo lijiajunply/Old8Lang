@@ -31,10 +31,6 @@ public static class LocalBatchFixAnalyzer
         SymbolInfo Symbol,
         string? ModuleSpecifier);
 
-    private sealed record NewImportInsertion(
-        Position Position,
-        string NewText);
-
     public static LocalBatchFixResult Analyze(DocumentParseResult document, WorkspaceIndex? workspaceIndex)
     {
         if (document.Ast == null || document.Tokens == null || document.TokenIndex == null)

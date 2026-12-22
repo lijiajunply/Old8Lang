@@ -26,7 +26,7 @@ public class GeneratorState(FunctionMetadata function, object?[]? arguments = nu
     public FunctionMetadata Function { get; } = function;
 
     /// <summary>当前指令指针</summary>
-    public int InstructionPointer { get; set; } = 0;
+    public int InstructionPointer { get; set; }
 
     /// <summary>局部变量</summary>
     public object?[] Locals { get; set; } = new object?[function.LocalCount];

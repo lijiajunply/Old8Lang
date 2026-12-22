@@ -1,8 +1,5 @@
 using System.Text.RegularExpressions;
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Interpreter.Exceptions;
 
@@ -15,24 +12,11 @@ public class AttributeErrorTypeNameTests
     // VM 在进程内把消息重排为不带引号的形态，这里只抽取类型名本身。
     private static readonly Regex TypeTokenPattern = new(@"类型\s*'?([^'\s]+)'?\s*没有属性");
 
-    private static Old8Exception RunInterpreterError(string code)
-    {
-        var interpreter = new LangInterpreter();
-        return Assert.ThrowsAny<Old8Exception>(() => interpreter.Build(code).Run(interpreter.Manager));
-    }
+    private static Old8Exception RunInterpreterError(string code) => Assert.ThrowsAny<Old8Exception>(() => MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code));
 
-    private static Old8Exception RunIlError(string code)
-    {
-        var interpreter = new LangInterpreter();
-        return Assert.ThrowsAny<Old8Exception>(() =>
-            Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "attribute_error", interpreter)());
-    }
+    private static Old8Exception RunIlError(string code) => Assert.ThrowsAny<Old8Exception>(() => MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code));
 
-    private static Old8Exception RunVmError(string code)
-    {
-        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
-        return Assert.ThrowsAny<Old8Exception>(() => new VM(bytecode).Execute());
-    }
+    private static Old8Exception RunVmError(string code) => Assert.ThrowsAny<Old8Exception>(() => MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
 
     private static string ExtractTypeToken(Old8Exception error)
     {

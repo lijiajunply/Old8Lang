@@ -1,26 +1,15 @@
-using System.Collections;
 using Old8Lang.Syntax;
 using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.AnyValues;
-using Old8Lang.AST.Expression.Generators;
-using Old8Lang.AST.Expression.Intermediates;
-using Old8Lang.AST.Expression.Linq;
-using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Expression.OperationHelpers;
 using Old8Lang.AST.Statement;
 using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler.Helpers;
-using Old8Lang.Compiler.Specialization;
 using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
-using Old8Lang.Execution;
-using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Runtime;
 using Old8Lang.InstanceMethods.Core;
-using Old8Lang.TypeSystem;
-using System.Reflection;
 using System.Reflection.Emit;
 using Old8Lang.LangParser;
 
@@ -287,7 +276,7 @@ public partial class CompilerVisitor
             {
                 case 0:
                     ilGenerator.Emit(OpCodes.Call,
-                        typeof(Old8Lang.Runtime.DynamicDelegateInvoker).GetMethod(nameof(Old8Lang.Runtime.DynamicDelegateInvoker.Invoke0))!);
+                        typeof(DynamicDelegateInvoker).GetMethod(nameof(DynamicDelegateInvoker.Invoke0))!);
                     return null;
                 case 1:
                 {
@@ -297,13 +286,13 @@ public partial class CompilerVisitor
                     if (argumentType == typeof(int))
                     {
                         ilGenerator.Emit(OpCodes.Call,
-                            typeof(Old8Lang.Runtime.DynamicDelegateInvoker).GetMethod(nameof(Old8Lang.Runtime.DynamicDelegateInvoker.Invoke1Int))!);
+                            typeof(DynamicDelegateInvoker).GetMethod(nameof(DynamicDelegateInvoker.Invoke1Int))!);
                     }
                     else
                     {
                         if (argumentType?.IsValueType == true) ilGenerator.Emit(OpCodes.Box, argumentType);
                         ilGenerator.Emit(OpCodes.Call,
-                            typeof(Old8Lang.Runtime.DynamicDelegateInvoker).GetMethod(nameof(Old8Lang.Runtime.DynamicDelegateInvoker.Invoke1))!);
+                            typeof(DynamicDelegateInvoker).GetMethod(nameof(DynamicDelegateInvoker.Invoke1))!);
                     }
                     return null;
                 }
@@ -317,7 +306,7 @@ public partial class CompilerVisitor
                         if (argumentType?.IsValueType == true) ilGenerator.Emit(OpCodes.Box, argumentType);
                     }
                     ilGenerator.Emit(OpCodes.Call,
-                        typeof(Old8Lang.Runtime.DynamicDelegateInvoker).GetMethod(nameof(Old8Lang.Runtime.DynamicDelegateInvoker.Invoke2))!);
+                        typeof(DynamicDelegateInvoker).GetMethod(nameof(DynamicDelegateInvoker.Invoke2))!);
                     return null;
                 }
                 default:
@@ -339,7 +328,7 @@ public partial class CompilerVisitor
                     }
 
                     ilGenerator.Emit(OpCodes.Call,
-                        typeof(Old8Lang.Runtime.DynamicDelegateInvoker).GetMethod(nameof(Old8Lang.Runtime.DynamicDelegateInvoker.Invoke))!);
+                        typeof(DynamicDelegateInvoker).GetMethod(nameof(DynamicDelegateInvoker.Invoke))!);
                     return null;
             }
         }
@@ -500,8 +489,8 @@ public partial class CompilerVisitor
         ilGenerator.Emit(OpCodes.Ldc_I4, node.BodyPosition.Column);
         ilGenerator.Emit(
             OpCodes.Call,
-            typeof(Old8Lang.Runtime.Dsl.DslRuntimeBridge).GetMethod(
-                nameof(Old8Lang.Runtime.Dsl.DslRuntimeBridge.ExecuteForCurrentHost))!);
+            typeof(Runtime.Dsl.DslRuntimeBridge).GetMethod(
+                nameof(Runtime.Dsl.DslRuntimeBridge.ExecuteForCurrentHost))!);
         return null;
     }
 

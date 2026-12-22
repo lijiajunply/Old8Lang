@@ -1,5 +1,4 @@
 using Old8Lang.Benchmarks.Entry;
-using Xunit;
 
 namespace Old8Lang.Tests.Integration.Benchmarks;
 

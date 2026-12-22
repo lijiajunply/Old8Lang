@@ -1,4 +1,3 @@
-using Old8Lang.AST.Expression;
 using Old8Lang.Debugging;
 
 namespace Old8Lang.Debugger;
@@ -230,7 +229,7 @@ public class BreakpointManager
             return DebugExpressionEvaluator.Shared.TryEvaluate(condition, provider, out var result, out _) &&
                    DebugExpressionEvaluator.IsTruthy(result);
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             // 条件评估失败时不命中该断点，避免把调试器自身的问题当成命中。
             return false;

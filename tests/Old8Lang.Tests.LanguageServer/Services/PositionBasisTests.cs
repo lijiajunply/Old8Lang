@@ -96,7 +96,7 @@ public class PositionBasisTests(ITestOutputHelper o)
 
         var data = (await handler.Handle(
             new SemanticTokensParams { TextDocument = new TextDocumentIdentifier { Uri = new Uri(Uri) } },
-            CancellationToken.None))!.Data!.ToArray();
+            CancellationToken.None))!.Data.ToArray();
 
         // 曾经的回归：图例数组被声明成 string[]，Array.IndexOf 退化成用 Equals 比较
         // string 与 SemanticTokenType，索引恒为 -1，于是这里一个标记都不会产生。
@@ -344,7 +344,7 @@ public class PositionBasisTests(ITestOutputHelper o)
         }
         finally
         {
-            try { Directory.Delete(root, recursive: true); } catch (Exception __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            try { Directory.Delete(root, recursive: true); } catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
         }
     }
 

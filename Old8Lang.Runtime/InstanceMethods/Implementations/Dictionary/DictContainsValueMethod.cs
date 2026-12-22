@@ -42,7 +42,7 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
         return typeof(bool);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is Dictionary<object, object> dict && arguments.Length > 0)
         {

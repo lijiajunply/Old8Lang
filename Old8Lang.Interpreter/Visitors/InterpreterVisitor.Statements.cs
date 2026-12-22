@@ -1,20 +1,11 @@
 using Old8Lang.AST.Expression;
-using Old8Lang.Runtime.IlSupport;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
-using Old8Lang.Runtime;
 using Old8Lang.AsyncGeneration;
 using Old8Lang.Error;
-using Old8Lang.Error.Enhanced;
 using Old8Lang.Execution;
-using Old8Lang.AST.Expression.AnyValues;
-using Old8Lang.ExternProviders;
 using Old8Lang.InstanceMethods.Core;
-using Old8Lang.ModuleSystem.Core;
-using Old8Lang.TypeSystem;
-using System.Reflection;
-using Old8Lang.LangParser;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -226,7 +217,7 @@ public partial class InterpreterVisitor
             // 顺序执行所有语句
             for (int i = 0; i < node.Count; i++)
             {
-                Old8Lang.Execution.ExecutionCancellation.ThrowIfRequested();
+                ExecutionCancellation.ThrowIfRequested();
                 var statement = node[i];
                 if (statement is not null)
                 {
@@ -422,7 +413,7 @@ public partial class InterpreterVisitor
     {
         if (manager.GeneratorContext is not null)
         {
-            RunForWithGeneratorContext(node);
+            GeneratorForLoopRunner.Run(this, manager, node);
             return new VoidLangValue();
         }
 
@@ -447,11 +438,11 @@ public partial class InterpreterVisitor
             }
 
             // 性能优化：检测简单循环模式（可以优化的循环）
-            bool isSimpleLoop = node.IsSimpleCountingLoop();
+            _ = node.IsSimpleCountingLoop();
 
             while (true)
             {
-                Old8Lang.Execution.ExecutionCancellation.ThrowIfRequested();
+                ExecutionCancellation.ThrowIfRequested();
                 // 重置控制流状态，确保每次循环迭代开始时清除之前的break/continue标志
                 manager.ControlFlowManager.ResetCurrentState();
 

@@ -3,7 +3,6 @@ using Old8Lang.Ide.Core;
 using Old8Lang.Ide.Core.Lsp;
 using Old8Lang.Ide.Core.Ui;
 using Old8Lang.Ide.ViewModels;
-using Old8Lang.Tooling.Protocol;
 
 namespace Old8Lang.Tests.Integration.Ide;
 
@@ -126,7 +125,7 @@ public class IdeFormattingAndCodeActionTests
                 var file = Path.Combine(dir, $"{name}.old8");
                 var version = 1;
                 await client.DidOpenAsync(file, source, version);
-                var edits = await client.RequestFormattingAsync(file, 4, true);
+                var edits = await client.RequestFormattingAsync(file);
                 Assert.True(
                     TextEditApplier.TryApplyEdits(source, edits, out var formatted, out var error),
                     $"{name}: {error}");
@@ -153,7 +152,7 @@ public class IdeFormattingAndCodeActionTests
 
                 // 再次请求必须零差异且无需编辑，确认幂等和 EOF 位置合法。
                 await client.DidChangeAsync(file, formatted, ++version);
-                var secondEdits = await client.RequestFormattingAsync(file, 4, true);
+                var secondEdits = await client.RequestFormattingAsync(file);
                 Assert.True(
                     TextEditApplier.TryApplyEdits(formatted, secondEdits, out var twice, out var secondError),
                     $"{name} second: {secondError}");
@@ -187,7 +186,7 @@ public class IdeFormattingAndCodeActionTests
                 "}\n";
             var file = Path.Combine(dir, "protected.old8");
             await client.DidOpenAsync(file, source, 1);
-            var edits = await client.RequestFormattingAsync(file, 4, true);
+            var edits = await client.RequestFormattingAsync(file);
             Assert.True(TextEditApplier.TryApplyEdits(source, edits, out var formatted, out var error), error);
             Assert.Contains("    x <- \"brace } and // not comment 🚀\"\n", formatted);
             Assert.Contains("    /* block { comment }\n", formatted);
@@ -200,7 +199,7 @@ public class IdeFormattingAndCodeActionTests
             var rangeFile = Path.Combine(dir, "range.old8");
             await client.DidOpenAsync(rangeFile, rangeSource, 1);
             var range = new LspRange(new LspPosition(1, 0), new LspPosition(2, 0));
-            var rangeEdits = await client.RequestRangeFormattingAsync(rangeFile, range, 4, true);
+            var rangeEdits = await client.RequestRangeFormattingAsync(rangeFile, range);
             Assert.True(TextEditApplier.TryApplyEdits(rangeSource, rangeEdits, out var ranged, out var rangeError), rangeError);
             Assert.Equal("func f() -> void {\n    PrintLine(1)\nPrintLine(2)\n}", ranged);
             await client.StopAsync();
@@ -386,7 +385,7 @@ public class IdeFormattingAndCodeActionTests
             await renameDiagnosticsTask;
             var edit = await client.RequestRenameAsync(renameFile, 0, 0, "renamed");
             Assert.NotNull(edit);
-            var renameChange = Assert.Single(edit!.EffectiveDocumentChanges);
+            var renameChange = Assert.Single(edit.EffectiveDocumentChanges);
             Assert.Equal(1, renameChange.Version);
             Assert.Equal(2, renameChange.Edits.Count);
             Assert.Equal([0, 1], renameChange.Edits.Select(e => e.Range.Start.Line).OrderBy(x => x));
@@ -659,7 +658,7 @@ public class IdeFormattingAndCodeActionTests
             };
             await vm.SaveAllAsync();
             Assert.Equal(2, requested.Count);
-            Assert.Equal(["a.old8", "b.old8"], [.. requested.OrderBy(x => x)]);
+            Assert.Equal(["a.old8", "b.old8"], [.. requested.OrderBy(x => x, StringComparer.Ordinal)]);
             Assert.Equal("a-local-fmt", await File.ReadAllTextAsync(fileA));
             Assert.Equal("b-local-fmt", await File.ReadAllTextAsync(fileB));
             Assert.Contains("全部保存完成", vm.StatusBarMessage);

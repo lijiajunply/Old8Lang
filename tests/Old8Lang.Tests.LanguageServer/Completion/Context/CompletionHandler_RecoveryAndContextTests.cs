@@ -48,13 +48,13 @@ public class CompletionHandler_RecoveryAndContextTests
         var text = "func greet(userName:string) -> void {\n    userAge <- 2\n    PrintLine(us";
         var manager = new DocumentManager();
         var original = manager.UpdateDocument(uri, text);
-        var handler = new CompletionHandler(manager);
+        _ = new CompletionHandler(manager);
 
         var items = await CompleteAsync(manager, uri, text, 2, "    PrintLine(us".Length);
 
         Assert.Contains(items, item => item.Label == "userName");
         Assert.Same(original, manager.GetDocument(uri));
-        Assert.Null(original!.Ast);
+        Assert.Null(original.Ast);
         Assert.Equal(text, original.Text);
     }
 

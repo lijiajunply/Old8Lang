@@ -1,5 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Functions;
 
@@ -69,25 +67,14 @@ public class GenericVoidFunctionIlTests
 
     private static string RunIl(string code)
     {
-        var interp = new LangInterpreter();
-        var stdout = Capture(() =>
-            Old8Lang.Compiler.Compiler.Compile(interp.Build(code), "test", interp)());
-
-        // IL 侧可能混入编译信息/复用特化等调试行，只比较程序输出。
-        return string.Join('\n', stdout.Split('\n').Where(line =>
-            !line.StartsWith("[DEBUG]") && !line.StartsWith("[编译信息]")));
+        return MigratedConformanceBridge.Il(code);
     }
 
     [Fact]
     public void GenericVoidFunction_CallAsStatement_AllModes()
     {
-        var interp = new LangInterpreter();
-        Assert.Equal(Expected, Capture(() => interp.Build(Code).Run(interp.Manager)));
-
+        Assert.Equal(Expected, MigratedConformanceBridge.Interpreter(Code));
         Assert.Equal(Expected, RunIl(Code));
-
-        var vmInterp = new LangInterpreter();
-        Assert.Equal(Expected, Capture(() =>
-            new Old8Lang.Bytecode.VM.VirtualMachine(new BytecodeCompiler().Compile(vmInterp.Build(Code))).Execute()));
+        Assert.Equal(Expected, MigratedConformanceBridge.Vm(Code));
     }
 }

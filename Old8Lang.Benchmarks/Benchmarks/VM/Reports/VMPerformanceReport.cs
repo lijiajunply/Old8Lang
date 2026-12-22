@@ -514,11 +514,9 @@ public static class VMPerformanceReport
         string warmupCount = "N/A";
         string iterationCount = "N/A";
 
-        using var parser = new TextFieldParser(csvPath)
-        {
-            TextFieldType = FieldType.Delimited,
-            HasFieldsEnclosedInQuotes = true
-        };
+        using var parser = new TextFieldParser(csvPath);
+        parser.TextFieldType = FieldType.Delimited;
+        parser.HasFieldsEnclosedInQuotes = true;
         parser.SetDelimiters(",");
 
         if (parser.EndOfData)
@@ -775,7 +773,7 @@ public static class VMPerformanceReport
         writer.WriteLine($"- BaselineJson: `{report.BaselineJson ?? "N/A"}`");
         writer.WriteLine();
 
-        foreach (var group in report.Scenarios.GroupBy(s => s.Category).OrderBy(g => g.Key))
+        foreach (var group in report.Scenarios.GroupBy(s => s.Category).OrderBy(g => g.Key, StringComparer.Ordinal))
         {
             writer.WriteLine($"## {group.Key}");
             writer.WriteLine();

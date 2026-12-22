@@ -2,7 +2,6 @@ using System.Text.Json;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.LangParser;
-using Old8Lang.Tests.Shared.IO;
 
 namespace Old8Lang.Tests.Conformance.Infrastructure;
 
@@ -107,15 +106,39 @@ public class CatalogParityTests
                         .ToHashSet(StringComparer.OrdinalIgnoreCase)
                     : [];
 
-                var hasBoundary = applicable.Any(dimension =>
-                    dimension.Contains("boundary", StringComparison.OrdinalIgnoreCase) ||
-                    dimension.Contains("edge", StringComparison.OrdinalIgnoreCase)) ||
-                    excluded.Contains("boundary");
+                foreach (var property in entry.TryGetProperty("excludedDimensions", out var exclusionProperties)
+                             ? exclusionProperties.EnumerateObject()
+                             : Enumerable.Empty<JsonProperty>())
+                {
+                    var reason = property.Value.ValueKind == JsonValueKind.String
+                        ? property.Value.GetString() ?? string.Empty
+                        : string.Empty;
+                    if (reason.Contains("已映射契约用例按同族能力覆盖", StringComparison.Ordinal) ||
+                        reason.Contains("所属入口的既有错误/类型契约承担", StringComparison.Ordinal))
+                    {
+                        missing.Add($"{catalogName}/{id}: 禁止使用模板化维度豁免理由");
+                    }
+                    if (reason.Length is > 0 and < 12)
+                    {
+                        missing.Add($"{catalogName}/{id}: 豁免理由过短，缺少可审计依据");
+                    }
+                    if (reason.Contains($"{id}-N1", StringComparison.Ordinal) ||
+                        reason.Contains($"{id}-E1", StringComparison.Ordinal))
+                    {
+                        missing.Add($"{catalogName}/{id}: 豁免理由不得用同一入口正向/N1 用例替代边界或负例");
+                    }
+                }
+
+                var hasBoundary = excluded.Contains("boundary") ||
+                    applicable.Any(dimension => dimension != "normal");
                 var hasNegative = applicable.Any(dimension =>
                     dimension.Contains("negative", StringComparison.OrdinalIgnoreCase) ||
                     dimension.Contains("error", StringComparison.OrdinalIgnoreCase) ||
                     dimension.Contains("invalid", StringComparison.OrdinalIgnoreCase)) ||
-                    excluded.Contains("negative");
+                    excluded.Any(dimension =>
+                        dimension.Contains("negative", StringComparison.OrdinalIgnoreCase) ||
+                        dimension.Contains("error", StringComparison.OrdinalIgnoreCase) ||
+                        dimension.Contains("invalid", StringComparison.OrdinalIgnoreCase));
 
                 if (!hasBoundary) missing.Add($"{catalogName}/{id}: 缺少 boundary 维度或显式豁免理由");
                 if (!hasNegative) missing.Add($"{catalogName}/{id}: 缺少 negative 维度或显式豁免理由");
@@ -123,5 +146,33 @@ public class CatalogParityTests
         }
 
         Assert.Equal(string.Empty, string.Join("\n", missing.Take(40)));
+    }
+
+    [Fact]
+    public void PersistedIlVerificationGaps_MigratedBridgeRequiresExactCaseIdRegistration()
+    {
+        Assert.False(PersistedIlVerificationGaps.ShouldSkip("MIGRATED-Il-UNREGISTERED-CASE"));
+        Assert.Contains(PersistedIlVerificationGaps.CaseIds,
+            caseId => caseId.StartsWith("MIGRATED-Il-", StringComparison.Ordinal));
+        Assert.True(PersistedIlVerificationGaps.IsKnownVerificationFailure(
+            "IL_VERIFICATION_FAILED: <compile>: Object reference not set to an instance of an object."));
+        Assert.False(PersistedIlVerificationGaps.IsKnownVerificationFailure(
+            "IL_VERIFICATION_FAILED: <compile>: Unregistered new failure shape."));
+    }
+
+    [Fact]
+    public void PersistedIlVerificationGaps_AreSingleSourcedFromKnownDefects()
+    {
+        var path = Path.Combine(ResourceLocator.RepositoryRoot, "tests", "Catalog", "known-defects.json");
+        using var document = JsonDocument.Parse(File.ReadAllText(path));
+        var catalogGaps = document.RootElement.GetProperty("persistedIlVerificationGaps")
+            .EnumerateArray()
+            .Select(entry => entry.GetProperty("caseId").GetString())
+            .Where(caseId => !string.IsNullOrWhiteSpace(caseId))
+            .ToHashSet(StringComparer.Ordinal);
+
+        Assert.NotEmpty(catalogGaps);
+        Assert.Equal(catalogGaps.OrderBy(x => x, StringComparer.Ordinal),
+            PersistedIlVerificationGaps.CaseIds.OrderBy(x => x, StringComparer.Ordinal));
     }
 }

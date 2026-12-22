@@ -13,183 +13,181 @@ namespace Old8Lang.AST.Statement;
 /// </summary>
 public static class BlockStatementRuntimeExtensions
 {
-    /// <summary>
-    /// 只执行声明类语句（函数、类、异步函数、extern、枚举、扩展方法、动态导入），
-    /// 跳过赋值、打印、循环等有副作用的顶层语句。
-    /// 用于 IL 模式编译前的解释器预执行：既要让装饰器 / 扩展方法在编译期可见，
-    /// 又不能把顶层代码执行两遍。
-    /// </summary>
-    /// <param name="block">块语句</param>
-    /// <param name="manager">变量管理器</param>
-    public static void ExecuteDeclarations(this BlockStatement block, VariateManager manager)
+    extension(BlockStatement block)
     {
-        var pushedPending = manager.PushPendingClassDeclarations(block);
-        try
+        /// <summary>
+        /// 只执行声明类语句（函数、类、异步函数、extern、枚举、扩展方法、动态导入），
+        /// 跳过赋值、打印、循环等有副作用的顶层语句。
+        /// 用于 IL 模式编译前的解释器预执行：既要让装饰器 / 扩展方法在编译期可见，
+        /// 又不能把顶层代码执行两遍。
+        /// </summary>
+        /// <param name="manager">变量管理器</param>
+        public void ExecuteDeclarations(VariateManager manager)
         {
-            // ImportStatements 里只包含声明与导入；导入语句由调用方单独处理
-            foreach (var statement in block.ImportStatements)
+            var pushedPending = manager.PushPendingClassDeclarations(block);
+            try
             {
-                // extern 由各后端自行处理（IL 对 JS/Python 等给出「不支持 IL 模式」错误）；
-                // 预执行会真的去加载脚本文件，导致报错变成「文件不存在」。
-                if (statement is not ImportStatement and not NativeStatement and
-                    not ExternStatement)
+                // ImportStatements 里只包含声明与导入；导入语句由调用方单独处理
+                foreach (var statement in block.ImportStatements)
                 {
-                    statement.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                }
-            }
-
-            // OtherStatements 里绝大多数是有副作用的普通语句，只挑出声明类节点执行
-            foreach (var statement in block.OtherStatements)
-            {
-                switch (statement)
-                {
-                    case EnumInit:
-                    case ExtensionDeclaration:
-                    case ImportStatement { IsDynamicImport: true }:
-                        statement.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                        break;
-                }
-            }
-        }
-        finally
-        {
-            if (pushedPending)
-            {
-                manager.PopPendingClassDeclarations();
-            }
-        }
-    }
-
-    /// <summary>
-    /// 执行模块的非导入语句，包括函数定义、类定义和变量赋值
-    /// 但跳过导入语句，避免递归导入
-    /// </summary>
-    /// <param name="block">块语句</param>
-    /// <param name="manager">变量管理器</param>
-    /// <param name="skipFunctionClassInit">是否跳过函数定义和类定义，只执行变量赋值语句</param>
-    public static void ExecuteModule(this BlockStatement block, VariateManager manager, bool skipFunctionClassInit = false)
-    {
-        var pushedPending = manager.PushPendingClassDeclarations(block);
-        try
-        {
-            // 执行ImportStatements中的非导入语句（函数定义、类定义）
-            foreach (var statement in block.ImportStatements)
-            {
-                // 只跳过 ImportStatement 和 NativeStatement
-                if (statement is not ImportStatement and not NativeStatement)
-                {
-                    // 如果跳过函数和类定义，则只执行其他类型的语句
-                    if (skipFunctionClassInit)
+                    // extern 由各后端自行处理（IL 对 JS/Python 等给出「不支持 IL 模式」错误）；
+                    // 预执行会真的去加载脚本文件，导致报错变成「文件不存在」。
+                    if (statement is not ImportStatement and not NativeStatement and
+                        not ExternStatement)
                     {
-                        // 跳过 FuncInit 和 ClassInit，只执行其他类型的语句
-                        if (statement is not FuncInit and not ClassInit)
+                        statement.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                    }
+                }
+
+                // OtherStatements 里绝大多数是有副作用的普通语句，只挑出声明类节点执行
+                foreach (var statement in block.OtherStatements)
+                {
+                    switch (statement)
+                    {
+                        case EnumInit:
+                        case ExtensionDeclaration:
+                        case ImportStatement { IsDynamicImport: true }:
+                            statement.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                            break;
+                    }
+                }
+            }
+            finally
+            {
+                if (pushedPending)
+                {
+                    manager.PopPendingClassDeclarations();
+                }
+            }
+        }
+
+        /// <summary>
+        /// 执行模块的非导入语句，包括函数定义、类定义和变量赋值
+        /// 但跳过导入语句，避免递归导入
+        /// </summary>
+        /// <param name="manager">变量管理器</param>
+        /// <param name="skipFunctionClassInit">是否跳过函数定义和类定义，只执行变量赋值语句</param>
+        public void ExecuteModule(VariateManager manager, bool skipFunctionClassInit = false)
+        {
+            var pushedPending = manager.PushPendingClassDeclarations(block);
+            try
+            {
+                // 执行ImportStatements中的非导入语句（函数定义、类定义）
+                foreach (var statement in block.ImportStatements)
+                {
+                    // 只跳过 ImportStatement 和 NativeStatement
+                    if (statement is not ImportStatement and not NativeStatement)
+                    {
+                        // 如果跳过函数和类定义，则只执行其他类型的语句
+                        if (skipFunctionClassInit)
                         {
+                            // 跳过 FuncInit 和 ClassInit，只执行其他类型的语句
+                            if (statement is not FuncInit and not ClassInit)
+                            {
+                                statement.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                            }
+                        }
+                        else
+                        {
+                            // 执行所有非导入语句，包括 FuncInit 和 ClassInit
                             statement.Accept(RuntimeVisitors.CreateInterpreter(manager));
                         }
                     }
-                    else
-                    {
-                        // 执行所有非导入语句，包括 FuncInit 和 ClassInit
-                        statement.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                    }
+                }
+            }
+            finally
+            {
+                if (pushedPending)
+                {
+                    manager.PopPendingClassDeclarations();
+                }
+            }
+
+            // 执行所有OtherStatements（变量赋值等）
+            foreach (var statement in block.OtherStatements)
+            {
+                statement.Accept(RuntimeVisitors.CreateInterpreter(manager));
+
+                if (manager.IsReturn)
+                {
+                    return;
                 }
             }
         }
-        finally
+
+        /// <summary>
+        /// 生成模块导入的 IL。
+        /// </summary>
+        /// <param name="ilGenerator">IL 生成器</param>
+        /// <param name="local">局部变量管理器</param>
+        /// <param name="includeBody">
+        /// 导入模块时传 true：模块顶层的变量赋值等语句也要内联，否则模块别名访问不到模块变量。
+        /// 主程序块传 false（其顶层语句由 VisitBlockStatement 正常编译）。
+        /// </param>
+        public void GenerateImportIl(ILGenerator ilGenerator, LocalManager local,
+            bool includeBody = false)
         {
-            if (pushedPending)
+            foreach (var statement in block.ImportStatements)
             {
-                manager.PopPendingClassDeclarations();
+                statement.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            }
+
+            if (!includeBody) return;
+
+            foreach (var statement in block.OtherStatements)
+            {
+                // 导入语句已由上面的循环处理，避免重复
+                if (statement is ImportStatement) continue;
+                statement.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
             }
         }
 
-        // 执行所有OtherStatements（变量赋值等）
-        foreach (var statement in block.OtherStatements)
+        /// <summary>
+        /// 获取实例成员字典
+        /// </summary>
+        public Dictionary<ClassMemberId, LangExpression> ToAnyData(
+            Func<ClassInit, TypeTemplate>? nestedClassResolver = null)
         {
-            statement.Accept(RuntimeVisitors.CreateInterpreter(manager));
+            var c = new Dictionary<ClassMemberId, LangExpression>();
 
-            if (manager.IsReturn)
+            // 处理所有语句，筛选出非静态成员
+            foreach (var x in block.OtherStatements.Concat(block.ImportStatements))
             {
-                return;
+                var (id, expr) = GetTuple(x, nestedClassResolver);
+                if (id is null || expr is null) continue;
+                // 只添加非静态成员
+                if (!id.HasModifier(AccessModifierType.Static))
+                {
+                    AddMember(c, id, expr);
+                }
             }
-        }
-    }
 
-    /// <summary>
-    /// 生成模块导入的 IL。
-    /// </summary>
-    /// <param name="block">块语句</param>
-    /// <param name="ilGenerator">IL 生成器</param>
-    /// <param name="local">局部变量管理器</param>
-    /// <param name="includeBody">
-    /// 导入模块时传 true：模块顶层的变量赋值等语句也要内联，否则模块别名访问不到模块变量。
-    /// 主程序块传 false（其顶层语句由 VisitBlockStatement 正常编译）。
-    /// </param>
-    public static void GenerateImportIl(this BlockStatement block, ILGenerator ilGenerator, LocalManager local,
-        bool includeBody = false)
-    {
-        foreach (var statement in block.ImportStatements)
-        {
-            statement.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            return c;
         }
 
-        if (!includeBody) return;
-
-        foreach (var statement in block.OtherStatements)
+        /// <summary>
+        /// 获取静态成员字典
+        /// </summary>
+        public Dictionary<ClassMemberId, LangExpression> ToStaticData(
+            Func<ClassInit, TypeTemplate>? nestedClassResolver = null)
         {
-            // 导入语句已由上面的循环处理，避免重复
-            if (statement is ImportStatement) continue;
-            statement.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        }
-    }
+            var c = new Dictionary<ClassMemberId, LangExpression>();
 
-    /// <summary>
-    /// <summary>
-    /// 获取实例成员字典
-    /// </summary>
-    public static Dictionary<ClassMemberId, LangExpression> ToAnyData(
-        this BlockStatement block,
-        Func<ClassInit, TypeTemplate>? nestedClassResolver = null)
-    {
-        var c = new Dictionary<ClassMemberId, LangExpression>();
-
-        // 处理所有语句，筛选出非静态成员
-        foreach (var x in block.OtherStatements.Concat(block.ImportStatements))
-        {
-            var (id, expr) = GetTuple(x, nestedClassResolver);
-            if (id is null || expr is null) continue;
-            // 只添加非静态成员
-            if (!id.HasModifier(AccessModifierType.Static))
+            // 处理所有语句，筛选出静态成员
+            foreach (var x in block.OtherStatements.Concat(block.ImportStatements))
             {
-                AddMember(c, id, expr);
+                var (id, expr) = GetTuple(x, nestedClassResolver);
+                if (id is null || expr is null) continue;
+                // 只添加静态成员
+                if (id.HasModifier(AccessModifierType.Static))
+                {
+                    AddMember(c, id, expr);
+                }
             }
+
+            return c;
         }
 
-        return c;
-    }
-
-    /// <summary>
-    /// 获取静态成员字典
-    /// </summary>
-    public static Dictionary<ClassMemberId, LangExpression> ToStaticData(
-        this BlockStatement block,
-        Func<ClassInit, TypeTemplate>? nestedClassResolver = null)
-    {
-        var c = new Dictionary<ClassMemberId, LangExpression>();
-
-        // 处理所有语句，筛选出静态成员
-        foreach (var x in block.OtherStatements.Concat(block.ImportStatements))
-        {
-            var (id, expr) = GetTuple(x, nestedClassResolver);
-            if (id is null || expr is null) continue;
-            // 只添加静态成员
-            if (id.HasModifier(AccessModifierType.Static))
-            {
-                AddMember(c, id, expr);
-            }
-        }
-
-        return c;
     }
 
     private static void AddMember(Dictionary<ClassMemberId, LangExpression> c, ClassMemberId id, LangExpression expr)

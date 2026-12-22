@@ -11,61 +11,27 @@ public class GenericCollectionTypesCompilerRetainedTests
 {
     #region 基本泛型列表编译测试
 
-    /// <summary>
-    /// 测试基本泛型列表 - list&lt;int&gt;
-    /// </summary>
 
-    /// <summary>
-    /// 测试多种类型的泛型列表
-    /// </summary>
-
-    /// <summary>
-    /// 测试空泛型列表
-    /// </summary>
 
     #endregion
 
     #region 基本泛型数组编译测试
 
-    /// <summary>
-    /// 测试基本泛型数组 - array&lt;int&gt;
-    /// </summary>
 
-    /// <summary>
-    /// 测试数组 Length 属性（IL 模式）
-    /// </summary>
 
-    /// <summary>
-    /// 测试多种类型的泛型数组
-    /// </summary>
 
     #endregion
 
     #region 基本泛型字典编译测试
 
-    /// <summary>
-    /// 测试基本泛型字典 - dict&lt;string, int&gt;
-    /// </summary>
 
-    /// <summary>
-    /// 测试多种类型组合的泛型字典
-    /// </summary>
 
     #endregion
 
     #region 嵌套泛型类型编译测试
 
-    /// <summary>
-    /// 测试嵌套泛型列表 - list&lt;list&lt;int&gt;&gt;
-    /// </summary>
 
-    /// <summary>
-    /// 测试字典值为列表 - dict&lt;string, list&lt;int&gt;&gt;
-    /// </summary>
 
-    /// <summary>
-    /// 测试列表元素为数组 - list&lt;array&lt;int&gt;&gt;
-    /// </summary>
 
     #endregion
 
@@ -203,41 +169,19 @@ func test() -> int {
 
     #region 函数中的泛型集合类型
 
-    /// <summary>
-    /// 测试函数参数中的泛型集合类型
-    /// </summary>
-
-    /// <summary>
-    /// 测试函数返回值中的泛型集合类型
-    /// </summary>
 
     #endregion
 
     #region 向后兼容性测试
 
-    /// <summary>
-    /// 测试不带类型注解的集合（向后兼容）
-    /// </summary>
 
     #endregion
 
     #region 自定义类型泛型测试
 
-    /// <summary>
-    /// 测试自定义类型的泛型列表
-    /// </summary>
 
-    /// <summary>
-    /// 测试自定义类型的泛型数组
-    /// </summary>
 
-    /// <summary>
-    /// 测试嵌套的自定义类型泛型
-    /// </summary>
 
-    /// <summary>
-    /// 测试函数参数中的自定义类型泛型
-    /// </summary>
 
     #endregion
 }

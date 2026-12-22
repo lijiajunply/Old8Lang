@@ -8,8 +8,8 @@ namespace Old8Lang.Error;
 /// 以错误行为中心的固定长度，此时用 "错误行号 - 长度/2" 反推会整体错位，
 /// 导致行号标注和脱字符落在错误的行上。因此把起始行号随行数组一起传递。
 /// </remarks>
-/// <param name="Lines">窗口内的源代码行（按文件顺序，包含空行）</param>
-/// <param name="StartLine">窗口中第一行对应的真实行号（从1开始）</param>
+/// <param name="lines">窗口内的源代码行（按文件顺序，包含空行）</param>
+/// <param name="startLine">窗口中第一行对应的真实行号（从1开始）</param>
 public readonly struct SourceContextWindow(string[] lines, int startLine)
 {
     /// <summary>

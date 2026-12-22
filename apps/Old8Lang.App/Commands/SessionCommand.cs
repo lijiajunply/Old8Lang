@@ -128,8 +128,7 @@ public sealed class InterpreterSessionProcess : IDisposable
             {
                 request = JsonSerializer.Deserialize<SessionExecuteRequest>(line);
             }
-            catch (Exception ex)
-            {
+            catch (Exception ex) when (ex is JsonException or IOException or NotSupportedException or ArgumentException or InvalidOperationException) {
                 Emit(new SessionEvent
                 {
                     Kind = "result",
@@ -297,12 +296,11 @@ public sealed class InterpreterSessionProcess : IDisposable
                 Source = string.IsNullOrWhiteSpace(_currentSource) ? null : _currentSource
             });
         }
-        catch (Exception) when (ExecutionCancellation.IsRequested)
+        catch (Exception ex) when (ExecutionCancellation.IsRequested && ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             EmitCancelled(request);
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException)) {
             Emit(new SessionEvent
             {
                 Kind = "result",
@@ -400,9 +398,9 @@ public sealed class InterpreterSessionProcess : IDisposable
 
     private static void TestRunnerFilterCleanup()
     {
-        Old8Lang.AST.Expression.StaticValues.TestRunner.Filter = null;
-        Old8Lang.AST.Expression.StaticValues.TestRunner.TestRegistered = null;
-        Old8Lang.AST.Expression.StaticValues.TestRunner.TestCompleted = null;
+        AST.Expression.StaticValues.TestRunner.Filter = null;
+        AST.Expression.StaticValues.TestRunner.TestRegistered = null;
+        AST.Expression.StaticValues.TestRunner.TestCompleted = null;
     }
 
     private sealed class SessionOutputProvider(InterpreterSessionProcess session) : AbsOutputProvider

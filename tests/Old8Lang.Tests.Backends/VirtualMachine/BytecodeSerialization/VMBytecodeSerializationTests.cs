@@ -13,7 +13,7 @@ public class VMBytecodeSerializationTests
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Old8Lang.slnx")))
             directory = directory.Parent;
-        Assert.NotNull(directory); Assert.IsAssignableFrom<object>(directory);
+        Assert.NotNull(directory);
 
         var path = Path.Combine(directory.FullName, "tests", "TestFiles", "Backends", "Fixtures", "VirtualMachine", "bytecode", "migration_baseline.o8c");
         var bytecode = BytecodeFile.LoadFromFile(path);
@@ -586,10 +586,10 @@ public class VMBytecodeSerializationTests
     public void SyntheticVersion21Header_LoadsClassFreeLegacyPayload()
     {
         var bytecode = new BytecodeFile();
-        bytecode.Functions.Add(new Old8Lang.Bytecode.Metadata.FunctionMetadata
+        bytecode.Functions.Add(new Bytecode.Metadata.FunctionMetadata
         {
             Name = "<main>",
-            Instructions = { new Instruction(Old8Lang.Bytecode.Core.OpCode.ReturnVoid) },
+            Instructions = { new Instruction(OpCode.ReturnVoid) },
             MaxStackSize = 1
         });
         bytecode.EntryPointIndex = 0;
@@ -648,7 +648,7 @@ public class VMBytecodeSerializationTests
         writer.Write(reader.ReadUInt32());
         writer.Write(reader.ReadUInt16());
         writer.Write(reader.ReadUInt16());
-        Old8Lang.Bytecode.Metadata.ConstantPool.ReadFrom(reader).WriteTo(writer);
+        Bytecode.Metadata.ConstantPool.ReadFrom(reader).WriteTo(writer);
 
         var globalCount = reader.ReadInt32();
         writer.Write(globalCount);
@@ -659,7 +659,7 @@ public class VMBytecodeSerializationTests
         writer.Write(functionCount);
         for (var i = 0; i < functionCount; i++)
         {
-            var function = Old8Lang.Bytecode.Metadata.FunctionMetadata.ReadFrom(
+            var function = Bytecode.Metadata.FunctionMetadata.ReadFrom(
                 reader, legacyFormat: false, hasContractMetadata: true);
             function.WriteTo(writer, includeContractMetadata: false);
         }
@@ -668,7 +668,7 @@ public class VMBytecodeSerializationTests
         writer.Write(classCount);
         for (var i = 0; i < classCount; i++)
         {
-            var classMetadata = Old8Lang.Bytecode.Metadata.ClassMetadata.ReadFrom(
+            var classMetadata = Bytecode.Metadata.ClassMetadata.ReadFrom(
                 reader, legacyFormat: false, hasRecordMetadata: true,
                 hasUnionMetadata: true, hasContractMetadata: true);
             classMetadata.WriteTo(writer, includeUnionMetadata: false,
@@ -702,17 +702,17 @@ public class VMBytecodeSerializationTests
 
         using var stream = new MemoryStream(bytes);
         using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
-        Assert.ThrowsAny<System.Exception>(() => BytecodeFile.ReadFrom(reader));
+        Assert.ThrowsAny<Exception>(() => BytecodeFile.ReadFrom(reader));
     }
 
     [Fact]
     public void UnknownFutureVersionHeader_IsRejectedWithVersionMessage()
     {
         var bytecode = new BytecodeFile();
-        bytecode.Functions.Add(new Old8Lang.Bytecode.Metadata.FunctionMetadata
+        bytecode.Functions.Add(new Bytecode.Metadata.FunctionMetadata
         {
             Name = "<main>",
-            Instructions = { new Instruction(Old8Lang.Bytecode.Core.OpCode.ReturnVoid) },
+            Instructions = { new Instruction(OpCode.ReturnVoid) },
             MaxStackSize = 1
         });
         bytecode.EntryPointIndex = 0;
@@ -780,7 +780,7 @@ public class VMBytecodeSerializationTests
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Old8Lang.slnx")))
             directory = directory.Parent;
-        Assert.NotNull(directory); Assert.IsAssignableFrom<object>(directory);
+        Assert.NotNull(directory);
         return directory.FullName;
     }
 
@@ -850,7 +850,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Equal("42", output);
     }
 
@@ -865,7 +865,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Equal("30", output);
     }
 
@@ -878,11 +878,11 @@ public class VMBytecodeSerializationTests
                                str2 <- "World"
                                result <- str1 + ", " + str2 + "!"
                                PrintLine(result)
-                           
+
                    """;
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Equal("Hello, World!", output);
     }
 
@@ -900,7 +900,9 @@ public class VMBytecodeSerializationTests
 
         var (bytecode, _) = CompileAndExecuteVMCode(code);
 
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
+        Assert.NotEmpty(bytecode.Functions);
+        Assert.Equal("42", bytecode.ConstantPool.FirstOrDefault(c => c is int or long)?.ToString());
     }
 
     [Fact]
@@ -915,7 +917,10 @@ public class VMBytecodeSerializationTests
 
         var (bytecode, _) = CompileAndExecuteVMCode(code);
 
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
+        Assert.Contains(bytecode.ConstantPool, value => value is int i && i == 42);
+        Assert.Contains(bytecode.ConstantPool, value => value is double d && Math.Abs(d - 3.14) < 1e-9);
+        Assert.Contains(bytecode.ConstantPool, value => value is string s && s == "Hello");
     }
 
     #endregion
@@ -932,7 +937,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Equal("10", output);
     }
 
@@ -945,7 +950,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Equal("90", output);
     }
 
@@ -962,7 +967,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Equal("greater", output);
     }
 
@@ -978,7 +983,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Equal("45", output);
     }
 
@@ -999,7 +1004,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Equal("30", output);
     }
 
@@ -1015,7 +1020,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Equal("Hello, World!", output);
     }
 
@@ -1035,7 +1040,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Equal("120", output);
     }
 
@@ -1063,7 +1068,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Contains("10", output);
         Assert.Contains("20", output);
     }
@@ -1084,7 +1089,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Equal("30", output);
     }
 
@@ -1105,7 +1110,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Equal("15", output);
     }
 
@@ -1122,7 +1127,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Equal("15", output);
     }
 
@@ -1139,7 +1144,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Equal("6", output);
     }
 
@@ -1160,7 +1165,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Equal("large", output);
     }
 
@@ -1178,7 +1183,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Equal("45", output);
     }
 
@@ -1195,7 +1200,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Equal("15", output);
     }
 
@@ -1216,7 +1221,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Equal("Caught error", output);
     }
 
@@ -1232,7 +1237,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Contains("Try block", output);
         Assert.Contains("Finally block", output);
     }
@@ -1255,7 +1260,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Equal("42", output);
     }
 
@@ -1282,7 +1287,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Equal("6", output);
     }
 
@@ -1307,7 +1312,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Equal("42", output);
     }
 
@@ -1324,7 +1329,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Equal("42", output);
     }
 
@@ -1345,7 +1350,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Equal("30", output);
     }
 
@@ -1378,7 +1383,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Contains("Using resource", output);
         Assert.Contains("Resource disposed", output);
     }
@@ -1402,7 +1407,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Equal("42", output);
     }
 
@@ -1423,7 +1428,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Equal("five", output);
     }
 
@@ -1463,7 +1468,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Contains("Sum: 30", output);
         Assert.Contains("Product: 30", output);
         Assert.Contains("Factorial: 120", output);
@@ -1482,7 +1487,14 @@ public class VMBytecodeSerializationTests
 
         var (bytecode, _) = CompileAndExecuteVMCode(code);
 
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
+        using var stream = new MemoryStream();
+        using (var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true))
+        {
+            bytecode.WriteTo(writer);
+        }
+
+        Assert.Equal(new byte[] { 0x38, 0x44, 0x4C, 0x4F, 0x02, 0x00, 0x03, 0x00 }, stream.ToArray()[..8]);
     }
 
     #endregion
@@ -1499,7 +1511,8 @@ public class VMBytecodeSerializationTests
 
         var (bytecode, _) = CompileAndExecuteVMCode(code);
 
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
+        Assert.NotEmpty(bytecode.Functions.SelectMany(function => function.Instructions));
     }
 
     #endregion
@@ -1515,7 +1528,7 @@ public class VMBytecodeSerializationTests
         ";
 
         var (bytecode, output) = CompileAndExecuteVMCode(code);
-        Assert.NotNull(bytecode); Assert.IsAssignableFrom<object>(bytecode);
+        Assert.NotNull(bytecode);
         Assert.Equal("90", output);
     }
 
@@ -1530,7 +1543,7 @@ public class VMBytecodeSerializationTests
             result <- 10 / 0
         ";
 
-        Assert.ThrowsAny<System.Exception>(() => ExecuteVMCode(code));
+        Assert.ThrowsAny<Exception>(() => ExecuteVMCode(code));
     }
 
     #endregion

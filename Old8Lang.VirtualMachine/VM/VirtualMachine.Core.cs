@@ -1,7 +1,5 @@
-using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
-using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Generators;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Bytecode.ModuleSystem;
@@ -11,9 +9,7 @@ using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.ModuleSystem.StandardLibrary;
 using Old8Lang.Runtime.Dsl;
-using System.Buffers;
 using System.Collections.Concurrent;
-using System.Runtime.CompilerServices;
 using ClassMetadata = Old8Lang.Bytecode.Metadata.ClassMetadata;
 
 namespace Old8Lang.Bytecode.VM;
@@ -299,7 +295,7 @@ public partial class VirtualMachine : IVirtualMachine
         }
 
         var className = instance.ClassName;
-        if (Old8Lang.Execution.UnionRuntime.TryGetUnionParts(instance, out var declarationName, out _, out _, out _) &&
+        if (Execution.UnionRuntime.TryGetUnionParts(instance, out var declarationName, out _, out _, out _) &&
             !string.IsNullOrWhiteSpace(declarationName))
         {
             className = declarationName;
@@ -358,7 +354,7 @@ public partial class VirtualMachine : IVirtualMachine
     private static Type? ResolveTargetType(string typeName)
     {
         // 内置类型映射到 Old8Lang 的包装类型
-        return typeName.ToLower() switch
+        return typeName.ToLowerInvariant() switch
         {
             "string" => typeof(string),
             "int" => typeof(IntLangValue),
@@ -381,13 +377,13 @@ public partial class VirtualMachine : IVirtualMachine
     /// </summary>
     public void Execute()
     {
-        using var outputScope = Output is null ? null : Old8Lang.Runtime.ExecutionOutput.PushOut(Output);
+        using var outputScope = Output is null ? null : ExecutionOutput.PushOut(Output);
         // 模块初始化会创建临时 VirtualMachine 并在外层 VM 调用栈内执行，
         // 因此只需保存并恢复前一个上下文，不能在这里把外层 VM 清成 null。
         var previousVM = VMContext.CurrentVM;
         VMContext.CurrentVM = this;
-        using var errorScope = Old8Lang.Error.Enhanced.LangErrorRuntime.BeginHostScope();
-        using var nativeCallContextScope = Old8Lang.Runtime.NativeCallContext.Push(new VmNativeCallContext(this));
+        using var errorScope = LangErrorRuntime.BeginHostScope();
+        using var nativeCallContextScope = Runtime.NativeCallContext.Push(new VmNativeCallContext(this));
 
         try
         {
@@ -410,16 +406,16 @@ public partial class VirtualMachine : IVirtualMachine
     /// 展开当前 VM 调用帧（外层到内层）供错误记录采集；
     /// 入口函数与空名帧不计入语言可见调用栈。
     /// </summary>
-    private List<Old8Lang.Error.CallStackFrame> SnapshotActiveCallStack()
+    private List<CallStackFrame> SnapshotActiveCallStack()
     {
         var frames = CallStack.ToArray();
-        var result = new List<Old8Lang.Error.CallStackFrame>(frames.Length);
+        var result = new List<CallStackFrame>(frames.Length);
         for (var i = frames.Length - 1; i >= 0; i--)
         {
             var function = frames[i].Function;
             if (function.Name is "<main>" or "")
                 continue;
-            result.Add(new Old8Lang.Error.CallStackFrame(function.Name, function.DeclarationPosition)
+            result.Add(new CallStackFrame(function.Name, function.DeclarationPosition)
             {
                 IsAsync = function.IsAsync,
             });

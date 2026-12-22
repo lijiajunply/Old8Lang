@@ -32,7 +32,7 @@ public class PartialClassConverter(List<AstNodeInfo> nodes, bool dryRun = false)
                     convertedCount++;
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 Console.WriteLine($"[ERROR] 处理文件失败 {filePath}: {ex.Message}");
             }

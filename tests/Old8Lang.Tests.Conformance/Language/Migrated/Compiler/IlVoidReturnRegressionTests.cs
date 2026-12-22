@@ -1,7 +1,3 @@
-using Old8Lang.Bytecode;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
-using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -32,30 +28,38 @@ public class IlVoidReturnRegressionTests
         }
     }
 
-    private static (string Out, string Err) RunInterpreter(string code) =>
-        CaptureOutputs(() =>
+    private static (string Out, string Err) RunInterpreter(string code)
+    {
+        var (output, stderr, error) = MigratedConformanceBridge.RunOutcomeWithStderr(ExecutionMode.Interpreter, code);
+        if (error is not null)
         {
-            var interpreter = new LangInterpreter();
-            interpreter.Build(code).Run(interpreter.Manager);
-        });
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+        }
+
+        return (output, stderr);
+    }
 
     private static (string Out, string Err) RunIl(string code)
     {
-        var (output, error) = CaptureOutputs(() =>
+        var (output, stderr, error) = MigratedConformanceBridge.RunOutcomeWithStderr(ExecutionMode.Il, code);
+        if (error is not null)
         {
-            var interpreter = new LangInterpreter();
-            Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "test", interpreter)();
-        });
-        return (output.Replace("[编译信息] 编译成功\n", ""), error);
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+        }
+
+        return (output, stderr);
     }
 
-    private static (string Out, string Err) RunVm(string code) =>
-        CaptureOutputs(() =>
+    private static (string Out, string Err) RunVm(string code)
+    {
+        var (output, stderr, error) = MigratedConformanceBridge.RunOutcomeWithStderr(ExecutionMode.Vm, code);
+        if (error is not null)
         {
-            var interpreter = new LangInterpreter();
-            var bytecode = new BytecodeCompiler().Compile(interpreter.Build(code));
-            new VM(bytecode).Execute();
-        });
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+        }
+
+        return (output, stderr);
+    }
 
     [Fact]
     public void VoidInstanceMethodResult_CapturedIntoVariable_DoesNotProduceInvalidIl()

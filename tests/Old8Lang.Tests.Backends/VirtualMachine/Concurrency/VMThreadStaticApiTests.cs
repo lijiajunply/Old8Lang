@@ -52,6 +52,6 @@ public class VMThreadStaticApiTests
         // 而不是转发给会做 Convert.ToInt32 的全局 Sleep 函数。
         var vm = new VM(Compile("""Thread.Sleep("10")"""));
 
-        Assert.Throws<Old8Lang.Error.TypeError>(() => vm.Execute());
+        Assert.Throws<Error.TypeError>(() => vm.Execute());
     }
 }

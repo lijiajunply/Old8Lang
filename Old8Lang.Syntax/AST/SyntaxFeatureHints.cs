@@ -52,7 +52,7 @@ public interface ISyntaxFeatureHints
 /// </summary>
 public static class SyntaxFeatureHintExtensions
 {
-    extension(Old8Lang.AST.Statement.BlockStatement block)
+    extension(Statement.BlockStatement block)
     {
         /// <summary>读取语法特征提示；未实现接口的块按 <see cref="SyntaxFeatureHints.Unknown"/> 处理。</summary>
         public SyntaxFeatureHints GetSyntaxHints() =>

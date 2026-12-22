@@ -1,7 +1,4 @@
-using Old8Lang.Bytecode;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
-using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler;
 
@@ -15,15 +12,7 @@ public class GlobalFunctionArgumentContractCrossModeTests
 {
     private static void RunAllThreeModes(string code)
     {
-        var interp = new LangInterpreter();
-        interp.Build(code).Run(interp.Manager);
-
-        var ilInterp = new LangInterpreter();
-        var ilAction = Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "global_fn_contract", ilInterp);
-        ilAction();
-
-        var vm = new VM(new BytecodeCompiler().Compile(new LangInterpreter().Build(code)));
-        vm.Execute();
+        MigratedConformanceBridge.VerifyAllModes(code);
     }
 
     [Fact]
@@ -92,16 +81,12 @@ public class GlobalFunctionArgumentContractCrossModeTests
             Assert.Equal("INVALID_OPERATION_ERROR", caught)
             """;
 
-        var interp = new LangInterpreter();
-        interp.Build(code).Run(interp.Manager);
-
-        var vm = new VM(new BytecodeCompiler().Compile(new LangInterpreter().Build(code)));
-        vm.Execute();
+        MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code);
+        MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code);
 
         // IL 在编译期按静态类型拒绝同一调用（既有约定：静态可判定的类型错误不推迟到运行期）。
-        var ilInterp = new LangInterpreter();
         var error = Assert.ThrowsAny<Old8Exception>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "len_contract", ilInterp)());
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code));
         Assert.Equal(InvalidOperationError.ErrorCode, error.ErrorCode);
     }
 
@@ -131,11 +116,7 @@ public class GlobalFunctionArgumentContractCrossModeTests
             Assert.Equal("INVALID_OPERATION_ERROR", caught)
             """;
 
-        var interp = new LangInterpreter();
-        interp.Build(code).Run(interp.Manager);
-
-        var ilInterp = new LangInterpreter();
-        var ilAction = Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "gettype_contract", ilInterp);
-        ilAction();
+        MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code);
+        MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code);
     }
 }

@@ -39,7 +39,7 @@ public class VMImportTests
 
                 if (!string.IsNullOrEmpty(errorOutput))
                 {
-                    throw new System.Exception($"VM执行错误: {errorOutput}");
+                    throw new Exception($"VM执行错误: {errorOutput}");
                 }
                 return stdOutput;
             }
@@ -49,9 +49,9 @@ public class VMImportTests
                 TestOutput.SetError(originalErr);
             }
         }
-        catch (System.Exception ex)
+        catch (Exception ex)
         {
-            throw new System.Exception($"执行失败: {ex.Message}", ex);
+            throw new Exception($"执行失败: {ex.Message}", ex);
         }
     }
 

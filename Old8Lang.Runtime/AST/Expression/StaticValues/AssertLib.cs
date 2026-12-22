@@ -305,7 +305,7 @@ public static class AssertLib
         {
             throw;
         }
-        catch (Exception)
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             // 预期的异常
         }

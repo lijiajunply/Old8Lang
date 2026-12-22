@@ -49,7 +49,7 @@ public static class CompletionLexicalContext
             lineEnd = text.Length;
         }
 
-        var offset = lineStart + Math.Min((int)position.Character, lineEnd - lineStart);
+        var offset = lineStart + Math.Min(position.Character, lineEnd - lineStart);
         return GetKind(text, offset);
     }
 

@@ -16,7 +16,7 @@ public class WorkspaceSymbolHandler(DocumentManager documentManager, WorkspaceIn
     public override Task<Container<WorkspaceSymbol>?> Handle(WorkspaceSymbolParams request,
         CancellationToken cancellationToken)
     {
-        var query = request.Query?.ToLower() ?? "";
+        var query = request.Query?.ToLowerInvariant() ?? "";
         var symbols = new List<WorkspaceSymbol>();
 
         // 优化：提前检查是否有查询，如果没有查询则限制结果数量
@@ -160,7 +160,7 @@ public class WorkspaceSymbolHandler(DocumentManager documentManager, WorkspaceIn
     /// <returns>是否匹配</returns>
     private static bool MatchesQuery(string symbolName, string query)
     {
-        var lowerSymbolName = symbolName.ToLower();
+        var lowerSymbolName = symbolName.ToLowerInvariant();
 
         // 1. 子字符串匹配（已有的逻辑）
         if (lowerSymbolName.Contains(query))
@@ -295,14 +295,14 @@ public class WorkspaceSymbolHandler(DocumentManager documentManager, WorkspaceIn
 
         // 提取驼峰命名的大写字母
         // 第一个字符总是包含（无论大小写）
-        camelCaseLetters.Add(char.ToLower(symbolName[0]));
+        camelCaseLetters.Add(char.ToLowerInvariant(symbolName[0]));
 
         // 遍历剩余字符，提取大写字母
         for (int i = 1; i < symbolName.Length; i++)
         {
             if (char.IsUpper(symbolName[i]))
             {
-                camelCaseLetters.Add(char.ToLower(symbolName[i]));
+                camelCaseLetters.Add(char.ToLowerInvariant(symbolName[i]));
             }
         }
 

@@ -215,7 +215,7 @@ public partial class StatementParser
 
             CurrentIndex = savedIndex;
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             // 解析失败，回滚，尝试解析为函数调用
             CurrentIndex = savedIndex;

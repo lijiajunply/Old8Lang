@@ -42,7 +42,7 @@ internal static class ClosureInvokerFactory
         {
             return Expression.GetDelegateType([typeof(object[]), .. parameterTypes, returnType]);
         }
-        catch (Exception) when (parameterTypes.Length > 16)
+        catch (ArgumentException) when (parameterTypes.Length > 16)
         {
             return null;
         }

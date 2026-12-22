@@ -1,5 +1,4 @@
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Errors;
 
@@ -7,7 +6,7 @@ namespace Old8Lang.Tests.Conformance.Language.Migrated.Errors;
 /// S5 成功分支：解释、IL、VM 的正常/已处理/未处理路径、早退清理、else 自身抛错、
 /// 确定赋值可见性与异步恢复。
 /// </summary>
-public partial class TryElseS5CrossModeTests
+public class TryElseS5CrossModeTests
 {
     private sealed record RunResult(string Output, Exception? Error);
 
@@ -29,7 +28,7 @@ public partial class TryElseS5CrossModeTests
         {
             action();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             error = ex;
         }
@@ -41,30 +40,24 @@ public partial class TryElseS5CrossModeTests
         return new RunResult(Normalize(writer.ToString()), error);
     }
 
-    private static RunResult RunInterpreter(string code, string file = "try-else-s5.old8")
+    private static RunResult ToResult((string Output, Exception? Error) outcome)
     {
-        var interpreter = new LangInterpreter();
-        var program = interpreter.Build(code, file);
-        return Capture(() => program.Run(interpreter.Manager));
-    }
-
-    private static RunResult RunIl(string code, string file = "try-else-s5.old8")
-    {
-        var interpreter = new LangInterpreter();
-        var program = interpreter.Build(code, file);
-        return Capture(() => Old8Lang.Compiler.Compiler.Compile(program, file, interpreter)());
-    }
-
-    private static RunResult RunVm(string code, string file = "try-else-s5.old8")
-    {
-        var interpreter = new LangInterpreter();
-        var program = interpreter.Build(code, file);
-        return Capture(() =>
+        if (outcome.Error is SyntaxError or SemanticError)
         {
-            var bytecode = new Old8Lang.Bytecode.BytecodeCompiler().Compile(program);
-            new Old8Lang.Bytecode.VM.VirtualMachine(bytecode).Execute();
-        });
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(outcome.Error).Throw();
+        }
+
+        return new RunResult(Normalize(outcome.Output), outcome.Error);
     }
+
+    private static RunResult RunInterpreter(string code, string file = "try-else-s5.old8") =>
+        ToResult(MigratedConformanceBridge.RunOutcome(ExecutionMode.Interpreter, code, file));
+
+    private static RunResult RunIl(string code, string file = "try-else-s5.old8") =>
+        ToResult(MigratedConformanceBridge.RunOutcome(ExecutionMode.Il, code, file));
+
+    private static RunResult RunVm(string code, string file = "try-else-s5.old8") =>
+        ToResult(MigratedConformanceBridge.RunOutcome(ExecutionMode.Vm, code, file));
 
     private static void AssertAllModes(string expected, string code)
     {
@@ -342,12 +335,15 @@ public partial class TryElseS5CrossModeTests
             }
             """;
 
-        var interpreter = Assert.Throws<SemanticError>(() => new LangInterpreter().Build(code, "try-else-s5-da.old8"));
+        var interpreter = Assert.Throws<SemanticError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code, "try-else-s5-da.old8"));
         Assert.Equal(8, interpreter.Position.Line);
         Assert.Contains("未确定赋值", interpreter.Message);
 
-        Assert.Throws<SemanticError>(() => RunIl(code));
-        Assert.Throws<SemanticError>(() => RunVm(code));
+        Assert.Throws<SemanticError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code, "try-else-s5-da.old8"));
+        Assert.Throws<SemanticError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code, "try-else-s5-da.old8"));
     }
 
     [Fact]
@@ -453,7 +449,7 @@ public partial class TryElseS5CrossModeTests
             """;
 
         var matchError = Assert.Throws<SemanticError>(() =>
-            new LangInterpreter().Build(matchCode, "try-else-s5-match.old8"));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, matchCode, "try-else-s5-match.old8"));
         Assert.Contains("未确定赋值", matchError.Message);
 
         const string deferCode = """
@@ -473,7 +469,7 @@ public partial class TryElseS5CrossModeTests
             """;
 
         var deferError = Assert.Throws<SemanticError>(() =>
-            new LangInterpreter().Build(deferCode, "try-else-s5-defer.old8"));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, deferCode, "try-else-s5-defer.old8"));
         Assert.Contains("未确定赋值", deferError.Message);
 
         const string usingCode = """
@@ -491,7 +487,7 @@ public partial class TryElseS5CrossModeTests
             """;
 
         var usingError = Assert.Throws<SemanticError>(() =>
-            new LangInterpreter().Build(usingCode, "try-else-s5-using.old8"));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, usingCode, "try-else-s5-using.old8"));
         Assert.Contains("未确定赋值", usingError.Message);
     }
 
@@ -649,10 +645,12 @@ public partial class TryElseS5CrossModeTests
             """;
 
         var switchError = Assert.Throws<SemanticError>(() =>
-            new LangInterpreter().Build(switchCode, "try-else-s5-switch.old8"));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, switchCode, "try-else-s5-switch.old8"));
         Assert.Contains("未确定赋值", switchError.Message);
-        Assert.Throws<SemanticError>(() => RunIl(switchCode));
-        Assert.Throws<SemanticError>(() => RunVm(switchCode));
+        Assert.Throws<SemanticError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, switchCode));
+        Assert.Throws<SemanticError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, switchCode));
 
         const string asyncForCode = """
             try {
@@ -667,10 +665,12 @@ public partial class TryElseS5CrossModeTests
             """;
 
         var asyncForError = Assert.Throws<SemanticError>(() =>
-            new LangInterpreter().Build(asyncForCode, "try-else-s5-async-for-var.old8"));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, asyncForCode, "try-else-s5-async-for-var.old8"));
         Assert.Contains("未确定赋值", asyncForError.Message);
-        Assert.Throws<SemanticError>(() => RunIl(asyncForCode));
-        Assert.Throws<SemanticError>(() => RunVm(asyncForCode));
+        Assert.Throws<SemanticError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, asyncForCode));
+        Assert.Throws<SemanticError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, asyncForCode));
     }
 
     [Fact]
@@ -733,10 +733,12 @@ public partial class TryElseS5CrossModeTests
             """;
 
         var error = Assert.Throws<SemanticError>(() =>
-            new LangInterpreter().Build(code, "try-else-s5-filter.old8"));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code, "try-else-s5-filter.old8"));
         Assert.Contains("未确定赋值", error.Message);
-        Assert.Throws<SemanticError>(() => RunIl(code));
-        Assert.Throws<SemanticError>(() => RunVm(code));
+        Assert.Throws<SemanticError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Il, code));
+        Assert.Throws<SemanticError>(() =>
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Vm, code));
     }
 
     [Fact]
@@ -756,7 +758,7 @@ public partial class TryElseS5CrossModeTests
             """;
 
         var error = Assert.Throws<SemanticError>(() =>
-            new LangInterpreter().Build(code, "try-else-s5-linq.old8"));
+            MigratedConformanceBridge.ThrowingRun(ExecutionMode.Interpreter, code, "try-else-s5-linq.old8"));
         Assert.Contains("未确定赋值", error.Message);
     }
 }

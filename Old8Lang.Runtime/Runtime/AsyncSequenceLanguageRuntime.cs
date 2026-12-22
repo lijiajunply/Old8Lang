@@ -1,5 +1,4 @@
 using System.Runtime.CompilerServices;
-using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Generators;
 using Old8Lang.AST.Expression.Intermediates;
@@ -62,7 +61,7 @@ public static class AsyncSequenceLanguageRuntime
         if (source is AsyncGeneratorLangValue or AsyncStreamLangValue)
         {
             var key = source is AsyncStreamLangValue stream ? (object)stream._generator : source;
-            var guarded = LazySequenceRuntime.GuardSingleShotAsync<object?>(
+            var guarded = LazySequenceRuntime.GuardSingleShotAsync(
                 key,
                 () => new InterpreterAsyncGeneratorEnumerable(source, manager),
                 source.Position);
@@ -94,11 +93,11 @@ public static class AsyncSequenceLanguageRuntime
             switch (callback)
             {
                 case AsyncFuncLangValue asyncFunc:
-                    return await asyncFunc.RunAsync(manager, new List<LangExpression> { argument }, token)
+                    return await asyncFunc.RunAsync(manager, [argument], token)
                         .Task.ConfigureAwait(false);
                 case FuncLangValue function:
                 {
-                    var result = function.Run(manager, new List<LangExpression> { argument });
+                    var result = function.Run(manager, [argument]);
                     if (result is TaskLangValue taskLangValue)
                     {
                         return await taskLangValue.Task.ConfigureAwait(false);
@@ -214,7 +213,7 @@ public static class AsyncSequenceLanguageRuntime
                 {
                     _close();
                 }
-                catch
+                catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     // 原取消优先于清理异常
                 }
@@ -229,7 +228,7 @@ public static class AsyncSequenceLanguageRuntime
                 {
                     _close();
                 }
-                catch
+                catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     // 原异常优先于清理异常
                 }
@@ -252,7 +251,7 @@ public static class AsyncSequenceLanguageRuntime
                 _close();
                 return ValueTask.CompletedTask;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 return ValueTask.FromException(ex);
             }

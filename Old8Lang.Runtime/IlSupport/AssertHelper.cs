@@ -1,7 +1,7 @@
 using System.Collections;
 using System.Text.RegularExpressions;
 using Old8Lang.Error;
-using Old8Lang.Runtime;
+using System.Globalization;
 
 namespace Old8Lang.Runtime.IlSupport;
 
@@ -262,6 +262,7 @@ public static class AssertHelper
         }
 
         var enumerator = enumerable.GetEnumerator();
+        using var enumeratorDisposable = enumerator as IDisposable;
         if (enumerator.MoveNext())
         {
             var msg = message ?? "断言失败: 集合不为空";
@@ -277,6 +278,7 @@ public static class AssertHelper
         }
 
         var enumerator = enumerable.GetEnumerator();
+        using var enumeratorDisposable = enumerator as IDisposable;
         if (!enumerator.MoveNext())
         {
             var msg = message ?? "断言失败: 集合为空";
@@ -311,7 +313,7 @@ public static class AssertHelper
         {
             InvokeAction(action);
         }
-        catch (Exception)
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             threw = true;
         }
@@ -329,7 +331,7 @@ public static class AssertHelper
         {
             InvokeAction(action);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             var actualEx = ex is System.Reflection.TargetInvocationException { InnerException: not null } tie
                 ? tie.InnerException!
@@ -417,7 +419,7 @@ public static class AssertHelper
             return Convert.ToInt64(a) == Convert.ToInt64(b);
 
         if (IsNumeric(a) && IsNumeric(b))
-            return Math.Abs(Convert.ToDouble(a) - Convert.ToDouble(b)) < 1e-10;
+            return Math.Abs(Convert.ToDouble(a, CultureInfo.InvariantCulture) - Convert.ToDouble(b, CultureInfo.InvariantCulture)) < 1e-10;
 
         // 处理布尔比较
         if (a is bool boolA && b is bool boolB)
@@ -425,8 +427,8 @@ public static class AssertHelper
 
         // 集合按元素比较：解释模式的 list 与 array 相等语义，VM 的 List<object?> 也走这里。
         // 两侧同为 List 时同样逐元素比较，否则默认的 ToString 比较会把任意两个 List 判为相等。
-        if (a is System.Collections.IList listA && b is System.Collections.IList listB &&
-            a is not System.Collections.IDictionary && b is not System.Collections.IDictionary)
+        if (a is IList listA && b is IList listB &&
+            a is not IDictionary && b is not IDictionary)
         {
             if (listA.Count != listB.Count)
             {

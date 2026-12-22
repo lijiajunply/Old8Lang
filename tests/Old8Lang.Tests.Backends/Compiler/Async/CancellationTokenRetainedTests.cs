@@ -12,17 +12,7 @@ public class CancellationTokenRetainedTests
 {
     #region CancellationToken 基础用法
 
-    /// <summary>
-    /// 测试创建 CancellationTokenSource
-    /// </summary>
 
-    /// <summary>
-    /// 测试 CancellationToken 的 IsCancellationRequested 属性
-    /// </summary>
-
-    /// <summary>
-    /// 测试调用 Cancel 方法
-    /// </summary>
 
     #endregion
 
@@ -73,53 +63,28 @@ before <- token.IsCancellationRequested";
 
     #region 在异步函数中使用 CancellationToken
 
-    /// <summary>
-    /// 测试在异步函数中传递 CancellationToken
-    /// </summary>
-
-    /// <summary>
-    /// 测试在异步函数中检查取消状态
-    /// </summary>
 
     #endregion
 
     #region 取消令牌传播
 
-    /// <summary>
-    /// 测试取消令牌在多个任务间传播
-    /// </summary>
 
     #endregion
 
     #region CancellationTokenSource 生命周期
 
-    /// <summary>
-    /// 测试 CancellationTokenSource 的 Dispose
-    /// </summary>
 
-    /// <summary>
-    /// 测试多次调用 Cancel 方法
-    /// </summary>
 
     #endregion
 
     #region 实际应用场景
 
-    /// <summary>
-    /// 测试使用 CancellationToken 控制循环
-    /// </summary>
 
-    /// <summary>
-    /// 测试协调多个异步任务的取消
-    /// </summary>
 
     #endregion
 
     #region 边界情况
 
-    /// <summary>
-    /// 测试在已取消的 Token 上重复检查
-    /// </summary>
 
     /// <summary>
     /// 测试零超时的 CancellationTokenSource

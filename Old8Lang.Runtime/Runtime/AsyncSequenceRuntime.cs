@@ -37,8 +37,7 @@ public static class AsyncSequenceRuntime
     {
         if (source is IAsyncSequenceProvider provider)
         {
-            await foreach (var item in provider.EnumerateAsync(cancellationToken)
-                             .WithCancellation(cancellationToken).ConfigureAwait(false))
+            await foreach (var item in provider.EnumerateAsync(cancellationToken).ConfigureAwait(false))
             {
                 yield return item;
             }
@@ -48,9 +47,9 @@ public static class AsyncSequenceRuntime
 
         if (source is IAsyncEnumerable<object?> objectEnumerable)
         {
-            var guarded = source is Old8Lang.Runtime.IlSupport.IlAsyncGeneratorStream
-                ? LazySequenceRuntime.GuardSingleShotAsync<object?>(
-                    source, () => objectEnumerable, new SourcePosition())
+            var guarded = source is IlAsyncGeneratorStream
+                ? LazySequenceRuntime.GuardSingleShotAsync(
+                    source, () => objectEnumerable)
                 : objectEnumerable;
             await foreach (var item in guarded
                              .WithCancellation(cancellationToken).ConfigureAwait(false))
@@ -178,6 +177,7 @@ public static class AsyncSequenceRuntime
             {
                 while (true)
                 {
+                    // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
                     await capacityGate.WaitAsync(sessionToken).ConfigureAwait(false);
                     bool hasNext;
                     try
@@ -186,23 +186,28 @@ public static class AsyncSequenceRuntime
                     }
                     catch
                     {
+                        // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
                         capacityGate.Release();
                         throw;
                     }
 
                     if (!hasNext)
                     {
+                        // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
                         capacityGate.Release();
                         break;
                     }
 
+                    // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
                     if (sessionCts.IsCancellationRequested)
                     {
+                        // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
                         capacityGate.Release();
                         break;
                     }
 
                     var item = source.Current;
+                    // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
                     await concurrencyGate.WaitAsync(sessionToken).ConfigureAwait(false);
 
                     Task<object?> pending;
@@ -212,24 +217,31 @@ public static class AsyncSequenceRuntime
                     }
                     catch
                     {
+                        // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
                         concurrencyGate.Release();
+                        // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
                         capacityGate.Release();
                         throw;
                     }
 
                     // 回调生命周期由 state 的计数管理，不保留任何按元素增长的 Task 集合
                     var index = state.Register();
+                    // ReSharper disable AccessToDisposedClosure // 外层层级 await 保证这些 using 资源在回调任务结束后才释放
                     _ = RunCallbackAsync(
                         pending, index, state, sessionCts, concurrencyGate, wake, sessionToken);
+                    // ReSharper restore AccessToDisposedClosure
                 }
             }
+            // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
             catch (OperationCanceledException) when (sessionCts.IsCancellationRequested)
             {
                 // 故障或外部取消：首个故障已记录，取消本身不再上报。
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
+                // ReSharper disable AccessToDisposedClosure // 故障记录仅在当前迭代器释放资源前执行
                 state.SetFault(ex, sessionCts, wake);
+                // ReSharper restore AccessToDisposedClosure
             }
             finally
             {
@@ -237,15 +249,17 @@ public static class AsyncSequenceRuntime
                 {
                     await source.DisposeAsync().ConfigureAwait(false);
                 }
+                // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
                 catch (OperationCanceledException) when (sessionCts.IsCancellationRequested)
                 {
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
                 {
                     state.SetCleanupError(ex);
                 }
 
                 state.MarkProducerDone();
+                // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
                 wake.Release();
             }
         }, CancellationToken.None);
@@ -321,13 +335,13 @@ public static class AsyncSequenceRuntime
             {
                 sessionCts.Cancel();
             }
-            catch (ObjectDisposedException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            catch (ObjectDisposedException caughtException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
 
             try
             {
                 await pump.ConfigureAwait(false);
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 故障已由 state 记录；此处只等待清理结束。
             }
@@ -363,7 +377,7 @@ public static class AsyncSequenceRuntime
         {
             state.CompleteWithoutResult(wake);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             state.SetFault(ex, sessionCts, wake);
         }
@@ -392,20 +406,23 @@ public static class AsyncSequenceRuntime
         {
             try
             {
+                // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
                 await foreach (var item in sourceFactory(sessionCts.Token)
+                                   // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
                                    .WithCancellation(sessionCts.Token).ConfigureAwait(false))
                 {
+                    // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
                     await channel.Writer.WriteAsync(item, sessionCts.Token).ConfigureAwait(false);
                 }
 
                 channel.Writer.TryComplete();
             }
+            // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
             catch (OperationCanceledException) when (sessionCts.IsCancellationRequested)
             {
                 channel.Writer.TryComplete();
             }
-            catch (Exception ex)
-            {
+            catch (Exception ex) when (ex is Old8Exception or ObjectDisposedException or AggregateException or InvalidOperationException or IOException or System.Net.Sockets.SocketException or OperationCanceledException) {
                 channel.Writer.TryComplete(ex);
             }
         }, CancellationToken.None);
@@ -443,14 +460,14 @@ public static class AsyncSequenceRuntime
             {
                 sessionCts.Cancel();
             }
-            catch (ObjectDisposedException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            catch (ObjectDisposedException caughtException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
 
             channel.Writer.TryComplete();
             try
             {
                 await producer.ConfigureAwait(false);
             }
-            catch
+            catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
             {
                 // 生产者故障已经通过 channel 完成；消费者退出时的清理不再覆盖。
             }
@@ -609,7 +626,7 @@ public static class AsyncSequenceRuntime
             {
                 sessionCts.Cancel();
             }
-            catch (ObjectDisposedException __o8Caught) { System.Diagnostics.Debug.WriteLine(__o8Caught); }
+            catch (ObjectDisposedException caughtException) { System.Diagnostics.Trace.TraceWarning("{0}", caughtException); }
 
             wake.Release();
         }

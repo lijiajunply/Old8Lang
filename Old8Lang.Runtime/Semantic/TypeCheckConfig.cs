@@ -59,7 +59,7 @@ public static class TypeCheckConfig
             var (_, headerTokens) = LangTokenizer.TokenizeWithDirectives(sourceText);
             return DirectivesFromHeaderTokens(headerTokens);
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             // Configuration discovery must not fail on syntax errors; fall back to line scanning.
             var result = new List<FileHeaderDirectiveInfo>();
@@ -133,8 +133,7 @@ public static class TypeCheckConfig
                     TypeCheckSourceKind.FileHeader,
                     $"文件头 #!{HeaderDirectiveName} {directive.Value.Trim()}",
                     location,
-                    directive.Value.Trim(),
-                    true);
+                    directive.Value.Trim());
                 considered.Add(source);
             }
             else
@@ -164,8 +163,7 @@ public static class TypeCheckConfig
                 TypeCheckSourceKind.CliOverride,
                 "命令行 --no-type-check（兼容映射为 dynamic，仅关闭第三阶段新增检查策略）",
                 null,
-                "dynamic",
-                true);
+                "dynamic");
             if (cliOverride is not null)
             {
                 diagnostics.Add(new StaticSemanticDiagnostic(
@@ -195,8 +193,7 @@ public static class TypeCheckConfig
                     TypeCheckSourceKind.CliOverride,
                     $"命令行 {CliArgumentName} {cliOverride.Trim()}",
                     null,
-                    cliOverride.Trim(),
-                    true);
+                    cliOverride.Trim());
                 considered.Add(source);
             }
             else
@@ -280,8 +277,7 @@ public static class TypeCheckConfig
                 }
             }
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is JsonException or IOException or NotSupportedException or ArgumentException or InvalidOperationException) {
             // Caller reads the manifest through Resolve for diagnostics; helper is best-effort.
         }
 
@@ -301,8 +297,7 @@ public static class TypeCheckConfig
         {
             rawText = File.ReadAllText(manifestPath);
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             diagnostics.Add(new StaticSemanticDiagnostic(
                 StaticDiagnosticCodes.Configuration,
                 StaticSemanticDiagnosticSeverity.Warning,
@@ -390,8 +385,7 @@ public static class TypeCheckConfig
                     TypeCheckSourceKind.ProjectConfig,
                     $"项目配置 {manifestPath} old8lang.{propertyName} {rawValue!.Trim()}",
                     location,
-                    rawValue.Trim(),
-                    true);
+                    rawValue.Trim());
                 considered.Add(source);
             }
             else

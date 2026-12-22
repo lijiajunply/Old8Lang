@@ -84,7 +84,7 @@ public class ListPermutationsMethod : BaseInstanceMethod
         return typeof(List<object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         // 支持 List<object?> 和 object?[] 两种类型
         if (instance is List<object?> list)

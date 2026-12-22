@@ -1,25 +1,11 @@
 using System.Reflection.Emit;
-using Old8Lang.Syntax;
 using Old8Lang.AST.Statement;
 using Old8Lang.Error;
-using Old8Lang.Error.Enhanced;
-using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.AnyValues;
-using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.OperationHelpers;
-using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler;
-using Old8Lang.AsyncGeneration;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler.Helpers;
-using Old8Lang.Concurrency;
-using Old8Lang.Execution;
-using Old8Lang.ExternProviders;
-using Old8Lang.InstanceMethods.Core;
-using Old8Lang.TypeSystem;
-using System.Collections;
 using System.Reflection;
-using Old8Lang.LangParser;
 using Old8Lang.Runtime.IlSupport;
 using Old8Lang.Runtime.Options;
 
@@ -274,9 +260,9 @@ public partial class CompilerVisitor
         }
     }
 
-    private static readonly System.Reflection.MethodInfo LocationMarkMethod =
-        typeof(Old8Lang.Runtime.IlSupport.IlExecutionLocationTracker).GetMethod(
-            nameof(Old8Lang.Runtime.IlSupport.IlExecutionLocationTracker.Mark))!;
+    private static readonly MethodInfo LocationMarkMethod =
+        typeof(IlExecutionLocationTracker).GetMethod(
+            nameof(IlExecutionLocationTracker.Mark))!;
 
     /// <summary>
     /// 在语句前发射一次位置标记，供 IL 运行期异常定位与反汇编穿插源码使用。
@@ -325,9 +311,9 @@ public partial class CompilerVisitor
             local.OwnBody is not null &&
             ReferenceEquals(local.OwnBody, node))
         {
-            var capturePlan = Old8Lang.Compiler.Helpers.CaptureCellPlanner.Build(node, local);
+            var capturePlan = CaptureCellPlanner.Build(node, local);
             local.CapturePlan = capturePlan;
-            Old8Lang.Compiler.Helpers.CaptureCellPlanner.EmitParameterCells(ilGenerator, local, capturePlan);
+            CaptureCellPlanner.EmitParameterCells(ilGenerator, local, capturePlan);
         }
 
         local.BlockDepth++;
@@ -477,13 +463,13 @@ public partial class CompilerVisitor
             node.Init.Accept(this);
         }
         else if (node.Init.Id is { } capturedLoopId &&
-                 Old8Lang.Compiler.Helpers.CaptureCellPlanner.IsCapturedLoopVariable(local, capturedLoopId) &&
+                 CaptureCellPlanner.IsCapturedLoopVariable(local, capturedLoopId) &&
                  local.GetLocalVar(capturedLoopId.IdName) is { } loopSlot)
         {
             var loopType = local.LocalVarTypes.TryGetValue(capturedLoopId.IdName, out var loopDeclared)
                 ? loopDeclared
                 : loopSlot.LocalType;
-            Old8Lang.Compiler.Helpers.CaptureCellPlanner.EmitLoopVariableCell(
+            CaptureCellPlanner.EmitLoopVariableCell(
                 ilGenerator, local, capturedLoopId, loopSlot, loopType);
         }
 
@@ -515,7 +501,7 @@ public partial class CompilerVisitor
         // continue标签：执行循环迭代语句
         ilGenerator.MarkLabel(continueLabel);
         if (node.Init.Id is { } nextIterationLoopId)
-            Old8Lang.Compiler.Helpers.CaptureCellPlanner.EmitFreshLoopVariableCell(
+            CaptureCellPlanner.EmitFreshLoopVariableCell(
                 ilGenerator, local, nextIterationLoopId);
         node.Operation.Accept(this);
 

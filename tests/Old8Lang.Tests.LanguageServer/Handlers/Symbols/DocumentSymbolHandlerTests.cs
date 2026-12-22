@@ -38,7 +38,7 @@ func subtract(x:int, y:int) -> int {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
 
         var symbols = result.Where(s => s.IsDocumentSymbol).Select(s => s.DocumentSymbol!).ToList();
         testOutputHelper.WriteLine($"Found {symbols.Count} symbols");
@@ -88,7 +88,7 @@ class Animal {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
 
         var symbols = result.Where(s => s.IsDocumentSymbol).Select(s => s.DocumentSymbol!).ToList();
         testOutputHelper.WriteLine($"Found {symbols.Count} top-level symbols");
@@ -107,11 +107,11 @@ class Animal {
 
         // 验证类
         var personClass = symbols.FirstOrDefault(s => s.Name == "Person");
-        Assert.NotNull(personClass); Assert.IsAssignableFrom<object>(personClass);
+        Assert.NotNull(personClass);
         Assert.Equal(SymbolKind.Class, personClass.Kind);
 
         var animalClass = symbols.FirstOrDefault(s => s.Name == "Animal");
-        Assert.NotNull(animalClass); Assert.IsAssignableFrom<object>(animalClass);
+        Assert.NotNull(animalClass);
         Assert.Equal(SymbolKind.Class, animalClass.Kind);
 
         // 验证 Person 类的成员
@@ -150,7 +150,7 @@ c <- 3.14
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
 
         var symbols = result.Where(s => s.IsDocumentSymbol).Select(s => s.DocumentSymbol!).ToList();
         testOutputHelper.WriteLine($"Found {symbols.Count} variable symbols");
@@ -196,7 +196,7 @@ class Calculator {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
 
         var symbols = result.Where(s => s.IsDocumentSymbol).Select(s => s.DocumentSymbol!).ToList();
         testOutputHelper.WriteLine($"Found {symbols.Count} mixed symbols");
@@ -231,7 +231,7 @@ class Calculator {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         Assert.Empty(result);
         testOutputHelper.WriteLine("Empty document returns no symbols");
     }
@@ -258,7 +258,7 @@ class Calculator {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
         testOutputHelper.WriteLine($"Document with only comments has {result.Count()} symbols");
 
         // 注释不应该生成符号
@@ -288,14 +288,14 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
 
         var symbols = result.Where(s => s.IsDocumentSymbol).Select(s => s.DocumentSymbol!).ToList();
         var testFunc = symbols.FirstOrDefault(s => s.Name == "test");
 
-        Assert.NotNull(testFunc); Assert.IsAssignableFrom<object>(testFunc);
-        Assert.NotNull(testFunc.Range); Assert.IsAssignableFrom<object>(testFunc.Range);
-        Assert.NotNull(testFunc.SelectionRange); Assert.IsAssignableFrom<object>(testFunc.SelectionRange);
+        Assert.NotNull(testFunc);
+        Assert.NotNull(testFunc.Range);
+        Assert.NotNull(testFunc.SelectionRange);
 
         testOutputHelper.WriteLine($"Function range: {testFunc.Range}");
         testOutputHelper.WriteLine($"Selection range: {testFunc.SelectionRange}");
@@ -336,13 +336,13 @@ class OuterClass {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        Assert.NotNull(result); Assert.IsAssignableFrom<object>(result);
+        Assert.NotNull(result);
 
         var symbols = result.Where(s => s.IsDocumentSymbol).Select(s => s.DocumentSymbol!).ToList();
         var outerClass = symbols.FirstOrDefault(s => s.Name == "OuterClass");
 
-        Assert.NotNull(outerClass); Assert.IsAssignableFrom<object>(outerClass);
-        Assert.NotNull(outerClass.Children); Assert.IsAssignableFrom<object>(outerClass.Children);
+        Assert.NotNull(outerClass);
+        Assert.NotNull(outerClass.Children);
 
         testOutputHelper.WriteLine($"OuterClass has {outerClass.Children.Count()} children");
 
@@ -371,8 +371,9 @@ class OuterClass {
         );
 
         // Assert
-        Assert.NotNull(options); Assert.IsAssignableFrom<object>(options);
-        Assert.NotNull(options.DocumentSelector); Assert.IsAssignableFrom<object>(options.DocumentSelector);
+        Assert.NotNull(options);
+        Assert.NotNull(options.DocumentSelector);
+        Assert.Contains("old8lang", options.DocumentSelector.ToString());
 
         testOutputHelper.WriteLine($"Document selector: {options.DocumentSelector}");
     }

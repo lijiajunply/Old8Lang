@@ -305,6 +305,7 @@ public static class SequenceEditorSupport
 
     private static SourceLocation SyntheticLocation(SymbolInfo? parent)
     {
+        _ = parent;
         return new SourceLocation { Uri = SyntheticUri, Line = 0, Column = 0 };
     }
 }

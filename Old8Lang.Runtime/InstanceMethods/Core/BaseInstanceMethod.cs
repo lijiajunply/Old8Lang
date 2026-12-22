@@ -112,7 +112,7 @@ public abstract class BaseInstanceMethod : IInstanceMethod
         {
             return expression.Accept(new TypeInferenceVisitor(local));
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             return null;
         }
@@ -248,7 +248,7 @@ public abstract class BaseInstanceMethod : IInstanceMethod
             // 返回类型声明不依赖实参（唯一依赖参数的 ThreadJoinMethod 返回的不是 void）
             returnsVoid = GetReturnTypeInternal(instanceType, [], null!) == typeof(void);
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             returnsVoid = false;
         }

@@ -1,4 +1,3 @@
-using Old8Lang.Runtime;
 using Old8Lang.ProjectManagement;
 using Old8Lang.Semantic;
 
@@ -97,7 +96,7 @@ public class CheckCommand : ICommand
         }
 
         var hasErrors = false;
-        var exportSources = new List<Old8Lang.Runtime.Contracts.ContractExportSource>();
+        var exportSources = new List<Runtime.Contracts.ContractExportSource>();
         foreach (var file in targets.Distinct(StringComparer.Ordinal))
         {
             string source;
@@ -105,8 +104,7 @@ public class CheckCommand : ICommand
             {
                 source = File.ReadAllText(file);
             }
-            catch (Exception ex)
-            {
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 ExecutionOutput.WriteLine($"[Old8Lang] {file}(1:0): error O8-IO-001: 无法读取文件: {ex.Message}");
                 hasErrors = true;
                 continue;
@@ -136,12 +134,11 @@ public class CheckCommand : ICommand
                     projectRoot = ProjectConfig.FindProjectRoot(
                         Path.GetDirectoryName(Path.GetFullPath(file)) ?? Environment.CurrentDirectory);
                 }
-                catch
-                {
+                catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                     // 无法定位项目根时退回到当前工作目录相对路径。
                 }
 
-                exportSources.Add(new Old8Lang.Runtime.Contracts.ContractExportSource(file, source, projectRoot));
+                exportSources.Add(new Runtime.Contracts.ContractExportSource(file, source, projectRoot));
             }
         }
 
@@ -155,9 +152,9 @@ public class CheckCommand : ICommand
             string json;
             try
             {
-                json = Old8Lang.Runtime.Contracts.ContractJsonExporter.ExportMany(exportSources);
+                json = Runtime.Contracts.ContractJsonExporter.ExportMany(exportSources);
             }
-            catch (Old8Lang.Error.Old8Exception ex)
+            catch (Error.Old8Exception ex)
             {
                 var path = exportSources.Count == 1 ? exportSources[0].FilePath : string.Empty;
                 var displayPath = string.IsNullOrEmpty(path) ? "<contract>" : path;
@@ -165,7 +162,7 @@ public class CheckCommand : ICommand
                     $"[Old8Lang] {displayPath}({Math.Max(1, ex.Position.Line)}:{Math.Max(0, ex.Position.Column)}): error {StaticDiagnosticCodes.ContractDeclarationInvalid}: {ex.Message}");
                 return 1;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is Error.Old8Exception or IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or System.Text.Json.JsonException)
             {
                 ExecutionOutput.WriteLine($"[Old8Lang] 导出契约失败: {ex.Message}");
                 return 1;
@@ -201,8 +198,7 @@ public class CheckCommand : ICommand
             error = null;
             return true;
         }
-        catch (Exception ex)
-        {
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             error = ex.Message;
             return false;
         }
@@ -214,8 +210,7 @@ public class CheckCommand : ICommand
                 {
                     File.Delete(tempPath);
                 }
-                catch
-                {
+                catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                     // 清理失败不影响原文件保护
                 }
             }
@@ -236,8 +231,7 @@ public class CheckCommand : ICommand
             {
                 files = Directory.EnumerateFiles(current);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 continue;
             }
 
@@ -255,8 +249,7 @@ public class CheckCommand : ICommand
             {
                 children = Directory.EnumerateDirectories(current);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
                 continue;
             }
 

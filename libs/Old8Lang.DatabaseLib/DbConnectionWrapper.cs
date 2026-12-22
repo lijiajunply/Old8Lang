@@ -77,7 +77,7 @@ public abstract class DbConnectionWrapper<TConnection>(TConnection connection) :
     /// <summary>
     /// 查询单个记录
     /// </summary>
-    public dynamic? QueryFirst(string sql, object? parameters = null)
+    public dynamic QueryFirst(string sql, object? parameters = null)
     {
         EnsureConnectionOpen();
         return _connection.QueryFirst(sql, parameters);
@@ -86,7 +86,7 @@ public abstract class DbConnectionWrapper<TConnection>(TConnection connection) :
     /// <summary>
     /// 查询单个强类型记录
     /// </summary>
-    public T? QueryFirst<T>(string sql, object? parameters = null)
+    public T QueryFirst<T>(string sql, object? parameters = null)
     {
         EnsureConnectionOpen();
         return _connection.QueryFirst<T>(sql, parameters);

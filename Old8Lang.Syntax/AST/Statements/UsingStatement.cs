@@ -9,7 +9,7 @@ namespace Old8Lang.AST.Statement;
 /// <param name="resourceExpression">返回资源ID的表达式</param>
 /// <param name="blockStatement">using块中的语句</param>
 /// <param name="position">位置信息</param>
-public partial class UsingStatement(
+public class UsingStatement(
     string? variableName,
     LangExpression resourceExpression,
     BlockStatement blockStatement,

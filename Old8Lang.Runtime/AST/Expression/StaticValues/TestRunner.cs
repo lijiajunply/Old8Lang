@@ -1,4 +1,3 @@
-using Old8Lang.Runtime;
 using System.Diagnostics;
 
 namespace Old8Lang.AST.Expression.StaticValues;
@@ -195,7 +194,7 @@ public static class TestRunner
             testAction();
             result.Passed = true;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             result.Passed = false;
             result.ErrorMessage = ex.Message;

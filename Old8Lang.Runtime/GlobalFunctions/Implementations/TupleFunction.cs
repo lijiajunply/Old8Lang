@@ -36,6 +36,6 @@ public sealed class TupleFunction : BaseGlobalFunction
     }
     protected override object ExecuteInVMInternal(object?[] arguments)
     {
-        return new TupleLangValue([], default);
+        return new TupleLangValue([]);
     }
 }

@@ -129,7 +129,7 @@ public partial class StatementParser
         {
             // 动态导入：创建标识符表达式，避免在解析阶段调用表达式解析器
             moduleNamePosition = CreateSourcePosition(CurrentToken);
-            dynamicModuleExpression = new LangId(CurrentToken.Value, "", null,
+            dynamicModuleExpression = new LangId(CurrentToken.Value,  
                 position: new SourcePosition(CurrentToken.Line, CurrentToken.Column));
             Expect(LangTokenType.Identifier); // 消耗标识符
             moduleName = "__dynamic_module__";

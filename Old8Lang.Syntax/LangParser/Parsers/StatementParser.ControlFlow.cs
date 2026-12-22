@@ -286,6 +286,7 @@ public partial class StatementParser
     private void ValidateVisibility(LangExpression expression, HashSet<string> bound,
         HashSet<string> allBindings, bool allowPattern, string? forbiddenContext)
     {
+        _ = allowPattern;
         if (expression is PatternConditionExpression pattern)
         {
             ValidateVisibility(pattern.MatchedValue, bound, allBindings, false, forbiddenContext);

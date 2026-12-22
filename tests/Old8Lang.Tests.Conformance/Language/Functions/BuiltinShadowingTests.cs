@@ -15,12 +15,12 @@ public class BuiltinShadowingTests
         interp.Build(code).Run(interp.Manager);
 
         var ilInterp = new LangInterpreter();
-        var ilAction = Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "builtin_shadow", ilInterp);
+        var ilAction = Compiler.Compiler.Compile(ilInterp.Build(code), "builtin_shadow", ilInterp);
         ilAction();
 
         var vmInterp = new LangInterpreter();
         var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
-        new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
+        new Bytecode.VM.VirtualMachine(bytecodeFile).Execute();
     }
 
     private const string ShadowCode = """
@@ -67,12 +67,12 @@ public class BuiltinShadowingTests
         Assert.ThrowsAny<Exception>(() => interpreterProgram.Run(interp.Manager));
 
         var ilInterp = new LangInterpreter();
-        var ilAction = Old8Lang.Compiler.Compiler.Compile(
+        var ilAction = Compiler.Compiler.Compile(
             ilInterp.Build(LocalShadowErrorCode), "local_shadow_error", ilInterp);
         Assert.ThrowsAny<Exception>(ilAction);
 
         var vmInterp = new LangInterpreter();
         var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(LocalShadowErrorCode));
-        Assert.ThrowsAny<Exception>(() => new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute());
+        Assert.ThrowsAny<Exception>(() => new Bytecode.VM.VirtualMachine(bytecodeFile).Execute());
     }
 }

@@ -33,7 +33,7 @@ public enum LangTokenType
     Caret,
 
     /// <summary>
-    /// &
+    /// &amp;
     /// </summary>
     Ampersand,
 
@@ -181,7 +181,7 @@ public enum LangTokenType
     NotEquals,
 
     /// <summary>
-    /// &&
+    /// &amp;&amp;
     /// </summary>
     And,
 

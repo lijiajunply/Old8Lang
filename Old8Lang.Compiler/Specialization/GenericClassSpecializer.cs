@@ -5,7 +5,6 @@ using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
-using Old8Lang.Error.Enhanced;
 using Old8Lang.Execution;
 using Old8Lang.Syntax;
 using Old8Lang.TypeSystem;
@@ -17,7 +16,7 @@ namespace Old8Lang.Compiler.Specialization;
 /// <summary>
 /// 泛型类特化器，用于为泛型类创建具体的类型特化版本
 /// </summary>
-public static partial class GenericClassSpecializer
+public static class GenericClassSpecializer
 {
     /// <summary>
     /// 为泛型类创建特化版本
@@ -165,7 +164,7 @@ public static partial class GenericClassSpecializer
                     if (typeArguments.TryGetValue(parameter.Name, out var actualType))
                     {
                         tagTypeMapping[parameter.Name] =
-                            Execution.UnionRuntime.NormalizeTypeArgumentName(
+                            UnionRuntime.NormalizeTypeArgumentName(
                                 Runtime.VMReflectionHelper.DescribeTypeName(actualType));
                     }
                 }
@@ -175,12 +174,12 @@ public static partial class GenericClassSpecializer
                         tag.Name,
                         [.. tag.Fields.Select(field => new AST.Statement.UnionTagFieldSyntax(
                             field.Name,
-                            Execution.UnionRuntime.ResolveTypeParameters(field.Type, tagTypeMapping),
+                            UnionRuntime.ResolveTypeParameters(field.Type, tagTypeMapping),
                             field.Position))],
                         tag.Position))];
             }
             if (typeTemplate.IsUnion)
-                Execution.UnionRuntime.ApplyIlUnionMetadata(
+                UnionRuntime.ApplyIlUnionMetadata(
                     typeBuilder,
                     typeTemplate.ClassName,
                     unionTags,
@@ -192,7 +191,7 @@ public static partial class GenericClassSpecializer
             if (typeTemplate.IsRecord)
                 Runtime.RecordRuntime.RegisterIlRecord(specializedType, typeTemplate.RecordFields);
             if (typeTemplate.IsUnion)
-                Execution.UnionRuntime.RegisterIlUnion(
+                UnionRuntime.RegisterIlUnion(
                     specializedType,
                     typeTemplate.ClassName,
                     unionTags,
@@ -326,13 +325,13 @@ public static partial class GenericClassSpecializer
         // 3. 先声明全部实例方法与静态方法，再生成方法体：
         // 实例方法体内调用同类的静态工厂（如 Result.Ok/Err），静态方法体内也可能调用其他静态方法，
         // 必须让双方在各自方法体编译前都已在 BuildingClassMethods 中登记。
-        var instanceDeclarations = DeclareInstanceMethods(typeTemplate, typeBuilder, resolver, local,
+        var instanceDeclarations = GenericClassMethodEmitter.DeclareInstanceMethods(typeTemplate, typeBuilder, resolver, local,
             fieldMap, staticFieldMap);
-        var staticDeclarations = DeclareStaticMethods(typeTemplate, typeBuilder, resolver, local,
+        var staticDeclarations = GenericClassMethodEmitter.DeclareStaticMethods(typeTemplate, typeBuilder, resolver, local,
             fieldMap, staticFieldMap);
-        GenerateInstanceMethodBodies(typeTemplate, instanceDeclarations, typeBuilder, resolver, local,
+        GenericClassMethodEmitter.GenerateInstanceMethodBodies(typeTemplate, instanceDeclarations, typeBuilder, resolver, local,
             fieldMap, staticFieldMap);
-        GenerateStaticMethodBodies(typeTemplate, staticDeclarations, typeBuilder, resolver, local,
+        GenericClassMethodEmitter.GenerateStaticMethodBodies(typeTemplate, staticDeclarations, typeBuilder, resolver, local,
             fieldMap, staticFieldMap);
     }
 
@@ -369,7 +368,7 @@ public static partial class GenericClassSpecializer
 
         var initializer = typeBuilder.DefineTypeInitializer();
         var ilGenerator = initializer.GetILGenerator();
-        var initializerLocal = CreateMethodLocalManager(local, resolver, typeBuilder, fieldMap,
+        var initializerLocal = GenericClassMethodEmitter.CreateMethodLocalManager(local, resolver, typeBuilder, fieldMap,
             currentTypeTemplate: typeTemplate);
 
         foreach (var (memberId, expression) in initializers)
@@ -419,7 +418,7 @@ public static partial class GenericClassSpecializer
         ctorIL.Emit(OpCodes.Call, parentCtor);
 
         // 初始化所有字段为默认值
-        foreach (var (fieldName, fieldBuilder) in fieldMap)
+        foreach (var (_, fieldBuilder) in fieldMap)
         {
             // 静态字段不能经实例写入（stfld 对静态字段生成的 IL 无效）；
             // 有外壳时静态字段本就不在 fieldMap 中，这里只需排除退回路径。
@@ -453,7 +452,7 @@ public static partial class GenericClassSpecializer
         TypeBuilder typeBuilder,
         Dictionary<string, FieldBuilder> fieldMap)
     {
-        var initializerLocal = CreateMethodLocalManager(local, resolver, typeBuilder, fieldMap,
+        var initializerLocal = GenericClassMethodEmitter.CreateMethodLocalManager(local, resolver, typeBuilder, fieldMap,
             currentTypeTemplate: typeTemplate);
         foreach (var (memberId, expression) in typeTemplate.Variates)
         {
@@ -490,7 +489,7 @@ public static partial class GenericClassSpecializer
     /// <summary>
     /// 生成实例方法（两遍：先声明并预登记所有 MethodBuilder，再生成方法体）
     /// </summary>
-    private sealed record SpecializedMethodDeclaration(
+    internal sealed record SpecializedMethodDeclaration(
         FuncLangValue FuncValue,
         MethodBuilder MethodBuilder,
         Type[] ParamTypes,

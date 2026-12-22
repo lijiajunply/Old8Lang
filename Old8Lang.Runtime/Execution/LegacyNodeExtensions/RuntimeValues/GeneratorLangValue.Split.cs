@@ -3,9 +3,7 @@ using Old8Lang.AST.Visitor;
 
 namespace Old8Lang.AST.Expression.Generators;
 
-/// <summary>
-/// GeneratorLangValue 的执行/编译辅助实现（原位于 AST 目录，阶段 1 迁出）。
-/// </summary>
+/// <summary>GeneratorLangValue 的执行辅助入口（可调用对象执行）。</summary>
 public partial class GeneratorLangValue
 {
     /// <summary>

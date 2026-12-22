@@ -1,8 +1,3 @@
-using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.Value;
-using Old8Lang.Bytecode;
-using Old8Lang.Hosting;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Functions;
 
@@ -18,33 +13,17 @@ namespace Old8Lang.Tests.Conformance.Language.Migrated.Compiler.Functions;
 /// </summary>
 public class ClassMethodNestedNamedFunctionLocalCaptureTests
 {
-    private static int RunInterpreterInt(string code)
+    private static int RunModeInt(ExecutionMode mode, string code)
     {
-        var host = new Old8HostBuilder().Build();
-        var interpreter = host.CreateInterpreter();
-        interpreter.Build(code).Run(interpreter.Manager);
-        return Assert.IsType<IntLangValue>(interpreter.Manager.GetValue(new LangId("result"))).Value;
+        var output = MigratedConformanceBridge.ThrowingRun(mode, code + "\nPrintLine(result)");
+        return int.Parse(output.Trim());
     }
 
-    private static int RunIlInt(string code)
-    {
-        var host = new Old8HostBuilder().Build();
-        var interpreter = host.CreateInterpreter();
-        var action = Old8Lang.Compiler.Compiler.Compile(
-            interpreter.Build(code), "class_method_named_capture_test.old8", interpreter);
-        action();
-        return Assert.IsType<IntLangValue>(interpreter.Manager.GetValue(new LangId("result"))).Value;
-    }
+    private static int RunInterpreterInt(string code) => RunModeInt(ExecutionMode.Interpreter, code);
 
-    private static int RunVmInt(string code)
-    {
-        var host = new Old8HostBuilder().Build();
-        var interpreter = host.CreateInterpreter();
-        var bytecode = new BytecodeCompiler().Compile(interpreter.Build(code));
-        var vm = new Bytecode.VM.VirtualMachine(bytecode);
-        vm.Execute();
-        return Convert.ToInt32(vm.GetGlobalVariable("result"));
-    }
+    private static int RunIlInt(string code) => RunModeInt(ExecutionMode.Il, code);
+
+    private static int RunVmInt(string code) => RunModeInt(ExecutionMode.Vm, code);
 
     public static IEnumerable<object[]> LocalCaptureCases()
     {

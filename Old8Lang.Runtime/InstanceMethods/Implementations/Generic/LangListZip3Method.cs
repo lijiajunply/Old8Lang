@@ -119,7 +119,7 @@ public class LangListZip3Method : BaseLangListMethod, IIlNativeValueInstanceMeth
         return typeof(List<object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         var items = GetItemsForVM(instance);
 
@@ -136,7 +136,7 @@ public class LangListZip3Method : BaseLangListMethod, IIlNativeValueInstanceMeth
 
         for (int i = 0; i < minLength; i++)
         {
-            result.Add(new object?[] { items[i], secondItems[i], thirdItems[i] });
+            result.Add(new[] { items[i], secondItems[i], thirdItems[i] });
         }
 
         return result;
@@ -147,7 +147,7 @@ public class LangListZip3Method : BaseLangListMethod, IIlNativeValueInstanceMeth
     /// </summary>
     private static TupleLangValue CreateTupleWithValues(params LangValueType[] values)
     {
-        var tuple = new TupleLangValue([.. values.Cast<LangExpression>()]);
+        var tuple = new TupleLangValue([.. values]);
         foreach (var value in values)
         {
             tuple.ItemValues.Add(value);

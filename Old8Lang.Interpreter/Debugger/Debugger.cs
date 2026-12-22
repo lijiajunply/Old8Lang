@@ -164,7 +164,6 @@ public class Debugger
     /// <summary>
     /// 启动调试
     /// </summary>
-    /// <param name="filePath">文件路径</param>
     public void StartDebugging(string filePath)
     {
         State = DebuggerState.Running;
@@ -217,9 +216,9 @@ public class Debugger
     /// </summary>
     /// <param name="statement">要执行的语句</param>
     /// <param name="manager">变量管理器</param>
-    /// <param name="filePath">文件路径</param>
-    /// <param name="currentFunction">当前函数名</param>
     /// <returns>是否应该暂停执行</returns>
+    /// <param name="currentFunction">参数。</param>
+    /// <param name="filePath">参数。</param>
     public bool CheckStatementExecution(OldStatement statement, VariateManager manager, string filePath,
         string? currentFunction = null)
     {
@@ -261,9 +260,9 @@ public class Debugger
     /// </summary>
     /// <param name="functionName">函数名</param>
     /// <param name="manager">变量管理器</param>
-    /// <param name="filePath">文件路径</param>
-    /// <param name="position">位置信息</param>
     /// <returns>是否应该暂停执行</returns>
+    /// <param name="filePath">参数。</param>
+    /// <param name="position">参数。</param>
     public bool CheckFunctionCall(string functionName, VariateManager manager, string filePath, SourcePosition position)
     {
         // 检查函数断点
@@ -284,9 +283,9 @@ public class Debugger
     /// 进入函数
     /// </summary>
     /// <param name="functionName">函数名</param>
-    /// <param name="filePath">文件路径</param>
-    /// <param name="position">位置信息</param>
     /// <param name="manager">变量管理器</param>
+    /// <param name="filePath">参数。</param>
+    /// <param name="position">参数。</param>
     public void EnterFunction(string functionName, string filePath, SourcePosition position, VariateManager manager)
     {
         var frame = new StackFrame
@@ -314,8 +313,8 @@ public class Debugger
     /// 处理错误
     /// </summary>
     /// <param name="exception">异常</param>
-    /// <param name="position">位置信息</param>
-    /// <param name="currentFunction">当前函数名</param>
+    /// <param name="currentFunction">参数。</param>
+    /// <param name="position">参数。</param>
     public void HandleError(Exception exception, SourcePosition position, string? currentFunction = null)
     {
         State = DebuggerState.Error;
@@ -326,8 +325,6 @@ public class Debugger
     /// 检查单步执行条件
     /// </summary>
     /// <param name="stepType">单步类型</param>
-    /// <param name="position">位置信息</param>
-    /// <param name="currentFunction">当前函数名</param>
     /// <returns>是否应该暂停</returns>
     private bool CheckStepping(StepType stepType)
     {
@@ -368,8 +365,6 @@ public class Debugger
     /// 更新当前上下文信息
     /// </summary>
     /// <param name="manager">变量管理器</param>
-    /// <param name="filePath">文件路径</param>
-    /// <param name="currentFunction">当前函数名</param>
     private void UpdateCurrentContext(VariateManager manager)
     {
         // 更新监视变量

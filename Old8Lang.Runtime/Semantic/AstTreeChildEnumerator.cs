@@ -99,8 +99,7 @@ internal static class AstTreeChildEnumerator
             {
                 value = property.GetValue(node);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is TargetInvocationException or AmbiguousMatchException or ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
                 continue;
             }
 
@@ -114,8 +113,7 @@ internal static class AstTreeChildEnumerator
             {
                 value = field.GetValue(node);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is TargetInvocationException or AmbiguousMatchException or ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
                 continue;
             }
 
@@ -182,6 +180,7 @@ internal static class AstTreeChildEnumerator
     internal static IEnumerable<object> GetChildren(object node)
         => GetChildren(node, expandUnlisted: null);
 
+    /// <param name="node">参数。</param>
     /// <param name="expandUnlisted">
     /// 对不属于 <see cref="IOldLangTree"/> 的集合元素或其它值的补充展开（例如 select 分支）；
     /// 返回 null 表示不展开。
@@ -204,8 +203,7 @@ internal static class AstTreeChildEnumerator
             {
                 value = property.GetValue(node);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is TargetInvocationException or AmbiguousMatchException or ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
                 continue;
             }
 
@@ -227,8 +225,7 @@ internal static class AstTreeChildEnumerator
             {
                 value = field.GetValue(node);
             }
-            catch
-            {
+            catch (Exception caughtException) when (caughtException is TargetInvocationException or AmbiguousMatchException or ReflectionTypeLoadException or MemberAccessException or ArgumentException or NotSupportedException or InvalidOperationException or TypeLoadException) {
                 continue;
             }
 

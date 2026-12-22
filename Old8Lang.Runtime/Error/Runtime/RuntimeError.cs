@@ -117,7 +117,6 @@ public class RuntimeError : Old8Exception
             errorCode,
             message,
             position,
-            null,
             suggestion: suggestion,
             innerException: innerException)
     {

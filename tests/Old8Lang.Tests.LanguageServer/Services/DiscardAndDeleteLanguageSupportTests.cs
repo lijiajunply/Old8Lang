@@ -25,8 +25,7 @@ public class DiscardAndDeleteLanguageSupportTests : IDisposable
         {
             Directory.Delete(_root, recursive: true);
         }
-        catch
-        {
+        catch (Exception caughtException) when (caughtException is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException or ObjectDisposedException) {
             // 忽略清理失败
         }
     }
@@ -65,7 +64,9 @@ public class DiscardAndDeleteLanguageSupportTests : IDisposable
         var parser = new LangParser.LangParser(tokens, code, "discard_del.old8");
         var program = parser.ParseProgram();
 
-        Assert.NotNull(program); Assert.IsAssignableFrom<object>(program);
+        Assert.NotNull(program);
+        Assert.NotEmpty(program.OtherStatements);
+        Assert.True(program.OtherStatements.Count >= 4);
     }
 
     [Fact]

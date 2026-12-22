@@ -27,7 +27,7 @@ public class BytecodeAsyncGeneratorLangValue(int asyncGeneratorId, VirtualMachin
     public LangValueType? Current { get; private set; }
 
     /// <summary>异步生成器是否已完成</summary>
-    public bool IsCompleted { get; private set; } = false;
+    public bool IsCompleted { get; private set; }
 
     /// <summary>取消令牌源</summary>
     private CancellationTokenSource? _cancellationTokenSource = new();
@@ -133,7 +133,7 @@ public class BytecodeAsyncGeneratorLangValue(int asyncGeneratorId, VirtualMachin
         {
             Close(false);
         }
-        catch
+        catch (Exception caughtException) when (caughtException is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
         {
             // 枚举器释放路径上已有异常优先，清理错误不遮蔽原异常
         }
@@ -172,7 +172,7 @@ public class BytecodeAsyncGeneratorLangValue(int asyncGeneratorId, VirtualMachin
     public override object GetValue() => this;
 
     public IAsyncEnumerable<object?> EnumerateAsync(CancellationToken cancellationToken) =>
-        LazySequenceRuntime.GuardSingleShotAsync<object?>(
+        LazySequenceRuntime.GuardSingleShotAsync(
             this,
             () => EnumerateUnwrappedAsync(cancellationToken),
             Position);

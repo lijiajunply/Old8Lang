@@ -21,11 +21,12 @@ public static class DslPluginInstaller
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(dependencies);
         ArgumentNullException.ThrowIfNull(packageRoots);
+        var roots = packageRoots.ToArray();
 
         foreach (var dependency in dependencies)
         {
             builder.RegisterDsl(DslPluginLoader.Load(
-                packageRoots,
+                roots,
                 dependency.PackageId,
                 dependency.Version,
                 dependency.EntryAssembly,

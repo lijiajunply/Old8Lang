@@ -62,7 +62,7 @@ public class DictToListMethod : BaseInstanceMethod
         var result = new List<object?>();
         foreach (var (key, value) in dict.Value)
         {
-            result.Add(new object?[] { IlValueBridge.Unwrap(key), IlValueBridge.Unwrap(value) });
+            result.Add(new[] { IlValueBridge.Unwrap(key), IlValueBridge.Unwrap(value) });
         }
 
         return result;
@@ -75,7 +75,7 @@ public class DictToListMethod : BaseInstanceMethod
         return typeof(List<object?>);
     }
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
+    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
         if (instance is Dictionary<object, object> dict)
         {
@@ -83,7 +83,7 @@ public class DictToListMethod : BaseInstanceMethod
 
             foreach (var (key, value) in dict)
             {
-                list.Add(new object[] { key, value });
+                list.Add(new[] { key, value });
             }
 
             return list.ToArray();
@@ -92,7 +92,7 @@ public class DictToListMethod : BaseInstanceMethod
         {
             var list = new List<object>();
             foreach (var (key, value) in langDict.Value)
-                list.Add(new object?[] { IlValueBridge.Unwrap(key), IlValueBridge.Unwrap(value) });
+                list.Add(new[] { IlValueBridge.Unwrap(key), IlValueBridge.Unwrap(value) });
             return list.ToArray();
         }
         throw new ArgumentException("实例必须是 Dictionary 类型");
