@@ -6,7 +6,7 @@ using Old8Lang.Error;
 
 namespace Old8Lang.Runtime.IlSupport;
 
-public static partial class IlBuiltInBridge
+internal static class IlBuiltInErrorAndAssertHelper
 {
     public static object? InvokeErrorStatic(string owner, string method, object?[] arguments,
         KeyValuePair<string, object?>[] namedArguments, SourcePosition position)
@@ -20,21 +20,8 @@ public static partial class IlBuiltInBridge
         throw new AttributeError(position, method, owner, isMethod: true);
     }
 
-    public static object? ThrowInvalidOperation(string message, SourcePosition position) =>
-        throw new InvalidOperationError(position, message);
-
-    public static object? ThrowMethodNotFound(string className, string methodName, SourcePosition position) =>
-        throw new MethodNotFoundError(position, methodName, className);
-
-    public static object? ThrowAttributeError(string typeName, string memberName, SourcePosition position) =>
-        throw new AttributeError(position, memberName, typeName);
-
-    public static object? ThrowFieldNotDeclared(string className, string memberName, SourcePosition position) =>
-        throw new FieldNotDeclaredError(new NullLangValue(position), memberName, className);
-
-    public static object? InvokeAssert(string methodName, object?[] arguments, SourcePosition position)
-    {
-        return methodName switch
+    public static object? InvokeAssert(string methodName, object?[] arguments, SourcePosition position) =>
+        methodName switch
         {
             "Equal" or "AssertEqual" => IlFastBuiltIns.AssertEqual(
                 arguments.Length > 0 ? arguments[0] : null,
@@ -54,9 +41,8 @@ public static partial class IlBuiltInBridge
             "GreaterOrEqual" or "AssertGreaterOrEqual" => AssertCompare(arguments, static (a, b) => a >= b, ">="),
             "Less" or "AssertLess" => AssertCompare(arguments, static (a, b) => a < b, "<"),
             "LessOrEqual" or "AssertLessOrEqual" => AssertCompare(arguments, static (a, b) => a <= b, "<="),
-            _ => InvokeGlobal("Assert" + methodName, arguments, position)
+            _ => IlBuiltInBridge.InvokeGlobal("Assert" + methodName, arguments, position)
         };
-    }
 
     private static object? AssertNotEqual(object?[] arguments, SourcePosition position)
     {

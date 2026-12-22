@@ -4,7 +4,7 @@
   "entries": [
     {
       "path": "Old8Lang.Benchmarks/Benchmarks/CrossMode/CrossModeBaselineRunner.cs",
-      "lines": 650
+      "lines": 644
     },
     {
       "path": "Old8Lang.Benchmarks/Benchmarks/CrossMode/Phase5WorkloadRunner.cs",
@@ -24,23 +24,15 @@
     },
     {
       "path": "Old8Lang.Benchmarks/Benchmarks/VM/Reports/VMPerformanceReport.cs",
-      "lines": 1339
+      "lines": 1338
     },
     {
       "path": "Old8Lang.Benchmarks/Tools/ClosureAppBenchmarkRunner.cs",
-      "lines": 641
+      "lines": 640
     },
     {
       "path": "Old8Lang.Benchmarks/Tools/CompileChurnRunner.cs",
       "lines": 745
-    },
-    {
-      "path": "Old8Lang.Compiler/Visitors/CompilerVisitor.ExpressionsAndValues.OverloadAndInitBinding.cs",
-      "lines": 1457
-    },
-    {
-      "path": "Old8Lang.Compiler/Visitors/CompilerVisitor.Statements.DeletionSliceAndControlStatements.cs",
-      "lines": 1581
     },
     {
       "path": "Old8Lang.Concurrency/Concurrency/ResourceManager.cs",
@@ -64,7 +56,7 @@
     },
     {
       "path": "Old8Lang.Ide.Core/Lsp/LspClient.cs",
-      "lines": 1592
+      "lines": 1589
     },
     {
       "path": "Old8Lang.Ide.Core/Ui/IdeCommandRegistry.cs",
@@ -76,19 +68,15 @@
     },
     {
       "path": "Old8Lang.Ide.Core/Workspace/WorkspaceService.cs",
-      "lines": 953
-    },
-    {
-      "path": "Old8Lang.Interpreter/Visitors/InterpreterVisitor.Expressions.cs",
-      "lines": 1153
+      "lines": 948
     },
     {
       "path": "Old8Lang.Modules.Official/WebApiServerBinding.cs",
-      "lines": 691
+      "lines": 687
     },
     {
       "path": "Old8Lang.ProjectSystem/Templates/TemplatePlanner.cs",
-      "lines": 665
+      "lines": 664
     },
     {
       "path": "Old8Lang.ProjectSystem/Templates/TemplateStore.cs",
@@ -100,7 +88,7 @@
     },
     {
       "path": "Old8Lang.Runtime/AST/Expression/AnyValues/AnyLangValue.cs",
-      "lines": 1709
+      "lines": 1706
     },
     {
       "path": "Old8Lang.Runtime/AST/Expression/AnyValues/TypeTemplate.cs",
@@ -108,7 +96,7 @@
     },
     {
       "path": "Old8Lang.Runtime/AST/Expression/LangValueType.cs",
-      "lines": 826
+      "lines": 825
     },
     {
       "path": "Old8Lang.Runtime/AST/Expression/StaticValues/AssertClassLangValue.cs",
@@ -127,28 +115,24 @@
       "lines": 790
     },
     {
-      "path": "Old8Lang.Runtime/AST/Visitor/TypeInferenceVisitor.ExpressionsAndValues.cs",
-      "lines": 1091
-    },
-    {
       "path": "Old8Lang.Runtime/Contracts/ContractBinder.cs",
       "lines": 1254
     },
     {
       "path": "Old8Lang.Runtime/Debugging/DebugExpressionEvaluator.cs",
-      "lines": 812
+      "lines": 811
     },
     {
       "path": "Old8Lang.Runtime/Error/Enhanced/LangErrorBridge.cs",
-      "lines": 706
+      "lines": 648
     },
     {
       "path": "Old8Lang.Runtime/Error/Enhanced/LangErrorCore.cs",
-      "lines": 1327
+      "lines": 1318
     },
     {
       "path": "Old8Lang.Runtime/Error/Enhanced/LangErrorFactory.cs",
-      "lines": 913
+      "lines": 910
     },
     {
       "path": "Old8Lang.Runtime/Error/Semantics/TryElseDefiniteAssignmentValidator.cs",
@@ -165,10 +149,6 @@
     {
       "path": "Old8Lang.Runtime/Execution/LegacyNodeExtensions/ControlFlow/TryStatementRuntimeExtensions.cs",
       "lines": 746
-    },
-    {
-      "path": "Old8Lang.Runtime/Execution/LegacyNodeExtensions/Declarations/ClassInitRuntimeExtensions.cs",
-      "lines": 1178
     },
     {
       "path": "Old8Lang.Runtime/Execution/Linq/LinqQueryExecutor.cs",
@@ -188,27 +168,23 @@
     },
     {
       "path": "Old8Lang.Runtime/GlobalFunctions/Implementations/JsonFunction.cs",
-      "lines": 1464
+      "lines": 1278
     },
     {
       "path": "Old8Lang.Runtime/InstanceMethods/Core/ExtensionMethodWrapper.cs",
-      "lines": 821
-    },
-    {
-      "path": "Old8Lang.Runtime/InstanceMethods/Core/IlNativeCollectionBridge.cs",
-      "lines": 658
+      "lines": 720
     },
     {
       "path": "Old8Lang.Runtime/InstanceMethods/Core/IlValueBridge.cs",
-      "lines": 746
+      "lines": 715
     },
     {
       "path": "Old8Lang.Runtime/InstanceMethods/Core/InstanceMethodRegistry.cs",
-      "lines": 667
+      "lines": 664
     },
     {
       "path": "Old8Lang.Runtime/Interpreter/VariateManager.cs",
-      "lines": 1204
+      "lines": 1203
     },
     {
       "path": "Old8Lang.Runtime/ModuleSystem/Core/ModuleSystemService.cs",
@@ -240,7 +216,7 @@
     },
     {
       "path": "Old8Lang.Runtime/Semantic/StaticSemanticAnalyzer.cs",
-      "lines": 1229
+      "lines": 1228
     },
     {
       "path": "Old8Lang.Runtime/TypeSystem/GenericConstraintValidator.cs",
@@ -268,7 +244,7 @@
     },
     {
       "path": "Old8Lang.Syntax/LangParser/Parsers/FunctionParser.cs",
-      "lines": 1293
+      "lines": 1292
     },
     {
       "path": "Old8Lang.Syntax/LangParser/Parsers/PrimaryParser.LambdaAndTuple.cs",
@@ -288,19 +264,15 @@
     },
     {
       "path": "Old8Lang.Syntax/LangParser/Parsers/StatementParser.Main.cs",
-      "lines": 806
-    },
-    {
-      "path": "Old8Lang.VirtualMachine/VM/Instructions/VirtualMachine.Instructions.Exception.cs",
-      "lines": 1887
+      "lines": 805
     },
     {
       "path": "Old8Lang.VirtualMachine/VM/VirtualMachine.Core.FrameLoopAndBuffers.cs",
-      "lines": 1451
+      "lines": 1442
     },
     {
       "path": "libs/Old8Lang.NetLib/WebApiHttpServer.cs",
-      "lines": 660
+      "lines": 659
     },
     {
       "path": "libs/Old8LangLib/MathLib.cs",
@@ -312,7 +284,7 @@
     },
     {
       "path": "tests/Old8Lang.Tests.Backends/Compiler/Async/AwaitInterleavingMatrixTests.cs",
-      "lines": 836
+      "lines": 778
     },
     {
       "path": "tests/Old8Lang.Tests.Backends/Interpreter/Async/AsyncStreamTests.cs",
@@ -376,11 +348,11 @@
     },
     {
       "path": "tests/Old8Lang.Tests.Conformance/Api/ApiVectorModuleConformanceTests.cs",
-      "lines": 653
+      "lines": 652
     },
     {
       "path": "tests/Old8Lang.Tests.Conformance/Infrastructure/BackendAdapters.cs",
-      "lines": 933
+      "lines": 875
     },
     {
       "path": "tests/Old8Lang.Tests.Conformance/Infrastructure/ConformanceModels.cs",
@@ -436,27 +408,19 @@
     },
     {
       "path": "tests/Old8Lang.Tests.Conformance/Language/Migrated/Baseline/ExceptionBaselineCrossModeTests.cs",
-      "lines": 1436
+      "lines": 1425
     },
     {
       "path": "tests/Old8Lang.Tests.Conformance/Language/Migrated/Compiler/AdvancedSemantics/UnionCrossModeTests.cs",
-      "lines": 804
-    },
-    {
-      "path": "tests/Old8Lang.Tests.Conformance/Language/Migrated/Compiler/Collections/Advanced/NativeCollectionMethodBridgeTests.cs",
-      "lines": 621
-    },
-    {
-      "path": "tests/Old8Lang.Tests.Conformance/Language/Migrated/Compiler/CrossModeDefectsRetainedTests.cs",
-      "lines": 609
+      "lines": 774
     },
     {
       "path": "tests/Old8Lang.Tests.Conformance/Language/Migrated/Compiler/Semantics/SemanticsReviewRegressionTests.cs",
-      "lines": 658
+      "lines": 640
     },
     {
       "path": "tests/Old8Lang.Tests.Conformance/Language/Migrated/Errors/ErrorFoundationCrossModeTests.Business.cs",
-      "lines": 716
+      "lines": 715
     },
     {
       "path": "tests/Old8Lang.Tests.Conformance/Language/Migrated/Errors/TryElseS5CrossModeTests.cs",
@@ -464,7 +428,7 @@
     },
     {
       "path": "tests/Old8Lang.Tests.Conformance/Language/Migrated/VirtualMachine/Modules/ImportedSuperCrossModeTests.cs",
-      "lines": 819
+      "lines": 797
     },
     {
       "path": "tests/Old8Lang.Tests.Conformance/Language/PatternsQuery/PatternQueryConformanceTests.cs",
@@ -477,10 +441,6 @@
     {
       "path": "tests/Old8Lang.Tests.Conformance/Language/Types/ModulesTypesConformanceTests.cs",
       "lines": 1180
-    },
-    {
-      "path": "tests/Old8Lang.Tests.Integration/Benchmarks/VMPerformanceReportTests.cs",
-      "lines": 601
     },
     {
       "path": "tests/Old8Lang.Tests.Integration/Ide/IdeContextAndToolResolutionTests.cs",
@@ -516,15 +476,15 @@
     },
     {
       "path": "tests/Old8Lang.Tests.Integration/ProjectSystem/RemoteTemplatePackageG5Tests.cs",
-      "lines": 910
+      "lines": 908
     },
     {
       "path": "tests/Old8Lang.Tests.Integration/ProjectSystem/WebApiCrossModeContractTests.cs",
-      "lines": 771
+      "lines": 770
     },
     {
       "path": "tests/Old8Lang.Tests.Integration/ProjectSystem/WebApiTemplateEndToEndTests.cs",
-      "lines": 635
+      "lines": 630
     },
     {
       "path": "tests/Old8Lang.Tests.LanguageServer/Completion/Context/CompletionHandler_ContextAwareTests.cs",
@@ -548,23 +508,19 @@
     },
     {
       "path": "tests/Old8Lang.Tests.LanguageServer/Services/ReadOnlySemanticModelTests.cs",
-      "lines": 1217
+      "lines": 1214
     },
     {
       "path": "tests/Old8Lang.Tests.Parser/Declarations/InterfaceAbstractClassInteractionTests.cs",
-      "lines": 688
+      "lines": 687
     },
     {
       "path": "tests/Old8Lang.Tests.Parser/Expressions/AdvancedOperatorsTests.cs",
-      "lines": 645
-    },
-    {
-      "path": "tests/Old8Lang.Tests.Parser/Expressions/CollectionFunctionCallsTests.cs",
-      "lines": 601
+      "lines": 644
     },
     {
       "path": "tests/Old8Lang.Tests.Parser/Expressions/ExpressionParserTests.cs",
-      "lines": 826
+      "lines": 825
     },
     {
       "path": "tests/Old8Lang.Tests.Parser/Expressions/PrimaryParserTests.cs",

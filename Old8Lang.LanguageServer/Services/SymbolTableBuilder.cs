@@ -515,4 +515,30 @@ public partial class SymbolTableBuilder(string uri, List<LangToken>? tokens = nu
         return required;
     }
 
+    private SourceLocation CreateBlockRange(BlockStatement block, SourcePosition fallbackStart) =>
+        SymbolTableRangeAndDocHelper.CreateBlockRange(uri, block, fallbackStart);
+
+    private SourceLocation CreateDeclarationBlockRange(SourcePosition declStart, BlockStatement block) =>
+        SymbolTableRangeAndDocHelper.CreateDeclarationBlockRange(uri, declStart, block);
+
+    private SourceLocation CreateLambdaRange(LambdaExpression lambda) =>
+        SymbolTableRangeAndDocHelper.CreateLambdaRange(uri, _tokens, lambda);
+
+    private SourceLocation CreateLocation(SourcePosition primary, int length, SourcePosition fallback = default) =>
+        SymbolTableRangeAndDocHelper.CreateLocation(uri, primary, length, fallback);
+
+    private DocCommentInfo? FindDocCommentForMember(string memberName) =>
+        SymbolTableRangeAndDocHelper.FindDocCommentForMember(_tokens, _currentClassStartTokenIndex, _currentClassEndTokenIndex, memberName);
+
+    private void FindClassTokenRange(string className) =>
+        (_currentClassStartTokenIndex, _currentClassEndTokenIndex) = SymbolTableRangeAndDocHelper.FindClassTokenRange(_tokens, className);
+
+    private void VisitNativeStatement(NativeStatement nativeStatement, SymbolScope scope) =>
+        SymbolTableExternalDeclarationHelper.VisitNativeStatement(uri, nativeStatement, scope);
+
+    private void VisitExternStatement(ExternStatement externStatement, SymbolScope scope) =>
+        SymbolTableExternalDeclarationHelper.VisitExternStatement(uri, externStatement, scope);
+
+    private void VisitImportStatement(ImportStatement importStatement, SymbolScope scope) =>
+        SymbolTableExternalDeclarationHelper.VisitImportStatement(uri, importStatement, scope);
 }

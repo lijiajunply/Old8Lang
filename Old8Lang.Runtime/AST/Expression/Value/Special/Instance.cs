@@ -36,7 +36,7 @@ public partial class Instance : LangValueType
     public LangValueType FromClassToResult(LangValueType baseLangValue, VariateManager? manager = null)
     {
         // 1. 首先尝试通过实例方法注册器执行（新系统）
-        if (TryExecuteInstanceMethod(baseLangValue, manager ?? new VariateManager(), out var instanceMethodResult))
+        if (this.TryExecuteInstanceMethod(baseLangValue, manager ?? new VariateManager(), out var instanceMethodResult))
         {
             return instanceMethodResult;
         }

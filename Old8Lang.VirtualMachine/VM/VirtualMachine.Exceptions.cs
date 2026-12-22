@@ -480,6 +480,15 @@ public partial class VirtualMachine
 
         return true;
     }
+
+    private bool IsExceptionTypeMatch(object? exceptionValue, string? expectedType,
+        BytecodeFile? definingFile = null) =>
+        VmExceptionTypeMatcher.IsMatch(
+            _bytecodeFile,
+            (instance, expected, file) => TryMatchBusinessExceptionType(instance, expected, null, file),
+            exceptionValue,
+            expectedType,
+            definingFile);
 }
 
 /// <summary>

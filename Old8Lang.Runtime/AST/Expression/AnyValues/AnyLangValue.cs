@@ -411,7 +411,7 @@ public partial class AnyLangValue : LangValueType
     /// <summary>
     /// 执行方法
     /// </summary>
-    protected LangValueType ExecuteMethod(LangMethodInfo methodInfo, List<LangExpression> arguments,
+    protected internal LangValueType ExecuteMethod(LangMethodInfo methodInfo, List<LangExpression> arguments,
         List<NamedArgument>? namedArgs, VariateManager manager, SourcePosition? callPosition = null)
     {
         var outerFieldsModifiedBySetField = new HashSet<string>(FieldsModifiedBySetField);

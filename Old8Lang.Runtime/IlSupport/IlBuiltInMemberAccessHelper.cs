@@ -10,7 +10,7 @@ using Old8Lang.Interpreter;
 
 namespace Old8Lang.Runtime.IlSupport;
 
-public static partial class IlBuiltInBridge
+internal static class IlBuiltInMemberAccessHelper
 {
     public static object? GetMember(
         object? receiver,
@@ -164,5 +164,4 @@ public static partial class IlBuiltInBridge
 
         return classInstance;
     }
-
 }

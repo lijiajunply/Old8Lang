@@ -4,9 +4,9 @@ using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.Runtime;
 
-public static partial class RecordRuntime
+internal static class IlRecordInstanceRuntimeHelper
 {
-    private static bool TryGetRecordPositionalItems(IlClassInstance record,
+    public static bool TryGetPositionalItems(IlClassInstance record,
         out IReadOnlyList<object?> items, out string? typeName)
     {
         typeName = record.ClassName;
@@ -15,10 +15,10 @@ public static partial class RecordRuntime
         return true;
     }
 
-    private static IReadOnlyList<(string Name, string Type)> GetIlRecordFieldDefinitions(IlClassInstance record) =>
+    public static IReadOnlyList<(string Name, string Type)> GetFieldDefinitions(IlClassInstance record) =>
         [.. (record.RecordFields ?? []).Select(field => (field.Name, field.Type))];
 
-    private static bool TryGetIlRecordField(IlClassInstance record, string fieldName, out object? value)
+    public static bool TryGetField(IlClassInstance record, string fieldName, out object? value)
     {
         var fields = record.RecordFields;
         if (fields is null || !fields.Any(field => string.Equals(field.Name, fieldName, StringComparison.Ordinal)))
@@ -31,7 +31,7 @@ public static partial class RecordRuntime
         return true;
     }
 
-    private static object ApplyIlRecordUpdates(IlClassInstance clone, string[] names, object?[] values,
+    public static object ApplyUpdates(IlClassInstance clone, string[] names, object?[] values,
         SourcePosition position)
     {
         var fields = clone.RecordFields ?? [];
@@ -45,7 +45,7 @@ public static partial class RecordRuntime
                     $"record 不存在可更新的主字段 '{names[index]}'（不允许更新计算属性或未知成员）");
             }
 
-            if (!MatchesDeclaredType(field.Type, values[index]))
+            if (!RecordRuntime.MatchesDeclaredType(field.Type, values[index]))
             {
                 throw new InvalidOperationError(position,
                     $"record 字段 '{names[index]}' 类型为 {field.Type}，不能更新为 {values[index]?.GetType().Name ?? "null"}");

@@ -1,4 +1,6 @@
 <Project>
+  <Import Project="$(MSBuildThisFileDirectory)../Directory.Build.targets" />
+
   <!-- Shared 是普通工具库，只有显式导入 TestPackages.props 的项目才是可发现测试项目。 -->
   <Target Name="O8ValidateTestProjectShape" BeforeTargets="Build" Condition="'$(IsTestProject)' == 'true'">
     <Error Condition="!Exists('$(MSBuildThisFileDirectory)TestFiles')"

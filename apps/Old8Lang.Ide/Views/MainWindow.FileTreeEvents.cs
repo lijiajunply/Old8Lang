@@ -10,6 +10,7 @@ using Avalonia.VisualTree;
 using Old8Lang.Ide.Core.Documents;
 using Old8Lang.Ide.Core.Workspace;
 using Old8Lang.Ide.ViewModels;
+using Old8Lang.Ide.Views.Dialogs;
 
 namespace Old8Lang.Ide.Views;
 
@@ -430,7 +431,8 @@ partial class MainWindow
         var title = autoAppendOld8 ? "新建 Old8Lang 文件" : "新建文件";
         var placeholder = autoAppendOld8 ? "例如 helper.old8 或 utils/math（自动补全 .old8）" : "例如 README.md 或 config.json";
 
-        await ShowInputPromptDialogAsync(
+        await InputPromptDialogHelper.ShowAsync(
+            this,
             title: title,
             subtitle: $"目标目录：{relDir}",
             initialValue: string.Empty,
@@ -453,7 +455,8 @@ partial class MainWindow
         }
 
         var relDir = _vm.GetRelativePath(targetDirectory);
-        await ShowInputPromptDialogAsync(
+        await InputPromptDialogHelper.ShowAsync(
+            this,
             title: "新建目录",
             subtitle: $"目标目录：{relDir}",
             initialValue: string.Empty,
@@ -471,7 +474,8 @@ partial class MainWindow
     {
         if (_vm is null || _vm.IsWorkspaceRoot(node.FullPath)) return;
 
-        await ShowInputPromptDialogAsync(
+        await InputPromptDialogHelper.ShowAsync(
+            this,
             title: node.IsDirectory ? "重命名目录" : "重命名文件",
             subtitle: $"当前路径：{_vm.GetRelativePath(node.FullPath)}",
             initialValue: node.Name,
@@ -484,4 +488,25 @@ partial class MainWindow
             });
     }
 
-} 
+    private async Task PromptDeleteNodeAsync(FileTreeNode node)
+    {
+        if (_vm is null || _vm.IsWorkspaceRoot(node.FullPath)) return;
+
+        var kindLabel = node.IsDirectory ? "目录及其所有子项" : "文件";
+        var confirmed = await ShowConfirmDialogAsync(
+            title: node.IsDirectory ? "删除目录" : "删除文件",
+            message: $"确定要删除{kindLabel} “{node.Name}” 吗？\n路径：{_vm.GetRelativePath(node.FullPath)}\n\n此操作将直接从磁盘移除，无法撤销。",
+            confirmLabel: "删除");
+
+        if (!confirmed) return;
+
+        try
+        {
+            await _vm.DeleteWorkspaceNodeAsync(node.FullPath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException or TimeoutException or ObjectDisposedException or System.Text.Json.JsonException or System.Net.Sockets.SocketException or HttpRequestException or InvalidOperationException or ArgumentException)
+        {
+            _vm.StatusBarMessage = $"删除失败：{ex.Message}";
+        }
+    }
+}

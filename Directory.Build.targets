@@ -1,0 +1,12 @@
+<Project>
+  <!-- 默认仅复制本机运行时依赖，保留 IDE 伴随进程和测试脚本约定的输出路径。
+       显式指定 -r 时沿用 SDK 的目标平台和目录布局。 -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == '' and '$(NETCoreSdkPortableRuntimeIdentifier)' != ''">
+    <RuntimeIdentifier>$(NETCoreSdkPortableRuntimeIdentifier)</RuntimeIdentifier>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+  </PropertyGroup>
+  <!-- TraceEvent 在 SDK 确定 RID 前就将 Windows 原生工具作为普通文件加入了输出。 -->
+  <ItemGroup Condition="'$(RuntimeIdentifier)' != '' and !$(RuntimeIdentifier.StartsWith('win'))">
+    <None Remove="@(None->WithMetadataValue('DefiningProjectName', 'Microsoft.Diagnostics.Tracing.TraceEvent')->WithMetadataValue('Extension', '.dll'))" />
+  </ItemGroup>
+</Project>

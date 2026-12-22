@@ -43,7 +43,7 @@ public partial class AsyncGeneratorLangValue : LangValueType, ILangList
     /// <summary>
     /// 生成器是否已被提前关闭；关闭后不再推进。
     /// </summary>
-    private bool Closed { get; set; }
+    internal bool Closed { get; set; }
 
     /// <summary>
     /// 异步生成器状态枚举
@@ -231,7 +231,6 @@ public partial class AsyncGeneratorLangValue : LangValueType, ILangList
             CancellationTokenSource?.Dispose();
         }
     }
-
 }
 
 /// <summary>

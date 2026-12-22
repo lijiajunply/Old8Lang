@@ -18,7 +18,7 @@ namespace Old8Lang.Ide.ViewModels;
 /// Old8Lang Avalonia IDE 主视图模型：编排工作区、多标签文档、LSP/AST、Worker 纯构建、CLI 运行、DAP 调试与性能分析。
 /// 严格不直接引用任何执行后端或 AST 活对象。
 /// </summary>
-public partial class MainViewModel : ViewModelBase, IAsyncDisposable, ITestRunHost, IDocumentFileHost, IDocumentEditHost, IWorkspaceFolderOpenHost, IRunConfigurationHost, IStartupHost, IWorkspaceFileOperationsHost, IBreakpointEditHost, IInterpreterSessionHost, IWorkspaceBuildHost, IWorkspaceIndexStatusHost, IFormattedDocumentHost, IWorkspaceEditDocumentHost, ILanguageServiceLifecycleHost, IProjectInspectionHost, IUnifiedSearchHost, INavigationHistoryHost, ILspTextQueryHost, ILspNavigationQueryHost, ILspDocumentDecorationsHost, ILspHierarchySessionHost, IGlobalSettingsHost, ISourceNavigationHost, IDocumentFormsServiceHost, IChangeSignatureImpactHost, ICommandExecutionHost, ISessionPersistenceHost
+public partial class MainViewModel : ViewModelBase, IAsyncDisposable, ITestRunHost, IDocumentFileHost, IDocumentEditHost, IWorkspaceFolderOpenHost, IRunConfigurationHost, IStartupHost, IWorkspaceFileOperationsHost, IBreakpointEditHost, IInterpreterSessionHost, IWorkspaceBuildHost, IWorkspaceIndexStatusHost, IFormattedDocumentHost, IWorkspaceEditDocumentHost, ILanguageServiceLifecycleHost, IProjectInspectionHost, IUnifiedSearchHost, INavigationHistoryHost, ILspTextQueryHost, ILspNavigationQueryHost, ILspDocumentDecorationsHost, ILspHierarchySessionHost, IGlobalSettingsHost, ISourceNavigationHost, IDocumentFormsServiceHost, IChangeSignatureImpactHost, ICommandExecutionHost, ISessionPersistenceHost, IDebugSessionLifecycleHost
 {
     private readonly ToolPathsResolver _pathsResolver = new();
     private readonly WorkspaceService _workspaceService = new();
@@ -158,6 +158,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable, ITestRunHo
         _workspaceFileOperationsService = new WorkspaceFileOperationsService(
             _workspaceService, WorkspaceExplorer, _dapClient, _debugSessionSync, this);
         _breakpointEditService = new BreakpointEditService(_dapClient, _debugSessionSync, DebugSession, this);
+        _debugSessionLifecycleService = new DebugSessionLifecycleService(_dapClient, _lspClient, _workspaceService, _debugSession, DebugSession, _debugSessionSync, _runConfigurationService, _documentSaveService, TestExplorer, this);
         _interpreterSessionService = new InterpreterSessionService(_workspaceService, _pathsResolver, _runConfigurationService, this);
         _workspaceBuildService = new WorkspaceBuildService(_runConfigurationService, _documentSaveService, _workspaceService, _workerClient, this);
         _workspaceIndexStatusService = new WorkspaceIndexStatusService(_lspClient, this);
@@ -292,9 +293,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable, ITestRunHo
     [ObservableProperty]
     public partial string SessionStatusText { get; set; } = "解释会话: 空闲";
 
-    private sealed record PendingTestDebug(string EventsPath, string RunId, TestCaseRowViewModel Row);
     private string? _testEntryFilePath;
-    private PendingTestDebug? _pendingTestDebug;
     private string _workspaceIndexDetailText = "";
     private bool _workspaceIndexIncomplete;
 

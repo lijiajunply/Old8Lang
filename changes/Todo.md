@@ -2,6 +2,11 @@
 
 记录在各开发任务测试中发现的、与当次任务范围无关的遗留问题与后续待办。
 
+## 构建依赖审计（2026-12-22）
+
+- [ ] 评估并升级 YamlDotNet 18.1.0。NuGet 报告 [GHSA-r5w3-c3gf-w53h](https://github.com/advisories/GHSA-r5w3-c3gf-w53h)，导致默认 `python3 tools/dev_check.py` 在还原阶段因 NU1903 失败。
+- [ ] 排查架构测试 `SyntaxNodeSources_DoNotReferenceExecutionBackends` 报出的三处 AST 源码引用（Advanced/Other 与 Generators）。
+
 ## 函数规约与类型不变量审查发现（2026-12-21）
 
 - [x] **`ContractIlEmitter` / `ContractTypeRegistry` 仍位于 `Old8Lang.Runtime`，与程序集边界约定有张力**
@@ -26,9 +31,8 @@
 
 ## 职责级解耦剩余待办（2026-12-22）
 
-- [ ] **P4-01/P4-02 职责级解耦未收口**
-  - **现状**：`*.PartN.cs` 机械编号已清零，但生产代码仍有 77 个多文件 partial 类型（406 个分片文件）；IDE 已抽取 `IdeProblemListBuilder`、`DocumentFormattingService`、`TestEntryResolver`、`DebugSessionSyncService`、`BreakpointSyncPlanner`、`TestRunEventReader`、`TestDiscoveryService`、`TestRunCoordinator`、`DocumentSaveService`、`DocumentSaveAllService`、`LspDocumentSessionService`、`RunConfigurationService`、`StartupService`、`WorkspaceFileOperationsService`、`BreakpointEditService`、`InterpreterSessionService`、`WorkspaceBuildService`、`WorkspaceIndexStatusService`、`DocumentFormatService`、`WorkspaceEditDocumentBackend`、`LanguageServiceLifecycleService`、`ProjectInspectionService`、`UnifiedSearchService`、`NavigationHistoryService`、`LspTextQueryService`、`LspNavigationQueryService`、`LspDocumentDecorationsService`、`LspHierarchySessionService`、`GlobalSettingsService`、`SourceNavigationService`、`DocumentFormsService`、`ChangeSignatureImpactService`、`RecentHistoryService`、`CommandExecutionService`、`SessionPersistenceService`；`MainViewModel.DocumentCommands.cs` 已收口为命令转发/宿主接口实现（编排迁入 `WorkspaceFolderOpenService` 等服务），`DebugSessionSync.cs` 已合并入 `DebugCommands.cs`；`SettingsViewModel` 4 个 partial 已拆为快照映射/命令动作/搜索过滤/快捷键协调独立 Helper。
-  - **待办**：继续把 Compiler/VM/Interpreter/LanguageServer/Runtime partial 分片抽成独立 Emitter/Helper/Service 并删除对应 partial 分片；继续将 MainViewModel 的调试同步、测试发现/运行编排等下沉到服务或子 ViewModel，完成后更新 `task.md` P4-01/P4-02。
+- [x] **P4-01/P4-02 职责级解耦未收口**
+  - **解决**：已完成 P4-01/P4-02 职责级解耦收口（验收记录见 `changes/2026-12-21-工程规范与测试门禁治理/test.md §4.62`）：生产代码多文件 partial 类型由 77 降至 **18**（总分片 406→**269**）；Runtime 全部遗留 `*.Split.cs`（28→3→**0**，已由 `ArchitectureProjectDependencyTests` 锁死）与 `*.Il.cs`（6→**0**）清零，并拆出 `GeneratorExecutionExtensions`、`AnyLangValueReflectionExtensions`、`InstanceGlobalFunctionExtensions`、`InstanceMethodExecutionExtensions`、`IlNativeDictionaryGetOrAddHelper`、`IlRecordInstanceRuntimeHelper`、`IlBuiltInErrorAndAssertHelper`、`IlBuiltInMemberAccessHelper`；IDE 抽出 `DebugSessionLifecycleService` 与 `InputPromptDialogHelper` 收口调试/测试调试生命周期与弹窗宿主；LanguageServer 抽出 `SymbolTableRangeAndDocHelper` / `SymbolTableExternalDeclarationHelper`；Interpreter 抽出 `InterpreterOperationEvaluator` / `InterpreterDotOperationHelper`（`InterpreterVisitor.Expressions.cs` 1,154→538 行）；VM 抽出 `VmSlicingHelper` / `VmExceptionTypeMatcher` / `VmExceptionAndSuperValidationHelper` 并将 `VirtualMachine.Instructions.Exception.cs`（1,887 行）拆为 6 个 ≤ 490 行专职指令文件；`legacy-large-files.json` 基线由 148 降至 **137**；全量七项目默认档 **7,981/7,981** 全绿。
 
 - [ ] **并行全量门禁下 Backends 两个异步/并发用例瞬态失败**
   - **来源**：2026-12-21 职责级解耦验证复跑。

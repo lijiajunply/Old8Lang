@@ -4,14 +4,14 @@ using Old8Lang.Runtime.IlSupport;
 
 namespace Old8Lang.InstanceMethods.Core;
 
-public static partial class IlNativeCollectionBridge
+internal static class IlNativeDictionaryGetOrAddHelper
 {
-    private static bool TryHandleDictionaryGetOrAdd(IDictionary dict, string methodName,
+    public static bool TryHandle(IDictionary dict, string methodName,
         int argCount, object?[] arguments, out object? result)
     {
         result = null;
         if (argCount != 2 || !methodName.Equals("GetOrAdd", StringComparison.OrdinalIgnoreCase)) return false;
-        var key = UnwrapNativeArg(arguments[0]);
+        var key = IlNativeCollectionBridge.UnwrapNativeArg(arguments[0]);
         if (key is null) throw new ArgumentException("字典键不能为 null");
         lock (dict)
         {

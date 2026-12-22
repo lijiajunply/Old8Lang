@@ -2,35 +2,16 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
-using Old8Lang.Ide.Core.Workspace;
 
-namespace Old8Lang.Ide.Views;
+namespace Old8Lang.Ide.Views.Dialogs;
 
-partial class MainWindow
+/// <summary>
+/// 通用文本输入对话框帮助类（新建文件/目录、重命名等交互复用）。
+/// </summary>
+internal static class InputPromptDialogHelper
 {
-    private async Task PromptDeleteNodeAsync(FileTreeNode node)
-    {
-        if (_vm is null || _vm.IsWorkspaceRoot(node.FullPath)) return;
-
-        var kindLabel = node.IsDirectory ? "目录及其所有子项" : "文件";
-        var confirmed = await ShowConfirmDialogAsync(
-            title: node.IsDirectory ? "删除目录" : "删除文件",
-            message: $"确定要删除{kindLabel} “{node.Name}” 吗？\n路径：{_vm.GetRelativePath(node.FullPath)}\n\n此操作将直接从磁盘移除，无法撤销。",
-            confirmLabel: "删除");
-
-        if (!confirmed) return;
-
-        try
-        {
-            await _vm.DeleteWorkspaceNodeAsync(node.FullPath);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException or TimeoutException or ObjectDisposedException or System.Text.Json.JsonException or System.Net.Sockets.SocketException or HttpRequestException or InvalidOperationException or ArgumentException)
-        {
-            _vm.StatusBarMessage = $"删除失败：{ex.Message}";
-        }
-    }
-
-    private async Task ShowInputPromptDialogAsync(
+    public static async Task ShowAsync(
+        Window owner,
         string title,
         string subtitle,
         string initialValue,
@@ -102,7 +83,7 @@ partial class MainWindow
             CanResize = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             ShowInTaskbar = false,
-            Background = Application.Current?.FindResource("Surface.Popup") as IBrush ?? Background,
+            Background = Application.Current?.FindResource("Surface.Popup") as IBrush ?? owner.Background,
             Content = contentStack
         };
 
@@ -121,7 +102,8 @@ partial class MainWindow
                 await onConfirmAsync(value);
                 dialog.Close();
             }
-            catch (Exception ex) when (ex is ObjectDisposedException or AggregateException or InvalidOperationException or IOException or System.Net.Sockets.SocketException or OperationCanceledException) {
+            catch (Exception ex) when (ex is ObjectDisposedException or AggregateException or InvalidOperationException or IOException or System.Net.Sockets.SocketException or OperationCanceledException)
+            {
                 errorText.Text = ex.Message;
                 errorText.IsVisible = true;
             }
@@ -157,7 +139,6 @@ partial class MainWindow
             }
         };
 
-        await dialog.ShowDialog(this);
+        await dialog.ShowDialog(owner);
     }
-
 }

@@ -332,7 +332,7 @@ public static partial class RecordRuntime
                 items = [.. ilInfo.Fields.Select(f => ReadIlRecordField(ilObject, f.Name))];
                 return true;
             case Old8Lang.Runtime.IlSupport.IlClassInstance { IsRecordInstance: true } ilRecord:
-                return TryGetRecordPositionalItems(ilRecord, out items, out typeName);
+                return IlRecordInstanceRuntimeHelper.TryGetPositionalItems(ilRecord, out items, out typeName);
             default:
                 return false;
         }
@@ -350,7 +350,7 @@ public static partial class RecordRuntime
             case LangObject ilObject when TryGetIlRecord(ilObject.GetType(), out var ilInfo):
                 return [.. ilInfo.Fields.Select(f => (f.Name, f.Type))];
             case Old8Lang.Runtime.IlSupport.IlClassInstance { IsRecordInstance: true } ilRecord:
-                return GetIlRecordFieldDefinitions(ilRecord);
+                return IlRecordInstanceRuntimeHelper.GetFieldDefinitions(ilRecord);
             default:
                 return null;
         }
@@ -387,7 +387,7 @@ public static partial class RecordRuntime
                 value = ReadIlRecordField(ilObject, fieldName);
                 return true;
             case Old8Lang.Runtime.IlSupport.IlClassInstance { IsRecordInstance: true } ilRecord:
-                return TryGetIlRecordField(ilRecord, fieldName, out value);
+                return IlRecordInstanceRuntimeHelper.TryGetField(ilRecord, fieldName, out value);
             default:
                 return false;
         }
@@ -503,7 +503,7 @@ public static partial class RecordRuntime
     public static object ApplyIlRecordUpdates(object clone, string[] names, object?[] values, SourcePosition position)
     {
         if (clone is Old8Lang.Runtime.IlSupport.IlClassInstance { IsRecordInstance: true } ilRecord)
-            return ApplyIlRecordUpdates(ilRecord, names, values, position);
+            return IlRecordInstanceRuntimeHelper.ApplyUpdates(ilRecord, names, values, position);
         if (clone is not LangObject || !IlRecords.TryGetValue(clone.GetType(), out var info))
             throw new InvalidOperationError(position, "with 左值必须是 record 实例");
         for (int i = 0; i < names.Length; i++)

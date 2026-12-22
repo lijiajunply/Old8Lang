@@ -119,17 +119,17 @@ public partial class VirtualMachine
 
                 if (collection is Array array)
                 {
-                    var result = SliceArray(array, startIdx, endIdx, stepValInt);
+                    var result = VmSlicingHelper.SliceArray(array, startIdx, endIdx, stepValInt);
                     Stack.PushObject(result);
                 }
                 else if (collection is IList list)
                 {
-                    var result = SliceList(list, startIdx, endIdx, stepValInt);
+                    var result = VmSlicingHelper.SliceList(list, startIdx, endIdx, stepValInt);
                     Stack.PushObject(result);
                 }
                 else if (collection is string str)
                 {
-                    var result = SliceString(str, startIdx, endIdx, stepValInt);
+                    var result = VmSlicingHelper.SliceString(str, startIdx, endIdx, stepValInt);
                     Stack.PushObject(result);
                 }
                 else if (collection is Tuple<object?, object?> tuple)
@@ -138,7 +138,7 @@ public partial class VirtualMachine
                         ? new List<object?>(sourceElements)
                         : [];
 
-                    var sliceResult = SliceList(tupleAsList, startIdx, endIdx, stepValInt);
+                    var sliceResult = VmSlicingHelper.SliceList(tupleAsList, startIdx, endIdx, stepValInt);
                     var slicedList = sliceResult as List<object?>;
 
                     if (slicedList == null)

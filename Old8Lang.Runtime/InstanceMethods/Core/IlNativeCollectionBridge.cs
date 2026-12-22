@@ -173,7 +173,7 @@ public static partial class IlNativeCollectionBridge
         return true;
     }
 
-    private static object? UnwrapNativeArg(object? arg) =>
+    internal static object? UnwrapNativeArg(object? arg) =>
         arg is LangValueType langValue ? IlValueBridge.Unwrap(langValue) : arg;
 
     private static bool TryInvokeFastNative(object receiver, string methodName, object?[] arguments, out object? result)
@@ -366,7 +366,7 @@ public static partial class IlNativeCollectionBridge
                     return true;
                 }
             }
-            else if (TryHandleDictionaryGetOrAdd(dict, methodName, argCount, arguments, out var getOrAddResult))
+            else if (IlNativeDictionaryGetOrAddHelper.TryHandle(dict, methodName, argCount, arguments, out var getOrAddResult))
             {
                 result = getOrAddResult;
                 return true;

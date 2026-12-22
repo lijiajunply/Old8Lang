@@ -260,7 +260,7 @@ public partial class InterpreterVisitor
     /// <summary>
     /// 访问 Instance 节点
     /// </summary>
-    private List<LangExpression> ExpandSpreadArguments(List<LangExpression> arguments)
+    internal List<LangExpression> ExpandSpreadArguments(List<LangExpression> arguments)
     {
         if (!CallSpreadRuntime.HasSpread(arguments)) return arguments;
         var expanded = new List<LangExpression>();

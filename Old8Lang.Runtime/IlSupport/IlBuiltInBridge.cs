@@ -525,4 +525,43 @@ public static partial class IlBuiltInBridge
         }
     }
 
+    private static bool TryInvokeAsyncSequence(object? receiver, string methodName,
+        object?[] arguments, KeyValuePair<string, object?>[]? namedArguments)
+    {
+        if (!AsyncSequenceInstanceRuntime.IsAsyncMethodName(methodName))
+        {
+            return false;
+        }
+
+        var canStart = methodName == "AsAsync" &&
+                       AsyncSequenceInstanceRuntime.CanHandleAsAsync(receiver);
+        var isAsync = AsyncSequenceInstanceRuntime.IsAsyncReceiver(receiver);
+        return canStart || isAsync;
+    }
+
+    public static object? InvokeErrorStatic(string owner, string method, object?[] arguments,
+        KeyValuePair<string, object?>[] namedArguments, SourcePosition position) =>
+        IlBuiltInErrorAndAssertHelper.InvokeErrorStatic(owner, method, arguments, namedArguments, position);
+
+    public static object? ThrowInvalidOperation(string message, SourcePosition position) =>
+        throw new InvalidOperationError(position, message);
+
+    public static object? ThrowMethodNotFound(string className, string methodName, SourcePosition position) =>
+        throw new MethodNotFoundError(position, methodName, className);
+
+    public static object? ThrowAttributeError(string typeName, string memberName, SourcePosition position) =>
+        throw new AttributeError(position, memberName, typeName);
+
+    public static object? ThrowFieldNotDeclared(string className, string memberName, SourcePosition position) =>
+        throw new FieldNotDeclaredError(new NullLangValue(position), memberName, className);
+
+    public static object? InvokeAssert(string methodName, object?[] arguments, SourcePosition position) =>
+        IlBuiltInErrorAndAssertHelper.InvokeAssert(methodName, arguments, position);
+
+    public static object? GetMember(object? receiver, string memberName, SourcePosition position, VariateManager? manager = null) =>
+        IlBuiltInMemberAccessHelper.GetMember(receiver, memberName, position, manager);
+
+    public static object? CastToClass(object? value, string className,
+        Func<IlCallArguments, object?> factory, SourcePosition position) =>
+        IlBuiltInMemberAccessHelper.CastToClass(value, className, factory, position);
 }

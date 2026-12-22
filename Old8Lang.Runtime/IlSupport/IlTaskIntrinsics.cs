@@ -37,7 +37,7 @@ public static class IlTaskIntrinsics
             "FromException" => TaskClassLangValue.FromException(args, position),
             "Run" => TaskClassLangValue.Run(args, position),
             "StartNew" => TaskClassLangValue.StartNew(args, position),
-            "Retry" => TaskClassLangValue.RetryFromIl(args, position),
+            "Retry" => TaskAdvancedRuntime.RetryFromLangCallables(args, position),
             _ => throw new MethodNotFoundError(position, methodName, "Task")
         };
         if (result is TaskLangValue taskValue &&

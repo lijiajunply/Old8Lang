@@ -75,11 +75,9 @@ public class ArchitectureProjectDependencyTests
         var legacyRoot = Path.Combine(executionRoot, "LegacyNodeExtensions");
         var oldNodesRoot = Path.Combine(executionRoot, "Nodes");
 
-        // 已迁移节点的 partial 在阶段 2 陆续转为独立辅助类（Return/Block/While/Using/Set/For/MatchCase），
-        // IfChild 的无人调用 helper 随节点迁移归档；遗留 partial 基线由 28 降为 3（NestedIndexAccess 元组 IL 辅助
-        // 已拆为独立 helper，NativeAnyLangValue/NativeStaticAny 已移出 AST 并合并执行入口），数量只允许随迁移减少。
+        // 全部遗留 *.Split.cs 分片已转为独立扩展/辅助类并清零（28 → 3 → 0），禁止再回退新增。
         var archivedFiles = Directory.EnumerateFiles(legacyRoot, "*.Split.cs", SearchOption.AllDirectories).ToArray();
-        Assert.Equal(3, archivedFiles.Length);
+        Assert.Empty(archivedFiles);
         Assert.Empty(Directory.EnumerateFiles(oldNodesRoot, "*.Split.cs", SearchOption.AllDirectories));
 
         Assert.All(archivedFiles, file =>

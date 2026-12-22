@@ -170,6 +170,17 @@ public partial class ThreadClassLangValue : LangValueType
             // 但 CurrentThread 只用于读取当前原生线程的信息，两者不冲突。
             ["CurrentThread"] = CurrentThread,
         };
+
+    public static LangValueType InvokeFromIl(string methodName, List<LangValueType> args, SourcePosition position) =>
+        methodName switch
+        {
+            "Sleep" => Sleep(args, position),
+            "Delay" => Delay(args, position),
+            "WhenAll" => WhenAll(args, position),
+            "WhenAny" => WhenAny(args, position),
+            "CurrentThread" => CurrentThread(args, position),
+            _ => throw new AttributeError(position, methodName, "Thread", isMethod: true)
+        };
 }
 
 /// <summary>

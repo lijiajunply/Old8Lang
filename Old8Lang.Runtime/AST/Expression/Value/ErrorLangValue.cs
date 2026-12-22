@@ -1,6 +1,7 @@
 using System.Text;
 using Old8Lang.Error;
 using Old8Lang.Error.Enhanced;
+using Old8Lang.Interpreter;
 
 namespace Old8Lang.AST.Expression.Intermediates;
 
@@ -183,4 +184,7 @@ public partial class ErrorLangValue : LangValueType
     public DateTime Timestamp => _record?.Timestamp ?? default;
 
     public string RequestId => _record?.RequestId ?? string.Empty;
+
+    public override LangValueType Dot(LangExpression dotExpression, VariateManager manager) =>
+        ErrorLangValueDotAccess.Execute(this, dotExpression, manager);
 }

@@ -725,3 +725,23 @@ python3 tests/Tools/run_tests.py --profile performance --configuration Release -
   - Migrated 专项 → **1,123 通过 / 0 失败 / 0 跳过**；`CatalogParityTests` → **6 通过 / 0 失败 / 0 跳过**。
   - 全量门禁 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` → 退出码 0，**7,660 用例全绿**（`runId=20261222T012432Z-03c9cd77`；Parser 1417、Conformance 2417、Runtime 405、Backends 1763、Libraries 170、LanguageServer 925、Integration 563；Skipped 0）。
   - `dotnet build Old8Lang.slnx --configuration Release --no-incremental` → **0 警告 / 0 错误**；`jb inspectcode Old8Lang.slnx --no-build --format=Sarif --severity=WARNING` → **0 结果**。
+
+
+### 4.62 P4-01/P4-02 职责级解耦收口与全量门禁验收（2026-12-22）
+- **Runtime 遗留分片清零**：
+  - 全部 3 个遗留 `*.Split.cs`（`AsyncGeneratorLangValue.Split.cs`、`GeneratorLangValue.Split.cs`、`ErrorLangValue.Split.cs`）清零（28→3→**0**）：生成器执行扩展迁入 `GeneratorExecutionExtensions`（C# 14 `extension(...)` 块），`ErrorLangValue` 归位 `Old8Lang.Runtime/AST/Expression/Value/`，`ArchitectureProjectDependencyTests.LegacyPartialExecutionExtensions_AreArchivedOutsideNodes` 断言升级为 `Assert.Empty`。
+  - 全部 6 个 `*.Il.cs` 遗留分片（`AssertClassLangValue.Il.cs`、`MockLibClassLangValue.Il.cs`、`TaskClassLangValue.Il.cs`、`TestRunnerClassLangValue.Il.cs`、`ThreadClassLangValue.Il.cs`、`TimeValues.Il.cs`）清零。
+  - `AnyLangValue`、`Instance`、`IlNativeCollectionBridge`、`RecordRuntime`、`IlBuiltInBridge` 拆出独立扩展/辅助类（`AnyLangValueReflectionExtensions`、`InstanceGlobalFunctionExtensions`、`InstanceMethodExecutionExtensions`、`IlNativeDictionaryGetOrAddHelper`、`IlRecordInstanceRuntimeHelper`、`IlBuiltInErrorAndAssertHelper`、`IlBuiltInMemberAccessHelper`）并删除全部对应 partial 分片。
+- **IDE（P4-01）收口**：
+  - 新增 `DebugSessionLifecycleService`（`IDebugSessionLifecycleHost`），承接 `MainViewModel` 的 DAP 启动/远程附加/继续单步/停止/求值/栈帧加载与单例测试调试编排；`MainViewModel.DebugCommands.cs` 由 440 行降至 175 行、`MainViewModel.TestExplorerCommands.cs` 由 264 行降至 168 行。
+  - `MainWindow` 新增 `InputPromptDialogHelper` 并合并收口对话框宿主，删除 `MainWindow.FilePromptDialogs.cs` 与 `MainWindow.ContextActionDialogHost.cs`（14→12 分片）。
+- **LanguageServer / Interpreter / VM（P4-02）收口**：
+  - LanguageServer 抽出 `SymbolTableRangeAndDocHelper` 与 `SymbolTableExternalDeclarationHelper`，删除 `SymbolTableBuilder.RangesAndDocComments.cs`。
+  - Interpreter 抽出 `InterpreterOperationEvaluator` 与 `InterpreterDotOperationHelper`，将 `InterpreterVisitor.Expressions.cs` 由 1,154 行压降至 538 行（移除 `legacy-large-files.json` 基线）。
+  - VM 抽出 `VmSlicingHelper`、`VmExceptionTypeMatcher`、`VmExceptionAndSuperValidationHelper`，删除 `VirtualMachine.Helpers.Slicing.cs` 与 `VirtualMachine.Exceptions.ExceptionTypeMatching.cs`；将全仓最大 VM 文件 `VirtualMachine.Instructions.Exception.cs`（1,887 行）按职责拆分为 `Exception.cs`（183 行）、`ObjectFields.cs`（405 行）、`ObjectFieldWrites.cs`（349 行）、`MethodDispatch.cs`（255 行）、`ClassMethodDispatch.cs`（488 行）、`SuperAccess.cs`（303 行）。
+  - 生产代码多文件 partial 类型数由 77 降至 **18**（总分片 406→**269**）；`legacy-large-files.json` 基线由 148 削减至 **137**。
+- **验证证据**：
+  - `python3 tests/Tools/check_layout.py` → 通过（0 条存量债务，137 个 >600 行文件在基线内）。
+  - `dotnet build Old8Lang.slnx --configuration Release -warnaserror -p:NuGetAudit=false` → **0 警告 / 0 错误**（注：未关 `NuGetAudit` 时会触发外部依赖 `YamlDotNet 18.1.0` 新安全通告 `NU1903`，属依赖包版本事项，未纳入本次重构范围）。
+  - `Architecture` 边界测试 → **77/77 通过**；IDE 专项测试 → **302/302 通过**；LanguageServer 专项测试 → **925/925 通过**。
+  - 全量七项目默认档门禁 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr --no-build` → 退出码 0，**7,981/7,981 用例全绿**（`runId=20261222T135452Z-f34cfdfe`；Parser 1,417、Conformance 2,755、Runtime 405、Backends 1,747、Libraries 170、LanguageServer 925、Integration 562；Skipped 0；`conformance gate passed`）。
