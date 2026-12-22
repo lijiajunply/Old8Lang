@@ -71,6 +71,19 @@ partial class MainViewModel
     [RelayCommand]
     public Task EvaluateWatchAsync() => _debugSessionLifecycleService.EvaluateWatchAsync();
 
+    public Task RefreshAllWatchesAsync() => _debugSessionLifecycleService.RefreshAllWatchesAsync();
+
+    public Task EvaluateDebugReplAsync() => _debugSessionLifecycleService.EvaluateDebugReplAsync();
+
+    public Task<DapEvaluateResult?> EvaluateDataTipAsync(string expression) =>
+        _debugSessionLifecycleService.EvaluateDataTipAsync(expression);
+
+    public Task RunToCursorAsync(string filePath, int line) =>
+        _debugSessionLifecycleService.RunToCursorAsync(filePath, line);
+
+    public Task DebugIlExceptionWithVmAsync(IlExceptionFrame frame) =>
+        _debugSessionLifecycleService.DebugIlExceptionWithVmAsync(frame);
+
     public Task ToggleBreakpointAsync(string filePath, int line) =>
         _breakpointEditService.ToggleBreakpointAsync(filePath, line);
 

@@ -5,41 +5,34 @@
              xmlns:vm="using:Old8Lang.Ide.ViewModels"
              x:Class="Old8Lang.Ide.Views.Shell.TitleToolbarView"
              x:DataType="vm:MainViewModel">
-    <!-- ==================== 三段式胶囊标题工具栏 ==================== -->
+    <!-- ==================== JetBrains New UI 主工具栏 (40px) ==================== -->
     <Border Name="TitleToolbar"
             Height="{DynamicResource Density.ToolbarHeight}"
             Padding="0,0,10,0"
             Background="{DynamicResource Surface.Toolbar}"
-            BorderBrush="{DynamicResource Border.Default}"
+            BorderBrush="{DynamicResource Border.Subtle}"
             BorderThickness="0,0,0,1"
             PointerPressed="OnTitleBarPointerPressed"
             DoubleTapped="OnTitleBarDoubleTapped">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-            <!-- 左段：交通灯留白 + 左栏开关 + 工作区/项目名 -->
+            <!-- 左段：交通灯留白 + 项目切换按钮 + 新建项目 -->
             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Spacing="4">
                 <Border Name="TrafficLightSpacer" Width="76" Background="Transparent" />
-
-                <ToggleButton Classes="xcode-pane-toggle"
-                              IsChecked="{Binding IsLeftSidebarVisible}"
-                              ToolTip.Tip="{Binding LeftSidebarTooltip}"
-                              AutomationProperties.Name="切换左侧导航栏">
-                    <iconPacks:PackIconCodicons Kind="LayoutSidebarLeft" />
-                </ToggleButton>
 
                 <Button Name="WorkspaceTitleButton"
                         Classes="ide-workspace-btn"
                         Click="OnOpenFolderClicked"
                         ToolTip.Tip="{Binding WorkspaceFullPathTooltip}"
                         AutomationProperties.Name="当前项目工作区">
-                    <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                         <svg:Svg Width="14" Height="14"
                                  Path="avares://Old8Lang.Ide/Assets/Icons/folder.svg"
                                  VerticalAlignment="Center" />
                         <TextBlock Name="WorkspaceTitleText"
                                    Text="{Binding WorkspaceDisplayName}"
-                                   FontSize="12.5"
+                                   FontSize="{DynamicResource Typography.BodySize}"
                                    FontWeight="SemiBold"
-                                   MaxWidth="160"
+                                   MaxWidth="180"
                                    TextTrimming="CharacterEllipsis"
                                    VerticalAlignment="Center" />
                         <iconPacks:PackIconCodicons Width="11" Height="11"
@@ -53,23 +46,22 @@
                         Command="{Binding OpenNewProjectCommand}"
                         ToolTip.Tip="{Binding NewProjectTooltip}"
                         AutomationProperties.Name="新建项目">
-                    <iconPacks:PackIconCodicons Kind="Add" />
+                    <iconPacks:PackIconCodicons Width="14" Height="14" Kind="Add" />
                 </Button>
             </StackPanel>
 
-            <!-- 中段：三段式核心 Run Widget 胶囊 + 轻量活动状态胶囊 -->
+            <!-- 中段：JetBrains Run Widget（无嵌套胶囊，绿色播放/调试、一级性能分析入口、红色停止） -->
             <StackPanel Grid.Column="1"
                         Orientation="Horizontal"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         Spacing="6">
-                <Border Classes="ide-capsule">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="3">
+                <Border Classes="ide-run-widget">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="2">
                         <ComboBox Name="RunTargetSelector"
-                                  Classes="edge-run-capsule-left"
                                   Width="136"
                                   Height="{DynamicResource Density.ControlMinHeight}"
-                                  FontSize="12"
+                                  FontSize="{DynamicResource Typography.CaptionSize}"
                                   Padding="8,2"
                                   ItemsSource="{Binding RunTargets}"
                                   SelectedItem="{Binding SelectedRunTarget}"
@@ -80,20 +72,20 @@
                         <StackPanel Name="InlineModeAndEnvPanel"
                                     Orientation="Horizontal"
                                     VerticalAlignment="Center"
-                                    Spacing="3">
+                                    Spacing="2">
                             <ComboBox Name="ModeSelector"
-                                      Width="98"
+                                      MinWidth="116"
                                       Height="{DynamicResource Density.ControlMinHeight}"
-                                      FontSize="12"
+                                      FontSize="{DynamicResource Typography.CaptionSize}"
                                       Padding="7,2"
                                       ItemsSource="{Binding AvailableModes}"
                                       SelectedItem="{Binding SelectedMode}"
                                       ToolTip.Tip="执行模式 (Interpreter / VM / IL)"
                                       AutomationProperties.Name="执行模式" />
                             <ComboBox Name="EnvironmentSelector"
-                                      Width="84"
+                                      MinWidth="102"
                                       Height="{DynamicResource Density.ControlMinHeight}"
-                                      FontSize="12"
+                                      FontSize="{DynamicResource Typography.CaptionSize}"
                                       Padding="7,2"
                                       ItemsSource="{Binding AvailableEnvironments}"
                                       SelectedItem="{Binding SelectedEnvironment}"
@@ -101,23 +93,40 @@
                                       AutomationProperties.Name="运行环境" />
                         </StackPanel>
 
-                        <Border Width="1" Height="16" Margin="3,0" Background="{DynamicResource Border.Default}" />
+                        <Border Width="1" Height="16" Margin="4,0" Background="{DynamicResource Border.Default}" />
 
                         <Button Classes="xcode-run-btn"
                                 Command="{Binding RunCommand}"
                                 IsEnabled="{Binding CanStartRun}"
                                 ToolTip.Tip="{Binding RunTooltip}"
                                 AutomationProperties.Name="运行">
-                            <iconPacks:PackIconCodicons Kind="Play" />
+                            <iconPacks:PackIconCodicons Width="15" Height="15" Kind="Play" />
                         </Button>
 
                         <Button Name="InlineDebugButton"
-                                Classes="xcode-toolbar-btn"
+                                Classes="xcode-run-btn"
                                 Command="{Binding StartDebugCommand}"
                                 IsEnabled="{Binding CanStartDebug}"
                                 ToolTip.Tip="{Binding DebugStartTooltip}"
                                 AutomationProperties.Name="启动调试">
-                            <iconPacks:PackIconCodicons Kind="DebugAlt" />
+                            <iconPacks:PackIconCodicons Width="15" Height="15" Kind="DebugAlt" />
+                        </Button>
+
+                        <Button Name="InlineProfileButton"
+                                Classes="xcode-toolbar-btn"
+                                Command="{Binding ProfileCommand}"
+                                IsEnabled="{Binding CanStartRun}"
+                                ToolTip.Tip="性能与内存分析 (--perf)"
+                                AutomationProperties.Name="性能与内存分析">
+                            <iconPacks:PackIconCodicons Width="15" Height="15" Kind="Pulse" />
+                        </Button>
+
+                        <Button Classes="ide-stop-btn"
+                                Command="{Binding StopRunCommand}"
+                                IsEnabled="{Binding CanStopRun}"
+                                ToolTip.Tip="{Binding StopRunTooltip}"
+                                AutomationProperties.Name="停止运行">
+                            <iconPacks:PackIconCodicons Width="14" Height="14" Kind="DebugStop" />
                         </Button>
 
                         <Button Name="MoreRunActionsButton"
@@ -125,7 +134,7 @@
                                 Padding="4,3"
                                 ToolTip.Tip="更多执行与构建操作"
                                 AutomationProperties.Name="更多执行操作">
-                            <iconPacks:PackIconCodicons Width="12" Height="12" Kind="ChevronDown" />
+                            <iconPacks:PackIconCodicons Width="12" Height="12" Kind="KebabVertical" />
                             <Button.Flyout>
                                 <MenuFlyout Placement="BottomEdgeAlignedLeft">
                                     <MenuItem Header="{Binding BuildMenuHeader}"
@@ -152,18 +161,10 @@
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>
-
-                        <Button Classes="xcode-toolbar-btn edge-run-capsule-right"
-                                Command="{Binding StopRunCommand}"
-                                IsEnabled="{Binding CanStopRun}"
-                                ToolTip.Tip="{Binding StopRunTooltip}"
-                                AutomationProperties.Name="停止运行">
-                            <iconPacks:PackIconCodicons Width="13" Height="13" Kind="DebugStop" />
-                        </Button>
                     </StackPanel>
                 </Border>
 
-                <!-- 活动状态胶囊：运行/构建进行中时显示，点击直达底部面板 -->
+                <!-- 活动状态指示 -->
                 <Button Name="ActivityStatusCapsule"
                         Classes="ide-activity-capsule"
                         IsVisible="{Binding IsBusy}"
@@ -173,7 +174,7 @@
                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                         <Ellipse Width="7" Height="7" Fill="{DynamicResource Accent}" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding RunSessionStatusText}"
-                                   FontSize="12"
+                                   FontSize="{DynamicResource Typography.CaptionSize}"
                                    FontWeight="Medium"
                                    MaxWidth="120"
                                    TextTrimming="CharacterEllipsis"
@@ -182,8 +183,8 @@
                 </Button>
             </StackPanel>
 
-            <!-- 右段：统一搜索胶囊 + 设置齿轮 + 底部/右侧面板开关分段 -->
-            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="5">
+            <!-- 右段：全局搜索 + 设置齿轮（面板显隐交给左右 Stripe） -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="4">
                 <Button Name="UnifiedSearchButton"
                         Classes="ide-search-pill"
                         Command="{Binding OpenUnifiedSearchCommand}"
@@ -192,7 +193,7 @@
                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                         <iconPacks:PackIconCodicons Width="13" Height="13" Kind="Search" />
                         <TextBlock Text="⇧⇧"
-                                   FontSize="11"
+                                   FontSize="{DynamicResource Typography.MicroSize}"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource Text.Muted}"
                                    VerticalAlignment="Center" />
@@ -204,26 +205,8 @@
                         Command="{Binding OpenSettingsCommand}"
                         ToolTip.Tip="{Binding SettingsTooltip}"
                         AutomationProperties.Name="打开设置">
-                    <iconPacks:PackIconCodicons Kind="SettingsGear" />
+                    <iconPacks:PackIconCodicons Width="15" Height="15" Kind="SettingsGear" />
                 </Button>
-
-                <Border Classes="ide-capsule" Padding="2">
-                    <StackPanel Orientation="Horizontal" Spacing="2">
-                        <ToggleButton Classes="xcode-pane-toggle edge-capsule-left"
-                                      IsChecked="{Binding IsBottomDebugAreaVisible}"
-                                      ToolTip.Tip="{Binding BottomAreaTooltip}"
-                                      AutomationProperties.Name="切换底部调试区">
-                            <iconPacks:PackIconCodicons Kind="LayoutPanel" />
-                        </ToggleButton>
-                        <ToggleButton Name="RightInspectorToggle"
-                                      Classes="xcode-pane-toggle edge-capsule-right"
-                                      IsChecked="{Binding IsRightInspectorVisible}"
-                                      ToolTip.Tip="{Binding RightInspectorTooltip}"
-                                      AutomationProperties.Name="切换右侧检查器">
-                            <iconPacks:PackIconCodicons Kind="LayoutSidebarRight" />
-                        </ToggleButton>
-                    </StackPanel>
-                </Border>
             </StackPanel>
         </Grid>
     </Border>

@@ -16,7 +16,10 @@ public sealed record IdeBreakpointMarker(
     bool Enabled,
     string? Message,
     int? ActualLine = null,
-    string? FilePath = null);
+    string? FilePath = null,
+    string? Condition = null,
+    string? HitCondition = null,
+    string? LogMessage = null);
 
 /// <summary>
 /// 行号旁的动作边栏：Old8 源码显示断点（空心待验证 / 实心已绑定 / 警告被拒绝），
@@ -97,14 +100,16 @@ public sealed class IdeMargin : AbstractMargin
 
         var centerX = BreakpointColumnWidth / 2;
         var testCenterX = BreakpointColumnWidth + TestColumnWidth / 2;
-        var breakpointBrush = ResolveBrush("Status.Error", Color.Parse("#E04C4C"));
-        var rejectedBrush = ResolveBrush("Status.Warning", Color.Parse("#E0A03C"));
-        var runBrush = ResolveBrush("Status.Success", Color.Parse("#3FAE7A"));
+        var breakpointBrush = ResolveBrush("Status.Error", Color.Parse("#F75464"));
+        var logpointBrush = ResolveBrush("Debug.Logpoint", Color.Parse("#E09145"));
+        var rejectedBrush = ResolveBrush("Status.Warning", Color.Parse("#E0A53C"));
+        var runBrush = ResolveBrush("Status.Success", Color.Parse("#57965C"));
         var disabledBrush = ResolveBrush("Text.Disabled", Color.Parse("#77777D"));
-        var testPendingBrush = ResolveBrush("Accent", Color.Parse("#6C9FE8"));
+        var testPendingBrush = ResolveBrush("Accent", Color.Parse("#3574F0"));
         var strokeWidth = IsHighContrast ? 2.2 : 1.4;
         var pendingPen = new Pen(breakpointBrush, strokeWidth);
         var disabledPen = new Pen(disabledBrush, strokeWidth);
+        var conditionInnerPen = new Pen(ResolveBrush("Surface.Editor", Colors.White), 1.3);
         var testBorderPen = new Pen(ResolveBrush("Surface.Editor", Colors.White), IsHighContrast ? 1.6 : 0.9);
         foreach (var visualLine in textView.VisualLines)
         {
@@ -135,6 +140,13 @@ public sealed class IdeMargin : AbstractMargin
                 {
                     switch (state.State)
                     {
+                        case BreakpointState.Verified when !string.IsNullOrWhiteSpace(state.LogMessage):
+                            DrawDiamond(drawingContext, center, logpointBrush, IsHighContrast);
+                            break;
+                        case BreakpointState.Verified when !string.IsNullOrWhiteSpace(state.Condition) || !string.IsNullOrWhiteSpace(state.HitCondition):
+                            drawingContext.DrawEllipse(breakpointBrush, null, center, 4.8, 4.8);
+                            drawingContext.DrawEllipse(null, conditionInnerPen, center, 2.2, 2.2);
+                            break;
                         case BreakpointState.Verified:
                             drawingContext.DrawEllipse(breakpointBrush, null, center, 4.6, 4.6);
                             break;

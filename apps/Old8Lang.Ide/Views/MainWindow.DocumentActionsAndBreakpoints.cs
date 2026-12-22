@@ -115,90 +115,77 @@ partial class MainWindow
         _vm.StatusBarMessage = $"已跳转到第 {clamped} 行";
     }
 
-    private async Task<int?> ShowGoToLineDialogAsync(int currentLine, int lineCount)
-    {
-        var dialog = new Window
+    private Task<int?> ShowGoToLineDialogAsync(int currentLine, int lineCount)
+        => _modalService.ShowModalAsync<int?>("转到行", close =>
         {
-            Title = "转到行",
-            Width = 360,
-            SizeToContent = SizeToContent.Height,
-            CanResize = false,
-            ShowInTaskbar = false,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Background = Background
-        };
-
-        var input = new TextBox { Text = currentLine.ToString(), FontSize = 13 };
-        var error = new TextBlock
-        {
-            FontSize = 12,
-            TextWrapping = TextWrapping.Wrap,
-            IsVisible = false
-        };
-        if (Application.Current?.TryFindResource("Status.Error", ActualThemeVariant, out var res) == true &&
-            res is IBrush errorBrush)
-        {
-            error.Foreground = errorBrush;
-        }
-
-        var okButton = new Button { Content = "跳转", IsDefault = true, MinWidth = 84 };
-        var cancelButton = new Button { Content = "取消", IsCancel = true, MinWidth = 72, Margin = new Thickness(8, 0, 0, 0) };
-
-        void TryAccept()
-        {
-            var parsed = GoToLineNavigation.Parse(input.Text, lineCount);
-            if (parsed.Line is null)
+            var input = new TextBox { Text = currentLine.ToString(), FontSize = 13 };
+            var error = new TextBlock
             {
-                error.Text = parsed.Error ?? "无效的行号";
-                error.IsVisible = true;
+                FontSize = 12,
+                TextWrapping = TextWrapping.Wrap,
+                IsVisible = false,
+                Foreground = Services.ThemeResourceResolver.ResolveBrush("Status.Error", "#F75464", this)
+            };
+
+            var okButton = new Button { Content = "跳转", IsDefault = true, MinWidth = 84 };
+            okButton.Classes.Add("xcode-accent-btn");
+            var cancelButton = new Button { Content = "取消", IsCancel = true, MinWidth = 72 };
+            cancelButton.Classes.Add("xcode-subtle-btn");
+
+            void TryAccept()
+            {
+                var parsed = GoToLineNavigation.Parse(input.Text, lineCount);
+                if (parsed.Line is null)
+                {
+                    error.Text = parsed.Error ?? "无效的行号";
+                    error.IsVisible = true;
+                    input.Focus();
+                    input.SelectAll();
+                    return;
+                }
+
+                close(parsed.Line.Value);
+            }
+
+            okButton.Click += (_, _) => TryAccept();
+            cancelButton.Click += (_, _) => close(null);
+            input.KeyDown += (_, args) =>
+            {
+                if (args.Key == Key.Enter)
+                {
+                    args.Handled = true;
+                    TryAccept();
+                }
+                else if (args.Key == Key.Escape)
+                {
+                    args.Handled = true;
+                    close(null);
+                }
+            };
+            input.AttachedToVisualTree += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
                 input.Focus();
                 input.SelectAll();
-                return;
-            }
+            });
 
-            dialog.Close((int?)parsed.Line.Value);
-        }
-
-        okButton.Click += (_, _) => TryAccept();
-        cancelButton.Click += (_, _) => dialog.Close(null);
-        input.KeyDown += (_, args) =>
-        {
-            if (args.Key == Key.Enter)
+            return new StackPanel
             {
-                args.Handled = true;
-                TryAccept();
-            }
-            else if (args.Key == Key.Escape)
-            {
-                args.Handled = true;
-                dialog.Close(null);
-            }
-        };
-
-        dialog.Content = new StackPanel
-        {
-            Margin = new Thickness(18),
-            Spacing = 10,
-            Children =
-            {
-                new TextBlock { Text = $"输入要跳转的行号（1–{lineCount}）", TextWrapping = TextWrapping.Wrap },
-                input,
-                error,
-                new StackPanel
+                Spacing = 10,
+                Children =
                 {
-                    Orientation = Avalonia.Layout.Orientation.Horizontal,
-                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
-                    Children = { okButton, cancelButton }
+                    new TextBlock { Text = $"输入要跳转的行号（1–{lineCount}）", TextWrapping = TextWrapping.Wrap },
+                    input,
+                    error,
+                    new StackPanel
+                    {
+                        Orientation = Avalonia.Layout.Orientation.Horizontal,
+                        HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+                        Spacing = 8,
+                        Children = { cancelButton, okButton }
+                    }
                 }
-            }
-        };
-        dialog.Opened += (_, _) =>
-        {
-            input.Focus();
-            input.SelectAll();
-        };
-        return await dialog.ShowDialog<int?>(this);
-    }
+            };
+        }, width: 360);
 
     private void CommentSelectedLines() => ApplyLineCommentOperation(comment: true);
 
@@ -429,113 +416,99 @@ partial class MainWindow
         _ideMargin.InvalidateVisual();
     }
 
-    private async Task<BreakpointAdvancedEdit?> ShowBreakpointAdvancedEditDialogAsync(
+    private Task<BreakpointAdvancedEdit?> ShowBreakpointAdvancedEditDialogAsync(
         BreakpointItemViewModel breakpoint,
         DapCapabilities? capabilities)
-    {
-        var dialog = new Window
+        => _modalService.ShowModalAsync<BreakpointAdvancedEdit?>("编辑断点条件", close =>
         {
-            Title = "编辑断点条件",
-            Width = 460,
-            SizeToContent = SizeToContent.Height,
-            CanResize = false,
-            ShowInTaskbar = false,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Background = Background
-        };
-        var panel = new StackPanel { Margin = new Thickness(18), Spacing = 8 };
-        panel.Children.Add(new TextBlock
-        {
-            Text = $"{breakpoint.FileName}:{breakpoint.Line}",
-            FontWeight = FontWeight.SemiBold,
-            FontSize = 13
-        });
+            var mutedBrush = Services.ThemeResourceResolver.ResolveBrush("Text.Muted", "#747882", this);
+            var warningBrush = Services.ThemeResourceResolver.ResolveBrush("Status.Warning", "#E0A53C", this);
+            var errorBrush = Services.ThemeResourceResolver.ResolveBrush("Status.Error", "#F75464", this);
 
-        TextBox AddField(string title, string? initial, BreakpointAdvancedField field, string? placeholder)
-        {
-            var canEdit = BreakpointEditRules.CanEdit(capabilities, field);
-            panel.Children.Add(new TextBlock { Text = title, FontSize = 12, Foreground = Brushes.Gray });
-            var box = new TextBox
+            var panel = new StackPanel { Spacing = 8 };
+            panel.Children.Add(new TextBlock
             {
-                Text = initial ?? "",
-                PlaceholderText = placeholder ?? "",
-                IsEnabled = canEdit,
+                Text = $"{breakpoint.FileName}:{breakpoint.Line}",
+                FontWeight = FontWeight.SemiBold,
                 FontSize = 13
-            };
-            if (!canEdit)
+            });
+
+            TextBox AddField(string title, string? initial, BreakpointAdvancedField field, string? placeholder)
             {
-                ToolTip.SetTip(box, BreakpointEditRules.DisabledReason(capabilities, field));
-                panel.Children.Add(new TextBlock
+                var canEdit = BreakpointEditRules.CanEdit(capabilities, field);
+                panel.Children.Add(new TextBlock { Text = title, FontSize = 12, Foreground = mutedBrush });
+                var box = new TextBox
                 {
-                    Text = BreakpointEditRules.DisabledReason(capabilities, field),
-                    FontSize = 11.5,
-                    TextWrapping = TextWrapping.Wrap,
-                    Foreground = new SolidColorBrush(Color.Parse("#B07A1F"))
-                });
+                    Text = initial ?? "",
+                    PlaceholderText = placeholder ?? "",
+                    IsEnabled = canEdit,
+                    FontSize = 13
+                };
+                if (!canEdit)
+                {
+                    ToolTip.SetTip(box, BreakpointEditRules.DisabledReason(capabilities, field));
+                    panel.Children.Add(new TextBlock
+                    {
+                        Text = BreakpointEditRules.DisabledReason(capabilities, field),
+                        FontSize = 11.5,
+                        TextWrapping = TextWrapping.Wrap,
+                        Foreground = warningBrush
+                    });
+                }
+
+                panel.Children.Add(box);
+                return box;
             }
 
-            panel.Children.Add(box);
-            return box;
-        }
-
-        var conditionBox = AddField("条件表达式", breakpoint.Condition, BreakpointAdvancedField.Condition,
-            "留空表示不启用条件（例如 i == 3）");
-        var hitBox = AddField("命中次数", breakpoint.HitCondition, BreakpointAdvancedField.HitCondition,
-            "留空表示每次命中；支持 5、%2、>=3");
-        var logBox = AddField("日志消息", breakpoint.LogMessage, BreakpointAdvancedField.LogMessage,
-            "留空表示不启用日志断点");
-        var errorText = new TextBlock
-        {
-            IsVisible = false,
-            TextWrapping = TextWrapping.Wrap,
-            FontSize = 12,
-            Foreground = new SolidColorBrush(Color.Parse("#D64545"))
-        };
-        panel.Children.Add(errorText);
-
-        var buttons = new StackPanel
-        {
-            Orientation = Avalonia.Layout.Orientation.Horizontal,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
-            Spacing = 8
-        };
-        var save = new Button { Content = "保存", IsDefault = true, MinWidth = 84 };
-        var cancel = new Button { Content = "取消", IsCancel = true, MinWidth = 72 };
-        void TrySave()
-        {
-            if (!BreakpointEditRules.TryValidate(
-                    conditionBox.Text,
-                    hitBox.Text,
-                    logBox.Text,
-                    out var error))
+            var conditionBox = AddField("条件表达式", breakpoint.Condition, BreakpointAdvancedField.Condition,
+                "留空表示不启用条件（例如 i == 3）");
+            var hitBox = AddField("命中次数", breakpoint.HitCondition, BreakpointAdvancedField.HitCondition,
+                "留空表示每次命中；支持 5、%2、>=3");
+            var logBox = AddField("日志消息", breakpoint.LogMessage, BreakpointAdvancedField.LogMessage,
+                "留空表示不启用日志断点");
+            var errorText = new TextBlock
             {
-                errorText.Text = error ?? "断点条件无效。";
-                errorText.IsVisible = true;
-                return;
-            }
+                IsVisible = false,
+                TextWrapping = TextWrapping.Wrap,
+                FontSize = 12,
+                Foreground = errorBrush
+            };
+            panel.Children.Add(errorText);
 
-            dialog.Close(new BreakpointAdvancedEdit(
-                BreakpointEditRules.NormalizeOptional(conditionBox.Text),
-                BreakpointEditRules.NormalizeOptional(hitBox.Text),
-                BreakpointEditRules.NormalizeOptional(logBox.Text)));
-        }
+            var save = new Button { Content = "保存", IsDefault = true, MinWidth = 84 };
+            save.Classes.Add("xcode-accent-btn");
+            var cancel = new Button { Content = "取消", IsCancel = true, MinWidth = 72 };
+            cancel.Classes.Add("xcode-subtle-btn");
 
-        save.Click += (_, _) => TrySave();
-        cancel.Click += (_, _) => dialog.Close(null);
-        buttons.Children.Add(save);
-        buttons.Children.Add(cancel);
-        panel.Children.Add(buttons);
-        dialog.Content = panel;
-        dialog.KeyDown += (_, args) =>
-        {
-            if (args.Key == Key.Escape)
+            void TrySave()
             {
-                args.Handled = true;
-                dialog.Close(null);
-            }
-        };
+                if (!BreakpointEditRules.TryValidate(
+                        conditionBox.Text,
+                        hitBox.Text,
+                        logBox.Text,
+                        out var error))
+                {
+                    errorText.Text = error ?? "断点条件无效。";
+                    errorText.IsVisible = true;
+                    return;
+                }
 
-        return await dialog.ShowDialog<BreakpointAdvancedEdit?>(this);
-    }
+                close(new BreakpointAdvancedEdit(
+                    BreakpointEditRules.NormalizeOptional(conditionBox.Text),
+                    BreakpointEditRules.NormalizeOptional(hitBox.Text),
+                    BreakpointEditRules.NormalizeOptional(logBox.Text)));
+            }
+
+            save.Click += (_, _) => TrySave();
+            cancel.Click += (_, _) => close(null);
+            panel.Children.Add(new StackPanel
+            {
+                Orientation = Avalonia.Layout.Orientation.Horizontal,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+                Spacing = 8,
+                Children = { cancel, save }
+            });
+            return panel;
+        }, width: 460);
 
 } 

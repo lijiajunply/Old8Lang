@@ -22,8 +22,8 @@
         Title="Old8Lang Studio"
         Background="{DynamicResource Surface.Window}"
         ExtendClientAreaToDecorationsHint="True"
-        ExtendClientAreaTitleBarHeightHint="48"
-        TransparencyLevelHint="AcrylicBlur"
+        ExtendClientAreaTitleBarHeightHint="40"
+        TransparencyLevelHint="None"
         FontFamily="{DynamicResource Typography.UiFontFamily}"
         FontSize="{DynamicResource Typography.BodySize}">
 
@@ -36,6 +36,92 @@
         <shell:TitleToolbarView x:Name="TitleToolbar" DockPanel.Dock="Top" />
 
         <shell:StatusBarView x:Name="StatusBar" DockPanel.Dock="Bottom" />
+
+        <!-- ==================== 左侧 Tool Window Stripe (38px) ==================== -->
+        <Border DockPanel.Dock="Left" Classes="ide-stripe">
+            <DockPanel LastChildFill="False">
+                <!-- 上半区：左侧工具窗切换（项目文件 / 大纲 / 搜索 / 调试配置） -->
+                <StackPanel DockPanel.Dock="Top" Spacing="4" HorizontalAlignment="Center">
+                    <ToggleButton Classes="ide-stripe-btn"
+                                  IsChecked="{Binding IsLeftSidebarVisible}"
+                                  ToolTip.Tip="{Binding LeftSidebarTooltip}"
+                                  AutomationProperties.Name="切换左侧导航栏">
+                        <iconPacks:PackIconCodicons Width="16" Height="16" Kind="Files" />
+                    </ToggleButton>
+                    <Button Classes="ide-stripe-btn"
+                            Click="OnStripeNavOutlineClicked"
+                            ToolTip.Tip="文档大纲"
+                            AutomationProperties.Name="文档大纲">
+                        <iconPacks:PackIconCodicons Width="16" Height="16" Kind="ListTree" />
+                    </Button>
+                    <Button Classes="ide-stripe-btn"
+                            Command="{Binding ShowProjectSearchCommand}"
+                            ToolTip.Tip="项目搜索"
+                            AutomationProperties.Name="项目搜索">
+                        <iconPacks:PackIconCodicons Width="16" Height="16" Kind="Search" />
+                    </Button>
+                    <Button Classes="ide-stripe-btn"
+                            Command="{Binding ShowTestsPanelCommand}"
+                            ToolTip.Tip="测试资源管理器"
+                            AutomationProperties.Name="测试资源管理器">
+                        <iconPacks:PackIconCodicons Width="16" Height="16" Kind="Beaker" />
+                    </Button>
+                </StackPanel>
+
+                <!-- 下半区：底部工作台切换（问题 / 输出 / 调试 / 性能 / 会话） -->
+                <StackPanel DockPanel.Dock="Bottom" Spacing="4" HorizontalAlignment="Center">
+                    <Border Height="1" Width="20" Background="{DynamicResource Border.Default}" Margin="0,2" />
+                    <Button Classes="ide-stripe-btn"
+                            Command="{Binding ShowProblemsPanelCommand}"
+                            ToolTip.Tip="问题列表"
+                            AutomationProperties.Name="问题列表">
+                        <iconPacks:PackIconCodicons Width="16" Height="16" Kind="Warning" />
+                    </Button>
+                    <Button Classes="ide-stripe-btn"
+                            Command="{Binding ShowOutputOrBuildPanelCommand}"
+                            ToolTip.Tip="运行与控制台"
+                            AutomationProperties.Name="运行与控制台">
+                        <iconPacks:PackIconCodicons Width="16" Height="16" Kind="Terminal" />
+                    </Button>
+                    <Button Classes="ide-stripe-btn"
+                            Click="OnStripeNavDebugClicked"
+                            ToolTip.Tip="调试工作台"
+                            AutomationProperties.Name="调试工作台">
+                        <iconPacks:PackIconCodicons Width="16" Height="16" Kind="DebugAlt" />
+                    </Button>
+                    <Button Classes="ide-stripe-btn"
+                            Command="{Binding ShowSessionPanelCommand}"
+                            ToolTip.Tip="解释会话"
+                            AutomationProperties.Name="解释会话">
+                        <iconPacks:PackIconCodicons Width="16" Height="16" Kind="CommentDiscussion" />
+                    </Button>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ==================== 右侧 Tool Window Stripe (38px) ==================== -->
+        <Border DockPanel.Dock="Right" Classes="ide-stripe">
+            <StackPanel Spacing="4" HorizontalAlignment="Center">
+                <ToggleButton Classes="ide-stripe-btn"
+                              IsChecked="{Binding IsRightInspectorVisible}"
+                              ToolTip.Tip="{Binding RightInspectorTooltip}"
+                              AutomationProperties.Name="切换右侧检查器">
+                    <iconPacks:PackIconCodicons Width="16" Height="16" Kind="TypeHierarchy" />
+                </ToggleButton>
+                <Button Classes="ide-stripe-btn"
+                        Click="OnStripeRightVmClicked"
+                        ToolTip.Tip="VM 字节码检查器"
+                        AutomationProperties.Name="VM 字节码检查器">
+                    <iconPacks:PackIconCodicons Width="16" Height="16" Kind="Chip" />
+                </Button>
+                <Button Classes="ide-stripe-btn"
+                        Click="OnStripeRightIlClicked"
+                        ToolTip.Tip=".NET IL 反汇编检查器"
+                        AutomationProperties.Name=".NET IL 反汇编检查器">
+                    <iconPacks:PackIconCodicons Width="16" Height="16" Kind="Code" />
+                </Button>
+            </StackPanel>
+        </Border>
 
         <!-- ==================== 主体工作区（Islands 底框托盘 + 四岛屿板块） ==================== -->
         <Border Background="{DynamicResource Surface.Frame}"
@@ -482,8 +568,20 @@
                             </Border>
 
                             <Grid Grid.Row="1">
+                            <!-- 空态欢迎页：无打开文档时显示 -->
+                            <shell:WelcomeTabView x:Name="WelcomeTab"
+                                                  IsVisible="{Binding !OpenTabs.Count}" />
+
+                            <!-- 性能分析工作台主区 Tab（P2） -->
+                            <ContentControl IsVisible="{Binding ActiveTab.ShowProfilerReport, FallbackValue=False}"
+                                            Content="{Binding ActiveTab.CustomTabContent}" />
+
+                            <!-- 跨文件重构 Diff 预览主区 Tab（P3） -->
+                            <ContentControl IsVisible="{Binding ActiveTab.ShowRefactorPreview, FallbackValue=False}"
+                                            Content="{Binding ActiveTab.CustomTabContent}" />
+
                             <ae:TextEditor Name="CodeEditor"
-                                           IsVisible="{Binding ActiveTab.ShowCodeEditor, FallbackValue=True}"
+                                           IsVisible="{Binding ActiveTab.ShowCodeEditor, FallbackValue=False}"
                                            Background="{DynamicResource Surface.Editor}"
                                            Foreground="{DynamicResource Text.Primary}"
                                            LineNumbersForeground="{DynamicResource Text.Muted}"
@@ -493,6 +591,41 @@
                                            HorizontalScrollBarVisibility="Auto"
                                            VerticalScrollBarVisibility="Auto"
                                            WordWrap="False" />
+
+                            <!-- 调试期顶部居中悬浮控制条 (P1) -->
+                            <shell:FloatingDebugBarView ZIndex="25" />
+
+                            <!-- 行内异常浮标卡片 (P1) -->
+                            <Border IsVisible="{Binding Debug.HasExceptionSummary}"
+                                    VerticalAlignment="Top"
+                                    HorizontalAlignment="Right"
+                                    Margin="0,52,18,0"
+                                    MaxWidth="440"
+                                    Padding="10,8"
+                                    ZIndex="24"
+                                    Background="{DynamicResource Status.ErrorSoft}"
+                                    BorderBrush="{DynamicResource Status.Error}"
+                                    BorderThickness="3,1,1,1"
+                                    CornerRadius="{DynamicResource Radius.Control}">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right"
+                                            Classes="xcode-tab-close"
+                                            Click="OnDismissExceptionCardClicked"
+                                            ToolTip.Tip="关闭异常浮标">
+                                        <iconPacks:PackIconCodicons Width="12" Height="12" Kind="Close" />
+                                    </Button>
+                                    <StackPanel Spacing="2" Margin="0,0,8,0">
+                                        <TextBlock Text="异常已暂停"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource Status.Error}" />
+                                        <TextBlock Text="{Binding Debug.ExceptionSummary}"
+                                                   FontSize="12"
+                                                   TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource Text.Primary}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
 
                             <!-- 签名提示浮层：覆盖在编辑器底部/顶部，不参与布局测量，避免出现/消失时挤动编辑器与滚动条。 -->
                             <Border Name="SignatureHelpBar"
@@ -850,11 +983,14 @@
                                                  IsChecked="{Binding IsBottomOutputSelected}"
                                                  Content="输出控制台" />
                                     <RadioButton Classes="xcode-segment-tab" GroupName="BottomArea"
+                                                 IsChecked="{Binding IsBottomDebugWorkbenchSelected}"
+                                                 Content="调试工作台" />
+                                    <RadioButton Classes="xcode-segment-tab" GroupName="BottomArea"
                                                  IsChecked="{Binding IsBottomBuildSelected}"
                                                  Content="构建与服务" />
                                     <RadioButton Classes="xcode-segment-tab" GroupName="BottomArea"
                                                  IsChecked="{Binding IsBottomProfilerSelected}"
-                                                 Content="性能与内存分析" />
+                                                 Content="性能分析" />
                                     <RadioButton Classes="xcode-segment-tab" GroupName="BottomArea"
                                                  IsChecked="{Binding IsBottomTestsSelected}"
                                                  Content="测试" />
@@ -913,19 +1049,21 @@
                                                    FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
                                     </StackPanel>
                                 </StackPanel>
-                                <ListBox Classes="xcode-list" ItemsSource="{Binding Problems}" SelectionChanged="OnProblemSelected">
-                                    <ListBox.ItemTemplate>
-                                        <DataTemplate DataType="models:ProblemItemViewModel">
-                                            <Grid ColumnDefinitions="56,140,56,*,150">
-                                                <TextBlock Grid.Column="0" Text="{Binding Severity}" FontWeight="SemiBold" FontSize="12" />
-                                                <TextBlock Grid.Column="1" Text="{Binding FileName}" FontSize="12" Foreground="{DynamicResource Text.Secondary}" />
-                                                <TextBlock Grid.Column="2" Text="{Binding Line, StringFormat='L{0}'}" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
-                                                <TextBlock Grid.Column="3" Text="{Binding Message}" FontSize="12" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Grid.Column="4" Text="{Binding Source}" FontSize="11" Foreground="{DynamicResource Text.Muted}" TextTrimming="CharacterEllipsis" />
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ListBox.ItemTemplate>
-                                </ListBox>
+                                <DataGrid ItemsSource="{Binding Problems}"
+                                          IsReadOnly="True"
+                                          CanUserResizeColumns="True"
+                                          CanUserSortColumns="True"
+                                          GridLinesVisibility="Horizontal"
+                                          SelectionMode="Single"
+                                          SelectionChanged="OnProblemSelected">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="级别" Binding="{Binding Severity}" Width="68" x:DataType="models:ProblemItemViewModel" />
+                                        <DataGridTextColumn Header="文件" Binding="{Binding FileName}" Width="150" x:DataType="models:ProblemItemViewModel" />
+                                        <DataGridTextColumn Header="行" Binding="{Binding Line}" Width="56" x:DataType="models:ProblemItemViewModel" />
+                                        <DataGridTextColumn Header="消息" Binding="{Binding Message}" Width="*" x:DataType="models:ProblemItemViewModel" />
+                                        <DataGridTextColumn Header="来源" Binding="{Binding Source}" Width="140" x:DataType="models:ProblemItemViewModel" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
                             </DockPanel>
 
                             <!-- 1: 输出控制台 -->
@@ -974,6 +1112,8 @@
                             <shell:ReferencesPanelView />
                             <!-- HierarchyPanelView -->
                             <shell:HierarchyPanelView />
+                            <!-- DebugWorkbenchPanelView (P1 三栏调试工作台) -->
+                            <shell:DebugWorkbenchPanelView />
                             </Grid>
                     </DockPanel>
                 </Border>
@@ -1219,5 +1359,10 @@
         <shell:NewProjectOverlay x:Name="NewProjectOverlay"
                                  DataContext="{Binding NewProject}"
                                  ZIndex="115" />
+
+        <!-- 统一应用内模态对话框宿主（替代全部裸 Window 弹窗） -->
+        <Grid Name="ModalOverlayHost"
+              ZIndex="200"
+              IsVisible="False" />
     </Grid>
 </Window>

@@ -40,24 +40,28 @@ partial class MainWindow
         var anchorRect = new Rect(Math.Max(0, lineTop.X), lineTop.Y, 1, lineHeight)
             .Inflate(new Thickness(0, 6));
 
+        var hoverForeground = Services.ThemeResourceResolver.ResolveBrush("Text.Primary", "#DFE1E5", this);
+        var hoverBackground = Services.ThemeResourceResolver.ResolveBrush("Surface.Popup", "#2B2D30", this);
+        var hoverBorder = Services.ThemeResourceResolver.ResolveBrush("Border.Popup", "#3E4148", this);
+
         var text = new TextBlock
         {
             Text = markdown,
             FontSize = 12,
-            FontFamily = new FontFamily("SF Mono, Menlo, JetBrains Mono, Cascadia Code, Consolas, monospace"),
+            FontFamily = new FontFamily("JetBrains Mono, SF Mono, Menlo, Cascadia Code, Consolas, monospace"),
             TextWrapping = TextWrapping.Wrap,
             MaxWidth = 420,
             MaxHeight = 240,
-            Foreground = HoverForeground
+            Foreground = hoverForeground
         };
 
         var border = new Border
         {
-            Background = HoverBackground,
-            BorderBrush = HoverBorder,
+            Background = hoverBackground,
+            BorderBrush = hoverBorder,
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(5),
-            Padding = new Thickness(9, 7),
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(10, 8),
             Child = text
         };
         if (diagnostic is not null && _vm?.ActiveTab is { } sourceTab)

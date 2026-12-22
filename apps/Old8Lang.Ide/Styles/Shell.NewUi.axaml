@@ -1,0 +1,316 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:iconPacks="https://github.com/MahApps/IconPacks.Avalonia"
+        xmlns:shell="using:Old8Lang.Ide.Views.Shell">
+    <!-- JetBrains New UI 极薄壳层样式：Island 容器、Stripe 工具窗条带、Tab 蓝条、隐形 Splitter -->
+
+    <!-- 1. Islands 容器与卡片 -->
+    <Style Selector="Border.ide-island">
+        <Setter Property="CornerRadius" Value="{DynamicResource Density.IslandRadius}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Border.Island}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+
+    <Style Selector="Border.ide-card">
+        <Setter Property="Background" Value="{DynamicResource Surface.Card}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Border.Subtle}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+    </Style>
+
+    <Style Selector="Border.ide-capsule, Border.ide-run-widget">
+        <Setter Property="Background" Value="{DynamicResource Control.SegmentedBg}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Border.Subtle}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Padding" Value="3,2" />
+    </Style>
+
+    <!-- 2. Tool Window Stripes（38px 侧缘条带） -->
+    <Style Selector="Border.ide-stripe">
+        <Setter Property="Width" Value="{DynamicResource Density.StripeWidth}" />
+        <Setter Property="Background" Value="{DynamicResource Surface.Frame}" />
+        <Setter Property="Padding" Value="4,6" />
+    </Style>
+
+    <Style Selector="ToggleButton.ide-stripe-btn, Button.ide-stripe-btn">
+        <Setter Property="Width" Value="30" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ToggleButton.ide-stripe-btn:pointerover, Button.ide-stripe-btn:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Control.Hover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+    </Style>
+    <Style Selector="ToggleButton.ide-stripe-btn:checked">
+        <Setter Property="Background" Value="{DynamicResource Accent.Soft}" />
+        <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+    </Style>
+
+    <!-- 3. 顶栏与通用扁平按钮（取消消费级弹跳缩放） -->
+    <Style Selector="Button.ide-workspace-btn">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="MinHeight" Value="{DynamicResource Density.ControlMinHeight}" />
+        <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+    </Style>
+    <Style Selector="Button.ide-workspace-btn:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Control.Hover}" />
+    </Style>
+
+    <Style Selector="Button.ide-search-pill">
+        <Setter Property="Background" Value="{DynamicResource Control.SegmentedBg}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Border.Subtle}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Padding" Value="8,3" />
+        <Setter Property="MinHeight" Value="{DynamicResource Density.ControlMinHeight}" />
+        <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
+    </Style>
+    <Style Selector="Button.ide-search-pill:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Control.Hover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+    </Style>
+
+    <Style Selector="Button.ide-activity-capsule">
+        <Setter Property="Background" Value="{DynamicResource Accent.Soft}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Padding" Value="8,3" />
+        <Setter Property="MinHeight" Value="{DynamicResource Density.ControlMinHeight}" />
+        <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+    </Style>
+
+    <Style Selector="Button.xcode-toolbar-btn, ToggleButton.xcode-pane-toggle">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Padding" Value="6,4" />
+        <Setter Property="MinWidth" Value="28" />
+        <Setter Property="MinHeight" Value="{DynamicResource Density.ControlMinHeight}" />
+        <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.xcode-toolbar-btn:pointerover, ToggleButton.xcode-pane-toggle:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Control.Hover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+    </Style>
+    <Style Selector="ToggleButton.xcode-pane-toggle:checked">
+        <Setter Property="Background" Value="{DynamicResource Accent.Soft}" />
+        <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+    </Style>
+
+    <Style Selector="Button.xcode-run-btn">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Padding" Value="7,4" />
+        <Setter Property="MinWidth" Value="28" />
+        <Setter Property="MinHeight" Value="{DynamicResource Density.ControlMinHeight}" />
+        <Setter Property="Foreground" Value="{DynamicResource Status.Success}" />
+    </Style>
+    <Style Selector="Button.xcode-run-btn:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Control.Hover}" />
+    </Style>
+
+    <Style Selector="Button.ide-stop-btn">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Padding" Value="7,4" />
+        <Setter Property="MinWidth" Value="28" />
+        <Setter Property="MinHeight" Value="{DynamicResource Density.ControlMinHeight}" />
+        <Setter Property="Foreground" Value="{DynamicResource Status.Error}" />
+    </Style>
+    <Style Selector="Button.ide-stop-btn:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Status.ErrorSoft}" />
+    </Style>
+
+    <Style Selector="Button.xcode-subtle-btn, Button.xcode-badge-btn">
+        <Setter Property="Background" Value="{DynamicResource Control.SegmentedBg}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Border.Default}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
+        <Setter Property="Padding" Value="8,3" />
+        <Setter Property="MinHeight" Value="{DynamicResource Density.CompactControlHeight}" />
+        <Setter Property="FontSize" Value="{DynamicResource Typography.CaptionSize}" />
+        <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+    </Style>
+    <Style Selector="Button.xcode-subtle-btn:pointerover, Button.xcode-badge-btn:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Control.Hover}" />
+    </Style>
+
+    <Style Selector="Button.xcode-accent-btn">
+        <Setter Property="Background" Value="{DynamicResource Accent}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
+        <Setter Property="Padding" Value="10,4" />
+        <Setter Property="MinHeight" Value="{DynamicResource Density.ControlMinHeight}" />
+        <Setter Property="Foreground" Value="{DynamicResource Text.OnAccent}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.xcode-accent-btn:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Accent.Hover}" />
+    </Style>
+
+    <!-- 4. 面板标签页与分段按钮 -->
+    <Style Selector="RadioButton.xcode-nav-tab, RadioButton.xcode-segment-tab">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="MinHeight" Value="{DynamicResource Density.CompactControlHeight}" />
+        <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
+        <Setter Property="FontSize" Value="{DynamicResource Typography.CaptionSize}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="TabRoot"
+                        Background="{TemplateBinding Background}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="{TemplateBinding Padding}">
+                    <Grid RowDefinitions="*,2">
+                        <ContentPresenter Grid.Row="0"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        <Border Name="Indicator"
+                                Grid.Row="1"
+                                Height="2"
+                                CornerRadius="1"
+                                Background="Transparent"
+                                Margin="2,2,2,-2" />
+                    </Grid>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="RadioButton.xcode-nav-tab:pointerover, RadioButton.xcode-segment-tab:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Control.Hover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+    </Style>
+    <Style Selector="RadioButton.xcode-nav-tab:checked, RadioButton.xcode-segment-tab:checked">
+        <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="RadioButton.xcode-nav-tab:checked /template/ Border#Indicator, RadioButton.xcode-segment-tab:checked /template/ Border#Indicator">
+        <Setter Property="Background" Value="{DynamicResource Accent}" />
+    </Style>
+
+    <!-- 5. 编辑器文档标签栏（JetBrains 2.5px 底部蓝条） -->
+    <Style Selector="ListBox.xcode-tabs">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="4,0" />
+    </Style>
+    <Style Selector="ListBox.xcode-tabs ListBoxItem">
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="MinHeight" Value="{DynamicResource Density.TabBarHeight}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0,0,0,2.5" />
+    </Style>
+    <Style Selector="ListBox.xcode-tabs ListBoxItem:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Surface.TabHover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+    </Style>
+    <Style Selector="ListBox.xcode-tabs ListBoxItem:selected">
+        <Setter Property="Background" Value="{DynamicResource Surface.TabActive}" />
+        <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+    </Style>
+
+    <Style Selector="Button.xcode-tab-close">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="3" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Foreground" Value="{DynamicResource Text.Muted}" />
+        <Setter Property="Opacity" Value="0.65" />
+    </Style>
+    <Style Selector="Button.xcode-tab-close:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Control.Hover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <!-- 6. 列表与树密度对齐 -->
+    <Style Selector="ListBox.xcode-list, TreeView.xcode-tree">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="ListBox.xcode-list ListBoxItem">
+        <Setter Property="MinHeight" Value="{DynamicResource Density.RowMinHeight}" />
+        <Setter Property="Padding" Value="6,2" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
+    </Style>
+    <Style Selector="TreeView.xcode-tree TreeViewItem">
+        <Setter Property="MinHeight" Value="{DynamicResource Density.RowMinHeight}" />
+    </Style>
+
+    <!-- 7. 隐形 GridSplitter（悬停/聚焦显强调线） -->
+    <Style Selector="GridSplitter.xcode-splitter-v">
+        <Setter Property="Width" Value="{DynamicResource Density.IslandGap}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Cursor" Value="SizeWestEast" />
+    </Style>
+    <Style Selector="GridSplitter.xcode-splitter-h">
+        <Setter Property="Height" Value="{DynamicResource Density.IslandGap}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Cursor" Value="SizeNorthSouth" />
+    </Style>
+    <Style Selector="GridSplitter.xcode-splitter-v:pointerover, GridSplitter.xcode-splitter-h:pointerover, GridSplitter.xcode-splitter-v:focus-visible, GridSplitter.xcode-splitter-h:focus-visible">
+        <Setter Property="Background" Value="{DynamicResource Accent.Soft}" />
+    </Style>
+
+    <!-- 8. Run Widget 内无边框下拉框 -->
+    <Style Selector="Border.ide-run-widget ComboBox, Border.ide-capsule ComboBox">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
+    </Style>
+    <Style Selector="Border.ide-run-widget ComboBox:pointerover, Border.ide-capsule ComboBox:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Control.Hover}" />
+    </Style>
+
+    <!-- 9. Codicons 矢量图标默认模板与样式（在 Avalonia 12 本地编译，避免上游 Avalonia 11 预编译 XAML 兼容问题） -->
+    <Style Selector="iconPacks|PackIconCodicons">
+        <Setter Property="Width" Value="{DynamicResource Icon.DefaultSize}" />
+        <Setter Property="Height" Value="{DynamicResource Icon.DefaultSize}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        Padding="{TemplateBinding Padding}">
+                    <Viewbox Stretch="Uniform">
+                        <Path Data="{TemplateBinding Data}"
+                              Fill="{TemplateBinding Foreground}"
+                              Stretch="Uniform"
+                              UseLayoutRounding="False" />
+                    </Viewbox>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+</Styles>

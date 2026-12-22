@@ -1,0 +1,65 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- 将 Semi.Avalonia 全局语义令牌映射为 JetBrains New UI (Islands Dark / Light) -->
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="SemiColorBackground0" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="SemiColorBackground1" Color="#F7F8FA" />
+            <SolidColorBrush x:Key="SemiColorBackground2" Color="#F0F2F6" />
+            <SolidColorBrush x:Key="SemiColorBackground3" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="SemiColorBackground4" Color="#EBECF0" />
+
+            <SolidColorBrush x:Key="SemiColorFill0" Color="#0C000000" />
+            <SolidColorBrush x:Key="SemiColorFill1" Color="#14000000" />
+            <SolidColorBrush x:Key="SemiColorFill2" Color="#1E000000" />
+
+            <SolidColorBrush x:Key="SemiColorBorder" Color="#D3D5DB" />
+            <SolidColorBrush x:Key="SemiColorFocusBorder" Color="#3574F0" />
+
+            <SolidColorBrush x:Key="SemiColorText0" Color="#1D1F23" />
+            <SolidColorBrush x:Key="SemiColorText1" Color="#383B44" />
+            <SolidColorBrush x:Key="SemiColorText2" Color="#5A5D6B" />
+            <SolidColorBrush x:Key="SemiColorText3" Color="#7A7E8C" />
+
+            <SolidColorBrush x:Key="SemiColorPrimary" Color="#3574F0" />
+            <SolidColorBrush x:Key="SemiColorPrimaryPointerover" Color="#2E65D8" />
+            <SolidColorBrush x:Key="SemiColorPrimaryActive" Color="#2453B8" />
+            <SolidColorBrush x:Key="SemiColorPrimaryLight" Color="#D4E2FF" />
+
+            <SolidColorBrush x:Key="SemiColorDanger" Color="#DB3B4B" />
+            <SolidColorBrush x:Key="SemiColorWarning" Color="#B26B00" />
+            <SolidColorBrush x:Key="SemiColorSuccess" Color="#2E8540" />
+            <SolidColorBrush x:Key="SemiColorInfo" Color="#3574F0" />
+        </ResourceDictionary>
+
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="SemiColorBackground0" Color="#1E1F22" />
+            <SolidColorBrush x:Key="SemiColorBackground1" Color="#212226" />
+            <SolidColorBrush x:Key="SemiColorBackground2" Color="#26282E" />
+            <SolidColorBrush x:Key="SemiColorBackground3" Color="#2B2D30" />
+            <SolidColorBrush x:Key="SemiColorBackground4" Color="#32353B" />
+
+            <SolidColorBrush x:Key="SemiColorFill0" Color="#16FFFFFF" />
+            <SolidColorBrush x:Key="SemiColorFill1" Color="#22FFFFFF" />
+            <SolidColorBrush x:Key="SemiColorFill2" Color="#2EFFFFFF" />
+
+            <SolidColorBrush x:Key="SemiColorBorder" Color="#32353B" />
+            <SolidColorBrush x:Key="SemiColorFocusBorder" Color="#3574F0" />
+
+            <SolidColorBrush x:Key="SemiColorText0" Color="#DFE1E5" />
+            <SolidColorBrush x:Key="SemiColorText1" Color="#BCBEC4" />
+            <SolidColorBrush x:Key="SemiColorText2" Color="#9DA0A8" />
+            <SolidColorBrush x:Key="SemiColorText3" Color="#747882" />
+
+            <SolidColorBrush x:Key="SemiColorPrimary" Color="#3574F0" />
+            <SolidColorBrush x:Key="SemiColorPrimaryPointerover" Color="#4682F5" />
+            <SolidColorBrush x:Key="SemiColorPrimaryActive" Color="#2D63CC" />
+            <SolidColorBrush x:Key="SemiColorPrimaryLight" Color="#2E436E" />
+
+            <SolidColorBrush x:Key="SemiColorDanger" Color="#F75464" />
+            <SolidColorBrush x:Key="SemiColorWarning" Color="#E0A53C" />
+            <SolidColorBrush x:Key="SemiColorSuccess" Color="#57965C" />
+            <SolidColorBrush x:Key="SemiColorInfo" Color="#548AF7" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

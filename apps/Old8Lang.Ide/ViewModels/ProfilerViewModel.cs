@@ -48,11 +48,37 @@ public partial class ProfilerViewModel : ViewModelBase
     [ObservableProperty]
     public partial string HeapChartHint { get; set; } = "无内存采样数据（当前模式未采集内存历史）";
 
+    [ObservableProperty]
+    public partial bool IsEditorHeatmapEnabled { get; set; }
+
+    public ProfilerSnapshotHistory SnapshotHistory { get; } = new();
     public ObservableCollection<Point> HeapChartPoints { get; } = [];
     public ObservableCollection<FunctionBarItem> TopFunctions { get; } = [];
+    public ObservableCollection<FunctionMetricDto> HotSpots { get; } = [];
+    public ObservableCollection<VmOpCodeMetricDto> VmOpCodes { get; } = [];
+    public ObservableCollection<FunctionDiffRow> DiffRows { get; } = [];
     public ObservableCollection<ObjectPoolMetricDto> ObjectPools { get; } = [];
 
     public ProfileReportDto? CurrentReport => _currentReport;
+
+    public void PinCurrentAsBaseline()
+    {
+        if (SnapshotHistory.Entries.Count > 0)
+        {
+            SnapshotHistory.SetBaseline(SnapshotHistory.Entries[0]);
+            RefreshDiff();
+        }
+    }
+
+    public void RefreshDiff()
+    {
+        DiffRows.Clear();
+        if (_currentReport is null || SnapshotHistory.Baseline is null) return;
+        foreach (var row in ProfilerSnapshotHistory.ComputeDiff(SnapshotHistory.Baseline.Report, _currentReport))
+        {
+            DiffRows.Add(row);
+        }
+    }
 
     public void ApplyReport(ProfileReportDto report, string modeLabel)
     {
@@ -112,6 +138,22 @@ public partial class ProfilerViewModel : ViewModelBase
         {
             ObjectPools.Add(p);
         }
+
+        // Profile v2 Hot Spots（按 SelfTimeMs 降序）、VM OpCode 热点与快照历史对比
+        HotSpots.Clear();
+        foreach (var f in report.FunctionMetrics.OrderByDescending(x => x.SelfTimeMs))
+        {
+            HotSpots.Add(f);
+        }
+
+        VmOpCodes.Clear();
+        foreach (var op in (report.VmTopOpCodes ?? []).OrderByDescending(x => x.Count).Take(20))
+        {
+            VmOpCodes.Add(op);
+        }
+
+        SnapshotHistory.Record($"{modeLabel} @ {DateTime.Now:HH:mm:ss}", modeLabel, report);
+        RefreshDiff();
     }
 
     public void CheckSourceHash(string? currentHash)

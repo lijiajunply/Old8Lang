@@ -1,0 +1,176 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Old8Lang.Ide.Controls"
+             xmlns:prof="using:Old8Lang.Ide.Core.Profiler"
+             xmlns:vm="using:Old8Lang.Ide.ViewModels"
+             x:Class="Old8Lang.Ide.Views.Shell.ProfilerReportTabView"
+             x:DataType="vm:ProfilerViewModel">
+    <!-- 主编辑区性能分析工作台 Document Tab (P2) -->
+    <DockPanel Background="{DynamicResource Surface.Editor}" Margin="10">
+        <!-- 1. 顶部操作与阶段分解栏 -->
+        <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,10">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding StatusText}"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource Text.Primary}"
+                               VerticalAlignment="Center" />
+                    <Border IsVisible="{Binding IsSourceMismatch}"
+                            Background="{DynamicResource Status.WarningSoft}"
+                            BorderBrush="{DynamicResource Status.Warning}"
+                            BorderThickness="1"
+                            CornerRadius="{DynamicResource Radius.Small}"
+                            Padding="6,2">
+                        <TextBlock Text="源码已变更，快照可能过期"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource Status.Warning}" />
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <TextBox Name="FlameSearchBox"
+                             Width="160"
+                             FontSize="12"
+                             PlaceholderText="搜索火焰图函数..."
+                             TextChanged="OnFlameSearchChanged" />
+                    <ToggleButton Name="IcicleToggle"
+                                  Classes="xcode-pane-toggle"
+                                  IsChecked="True"
+                                  Content="冰柱图"
+                                  Click="OnIcicleToggleClicked" />
+                    <ToggleButton Name="AllocMetricToggle"
+                                  Classes="xcode-pane-toggle"
+                                  IsChecked="False"
+                                  Content="内存维度"
+                                  Click="OnMetricToggleClicked" />
+                    <ToggleButton Classes="xcode-pane-toggle"
+                                  IsChecked="{Binding IsEditorHeatmapEnabled}"
+                                  Content="源码热力叠加" />
+                    <Button Classes="xcode-subtle-btn"
+                            Content="重置缩放"
+                            Click="OnResetZoomClicked" />
+                    <Button Classes="xcode-subtle-btn"
+                            Content="设为基线"
+                            Click="OnSetBaselineClicked" />
+                </StackPanel>
+            </Grid>
+
+            <!-- 5 KPI 概览卡 -->
+            <UniformGrid Columns="5">
+                <Border Classes="ide-card" Padding="10,7" Margin="0,0,6,0">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="执行总耗时" FontSize="11" Foreground="{DynamicResource Text.Muted}" />
+                        <TextBlock Text="{Binding ExecutionTimeDisplay}" FontSize="14" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="ide-card" Padding="10,7" Margin="0,0,6,0">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="峰值托管堆" FontSize="11" Foreground="{DynamicResource Text.Muted}" />
+                        <TextBlock Text="{Binding PeakHeapDisplay}" FontSize="14" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="ide-card" Padding="10,7" Margin="0,0,6,0">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="累计分配" FontSize="11" Foreground="{DynamicResource Text.Muted}" />
+                        <TextBlock Text="{Binding TotalAllocatedDisplay}" FontSize="14" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="ide-card" Padding="10,7" Margin="0,0,6,0">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="GC 次数" FontSize="11" Foreground="{DynamicResource Text.Muted}" />
+                        <TextBlock Text="{Binding GcCountDisplay}" FontSize="14" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="ide-card" Padding="10,7">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="函数调用数" FontSize="11" Foreground="{DynamicResource Text.Muted}" />
+                        <TextBlock Text="{Binding FunctionCallsDisplay}" FontSize="14" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+        </StackPanel>
+
+        <!-- 2. 中段：上火焰图 + 下多视图分析表 -->
+        <Grid RowDefinitions="1.15*,Auto,*">
+            <Border Grid.Row="0"
+                    Classes="ide-card"
+                    Padding="4">
+                <controls:FlameGraphControl x:Name="FlameGraph" />
+            </Border>
+
+            <GridSplitter Grid.Row="1" Classes="xcode-splitter-h" ResizeDirection="Rows" />
+
+            <TabControl Grid.Row="2" Padding="0,6,0,0">
+                <TabItem Header="Hot Spots（按 Self 排序）" FontSize="12">
+                    <DataGrid ItemsSource="{Binding HotSpots}"
+                              IsReadOnly="True"
+                              CanUserResizeColumns="True"
+                              CanUserSortColumns="True"
+                              GridLinesVisibility="Horizontal"
+                              SelectionMode="Single"
+                              DoubleTapped="OnHotSpotDoubleTapped">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="函数" Binding="{Binding FunctionName}" Width="*" x:DataType="prof:FunctionMetricDto" />
+                            <DataGridTextColumn Header="Self (ms)" Binding="{Binding SelfTimeMs, StringFormat='{}{0:0.00}'}" Width="100" x:DataType="prof:FunctionMetricDto" />
+                            <DataGridTextColumn Header="Total (ms)" Binding="{Binding TotalTimeMs, StringFormat='{}{0:0.00}'}" Width="100" x:DataType="prof:FunctionMetricDto" />
+                            <DataGridTextColumn Header="调用次数" Binding="{Binding CallCount}" Width="90" x:DataType="prof:FunctionMetricDto" />
+                            <DataGridTextColumn Header="分配字节" Binding="{Binding AllocatedBytes}" Width="110" x:DataType="prof:FunctionMetricDto" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </TabItem>
+
+                <TabItem Header="内存 &amp; GC 时间轴" FontSize="12">
+                    <Border Classes="ide-card" Padding="6">
+                        <controls:MemoryGcTimelineControl x:Name="TimelineChart" />
+                    </Border>
+                </TabItem>
+
+                <TabItem Header="快照对比 (Diff)" FontSize="12">
+                    <DataGrid ItemsSource="{Binding DiffRows}"
+                              IsReadOnly="True"
+                              CanUserResizeColumns="True"
+                              CanUserSortColumns="True"
+                              GridLinesVisibility="Horizontal">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="函数" Binding="{Binding FunctionName}" Width="*" x:DataType="prof:FunctionDiffRow" />
+                            <DataGridTextColumn Header="基线 (ms)" Binding="{Binding BaselineTimeMs, StringFormat='{}{0:0.00}'}" Width="100" x:DataType="prof:FunctionDiffRow" />
+                            <DataGridTextColumn Header="当前 (ms)" Binding="{Binding CurrentTimeMs, StringFormat='{}{0:0.00}'}" Width="100" x:DataType="prof:FunctionDiffRow" />
+                            <DataGridTextColumn Header="Δ 耗时 (ms)" Binding="{Binding DeltaTimeMs, StringFormat='{}{0:+0.00;-0.00;0.00}'}" Width="110" x:DataType="prof:FunctionDiffRow" />
+                            <DataGridTextColumn Header="Δ 占比 (%)" Binding="{Binding DeltaPercent, StringFormat='{}{0:+0.0;-0.0;0.0}%'}" Width="100" x:DataType="prof:FunctionDiffRow" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </TabItem>
+
+                <TabItem Header="后端洞察 (VM OpCode / 对象池)" FontSize="12">
+                    <Grid ColumnDefinitions="*,8,*">
+                        <DataGrid Grid.Column="0"
+                                  ItemsSource="{Binding VmOpCodes}"
+                                  IsReadOnly="True"
+                                  CanUserResizeColumns="True"
+                                  CanUserSortColumns="True"
+                                  GridLinesVisibility="Horizontal">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="VM OpCode" Binding="{Binding OpCode}" Width="*" x:DataType="prof:VmOpCodeMetricDto" />
+                                <DataGridTextColumn Header="执行次数" Binding="{Binding Count}" Width="100" x:DataType="prof:VmOpCodeMetricDto" />
+                                <DataGridTextColumn Header="占比" Binding="{Binding Ratio, StringFormat='{}{0:P1}'}" Width="80" x:DataType="prof:VmOpCodeMetricDto" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <DataGrid Grid.Column="2"
+                                  ItemsSource="{Binding ObjectPools}"
+                                  IsReadOnly="True"
+                                  CanUserResizeColumns="True"
+                                  CanUserSortColumns="True"
+                                  GridLinesVisibility="Horizontal">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="对象池" Binding="{Binding PoolName}" Width="*" x:DataType="prof:ObjectPoolMetricDto" />
+                                <DataGridTextColumn Header="复用率" Binding="{Binding ReuseRate, StringFormat='{}{0:0.0}%'}" Width="80" x:DataType="prof:ObjectPoolMetricDto" />
+                                <DataGridTextColumn Header="总分配" Binding="{Binding TotalAllocations}" Width="90" x:DataType="prof:ObjectPoolMetricDto" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </TabItem>
+            </TabControl>
+        </Grid>
+    </DockPanel>
+</UserControl>

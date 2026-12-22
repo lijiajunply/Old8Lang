@@ -6,7 +6,8 @@ namespace Old8Lang.Ide.Core.Profiler;
 public sealed record MemorySampleDto(
     string Timestamp,
     long ManagedBytes,
-    long AllocatedBytes);
+    long AllocatedBytes,
+    double ElapsedMs = 0);
 
 public sealed record FunctionMetricDto(
     string FunctionName,
@@ -15,7 +16,10 @@ public sealed record FunctionMetricDto(
     double AverageTimeMs,
     double MinTimeMs,
     double MaxTimeMs,
-    long AllocatedBytes);
+    long AllocatedBytes,
+    double SelfTimeMs = 0,
+    string? SourceFile = null,
+    int Line = 0);
 
 public sealed record ObjectPoolMetricDto(
     string PoolName,
@@ -31,8 +35,41 @@ public sealed record ObjectPoolMetricDto(
         : 0;
 }
 
+public sealed record PhaseBreakdownDto(
+    double ParseMs,
+    double CompileMs,
+    double ExecuteMs)
+{
+    public double TotalMs => Math.Max(0.0001, ParseMs + CompileMs + ExecuteMs);
+}
+
+public sealed record CallTreeNodeDto(
+    int Id,
+    int ParentId,
+    string FunctionName,
+    string? SourceFile,
+    int Line,
+    long CallCount,
+    double TotalTimeMs,
+    double SelfTimeMs,
+    long TotalAllocatedBytes,
+    long SelfAllocatedBytes);
+
+public sealed record GcEventDto(
+    double ElapsedMs,
+    int Generation,
+    double DurationMs,
+    long BeforeBytes,
+    long AfterBytes);
+
+public sealed record VmOpCodeMetricDto(
+    string OpCode,
+    long Count,
+    double Ratio);
+
 /// <summary>
-/// 性能报告模型：使用可空数值明确区分“未采集”与真实零值，避免误导。
+/// 性能报告模型（兼容 Profile v1 与 v2）：
+/// 使用可空数值明确区分“未采集”与真实零值，并支持调用树、阶段耗时、GC 时间轴与 VM OpCode 热点。
 /// </summary>
 public sealed record ProfileReportDto(
     string? StartTime,
@@ -51,7 +88,13 @@ public sealed record ProfileReportDto(
     IReadOnlyList<ObjectPoolMetricDto> ObjectPoolStats,
     IReadOnlyList<FunctionMetricDto> FunctionMetrics,
     string? SourceFilePath = null,
-    string? SourceContentHash = null);
+    string? SourceContentHash = null,
+    int SchemaVersion = 1,
+    string? Mode = null,
+    PhaseBreakdownDto? PhaseBreakdown = null,
+    IReadOnlyList<CallTreeNodeDto>? CallTree = null,
+    IReadOnlyList<GcEventDto>? GcEvents = null,
+    IReadOnlyList<VmOpCodeMetricDto>? VmTopOpCodes = null);
 
 public static partial class ProfilerReportParser
 {
@@ -70,6 +113,10 @@ public static partial class ProfilerReportParser
             throw new FormatException("性能报告不是有效的 JSON 对象。");
         }
 
+        var schemaVersion = (int)(GetLong(root, "schemaVersion") ?? 1);
+        var mode = GetString(root, "mode");
+        var entryFile = GetString(root, "entryFile") ?? sourceFilePath;
+
         var memHistory = new List<MemorySampleDto>();
         if (TryGetPropertyIgnoreCase(root, "memoryHistory", out var mh) && mh.ValueKind == JsonValueKind.Array)
         {
@@ -78,7 +125,38 @@ public static partial class ProfilerReportParser
                 memHistory.Add(new MemorySampleDto(
                     GetString(item, "timestamp") ?? "",
                     GetLong(item, "managedBytes") ?? 0,
-                    GetLong(item, "allocatedBytes") ?? 0));
+                    GetLong(item, "allocatedBytes") ?? 0,
+                    GetDouble(item, "elapsedMs") ?? 0));
+            }
+        }
+
+        var gcEvents = new List<GcEventDto>();
+        if (TryGetPropertyIgnoreCase(root, "timeline", out var timeline) && timeline.ValueKind == JsonValueKind.Object)
+        {
+            if (memHistory.Count == 0 && TryGetPropertyIgnoreCase(timeline, "samples", out var samples) && samples.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in samples.EnumerateArray())
+                {
+                    var elapsed = GetDouble(item, "elapsedMs") ?? 0;
+                    memHistory.Add(new MemorySampleDto(
+                        $"{elapsed:0.0}ms",
+                        GetLong(item, "managedBytes") ?? 0,
+                        GetLong(item, "allocatedBytes") ?? 0,
+                        elapsed));
+                }
+            }
+
+            if (TryGetPropertyIgnoreCase(timeline, "gcEvents", out var gcs) && gcs.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in gcs.EnumerateArray())
+                {
+                    gcEvents.Add(new GcEventDto(
+                        GetDouble(item, "elapsedMs") ?? 0,
+                        (int)(GetLong(item, "generation") ?? 0),
+                        GetDouble(item, "durationMs") ?? 0,
+                        GetLong(item, "beforeBytes") ?? 0,
+                        GetLong(item, "afterBytes") ?? 0));
+                }
             }
         }
 
@@ -98,31 +176,124 @@ public static partial class ProfilerReportParser
             }
         }
 
+        var vmOpCodes = new List<VmOpCodeMetricDto>();
+        if (TryGetPropertyIgnoreCase(root, "backendMetrics", out var bm) && bm.ValueKind == JsonValueKind.Object)
+        {
+            if (TryGetPropertyIgnoreCase(bm, "vmTopOpCodes", out var ops) && ops.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in ops.EnumerateArray())
+                {
+                    vmOpCodes.Add(new VmOpCodeMetricDto(
+                        GetString(item, "opCode") ?? "Unknown",
+                        GetLong(item, "count") ?? 0,
+                        GetDouble(item, "ratio") ?? 0));
+                }
+            }
+        }
+
+        PhaseBreakdownDto? phases = null;
+        if (TryGetPropertyIgnoreCase(root, "phaseBreakdown", out var pb) && pb.ValueKind == JsonValueKind.Object)
+        {
+            phases = new PhaseBreakdownDto(
+                GetDouble(pb, "parseMs") ?? 0,
+                GetDouble(pb, "compileMs") ?? 0,
+                GetDouble(pb, "executeMs") ?? 0);
+        }
+
+        var callTree = new List<CallTreeNodeDto>();
+        if (TryGetPropertyIgnoreCase(root, "callTree", out var ct) && ct.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in ct.EnumerateArray())
+            {
+                callTree.Add(new CallTreeNodeDto(
+                    (int)(GetLong(item, "id") ?? 0),
+                    (int)(GetLong(item, "parentId") ?? 0),
+                    GetString(item, "functionName") ?? "<unknown>",
+                    GetString(item, "sourceFile"),
+                    (int)(GetLong(item, "line") ?? 0),
+                    GetLong(item, "callCount") ?? 0,
+                    GetDouble(item, "totalTimeMs") ?? 0,
+                    GetDouble(item, "selfTimeMs") ?? 0,
+                    GetLong(item, "totalAllocatedBytes") ?? 0,
+                    GetLong(item, "selfAllocatedBytes") ?? 0));
+            }
+        }
+
         var funcs = new List<FunctionMetricDto>();
         if (TryGetPropertyIgnoreCase(root, "functionMetrics", out var fm) && fm.ValueKind == JsonValueKind.Array)
         {
             foreach (var item in fm.EnumerateArray())
             {
+                var totalMs = GetDouble(item, "totalTimeMs") ?? 0;
                 funcs.Add(new FunctionMetricDto(
                     GetString(item, "functionName") ?? "<unknown>",
                     GetLong(item, "callCount") ?? 0,
-                    GetDouble(item, "totalTimeMs") ?? 0,
+                    totalMs,
                     GetDouble(item, "averageTimeMs") ?? 0,
                     GetDouble(item, "minTimeMs") ?? 0,
                     GetDouble(item, "maxTimeMs") ?? 0,
-                    GetLong(item, "allocatedBytes") ?? 0));
+                    GetLong(item, "allocatedBytes") ?? 0,
+                    GetDouble(item, "selfTimeMs") ?? totalMs,
+                    GetString(item, "sourceFile"),
+                    (int)(GetLong(item, "line") ?? 0)));
             }
         }
+
+        // 若 v2 只有 callTree 而无 functionMetrics，自动汇总 Hot Spots；若 v1 只有 functionMetrics，自动合成扁平 callTree
+        if (funcs.Count == 0 && callTree.Count > 0)
+        {
+            foreach (var group in callTree.GroupBy(n => n.FunctionName, StringComparer.Ordinal))
+            {
+                var calls = group.Sum(n => n.CallCount);
+                var totalMs = group.Sum(n => n.TotalTimeMs);
+                var selfMs = group.Sum(n => n.SelfTimeMs);
+                var alloc = group.Sum(n => n.TotalAllocatedBytes);
+                var first = group.First();
+                funcs.Add(new FunctionMetricDto(
+                    group.Key,
+                    calls,
+                    totalMs,
+                    calls > 0 ? totalMs / calls : 0,
+                    0,
+                    totalMs,
+                    alloc,
+                    selfMs,
+                    first.SourceFile,
+                    first.Line));
+            }
+        }
+        else if (callTree.Count == 0 && funcs.Count > 0)
+        {
+            var id = 1;
+            foreach (var f in funcs.OrderByDescending(x => x.TotalTimeMs))
+            {
+                callTree.Add(new CallTreeNodeDto(
+                    id++,
+                    0,
+                    f.FunctionName,
+                    f.SourceFile ?? entryFile,
+                    f.Line,
+                    f.CallCount,
+                    f.TotalTimeMs,
+                    f.SelfTimeMs > 0 ? f.SelfTimeMs : f.TotalTimeMs,
+                    f.AllocatedBytes,
+                    f.AllocatedBytes));
+            }
+        }
+
+        var summaryObj = TryGetPropertyIgnoreCase(root, "summary", out var sumEl) && sumEl.ValueKind == JsonValueKind.Object
+            ? sumEl
+            : root;
 
         return new ProfileReportDto(
             GetString(root, "startTime"),
             GetString(root, "endTime"),
-            GetDouble(root, "executionTimeMs"),
+            GetDouble(root, "executionTimeMs") ?? GetDouble(summaryObj, "totalTimeMs"),
             GetLong(root, "memoryUsageBytes"),
-            GetLong(root, "totalAllocatedBytes"),
-            GetLong(root, "peakManagedHeapBytes"),
-            GetLong(root, "gcCollectionCount"),
-            GetLong(root, "functionCallCount"),
+            GetLong(root, "totalAllocatedBytes") ?? GetLong(summaryObj, "totalAllocatedBytes"),
+            GetLong(root, "peakManagedHeapBytes") ?? GetLong(summaryObj, "peakManagedHeapBytes"),
+            GetLong(root, "gcCollectionCount") ?? (gcEvents.Count > 0 ? gcEvents.Count : null),
+            GetLong(root, "functionCallCount") ?? GetLong(summaryObj, "functionCallCount"),
             GetLong(root, "variableLookupCount"),
             GetLong(root, "loopIterationCount"),
             GetLong(root, "objectAllocationCount"),
@@ -130,8 +301,14 @@ public static partial class ProfilerReportParser
             memHistory,
             pools,
             funcs,
-            sourceFilePath,
-            sourceContentHash);
+            entryFile,
+            sourceContentHash,
+            schemaVersion,
+            mode,
+            phases,
+            callTree,
+            gcEvents,
+            vmOpCodes);
     }
 
     public static string FormatBytes(long? bytes)
@@ -140,7 +317,7 @@ public static partial class ProfilerReportParser
         if (bytes <= 0) return "0 B";
         string[] units = ["B", "KB", "MB", "GB"];
         double value = bytes.Value;
-        int idx = 0;
+        var idx = 0;
         while (value >= 1024 && idx < units.Length - 1)
         {
             value /= 1024;
@@ -159,7 +336,7 @@ public static partial class ProfilerReportParser
         }
 
         var lines = sourceText.Replace("\r\n", "\n").Split('\n');
-        for (int i = 0; i < lines.Length; i++)
+        for (var i = 0; i < lines.Length; i++)
         {
             var decl = FunctionDeclRegex().Match(lines[i]);
             if (decl.Success && decl.Groups[1].Value == target)

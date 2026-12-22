@@ -86,6 +86,15 @@ public class IdeMotionAndAccessibilityTests
             Assert.True(palette.ContainsKey("Surface.Frame"));
             Assert.True(palette.ContainsKey("Surface.Capsule"));
             Assert.True(palette.ContainsKey("Border.GlassHighlight"));
+            Assert.True(palette.ContainsKey("Border.Island"));
+            Assert.True(palette.ContainsKey("Debug.CurrentFrameBg"));
+            Assert.True(palette.ContainsKey("Debug.HistoryFrameBg"));
+            Assert.True(palette.ContainsKey("Debug.ChangedValueFg"));
+            Assert.True(palette.ContainsKey("Diff.AddedBg"));
+            Assert.True(palette.ContainsKey("Diff.RemovedBg"));
+            Assert.True(palette.ContainsKey("Profiler.HeatHot"));
+            Assert.True(palette.ContainsKey("SemiColorBackground0"));
+            Assert.True(palette.ContainsKey("SemiColorPrimary"));
             var frameBorderRatio = HighContrastPalette.ComputeContrastRatio(palette["Border.Default"], palette["Surface.Frame"]);
             Assert.True(frameBorderRatio >= 4.5);
         }

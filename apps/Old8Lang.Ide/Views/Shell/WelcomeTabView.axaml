@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:iconPacks="https://github.com/MahApps/IconPacks.Avalonia"
+             xmlns:vm="using:Old8Lang.Ide.ViewModels"
+             x:Class="Old8Lang.Ide.Views.Shell.WelcomeTabView"
+             x:DataType="vm:MainViewModel">
+    <Border Background="{DynamicResource Surface.Editor}" Padding="32">
+        <StackPanel HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    MaxWidth="560"
+                    Spacing="22">
+            <!-- 标题与品牌标识 -->
+            <StackPanel Spacing="6" HorizontalAlignment="Center">
+                <TextBlock Text="Old8Lang Studio"
+                           FontSize="22"
+                           FontWeight="SemiBold"
+                           HorizontalAlignment="Center"
+                           Foreground="{DynamicResource Text.Primary}" />
+                <TextBlock Text="JetBrains New UI 工作台 · 解释器 / VM / .NET IL 三模式开发与分析"
+                           FontSize="12"
+                           HorizontalAlignment="Center"
+                           Foreground="{DynamicResource Text.Secondary}" />
+            </StackPanel>
+
+            <!-- 快捷操作卡 -->
+            <UniformGrid Columns="3" HorizontalAlignment="Stretch">
+                <Button Classes="xcode-subtle-btn"
+                        Margin="4"
+                        Padding="14,12"
+                        Command="{Binding OpenNewProjectCommand}">
+                    <StackPanel Spacing="6" HorizontalAlignment="Center">
+                        <iconPacks:PackIconCodicons Width="18" Height="18" Kind="NewFolder" Foreground="{DynamicResource Accent}" />
+                        <TextBlock Text="新建项目" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="xcode-subtle-btn"
+                        Margin="4"
+                        Padding="14,12"
+                        Click="OnWelcomeOpenFolderClicked">
+                    <StackPanel Spacing="6" HorizontalAlignment="Center">
+                        <iconPacks:PackIconCodicons Width="18" Height="18" Kind="FolderOpened" Foreground="{DynamicResource Accent}" />
+                        <TextBlock Text="打开文件夹" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="xcode-subtle-btn"
+                        Margin="4"
+                        Padding="14,12"
+                        Click="OnWelcomeOpenFileClicked">
+                    <StackPanel Spacing="6" HorizontalAlignment="Center">
+                        <iconPacks:PackIconCodicons Width="18" Height="18" Kind="GoToFile" Foreground="{DynamicResource Accent}" />
+                        <TextBlock Text="打开文件" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </UniformGrid>
+
+            <!-- 快捷键速查 -->
+            <Border Classes="ide-card" Padding="16,14">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="常用快捷键"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource Text.Secondary}" />
+                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="统一搜索（文件 / 符号 / 命令）" FontSize="12" Foreground="{DynamicResource Text.Primary}" />
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="双击 Shift" FontSize="11" Foreground="{DynamicResource Text.Muted}" FontFamily="{DynamicResource Typography.CodeFontFamily}" />
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="上下文代码操作 / 快速修复" FontSize="12" Foreground="{DynamicResource Text.Primary}" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="Alt + Enter" FontSize="11" Foreground="{DynamicResource Text.Muted}" FontFamily="{DynamicResource Typography.CodeFontFamily}" />
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="行内重命名符号" FontSize="12" Foreground="{DynamicResource Text.Primary}" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="F2" FontSize="11" Foreground="{DynamicResource Text.Muted}" FontFamily="{DynamicResource Typography.CodeFontFamily}" />
+
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="运行 / 启动调试" FontSize="12" Foreground="{DynamicResource Text.Primary}" />
+                        <TextBlock Grid.Row="3" Grid.Column="1" Text="F5 / Ctrl+F5" FontSize="11" Foreground="{DynamicResource Text.Muted}" FontFamily="{DynamicResource Typography.CodeFontFamily}" />
+
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="打开设置中心" FontSize="12" Foreground="{DynamicResource Text.Primary}" />
+                        <TextBlock Grid.Row="4" Grid.Column="1" Text="Cmd/Ctrl + ," FontSize="11" Foreground="{DynamicResource Text.Muted}" FontFamily="{DynamicResource Typography.CodeFontFamily}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </Border>
+</UserControl>

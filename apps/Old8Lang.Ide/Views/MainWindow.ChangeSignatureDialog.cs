@@ -22,26 +22,22 @@ partial class MainWindow
         int column,
         LspChangeSignatureImpactResult initial)
     {
-        var dialog = new Window
+        var mutedBrush = Services.ThemeResourceResolver.ResolveBrush("Text.Muted", "#747882", this);
+        var errorBrush = Services.ThemeResourceResolver.ResolveBrush("Status.Error", "#F75464", this);
+        var borderBrush = Services.ThemeResourceResolver.ResolveBrush("Border.Default", "#32353B", this);
+
+        await _modalService.ShowModalAsync<bool>("签名影响与参数改名预览", close =>
         {
-            Title = "签名影响与参数改名预览",
-            Width = 980,
-            Height = 680,
-            MinWidth = 760,
-            MinHeight = 480,
-            CanResize = true,
-            ShowInTaskbar = false,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Background = Background
-        };
-        using var cts = new CancellationTokenSource();
+        var cts = new CancellationTokenSource();
         var closed = false;
-        dialog.Closed += (_, _) =>
+        void CloseModal(bool result)
         {
+            if (closed) return;
             closed = true;
-            // ReSharper disable once AccessToDisposedClosure // 生命周期由外层 await/同步回收保证，闭包不在 Dispose 后访问
             cts.Cancel();
-        };
+            cts.Dispose();
+            close(result);
+        }
 
         var view = SignatureImpactPresenter.Present(initial);
         string? invalidationReason = null;
@@ -49,10 +45,10 @@ partial class MainWindow
         var targetFilePath = targetTab.FilePath;
 
         var titleText = new TextBlock { FontSize = 15, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap };
-        var subtitleText = new TextBlock { FontSize = 12, Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap };
+        var subtitleText = new TextBlock { FontSize = 12, Foreground = mutedBrush, TextWrapping = TextWrapping.Wrap };
         var summaryText = new TextBlock { FontSize = 13, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap };
-        var indexText = new TextBlock { FontSize = 12, Foreground = Brushes.OrangeRed, TextWrapping = TextWrapping.Wrap };
-        var errorText = new TextBlock { FontSize = 12, Foreground = Brushes.OrangeRed, TextWrapping = TextWrapping.Wrap, IsVisible = false };
+        var indexText = new TextBlock { FontSize = 12, Foreground = errorBrush, TextWrapping = TextWrapping.Wrap };
+        var errorText = new TextBlock { FontSize = 12, Foreground = errorBrush, TextWrapping = TextWrapping.Wrap, IsVisible = false };
 
         var entriesPanel = new StackPanel { Spacing = 4 };
         var filesPanel = new StackPanel { Spacing = 10 };
@@ -63,9 +59,12 @@ partial class MainWindow
             PlaceholderText = "新参数名（仅预览与受限改名）"
         };
         var previewButton = new Button { Content = "重新计算预览", MinWidth = 104 };
+        previewButton.Classes.Add("xcode-subtle-btn");
         var applyButton = new Button { Content = "应用参数改名", IsDefault = true, MinWidth = 112 };
+        applyButton.Classes.Add("xcode-accent-btn");
         var closeButton = new Button { Content = "关闭", IsCancel = true, MinWidth = 72 };
-        var reasonText = new TextBlock { FontSize = 12, Foreground = Brushes.OrangeRed, TextWrapping = TextWrapping.Wrap };
+        closeButton.Classes.Add("xcode-subtle-btn");
+        var reasonText = new TextBlock { FontSize = 12, Foreground = errorBrush, TextWrapping = TextWrapping.Wrap };
 
         string? DisabledReason()
         {
@@ -108,7 +107,7 @@ partial class MainWindow
                 entriesPanel.Children.Add(new TextBlock
                 {
                     Text = "未发现声明、调用或候选位置。",
-                    Foreground = Brushes.Gray,
+                    Foreground = mutedBrush,
                     TextWrapping = TextWrapping.Wrap
                 });
             }
@@ -153,7 +152,7 @@ partial class MainWindow
                 filesPanel.Children.Add(new TextBlock
                 {
                     Text = "输入新参数名并点击“重新计算预览”后，这里显示逐文件差异。",
-                    Foreground = Brushes.Gray,
+                    Foreground = mutedBrush,
                     TextWrapping = TextWrapping.Wrap
                 });
             }
@@ -163,14 +162,14 @@ partial class MainWindow
                 {
                     filesPanel.Children.Add(new Border
                     {
-                        BorderBrush = Brushes.OrangeRed,
+                        BorderBrush = errorBrush,
                         BorderThickness = new Thickness(1),
                         CornerRadius = new CornerRadius(4),
                         Padding = new Thickness(8),
                         Child = new TextBlock
                         {
                             Text = $"无法应用：{view.ApplyDisabledReason}",
-                            Foreground = Brushes.OrangeRed,
+                            Foreground = errorBrush,
                             FontWeight = FontWeight.SemiBold,
                             TextWrapping = TextWrapping.Wrap
                         }
@@ -182,7 +181,7 @@ partial class MainWindow
                     filesPanel.Children.Add(new TextBlock
                     {
                         Text = "没有可预览的目标文件。",
-                        Foreground = Brushes.Gray,
+                        Foreground = mutedBrush,
                         TextWrapping = TextWrapping.Wrap
                     });
                 }
@@ -201,7 +200,7 @@ partial class MainWindow
                         Text = $"{group.Entries.Count} 处影响 · {group.Edits.Count} 处拟修改" +
                                (group.DocumentVersion is { } docVersion ? $" · 文档版本 {docVersion}" : ""),
                         FontSize = 12,
-                        Foreground = Brushes.Gray,
+                        Foreground = mutedBrush,
                         TextWrapping = TextWrapping.Wrap
                     });
                     if (group.HasDiff)
@@ -211,7 +210,7 @@ partial class MainWindow
                             IsReadOnly = true,
                             AcceptsReturn = true,
                             TextWrapping = TextWrapping.NoWrap,
-                            FontFamily = new FontFamily("Menlo, Consolas, monospace"),
+                            FontFamily = new FontFamily("JetBrains Mono, SF Mono, Menlo, Consolas, monospace"),
                             FontSize = 12,
                             MinHeight = 90,
                             MaxHeight = 220,
@@ -224,14 +223,14 @@ partial class MainWindow
                         {
                             Text = "（服务未返回文本差异，仅包含拟修改位置）",
                             FontSize = 12,
-                            Foreground = Brushes.Gray,
+                            Foreground = mutedBrush,
                             TextWrapping = TextWrapping.Wrap
                         });
                     }
 
                     filesPanel.Children.Add(new Border
                     {
-                        BorderBrush = BorderBrush,
+                        BorderBrush = borderBrush,
                         BorderThickness = new Thickness(1),
                         CornerRadius = new CornerRadius(4),
                         Padding = new Thickness(10),
@@ -332,7 +331,7 @@ partial class MainWindow
                     return;
                 }
 
-                dialog.Close(true);
+                CloseModal(true);
             }
             catch (OperationCanceledException caughtException) { Trace.TraceWarning("{0}", caughtException); }
             catch (Exception ex) when (ex is ObjectDisposedException or AggregateException or InvalidOperationException or IOException or System.Net.Sockets.SocketException or OperationCanceledException) {
@@ -351,7 +350,7 @@ partial class MainWindow
 
         previewButton.Click += async (_, _) => await RecomputeAsync();
         applyButton.Click += async (_, _) => await ApplyAsync();
-        closeButton.Click += (_, _) => dialog.Close(false);
+        closeButton.Click += (_, _) => CloseModal(false);
         newNameInput.KeyDown += async (_, args) =>
         {
             if (args.Key == Key.Enter)
@@ -409,23 +408,24 @@ partial class MainWindow
         };
         var leftBorder = new Border
         {
-            BorderBrush = BorderBrush,
+            BorderBrush = borderBrush,
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(4),
+            CornerRadius = new CornerRadius(6),
             Padding = new Thickness(8),
             Child = entriesScroll
         };
         var rightBorder = new Border
         {
-            BorderBrush = BorderBrush,
+            BorderBrush = borderBrush,
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(4),
+            CornerRadius = new CornerRadius(6),
             Padding = new Thickness(8),
             Child = filesScroll
         };
         var mainGrid = new Grid
         {
-            ColumnDefinitions = new ColumnDefinitions("360,*")
+            ColumnDefinitions = new ColumnDefinitions("340,*"),
+            MaxHeight = 460
         };
         Grid.SetColumn(leftBorder, 0);
         Grid.SetColumn(rightBorder, 1);
@@ -433,19 +433,19 @@ partial class MainWindow
         mainGrid.Children.Add(leftBorder);
         mainGrid.Children.Add(rightBorder);
 
-        var root = new DockPanel { Margin = new Thickness(16) };
+        var root = new DockPanel();
         DockPanel.SetDock(header, Dock.Top);
         header.Margin = new Thickness(0, 0, 0, 10);
         root.Children.Add(header);
         root.Children.Add(footer);
         root.Children.Add(mainGrid);
-        dialog.Content = root;
         RefreshUi();
-        dialog.Opened += (_, _) =>
+        newNameInput.AttachedToVisualTree += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
             newNameInput.Focus();
             newNameInput.SelectAll();
-        };
-        await dialog.ShowDialog<bool>(this);
+        });
+        return root;
+        }, width: 920, maxHeight: 680);
     }
 }

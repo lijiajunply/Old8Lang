@@ -1,0 +1,68 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Old8Lang.Ide.Views.Shell.RefactorPreviewTabView">
+    <!-- 主编辑区跨文件重构审阅与 Diff 预览 Document Tab (P3) -->
+    <DockPanel Background="{DynamicResource Surface.Editor}" Margin="12">
+        <!-- 顶栏：标题 + 确定/疑似/冲突统计 + 应用/取消 -->
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Name="TitleText"
+                           FontSize="14"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource Text.Primary}"
+                           VerticalAlignment="Center" />
+                <Border Background="{DynamicResource Accent.Soft}"
+                        CornerRadius="{DynamicResource Radius.Small}"
+                        Padding="6,2">
+                    <TextBlock Name="ProvenBadgeText"
+                               FontSize="11"
+                               Foreground="{DynamicResource Accent}" />
+                </Border>
+                <Border Name="UncertainBadge"
+                        Background="{DynamicResource Status.WarningSoft}"
+                        CornerRadius="{DynamicResource Radius.Small}"
+                        Padding="6,2">
+                    <TextBlock Name="UncertainBadgeText"
+                               FontSize="11"
+                               Foreground="{DynamicResource Status.Warning}" />
+                </Border>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                <Button Classes="xcode-subtle-btn" Content="取消" Click="OnCancelClicked" />
+                <Button Name="ApplyButton" Classes="xcode-accent-btn" Content="应用选中修改" Click="OnApplyClicked" />
+            </StackPanel>
+        </Grid>
+
+        <!-- 索引不完整提示 -->
+        <Border Name="IndexIncompleteBanner"
+                DockPanel.Dock="Top"
+                IsVisible="False"
+                Background="{DynamicResource Status.WarningSoft}"
+                BorderBrush="{DynamicResource Status.Warning}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource Radius.Small}"
+                Padding="10,6"
+                Margin="0,0,0,10">
+            <TextBlock Name="IndexIncompleteText"
+                       FontSize="12"
+                       Foreground="{DynamicResource Status.Warning}"
+                       TextWrapping="Wrap" />
+        </Border>
+
+        <!-- 主体：左勾选清单 (320px) + 右 Diff 预览 (*) -->
+        <Grid ColumnDefinitions="320,8,*">
+            <Border Grid.Column="0" Classes="ide-card" Padding="8">
+                <ScrollViewer>
+                    <StackPanel Name="EditChecklistPanel" Spacing="6" />
+                </ScrollViewer>
+            </Border>
+
+            <Border Grid.Column="2" Classes="ide-card" Padding="8">
+                <ScrollViewer>
+                    <StackPanel Name="DiffLinesPanel" Spacing="2" />
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </DockPanel>
+</UserControl>

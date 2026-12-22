@@ -1,6 +1,6 @@
 namespace Old8Lang.Ide.Core.Ui;
 
-/// <summary>标准 / 紧凑两档密度的尺寸令牌（单位 DIP）。</summary>
+/// <summary>标准 / 紧凑两档密度的尺寸令牌（单位 DIP，JetBrains New UI）。</summary>
 public sealed record DensityMetrics(
     double ToolbarHeight,
     double TabBarHeight,
@@ -11,7 +11,9 @@ public sealed record DensityMetrics(
     double StatusBarMinHeight,
     double PanelPadding,
     double IslandRadius = 10,
-    double IslandGap = 4);
+    double IslandGap = 6,
+    double StripeWidth = 38,
+    double JumpBarHeight = 26);
 
 /// <summary>一次布局计算的结果；Only 描述当前窗口下应生效的状态，不修改用户持久化偏好。</summary>
 public sealed record WorkspaceLayoutPlan(
@@ -55,27 +57,31 @@ public static class LayoutRules
 
     public static DensityMetrics GetDensityMetrics(UiDensity density, bool useIslandsLayout = true) => density == UiDensity.Compact
         ? new DensityMetrics(
-            ToolbarHeight: 36,
-            TabBarHeight: 28,
+            ToolbarHeight: 34,
+            TabBarHeight: 30,
             PanelHeaderHeight: 28,
             ControlMinHeight: 24,
-            RowMinHeight: 24,
+            RowMinHeight: 22,
             SidebarEntryWidth: 32,
             StatusBarMinHeight: 22,
-            PanelPadding: 8,
+            PanelPadding: 6,
             IslandRadius: useIslandsLayout ? 8 : 0,
-            IslandGap: useIslandsLayout ? 3 : 1)
+            IslandGap: useIslandsLayout ? 4 : 1,
+            StripeWidth: 32,
+            JumpBarHeight: 22)
         : new DensityMetrics(
-            ToolbarHeight: 44,
-            TabBarHeight: 34,
-            PanelHeaderHeight: 32,
+            ToolbarHeight: 40,
+            TabBarHeight: 36,
+            PanelHeaderHeight: 34,
             ControlMinHeight: 28,
-            RowMinHeight: 28,
-            SidebarEntryWidth: 40,
-            StatusBarMinHeight: 24,
-            PanelPadding: 10,
+            RowMinHeight: 26,
+            SidebarEntryWidth: 38,
+            StatusBarMinHeight: 26,
+            PanelPadding: 8,
             IslandRadius: useIslandsLayout ? 10 : 0,
-            IslandGap: useIslandsLayout ? 4 : 1);
+            IslandGap: useIslandsLayout ? 6 : 1,
+            StripeWidth: 38,
+            JumpBarHeight: 26);
 
     public static double ClampLeftWidth(double width) =>
         Sanitize(width, DefaultLeftWidth, MinLeftWidth, MaxLeftWidth);

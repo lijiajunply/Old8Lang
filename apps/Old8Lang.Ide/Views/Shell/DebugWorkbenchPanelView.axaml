@@ -1,0 +1,225 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:iconPacks="https://github.com/MahApps/IconPacks.Avalonia"
+             xmlns:dap="using:Old8Lang.Ide.Core.Dap"
+             xmlns:vm="using:Old8Lang.Ide.ViewModels"
+             x:Class="Old8Lang.Ide.Views.Shell.DebugWorkbenchPanelView"
+             x:DataType="vm:MainViewModel">
+    <!-- 底部三栏调试工作台：左(调用栈+断点) | 中(三列变量表+多行持久Watch) | 右(调试控制台REPL+IL异常桥接) -->
+    <Grid IsVisible="{Binding IsBottomDebugWorkbenchSelected}"
+          ColumnDefinitions="2*,Auto,3.8*,Auto,2.8*">
+        <!-- 左栏：调用栈 + 断点速览 -->
+        <Grid Grid.Column="0" RowDefinitions="*,Auto,Auto">
+            <DockPanel Grid.Row="0">
+                <TextBlock DockPanel.Dock="Top"
+                           Text="调用栈"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource Text.Secondary}"
+                           Margin="2,0,0,4" />
+                <ListBox Name="WorkbenchCallStackList"
+                         Classes="xcode-list"
+                         ItemsSource="{Binding Debug.CallStack}"
+                         SelectedItem="{Binding Debug.SelectedFrame, Mode=TwoWay}"
+                         SelectionChanged="OnCallStackSelectionChanged">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="dap:DapStackFrame">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="{Binding Name}"
+                                           FontSize="12"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding Line, StringFormat='L{0}'}"
+                                           FontSize="11"
+                                           Foreground="{DynamicResource Text.Muted}"
+                                           Margin="6,0,0,0" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <Border Grid.Row="1" Height="1" Background="{DynamicResource Border.Subtle}" Margin="0,4" />
+
+            <Expander Grid.Row="2" Header="断点速览" FontSize="12" IsExpanded="False">
+                <ListBox Classes="xcode-list"
+                         MaxHeight="96"
+                         ItemsSource="{Binding Debug.Breakpoints}"
+                         DoubleTapped="OnBreakpointDoubleTapped">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="vm:BreakpointItemViewModel">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <CheckBox IsChecked="{Binding Enabled}" />
+                                <TextBlock Text="{Binding StateGlyph}" FontSize="12" Foreground="{DynamicResource Status.Error}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding FileName}" FontSize="12" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Line, StringFormat='L{0}'}" FontSize="11" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Expander>
+        </Grid>
+
+        <GridSplitter Grid.Column="1" Classes="xcode-splitter-v" ResizeDirection="Columns" />
+
+        <!-- 中栏：变量三列表 + 持久多行 Watch -->
+        <Grid Grid.Column="2" RowDefinitions="*,Auto,Auto">
+            <DockPanel Grid.Row="0">
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="2,0,0,4">
+                    <TextBlock Text="变量（单步变更自动标亮）"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource Text.Secondary}"
+                               VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1"
+                               Text="{Binding Debug.StatusText}"
+                               FontSize="11"
+                               Foreground="{DynamicResource Text.Muted}"
+                               VerticalAlignment="Center" />
+                </Grid>
+
+                <DataGrid ItemsSource="{Binding Debug.FlatVariables}"
+                          IsReadOnly="True"
+                          CanUserResizeColumns="True"
+                          CanUserSortColumns="True"
+                          GridLinesVisibility="Horizontal"
+                          SelectionMode="Single">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="120" x:DataType="vm:VariableTreeItemViewModel" />
+                        <DataGridTextColumn Header="值" Binding="{Binding Value}" Width="*" x:DataType="vm:VariableTreeItemViewModel" />
+                        <DataGridTextColumn Header="类型" Binding="{Binding Type}" Width="100" x:DataType="vm:VariableTreeItemViewModel" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+
+            <Border Grid.Row="1" Height="1" Background="{DynamicResource Border.Subtle}" Margin="0,4" />
+
+            <!-- 持久多行 Watch 监视列表 -->
+            <DockPanel Grid.Row="2" MaxHeight="110">
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4" Margin="0,0,0,4">
+                    <TextBox Name="WatchInputBox"
+                             FontSize="12"
+                             PlaceholderText="添加 Watch 表达式（回车添加并求值）..."
+                             Text="{Binding Debug.WatchExpression}"
+                             KeyDown="OnWatchInputKeyDown" />
+                    <Button Grid.Column="1"
+                            Classes="xcode-subtle-btn"
+                            Content="+ 监视"
+                            Click="OnAddWatchClicked" />
+                    <Button Grid.Column="2"
+                            Classes="xcode-subtle-btn"
+                            Content="刷新"
+                            Click="OnRefreshWatchesClicked"
+                            IsEnabled="{Binding Debug.CanEvaluateWatch}" />
+                </Grid>
+                <ListBox Classes="xcode-list" ItemsSource="{Binding Debug.WatchItems}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="vm:WatchItemViewModel">
+                            <Grid ColumnDefinitions="120,*,Auto">
+                                <TextBlock Grid.Column="0"
+                                           Text="{Binding Expression}"
+                                           FontFamily="{DynamicResource Typography.CodeFontFamily}"
+                                           FontSize="12"
+                                           FontWeight="Medium"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding Value}"
+                                           FontFamily="{DynamicResource Typography.CodeFontFamily}"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource Debug.InlineValueFg}"
+                                           TextTrimming="CharacterEllipsis"
+                                           Margin="6,0" />
+                                <Button Grid.Column="2"
+                                        Classes="xcode-tab-close"
+                                        Click="OnRemoveWatchClicked"
+                                        ToolTip.Tip="移除监视">
+                                    <iconPacks:PackIconCodicons Width="10" Height="10" Kind="Close" />
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Grid>
+
+        <GridSplitter Grid.Column="3" Classes="xcode-splitter-v" ResizeDirection="Columns" />
+
+        <!-- 右栏：调试控制台 REPL + IL 异常源码栈桥接 -->
+        <DockPanel Grid.Column="4">
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="2,0,0,4">
+                <TextBlock Text="调试控制台 / REPL"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource Text.Secondary}"
+                           VerticalAlignment="Center" />
+                <Button Grid.Column="1"
+                        Classes="xcode-subtle-btn"
+                        Content="清空"
+                        Click="OnClearDebugConsoleClicked" />
+            </Grid>
+
+            <!-- IL 异常源码栈（有异常帧时显示，支持一键以 VM 在此行重新调试） -->
+            <Border DockPanel.Dock="Top"
+                    IsVisible="{Binding Debug.IlExceptionFrames.Count}"
+                    Background="{DynamicResource Status.ErrorSoft}"
+                    BorderBrush="{DynamicResource Status.Error}"
+                    BorderThickness="1"
+                    CornerRadius="{DynamicResource Radius.Small}"
+                    Padding="6"
+                    Margin="0,0,0,6">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="IL 源码异常栈（点击跳转或一键以 VM 重调试）"
+                               FontSize="11"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource Status.Error}" />
+                    <ItemsControl ItemsSource="{Binding Debug.IlExceptionFrames}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="dap:IlExceptionFrame">
+                                <Grid ColumnDefinitions="*,Auto" Margin="0,1">
+                                    <Button Classes="xcode-toolbar-btn"
+                                            HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Left"
+                                            Padding="4,2"
+                                            Click="OnIlFrameJumpClicked">
+                                        <TextBlock Text="{Binding DisplayText}"
+                                                   FontSize="11"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </Button>
+                                    <Button Grid.Column="1"
+                                            Classes="xcode-subtle-btn"
+                                            Content="VM 调试"
+                                            Padding="6,2"
+                                            Click="OnIlFrameDebugWithVmClicked" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" ColumnSpacing="4" Margin="0,4,0,0">
+                <TextBox Name="ReplInputBox"
+                         FontFamily="{DynamicResource Typography.CodeFontFamily}"
+                         FontSize="12"
+                         PlaceholderText="输入表达式求值（↑/↓ 历史）..."
+                         Text="{Binding Debug.DebugReplInput}"
+                         IsEnabled="{Binding Debug.CanEvaluateWatch}"
+                         KeyDown="OnReplInputKeyDown" />
+                <Button Grid.Column="1"
+                        Classes="xcode-subtle-btn"
+                        Content="求值"
+                        Click="OnEvaluateReplClicked"
+                        IsEnabled="{Binding Debug.CanEvaluateWatch}" />
+            </Grid>
+
+            <TextBox IsReadOnly="True"
+                     AcceptsReturn="True"
+                     TextWrapping="Wrap"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     FontFamily="{DynamicResource Typography.CodeFontFamily}"
+                     FontSize="12"
+                     Text="{Binding Debug.DebugConsoleText}" />
+        </DockPanel>
+    </Grid>
+</UserControl>

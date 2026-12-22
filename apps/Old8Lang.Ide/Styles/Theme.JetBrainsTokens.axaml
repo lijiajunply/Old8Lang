@@ -1,0 +1,213 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- JetBrains New UI (Islands Dark / Islands Light) 语义色板与排版尺寸令牌 -->
+    <FontFamily x:Key="Typography.UiFontFamily">Inter, SF Pro Text, PingFang SC, Segoe UI, Microsoft YaHei, Noto Sans CJK SC</FontFamily>
+    <FontFamily x:Key="Typography.CodeFontFamily">JetBrains Mono, SF Mono, Cascadia Code, Menlo, Consolas, monospace</FontFamily>
+    <x:Double x:Key="Typography.TitleSize">14</x:Double>
+    <x:Double x:Key="Typography.BodySize">13</x:Double>
+    <x:Double x:Key="Typography.CaptionSize">12</x:Double>
+    <x:Double x:Key="Typography.MicroSize">11</x:Double>
+    <x:Double x:Key="Typography.CodeSize">13</x:Double>
+
+    <!-- 圆角令牌 -->
+    <CornerRadius x:Key="Radius.Small">4</CornerRadius>
+    <CornerRadius x:Key="Radius.ControlSmall">4</CornerRadius>
+    <CornerRadius x:Key="Radius.Control">6</CornerRadius>
+    <CornerRadius x:Key="Radius.Popup">8</CornerRadius>
+    <CornerRadius x:Key="Radius.Island">10</CornerRadius>
+
+    <!-- 密度默认值：Standard（Islands 开启）。运行时由 IdeAppearance 动态更新。 -->
+    <x:Double x:Key="Density.ToolbarHeight">40</x:Double>
+    <x:Double x:Key="Density.StripeWidth">38</x:Double>
+    <x:Double x:Key="Density.TabBarHeight">36</x:Double>
+    <x:Double x:Key="Density.JumpBarHeight">26</x:Double>
+    <x:Double x:Key="Density.PanelHeaderHeight">34</x:Double>
+    <x:Double x:Key="Density.ControlMinHeight">28</x:Double>
+    <x:Double x:Key="Density.CompactControlHeight">24</x:Double>
+    <x:Double x:Key="Density.RowMinHeight">26</x:Double>
+    <x:Double x:Key="Density.SidebarEntryWidth">38</x:Double>
+    <x:Double x:Key="Density.StatusBarMinHeight">26</x:Double>
+    <Thickness x:Key="Density.PanelPadding">8</Thickness>
+    <Thickness x:Key="Density.ControlPadding">10,4</Thickness>
+    <CornerRadius x:Key="Density.IslandRadius">10</CornerRadius>
+    <x:Double x:Key="Density.IslandGap">6</x:Double>
+    <Thickness x:Key="Density.WorkspacePadding">6</Thickness>
+    <x:Double x:Key="Icon.DefaultSize">16</x:Double>
+    <x:Double x:Key="Icon.ToolbarSize">16</x:Double>
+    <x:Double x:Key="Icon.InlineSize">14</x:Double>
+
+    <!-- 动效时长令牌（JetBrains 克制干脆，由 IdeAppearance.ApplyMotion 动态更新） -->
+    <x:TimeSpan x:Key="Motion.HoverDuration">0:0:0.08</x:TimeSpan>
+    <x:TimeSpan x:Key="Motion.PressedDuration">0:0:0.06</x:TimeSpan>
+    <x:TimeSpan x:Key="Motion.SelectionDuration">0:0:0.08</x:TimeSpan>
+    <x:TimeSpan x:Key="Motion.MenuOpenDuration">0:0:0.12</x:TimeSpan>
+    <x:TimeSpan x:Key="Motion.MenuCloseDuration">0:0:0.08</x:TimeSpan>
+    <x:TimeSpan x:Key="Motion.PanelOpenDuration">0:0:0.14</x:TimeSpan>
+    <x:TimeSpan x:Key="Motion.PanelCloseDuration">0:0:0.10</x:TimeSpan>
+    <x:TimeSpan x:Key="Motion.OverlayOpenDuration">0:0:0.12</x:TimeSpan>
+    <x:TimeSpan x:Key="Motion.OverlayCloseDuration">0:0:0.08</x:TimeSpan>
+
+    <ResourceDictionary.ThemeDictionaries>
+        <!-- Islands Light -->
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="Surface.Frame" Color="#E7E9EE" />
+            <SolidColorBrush x:Key="Surface.Window" Color="#E7E9EE" />
+            <SolidColorBrush x:Key="Surface.Toolbar" Color="#EBECF0" />
+            <SolidColorBrush x:Key="Surface.Editor" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="Surface.EditorGutter" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="Surface.Panel" Color="#F7F8FA" />
+            <SolidColorBrush x:Key="Surface.PanelHeader" Color="#F7F8FA" />
+            <SolidColorBrush x:Key="Surface.TabBar" Color="#F7F8FA" />
+            <SolidColorBrush x:Key="Surface.TabHover" Color="#EBECF0" />
+            <SolidColorBrush x:Key="Surface.TabActive" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="Surface.JumpBar" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="Surface.Card" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="Surface.Popup" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="Surface.Input" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="Surface.Capsule" Color="#E6E8EE" />
+            <Color x:Key="Glass.PopupTintColor">#FFFFFF</Color>
+            <Color x:Key="Glass.PopupFallbackColor">#FFFFFF</Color>
+            <SolidColorBrush x:Key="Glass.PopupBorder" Color="#C9CCD6" />
+
+            <SolidColorBrush x:Key="Border.Island" Color="#D7D9E0" />
+            <SolidColorBrush x:Key="Border.Default" Color="#D3D5DB" />
+            <SolidColorBrush x:Key="Border.Subtle" Color="#E4E6EC" />
+            <SolidColorBrush x:Key="Border.Popup" Color="#C9CCD6" />
+            <SolidColorBrush x:Key="Border.Focus" Color="#3574F0" />
+            <SolidColorBrush x:Key="Border.GlassHighlight" Color="#00FFFFFF" />
+
+            <SolidColorBrush x:Key="Text.Primary" Color="#1D1F23" />
+            <SolidColorBrush x:Key="Text.Secondary" Color="#5A5D6B" />
+            <SolidColorBrush x:Key="Text.Muted" Color="#6E7280" />
+            <SolidColorBrush x:Key="Text.Disabled" Color="#9FA3B0" />
+            <SolidColorBrush x:Key="Text.OnAccent" Color="#FFFFFF" />
+
+            <SolidColorBrush x:Key="Accent" Color="#3574F0" />
+            <SolidColorBrush x:Key="Accent.Hover" Color="#2E65D8" />
+            <SolidColorBrush x:Key="Accent.Text" Color="#2459C7" />
+            <SolidColorBrush x:Key="Accent.Soft" Color="#1A3574F0" />
+            <SolidColorBrush x:Key="Selection.Active" Color="#D4E2FF" />
+            <SolidColorBrush x:Key="Selection.Inactive" Color="#E2E5EC" />
+
+            <SolidColorBrush x:Key="Control.Hover" Color="#0F000000" />
+            <SolidColorBrush x:Key="Control.Pressed" Color="#1A000000" />
+            <SolidColorBrush x:Key="Control.SegmentedBg" Color="#E6E8EE" />
+            <SolidColorBrush x:Key="Control.SegmentedActive" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="Control.DisabledBackground" Color="#EFEFF3" />
+
+            <SolidColorBrush x:Key="Status.Error" Color="#DB3B4B" />
+            <SolidColorBrush x:Key="Status.ErrorSoft" Color="#1ADB3B4B" />
+            <SolidColorBrush x:Key="Status.Warning" Color="#B26B00" />
+            <SolidColorBrush x:Key="Status.WarningSoft" Color="#1AB26B00" />
+            <SolidColorBrush x:Key="Status.Success" Color="#2E8540" />
+            <SolidColorBrush x:Key="Status.Info" Color="#3574F0" />
+
+            <SolidColorBrush x:Key="Debug.CurrentFrameBg" Color="#FFF3C4" />
+            <SolidColorBrush x:Key="Debug.HistoryFrameBg" Color="#E3F0FF" />
+            <SolidColorBrush x:Key="Debug.BreakpointLineBg" Color="#18DB3B4B" />
+            <SolidColorBrush x:Key="Debug.Logpoint" Color="#C76A15" />
+            <SolidColorBrush x:Key="Debug.InlineValueFg" Color="#586375" />
+            <SolidColorBrush x:Key="Debug.InlineValueBg" Color="#EEF1F6" />
+            <SolidColorBrush x:Key="Debug.ChangedValueFg" Color="#B85D00" />
+            <SolidColorBrush x:Key="Debug.ChangedValueBg" Color="#FFF0D6" />
+
+            <SolidColorBrush x:Key="Editor.InlayHintFg" Color="#6E7280" />
+            <SolidColorBrush x:Key="Editor.InlayHintBg" Color="#EFF1F5" />
+            <SolidColorBrush x:Key="Editor.SymbolHighlightBg" Color="#DCE8FF" />
+
+            <SolidColorBrush x:Key="Diff.AddedBg" Color="#E6F6EA" />
+            <SolidColorBrush x:Key="Diff.AddedWordBg" Color="#BBE6C6" />
+            <SolidColorBrush x:Key="Diff.RemovedBg" Color="#FDEAEB" />
+            <SolidColorBrush x:Key="Diff.RemovedWordBg" Color="#F8C5C9" />
+
+            <SolidColorBrush x:Key="Profiler.HeatCold" Color="#6AA6E8" />
+            <SolidColorBrush x:Key="Profiler.HeatWarm" Color="#E6A23C" />
+            <SolidColorBrush x:Key="Profiler.HeatHot" Color="#E05246" />
+            <SolidColorBrush x:Key="Profiler.AllocSeries" Color="#7C4DFF" />
+            <SolidColorBrush x:Key="Profiler.GcMarker" Color="#D47A00" />
+
+            <BoxShadows x:Key="Popup.Shadow">0 8 24 0 #26000000, 0 0 1 0 #C9CCD6</BoxShadows>
+        </ResourceDictionary>
+
+        <!-- Islands Dark -->
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="Surface.Frame" Color="#141518" />
+            <SolidColorBrush x:Key="Surface.Window" Color="#141518" />
+            <SolidColorBrush x:Key="Surface.Toolbar" Color="#18191C" />
+            <SolidColorBrush x:Key="Surface.Editor" Color="#1E1F22" />
+            <SolidColorBrush x:Key="Surface.EditorGutter" Color="#1E1F22" />
+            <SolidColorBrush x:Key="Surface.Panel" Color="#212226" />
+            <SolidColorBrush x:Key="Surface.PanelHeader" Color="#212226" />
+            <SolidColorBrush x:Key="Surface.TabBar" Color="#1E1F22" />
+            <SolidColorBrush x:Key="Surface.TabHover" Color="#2B2D30" />
+            <SolidColorBrush x:Key="Surface.TabActive" Color="#25272B" />
+            <SolidColorBrush x:Key="Surface.JumpBar" Color="#1E1F22" />
+            <SolidColorBrush x:Key="Surface.Card" Color="#26282E" />
+            <SolidColorBrush x:Key="Surface.Popup" Color="#2B2D30" />
+            <SolidColorBrush x:Key="Surface.Input" Color="#1E1F22" />
+            <SolidColorBrush x:Key="Surface.Capsule" Color="#2B2D30" />
+            <Color x:Key="Glass.PopupTintColor">#2B2D30</Color>
+            <Color x:Key="Glass.PopupFallbackColor">#2B2D30</Color>
+            <SolidColorBrush x:Key="Glass.PopupBorder" Color="#3E4148" />
+
+            <SolidColorBrush x:Key="Border.Island" Color="#2C2E33" />
+            <SolidColorBrush x:Key="Border.Default" Color="#32353B" />
+            <SolidColorBrush x:Key="Border.Subtle" Color="#292B30" />
+            <SolidColorBrush x:Key="Border.Popup" Color="#3E4148" />
+            <SolidColorBrush x:Key="Border.Focus" Color="#3574F0" />
+            <SolidColorBrush x:Key="Border.GlassHighlight" Color="#00FFFFFF" />
+
+            <SolidColorBrush x:Key="Text.Primary" Color="#DFE1E5" />
+            <SolidColorBrush x:Key="Text.Secondary" Color="#9DA0A8" />
+            <SolidColorBrush x:Key="Text.Muted" Color="#747882" />
+            <SolidColorBrush x:Key="Text.Disabled" Color="#5A5D66" />
+            <SolidColorBrush x:Key="Text.OnAccent" Color="#FFFFFF" />
+
+            <SolidColorBrush x:Key="Accent" Color="#3574F0" />
+            <SolidColorBrush x:Key="Accent.Hover" Color="#4682F5" />
+            <SolidColorBrush x:Key="Accent.Text" Color="#6B9BFA" />
+            <SolidColorBrush x:Key="Accent.Soft" Color="#263574F0" />
+            <SolidColorBrush x:Key="Selection.Active" Color="#2E436E" />
+            <SolidColorBrush x:Key="Selection.Inactive" Color="#34373E" />
+
+            <SolidColorBrush x:Key="Control.Hover" Color="#16FFFFFF" />
+            <SolidColorBrush x:Key="Control.Pressed" Color="#24FFFFFF" />
+            <SolidColorBrush x:Key="Control.SegmentedBg" Color="#2B2D30" />
+            <SolidColorBrush x:Key="Control.SegmentedActive" Color="#393B40" />
+            <SolidColorBrush x:Key="Control.DisabledBackground" Color="#232529" />
+
+            <SolidColorBrush x:Key="Status.Error" Color="#F75464" />
+            <SolidColorBrush x:Key="Status.ErrorSoft" Color="#29F75464" />
+            <SolidColorBrush x:Key="Status.Warning" Color="#E0A53C" />
+            <SolidColorBrush x:Key="Status.WarningSoft" Color="#26E0A53C" />
+            <SolidColorBrush x:Key="Status.Success" Color="#57965C" />
+            <SolidColorBrush x:Key="Status.Info" Color="#548AF7" />
+
+            <SolidColorBrush x:Key="Debug.CurrentFrameBg" Color="#3B341E" />
+            <SolidColorBrush x:Key="Debug.HistoryFrameBg" Color="#1F3047" />
+            <SolidColorBrush x:Key="Debug.BreakpointLineBg" Color="#29DB5C5C" />
+            <SolidColorBrush x:Key="Debug.Logpoint" Color="#E09145" />
+            <SolidColorBrush x:Key="Debug.InlineValueFg" Color="#8F98A8" />
+            <SolidColorBrush x:Key="Debug.InlineValueBg" Color="#2A2E37" />
+            <SolidColorBrush x:Key="Debug.ChangedValueFg" Color="#F0B45A" />
+            <SolidColorBrush x:Key="Debug.ChangedValueBg" Color="#383020" />
+
+            <SolidColorBrush x:Key="Editor.InlayHintFg" Color="#7A7E87" />
+            <SolidColorBrush x:Key="Editor.InlayHintBg" Color="#27292E" />
+            <SolidColorBrush x:Key="Editor.SymbolHighlightBg" Color="#2D3B55" />
+
+            <SolidColorBrush x:Key="Diff.AddedBg" Color="#1F3626" />
+            <SolidColorBrush x:Key="Diff.AddedWordBg" Color="#2F593A" />
+            <SolidColorBrush x:Key="Diff.RemovedBg" Color="#3D2326" />
+            <SolidColorBrush x:Key="Diff.RemovedWordBg" Color="#633238" />
+
+            <SolidColorBrush x:Key="Profiler.HeatCold" Color="#2E6A9E" />
+            <SolidColorBrush x:Key="Profiler.HeatWarm" Color="#C98A2C" />
+            <SolidColorBrush x:Key="Profiler.HeatHot" Color="#D65745" />
+            <SolidColorBrush x:Key="Profiler.AllocSeries" Color="#9B72CF" />
+            <SolidColorBrush x:Key="Profiler.GcMarker" Color="#E0A53C" />
+
+            <BoxShadows x:Key="Popup.Shadow">0 8 24 0 #66000000, 0 0 1 0 #3E4148</BoxShadows>
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

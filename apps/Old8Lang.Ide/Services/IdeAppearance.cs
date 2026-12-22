@@ -34,7 +34,9 @@ public static class IdeAppearance
         var metrics = LayoutRules.GetDensityMetrics(density, useIslandsLayout);
         IDictionary<object, object?> resources = application.Resources;
         resources["Density.ToolbarHeight"] = metrics.ToolbarHeight;
+        resources["Density.StripeWidth"] = metrics.StripeWidth;
         resources["Density.TabBarHeight"] = metrics.TabBarHeight;
+        resources["Density.JumpBarHeight"] = metrics.JumpBarHeight;
         resources["Density.PanelHeaderHeight"] = metrics.PanelHeaderHeight;
         resources["Density.ControlMinHeight"] = metrics.ControlMinHeight;
         resources["Density.RowMinHeight"] = metrics.RowMinHeight;
@@ -109,7 +111,7 @@ public static class IdeAppearance
         Window? window,
         bool highContrast,
         UiMotionPreference motionPreference,
-        bool enableWindowTransparency = true)
+        bool enableWindowTransparency = false)
     {
         if (window is null) return;
         var reduced = MotionRules.ResolveReducedMotion(motionPreference, SystemAccessibility.ReduceMotion);
@@ -130,7 +132,7 @@ public static class IdeAppearance
         UiMotionPreference motion = UiMotionPreference.System,
         Window? window = null,
         bool useIslandsLayout = true,
-        bool enableWindowTransparency = true)
+        bool enableWindowTransparency = false)
     {
         ApplyTheme(application, theme);
         ApplyDensity(application, density, useIslandsLayout);

@@ -14,75 +14,8 @@ namespace Old8Lang.Ide.Views;
 
 partial class MainWindow
 {
-    private async Task<bool> ShowConfirmDialogAsync(string title, string message, string confirmLabel)
-    {
-        var result = false;
-
-        var cancelBtn = new Button { Content = "取消" };
-        cancelBtn.Classes.Add("xcode-subtle-btn");
-
-        var confirmBtn = new Button { Content = confirmLabel };
-        confirmBtn.Classes.Add("xcode-accent-btn");
-        confirmBtn.Classes.Add("edge-dialog-corner");
-
-        var buttonRow = new StackPanel
-        {
-            Orientation = Avalonia.Layout.Orientation.Horizontal,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
-            Spacing = 8,
-            Children = { cancelBtn, confirmBtn }
-        };
-
-        var dialog = new Window
-        {
-            Title = title,
-            Width = 420,
-            SizeToContent = SizeToContent.Height,
-            CanResize = false,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            ShowInTaskbar = false,
-            Background = Application.Current?.FindResource("Surface.Popup") as IBrush ?? Background,
-            Content = new StackPanel
-            {
-                Spacing = 12,
-                Margin = new Thickness(18, 16),
-                Children =
-                {
-                    new TextBlock
-                    {
-                        Text = title,
-                        FontSize = 14,
-                        FontWeight = FontWeight.SemiBold
-                    },
-                    new TextBlock
-                    {
-                        Text = message,
-                        FontSize = 12.5,
-                        TextWrapping = TextWrapping.Wrap
-                    },
-                    buttonRow
-                }
-            }
-        };
-
-        cancelBtn.Click += (_, _) => dialog.Close();
-        confirmBtn.Click += (_, _) =>
-        {
-            result = true;
-            dialog.Close();
-        };
-        dialog.KeyDown += (_, args) =>
-        {
-            if (args.Key == Key.Escape)
-            {
-                args.Handled = true;
-                dialog.Close();
-            }
-        };
-
-        await dialog.ShowDialog(this);
-        return result;
-    }
+    private Task<bool> ShowConfirmDialogAsync(string title, string message, string confirmLabel)
+        => _modalService.ShowConfirmAsync(title, message, confirmLabel);
 
     private async void OnOutlineSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {

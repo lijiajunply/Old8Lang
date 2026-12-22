@@ -12,6 +12,13 @@ namespace Old8Lang.Ide.ViewModels;
 
 partial class MainViewModel
 {
+    public event Action<string, string>? OpenProfilerReportTabRequested;
+    public event Action<Core.Lsp.RefactorPlan>? OpenRefactorPreviewTabRequested;
+
+    public Core.Lsp.RefactorTransactionHistory RefactorTransactions { get; } = new();
+
+    public void RequestOpenRefactorPreviewTab(Core.Lsp.RefactorPlan plan) =>
+        OpenRefactorPreviewTabRequested?.Invoke(plan);
     [RelayCommand]
     public async Task CloseOtherTabsAsync(DocumentTabViewModel? keepTab)
     {
@@ -245,6 +252,15 @@ partial class MainViewModel
                     RebuildProblemsList();
                     if (ProblemSeverityFilter is "全部" or "错误") ShowProblemsPanel();
                 }
+
+                if (exitCode != 0 && SelectedMode == ExecutionMode.Il)
+                {
+                    Debug.IlExceptionFrames.Clear();
+                    foreach (var frame in Core.Dap.IlExceptionStackParser.Parse(OutputText))
+                    {
+                        Debug.IlExceptionFrames.Add(frame);
+                    }
+                }
             }
 
             if (enableProfiler && perfJsonPath is not null && File.Exists(perfJsonPath) && _runSession.IsCurrentSession(sid))
@@ -252,6 +268,7 @@ partial class MainViewModel
                 var json = await File.ReadAllTextAsync(perfJsonPath, Encoding.UTF8, ct);
                 var report = ProfilerReportParser.Parse(json, entryPath, sourceHash);
                 Profiler.ApplyReport(report, SelectedMode.ToString());
+                OpenProfilerReportTabRequested?.Invoke(entryPath, SelectedMode.ToString());
                 BottomTabIndex = 3;
             }
         }

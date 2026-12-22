@@ -18,6 +18,7 @@ using Old8Lang.Ide.Core.Lsp;
 using Old8Lang.Ide.Core.Ui;
 using Old8Lang.Ide.Core.Workspace;
 using Old8Lang.Ide.Editor;
+using Old8Lang.Ide.Services;
 using Old8Lang.Ide.ViewModels;
 using Old8Lang.Ide.Views.Shell;
 using TextMateSharp.Grammars;
@@ -26,11 +27,9 @@ namespace Old8Lang.Ide.Views;
 
 public partial class MainWindow : Window
 {
-    private static readonly IBrush HoverBackground = new SolidColorBrush(Color.Parse("#F01E1E22"));
-    private static readonly IBrush HoverForeground = new SolidColorBrush(Color.Parse("#FFE6E6EA"));
-    private static readonly IBrush HoverBorder = new SolidColorBrush(Color.Parse("#FF3C3C42"));
-
     private readonly EditorOverlayRenderer _overlayRenderer = new();
+    private readonly IdeModalService _modalService;
+    internal IdeModalService ModalService => _modalService;
     private readonly InlineHintElementGenerator _inlineHintGenerator = new();
     private readonly IReadOnlyList<Old8Snippet> _snippets = Old8SnippetLoader.LoadSnippets();
     private readonly IdeMargin _ideMargin = new();
@@ -121,6 +120,9 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        _modalService = new IdeModalService(this, ModalOverlayHost);
+        WelcomeTab.OpenFileRequested += OnOpenFileClicked;
+        WelcomeTab.OpenFolderRequested += OnOpenFolderClicked;
 
         _shortcutDispatcher = new ShortcutDispatcher(ShortcutBindingTable.Default, ResolveShortcutTitle);
         _shortcutSequenceTimer.Interval = TimeSpan.FromMilliseconds(_shortcutDispatcher.SequenceTimeoutMs);
@@ -208,6 +210,128 @@ public partial class MainWindow : Window
         InstallTextMate();
     }
 
+    private void OnOpenProfilerReportTabRequested(string entryPath, string modeLabel)
+    {
+        if (_vm is null) return;
+        var tabPath = $"[profiler]::{entryPath}::{modeLabel}";
+        var existing = _vm.OpenTabs.FirstOrDefault(t => string.Equals(t.FilePath, tabPath, StringComparison.OrdinalIgnoreCase));
+        if (existing is not null)
+        {
+            if (existing.CustomTabContent is ProfilerReportTabView existingView)
+            {
+                existingView.SyncCharts();
+            }
+
+            _vm.ActiveTab = existing;
+            return;
+        }
+
+        var view = new ProfilerReportTabView { DataContext = _vm.Profiler };
+        view.NavigateToSourceRequested += async (file, line) =>
+        {
+            if (_vm is not null && File.Exists(file))
+            {
+                await _vm.JumpToSourceAsync(file, line);
+            }
+        };
+        view.SyncCharts();
+
+        var tab = new DocumentTabViewModel(
+            tabPath,
+            "",
+            isReadOnly: true,
+            tabKind: DocumentTabKind.ProfilerReport,
+            customTitle: $"分析: {Path.GetFileName(entryPath)} ({modeLabel})")
+        {
+            CustomTabContent = view
+        };
+        _vm.OpenTabs.Add(tab);
+        _vm.ActiveTab = tab;
+    }
+
+    private void OnOpenRefactorPreviewTabRequested(Core.Lsp.RefactorPlan plan)
+    {
+        if (_vm is null) return;
+        var tabPath = $"[refactor]::{plan.PlanId}";
+        var view = new RefactorPreviewTabView();
+        view.LoadPlan(plan);
+
+        var tab = new DocumentTabViewModel(
+            tabPath,
+            "",
+            isReadOnly: true,
+            tabKind: DocumentTabKind.RefactorPreview,
+            customTitle: $"重构预览: {plan.Title}")
+        {
+            CustomTabContent = view
+        };
+
+        view.CancelRequested += () => _vm?.CloseTabCommand.Execute(tab);
+        view.ApplyRequested += (_, selectedEditIds) =>
+        {
+            _modalService.Notify("重构预览", $"已确认应用 {selectedEditIds.Count} 处重构编辑。");
+            _vm?.CloseTabCommand.Execute(tab);
+        };
+
+        _vm.OpenTabs.Add(tab);
+        _vm.ActiveTab = tab;
+    }
+
+    private void OnStripeNavOutlineClicked(object? sender, RoutedEventArgs e)
+    {
+        _ = sender;
+        _ = e;
+        _vm?.ToggleLeftNavTab(1);
+    }
+
+    private void OnStripeNavDebugClicked(object? sender, RoutedEventArgs e)
+    {
+        _ = sender;
+        _ = e;
+        if (_vm is null) return;
+        _vm.ShowDebugWorkbenchPanel();
+    }
+
+    private void OnDismissExceptionCardClicked(object? sender, RoutedEventArgs e)
+    {
+        _ = sender;
+        _ = e;
+        if (_vm is not null)
+        {
+            _vm.Debug.ExceptionSummary = "";
+        }
+    }
+
+    private void OnStripeRightVmClicked(object? sender, RoutedEventArgs e)
+    {
+        _ = sender;
+        _ = e;
+        if (_vm is null) return;
+        if (_vm.IsRightInspectorVisible && _vm.RightTabIndex == 1)
+        {
+            _vm.IsRightInspectorVisible = false;
+            return;
+        }
+
+        _vm.RightTabIndex = 1;
+        _vm.IsRightInspectorVisible = true;
+    }
+
+    private void OnStripeRightIlClicked(object? sender, RoutedEventArgs e)
+    {
+        _ = sender;
+        _ = e;
+        if (_vm is null) return;
+        if (_vm.IsRightInspectorVisible && _vm.RightTabIndex == 2)
+        {
+            _vm.IsRightInspectorVisible = false;
+            return;
+        }
+
+        _vm.RightTabIndex = 2;
+        _vm.IsRightInspectorVisible = true;
+    }
+
     private void OnActualThemeVariantChanged(object? sender, EventArgs e)
     {
         ApplyTextMateTheme();
@@ -252,6 +376,8 @@ public partial class MainWindow : Window
         _vm = vm;
         vm.PropertyChanged += OnViewModelPropertyChanged;
         vm.NavigateToLocationRequested += OnNavigateToLocation;
+        vm.OpenProfilerReportTabRequested += OnOpenProfilerReportTabRequested;
+        vm.OpenRefactorPreviewTabRequested += OnOpenRefactorPreviewTabRequested;
         vm.NavigationRestoreRequested += OnNavigationRestore;
         vm.ChooseNavigationLocationAsync = ChooseNavigationLocationAsync;
         vm.EditorDecorationsChanged += RefreshEditorDecorations;

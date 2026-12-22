@@ -77,6 +77,8 @@ class Program
                 .WithHandler<ProjectInspectionHandler>()
                 // 更改签名：只读影响清单与受限参数改名预览
                 .WithHandler<ChangeSignatureImpactHandler>()
+                // 统一跨文件重构协议 (P3)
+                .WithHandler<CrossFileRefactorHandler>()
         );
 
         // 初始化完成后设置工作区索引根目录，绑定到 DocumentManager，并在工作区文件夹变化时刷新

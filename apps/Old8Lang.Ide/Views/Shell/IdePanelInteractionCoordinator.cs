@@ -64,8 +64,14 @@ public sealed class IdePanelInteractionCoordinator
 
     public async Task HandleProblemSelectionAsync(object? sender, MainViewModel? vm)
     {
-        if (vm is null || sender is not ListBox lb) return;
-        if (lb.SelectedItem is ProblemItemViewModel problem)
+        if (vm is null) return;
+        var selected = sender switch
+        {
+            DataGrid dg => dg.SelectedItem,
+            ListBox lb => lb.SelectedItem,
+            _ => null
+        };
+        if (selected is ProblemItemViewModel problem)
         {
             await vm.JumpToSourceAsync(problem.FilePath, problem.Line, problem.Column);
         }

@@ -1,0 +1,85 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:iconPacks="https://github.com/MahApps/IconPacks.Avalonia"
+             xmlns:vm="using:Old8Lang.Ide.ViewModels"
+             x:Class="Old8Lang.Ide.Views.Shell.FloatingDebugBarView"
+             x:DataType="vm:MainViewModel">
+    <!-- 调试期悬浮控制条（锚定在编辑器顶部居中，JetBrains New UI 风格） -->
+    <Border IsVisible="{Binding Debug.IsDebugging}"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Top"
+            Margin="0,10,0,0"
+            Padding="8,4"
+            CornerRadius="{DynamicResource Radius.Popup}"
+            Background="{DynamicResource Surface.Popup}"
+            BorderBrush="{DynamicResource Border.Popup}"
+            BorderThickness="1"
+            BoxShadow="{DynamicResource Popup.Shadow}">
+        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <Border Background="{DynamicResource Accent.Soft}"
+                    CornerRadius="{DynamicResource Radius.Small}"
+                    Padding="6,2"
+                    Margin="0,0,4,0">
+                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                    <Ellipse Width="6" Height="6" Fill="{DynamicResource Accent}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Debug.DebugMode}"
+                               FontSize="{DynamicResource Typography.MicroSize}"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource Accent}" />
+                </StackPanel>
+            </Border>
+
+            <Button Classes="xcode-run-btn"
+                    Command="{Binding DebugContinueCommand}"
+                    IsEnabled="{Binding Debug.CanContinueDebug}"
+                    ToolTip.Tip="继续 (F5)"
+                    AutomationProperties.Name="继续">
+                <iconPacks:PackIconCodicons Width="14" Height="14" Kind="DebugContinue" />
+            </Button>
+
+            <Button Classes="xcode-toolbar-btn"
+                    Command="{Binding DebugPauseCommand}"
+                    IsEnabled="{Binding Debug.CanPauseDebug}"
+                    ToolTip.Tip="暂停"
+                    AutomationProperties.Name="暂停">
+                <iconPacks:PackIconCodicons Width="14" Height="14" Kind="DebugPause" />
+            </Button>
+
+            <Border Width="1" Height="16" Margin="2,0" Background="{DynamicResource Border.Default}" />
+
+            <Button Classes="xcode-toolbar-btn"
+                    Command="{Binding DebugStepOverCommand}"
+                    IsEnabled="{Binding Debug.CanStepDebug}"
+                    ToolTip.Tip="步过 (F10)"
+                    AutomationProperties.Name="步过">
+                <iconPacks:PackIconCodicons Width="14" Height="14" Kind="DebugStepOver" />
+            </Button>
+
+            <Button Classes="xcode-toolbar-btn"
+                    Command="{Binding DebugStepInCommand}"
+                    IsEnabled="{Binding Debug.CanStepDebug}"
+                    ToolTip.Tip="步入 (F11)"
+                    AutomationProperties.Name="步入">
+                <iconPacks:PackIconCodicons Width="14" Height="14" Kind="DebugStepInto" />
+            </Button>
+
+            <Button Classes="xcode-toolbar-btn"
+                    Command="{Binding DebugStepOutCommand}"
+                    IsEnabled="{Binding Debug.CanStepDebug}"
+                    ToolTip.Tip="步出 (Shift+F11)"
+                    AutomationProperties.Name="步出">
+                <iconPacks:PackIconCodicons Width="14" Height="14" Kind="DebugStepOut" />
+            </Button>
+
+            <Border Width="1" Height="16" Margin="2,0" Background="{DynamicResource Border.Default}" />
+
+            <Button Classes="ide-stop-btn"
+                    Command="{Binding StopDebugCommand}"
+                    IsEnabled="{Binding Debug.CanStopDebug}"
+                    ToolTip.Tip="停止调试 (Shift+F5)"
+                    AutomationProperties.Name="停止调试">
+                <iconPacks:PackIconCodicons Width="14" Height="14" Kind="DebugStop" />
+            </Button>
+        </StackPanel>
+    </Border>
+</UserControl>

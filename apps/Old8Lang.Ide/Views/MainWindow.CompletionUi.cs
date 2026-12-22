@@ -455,6 +455,22 @@ partial class MainWindow
         ScheduleDecorationRefresh();
     }
 
+    private static string? ExtractHoverExpression(AvaloniaEdit.Document.TextDocument doc, int line, int column)
+    {
+        var docLine = doc.GetLineByNumber(line);
+        var text = doc.GetText(docLine);
+        if (string.IsNullOrEmpty(text)) return null;
+        var idx = Math.Clamp(column - 1, 0, text.Length - 1);
+        if (!IsExprChar(text[idx])) return null;
+        var start = idx;
+        while (start > 0 && IsExprChar(text[start - 1])) start--;
+        var end = idx;
+        while (end < text.Length - 1 && IsExprChar(text[end + 1])) end++;
+        return text[start..(end + 1)];
+
+        static bool IsExprChar(char c) => char.IsLetterOrDigit(c) || c == '_' || c == '.';
+    }
+
     private void OnEditorPointerExited(object? sender, PointerEventArgs e) => ScheduleHoverClose();
 
     private void OnEditorPointerMoved(object? sender, PointerEventArgs e)
@@ -513,6 +529,25 @@ partial class MainWindow
         }
 
         if (token.IsCancellationRequested || _vm is null) return;
+
+        // 暂停态优先显示 Debug DataTip 悬浮查值
+        if (_vm.Debug.IsPaused && CodeEditor.Document is { } doc && line >= 1 && line <= doc.LineCount)
+        {
+            var expr = ExtractHoverExpression(doc, line, column);
+            if (!string.IsNullOrWhiteSpace(expr))
+            {
+                var eval = await _vm.EvaluateDataTipAsync(expr);
+                if (!token.IsCancellationRequested && eval is not null &&
+                    _completionWindow is null && CodeEditor.TextArea.TextView.IsPointerOver)
+                {
+                    var summary = string.IsNullOrWhiteSpace(eval.Type)
+                        ? $"{expr} = {eval.Result}"
+                        : $"{expr} ({eval.Type}) = {eval.Result}";
+                    ShowHoverPopup(summary, line, column);
+                    return;
+                }
+            }
+        }
 
         if (_vm.ActiveTab is { } tab &&
             EditorHoverHelper.DiagnosticAt(tab.Diagnostics, line - 1, column - 1) is { } diagnostic)

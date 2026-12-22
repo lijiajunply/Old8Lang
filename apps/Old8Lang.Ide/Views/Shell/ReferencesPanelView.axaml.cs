@@ -13,7 +13,17 @@ public partial class ReferencesPanelView : UserControl
 
     private void OnReferenceSelected(object? sender, SelectionChangedEventArgs e)
     {
-        if (DataContext is not MainViewModel vm || sender is not ListBox { SelectedItem: ReferenceItemViewModel item }) return;
-        _ = vm.OpenReferenceAsync(item);
+        _ = e;
+        if (DataContext is not MainViewModel vm) return;
+        var selected = sender switch
+        {
+            DataGrid dg => dg.SelectedItem,
+            ListBox lb => lb.SelectedItem,
+            _ => null
+        };
+        if (selected is ReferenceItemViewModel item)
+        {
+            _ = vm.OpenReferenceAsync(item);
+        }
     }
 }

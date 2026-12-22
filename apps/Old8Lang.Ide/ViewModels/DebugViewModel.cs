@@ -47,8 +47,10 @@ public sealed partial class BreakpointItemViewModel : ViewModelBase
 
     public string StateGlyph => !Enabled ? "○" : State switch
     {
+        BreakpointState.Verified when !string.IsNullOrWhiteSpace(LogMessage) => "◆",
+        BreakpointState.Verified when !string.IsNullOrWhiteSpace(Condition) || !string.IsNullOrWhiteSpace(HitCondition) => "◉",
         BreakpointState.Verified => "●",
-        BreakpointState.Rejected => "!",
+        BreakpointState.Rejected => "▲",
         _ => "○"
     };
 
@@ -83,12 +85,34 @@ public sealed partial class BreakpointItemViewModel : ViewModelBase
     }
 }
 
+public sealed partial class WatchItemViewModel : ViewModelBase
+{
+    [ObservableProperty]
+    public partial string Expression { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string Value { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string Type { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool IsError { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasChanged { get; set; }
+
+    [ObservableProperty]
+    public partial int VariablesReference { get; set; }
+}
+
 public sealed class VariableTreeItemViewModel
 {
     public required string Name { get; init; }
     public required string Value { get; init; }
     public string? Type { get; init; }
     public int VariablesReference { get; init; }
+    public bool HasChanged { get; init; }
     public ObservableCollection<VariableTreeItemViewModel> Children { get; } = [];
     public string DisplayText => string.IsNullOrEmpty(Type) ? $"{Name} = {Value}" : $"{Name} ({Type}) = {Value}";
 }
@@ -174,6 +198,26 @@ public partial class DebugViewModel : ViewModelBase
     [ObservableProperty]
     public partial string ExceptionSummary { get; set; } = "";
 
+    public bool HasExceptionSummary => !string.IsNullOrWhiteSpace(ExceptionSummary);
+
+    partial void OnExceptionSummaryChanged(string value)
+    {
+        _ = value;
+        OnPropertyChanged(nameof(HasExceptionSummary));
+    }
+
+    [ObservableProperty]
+    public partial bool IsViewingHistoryFrame { get; set; }
+
+    [ObservableProperty]
+    public partial string DebugConsoleText { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string DebugReplInput { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string CurrentInstructionPointer { get; set; } = "";
+
     [ObservableProperty]
     public partial bool SupportsDisassemble { get; set; }
 
@@ -193,7 +237,50 @@ public partial class DebugViewModel : ViewModelBase
     public ObservableCollection<DapExceptionFilter> ExceptionFilters { get; } = [];
     public ObservableCollection<DapStackFrame> CallStack { get; } = [];
     public ObservableCollection<VariableTreeItemViewModel> ScopesAndVariables { get; } = [];
+    public ObservableCollection<VariableTreeItemViewModel> FlatVariables { get; } = [];
+    public ObservableCollection<WatchItemViewModel> WatchItems { get; } = [];
+    public ObservableCollection<IlExceptionFrame> IlExceptionFrames { get; } = [];
     public ObservableCollection<DapDisassembledInstruction> Disassembly { get; } = [];
+
+    public DebugValueDiffTracker ValueDiffTracker { get; } = new();
+    public RunToCursorTracker RunToCursorTracker { get; } = new();
+    public DebugReplHistory ReplHistory { get; } = new();
+
+    public void AppendDebugConsole(string line)
+    {
+        if (string.IsNullOrEmpty(line)) return;
+        DebugConsoleText = string.IsNullOrEmpty(DebugConsoleText)
+            ? line
+            : DebugConsoleText + Environment.NewLine + line;
+        if (DebugConsoleText.Length > 64_000)
+        {
+            DebugConsoleText = DebugConsoleText[^48_000..];
+        }
+    }
+
+    public WatchItemViewModel AddWatch(string expression)
+    {
+        var trimmed = expression.Trim();
+        var existing = WatchItems.FirstOrDefault(w => string.Equals(w.Expression, trimmed, StringComparison.Ordinal));
+        if (existing is not null) return existing;
+        var item = new WatchItemViewModel { Expression = trimmed, Value = "<等待求值>" };
+        WatchItems.Add(item);
+        return item;
+    }
+
+    public void RemoveWatch(WatchItemViewModel item) => WatchItems.Remove(item);
+
+    public void RefreshFlatVariables()
+    {
+        FlatVariables.Clear();
+        foreach (var scope in ScopesAndVariables)
+        {
+            foreach (var v in scope.Children)
+            {
+                FlatVariables.Add(v);
+            }
+        }
+    }
 
     public IReadOnlyList<string> AvailableDebugModes { get; } = ["vm", "interpreter"];
 

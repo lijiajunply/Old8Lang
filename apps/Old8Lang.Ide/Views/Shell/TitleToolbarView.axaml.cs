@@ -28,19 +28,7 @@ public partial class TitleToolbarView : UserControl
 
     public void SetRightInspectorTemporarilyCollapsed(bool collapsed)
     {
-        if (collapsed)
-        {
-            RightInspectorToggle.Classes.Add("temporarily-collapsed");
-        }
-        else
-        {
-            RightInspectorToggle.Classes.Remove("temporarily-collapsed");
-        }
-
-        var hint = (DataContext as ViewModels.MainViewModel)?.RightInspectorTooltip
-                   ?? "显示/隐藏右侧检查器";
-        ToolTip.SetTip(RightInspectorToggle,
-            collapsed ? "右侧检查器因窗口过窄临时收起" : hint);
+        _ = collapsed;
     }
 
     private void OnOpenFileClicked(object? sender, RoutedEventArgs e)

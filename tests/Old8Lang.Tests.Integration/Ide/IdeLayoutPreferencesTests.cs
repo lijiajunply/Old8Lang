@@ -36,28 +36,32 @@ public class IdeLayoutPreferencesTests
     public void DensityMetrics_MatchStandardAndCompactTable()
     {
         var standard = LayoutRules.GetDensityMetrics(UiDensity.Standard);
-        Assert.Equal(44, standard.ToolbarHeight);
-        Assert.Equal(34, standard.TabBarHeight);
-        Assert.Equal(32, standard.PanelHeaderHeight);
+        Assert.Equal(40, standard.ToolbarHeight);
+        Assert.Equal(36, standard.TabBarHeight);
+        Assert.Equal(34, standard.PanelHeaderHeight);
         Assert.Equal(28, standard.ControlMinHeight);
-        Assert.Equal(28, standard.RowMinHeight);
-        Assert.Equal(40, standard.SidebarEntryWidth);
-        Assert.Equal(24, standard.StatusBarMinHeight);
-        Assert.Equal(10, standard.PanelPadding);
+        Assert.Equal(26, standard.RowMinHeight);
+        Assert.Equal(38, standard.SidebarEntryWidth);
+        Assert.Equal(26, standard.StatusBarMinHeight);
+        Assert.Equal(8, standard.PanelPadding);
         Assert.Equal(10, standard.IslandRadius);
-        Assert.Equal(4, standard.IslandGap);
+        Assert.Equal(6, standard.IslandGap);
+        Assert.Equal(38, standard.StripeWidth);
+        Assert.Equal(26, standard.JumpBarHeight);
 
         var compact = LayoutRules.GetDensityMetrics(UiDensity.Compact);
-        Assert.Equal(36, compact.ToolbarHeight);
-        Assert.Equal(28, compact.TabBarHeight);
+        Assert.Equal(34, compact.ToolbarHeight);
+        Assert.Equal(30, compact.TabBarHeight);
         Assert.Equal(28, compact.PanelHeaderHeight);
         Assert.Equal(24, compact.ControlMinHeight);
-        Assert.Equal(24, compact.RowMinHeight);
+        Assert.Equal(22, compact.RowMinHeight);
         Assert.Equal(32, compact.SidebarEntryWidth);
         Assert.Equal(22, compact.StatusBarMinHeight);
-        Assert.Equal(8, compact.PanelPadding);
+        Assert.Equal(6, compact.PanelPadding);
         Assert.Equal(8, compact.IslandRadius);
-        Assert.Equal(3, compact.IslandGap);
+        Assert.Equal(4, compact.IslandGap);
+        Assert.Equal(32, compact.StripeWidth);
+        Assert.Equal(22, compact.JumpBarHeight);
 
         var flat = LayoutRules.GetDensityMetrics(UiDensity.Standard, useIslandsLayout: false);
         Assert.Equal(0, flat.IslandRadius);
@@ -155,7 +159,7 @@ public class IdeLayoutPreferencesTests
             960,
             620,
             new IdeUiPreferences { BottomPaneHeight = 500 });
-        Assert.Equal(620 - 44 - 24 - 240, clamped.BottomHeight);
+        Assert.Equal(620 - 40 - 26 - 240, clamped.BottomHeight);
 
         var hidden = LayoutRules.Compute(
             960,

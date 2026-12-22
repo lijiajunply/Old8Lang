@@ -4,25 +4,22 @@ using AvaloniaEdit.Document;
 using AvaloniaEdit.Rendering;
 using Old8Lang.Ide.Core.Lsp;
 using Old8Lang.Ide.Core.Ui;
+using Old8Lang.Ide.Services;
 
 namespace Old8Lang.Ide.Editor;
 
 /// <summary>
-/// 在 AvaloniaEdit 上绘制诊断波浪线、调试暂停当前行高亮、断点行标记与文档符号高亮。
+/// 在 AvaloniaEdit 上绘制诊断波浪线、调试暂停当前行/历史帧高亮、断点行标记、文档符号高亮与性能热力边条。
+/// 所有画刷均动态解析 JetBrains New UI 语义令牌，确保深色/浅色/高对比度主题一致。
 /// </summary>
 public sealed class EditorOverlayRenderer : IBackgroundRenderer
 {
-    private static readonly IPen ErrorPen = new Pen(new SolidColorBrush(Color.Parse("#F14C4C")), 1.6);
-    private static readonly IPen WarningPen = new Pen(new SolidColorBrush(Color.Parse("#CCA700")), 1.4);
-    private static readonly IPen InfoPen = new Pen(new SolidColorBrush(Color.Parse("#3794FF")), 1.2);
-    private static readonly IBrush StoppedLineBrush = new SolidColorBrush(Color.Parse("#55CCA700"));
-    private static readonly IBrush BreakpointLineBrush = new SolidColorBrush(Color.Parse("#33F14C4C"));
-    private static readonly IBrush HighlightBrush = new SolidColorBrush(Color.Parse("#443794FF"));
-
     public IReadOnlyList<LspDiagnostic> Diagnostics { get; set; } = [];
     public IReadOnlyList<LspDocumentHighlight> Highlights { get; set; } = [];
     public HashSet<int> BreakpointLines { get; set; } = [];
     public int? DebugStoppedLine { get; set; }
+    public bool IsViewingHistoryFrame { get; set; }
+    public IReadOnlyDictionary<int, double> ProfilerLineHeatRatios { get; set; } = new Dictionary<int, double>();
 
     public KnownLayer Layer => KnownLayer.Selection;
 
@@ -31,27 +28,47 @@ public sealed class EditorOverlayRenderer : IBackgroundRenderer
         if (textView.Document is null || !textView.VisualLinesValid) return;
 
         var doc = textView.Document;
+        var errorBrush = ThemeResourceResolver.ResolveBrush("Status.Error", "#F75464", textView);
+        var warningBrush = ThemeResourceResolver.ResolveBrush("Status.Warning", "#E0A53C", textView);
+        var infoBrush = ThemeResourceResolver.ResolveBrush("Status.Info", "#548AF7", textView);
+        var stoppedBrush = ThemeResourceResolver.ResolveBrush(
+            IsViewingHistoryFrame ? "Debug.HistoryFrameBg" : "Debug.CurrentFrameBg",
+            IsViewingHistoryFrame ? "#1F3047" : "#3B341E",
+            textView);
+        var breakpointBrush = ThemeResourceResolver.ResolveBrush("Debug.BreakpointLineBg", "#29DB5C5C", textView);
+        var highlightBrush = ThemeResourceResolver.ResolveBrush("Editor.SymbolHighlightBg", "#2D3B55", textView);
 
-        // 1. 断点行淡红背景 & 调试暂停当前行高亮
+        var errorPen = new Pen(errorBrush, 1.6);
+        var warningPen = new Pen(warningBrush, 1.4);
+        var infoPen = new Pen(infoBrush, 1.2);
+
+        // 1. 断点行背景、调试暂停当前/历史帧高亮与性能热力边条
         foreach (var visualLine in textView.VisualLines)
         {
             var lineNum = visualLine.FirstDocumentLine.LineNumber;
+            var y = visualLine.VisualTop - textView.ScrollOffset.Y;
             if (DebugStoppedLine == lineNum)
             {
-                var y = visualLine.VisualTop - textView.ScrollOffset.Y;
-                drawingContext.FillRectangle(StoppedLineBrush, new Rect(0, y, textView.Bounds.Width, visualLine.Height));
+                drawingContext.FillRectangle(stoppedBrush, new Rect(0, y, textView.Bounds.Width, visualLine.Height));
             }
             else if (BreakpointLines.Contains(lineNum))
             {
-                var y = visualLine.VisualTop - textView.ScrollOffset.Y;
-                drawingContext.FillRectangle(BreakpointLineBrush, new Rect(0, y, textView.Bounds.Width, visualLine.Height));
+                drawingContext.FillRectangle(breakpointBrush, new Rect(0, y, textView.Bounds.Width, visualLine.Height));
+            }
+
+            if (ProfilerLineHeatRatios.TryGetValue(lineNum, out var ratio) && ratio > 0.001)
+            {
+                var heatKey = ratio >= 0.20 ? "Profiler.HeatHot" : ratio >= 0.05 ? "Profiler.HeatWarm" : "Profiler.HeatCold";
+                var heatFallback = ratio >= 0.20 ? "#D65745" : ratio >= 0.05 ? "#C98A2C" : "#2E6A9E";
+                var heatBrush = ThemeResourceResolver.ResolveBrush(heatKey, heatFallback, textView);
+                drawingContext.FillRectangle(heatBrush, new Rect(0, y + 1, 3, Math.Max(2, visualLine.Height - 2)));
             }
         }
 
         // 2. 文档高亮
         foreach (var h in Highlights)
         {
-            DrawRangeFill(textView, doc, drawingContext, h.Range, HighlightBrush);
+            DrawRangeFill(textView, doc, drawingContext, h.Range, highlightBrush);
         }
 
         // 3. 诊断下划线
@@ -59,9 +76,9 @@ public sealed class EditorOverlayRenderer : IBackgroundRenderer
         {
             var pen = d.Severity switch
             {
-                null or 1 => ErrorPen,
-                2 => WarningPen,
-                _ => InfoPen
+                null or 1 => errorPen,
+                2 => warningPen,
+                _ => infoPen
             };
             DrawDiagnosticUnderline(textView, doc, drawingContext, d.Range, pen);
         }
@@ -83,7 +100,6 @@ public sealed class EditorOverlayRenderer : IBackgroundRenderer
         if (segment is null) return;
         if (segment.Length == 0)
         {
-            // 行尾或空行没有字符矩形，使用插入点的实际可视坐标。
             var line = doc.GetLineByOffset(segment.StartOffset);
             if (textView.GetVisualLine(line.LineNumber) is null) return;
             var point = textView.GetVisualPosition(
@@ -135,17 +151,34 @@ public sealed class EditorOverlayRenderer : IBackgroundRenderer
     }
 }
 
+public enum InlineHintKind
+{
+    Inlay,
+    DebugValue,
+    DebugChangedValue,
+    ProfilerHeat
+}
+
 /// <summary>
-/// 在行内渲染 LSP InlayHint（参数名提示）和 D08 调试内联变量值（InlineValue）。
+/// 在行内渲染 LSP InlayHint、调试内联变量值（含单步变更高亮）与性能热力标签。
 /// </summary>
 public sealed class InlineHintElementGenerator : VisualLineElementGenerator
 {
     public IReadOnlyList<(int Offset, string Label, bool IsDebugValue)> Hints { get; set; } = [];
+    public IReadOnlyList<(int Offset, string Label, InlineHintKind Kind)> TypedHints { get; set; } = [];
 
     public override int GetFirstInterestedOffset(int startOffset)
     {
-        int best = -1;
+        var best = -1;
         foreach (var (offset, _, _) in Hints)
+        {
+            if (offset >= startOffset && (best < 0 || offset < best))
+            {
+                best = offset;
+            }
+        }
+
+        foreach (var (offset, _, _) in TypedHints)
         {
             if (offset >= startOffset && (best < 0 || offset < best))
             {
@@ -158,29 +191,35 @@ public sealed class InlineHintElementGenerator : VisualLineElementGenerator
 
     public override VisualLineElement? ConstructElement(int offset)
     {
+        var typedMatches = TypedHints
+            .Where(h => h.Offset == offset && !string.IsNullOrWhiteSpace(h.Label))
+            .ToList();
+        if (typedMatches.Count > 0)
+        {
+            var primary = typedMatches[0];
+            var combined = string.Join(" · ", typedMatches.Select(h => h.Label).Distinct(StringComparer.Ordinal));
+            return new InlineHintTextElement(combined, primary.Kind);
+        }
+
         var matches = Hints.Where(h => h.Offset == offset && !string.IsNullOrWhiteSpace(h.Label)).ToList();
         if (matches.Count == 0) return null;
         var debug = matches.FirstOrDefault(h => h.IsDebugValue);
         var label = debug.Label ?? string.Join(" · ", matches.Select(h => h.Label).Distinct(StringComparer.Ordinal));
-        var isDebug = debug.Label is not null;
+        var kind = debug.Label is not null ? InlineHintKind.DebugValue : InlineHintKind.Inlay;
 
-        return new InlineHintTextElement(label, isDebug);
+        return new InlineHintTextElement(label, kind);
     }
 
-    /// <summary>
-    /// 以普通文本运行绘制内联提示，避免 <see cref="InlineObjectElement"/> 把行高撑大导致暂停时命中行错位；
-    /// 运行值与静态提示使用不同前景/背景标记。
-    /// </summary>
     private sealed class InlineHintTextElement : VisualLineElement
     {
         private readonly string _displayText;
-        private readonly bool _isDebug;
+        private readonly InlineHintKind _kind;
 
-        public InlineHintTextElement(string label, bool isDebug)
+        public InlineHintTextElement(string label, InlineHintKind kind)
             : base((" " + label + " ").Length, 0)
         {
             _displayText = " " + label + " ";
-            _isDebug = isDebug;
+            _kind = kind;
         }
 
         public override Avalonia.Media.TextFormatting.TextRun CreateTextRun(
@@ -189,13 +228,19 @@ public sealed class InlineHintElementGenerator : VisualLineElementGenerator
         {
             var properties = TextRunProperties.Clone();
             properties.SetFontRenderingEmSize(11);
-            properties.SetForegroundBrush(new SolidColorBrush(Color.Parse(_isDebug ? "#E5C07B" : "#8A8A8A")));
-            properties.SetBackgroundBrush(new SolidColorBrush(Color.Parse(_isDebug ? "#33CCA700" : "#22888888")));
+            var (fgKey, fgFallback, bgKey, bgFallback) = _kind switch
+            {
+                InlineHintKind.DebugChangedValue => ("Debug.ChangedValueFg", "#F0B45A", "Debug.ChangedValueBg", "#383020"),
+                InlineHintKind.DebugValue => ("Debug.InlineValueFg", "#8F98A8", "Debug.InlineValueBg", "#2A2E37"),
+                InlineHintKind.ProfilerHeat => ("Profiler.HeatWarm", "#C98A2C", "Surface.Card", "#26282E"),
+                _ => ("Editor.InlayHintFg", "#7A7E87", "Editor.InlayHintBg", "#27292E")
+            };
+            properties.SetForegroundBrush(ThemeResourceResolver.ResolveBrush(fgKey, fgFallback, context.TextView));
+            properties.SetBackgroundBrush(ThemeResourceResolver.ResolveBrush(bgKey, bgFallback, context.TextView));
             return new Avalonia.Media.TextFormatting.TextCharacters(_displayText, properties);
         }
     }
 }
-
 
 /// <summary>按语义令牌调色板为可见文本着色；开关关闭或能力缺失时不接入，回落到 TextMate 语法着色。</summary>
 public sealed class SemanticTokenColorizer : DocumentColorizingTransformer

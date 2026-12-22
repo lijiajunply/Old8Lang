@@ -77,6 +77,26 @@ partial class MainWindow
                 string.Equals(frame.SourcePath, tab.FilePath, StringComparison.OrdinalIgnoreCase)
                     ? frame.Line
                     : null;
+            _overlayRenderer.IsViewingHistoryFrame = _vm.Debug.IsViewingHistoryFrame;
+            if (_vm.Profiler.IsEditorHeatmapEnabled && _vm.Profiler.CurrentReport is { CallTree: { Count: > 0 } callTree })
+            {
+                var totalMs = Math.Max(0.0001, callTree.Sum(n => n.SelfTimeMs));
+                var heat = new Dictionary<int, double>();
+                foreach (var node in callTree)
+                {
+                    if (node.Line > 0 && string.Equals(node.SourceFile, tab.FilePath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        var r = node.SelfTimeMs / totalMs;
+                        heat[node.Line] = heat.TryGetValue(node.Line, out var prev) ? Math.Max(prev, r) : r;
+                    }
+                }
+
+                _overlayRenderer.ProfilerLineHeatRatios = heat;
+            }
+            else
+            {
+                _overlayRenderer.ProfilerLineHeatRatios = new Dictionary<int, double>();
+            }
             _overlayRenderer.Highlights = snapshot is not null && settings.DocumentHighlights && caps.DocumentHighlights
                 ? snapshot.Highlights
                 : [];

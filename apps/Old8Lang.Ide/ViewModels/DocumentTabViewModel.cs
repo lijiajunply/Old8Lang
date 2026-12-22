@@ -8,22 +8,38 @@ using Old8Lang.Ide.Core.Lsp;
 
 namespace Old8Lang.Ide.ViewModels;
 
+public enum DocumentTabKind
+{
+    CodeDocument,
+    ProfilerReport,
+    RefactorPreview
+}
+
 /// <summary>
-/// 单个打开的文档标签页 ViewModel（支持脏状态、编码/换行符、版本号、外部修改冲突检测与只读源码）。
+/// 单个打开的文档标签页 ViewModel（支持源码/表单、性能分析工作台 Tab、跨文件重构预览 Tab）。
 /// 文档类型决定高亮、补全、诊断来源与是否进入 Old8 LSP。
 /// </summary>
 public partial class DocumentTabViewModel : ViewModelBase
 {
-    public DocumentTabViewModel(string filePath, string content, bool isReadOnly = false, string? workspaceRoot = null)
+    public DocumentTabViewModel(
+        string filePath,
+        string content,
+        bool isReadOnly = false,
+        string? workspaceRoot = null,
+        DocumentTabKind tabKind = DocumentTabKind.CodeDocument,
+        string? customTitle = null)
     {
+        TabKind = tabKind;
         FilePath = filePath;
-        Title = Path.GetFileName(filePath);
-        IsReadOnly = isReadOnly;
-        Kind = DocumentClassifier.Classify(filePath, workspaceRoot);
+        Title = customTitle ?? Path.GetFileName(filePath);
+        IsReadOnly = isReadOnly || tabKind != DocumentTabKind.CodeDocument;
+        Kind = tabKind == DocumentTabKind.CodeDocument
+            ? DocumentClassifier.Classify(filePath, workspaceRoot)
+            : IdeDocumentKind.Other;
         LineEnding = content.Contains("\r\n", StringComparison.Ordinal) ? "CRLF" : "LF";
         EncodingName = "UTF-8";
         Document = new TextDocument(content);
-        if (File.Exists(filePath))
+        if (tabKind == DocumentTabKind.CodeDocument && File.Exists(filePath))
         {
             try
             {
@@ -34,6 +50,8 @@ public partial class DocumentTabViewModel : ViewModelBase
             }
         }
     }
+
+    public DocumentTabKind TabKind { get; }
 
     public string FilePath { get; }
 
@@ -94,12 +112,15 @@ public partial class DocumentTabViewModel : ViewModelBase
 
     public ProjectFormViewModel? ProjectForm { get; set; }
     public EnvFormViewModel? EnvForm { get; set; }
+    public object? CustomTabContent { get; set; }
 
     public string DisplayTitle => (IsDirty ? $"{Title} *" : Title) + (HasExternalConflict ? " ⚠" : "");
 
-    public bool ShowCodeEditor => !IsFormMode;
-    public bool ShowProjectForm => IsFormMode && IsProjectConfig;
-    public bool ShowEnvForm => IsFormMode && IsEnvFile;
+    public bool ShowCodeEditor => TabKind == DocumentTabKind.CodeDocument && !IsFormMode;
+    public bool ShowProjectForm => TabKind == DocumentTabKind.CodeDocument && IsFormMode && IsProjectConfig;
+    public bool ShowEnvForm => TabKind == DocumentTabKind.CodeDocument && IsFormMode && IsEnvFile;
+    public bool ShowProfilerReport => TabKind == DocumentTabKind.ProfilerReport;
+    public bool ShowRefactorPreview => TabKind == DocumentTabKind.RefactorPreview;
 
     partial void OnIsDirtyChanged(bool value)
     {

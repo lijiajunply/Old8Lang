@@ -343,6 +343,7 @@ internal sealed class DebugSessionLifecycleService(
         {
             debugSessionController.CompleteExited(sid.Value);
             ProcessPendingTestDebug();
+            Debug.ValueDiffTracker.Reset();
             Debug.ClearRuntimeState();
             host.ResetBreakpointVerification();
             host.NotifyEditorDecorationsChanged();
@@ -367,11 +368,153 @@ internal sealed class DebugSessionLifecycleService(
         }
     }
 
+    public async Task RefreshAllWatchesAsync()
+    {
+        if (!dapClient.IsConnected || !debugSessionController.Snapshot.CanEvaluate)
+        {
+            return;
+        }
+
+        var frameId = Debug.SelectedFrame?.Id;
+        foreach (var item in Debug.WatchItems.ToArray())
+        {
+            try
+            {
+                var res = await dapClient.EvaluateAsync(item.Expression, frameId);
+                item.HasChanged = !string.IsNullOrEmpty(item.Value)
+                    && item.Value != "<等待求值>"
+                    && !string.Equals(item.Value, res.Result, StringComparison.Ordinal);
+                item.Value = res.Result;
+                item.Type = res.Type ?? "";
+                item.VariablesReference = res.VariablesReference;
+                item.IsError = false;
+            }
+            catch (Exception ex) when (IsDapRecoverable(ex))
+            {
+                item.Value = $"错误: {ex.Message}";
+                item.Type = "";
+                item.VariablesReference = 0;
+                item.IsError = true;
+                item.HasChanged = false;
+            }
+        }
+    }
+
+    public async Task EvaluateDebugReplAsync()
+    {
+        var expr = Debug.DebugReplInput?.Trim();
+        if (string.IsNullOrWhiteSpace(expr)) return;
+        Debug.ReplHistory.Record(expr);
+        Debug.DebugReplInput = "";
+        Debug.AppendDebugConsole($"> {expr}");
+
+        if (!dapClient.IsConnected || !debugSessionController.Snapshot.CanEvaluate)
+        {
+            Debug.AppendDebugConsole("  [未暂停或未连接调试器]");
+            return;
+        }
+
+        try
+        {
+            var res = await dapClient.EvaluateAsync(expr, Debug.SelectedFrame?.Id);
+            var formatted = string.IsNullOrEmpty(res.Type) ? res.Result : $"{res.Result} ({res.Type})";
+            Debug.AppendDebugConsole($"  = {formatted}");
+        }
+        catch (Exception ex) when (IsDapRecoverable(ex))
+        {
+            Debug.AppendDebugConsole($"  ! {ex.Message}");
+        }
+    }
+
+    public async Task<DapEvaluateResult?> EvaluateDataTipAsync(string expression)
+    {
+        if (!dapClient.IsConnected || !debugSessionController.Snapshot.CanEvaluate || string.IsNullOrWhiteSpace(expression))
+        {
+            return null;
+        }
+
+        try
+        {
+            return await dapClient.EvaluateAsync(expression.Trim(), Debug.SelectedFrame?.Id);
+        }
+        catch (Exception ex) when (IsDapRecoverable(ex))
+        {
+            return null;
+        }
+    }
+
+    public async Task RunToCursorAsync(string filePath, int line)
+    {
+        if (!dapClient.IsConnected || !debugSessionController.Snapshot.CanContinue || line <= 0)
+        {
+            return;
+        }
+
+        var existing = Debug.Breakpoints.Any(bp =>
+            string.Equals(bp.FilePath, filePath, StringComparison.OrdinalIgnoreCase) && bp.Line == line);
+        Debug.RunToCursorTracker.Arm(filePath, line, existing);
+        if (!existing)
+        {
+            Debug.Breakpoints.Add(new BreakpointItemViewModel
+            {
+                FilePath = filePath,
+                Line = line,
+                Enabled = true
+            });
+            await debugSessionSync.SyncAllBreakpointsToDapAsync();
+        }
+
+        await ContinueAsync();
+    }
+
+    public async Task DebugIlExceptionWithVmAsync(IlExceptionFrame frame)
+    {
+        if (!File.Exists(frame.FilePath))
+        {
+            host.StatusBarMessage = $"无法定位源码文件：{frame.FilePath}";
+            return;
+        }
+
+        await host.OpenFileAsync(frame.FilePath);
+        host.RequestNavigateToLocation(frame.FilePath, frame.Line, Math.Max(1, frame.Column));
+        var hasBp = Debug.Breakpoints.Any(bp =>
+            string.Equals(bp.FilePath, frame.FilePath, StringComparison.OrdinalIgnoreCase) && bp.Line == frame.Line);
+        if (!hasBp)
+        {
+            Debug.Breakpoints.Add(new BreakpointItemViewModel
+            {
+                FilePath = frame.FilePath,
+                Line = frame.Line,
+                Enabled = true
+            });
+        }
+
+        Debug.DebugMode = "vm";
+        await StartDebugCoreAsync(entryOverride: frame.FilePath);
+    }
+
     public async Task SelectDebugFrameAsync(DapStackFrame frame)
     {
         Debug.SelectedFrame = frame;
+        Debug.IsViewingHistoryFrame = Debug.CallStack.Count > 0 && Debug.CallStack[0].Id != frame.Id;
+        Debug.CurrentInstructionPointer = frame.InstructionPointerReference ?? "";
         Debug.ScopesAndVariables.Clear();
+        Debug.FlatVariables.Clear();
         Debug.Disassembly.Clear();
+        Debug.ValueDiffTracker.BeginPauseSnapshot($"{frame.Name}@{frame.SourcePath ?? ""}");
+
+        // 清理已命中的 Run-to-Cursor 一次性临时断点
+        if (Debug.RunToCursorTracker.Consume() is { } tempBp &&
+            Debug.RunToCursorTracker.ShouldRemoveOnConsume(tempBp))
+        {
+            var toRemove = Debug.Breakpoints.FirstOrDefault(bp =>
+                string.Equals(bp.FilePath, tempBp.FilePath, StringComparison.OrdinalIgnoreCase) && bp.Line == tempBp.Line);
+            if (toRemove is not null)
+            {
+                Debug.Breakpoints.Remove(toRemove);
+                await debugSessionSync.SyncAllBreakpointsToDapAsync();
+            }
+        }
 
         if (!string.IsNullOrWhiteSpace(frame.SourcePath) && File.Exists(frame.SourcePath))
         {
@@ -423,18 +566,23 @@ internal sealed class DebugSessionLifecycleService(
                 var vars = await dapClient.GetVariablesAsync(scope.VariablesReference);
                 foreach (var v in vars)
                 {
+                    var changed = Debug.ValueDiffTracker.RecordAndCheckChanged($"{scope.Name}.{v.Name}", v.Value);
                     scopeNode.Children.Add(new VariableTreeItemViewModel
                     {
                         Name = v.Name,
                         Value = v.Value,
                         Type = v.Type,
-                        VariablesReference = v.VariablesReference
+                        VariablesReference = v.VariablesReference,
+                        HasChanged = changed
                     });
                     inlineSnapshot.TryAdd(v.Name, v.Value);
                 }
 
                 Debug.ScopesAndVariables.Add(scopeNode);
             }
+
+            Debug.RefreshFlatVariables();
+            await RefreshAllWatchesAsync();
         }
         catch (Exception ex) when (IsDapRecoverable(ex))
         {

@@ -63,6 +63,12 @@ partial class MainViewModel
         set { if (value) BottomTabIndex = 7; }
     }
 
+    public bool IsBottomDebugWorkbenchSelected
+    {
+        get => BottomTabIndex == 8;
+        set { if (value) BottomTabIndex = 8; }
+    }
+
     partial void OnThemePreferenceChanged(UiThemePreference value)
     {
         IdeAppearance.ApplyTheme(Application.Current, value);
@@ -158,6 +164,7 @@ partial class MainViewModel
         OnPropertyChanged(nameof(IsBottomSessionSelected));
         OnPropertyChanged(nameof(IsBottomReferencesSelected));
         OnPropertyChanged(nameof(IsBottomHierarchySelected));
+        OnPropertyChanged(nameof(IsBottomDebugWorkbenchSelected));
     }
 
     [RelayCommand]
@@ -205,6 +212,13 @@ partial class MainViewModel
     {
         IsBottomDebugAreaVisible = true;
         BottomTabIndex = 5;
+    }
+
+    [RelayCommand]
+    public void ShowDebugWorkbenchPanel()
+    {
+        IsBottomDebugAreaVisible = true;
+        BottomTabIndex = 8;
     }
 
     [RelayCommand]

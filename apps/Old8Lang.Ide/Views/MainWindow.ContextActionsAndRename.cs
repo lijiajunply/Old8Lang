@@ -37,170 +37,161 @@ partial class MainWindow
            left.End.Line == right.End.Line &&
            left.End.Character == right.End.Character;
 
-    private async Task<LspCodeAction?> ShowContextActionsDialogAsync(IReadOnlyList<LspCodeAction> actions)
-    {
-        var dialog = new Window
+    private Task<LspCodeAction?> ShowContextActionsDialogAsync(IReadOnlyList<LspCodeAction> actions)
+        => _modalService.ShowModalAsync<LspCodeAction?>("代码操作", close =>
         {
-            Title = "代码操作",
-            Width = 460,
-            SizeToContent = SizeToContent.Height,
-            CanResize = false,
-            ShowInTaskbar = false,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Background = Background
-        };
-        var choices = new List<CodeActionChoice>();
-        foreach (var group in CodeActionMenuBuilder.Group(actions))
-        {
-            choices.Add(new CodeActionChoice(null, group.Title));
-            choices.AddRange(group.Actions.Select(action => new CodeActionChoice(action)));
-        }
-
-        var list = new ListBox
-        {
-            ItemsSource = choices,
-            MaxHeight = 300,
-            ItemTemplate = new FuncDataTemplate<CodeActionChoice>((choice, _) =>
+            var choices = new List<CodeActionChoice>();
+            foreach (var group in CodeActionMenuBuilder.Group(actions))
             {
-                var text = new TextBlock
-                {
-                    Text = choice?.DisplayTitle ?? "",
-                    FontSize = 13
-                };
-                if (choice?.IsHeader == true)
-                {
-                    text.FontWeight = FontWeight.SemiBold;
-                    text.Margin = new Thickness(0, 6, 0, 2);
-                }
-
-                return text;
-            })
-        };
-        var reasonText = new TextBlock
-        {
-            TextWrapping = TextWrapping.Wrap,
-            IsVisible = false
-        };
-        var applyButton = new Button { Content = "应用", IsDefault = true, MinWidth = 84 };
-        var cancelButton = new Button { Content = "取消", IsCancel = true, MinWidth = 72, Margin = new Thickness(8, 0, 0, 0) };
-
-        CodeActionChoice? CurrentChoice()
-            => list.SelectedIndex >= 0 && list.SelectedIndex < choices.Count
-                ? choices[list.SelectedIndex]
-                : null;
-
-        void RefreshSelectionState()
-        {
-            var choice = CurrentChoice();
-            var executable = choice?.IsExecutable == true;
-            applyButton.IsEnabled = executable;
-            reasonText.Text = choice is null
-                ? ""
-                : executable
-                    ? ""
-                    : $"不可用：{choice.UnavailableReason}";
-            reasonText.IsVisible = !string.IsNullOrWhiteSpace(reasonText.Text);
-        }
-
-        void Accept()
-        {
-            var choice = CurrentChoice();
-            if (choice is null || choice.IsHeader) return;
-            if (!choice.IsExecutable)
-            {
-                RefreshSelectionState();
-                return;
+                choices.Add(new CodeActionChoice(null, group.Title));
+                choices.AddRange(group.Actions.Select(action => new CodeActionChoice(action)));
             }
 
-            dialog.Close(choice.Action);
-        }
-
-        var skippingHeader = false;
-        applyButton.Click += (_, _) => Accept();
-        cancelButton.Click += (_, _) => dialog.Close(null);
-        list.SelectionChanged += (_, _) =>
-        {
-            if (skippingHeader) return;
-            var choice = CurrentChoice();
-            if (choice is { IsHeader: true })
+            var list = new ListBox
             {
-                var index = list.SelectedIndex;
-                var target = -1;
-                for (var i = index + 1; i < choices.Count; i++)
+                ItemsSource = choices,
+                MaxHeight = 300,
+                ItemTemplate = new FuncDataTemplate<CodeActionChoice>((choice, _) =>
                 {
-                    if (choices[i].IsHeader) continue;
-                    target = i;
-                    break;
+                    var text = new TextBlock
+                    {
+                        Text = choice?.DisplayTitle ?? "",
+                        FontSize = 13
+                    };
+                    if (choice?.IsHeader == true)
+                    {
+                        text.FontWeight = FontWeight.SemiBold;
+                        text.Margin = new Thickness(0, 6, 0, 2);
+                    }
+
+                    return text;
+                })
+            };
+            list.Classes.Add("xcode-list");
+            var reasonText = new TextBlock
+            {
+                TextWrapping = TextWrapping.Wrap,
+                IsVisible = false,
+                Foreground = Services.ThemeResourceResolver.ResolveBrush("Status.Warning", "#E0A53C", this)
+            };
+            var applyButton = new Button { Content = "应用", IsDefault = true, MinWidth = 84 };
+            applyButton.Classes.Add("xcode-accent-btn");
+            var cancelButton = new Button { Content = "取消", IsCancel = true, MinWidth = 72 };
+            cancelButton.Classes.Add("xcode-subtle-btn");
+
+            CodeActionChoice? CurrentChoice()
+                => list.SelectedIndex >= 0 && list.SelectedIndex < choices.Count
+                    ? choices[list.SelectedIndex]
+                    : null;
+
+            void RefreshSelectionState()
+            {
+                var choice = CurrentChoice();
+                var executable = choice?.IsExecutable == true;
+                applyButton.IsEnabled = executable;
+                reasonText.Text = choice is null
+                    ? ""
+                    : executable
+                        ? ""
+                        : $"不可用：{choice.UnavailableReason}";
+                reasonText.IsVisible = !string.IsNullOrWhiteSpace(reasonText.Text);
+            }
+
+            void Accept()
+            {
+                var choice = CurrentChoice();
+                if (choice is null || choice.IsHeader) return;
+                if (!choice.IsExecutable)
+                {
+                    RefreshSelectionState();
+                    return;
                 }
 
-                if (target < 0)
+                close(choice.Action);
+            }
+
+            var skippingHeader = false;
+            applyButton.Click += (_, _) => Accept();
+            cancelButton.Click += (_, _) => close(null);
+            list.SelectionChanged += (_, _) =>
+            {
+                if (skippingHeader) return;
+                var choice = CurrentChoice();
+                if (choice is { IsHeader: true })
                 {
-                    for (var i = index - 1; i >= 0; i--)
+                    var index = list.SelectedIndex;
+                    var target = -1;
+                    for (var i = index + 1; i < choices.Count; i++)
                     {
                         if (choices[i].IsHeader) continue;
                         target = i;
                         break;
                     }
+
+                    if (target < 0)
+                    {
+                        for (var i = index - 1; i >= 0; i--)
+                        {
+                            if (choices[i].IsHeader) continue;
+                            target = i;
+                            break;
+                        }
+                    }
+
+                    if (target >= 0)
+                    {
+                        skippingHeader = true;
+                        list.SelectedIndex = target;
+                        skippingHeader = false;
+                        return;
+                    }
                 }
 
-                if (target >= 0)
+                RefreshSelectionState();
+            };
+            list.DoubleTapped += (_, _) => Accept();
+            list.KeyDown += (_, args) =>
+            {
+                if (args.Key == Key.Enter)
                 {
-                    skippingHeader = true;
-                    list.SelectedIndex = target;
-                    skippingHeader = false;
-                    return;
+                    args.Handled = true;
+                    Accept();
                 }
-            }
-
-            RefreshSelectionState();
-        };
-        list.DoubleTapped += (_, _) => Accept();
-        void HandleKey(KeyEventArgs args)
-        {
-            if (args.Key == Key.Enter)
-            {
-                args.Handled = true;
-                Accept();
-            }
-            else if (args.Key == Key.Escape)
-            {
-                args.Handled = true;
-                dialog.Close(null);
-            }
-        }
-
-        list.KeyDown += (_, args) => HandleKey(args);
-        dialog.KeyDown += (_, args) => HandleKey(args);
-
-        dialog.Content = new StackPanel
-        {
-            Margin = new Thickness(18),
-            Spacing = 10,
-            Children =
-            {
-                new TextBlock { Text = "选择要应用的 LSP 代码操作：", TextWrapping = TextWrapping.Wrap },
-                list,
-                reasonText,
-                new StackPanel
+                else if (args.Key == Key.Escape)
                 {
-                    Orientation = Avalonia.Layout.Orientation.Horizontal,
-                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
-                    Children = { applyButton, cancelButton }
+                    args.Handled = true;
+                    close(null);
                 }
-            }
-        };
+            };
 
-        var preferredIndex = choices.FindIndex(choice => !choice.IsHeader && choice.IsExecutable);
-        if (preferredIndex < 0) preferredIndex = choices.FindIndex(choice => !choice.IsHeader);
-        list.SelectedIndex = preferredIndex;
-        RefreshSelectionState();
-        dialog.Opened += (_, _) =>
-        {
-            list.Focus();
+            var preferredIndex = choices.FindIndex(choice => !choice.IsHeader && choice.IsExecutable);
+            if (preferredIndex < 0) preferredIndex = choices.FindIndex(choice => !choice.IsHeader);
+            list.SelectedIndex = preferredIndex;
             RefreshSelectionState();
-        };
-        return await dialog.ShowDialog<LspCodeAction?>(this);
-    }
+            list.AttachedToVisualTree += (_, _) => Dispatcher.UIThread.Post(() =>
+            {
+                list.Focus();
+                RefreshSelectionState();
+            });
+
+            return new StackPanel
+            {
+                Spacing = 10,
+                Children =
+                {
+                    new TextBlock { Text = "选择要应用的 LSP 代码操作：", TextWrapping = TextWrapping.Wrap },
+                    list,
+                    reasonText,
+                    new StackPanel
+                    {
+                        Orientation = Avalonia.Layout.Orientation.Horizontal,
+                        HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+                        Spacing = 8,
+                        Children = { cancelButton, applyButton }
+                    }
+                }
+            };
+        }, width: 460);
 
     private void OnFormattingStarted(DocumentTabViewModel tab)
     {
@@ -301,95 +292,82 @@ partial class MainWindow
             newName.Trim());
     }
 
-    private async Task<string?> ShowRenameSymbolDialogAsync(string? currentName)
-    {
-        var dialog = new Window
+    private Task<string?> ShowRenameSymbolDialogAsync(string? currentName)
+        => _modalService.ShowModalAsync<string?>("重命名符号", close =>
         {
-            Title = "重命名符号",
-            Width = 380,
-            SizeToContent = SizeToContent.Height,
-            CanResize = false,
-            ShowInTaskbar = false,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Background = Background
-        };
-
-        var input = new TextBox
-        {
-            Text = currentName?.Trim() ?? string.Empty,
-            FontSize = 13,
-            PlaceholderText = "新名称"
-        };
-        var error = new TextBlock
-        {
-            FontSize = 12,
-            TextWrapping = TextWrapping.Wrap,
-            IsVisible = false
-        };
-        if (Application.Current?.TryFindResource("Status.Error", ActualThemeVariant, out var res) == true &&
-            res is IBrush errorBrush)
-        {
-            error.Foreground = errorBrush;
-        }
-
-        var okButton = new Button { Content = "重命名", IsDefault = true, MinWidth = 84 };
-        var cancelButton = new Button { Content = "取消", IsCancel = true, MinWidth = 72, Margin = new Thickness(8, 0, 0, 0) };
-
-        void TryAccept()
-        {
-            var value = input.Text?.Trim() ?? string.Empty;
-            if (!System.Text.RegularExpressions.Regex.IsMatch(value, "^[A-Za-z_][A-Za-z0-9_]*$"))
+            var input = new TextBox
             {
-                error.Text = "请输入有效的标识符（字母/下划线开头，仅字母、数字、下划线）。";
-                error.IsVisible = true;
+                Text = currentName?.Trim() ?? string.Empty,
+                FontSize = 13,
+                PlaceholderText = "新名称"
+            };
+            var error = new TextBlock
+            {
+                FontSize = 12,
+                TextWrapping = TextWrapping.Wrap,
+                IsVisible = false,
+                Foreground = Services.ThemeResourceResolver.ResolveBrush("Status.Error", "#F75464", this)
+            };
+
+            var okButton = new Button { Content = "重命名", IsDefault = true, MinWidth = 84 };
+            okButton.Classes.Add("xcode-accent-btn");
+            var cancelButton = new Button { Content = "取消", IsCancel = true, MinWidth = 72 };
+            cancelButton.Classes.Add("xcode-subtle-btn");
+
+            void TryAccept()
+            {
+                var value = input.Text?.Trim() ?? string.Empty;
+                if (!System.Text.RegularExpressions.Regex.IsMatch(value, "^[A-Za-z_][A-Za-z0-9_]*$"))
+                {
+                    error.Text = "请输入有效的标识符（字母/下划线开头，仅字母、数字、下划线）。";
+                    error.IsVisible = true;
+                    input.Focus();
+                    input.SelectAll();
+                    return;
+                }
+
+                close(value);
+            }
+
+            okButton.Click += (_, _) => TryAccept();
+            cancelButton.Click += (_, _) => close(null);
+            input.KeyDown += (_, args) =>
+            {
+                if (args.Key == Key.Enter)
+                {
+                    args.Handled = true;
+                    TryAccept();
+                }
+                else if (args.Key == Key.Escape)
+                {
+                    args.Handled = true;
+                    close(null);
+                }
+            };
+            input.AttachedToVisualTree += (_, _) => Dispatcher.UIThread.Post(() =>
+            {
                 input.Focus();
                 input.SelectAll();
-                return;
-            }
+            });
 
-            dialog.Close((string?)value);
-        }
-
-        okButton.Click += (_, _) => TryAccept();
-        cancelButton.Click += (_, _) => dialog.Close(null);
-        input.KeyDown += (_, args) =>
-        {
-            if (args.Key == Key.Enter)
+            return new StackPanel
             {
-                args.Handled = true;
-                TryAccept();
-            }
-            else if (args.Key == Key.Escape)
-            {
-                args.Handled = true;
-                dialog.Close(null);
-            }
-        };
-
-        dialog.Content = new StackPanel
-        {
-            Margin = new Thickness(18),
-            Spacing = 10,
-            Children =
-            {
-                new TextBlock { Text = "输入新的符号名称（仅在 LSP 可证明绑定一致的位置改写）", TextWrapping = TextWrapping.Wrap },
-                input,
-                error,
-                new StackPanel
+                Spacing = 10,
+                Children =
                 {
-                    Orientation = Avalonia.Layout.Orientation.Horizontal,
-                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
-                    Children = { okButton, cancelButton }
+                    new TextBlock { Text = "输入新的符号名称（仅在 LSP 可证明绑定一致的位置改写）", TextWrapping = TextWrapping.Wrap },
+                    input,
+                    error,
+                    new StackPanel
+                    {
+                        Orientation = Avalonia.Layout.Orientation.Horizontal,
+                        HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+                        Spacing = 8,
+                        Children = { cancelButton, okButton }
+                    }
                 }
-            }
-        };
-        dialog.Opened += (_, _) =>
-        {
-            input.Focus();
-            input.SelectAll();
-        };
-        return await dialog.ShowDialog<string?>(this);
-    }
+            };
+        }, width: 380);
 
     private async void OnChangeSignatureImpactRequested()
     {
