@@ -41,35 +41,35 @@
         <Border DockPanel.Dock="Left" Classes="ide-stripe">
             <DockPanel LastChildFill="False">
                 <!-- 上半区：左侧工具窗切换（项目文件 / 大纲 / 搜索 / 调试配置） -->
-                <StackPanel DockPanel.Dock="Top" Spacing="4" HorizontalAlignment="Center">
-                    <ToggleButton Classes="ide-stripe-btn"
-                                  IsChecked="{Binding IsLeftSidebarVisible}"
-                                  ToolTip.Tip="{Binding LeftSidebarTooltip}"
-                                  AutomationProperties.Name="切换左侧导航栏">
+                <StackPanel DockPanel.Dock="Top" Spacing="6" HorizontalAlignment="Center">
+                    <Button Classes="ide-stripe-btn"
+                            Click="OnStripeNavFilesClicked"
+                            ToolTip.Tip="项目文件 (Cmd/Ctrl+1)"
+                            AutomationProperties.Name="项目文件">
                         <iconPacks:PackIconCodicons Width="16" Height="16" Kind="Files" />
-                    </ToggleButton>
+                    </Button>
                     <Button Classes="ide-stripe-btn"
                             Click="OnStripeNavOutlineClicked"
-                            ToolTip.Tip="文档大纲"
+                            ToolTip.Tip="文档大纲 (Cmd/Ctrl+2)"
                             AutomationProperties.Name="文档大纲">
                         <iconPacks:PackIconCodicons Width="16" Height="16" Kind="ListTree" />
                     </Button>
                     <Button Classes="ide-stripe-btn"
-                            Command="{Binding ShowProjectSearchCommand}"
-                            ToolTip.Tip="项目搜索"
+                            Click="OnStripeNavSearchClicked"
+                            ToolTip.Tip="项目搜索 (Cmd/Ctrl+3)"
                             AutomationProperties.Name="项目搜索">
                         <iconPacks:PackIconCodicons Width="16" Height="16" Kind="Search" />
                     </Button>
                     <Button Classes="ide-stripe-btn"
-                            Command="{Binding ShowTestsPanelCommand}"
-                            ToolTip.Tip="测试资源管理器"
-                            AutomationProperties.Name="测试资源管理器">
-                        <iconPacks:PackIconCodicons Width="16" Height="16" Kind="Beaker" />
+                            Click="OnStripeNavDebugConfigClicked"
+                            ToolTip.Tip="调试配置与断点 (Cmd/Ctrl+4)"
+                            AutomationProperties.Name="调试配置与断点">
+                        <iconPacks:PackIconCodicons Width="16" Height="16" Kind="DebugAlt" />
                     </Button>
                 </StackPanel>
 
-                <!-- 下半区：底部工作台切换（问题 / 输出 / 调试 / 性能 / 会话） -->
-                <StackPanel DockPanel.Dock="Bottom" Spacing="4" HorizontalAlignment="Center">
+                <!-- 下半区：底部工作台切换（问题 / 输出 / 调试工作台 / 测试 / 会话） -->
+                <StackPanel DockPanel.Dock="Bottom" Spacing="6" HorizontalAlignment="Center">
                     <Border Height="1" Width="20" Background="{DynamicResource Border.Default}" Margin="0,2" />
                     <Button Classes="ide-stripe-btn"
                             Command="{Binding ShowProblemsPanelCommand}"
@@ -85,9 +85,15 @@
                     </Button>
                     <Button Classes="ide-stripe-btn"
                             Click="OnStripeNavDebugClicked"
-                            ToolTip.Tip="调试工作台"
-                            AutomationProperties.Name="调试工作台">
-                        <iconPacks:PackIconCodicons Width="16" Height="16" Kind="DebugAlt" />
+                            ToolTip.Tip="底部调试工作台"
+                            AutomationProperties.Name="底部调试工作台">
+                        <iconPacks:PackIconCodicons Width="16" Height="16" Kind="DebugConsole" />
+                    </Button>
+                    <Button Classes="ide-stripe-btn"
+                            Command="{Binding ShowTestsPanelCommand}"
+                            ToolTip.Tip="测试资源管理器"
+                            AutomationProperties.Name="测试资源管理器">
+                        <iconPacks:PackIconCodicons Width="16" Height="16" Kind="Beaker" />
                     </Button>
                     <Button Classes="ide-stripe-btn"
                             Command="{Binding ShowSessionPanelCommand}"
@@ -101,13 +107,13 @@
 
         <!-- ==================== 右侧 Tool Window Stripe (38px) ==================== -->
         <Border DockPanel.Dock="Right" Classes="ide-stripe">
-            <StackPanel Spacing="4" HorizontalAlignment="Center">
-                <ToggleButton Classes="ide-stripe-btn"
-                              IsChecked="{Binding IsRightInspectorVisible}"
-                              ToolTip.Tip="{Binding RightInspectorTooltip}"
-                              AutomationProperties.Name="切换右侧检查器">
+            <StackPanel Spacing="6" HorizontalAlignment="Center">
+                <Button Classes="ide-stripe-btn"
+                        Click="OnStripeRightAstClicked"
+                        ToolTip.Tip="实时抽象语法树 (AST)"
+                        AutomationProperties.Name="AST 检查器">
                     <iconPacks:PackIconCodicons Width="16" Height="16" Kind="TypeHierarchy" />
-                </ToggleButton>
+                </Button>
                 <Button Classes="ide-stripe-btn"
                         Click="OnStripeRightVmClicked"
                         ToolTip.Tip="VM 字节码检查器"
@@ -128,43 +134,13 @@
                 Padding="{DynamicResource Density.WorkspacePadding}">
         <Grid Name="MainWorkspaceGrid" ColumnDefinitions="250,Auto,*,Auto,0">
 
-            <!-- ========== 左侧 Navigator 导航栏 ========== -->
+            <!-- ========== 左侧 Navigator 导航栏（由左侧 Stripe 控制切换） ========== -->
             <Border Name="LeftNavigatorPanel"
                     Grid.Column="0"
                     Classes="ide-island"
                     IsVisible="True"
                     Background="{DynamicResource Surface.Panel}">
                 <DockPanel>
-                    <!-- 顶部 30px 图标切换条（Xcode Navigator Bar） -->
-                    <shell:PanelHeaderView DockPanel.Dock="Top" Padding="6,0">
-                        <UniformGrid Columns="4" VerticalAlignment="Center">
-                            <RadioButton Classes="xcode-nav-tab edge-island-top-left" GroupName="LeftNav"
-                                         IsChecked="{Binding IsNavFilesSelected}"
-                                         ToolTip.Tip="项目文件"
-                                         AutomationProperties.Name="项目文件">
-                                <iconPacks:PackIconCodicons Kind="Files" />
-                            </RadioButton>
-                            <RadioButton Classes="xcode-nav-tab" GroupName="LeftNav"
-                                         IsChecked="{Binding IsNavOutlineSelected}"
-                                         ToolTip.Tip="文档大纲"
-                                         AutomationProperties.Name="文档大纲">
-                                <iconPacks:PackIconCodicons Kind="ListTree" />
-                            </RadioButton>
-                            <RadioButton Classes="xcode-nav-tab" GroupName="LeftNav"
-                                         IsChecked="{Binding IsNavSearchSelected}"
-                                         ToolTip.Tip="项目搜索"
-                                         AutomationProperties.Name="项目搜索">
-                                <iconPacks:PackIconCodicons Kind="Search" />
-                            </RadioButton>
-                            <RadioButton Classes="xcode-nav-tab edge-island-top-right" GroupName="LeftNav"
-                                         IsChecked="{Binding IsNavDebugSelected}"
-                                         ToolTip.Tip="调试导航器"
-                                         AutomationProperties.Name="调试导航器">
-                                <iconPacks:PackIconCodicons Kind="DebugAlt" />
-                            </RadioButton>
-                        </UniformGrid>
-                    </shell:PanelHeaderView>
-
                     <!-- Navigator 内容面板 -->
                     <Grid Name="LeftNavigatorContent" Margin="{DynamicResource Density.PanelPadding}">
                         <!-- 0: 文件树（Rider 风格顶部操作栏 + 右键上下文菜单） -->
@@ -1131,48 +1107,13 @@
                           ToolTip.Tip="拖动或方向键调整右侧检查器宽度"
                           KeyUp="OnSplitterKeyUp" />
 
-            <!-- ========== 右侧 Inspector 检查器岛屿（AST / VM 字节码 / .NET IL） ========== -->
+            <!-- ========== 右侧 Inspector 检查器岛屿（由右侧 Stripe 控制切换 AST / VM / IL） ========== -->
             <Border Name="RightInspectorPanel"
                     Grid.Column="4"
                     Classes="ide-island"
                     IsVisible="False"
                     Background="{DynamicResource Surface.Panel}">
                 <DockPanel>
-                    <!-- 顶部 30px Xcode Inspector 分段栏 -->
-                    <shell:PanelHeaderView DockPanel.Dock="Top" Padding="6,0">
-                        <Border Background="{DynamicResource Control.SegmentedBg}"
-                                CornerRadius="{DynamicResource Radius.Control}"
-                                Padding="2"
-                                VerticalAlignment="Center">
-                            <UniformGrid Columns="3">
-                                <RadioButton Classes="xcode-segment-tab" GroupName="RightInspector"
-                                             IsChecked="{Binding IsRightAstSelected}"
-                                             ToolTip.Tip="实时抽象语法树 (AST)">
-                                    <StackPanel Orientation="Horizontal" Spacing="4">
-                                        <iconPacks:PackIconCodicons Width="13" Height="13" Kind="TypeHierarchy" />
-                                        <TextBlock Text="AST" FontSize="12" />
-                                    </StackPanel>
-                                </RadioButton>
-                                <RadioButton Classes="xcode-segment-tab" GroupName="RightInspector"
-                                             IsChecked="{Binding IsRightVmSelected}"
-                                             ToolTip.Tip="VM 字节码分析">
-                                    <StackPanel Orientation="Horizontal" Spacing="4">
-                                        <iconPacks:PackIconCodicons Width="13" Height="13" Kind="Chip" />
-                                        <TextBlock Text="VM" FontSize="12" />
-                                    </StackPanel>
-                                </RadioButton>
-                                <RadioButton Classes="xcode-segment-tab" GroupName="RightInspector"
-                                             IsChecked="{Binding IsRightIlSelected}"
-                                             ToolTip.Tip=".NET IL 反汇编分析">
-                                    <StackPanel Orientation="Horizontal" Spacing="4">
-                                        <iconPacks:PackIconCodicons Width="13" Height="13" Kind="Code" />
-                                        <TextBlock Text="IL" FontSize="12" />
-                                    </StackPanel>
-                                </RadioButton>
-                            </UniformGrid>
-                        </Border>
-                    </shell:PanelHeaderView>
-
                     <!-- Inspector 内容区 -->
                     <Grid Name="RightInspectorContent" Margin="{DynamicResource Density.PanelPadding}">
                         <!-- 0: 实时 AST 面板 -->

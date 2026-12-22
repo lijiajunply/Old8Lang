@@ -277,11 +277,32 @@ public partial class MainWindow : Window
         _vm.ActiveTab = tab;
     }
 
+    private void OnStripeNavFilesClicked(object? sender, RoutedEventArgs e)
+    {
+        _ = sender;
+        _ = e;
+        _vm?.ToggleLeftNavTab(0);
+    }
+
     private void OnStripeNavOutlineClicked(object? sender, RoutedEventArgs e)
     {
         _ = sender;
         _ = e;
         _vm?.ToggleLeftNavTab(1);
+    }
+
+    private void OnStripeNavSearchClicked(object? sender, RoutedEventArgs e)
+    {
+        _ = sender;
+        _ = e;
+        _vm?.ToggleLeftNavTab(2);
+    }
+
+    private void OnStripeNavDebugConfigClicked(object? sender, RoutedEventArgs e)
+    {
+        _ = sender;
+        _ = e;
+        _vm?.ToggleLeftNavTab(3);
     }
 
     private void OnStripeNavDebugClicked(object? sender, RoutedEventArgs e)
@@ -300,6 +321,21 @@ public partial class MainWindow : Window
         {
             _vm.Debug.ExceptionSummary = "";
         }
+    }
+
+    private void OnStripeRightAstClicked(object? sender, RoutedEventArgs e)
+    {
+        _ = sender;
+        _ = e;
+        if (_vm is null) return;
+        if (_vm.IsRightInspectorVisible && _vm.RightTabIndex == 0)
+        {
+            _vm.IsRightInspectorVisible = false;
+            return;
+        }
+
+        _vm.RightTabIndex = 0;
+        _vm.IsRightInspectorVisible = true;
     }
 
     private void OnStripeRightVmClicked(object? sender, RoutedEventArgs e)
